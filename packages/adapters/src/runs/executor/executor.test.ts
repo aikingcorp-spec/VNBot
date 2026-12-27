@@ -1701,6 +1701,7 @@ describe("userTurnInstructions", () => {
   const replyGuidance =
     "Send progress updates only when the work will take minutes, such as long computer tasks or multi-step jobs, never for quick replies or to announce that you are starting. Once you are working in a browser or on a desktop on a task that will take a few minutes, tell the person right away with message_user that it will take a while. Send at most a few brief updates, not one per tool call. message_user is cut off at 500 characters: put the complete final answer in your normal reply, never in message_user, and never assume an update already delivered it.";
   const stableTail = [
+    expect.stringContaining("“VNBot → topic”"),
     "For charts, load render_plot with find_tool and pass the chart spec and data directly.",
     expect.stringContaining("show_products"),
     'For a dashboard, report, tracker or comparison, build a page with save_page (load it with find_tool, then call it with {"help": true} for the kit guide). To change a page, pass its pageId with edits or new source instead of making a new page. {"list": true} lists your pages with their pageIds. In your reply, mention the page by its title; never paste its source.',

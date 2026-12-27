@@ -470,7 +470,7 @@ it("opens the guide from the account menu", async () => {
   const restart = vi.fn();
   await render(undefined, undefined, undefined, undefined, undefined, restart);
   const action = [...document.querySelectorAll("button")].find(
-    ({ textContent }) => textContent === "Button guide",
+    ({ textContent }) => textContent === "What VNBot can do",
   );
   expect(action).toBeDefined();
   await act(async () => action?.click());

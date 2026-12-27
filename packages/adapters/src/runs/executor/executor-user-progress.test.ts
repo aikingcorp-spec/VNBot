@@ -506,6 +506,14 @@ async function runTurn(
   };
 }
 
+/** A turn whose notes wait: in the app the first one is a message at once, in a chat app none is. */
+const laterTurn: typeof runTurn = (text, silent, narration, secrets, intent, options) =>
+  runTurn(text, silent, narration, secrets, intent, {
+    directChat: true,
+    ...options,
+    trigger: options?.trigger ?? "messaging",
+  });
+
 /** Notes saved on the final reply's steps, in order. */
 function stepNotes(finalizeRun: Awaited<ReturnType<typeof runTurn>>["finalizeRun"]) {
   return finalizeRun.mock.calls[0]![0].blocks.flatMap((block) =>
@@ -948,7 +956,7 @@ describe("withheld narration on short reply-producing turns", () => {
   // A short pre-tool note now becomes the working line, so it stays in the reply only when
   // no final text follows (it used to be kept before a final as well).
   it.each(["", "Checked: all clear."])("keeps pre-tool text with final %j", async (finalText) => {
-    const { finalizeRun } = await runTurn(finalText, false);
+    const { finalizeRun } = await laterTurn(finalText, false);
     const text = finalizeRun.mock.calls[0]![0].blocks.filter((block) => block.kind === "text")
       .map((block) => block.text)
       .join("");
@@ -962,7 +970,7 @@ describe("text from separate assistant turns", () => {
   it("streams the break when the redactor holds all pre-tool text", async () => {
     const narration = "I will check that.";
     const finalText = "Checked: all clear.";
-    const { append } = await runTurn(finalText, false, narration, [
+    const { append } = await laterTurn(finalText, false, narration, [
       "fake-secret-longer-than-the-entire-reply-for-redactor-buffering",
     ]);
     const payloads = append.mock.calls
@@ -994,7 +1002,7 @@ describe("notes that can't be posted as messages", () => {
     );
 
   it("leaves a fresh turn's note out of the reply and shows it as the working line", async () => {
-    const { finalizeRun, append } = await runTurn("Checked: all clear.", false);
+    const { finalizeRun, append } = await laterTurn("Checked: all clear.", false);
     expect(finalText(finalizeRun)).toBe("Checked: all clear.");
     const events = progress(append);
     const tool = events.findIndex((event) => event.type === "agent.tool.called");
@@ -1006,15 +1014,22 @@ describe("notes that can't be posted as messages", () => {
   });
 
   it("keeps the last note as the reply when nothing comes after the last step", async () => {
-    const { finalizeRun } = await runTurn("", false);
+    const { finalizeRun } = await laterTurn("", false);
     expect(finalText(finalizeRun)).toBe("I will check that.");
   });
 
   it("posts three notes on a long turn and shows the rest only as the working line", async () => {
     const notes = ["One.", "Two.", "Three.", "Four.", "Five.", "Six."];
-    const { finalizeRun, append, messages } = await runTurn("All done.", false, notes, [], "fyi", {
-      startedAt: new Date(Date.now() - 120_000),
-    });
+    const { finalizeRun, append, messages } = await laterTurn(
+      "All done.",
+      false,
+      notes,
+      [],
+      "fyi",
+      {
+        startedAt: new Date(Date.now() - 120_000),
+      },
+    );
     expect(sentTexts(messages)).toEqual(["One.", "Two.", "Three."]);
     expect(finalText(finalizeRun)).toBe("All done.");
     const statuses = progress(append)
@@ -1031,7 +1046,7 @@ describe("notes that can't be posted as messages", () => {
     "Totals:\n- March: 4\n- April: 7",
     "The total is $42.",
   ])("keeps text written before a step out of the reply, on that step: %j", async (narration) => {
-    const { finalizeRun, append } = await runTurn("Done.", false, narration);
+    const { finalizeRun, append } = await laterTurn("Done.", false, narration);
     expect(finalText(finalizeRun)).toBe("Done.");
     expect(stepNotes(finalizeRun)).toEqual([narration]);
     expect(progress(append).some((event) => (event.payload as { reset?: boolean }).reset)).toBe(
@@ -1040,7 +1055,7 @@ describe("notes that can't be posted as messages", () => {
   });
 
   it("keeps an answer written before the last step and replies with what follows it", async () => {
-    const { finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
+    const { finalizeRun } = await laterTurn("", false, undefined, [], "fyi", {
       runtimeEvents: [
         { type: "text", text: "The meeting is with Anna." },
         { type: "tool", name: "save_event", args: {}, executionId: "call-1" },
@@ -1065,14 +1080,14 @@ describe("notes that can't be posted as messages", () => {
   });
 
   it("brings every working-line note back, in order, when nothing follows the last step", async () => {
-    const { finalizeRun } = await runTurn("", false, ["Paragraph A.", "Paragraph B."]);
+    const { finalizeRun } = await laterTurn("", false, ["Paragraph A.", "Paragraph B."]);
     expect(finalText(finalizeRun)).toBe("Paragraph A.\n\nParagraph B.");
     expect(stepNotes(finalizeRun)).toEqual([]);
   });
 
   it("keeps a long answer written before a closing step whole", async () => {
     const answer = `Here is the summary. ${"Every supplier was checked against the order. ".repeat(15)}`;
-    const { finalizeRun } = await runTurn("", false, answer);
+    const { finalizeRun } = await laterTurn("", false, answer);
     expect(answer.length).toBeGreaterThan(500);
     expect(finalText(finalizeRun).trim()).toBe(answer.trim());
   });
@@ -1080,7 +1095,7 @@ describe("notes that can't be posted as messages", () => {
   it("never cuts long text into a message, even once messages may be posted", async () => {
     const long =
       `Here is what I found so far. ${"Each supplier matched the order totals. ".repeat(15)}`.trim();
-    const { finalizeRun, messages } = await runTurn(
+    const { finalizeRun, messages } = await laterTurn(
       "Done.",
       false,
       [long, "Saving the file."],
@@ -1098,9 +1113,12 @@ describe("notes that can't be posted as messages", () => {
   });
 
   it("redacts notes like the reply", async () => {
-    const { finalizeRun, append } = await runTurn("Done.", false, "The fake-secret-value is set.", [
-      "fake-secret-value",
-    ]);
+    const { finalizeRun, append } = await laterTurn(
+      "Done.",
+      false,
+      "The fake-secret-value is set.",
+      ["fake-secret-value"],
+    );
     expect(stepNotes(finalizeRun)).toEqual(["The [redacted] is set."]);
     expect(JSON.stringify(append.mock.calls)).not.toContain("fake-secret-value");
   });
@@ -1109,7 +1127,7 @@ describe("notes that can't be posted as messages", () => {
     ["once messages may be posted", new Date(Date.now() - 120_000)],
     ["on a fresh turn", undefined],
   ])("hides the rest of a secret split across two steps, %s", async (_, startedAt) => {
-    const { finalizeRun, append, messages } = await runTurn(
+    const { finalizeRun, append, messages } = await laterTurn(
       "Done.",
       false,
       ["The token is hunter", " abcxyz saved."],
@@ -1123,7 +1141,7 @@ describe("notes that can't be posted as messages", () => {
   });
 
   it("keeps tool status lines from replacing the note until the bot writes again", async () => {
-    const { append } = await runTurn("", false, undefined, [], "fyi", {
+    const { append } = await laterTurn("", false, undefined, [], "fyi", {
       runtimeEvents: [
         { type: "text", text: "Checking the totals." },
         { type: "tool", name: "read_file", args: {}, executionId: "call-1" },
@@ -1146,7 +1164,7 @@ describe("notes that can't be posted as messages", () => {
   });
 
   it("shows the next step's status line once a step starts without a note of its own", async () => {
-    const { append } = await runTurn("", false, undefined, [], "fyi", {
+    const { append } = await laterTurn("", false, undefined, [], "fyi", {
       runtimeEvents: [
         { type: "text", text: "Checking the totals." },
         { type: "tool", name: "read_file", args: {}, executionId: "call-1" },
@@ -1173,7 +1191,7 @@ describe("notes that can't be posted as messages", () => {
     }: { startedAt?: Date; steerAt?: number; final?: string; trigger?: string } = {},
   ) => {
     const results: unknown[] = [];
-    const { messages, append, finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
+    const { messages, append, finalizeRun } = await laterTurn("", false, undefined, [], "fyi", {
       startedAt,
       trigger,
       runtime: async function* (request) {
@@ -1238,7 +1256,7 @@ describe("notes that can't be posted as messages", () => {
   });
 
   it("prefers that update over a note written before it", async () => {
-    const { finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
+    const { finalizeRun } = await laterTurn("", false, undefined, [], "fyi", {
       runtime: async function* (request) {
         yield { type: "text", text: "Looking it up." };
         yield { type: "tool", name: "message_user", args: {}, executionId: "call-1" };
@@ -1313,7 +1331,7 @@ describe("notes that can't be posted as messages", () => {
 
   it("posts one heads-up at once once a fresh turn calls a browser or desktop tool", async () => {
     const sent = async (trigger: string, step: string, graphical = true) => {
-      const { messages } = await runTurn("", false, undefined, [], "fyi", {
+      const { messages } = await laterTurn("", false, undefined, [], "fyi", {
         trigger,
         graphical,
         runtime: async function* (request) {
@@ -1332,11 +1350,69 @@ describe("notes that can't be posted as messages", () => {
     const headsUp = ["This will take a few minutes."];
     expect(await sent("user", "computer_observe")).toEqual(headsUp);
     expect(await sent("messaging", "browser_snapshot")).toEqual(headsUp);
+    // In the app the first message goes out at once whatever the step.
+    expect(await sent("user", "shell")).toEqual(headsUp);
     // Other steps, tools this computer lacks, reactions and bot messages keep the fresh-turn rule.
-    expect(await sent("user", "shell")).toEqual([]);
-    expect(await sent("user", "browser_snapshot", false)).toEqual([]);
+    expect(await sent("messaging", "shell")).toEqual([]);
+    expect(await sent("messaging", "browser_snapshot", false)).toEqual([]);
     for (const trigger of ["reaction", "bot_message"])
       expect(await sent(trigger, "browser_snapshot")).toEqual([]);
+  });
+});
+
+describe("the opening line", () => {
+  const sentTexts = (messages: Awaited<ReturnType<typeof runTurn>>["messages"]) =>
+    messages.map((message) =>
+      message.blocks.map((block) => ("text" in block ? block.text : "")).join(""),
+    );
+  const shown = async (narration: string[], options: Parameters<typeof runTurn>[5] = {}) => {
+    const { messages, finalizeRun } = await runTurn(
+      "Done.",
+      false,
+      narration,
+      ["fake-secret-value"],
+      "fyi",
+      options,
+    );
+    expect(finalizeRun.mock.calls[0]![0].blocks).toContainEqual({ kind: "text", text: "Done." });
+    return { sent: sentTexts(messages), notes: stepNotes(finalizeRun) };
+  };
+
+  it("is a message at once, and later notes stay on their steps", async () => {
+    expect(await shown(["Let me check the prices.", "Now the shipping."])).toEqual({
+      sent: ["Let me check the prices."],
+      notes: ["Now the shipping."],
+    });
+  });
+
+  it("is redacted, and never a silence word or a long text", async () => {
+    expect((await shown(["Using fake-secret-value now."])).sent).toEqual(["Using [redacted] now."]);
+    expect((await shown(["NO_RESPONSE"])).sent).toEqual([]);
+    expect((await shown(["Found this. ".repeat(60)])).sent).toEqual([]);
+  });
+
+  it("stays out of runs nobody just wrote to and of groups where a reply is optional", async () => {
+    for (const trigger of ["messaging", "call_end", "created"])
+      expect((await shown(["Let me check."], { trigger })).sent).toEqual([]);
+    expect((await shown(["Let me check."], { group: { optional: true } })).sent).toEqual([]);
+    expect((await shown(["Let me check."], { group: { optional: false } })).sent).toEqual([
+      "Let me check.",
+    ]);
+  });
+
+  it("is said once when the bot also sends it with message_user", async () => {
+    const { messages } = await runTurn("", false, undefined, [], "fyi", {
+      runtime: async function* (request) {
+        yield { type: "text", text: "Let me look." };
+        yield { type: "tool", name: "message_user", args: {}, executionId: "call-1" };
+        await request.executeTool!("message_user", { message: "Checking the prices." }, "call-1");
+        yield { type: "text", text: "Reading the page." };
+        yield { type: "tool", name: "read_file", args: {}, executionId: "call-2" };
+        yield { type: "text", text: "Done." };
+        yield { type: "done", text: "" };
+      },
+    });
+    expect(sentTexts(messages)).toEqual(["Checking the prices."]);
   });
 });
 
@@ -1607,7 +1683,7 @@ describe("text written before a question", () => {
   });
 
   it("brings back the notes held on earlier steps, in order", async () => {
-    const { messages } = await runTurn("", false, undefined, [], "fyi", {
+    const { messages } = await laterTurn("", false, undefined, [], "fyi", {
       runtimeEvents: [
         { type: "text", text: "I looked at the level files." },
         { type: "tool", name: "read_file", args: {}, executionId: "call-1" },
@@ -1827,7 +1903,7 @@ describe("a message from the person while the bot works", () => {
   it("posts a message_user answer to the person at once, even on a fresh turn", async () => {
     const answer = async (steered: boolean) =>
       (
-        await runTurn("", false, undefined, [], "fyi", {
+        await laterTurn("", false, undefined, [], "fyi", {
           executeTools: true,
           runtimeEvents: [
             ...(steered ? [{ type: "steered" as const, fromRunUser: true }] : []),
@@ -3352,7 +3428,7 @@ describe("text written before a step on a live voice call", () => {
   });
 
   it("leaves a chat turn unchanged: the text before the step stays its note", async () => {
-    const { finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
+    const { finalizeRun } = await laterTurn("", false, undefined, [], "fyi", {
       runtimeEvents: events,
     });
     expect(stepNotes(finalizeRun)).toEqual([long]);

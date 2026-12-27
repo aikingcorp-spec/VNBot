@@ -6,6 +6,7 @@ import {
   toolRequiresExplicitApproval,
 } from "@rakazo/core";
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
+import { navigationReply } from "../../navigation.prompt.js";
 import { VNBOT_PLATFORM_IDENTITY } from "../../platform-identity.js";
 import { SCHEDULE_TOOL_NAMES } from "../../tools/schedule-tools.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
@@ -629,6 +630,7 @@ export function userTurnInstructions(parts: {
         "When asked how VNBot works or how to set something up, read the VNBot skill before answering. The person is already in this chat, so answer their question instead of reciting an install guide. If the guide cannot be read, say so and keep to the platform identity in these instructions.",
       ),
     parts.taughtSkillsLine,
+    navigationReply,
     offeredBuiltinClause(
       parts.disabledBuiltinTools,
       "render_plot",
