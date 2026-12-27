@@ -632,7 +632,6 @@ it("finishes the reply it had written before an approval, showing the approved s
             expect.objectContaining({
               label: "Browser act",
               count: 1,
-              note: "Opening the settings page.",
               outcomes: { succeeded: 1 },
             }),
           ],

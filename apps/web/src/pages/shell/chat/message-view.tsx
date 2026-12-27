@@ -62,6 +62,7 @@ import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { ImportSetupCard } from "../bots/import-setup-card";
 import { PointSourceCard } from "../point-ask/point-ask-lazy";
 import { PointPanelContext } from "../point-ask/point-panel-context";
+import { PlaceReply } from "../show-me";
 import { QuoteWells, ReplyLine } from "./chat-context";
 import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
 import type { GalleryImage } from "./image-gallery";
@@ -346,6 +347,11 @@ export const MessageView = memo(function MessageView({
       />
     </>
   );
+  const markdown = (text: string) => (
+    <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
+      {text}
+    </ChatMarkdown>
+  );
   if (isNarration) {
     if (visibleNarrationBlocks.length === 0) return null;
     if (isToolOnlyNarration(message.blocks, showToolActivity)) {
@@ -401,13 +407,17 @@ export const MessageView = memo(function MessageView({
                       key={i}
                       data-quote-message-id={block.kind === "text" ? quoteMessageId : undefined}
                     >
-                      <ChatMarkdown
-                        streaming={block.kind === "progress"}
-                        renderMention={renderMention}
-                        onOpenPage={openPage}
-                      >
-                        {block.text}
-                      </ChatMarkdown>
+                      {block.kind === "text" && !isLive ? (
+                        <PlaceReply text={block.text}>{markdown}</PlaceReply>
+                      ) : (
+                        <ChatMarkdown
+                          streaming={block.kind === "progress"}
+                          renderMention={renderMention}
+                          onOpenPage={openPage}
+                        >
+                          {block.text}
+                        </ChatMarkdown>
+                      )}
                     </div>
                   );
                 }
@@ -832,9 +842,11 @@ export const MessageView = memo(function MessageView({
                   dir="auto"
                 >
                   <div data-quote-message-id={quoteMessageId}>
-                    <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
-                      {block.text}
-                    </ChatMarkdown>
+                    {message.role === "bot" ? (
+                      <PlaceReply text={block.text}>{markdown}</PlaceReply>
+                    ) : (
+                      markdown(block.text)
+                    )}
                   </div>
                 </div>
                 {i === hoverAnchorIndex ? hoverActions : null}

@@ -1,13 +1,190 @@
 import { useLingui } from "@lingui/react/macro";
 import { useListSearch } from "@rakazo/chat-ui/hooks";
 import type { LabFeature } from "@rakazo/contracts";
+import { LAB_FEATURES } from "@rakazo/contracts";
 import { useEffect, useRef, useState } from "react";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import { useLabCopy } from "./LabsSettingsPanel";
+import { settingRow } from "./places/place-match";
 import type { SettingsNavItem } from "./settings-nav";
 
-type Result = { item: SettingsNavItem; label?: string; keywords?: string[] };
+type Result = {
+  item: SettingsNavItem;
+  label?: string;
+  keywords?: string[];
+  row?: string;
+  allowed?: boolean;
+  aliases?: string[];
+};
+
+export function useSettingsResults(
+  items: SettingsNavItem[],
+  labs: readonly LabFeature[],
+  local: boolean,
+  showServerAdmin: boolean,
+  includeUnavailable = false,
+) {
+  const { t } = useLingui();
+  const desktop = desktopBridge();
+  const copy = useLabCopy();
+  const sections: Result[] = items.map((item) => ({ item, keywords: item.keywords }));
+  const results = sections.flatMap(({ item, keywords }) => {
+    const rows: Result[] = [{ item, keywords }];
+    const add = (
+      row: string,
+      label: string,
+      aliases: string,
+      allowed = true,
+      ...terms: string[]
+    ) => {
+      if (allowed || includeUnavailable)
+        rows.push({ item, row, label, allowed, aliases: aliases.split("|"), keywords: terms });
+    };
+    switch (item.id) {
+      case "general":
+        add("account", t`Account`, "tài khoản|tên|email|name", true, t`Name`, t`Email`);
+        add(
+          "server-admin",
+          t`Server admin`,
+          "quản trị máy chủ|set up admin",
+          showServerAdmin,
+          t`Set up admin`,
+        );
+        add(
+          "point-and-ask",
+          t`Point and Ask`,
+          "trỏ và hỏi|keyboard shortcut|phím tắt|live control|menu bar|tray",
+          Boolean(desktop?.pointAskSettings),
+          t`Point Ask`,
+          t`Keyboard shortcut`,
+          t`Live control`,
+          t`Menu bar`,
+          t`Tray`,
+        );
+        add(
+          "appearance",
+          t`Appearance`,
+          "giao diện|theme|dark mode|chế độ tối",
+          true,
+          t`Theme`,
+          t`Dark mode`,
+        );
+        add(
+          "sidebar-density",
+          t`Sidebar density`,
+          "mật độ thanh bên|compact|comfortable",
+          true,
+          t`Compact`,
+          t`Comfortable`,
+        );
+        add("bot-style", t`Bot style`, "kiểu bot|avatar|ảnh đại diện", true, t`Avatar`);
+        add("language", t`Language`, "ngôn ngữ|tiếng việt|tiếng anh|đổi ngôn ngữ");
+        add("timezone", t`Timezone`, "múi giờ|time zone");
+        add("chat", t`Chat`, "hội thoại");
+        add("send-with-enter", t`Send with Enter`, "gửi bằng enter|nhấn enter để gửi");
+        add(
+          "model-picker-in-chat",
+          t`Model picker in chat`,
+          "model picker|chat model picker|model selector in chat|chọn mô hình trong khung chat|bộ chọn mô hình ở thanh chat|chọn model trong chat|chọn mô hình ở ô nhập|model trên thanh chat|mô hình trên thanh chat|model ở thanh chat|mô hình ở thanh chat|model ở khung chat|model in the chat bar",
+        );
+        add("stream-replies", t`Stream replies`, "hiện dần câu trả lời|trả lời từng chữ");
+        add(
+          "suggested-next-messages",
+          t`Suggested next messages`,
+          "suggested questions|follow-up suggestions|gợi ý câu tiếp theo|gợi ý câu hỏi|tắt gợi ý",
+        );
+        add(
+          "show-tool-activity-and-thinking",
+          t`Show tool activity and thinking`,
+          "tool activity|hiện hoạt động công cụ và suy luận",
+        );
+        add("load-web-images-automatically", t`Load web images automatically`, "tự tải ảnh từ web");
+        add(
+          "notifications",
+          t`Notifications`,
+          "thông báo|âm thanh|sound",
+          Boolean(desktop),
+          t`Sound for alerts that need attention`,
+        );
+        add(
+          "security",
+          t`Security`,
+          "bảo mật|đổi mật khẩu|password|mật khẩu|passkeys|khóa truy cập",
+          true,
+          t`Password`,
+          t`Passkeys`,
+        );
+        add(
+          "data",
+          t`Data`,
+          "dữ liệu|import|export|nhập dữ liệu|xuất dữ liệu",
+          true,
+          t`Import`,
+          t`Export`,
+        );
+        break;
+      case "confirmations":
+        add(
+          "mode",
+          t`Mode`,
+          "approval mode|permissions|chế độ phê duyệt|quyền hạn",
+          true,
+          t`Approval mode`,
+          t`Permissions`,
+        );
+        break;
+      case "organization":
+        add("members", t`Members`, "thành viên|invite|mời thành viên", true, t`Invite`);
+        break;
+      case "computer":
+        add(
+          "let-bots-use-this-computer",
+          t`Let bots use this computer`,
+          "computer access|cho bot dùng máy tính này",
+          local,
+          t`Computer access`,
+        );
+        add("your-devices", t`Your devices`, "thiết bị của bạn");
+        break;
+      case "voice":
+        add(
+          "provider",
+          t`Provider`,
+          "live voice|voice provider|nhà cung cấp giọng nói",
+          true,
+          t`Live voice`,
+          t`Voice provider`,
+        );
+        add("speech-model", t`Speech model`, "mô hình giọng nói");
+        add(
+          "detect-call-language-automatically",
+          t`Detect call language automatically`,
+          "tự nhận diện ngôn ngữ cuộc gọi",
+        );
+        break;
+      case "labs":
+        for (const feature of includeUnavailable ? LAB_FEATURES : labs)
+          add(
+            feature,
+            copy[feature].title,
+            {
+              mail: "mail|thư",
+              calendar: "calendar|lịch",
+              board: "tasks|bảng việc|kanban",
+              collections: "CRM",
+              brief_updates: "short texts|tin nhắn ngắn",
+            }[feature],
+            labs.includes(feature),
+            copy[feature].description,
+            ...(feature === "board" ? ["Kanban"] : []),
+          );
+        break;
+    }
+    return rows;
+  });
+  return { results, sections };
+}
 
 export function useSettingsSearch(
   items: SettingsNavItem[],
@@ -16,67 +193,7 @@ export function useSettingsSearch(
   section: SettingsSection,
   showServerAdmin: boolean,
 ) {
-  const { t } = useLingui();
-  const desktop = desktopBridge();
-  const copy = useLabCopy();
-  const sections: Result[] = items.map((item) => ({ item, keywords: item.keywords }));
-  const results = sections.flatMap(({ item, keywords }) => {
-    const rows: Result[] = [{ item, keywords }];
-    const add = (label: string, ...terms: string[]) => rows.push({ item, label, keywords: terms });
-    switch (item.id) {
-      case "general":
-        add(t`Account`, t`Name`, t`Email`);
-        if (showServerAdmin) add(t`Server admin`, t`Set up admin`);
-        if (desktop?.pointAskSettings)
-          add(
-            t`Point and Ask`,
-            t`Point Ask`,
-            t`Keyboard shortcut`,
-            t`Live control`,
-            t`Menu bar`,
-            t`Tray`,
-          );
-        add(t`Appearance`, t`Theme`, t`Dark mode`);
-        add(t`Sidebar density`, t`Compact`, t`Comfortable`);
-        add(t`Bot style`, t`Avatar`);
-        add(t`Language`);
-        add(t`Timezone`);
-        add(t`Chat`);
-        add(t`Send with Enter`);
-        add(t`Model picker in chat`);
-        add(t`Stream replies`);
-        add(t`Show tool activity and thinking`);
-        add(t`Load web images automatically`);
-        if (desktop) add(t`Notifications`, t`Sound for alerts that need attention`);
-        add(t`Security`, t`Password`, t`Passkeys`);
-        add(t`Data`, t`Import`, t`Export`);
-        break;
-      case "confirmations":
-        add(t`Mode`, t`Approval mode`, t`Permissions`);
-        break;
-      case "organization":
-        add(t`Members`, t`Invite`);
-        break;
-      case "computer":
-        if (local) add(t`Let bots use this computer`, t`Computer access`);
-        add(t`Your devices`);
-        break;
-      case "voice":
-        add(t`Provider`, t`Live voice`, t`Voice provider`);
-        add(t`Speech model`);
-        add(t`Detect call language automatically`);
-        break;
-      case "labs":
-        for (const feature of labs)
-          add(
-            copy[feature].title,
-            copy[feature].description,
-            ...(feature === "board" ? ["Kanban"] : []),
-          );
-        break;
-    }
-    return rows;
-  });
+  const { results, sections } = useSettingsResults(items, labs, local, showServerAdmin);
   const { query, setQuery, visible } = useListSearch(results, {
     text: ({ item, label, keywords }) => [
       label ?? item.label,
@@ -97,11 +214,7 @@ export function useSettingsSearch(
       return;
     }
     const reveal = () => {
-      const label = Array.from(body.querySelectorAll<HTMLElement>("[data-setting-label]")).find(
-        (element) =>
-          element.dataset.settingLabel === jump.label || element.textContent?.trim() === jump.label,
-      );
-      const target = label?.closest<HTMLElement>('[data-slot="settings-row"],section');
+      const target = settingRow(body, jump.label!);
       if (!target) return false;
       target.scrollIntoView?.({ block: "center" });
       target

@@ -32,7 +32,7 @@ import {
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ellipsis, Plus, Server } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import type { AgentAccess } from "../../components/integrations/agent-access";
@@ -53,8 +53,8 @@ import { useBoundSpaceId, useSpaceRpc } from "../../lib/query/space-rpc";
 import type { ErrorDetails } from "../../lib/query/user-error";
 import { errorCode, errorDetails, errorText } from "../../lib/query/user-error";
 import { useOrganizations } from "../../lib/spaces/organizations";
-
 import { ToolPermissions } from "../plugins/tool-permissions";
+import { ShowMeContext } from "../shell/show-me";
 import { McpServerAccountForm } from "./McpServerAccountForm";
 import type { McpServerSeed } from "./McpServerForm";
 import {
@@ -245,14 +245,16 @@ export function McpServersOverlay({
     ]);
   }
 
+  const initialReview = use(ShowMeContext)?.current?.serverId;
+  const [reviewId] = useState(initialReview);
   const openedEditServer = useRef(false);
   useEffect(() => {
     if (!editServerId || openedEditServer.current) return;
     const server = servers.find((item) => item.id === editServerId);
     if (!server || !manageable(server) || !assignmentsReady) return;
     openedEditServer.current = true;
-    startEditing(server);
-  }, [editServerId, servers, assignmentsReady]);
+    startEditing(server, reviewId !== server.id && needsOAuthClient(server));
+  }, [editServerId, servers, assignmentsReady, reviewId]);
 
   useEffect(() => {
     // BroadcastChannel instead of window.opener messaging: provider login
@@ -333,6 +335,7 @@ export function McpServersOverlay({
           : rpc.mcp.servers.save({ ...update, access: draft.access }));
         await refresh();
         resetForm();
+        if (editing.id === reviewId) onClose();
         return;
       }
       const created = draft.organization
@@ -677,6 +680,7 @@ export function McpServersOverlay({
   return (
     <>
       <OverlayDialog
+        testId="mcp-servers"
         onClose={onClose}
         size="md"
         headerBorder
@@ -731,6 +735,7 @@ export function McpServersOverlay({
             draft={draft}
             setDraft={setDraft}
             editing={editing}
+            reviewKey={Boolean(editing && reviewId === editing.id)}
             spacePicker={
               !editing && !draft.organization && actingSpaceId && spaces.length > 1 ? (
                 <AvailabilityPicker

@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Bot, BotAvatarSet, LabFeature } from "@rakazo/contracts";
-import { canManageOrganizationMembers } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import {
   Button,
@@ -14,22 +13,14 @@ import {
   SectionHeading,
 } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AuditLog } from "../../components/audit/AuditLog";
 import { BenefitsPanel } from "../../components/billing/Benefits";
 import { PlanUsage } from "../../components/billing/PlanUsage";
-import {
-  CloudComputerSizes,
-  useCloudComputers,
-} from "../../components/computers/CloudComputerSizes";
-import {
-  ComputerDeviceSettings,
-  userDevicesQuery,
-  useThisComputer,
-} from "../../components/computers/ComputerDeviceSettings";
+import { CloudComputerSizes } from "../../components/computers/CloudComputerSizes";
+import { ComputerDeviceSettings } from "../../components/computers/ComputerDeviceSettings";
 import { computersAreUnavailable } from "../../components/computers/ComputersUnavailableHint";
 import { PhonePairingSettings } from "../../components/computers/PhonePairingSettings";
 import { RemoteSettings } from "../../components/RemoteSettings";
@@ -37,16 +28,15 @@ import { ApprovalRulesSettings } from "../../components/settings/ApprovalRulesSe
 import { SETTINGS_CONTENT_WIDTH } from "../../components/settings/SettingsRows";
 import { VaultSettings } from "../../components/vault/VaultSettings";
 import { canChooseOwnComputer } from "../../lib/computers/computer-sandbox";
-import { useDesktopPhoneAccess } from "../../lib/platform/use-desktop-phone-access";
-import { useQueryUserId } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc, selectedSpaceId } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
-import { setRemoteEdition, useRemoteEdition } from "../../lib/remote-edition";
+import { setRemoteEdition } from "../../lib/remote-edition";
 import { useOrganizations } from "../../lib/spaces/organizations";
 import { ModelSettingsOverlay } from "../model-settings/ModelSettingsOverlay";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import type { SettingsSection } from "../shell/shell-overlay-url";
+import { ShowMeContext } from "../shell/show-me";
 import {
   ComputerSettingsPanel,
   GeneralSettingsPanels,
@@ -61,6 +51,7 @@ import { OrganizationOptionsMenu, OrganizationSettingsPanel } from "./Organizati
 import { PaymentWalletSettingsPanel } from "./PaymentWalletSettingsPanel";
 import { SpaceSettingsPanel } from "./SpaceSettingsPanel";
 import { SpacesSettingsPanel } from "./SpacesSettingsPanel";
+import { useSettingsAccess } from "./settings-access";
 import { useSettingsNavItems } from "./settings-nav";
 import { useSettingsSearch } from "./settings-search";
 import { UsageSettingsPanel } from "./UsageSettingsPanel";
@@ -158,7 +149,10 @@ export function SettingsOverlay({
   const panelRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   // Phones show the section list and one section in turn; wider windows show both.
-  const [listOpen, setListOpen] = useState(requestedSection === "general");
+  const jump = use(ShowMeContext)?.current?.place;
+  const [listOpen, setListOpen] = useState(
+    requestedSection === "general" && jump?.section !== "general",
+  );
   const requestedByUser = useRef<SettingsSection | null>(null);
   const prevRequestedSection = useRef(requestedSection);
   const changeSection = useCallback(
@@ -182,17 +176,23 @@ export function SettingsOverlay({
   // A new object holds the hint for another four seconds; null lets it go.
   const [recoveryHold, setRecoveryHold] = useState<object | null>(null);
   const keepComputerRecovery = recoveryHold !== null;
-  const edition = useRemoteEdition();
-  const { organizations, activeOrganizationId } = useOrganizations();
-  const organization = organizations.find((candidate) => candidate.id === activeOrganizationId);
-  const managesOrganization = Boolean(organization && canManageOrganizationMembers(organization));
-  const showOrganization =
-    managesOrganization && ((billingEnabled && hasPaidPlan) || edition === "team");
+  const {
+    managesOrganization,
+    showOrganization,
+    showConnection,
+    showActivity,
+    thisComputer,
+    showComputer,
+    showUpdates,
+    hasPhoneAccess,
+  } = useSettingsAccess({
+    billingEnabled,
+    hasPaidPlan,
+    canCreateSpace,
+    computerSettingsEnabled,
+    isMachineOwner,
+  });
   const [organizationPage, setOrganizationPage] = useState<OrganizationPage>("main");
-  // Hosted plans already open from any device; this page links machines people run themselves.
-  const showConnection =
-    canCreateSpace && edition !== "free" && (edition === "team" || !billingEnabled);
-  const showActivity = isMachineOwner && edition === "team";
   useEffect(() => {
     if (!canCreateSpace && !managesOrganization) return;
     let active = true;
@@ -212,23 +212,6 @@ export function SettingsOverlay({
       canChooseOwnComputer(sandboxProvider) ||
       keepComputerRecovery ||
       computersAreUnavailable(sandboxProvider));
-  const cloud = useCloudComputers();
-  const devices = useQuery(userDevicesQuery(useQueryUserId()));
-  const { thisComputer, plainHttp } = useThisComputer();
-  // With computer settings on, the tab always shows, so someone with none can see how to add one.
-  const showComputer =
-    computerSettingsEnabled ||
-    showComputerSetup ||
-    Boolean(cloud.data) ||
-    cloud.isError ||
-    (devices.data?.devices.length ?? 0) > 0 ||
-    (devices.data?.phones.length ?? 0) > 0 ||
-    devices.isError ||
-    thisComputer !== null ||
-    plainHttp;
-  const showUpdates = isMachineOwner;
-  const { phoneAccess } = useDesktopPhoneAccess();
-  const hasPhoneAccess = Boolean(phoneAccess);
   const navItems = useSettingsNavItems({
     organization: showOrganization,
     isMachineOwner,

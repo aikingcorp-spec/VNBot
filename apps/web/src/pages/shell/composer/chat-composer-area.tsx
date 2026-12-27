@@ -7,7 +7,7 @@ import type {
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import type { SlashActionId } from "@rakazo/core";
-import { chatThreadKey, messageAuthorName, shownBotThreadId, sideChatQuestion } from "@rakazo/core";
+import { messageAuthorName, sideChatQuestion } from "@rakazo/core";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
@@ -22,7 +22,7 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
-import { AskForIdeas } from "./ask-for-ideas";
+import { chatComposerKeys } from "./chat-composer-key";
 import { Composer } from "./composer";
 import type { useComposerActions } from "./use-composer-actions";
 
@@ -40,7 +40,6 @@ export function ChatComposerArea({
   above,
   composer,
   focusComposer,
-  onSendSettled,
   inGroup,
   groupId,
   active,
@@ -67,10 +66,9 @@ export function ChatComposerArea({
   setPanel,
   setModelFocusRequest,
 }: {
-  /** Shown over the composer, such as an offer to be guided. */
+  /** The one offer shown over the composer; it renders nothing while there is none. */
   above?: ReactNode;
   focusComposer: () => void;
-  onSendSettled?: (accepted: boolean) => void;
   composer: ReturnType<typeof useComposerActions>;
   inGroup: boolean;
   groupId: string | undefined;
@@ -107,12 +105,8 @@ export function ChatComposerArea({
   setModelFocusRequest: (request: number) => void;
 }) {
   const { t } = useLingui();
-  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
-  // A bot that moves this person between its shared and private chats leaves each its own draft.
   const point = composer.pointAsk;
-  const draftKey = inGroup
-    ? chatKey
-    : chatThreadKey(chatKey, shownBotThreadId(active?.id, activeSnapshot, active?.threadId));
+  const { chatKey, draftKey } = chatComposerKeys(inGroup, groupId, active, activeSnapshot);
   const acceptsOffers = !point && !composer.sideThreadId;
   useEffect(
     () => (acceptsOffers ? forwardComposerOffers(chatKey, draftKey) : undefined),
@@ -128,11 +122,7 @@ export function ChatComposerArea({
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
   const sendMessage: ComposerProps["onSend"] = async (text, ...rest) => {
     const question = inGroup || !active ? null : sideChatQuestion(text);
-    if (question === null) {
-      const accepted = await composer.sendMessage(text, ...rest);
-      onSendSettled?.(accepted !== false);
-      return accepted;
-    }
+    if (question === null) return composer.sendMessage(text, ...rest);
     if (!startSideChat) {
       toast.error(t`Send a message before starting a side chat.`);
       return false;
@@ -155,11 +145,6 @@ export function ChatComposerArea({
     } else openSettings("models");
   };
   const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
-  // An untargeted message would start a separate run for every bot in the group.
-  const ideaBot = (activeSnapshot?.members ?? activeGroup?.members)?.[0];
-  const suggestionTarget = inGroup
-    ? groupId && ideaBot && { groupId, mentions: [ideaBot.botId] as [string] }
-    : active && { botId: active.id, sideThreadId: composer.sideThreadId ?? undefined };
   const showTemplateTask = Boolean(
     !point &&
       active?.fromTemplate &&
@@ -168,7 +153,7 @@ export function ChatComposerArea({
       activeSnapshot &&
       !activeSnapshot.messages.some((message) => message.role === "user"),
   );
-  const hasTopStrip = Boolean(above || showTemplateTask || recordingSkill);
+  const hasTopStrip = showTemplateTask || recordingSkill;
   const composerNode = (
     <Composer
       key={draftKey}
@@ -268,10 +253,14 @@ export function ChatComposerArea({
     // Let messages continue behind the composer's rounded top corners when nothing sits above it.
     <div
       className={
-        point ? "relative" : `pointer-events-none relative z-30 ${hasTopStrip ? "" : "-mt-7"}`
+        point
+          ? "relative"
+          : `pointer-events-none relative z-30 ${hasTopStrip ? "" : "-mt-7 has-[[data-reply-slot]:not(:empty)]:mt-0"}`
       }
     >
-      {above ? <div className="pointer-events-auto bg-background pt-2">{above}</div> : null}
+      <div data-reply-slot="" className="pointer-events-auto bg-background pt-2 empty:hidden">
+        {above}
+      </div>
       {showTemplateTask && active ? (
         <FirstTemplateTask botId={active.id} draftKey={draftKey} focusComposer={focusComposer} />
       ) : null}
@@ -280,25 +269,7 @@ export function ChatComposerArea({
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
         </div>
       ) : null}
-      {!point && suggestionTarget ? (
-        <div className="flex items-end gap-2 px-3 pb-4 pt-0 md:px-[max(1.5rem,calc((100%_-_60rem)/2))] md:pb-6">
-          <div className="min-w-0 flex-1 [&>div>div>fieldset]:p-0">{composerNode}</div>
-          <AskForIdeas
-            key={`ideas:${draftKey}`}
-            target={suggestionTarget}
-            threadId={activeSnapshot?.threadId}
-            disabled={
-              running ||
-              Boolean(activeSnapshot?.activeRuns?.length) ||
-              composer.sending ||
-              composer.stopping ||
-              recordingSkill
-            }
-          />
-        </div>
-      ) : (
-        composerNode
-      )}
+      {composerNode}
     </div>
   );
 }

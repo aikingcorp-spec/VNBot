@@ -100,6 +100,7 @@ import { routinesRoutes } from "./routes/routines.js";
 import { spacesRoutes } from "./routes/spaces.js";
 import { spendingLimitRoutes } from "./routes/spending-limit.js";
 import { threadsRoutes } from "./routes/threads.js";
+import type { createChatSuggestions } from "./threads/chat-suggestions.js";
 
 export { botIntroPrompt } from "./bots/hidden-turns.prompt.js";
 export { nextConnectionLabel } from "./models/model-credentials.js";
@@ -113,6 +114,7 @@ export interface RouterDeps {
   phoneCalls?: PhoneCallService;
   meetingCalendar?: MeetingCalendarService;
   meetingAnswers?: ReturnType<typeof createMeetingAnswers>;
+  chatSuggestions?: ReturnType<typeof createChatSuggestions>;
   pushTokens: PushTokenStore;
   /** Absent when the deployment cannot update a phone's live status card. */
   workActivities?: Pick<WorkActivities, "register" | "registerStarts" | "endSession">;
@@ -317,6 +319,16 @@ export function createRouter(deps: RouterDeps) {
     ...botsRoutes(ctx),
     ...botAvatarRoutes(ctx),
     ...threadsRoutes(ctx),
+    chatSuggestions: {
+      get: ctx.authed.chatSuggestions.get.handler(
+        ({ context, input }) =>
+          deps.chatSuggestions?.get(context.actor, input, context.signal) ?? [],
+      ),
+      feedback: ctx.authed.chatSuggestions.feedback.handler(
+        ({ context, input }) =>
+          deps.chatSuggestions?.feedback(context.actor, input) ?? { disabled: false },
+      ),
+    },
     ...computerRoutes(ctx),
     ...computerProviderRoutes(ctx),
     ...memoryRoutes(ctx),
