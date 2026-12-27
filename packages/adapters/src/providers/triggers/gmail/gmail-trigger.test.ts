@@ -1,4 +1,5 @@
 import { generateKeyPairSync, sign } from "node:crypto";
+import type { AppTriggerWebhookOutcome } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { GmailTriggerProvider, gmailTriggerConfigFromEnv } from "./gmail-trigger.js";
 
@@ -12,6 +13,13 @@ function signPushJwt(claims: Record<string, unknown>, kid = "kid-1"): string {
     "base64url",
   );
   return `${header}.${payload}.${signature}`;
+}
+
+async function historyBatches(outcome: AppTriggerWebhookOutcome) {
+  if (outcome.kind !== "batches") throw new Error("Expected history batches");
+  const batches = [];
+  for await (const batch of outcome.batches) batches.push(batch);
+  return batches;
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -203,29 +211,28 @@ describe("GmailTriggerProvider", () => {
       ],
     });
 
-    expect(outcome).toMatchObject({
-      kind: "events",
-      cursorUpdates: [{ accountId: "acc-1", cursor: "105" }],
+    const batches = await historyBatches(outcome);
+    expect(batches).toHaveLength(1);
+    expect(batches[0]?.cursorUpdates).toEqual([
+      { accountId: "acc-1", cursor: "105", cursorAt: new Date(now) },
+    ]);
+    expect(batches[0]?.events).toHaveLength(1);
+    expect(batches[0]?.events[0]).toMatchObject({
+      provider: "gmail",
+      app: "gmail",
+      event: "message.received",
+      accountId: "acc-1",
+      idempotencyKey: "gmail:acc-1:msg-1",
+      fields: {
+        from: "billing@acme.test",
+        to: "alice@example.test",
+        subject: "Invoice #42",
+        labels: ["INBOX", "UNREAD"],
+      },
     });
-    if (outcome.kind === "events") {
-      expect(outcome.events).toHaveLength(1);
-      expect(outcome.events[0]).toMatchObject({
-        provider: "gmail",
-        app: "gmail",
-        event: "message.received",
-        accountId: "acc-1",
-        idempotencyKey: "gmail:acc-1:msg-1",
-        fields: {
-          from: "billing@acme.test",
-          to: "alice@example.test",
-          subject: "Invoice #42",
-          labels: ["INBOX", "UNREAD"],
-        },
-      });
-    }
   });
 
-  it("resets cursor cleanly when Gmail returns 404 for an expired historyId", async () => {
+  it("flags an expired history interval before recovering inbox mail and accepting a new baseline", async () => {
     const fetchMock = vi.fn(async (url: string | URL) => {
       const href = String(url);
       if (href === "https://www.googleapis.com/oauth2/v3/certs")
@@ -233,6 +240,12 @@ describe("GmailTriggerProvider", () => {
       if (href === "https://oauth2.googleapis.com/token")
         return jsonResponse({ access_token: "at-1" });
       if (href.includes("/history?")) return new Response("expired", { status: 404 });
+      if (href.includes("/messages?")) {
+        expect(new URL(href).searchParams.get("q")).toBe("after:1799996400 before:1800000000");
+        return jsonResponse({ messages: [{ id: "missed" }, { id: "missed" }] });
+      }
+      if (href.includes("/messages/missed?"))
+        return jsonResponse({ id: "missed", labelIds: ["INBOX"] });
       return new Response("not found", { status: 404 });
     });
 
@@ -266,79 +279,108 @@ describe("GmailTriggerProvider", () => {
           externalAccountId: "alice@example.test",
           credentials: { refreshToken: "rt-1" },
           cursor: "10",
+          cursorAt: new Date(now - 3600000),
         },
       ],
     });
-    expect(outcome).toEqual({
-      kind: "events",
+    const batches = await historyBatches(outcome);
+    expect(batches[0]).toEqual({
       events: [],
-      cursorUpdates: [{ accountId: "acc-1", cursor: "900" }],
+      review: { accountId: "acc-1", from: new Date(now - 3600000), until: new Date(now) },
     });
+    expect(batches[1]?.events.map((event) => event.idempotencyKey)).toEqual(["gmail:acc-1:missed"]);
+    expect(batches[1]?.cursorUpdates).toEqual([
+      { accountId: "acc-1", cursor: "900", cursorAt: new Date(now) },
+    ]);
   });
 
-  it("caps messages per push and advances cursor only to the last fully processed history entry", async () => {
-    const historyEntries = Array.from({ length: 26 }, (_, i) => ({
-      id: String(200 + i),
-      messagesAdded: [{ message: { id: `msg-${i}`, threadId: `t-${i}`, labelIds: ["INBOX"] } }],
-    }));
-    const fetchMock = vi.fn(async (url: string | URL) => {
-      const href = String(url);
-      if (href === "https://www.googleapis.com/oauth2/v3/certs")
-        return jsonResponse({ keys: [JWK] });
-      if (href === "https://oauth2.googleapis.com/token")
-        return jsonResponse({ access_token: "at-1" });
-      if (href.includes("/history?")) {
-        return jsonResponse({ historyId: "999", history: historyEntries });
-      }
-      const match = href.match(/\/messages\/(msg-\d+)\?/);
-      if (match) {
-        return jsonResponse({
-          id: match[1],
-          labelIds: ["INBOX"],
-          payload: { headers: [{ name: "Subject", value: `Subj ${match[1]}` }] },
-        });
-      }
-      return new Response("not found", { status: 404 });
-    });
+  it.each([true, false])(
+    "drains paged history in bounded batches (single large entry: %s)",
+    async (single) => {
+      const historyEntries = Array.from({ length: 26 }, (_, i) => ({
+        id: String(200 + i),
+        messagesAdded: [{ message: { id: `msg-${i}`, threadId: `t-${i}`, labelIds: ["INBOX"] } }],
+      }));
+      const fetchMock = vi.fn(async (url: string | URL) => {
+        const href = String(url);
+        if (href === "https://www.googleapis.com/oauth2/v3/certs")
+          return jsonResponse({ keys: [JWK] });
+        if (href === "https://oauth2.googleapis.com/token")
+          return jsonResponse({ access_token: "at-1" });
+        if (href.includes("/history?")) {
+          if (href.includes("pageToken=next")) {
+            return jsonResponse({
+              historyId: "999",
+              history: [
+                {
+                  id: "226",
+                  messagesAdded: [{ message: { id: "msg-0" } }, { message: { id: "msg-26" } }],
+                },
+              ],
+            });
+          }
+          const history = single
+            ? [{ id: "200", messagesAdded: historyEntries.flatMap((entry) => entry.messagesAdded) }]
+            : historyEntries;
+          return jsonResponse({ historyId: "999", history, nextPageToken: "next" });
+        }
+        const match = href.match(/\/messages\/(msg-\d+)\?/);
+        if (match) {
+          return jsonResponse({
+            id: match[1],
+            labelIds: ["INBOX"],
+            payload: { headers: [{ name: "Subject", value: `Subj ${match[1]}` }] },
+          });
+        }
+        return new Response("not found", { status: 404 });
+      });
 
-    const provider = new GmailTriggerProvider(config, {
-      fetch: fetchMock as unknown as typeof fetch,
-      now: () => now,
-    });
-    const validJwt = signPushJwt({
-      iss: "https://accounts.google.com",
-      aud: config.pushAudience,
-      email: config.pushServiceAccount,
-      email_verified: true,
-      iat: Math.floor(now / 1000) - 10,
-      exp: Math.floor(now / 1000) + 300,
-    });
-    const rawBody = JSON.stringify({
-      message: {
-        data: Buffer.from(
-          JSON.stringify({ emailAddress: "alice@example.test", historyId: "999" }),
-        ).toString("base64"),
-      },
-    });
-
-    const outcome = await provider.verifyAndParseWebhook({
-      rawBody,
-      headers: new Headers({ authorization: `Bearer ${validJwt}` }),
-      loadAccounts: async () => [
-        {
-          accountId: "acc-1",
-          spaceId: "space-1",
-          userId: "user-1",
-          externalAccountId: "alice@example.test",
-          credentials: { refreshToken: "rt-1" },
-          cursor: "199",
+      const provider = new GmailTriggerProvider(config, {
+        fetch: fetchMock as unknown as typeof fetch,
+        now: () => now,
+      });
+      const validJwt = signPushJwt({
+        iss: "https://accounts.google.com",
+        aud: config.pushAudience,
+        email: config.pushServiceAccount,
+        email_verified: true,
+        iat: Math.floor(now / 1000) - 10,
+        exp: Math.floor(now / 1000) + 300,
+      });
+      const rawBody = JSON.stringify({
+        message: {
+          data: Buffer.from(
+            JSON.stringify({ emailAddress: "alice@example.test", historyId: "999" }),
+          ).toString("base64"),
         },
-      ],
-    });
+      });
 
-    expect(outcome.kind).toBe("events");
-    if (outcome.kind !== "events") return;
-    expect(outcome.events).toHaveLength(25);
-    expect(outcome.cursorUpdates).toEqual([{ accountId: "acc-1", cursor: "224" }]);
-  });
+      const outcome = await provider.verifyAndParseWebhook({
+        rawBody,
+        headers: new Headers({ authorization: `Bearer ${validJwt}` }),
+        loadAccounts: async () => [
+          {
+            accountId: "acc-1",
+            spaceId: "space-1",
+            userId: "user-1",
+            externalAccountId: "alice@example.test",
+            credentials: { refreshToken: "rt-1" },
+            cursor: "199",
+          },
+        ],
+      });
+
+      const batches = await historyBatches(outcome);
+      expect(batches.map((batch) => batch.events.length)).toEqual([25, 2]);
+      expect(batches[0]?.cursorUpdates).toEqual(
+        single ? [] : [{ accountId: "acc-1", cursor: "224" }],
+      );
+      expect(batches[1]?.cursorUpdates).toEqual([
+        { accountId: "acc-1", cursor: "999", cursorAt: new Date(now) },
+      ]);
+      expect(batches.flatMap(({ events }) => events.map((event) => event.idempotencyKey))).toEqual(
+        Array.from({ length: 27 }, (_, index) => `gmail:acc-1:msg-${index}`),
+      );
+    },
+  );
 });

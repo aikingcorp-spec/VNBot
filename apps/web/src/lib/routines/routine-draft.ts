@@ -10,7 +10,7 @@ import type {
 } from "@rakazo/contracts";
 import {
   AppTriggerRoutineSubscriptionSchema,
-  appTriggerConfigHash,
+  appTriggerKey,
   McpRoutineEventSchema,
   RESTOCK_VARIANT_MAX,
   ROUTINE_EVENT_CONTAINS_MAX,
@@ -138,7 +138,7 @@ export function subscriptionsFromDraft(
     if (!parsed.success) {
       return { error: t`Connect an account and choose an app event before saving.` };
     }
-    const key = `${parsed.data.provider}:${parsed.data.app}:${parsed.data.event}:${parsed.data.accountId}:${appTriggerConfigHash(parsed.data.config)}`;
+    const key = appTriggerKey(parsed.data);
     if (seenApps.has(key)) {
       return { error: t`Each app event can only be added once.` };
     }

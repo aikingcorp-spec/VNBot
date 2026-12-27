@@ -280,7 +280,7 @@ describe("ComposioTriggerProvider", () => {
     expect(outcome.kind).toBe("events");
     if (outcome.kind !== "events") return;
     expect(outcome.events).toHaveLength(1);
-    expect(outcome.events[0]?.configHash).toBe("hash_web");
+    expect(outcome.events[0]?.configHashes).toEqual(["hash_web"]);
 
     const unknown = await provider.verifyAndParseWebhook({
       rawBody: "{}",

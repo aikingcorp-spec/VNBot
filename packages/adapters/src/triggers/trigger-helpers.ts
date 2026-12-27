@@ -56,7 +56,7 @@ export function buildDeliveryEvents(input: {
     idempotencyKey: account.configHash
       ? `${input.provider}:${input.deliveryId}:${account.accountId}:${account.configHash}`
       : `${input.provider}:${input.deliveryId}:${account.accountId}`,
-    ...(account.configHash !== undefined ? { configHash: account.configHash } : {}),
+    ...(account.configHash !== undefined ? { configHashes: [account.configHash] } : {}),
     fields: input.fields,
     payload: input.payload,
     summaryText: input.summaryText,

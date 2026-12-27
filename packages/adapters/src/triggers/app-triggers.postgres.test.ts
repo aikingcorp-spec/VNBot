@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AppTriggerProvider } from "@rakazo/adapter-kit";
+import type { AppTriggerProvider, BackgroundJob } from "@rakazo/adapter-kit";
 import { deferred } from "@rakazo/core/test-async";
 import {
   asSystem,
@@ -65,15 +65,69 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
         },
       });
       const unsubscribe = vi.fn(async () => undefined);
+      const jobs: BackgroundJob[] = [];
+      const deliver = vi.fn(async () => {});
+      const from = new Date("2026-01-01T00:00:00Z");
+      const until = new Date("2026-01-02T00:00:00Z");
+      const verifyAndParseWebhook: AppTriggerProvider["verifyAndParseWebhook"] = async (input) => {
+        const [stored] = await input.loadAccounts(mailbox);
+        if (!stored || input.rawBody !== "test delivery")
+          throw new Error("Wrong account or payload");
+        if (input.defer) {
+          await input.defer(stored, { event: "test" });
+          return { kind: "ignored" };
+        }
+        async function* batches() {
+          yield { events: [], review: { accountId: account.id, from, until } };
+          yield {
+            events: [
+              {
+                ...event,
+                accountId: account.id,
+                spaceId,
+                userId,
+                fields: {},
+                payload: {},
+                summaryText: "",
+                idempotencyKey: "example",
+              },
+            ],
+            cursorUpdates: [{ accountId: account.id, cursor: "2", cursorAt: until }],
+          };
+        }
+        return { kind: "batches", batches: batches() };
+      };
       const registry = new AppTriggerRegistry().register({
         describe: () => ({ id: "gmail" }),
         unsubscribe,
+        verifyAndParseWebhook,
       } as unknown as AppTriggerProvider);
       const service = new AppTriggerService(prisma, registry, {
         encryptionKey: KEY,
         apiOrigin: "https://api.example.test",
       });
 
+      await service.handleWebhook("gmail", "test delivery", new Headers(), deliver, {
+        jobs: {
+          enqueue: async (job) => {
+            jobs.push(job);
+          },
+        },
+      });
+      expect(deliver).not.toHaveBeenCalled();
+      expect(JSON.stringify(jobs)).not.toContain("test delivery");
+      const job = jobs[0];
+      if (job?.name !== "routine.app-delivery") throw new Error("Expected a delivery retry");
+      await runAsTenant({ spaceId, userId }, () => service.retryWebhook(job.payload, deliver));
+      expect(deliver).toHaveBeenCalledOnce();
+      expect(
+        await system.externalTrigger.findFirst({ where: { accountId: account.id } }),
+      ).toMatchObject({
+        reviewFrom: from,
+        reviewUntil: until,
+        cursor: "2",
+        cursorAt: until,
+      });
       await service.reconcileMissingTriggers();
       expect(unsubscribe).not.toHaveBeenCalled();
 

@@ -308,6 +308,7 @@ async function main() {
       ? new AppTriggerService(prisma, appTriggerRegistry, {
           encryptionKey: env.encryptionKey,
           apiOrigin: appTriggerOrigin,
+          events,
         })
       : undefined;
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {

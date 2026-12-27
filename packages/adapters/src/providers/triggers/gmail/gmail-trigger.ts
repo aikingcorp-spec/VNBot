@@ -7,6 +7,7 @@ import type {
   AppTriggerSubscribeInput,
   AppTriggerSubscriptionResult,
   AppTriggerUnsubscribeInput,
+  AppTriggerWebhookBatch,
   AppTriggerWebhookOutcome,
   NormalizedAppTriggerEvent,
 } from "@rakazo/adapter-kit";
@@ -30,7 +31,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const CERTS_TTL_MS = 60 * 60 * 1000;
 const CERTS_REFETCH_MS = 60 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
-const MAX_MESSAGES_PER_PUSH = 25;
+const MESSAGE_BATCH_SIZE = 25;
 
 export interface GmailTriggerConfig {
   clientId: string;
@@ -143,6 +144,11 @@ const historyListSchema = z.object({
     .optional(),
 });
 
+const inboxPageSchema = z.object({
+  messages: z.array(z.object({ id: z.string().min(1) })).optional(),
+  nextPageToken: z.string().optional(),
+});
+
 const messageMetadataSchema = z.object({
   id: z.string().min(1),
   threadId: z.string().optional(),
@@ -228,7 +234,7 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       response_type: "code",
       scope: GMAIL_SCOPES,
       access_type: "offline",
-      prompt: "consent",
+      prompt: "select_account consent",
       state: input.state,
     });
     return `${GOOGLE_AUTH_URL}?${params.toString()}`;
@@ -315,34 +321,48 @@ export class GmailTriggerProvider implements AppTriggerProvider {
     const accounts = await input.loadAccounts(email);
     if (accounts.length === 0) return { kind: "ignored" };
 
-    const events: NormalizedAppTriggerEvent[] = [];
-    const cursorUpdates: Array<{ accountId: string; cursor: string }> = [];
-
-    for (const account of accounts) {
-      if (!account.cursor) {
-        cursorUpdates.push({ accountId: account.accountId, cursor: incomingHistoryId });
-        continue;
-      }
-      const result = await this.collectAccountEvents(account, account.cursor, incomingHistoryId);
-      events.push(...result.events);
-      cursorUpdates.push({ accountId: account.accountId, cursor: result.cursor });
-    }
-
-    return { kind: "events", events, cursorUpdates };
+    return { kind: "batches", batches: this.historyBatches(accounts, incomingHistoryId) };
   }
 
-  private async collectAccountEvents(
+  private async *historyBatches(
+    accounts: StoredTriggerAccount[],
+    incomingHistoryId: string,
+  ): AsyncGenerator<AppTriggerWebhookBatch> {
+    for (const account of accounts) {
+      if (!account.cursor) {
+        yield {
+          events: [],
+          cursorUpdates: [{ accountId: account.accountId, cursor: incomingHistoryId }],
+        };
+        continue;
+      }
+      yield* this.collectAccountEvents(account, account.cursor, incomingHistoryId);
+    }
+  }
+
+  private async *collectAccountEvents(
     account: StoredTriggerAccount,
     startCursor: string,
     incomingHistoryId: string,
-  ): Promise<{ events: NormalizedAppTriggerEvent[]; cursor: string }> {
+  ): AsyncGenerator<AppTriggerWebhookBatch> {
     const accessToken = await this.refreshAccessToken(account.credentials);
+    const cursorAt = new Date(this.now());
     const seenIds = new Set<string>();
     const messageIds: string[] = [];
-    let processedCursor = startCursor;
-    let hitCap = false;
+    let completed: string | undefined;
     let pageToken: string | undefined;
     let latestHistoryId: string | undefined;
+    const batch = async (cursor?: string, checkpoint?: Date): Promise<AppTriggerWebhookBatch> => {
+      const metas = await Promise.all(
+        messageIds.splice(0).map((id) => this.fetchMessageMetadata(accessToken, id)),
+      );
+      return {
+        events: metas.flatMap((meta) => (meta ? [toGmailEvent(account, meta)] : [])),
+        cursorUpdates: cursor
+          ? [{ accountId: account.accountId, cursor, cursorAt: checkpoint }]
+          : [],
+      };
+    };
 
     do {
       const historyUrl = new URL(`${GMAIL_API_BASE}/history`);
@@ -356,7 +376,40 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       });
       if (historyRes.status === 404) {
         await historyRes.body?.cancel();
-        return { events: [], cursor: incomingHistoryId };
+        if (pageToken) throw new Error("Gmail history page expired");
+        if (!account.cursorAt) throw new Error("Missing mailbox watch start time");
+        // History is gone. Inbox search cannot prove what was archived or removed meanwhile.
+        yield {
+          events: [],
+          review: { accountId: account.accountId, from: account.cursorAt, until: cursorAt },
+        };
+        const query = new URL(`${GMAIL_API_BASE}/messages`);
+        query.searchParams.set("labelIds", "INBOX");
+        query.searchParams.set(
+          "q",
+          `after:${Math.floor(account.cursorAt.getTime() / 1000)} before:${Math.ceil(cursorAt.getTime() / 1000)}`,
+        );
+        do {
+          if (pageToken) query.searchParams.set("pageToken", pageToken);
+          const response = await this.http(query.toString(), {
+            headers: { authorization: `Bearer ${accessToken}` },
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          });
+          if (!response.ok) {
+            await response.body?.cancel();
+            throw new Error(`Gmail inbox recovery failed (${response.status})`);
+          }
+          const page = inboxPageSchema.parse(await response.json());
+          for (const { id } of page.messages ?? []) {
+            if (seenIds.has(id)) continue;
+            seenIds.add(id);
+            messageIds.push(id);
+            if (messageIds.length === MESSAGE_BATCH_SIZE) yield await batch();
+          }
+          pageToken = page.nextPageToken;
+        } while (pageToken);
+        yield await batch(incomingHistoryId, cursorAt);
+        return;
       }
       if (!historyRes.ok) {
         await historyRes.body?.cancel();
@@ -370,29 +423,19 @@ export class GmailTriggerProvider implements AppTriggerProvider {
           const msg = added.message;
           if (seenIds.has(msg.id)) continue;
           if (msg.labelIds && !msg.labelIds.includes("INBOX")) continue;
-          if (seenIds.size >= MAX_MESSAGES_PER_PUSH) {
-            hitCap = true;
-            break;
+          if (messageIds.length === MESSAGE_BATCH_SIZE) {
+            // A large entry can span batches. Only checkpoint entries already delivered in full.
+            yield await batch(completed);
+            completed = undefined;
           }
           seenIds.add(msg.id);
           messageIds.push(msg.id);
         }
-        if (hitCap) break;
-        processedCursor = entry.id;
+        completed = entry.id;
       }
-      pageToken = hitCap ? undefined : history.nextPageToken;
+      pageToken = history.nextPageToken;
     } while (pageToken);
-
-    const metas = await Promise.all(
-      messageIds.map((id) => this.fetchMessageMetadata(accessToken, id)),
-    );
-    const events: NormalizedAppTriggerEvent[] = [];
-    for (const meta of metas) {
-      if (!meta) continue;
-      events.push(toGmailEvent(account, meta));
-    }
-    const cursor = hitCap ? processedCursor : (latestHistoryId ?? incomingHistoryId);
-    return { events, cursor };
+    yield await batch(latestHistoryId ?? incomingHistoryId, cursorAt);
   }
 
   private async startWatch(

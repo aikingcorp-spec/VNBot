@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { Routine } from "@rakazo/contracts";
-import { ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
+import { appTriggerKey, ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
 import {
   botChatApps,
   chatConnections,
@@ -698,6 +698,15 @@ function RoutineEditor({
                   <SettingsRow
                     title={appSub.app}
                     value={appSub.event}
+                    detail={
+                      routine?.unavailableAppTriggers?.includes(appTriggerKey(appSub))
+                        ? t`No events are arriving. Open this routine on the web and choose Reconnect.`
+                        : routine?.appTriggerReviews?.some(
+                              ({ key }) => key === appTriggerKey(appSub),
+                            )
+                          ? t`Some messages may be missing. Open this routine on the web to see when.`
+                          : undefined
+                    }
                     accessible
                     accessibilityRole="button"
                     accessibilityLabel={appSub.app}

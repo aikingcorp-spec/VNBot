@@ -478,6 +478,7 @@ export * from "./tools/schedule-tools.js";
 export * from "./tools/skill-tools.js";
 export { AppTriggerService } from "./triggers/app-triggers.js";
 export { formatAppTriggerPrompt } from "./triggers/app-triggers.prompt.js";
+export { deliverAppTrigger } from "./triggers/deliver-app-trigger.js";
 export * from "./voice/voice-factory.js";
 export { VoiceProviderRefusedError, VoiceProviderUnavailableError } from "./voice/voice-http.js";
 export * from "./voice/voice-model-connection.js";
@@ -488,6 +489,11 @@ export * from "./web/web-provider-factory.js";
 export * from "./web/web-ssrf.js";
 export * from "./web/web-tools.js";
 export * from "./webhooks/audit-forwarding.js";
+export {
+  deliverWebhookEvent,
+  type InboundTarget,
+  type WebhookEvents,
+} from "./webhooks/deliver-webhook-event.js";
 export * from "./webhooks/destination-emulator.js";
 export * from "./webhooks/github-payload.js";
 export * from "./webhooks/github-webhook-emulator.js";

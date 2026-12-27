@@ -178,7 +178,7 @@ describe("PipedreamTriggerProvider", () => {
       provider: "pipedream",
       app: "github",
       event: "github-new-commit",
-      configHash: "hash_web",
+      configHashes: ["hash_web"],
       idempotencyKey: "pipedream:evt_77:acc-1:hash_web",
       fields: { repo: "acme/web", sha: "abc123" },
     });

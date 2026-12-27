@@ -1,30 +1,18 @@
 import {
   AppTriggerService,
   configuredAppTriggerRegistry,
-  formatAppTriggerPrompt,
-  linkedChatThread,
+  deliverAppTrigger,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
-import {
-  ClientError,
-  matchUiLocale,
-  routinesMatchingAppTrigger,
-  translateServerCopy,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import {
-  accountDeactivated,
-  runAsTenant,
-  SpaceDeletionInProgressError,
-  spacePaused,
-} from "@rakazo/db";
+import { ClientError, matchUiLocale, translateServerCopy } from "@rakazo/core";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import { runAsTenant, SpaceDeletionInProgressError } from "@rakazo/db";
 import type { Hono } from "hono";
 import { z } from "zod";
 import { clientErrorStatus } from "../client-error-status.js";
 import { readBoundedBody } from "../http/http-body.js";
 import type { WebhookDeps } from "../webhooks/webhook-inbound.js";
-import { deliverWebhookEvent, WEBHOOK_MAX_BODY_BYTES } from "../webhooks/webhook-inbound.js";
+import { WEBHOOK_MAX_BODY_BYTES } from "../webhooks/webhook-inbound.js";
 
 type AppTriggerWebhookDeps = Pick<WebhookDeps, "prisma" | "events" | "jobs"> & {
   appTriggers: AppTriggerService;
@@ -38,6 +26,8 @@ const callbackCatalogs = {
       "Hãy đăng nhập vào VNBot trong trình duyệt này rồi kết nối lại tài khoản.",
     "This space is paused": "Không gian này đang tạm dừng.",
     'Trigger provider "{provider}" is not available.': "Hiện không thể kết nối với “{provider}”.",
+    "Connection declined. Return to the routine and choose Connect to try again.":
+      "Bạn chưa cho phép kết nối. Quay lại quy trình và chọn Kết nối để thử lại.",
     "Invalid trigger authorization.": "Yêu cầu kết nối không hợp lệ. Hãy kết nối lại tài khoản.",
     "Invalid or expired authorization state.":
       "Liên kết đăng nhập đã hết hạn. Hãy kết nối lại tài khoản.",
@@ -65,6 +55,7 @@ const OAuthCompleteBodySchema = z.object({
 export function createAppTriggerService(
   prisma: PrismaClient,
   env: { encryptionKey: string; webOrigin: string },
+  events: Pick<ThreadEvents, "publishSpaceChange">,
 ): AppTriggerService {
   const apiOrigin = process.env.API_URL?.trim() || env.webOrigin;
   const registry = configuredAppTriggerRegistry({
@@ -75,6 +66,7 @@ export function createAppTriggerService(
   return new AppTriggerService(prisma, registry, {
     encryptionKey: env.encryptionKey,
     apiOrigin,
+    events,
   });
 }
 
@@ -90,85 +82,8 @@ export function mountAppTriggerWebhookRoutes(app: Hono, deps: AppTriggerWebhookD
         provider,
         body,
         c.req.raw.headers,
-        async (event) => {
-          if (await accountDeactivated(deps.prisma, event.userId)) return;
-          if (await spacePaused(deps.prisma, event.spaceId)) return;
-
-          const rows = await deps.prisma.routine.findMany({
-            where: {
-              spaceId: event.spaceId,
-              userId: event.userId,
-              active: true,
-              bot: { userId: event.userId, archivedAt: null },
-              subscriptions: { array_contains: [{ kind: "app" }] },
-            },
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            select: {
-              id: true,
-              botId: true,
-              memberUserId: true,
-              name: true,
-              prompt: true,
-              subscriptions: true,
-              modelProvider: true,
-              modelId: true,
-              thinkingLevel: true,
-            },
-          });
-          if (rows.length === 0) return;
-
-          const byBot = new Map<string, typeof rows>();
-          for (const row of rows) {
-            const list = byBot.get(row.botId) ?? [];
-            list.push(row);
-            byBot.set(row.botId, list);
-          }
-
-          const prompt = formatAppTriggerPrompt(event);
-          const routineEvent = {
-            text: event.summaryText,
-            field: (name: string) => event.fields[name],
-          };
-
-          for (const [botId, botRoutines] of byBot) {
-            const parsed = botRoutines.flatMap((row) => {
-              const subs = RoutineSubscriptionsSchema.safeParse(row.subscriptions);
-              return subs.success ? [{ ...row, subscriptions: subs.data }] : [];
-            });
-            const matched = routinesMatchingAppTrigger(
-              parsed,
-              {
-                provider: event.provider,
-                app: event.app,
-                event: event.event,
-                accountId: event.accountId,
-                ...(event.configHash !== undefined ? { configHash: event.configHash } : {}),
-              },
-              routineEvent,
-            );
-            if (matched.length === 0) continue;
-
-            const owner = { botId, spaceId: event.spaceId, userId: event.userId };
-            const chat = await linkedChatThread(deps.prisma, owner);
-            if (!chat) continue;
-
-            await deliverWebhookEvent(
-              deps,
-              {
-                bot: { id: botId, spaceId: event.spaceId, userId: event.userId },
-                threadId: chat.id,
-                memberUserId: chat.memberUserId,
-              },
-              {
-                prompt,
-                routines: matched,
-                source: "app_trigger",
-                idempotencyKey: event.idempotencyKey,
-                ownerChat: true,
-              },
-            );
-          }
-        },
+        (event) => deliverAppTrigger(deps, event),
+        { jobs: deps.jobs },
       );
 
       if (outcome === "not_found") return c.json({ error: "Not found" }, 404);
@@ -208,8 +123,13 @@ export function mountAppTriggerWebhookRoutes(app: Hono, deps: AppTriggerWebhookD
   app.get("/api/v1/triggers/accounts", async (c) => {
     const actor = await authenticate(c.req.raw);
     if (!actor) return c.json({ error: "Unauthorized" }, 401);
-    const accounts = await runAsTenant(actor, () => deps.appTriggers.listAccounts(actor));
-    return c.json({ accounts });
+    let incomplete = false;
+    const accounts = await runAsTenant(actor, () =>
+      deps.appTriggers.listAccounts(actor, () => {
+        incomplete = true;
+      }),
+    );
+    return c.json({ accounts, incomplete });
   });
 
   app.post("/api/v1/triggers/oauth/:provider/begin", async (c) => {
@@ -275,7 +195,14 @@ export function mountAppTriggerWebhookRoutes(app: Hono, deps: AppTriggerWebhookD
     ) {
       return c.text(await callbackText("Invalid trigger authorization."), 400);
     }
-    if (error || !code) return c.redirect("/app?triggerError=denied", 303);
+    if (error || !code) {
+      const message = await callbackText(
+        "Connection declined. Return to the routine and choose Connect to try again.",
+      );
+      return c.html(
+        `<!doctype html><html><head><meta charset="utf-8"></head><body>${message}<script>if(window.opener){window.opener.postMessage({type:"rakazo:app-trigger-denied"},window.location.origin);window.close();}</script></body></html>`,
+      );
+    }
     try {
       await deps.appTriggers.completeOAuthFromBrowser(actor.userId, {
         provider,

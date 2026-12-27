@@ -246,7 +246,7 @@ export function routinesMatchingAppTrigger<
     app: string;
     event: string;
     accountId: string;
-    configHash?: string;
+    configHashes?: readonly string[];
   },
   event: RoutineEvent,
   max = INBOUND_ROUTINE_MAX,
@@ -264,8 +264,8 @@ export function routinesMatchingAppTrigger<
         sub.app === target.app &&
         sub.event === target.event &&
         sub.accountId === target.accountId &&
-        (target.configHash === undefined ||
-          appTriggerConfigHash(sub.config) === target.configHash) &&
+        (target.configHashes === undefined ||
+          target.configHashes.includes(appTriggerConfigHash(sub.config))) &&
         passes({ contains: sub.contains, where: sub.where }),
     );
     if (matched) started.push(routine);

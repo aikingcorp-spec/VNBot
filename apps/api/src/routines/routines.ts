@@ -14,6 +14,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, CreateRoutineInput, Routine } from "@rakazo/contracts";
 import {
+  appTriggerKey,
   botAllowsUserComputer,
   canonicalPiProviderId,
   legacyRoutineFromSubscriptions,
@@ -332,7 +333,7 @@ export async function routineViews(
       user.name.toLowerCase().includes(user.email.toLowerCase()) ? "" : user.name,
     ]),
   );
-  return rows.map((row) => {
+  const views = rows.map((row) => {
     const name = names.get(row.userId);
     const botOwner = botOwners.get(row.botId);
     return {
@@ -346,6 +347,53 @@ export async function routineViews(
       ...(computer.has(row.id) ? { useComputer: computer.get(row.id) } : {}),
     };
   });
+  const sources = views.flatMap((view) => {
+    if (!view.editable || !view.active) return [];
+    return (view.subscriptions ?? []).flatMap((sub) => (sub.kind === "app" ? [{ view, sub }] : []));
+  });
+  if (sources.length) {
+    const watches = await prisma.externalTrigger.findMany({
+      where: {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        accountId: { in: [...new Set(sources.map(({ sub }) => sub.accountId))] },
+        status: "active",
+      },
+      select: {
+        provider: true,
+        app: true,
+        event: true,
+        accountId: true,
+        configHash: true,
+        lastError: true,
+        expiresAt: true,
+        reviewFrom: true,
+        reviewUntil: true,
+      },
+    });
+    const bySource = new Map(watches.map((watch) => [appTriggerKey(watch), watch]));
+    for (const { view, sub } of sources) {
+      const key = appTriggerKey(sub);
+      const watch = bySource.get(key);
+      if (
+        !watch ||
+        watch.lastError ||
+        (watch.expiresAt && watch.expiresAt.getTime() <= Date.now())
+      ) {
+        view.unavailableAppTriggers ??= [];
+        view.unavailableAppTriggers.push(key);
+      }
+      if (watch?.reviewFrom && watch.reviewUntil) {
+        view.appTriggerReviews ??= [];
+        view.appTriggerReviews.push({
+          key,
+          from: watch.reviewFrom.toISOString(),
+          until: watch.reviewUntil.toISOString(),
+        });
+      }
+    }
+  }
+  return views;
 }
 
 /** One routine as `routineViews` shows it, for the one a member just created or changed. */

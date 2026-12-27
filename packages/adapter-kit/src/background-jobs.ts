@@ -32,6 +32,7 @@ export interface BackgroundJobPayloads {
   "routine.wakeup": { routineId: string; scheduledFor: string };
   /** Run a failed routine run once more; the payload names the failed run. */
   "routine.retry": { runId: string };
+  "routine.app-delivery": { accountId: string; sealed: string };
   "computer.checkpoint": { computerId: string; target: string };
   "computer.sleep": { computerId: string; allowanceDeadline?: boolean; renewHold?: boolean };
   "computer.idle-trial-cleanup": { computerId: string };
@@ -370,6 +371,7 @@ const payloadSchemas = {
     scheduledFor: z.string().datetime({ offset: true }),
   }),
   "routine.retry": z.object({ runId: z.string().min(1) }),
+  "routine.app-delivery": z.object({ accountId: z.string().min(1), sealed: z.string().min(1) }),
   "computer.update": z.object({ updateId: z.string().min(1) }),
   "computer.checkpoint": z.object({
     computerId: z.string().min(1),

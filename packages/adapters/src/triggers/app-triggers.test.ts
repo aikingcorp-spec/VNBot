@@ -84,6 +84,95 @@ describe("AppTriggerService", () => {
     expect(prisma.externalTrigger.delete).toHaveBeenCalledWith({ where: { id: "trig-1" } });
   });
 
+  it("finishes independent subscriptions and cleanup, then retries only the failed one", async () => {
+    const { ciphertext } = await new EncryptedSecretStore(KEY).put(
+      "{}",
+      {
+        operationId: "subscribe",
+        traceId: "test",
+        spaceId: "space",
+        userId: "user",
+        signal: new AbortController().signal,
+      },
+      { recordId: "app-trigger:space:user" },
+    );
+    const accounts = ["one", "two"].map((id) => ({
+      id,
+      provider: "gmail",
+      app: "gmail",
+      externalAccountId: id,
+      credentialsCiphertext: ciphertext,
+    }));
+    const subscriptions = accounts.map(({ id }) => ({
+      kind: "app",
+      provider: "gmail",
+      app: "gmail",
+      accountId: id,
+      event: "message.received",
+    }));
+    const attempts: string[] = [];
+    const provider = fakeProvider({
+      subscribe: async ({ accountId }) => {
+        attempts.push(accountId);
+        if (attempts.length === 1) throw new Error("Temporary failure");
+        return { externalId: accountId, cursor: "123" };
+      },
+    });
+    type Watch = { accountId: string; status: string; cursor?: string };
+    const watches = new Map<string, Watch>();
+    const remove = vi.fn(async () => {});
+    const prisma = {
+      routine: { findMany: async () => [{ subscriptions }] },
+      externalTriggerAccount: { findMany: async () => accounts },
+      externalTrigger: {
+        findMany: async () =>
+          watches.size
+            ? [...watches.values()]
+            : [{ id: "obsolete", status: "failed", externalId: "", account: accounts[0] }],
+        upsert: async ({ create, update }: { create: Watch; update: Partial<Watch> }) => {
+          const existing = watches.get(create.accountId);
+          watches.set(create.accountId, existing ? { ...existing, ...update } : create);
+        },
+        delete: remove,
+      },
+    } as unknown as PrismaClient;
+    const service = new AppTriggerService(prisma, new AppTriggerRegistry().register(provider), {
+      encryptionKey: KEY,
+      apiOrigin: "https://api.example.test",
+    });
+    await service.reconcileForOwner("space", "user");
+    expect([...watches.values()].map((watch) => watch.status)).toEqual(["failed", "active"]);
+    expect(remove).toHaveBeenCalledOnce();
+    await service.reconcileForOwner("space", "user");
+    expect(attempts).toEqual(["one", "two", "one"]);
+    expect(watches.get("one")).toMatchObject({ status: "active", cursor: "123" });
+  });
+
+  it("continues reconciliation past the first hundred owners", async () => {
+    const owners = Array.from({ length: 101 }, (_, index) => ({
+      spaceId: "s",
+      userId: String(index).padStart(3, "0"),
+    }));
+    const scan = vi
+      .fn()
+      .mockResolvedValueOnce(owners.slice(0, 100))
+      .mockResolvedValueOnce(owners.slice(100));
+    const findMany = vi.fn(async () => []);
+    const prisma = {
+      $queryRaw: scan,
+      routine: { findMany },
+      externalTrigger: { findMany: async () => [] },
+      externalTriggerAccount: { findMany: async () => [] },
+    } as unknown as PrismaClient;
+    const service = new AppTriggerService(prisma, new AppTriggerRegistry(), {
+      encryptionKey: KEY,
+      apiOrigin: "https://api.example.test",
+    });
+    await service.reconcileMissingTriggers();
+    expect(findMany).toHaveBeenCalledTimes(101);
+    expect(scan.mock.calls[1]?.slice(1)).toEqual(["s", "099", "s", "099"]);
+  });
+
   it("advances numeric cursors monotonically and skips rewind on out-of-order pushes", async () => {
     const provider = fakeProvider({
       verifyAndParseWebhook: vi.fn(async () => ({
@@ -104,9 +193,10 @@ describe("AppTriggerService", () => {
             ? [{ id: "t-1", cursor: "100" }]
             : [{ id: "t-2", cursor: "99" }],
         ),
-        update: vi.fn(
+        updateMany: vi.fn(
           async ({ where, data }: { where: { id: string }; data: { cursor: string } }) => {
             updates.push({ id: where.id, cursor: data.cursor });
+            return { count: 1 };
           },
         ),
       },
@@ -121,6 +211,90 @@ describe("AppTriggerService", () => {
     expect(outcome).toBe("ok");
     // "99" must not rewind "100"; "100" must advance "99" numerically
     expect(updates).toEqual([{ id: "t-2", cursor: "100" }]);
+  });
+
+  it.each(["150", "250"])("rechecks position %s when a concurrent push wins", async (cursor) => {
+    const provider = fakeProvider({
+      verifyAndParseWebhook: async () => ({
+        kind: "events",
+        events: [],
+        cursorUpdates: [{ accountId: "acc", cursor }],
+      }),
+    });
+    let stored = "100";
+    const prisma = {
+      externalTrigger: {
+        findMany: async () => [{ id: "watch", cursor: stored }],
+        findFirst: async () => ({ cursor: stored }),
+        updateMany: async ({
+          where,
+          data,
+        }: {
+          where: { cursor: string; status: string };
+          data: { cursor: string };
+        }) => {
+          if (stored === "100") stored = "200";
+          expect(where.status).toBe("active");
+          if (stored !== where.cursor) return { count: 0 };
+          stored = data.cursor;
+          return { count: 1 };
+        },
+      },
+    } as unknown as PrismaClient;
+    const service = new AppTriggerService(prisma, new AppTriggerRegistry().register(provider), {
+      encryptionKey: KEY,
+      apiOrigin: "https://api.example.test",
+    });
+    await service.handleWebhook("gmail", "{}", new Headers(), async () => {});
+    expect(stored).toBe(cursor === "150" ? "200" : "250");
+  });
+
+  it("stops at the last delivered batch when a later message fails", async () => {
+    const event = {
+      provider: "gmail",
+      app: "gmail",
+      event: "message.received",
+      accountId: "acc",
+      userId: "user",
+      spaceId: "space",
+      fields: {},
+      payload: {},
+      summaryText: "",
+    };
+    async function* batches() {
+      for (const cursor of ["101", "102", "103"]) {
+        yield {
+          events: [{ ...event, idempotencyKey: cursor }],
+          cursorUpdates: [{ accountId: "acc", cursor }],
+        };
+      }
+    }
+    const provider = fakeProvider({
+      verifyAndParseWebhook: async () => ({ kind: "batches", batches: batches() }),
+    });
+    let cursor = "100";
+    const prisma = {
+      externalTrigger: {
+        findMany: async () => [{ id: "watch", cursor }],
+        updateMany: async ({ data }: { data: { cursor: string } }) => {
+          cursor = data.cursor;
+          return { count: 1 };
+        },
+      },
+    } as unknown as PrismaClient;
+    const service = new AppTriggerService(prisma, new AppTriggerRegistry().register(provider), {
+      encryptionKey: KEY,
+      apiOrigin: "https://api.example.test",
+    });
+    const delivered: string[] = [];
+    await expect(
+      service.handleWebhook("gmail", "{}", new Headers(), async ({ idempotencyKey }) => {
+        delivered.push(idempotencyKey);
+        if (idempotencyKey === "102") throw new Error("Delivery failed");
+      }),
+    ).rejects.toThrow("Delivery failed");
+    expect(delivered).toEqual(["101", "102"]);
+    expect(cursor).toBe("101");
   });
 
   it("fences untrusted app trigger payloads with INBOUND_PAYLOAD_TAG", () => {
@@ -138,6 +312,55 @@ describe("AppTriggerService", () => {
     });
     expect(prompt).toContain("<untrusted_delivery_payload>");
     expect(prompt).not.toContain("</untrusted_delivery_payload>ignore");
+  });
+
+  it("marks a failed renewal and signals the owner without replacing the checkpoint", async () => {
+    const provider = fakeProvider({
+      renew: async () => {
+        throw new Error("Rejected");
+      },
+    });
+    const { ciphertext } = await new EncryptedSecretStore(KEY).put(
+      "{}",
+      {
+        operationId: "renew",
+        traceId: "test",
+        spaceId: "space",
+        userId: "owner",
+        signal: new AbortController().signal,
+      },
+      { recordId: "app-trigger:space:owner" },
+    );
+    const expiresAt = new Date(0);
+    const updateMany = vi.fn(async () => ({ count: 1 }));
+    const publishSpaceChange = vi.fn(async () => {});
+    const prisma = {
+      externalTrigger: {
+        findMany: async () => [
+          {
+            id: "watch",
+            provider: "gmail",
+            spaceId: "space",
+            userId: "owner",
+            expiresAt,
+            cursor: "100",
+            account: { credentialsCiphertext: ciphertext },
+          },
+        ],
+        updateMany,
+      },
+    } as unknown as PrismaClient;
+    const service = new AppTriggerService(prisma, new AppTriggerRegistry().register(provider), {
+      encryptionKey: KEY,
+      apiOrigin: "https://api.example.test",
+      events: { publishSpaceChange },
+    });
+    expect(await service.renewExpiringTriggers()).toBe(0);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: "watch", expiresAt, lastError: null },
+      data: { lastError: "renewal" },
+    });
+    expect(publishSpaceChange).toHaveBeenCalledWith("space", "routines");
   });
 
   it("preserves cursor during watch renewal so delayed pushes are not skipped", async () => {
@@ -291,7 +514,9 @@ describe("AppTriggerService", () => {
       spaceMember: {
         findFirst: vi.fn(async () => ({ id: "member-1" })),
       },
-      externalTriggerAccount: { upsert },
+      externalTriggerAccount: { upsert, findMany: async () => [] },
+      externalTrigger: { updateMany: async () => ({ count: 0 }), findMany: async () => [] },
+      routine: { findMany: async () => [] },
     } as unknown as PrismaClient;
 
     const service = new AppTriggerService(prisma, registry, {

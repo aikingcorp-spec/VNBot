@@ -164,6 +164,11 @@ export const RoutineSchema = z.object({
   eventFilters: RoutineEventFiltersSchema.default({}),
   /** Canonical event subscriptions for this routine. Absent on older servers. */
   subscriptions: RoutineSubscriptionsSchema.optional(),
+  /** Saved app sources without a working watch. Only visible to the owner. */
+  unavailableAppTriggers: z.array(z.string()).optional(),
+  appTriggerReviews: z
+    .array(z.object({ key: z.string(), from: IsoDate, until: IsoDate }))
+    .optional(),
   /** Null runs this routine on its bot's model. */
   modelProvider: z.string().nullable(),
   modelId: z.string().nullable(),
