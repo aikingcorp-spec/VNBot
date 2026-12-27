@@ -367,7 +367,11 @@ export function computerRoutes(ctx: RouterContext) {
         if (!bot.computer) throw new IsolationError();
         assertComputerRepairTarget(bot.computer.id, input.expectedComputerId);
         if (!(await mayChangeComputer(deps.prisma, context.actor, bot)))
-          throw new ClientError("FORBIDDEN", "You can't restore this computer.");
+          throw new ClientRefusal(
+            "FORBIDDEN",
+            "You can't restore this computer.",
+            "COMPUTER_OWNER_REQUIRED",
+          );
         assertNotAnotherPersonsControl(bot.computer, context.actor);
         if (!sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate)
           throw new ClientRefusal(
@@ -516,7 +520,7 @@ export function computerRoutes(ctx: RouterContext) {
           throw new ClientRefusal(
             "BAD_REQUEST",
             "Earlier versions are not kept for this computer",
-            "COMPUTER_REPAIR_UNAVAILABLE",
+            "COMPUTER_NO_VERSIONS",
           );
         await store.restoreVersion(computer.homeKey, input.versionId);
         getLogger().info("computer.home_version_restored", { "computer.id": computer.id });

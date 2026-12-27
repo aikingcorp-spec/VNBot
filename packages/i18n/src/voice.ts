@@ -62,7 +62,7 @@ function voicePurposeDescription(name: string, purpose: VoiceSharingPurpose) {
 
 /** What this use sends now, and that one answer is stored for every voice use of the service. */
 export function voiceSharingDescription(name: string, purpose: VoiceSharingPurpose) {
-  const covers = t`Allowing once also covers recordings, reading aloud and calls with ${name}.`;
+  const covers = t`Allowing also covers recordings, reading aloud and calls with ${name} from now on.`;
   return `${voicePurposeDescription(name, purpose)} ${covers}`;
 }
 

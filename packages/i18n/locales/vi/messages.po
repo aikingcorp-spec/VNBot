@@ -2537,8 +2537,8 @@ msgid "Allowed recipients"
 msgstr "Người nhận được phép"
 
 #: packages/i18n/src/voice.ts
-msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
-msgstr "Cho phép một lần là áp dụng cho cả ghi âm, đọc to và gọi qua {name}."
+msgid "Allowing also covers recordings, reading aloud and calls with {name} from now on."
+msgstr "Khi bạn cho phép, từ nay áp dụng cho cả ghi âm, đọc to và gọi qua {name}."
 
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
@@ -2709,7 +2709,7 @@ msgstr "Câu trả lời"
 #: apps/web/src/components/call/IncomingCall.tsx
 msgctxt "incoming call"
 msgid "Answer"
-msgstr "Câu trả lời"
+msgstr "Nghe máy"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -4356,7 +4356,7 @@ msgstr "Không đọc được ảnh"
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cancel"
-msgstr "Huỷ"
+msgstr "Hủy"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel cloud agent"
@@ -4382,7 +4382,7 @@ msgstr "Hủy các lời mời còn hiệu lực"
 
 #: apps/mobile/app/pair.tsx
 msgid "Cancel pairing, finish your edits, then open the pairing link again."
-msgstr "Huỷ ghép nối, sửa xong rồi mở lại liên kết ghép nối."
+msgstr "Hủy ghép nối, sửa xong rồi mở lại liên kết ghép nối."
 
 #: apps/mobile/components/composer/reply-dismiss-button.ios.tsx
 #: apps/mobile/components/composer/reply-dismiss-button.tsx
@@ -4397,7 +4397,7 @@ msgstr "Hủy lịch"
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 msgid "Cancel send"
-msgstr "Huỷ gửi"
+msgstr "Hủy gửi"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
@@ -8644,7 +8644,7 @@ msgstr "Không tải được bot đã chia sẻ"
 
 #: apps/web/src/pages/shell/composer/chat-history-notice.tsx
 msgid "Couldn’t load side chats."
-msgstr "Chưa tải được danh sách cuộc trò chuyện bên."
+msgstr "Chưa tải được danh sách hội thoại phụ."
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
@@ -8677,7 +8677,7 @@ msgstr "Không mở được Cài đặt hệ thống."
 
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 msgid "Couldn’t open this side chat."
-msgstr "Không mở được cuộc trò chuyện này."
+msgstr "Không mở được hội thoại phụ này."
 
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Couldn’t open your browser"
@@ -10407,6 +10407,10 @@ msgstr "Bộ bot mới sớm hơn khi AIKING phát hành"
 #: packages/i18n/src/page-review.ts
 msgid "Earlier revision"
 msgstr "Bản chỉnh sửa trước"
+
+#: packages/i18n/src/user-error.ts
+msgid "Earlier versions are not kept for this computer."
+msgstr "Máy này không lưu các bản trước đó."
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Early members (sample)"
@@ -18150,7 +18154,7 @@ msgstr "Làm mới danh sách mô hình"
 
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 msgid "Refresh side chats"
-msgstr "Tải lại danh sách trò chuyện bên"
+msgstr "Tải lại danh sách hội thoại phụ"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
@@ -22454,7 +22458,7 @@ msgstr "Cuộc gọi đã kết thúc. Hãy xem cuộc trò chuyện trước kh
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its task limit. Start a new call."
-msgstr "Cuộc gọi đã xử lý số việc tối đa. Hãy bắt đầu cuộc gọi mới."
+msgstr "Cuộc gọi đã làm hết số việc cho phép. Hãy bắt đầu cuộc gọi mới."
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its time limit. Start a new call."

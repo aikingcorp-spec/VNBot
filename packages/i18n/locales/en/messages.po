@@ -2537,8 +2537,8 @@ msgid "Allowed recipients"
 msgstr "Allowed recipients"
 
 #: packages/i18n/src/voice.ts
-msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
-msgstr "Allowing once also covers recordings, reading aloud and calls with {name}."
+msgid "Allowing also covers recordings, reading aloud and calls with {name} from now on."
+msgstr "Allowing also covers recordings, reading aloud and calls with {name} from now on."
 
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
@@ -10407,6 +10407,10 @@ msgstr "Earlier access to new AIKING bot collections"
 #: packages/i18n/src/page-review.ts
 msgid "Earlier revision"
 msgstr "Earlier revision"
+
+#: packages/i18n/src/user-error.ts
+msgid "Earlier versions are not kept for this computer."
+msgstr "Earlier versions are not kept for this computer."
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Early members (sample)"

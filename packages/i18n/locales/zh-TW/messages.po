@@ -2538,7 +2538,7 @@ msgid "Allowed recipients"
 msgstr "已允許的收件者"
 
 #: packages/i18n/src/voice.ts
-msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
+msgid "Allowing also covers recordings, reading aloud and calls with {name} from now on."
 msgstr ""
 
 #: packages/i18n/src/import-need.ts
@@ -10408,6 +10408,10 @@ msgstr ""
 #: packages/i18n/src/page-review.ts
 msgid "Earlier revision"
 msgstr "較早版本"
+
+#: packages/i18n/src/user-error.ts
+msgid "Earlier versions are not kept for this computer."
+msgstr ""
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "Early members (sample)"

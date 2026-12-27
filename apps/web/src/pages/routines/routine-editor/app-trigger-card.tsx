@@ -449,8 +449,9 @@ export function AppTriggerCard({
     value.accountId && !selectedAccount && !catalog.loading && !catalog.loadFailed,
   );
   const name = selectedAccount?.label ?? selectedProvider?.name ?? appSlug;
-  const from = review && new Date(review.from).toLocaleString(i18n.locale);
-  const until = review && new Date(review.until).toLocaleString(i18n.locale);
+  const day = { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" } as const;
+  const from = review && i18n.date(review.from, day);
+  const until = review && i18n.date(review.until, day);
   const hasAnyAppChoice = catalog.accounts.length > 0 || connectableApps.length > 0;
 
   return (

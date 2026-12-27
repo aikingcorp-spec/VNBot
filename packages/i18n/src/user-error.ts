@@ -105,6 +105,8 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
       return t`The computer is in use. Wait for it to finish and try again.`;
     case "COMPUTER_REPAIR_UNAVAILABLE":
       return t`This action is unavailable on this computer. Check its status or ask the owner for help.`;
+    case "COMPUTER_NO_VERSIONS":
+      return t`Earlier versions are not kept for this computer.`;
     case "COMPUTER_NEEDS_RECOVERY":
       return t`Recover the computer before restarting it.`;
     case "CHAT_ALREADY_LINKED":
