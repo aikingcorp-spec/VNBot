@@ -73,6 +73,7 @@ export function useShellSettings({
     () => showAppliedSettingsRef.current("confirmations"),
     [],
   );
+  const openAppliedVoiceSettings = useCallback(() => showAppliedSettingsRef.current("voice"), []);
   // The app menu owns Cmd+, because macOS takes it before the page sees a keydown.
   const openSettingsRef = useRef(openSettings);
   openSettingsRef.current = openSettings;
@@ -84,8 +85,8 @@ export function useShellSettings({
   );
 
   useEffect(
-    () => desktopBridge()?.settings?.onVoice?.(() => showAppliedSettingsRef.current("voice")),
-    [],
+    () => desktopBridge()?.settings?.onVoice?.(openAppliedVoiceSettings),
+    [openAppliedVoiceSettings],
   );
 
   const leaveSettingsRef = useRef(() => {});
@@ -130,6 +131,7 @@ export function useShellSettings({
     openSettings,
     openSpaceSettings,
     openApprovalSettings,
+    openAppliedVoiceSettings,
     openImportSetup,
     openAgentImport,
   };

@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown, LinkifiedText } from "@rakazo/chat-ui/web";
 import type { ThreadMessage } from "@rakazo/contracts";
 import { helperCardState } from "@rakazo/core";
-import { Button, Spinner } from "@rakazo/ui-web";
-import { ChevronRight, GitBranch, Square } from "lucide-react";
+import { Button, Spinner, toast } from "@rakazo/ui-web";
+import { ChevronRight, Square } from "lucide-react";
 import { createContext, use, useState } from "react";
 import { toolActivityPreference } from "../../lib/chat/tool-activity-preference";
 import { toolStepCount } from "../../lib/chat/tool-activity-view";
@@ -90,14 +90,20 @@ export function SubagentCard({
           onClick={() => (panel && message ? panel.toggle(message, block) : setExpanded(!expanded))}
           className="flex min-h-9 min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2 text-start text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted"
         >
-          <GitBranch aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
-          <span dir="auto" className="min-w-0 truncate text-body-sm font-medium text-foreground">
-            {block.name}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <span
+              dir="auto"
+              className="min-w-0 wrap-anywhere text-body-sm font-medium text-foreground"
+            >
+              {block.name}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              {running ? (
+                <Spinner aria-hidden className="size-3 shrink-0 motion-reduce:animate-none" />
+              ) : null}
+              <HelperStatus block={block} />
+            </span>
           </span>
-          {running ? (
-            <Spinner aria-hidden className="size-3 shrink-0 motion-reduce:animate-none" />
-          ) : null}
-          <HelperStatus block={block} />
           <ChevronRight
             aria-hidden
             className={`size-3.5 shrink-0 rtl:rotate-180 ${open && !panel ? "rotate-90" : ""}`}
@@ -113,7 +119,10 @@ export function SubagentCard({
               disabled={stopping}
               onClick={() => {
                 setStopping(true);
-                onStop().catch(() => setStopping(false));
+                void onStop().catch(() => {
+                  setStopping(false);
+                  toast.error(t`Couldn’t stop the helper. Check your connection and try again.`);
+                });
               }}
             >
               <Square className="size-3 fill-current" aria-hidden />

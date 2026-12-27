@@ -1,11 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { createAudioPlayer } from "expo-audio";
+import { useRouter } from "expo-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppState, Modal, StyleSheet, Text, Vibration, View } from "react-native";
+import { captureApiRequestContext, rpc } from "../../lib/api/api";
 import { errorText } from "../../lib/api/user-error";
 import { useCallSession } from "../../lib/calls/call-session";
 import {
   getIncomingCall,
+  IncomingCallVoiceSetupError,
   respondInApp,
   subscribeIncomingCalls,
   usesNativeIncomingCallRingtone,
@@ -18,14 +22,17 @@ import { NativeActionButton } from "../native/native-action-button";
 export function IncomingCall() {
   const incoming = useSyncExternalStore(subscribeIncomingCalls, getIncomingCall, getIncomingCall);
   const active = useCallSession();
+  const router = useRouter();
   const tokens = useMobileTokens();
   const { t } = useLingui();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; needsVoiceSettings: boolean } | null>(null);
+  const [settingsOpenedFor, setSettingsOpenedFor] = useState<string>();
   const id = incoming?.incomingCall.callId;
+  const visible = Boolean(id && id !== settingsOpenedFor && !active);
   useEffect(() => {
     setError(null);
-    if (!id || active || usesNativeIncomingCallRingtone()) return;
+    if (!visible || usesNativeIncomingCallRingtone()) return;
     const player = createAudioPlayer(require("../../assets/sounds/warm-start.m4a"));
     player.loop = true;
     let disposed = false;
@@ -53,19 +60,45 @@ export function IncomingCall() {
       player.release();
       Vibration.cancel();
     };
-  }, [id, active]);
-  if (!incoming || active) return null;
+  }, [id, visible]);
+  if (!incoming || !visible) return null;
   const respond = async (action: "answer" | "decline") => {
     setBusy(true);
     setError(null);
     try {
       await respondInApp(incoming, action);
     } catch (error) {
-      setError(errorText(error, t`Something went wrong. Try again.`));
+      setError({
+        message: errorText(error, t`Something went wrong. Try again.`),
+        needsVoiceSettings: error instanceof IncomingCallVoiceSetupError,
+      });
     } finally {
       setBusy(false);
     }
   };
+  async function openVoiceSettings(spaceId: string | undefined) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const overrides = spaceId
+        ? await bestEffort(
+            "read call Space settings",
+            captureApiRequestContext(spaceId).then((requestContext) =>
+              rpc("spaceSettings/overrides", undefined, { requestContext }),
+            ),
+          )
+        : undefined;
+      if (getIncomingCall()?.incomingCall.callId !== id) return;
+      setSettingsOpenedFor(id);
+      router.push(
+        spaceId && overrides?.includes("voice")
+          ? { pathname: "/voice", params: { spaceId } }
+          : "/voice",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Modal
       visible
@@ -86,8 +119,17 @@ export function IncomingCall() {
         <Text style={[styles.name, { color: tokens.foreground }]}>{incoming.name}</Text>
         {error ? (
           <Text accessibilityRole="alert" style={{ color: tokens.destructive }}>
-            {error}
+            {error.message}
           </Text>
+        ) : null}
+        {error?.needsVoiceSettings ? (
+          <NativeActionButton
+            label={t`Voice settings`}
+            prominence="secondary"
+            fill={false}
+            disabled={busy}
+            onPress={() => void openVoiceSettings(incoming.spaceId)}
+          />
         ) : null}
         <View style={{ flexDirection: "row", gap: 32 }}>
           <NativeActionButton
@@ -98,7 +140,7 @@ export function IncomingCall() {
             onPress={() => void respond("decline")}
           />
           <NativeActionButton
-            label={t`Answer`}
+            label={t({ message: "Answer", context: "incoming call" })}
             fill={false}
             disabled={busy}
             onPress={() => void respond("answer")}

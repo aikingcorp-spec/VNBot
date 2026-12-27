@@ -5,7 +5,7 @@ import { meetingDestination, shownBotThreadId } from "@rakazo/core";
 import { BotAvatar, Button, cn, GroupAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Gift, Menu, PackagePlus, Video } from "lucide-react";
+import { ArrowLeft, Gift, Menu, Monitor, PackagePlus, Video } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
@@ -35,6 +35,7 @@ export function ChatHeader({
   panelOpen,
   onTemplateUpdate,
   onBack,
+  onShowComputer,
   onOpenNavigation,
   onTogglePanel,
 }: {
@@ -46,6 +47,7 @@ export function ChatHeader({
   panelOpen: boolean;
   onTemplateUpdate?: (id: string) => void;
   onBack?: () => void;
+  onShowComputer?: () => void;
   onOpenNavigation: () => void;
   onTogglePanel: () => void;
 }) {
@@ -128,6 +130,19 @@ export function ChatHeader({
         <div />
       )}
       <div className="flex items-center justify-self-end gap-1 md:gap-2">
+        {onShowComputer ? (
+          <IconTooltip label={t`Return to computer`}>
+            <Button
+              variant="floating"
+              size="icon-lg"
+              aria-label={t`Return to computer`}
+              onClick={onShowComputer}
+              className="app-no-drag"
+            >
+              <Monitor className="size-4" aria-hidden="true" />
+            </Button>
+          </IconTooltip>
+        ) : null}
         <ChatCartButton />
         {active && !inGroup && onTemplateUpdate ? (
           <TemplateUpdate botId={active.id} onOpen={onTemplateUpdate} />

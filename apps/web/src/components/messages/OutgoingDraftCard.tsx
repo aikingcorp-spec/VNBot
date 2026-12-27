@@ -1,10 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
+  emailAddressListIssue,
   isValidOutgoingDraftValues,
   outgoingDraftAnswer,
   outgoingDraftPresentation,
 } from "@rakazo/contracts";
+import { emailAddressIssueLabel } from "@rakazo/i18n/approval-action";
 import {
   Button,
   buttonVariants,
@@ -12,7 +14,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Input,
   Label,
   Textarea,
   toast,
@@ -50,7 +51,6 @@ export function OutgoingDraftCard({
       !answer.pending && !answer.error ? answer.input : undefined,
     );
   const valid = isValidOutgoingDraftValues(draft, values);
-  const toLabel = t`To`;
   const Icon = isEmail ? Mail : isPost ? Globe : MessageSquare;
   const [copying, setCopying] = useState(false);
   async function copyDraft() {
@@ -125,105 +125,81 @@ export function OutgoingDraftCard({
       <fieldset disabled={answer.pending} className="mt-3 min-w-0">
         {shown.kind === "email" ? (
           open && values.kind === "email" ? (
-            <Input
+            <Textarea
+              rows={1}
               aria-label={t`Subject`}
               placeholder={t`Subject`}
-              className={`${inlineField} mb-1 font-semibold text-heading3 md:text-heading3`}
+              className={`${inlineField} mb-1 min-h-0 resize-none font-semibold text-heading3 md:text-heading3`}
               value={values.subject}
-              onChange={(event) => setValues({ ...values, subject: event.target.value })}
+              onChange={(event) =>
+                setValues({ ...values, subject: event.target.value.replace(/[\r\n]+/g, " ") })
+              }
             />
           ) : shown.subject ? (
             <p className="mb-1 break-words py-1 text-body-lg font-semibold">{shown.subject}</p>
           ) : null
         ) : null}
         {shown.kind === "post" || values.kind === "post" ? null : (
-          <div className="space-y-1.5 border-b border-border pb-2">
-            <div className="flex min-w-0 items-baseline gap-3">
-              {open ? (
-                <Label
-                  htmlFor={`${id}-to`}
-                  className="shrink-0 text-body-sm font-normal text-muted-foreground"
-                >
-                  {toLabel}
-                </Label>
-              ) : (
-                <span className="shrink-0 text-body-sm text-muted-foreground">{toLabel}</span>
-              )}
-              {open ? (
-                <Textarea
-                  id={`${id}-to`}
-                  rows={1}
-                  inputMode={isEmail ? "email" : "text"}
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  className={`${inlineField} min-h-0 resize-none break-all`}
-                  value={values.to}
-                  onChange={(event) => setValues({ ...values, to: event.target.value })}
-                />
-              ) : (
-                <p className="min-w-0 break-all text-body">{shown.to}</p>
-              )}
-            </div>
-            {showCc && shown.kind === "email" && values.kind === "email" ? (
-              <div className="flex min-w-0 items-baseline gap-3">
-                {open ? (
-                  <Label
-                    htmlFor={`${id}-cc`}
-                    className="shrink-0 text-body-sm font-normal text-muted-foreground"
-                  >
-                    <Trans>Cc</Trans>
-                  </Label>
-                ) : (
-                  <span className="shrink-0 text-body-sm text-muted-foreground">
-                    <Trans>Cc</Trans>
-                  </span>
-                )}
-                {open ? (
-                  <Textarea
-                    id={`${id}-cc`}
-                    rows={1}
-                    inputMode="email"
-                    spellCheck={false}
-                    autoCapitalize="none"
-                    className={`${inlineField} min-h-0 resize-none break-all`}
-                    value={values.cc ?? ""}
-                    onChange={(event) => setValues({ ...values, cc: event.target.value })}
-                  />
-                ) : (
-                  <p className="min-w-0 break-all text-body">{shown.cc}</p>
-                )}
-              </div>
-            ) : null}
-            {showBcc && shown.kind === "email" && values.kind === "email" ? (
-              <div className="flex min-w-0 items-baseline gap-3">
-                {open ? (
-                  <Label
-                    htmlFor={`${id}-bcc`}
-                    className="shrink-0 text-body-sm font-normal text-muted-foreground"
-                  >
-                    <Trans>Bcc</Trans>
-                  </Label>
-                ) : (
-                  <span className="shrink-0 text-body-sm text-muted-foreground">
-                    <Trans>Bcc</Trans>
-                  </span>
-                )}
-                {open ? (
-                  <Textarea
-                    id={`${id}-bcc`}
-                    rows={1}
-                    inputMode="email"
-                    spellCheck={false}
-                    autoCapitalize="none"
-                    className={`${inlineField} min-h-0 resize-none break-all`}
-                    value={values.bcc ?? ""}
-                    onChange={(event) => setValues({ ...values, bcc: event.target.value })}
-                  />
-                ) : (
-                  <p className="min-w-0 break-all text-body">{shown.bcc}</p>
-                )}
-              </div>
-            ) : null}
+          <div className="space-y-2 border-b border-border pb-2">
+            {(
+              [
+                ["to", t`To`, true],
+                ["cc", t`Cc (send a copy)`, showCc],
+                ["bcc", t`Bcc (send a hidden copy)`, showBcc],
+              ] as const
+            ).map(([field, label, visible]) => {
+              if (!visible) return null;
+              const recipient = open ? values : shown;
+              const value =
+                field === "to"
+                  ? recipient.to
+                  : recipient.kind === "email"
+                    ? (recipient[field] ?? "")
+                    : "";
+              const fieldId = `${id}-${field}`;
+              const issue =
+                open && isEmail
+                  ? emailAddressIssueLabel(emailAddressListIssue(value, field !== "to"))
+                  : undefined;
+              return (
+                <div key={field}>
+                  {open ? (
+                    <Label
+                      htmlFor={fieldId}
+                      className="text-body-sm font-normal text-muted-foreground"
+                    >
+                      {label}
+                    </Label>
+                  ) : (
+                    <span className="text-body-sm text-muted-foreground">{label}</span>
+                  )}
+                  {open ? (
+                    <Textarea
+                      id={fieldId}
+                      rows={1}
+                      inputMode={isEmail ? "email" : "text"}
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      aria-invalid={Boolean(issue)}
+                      aria-describedby={issue ? `${fieldId}-error` : undefined}
+                      className={`${inlineField} min-h-0 resize-none`}
+                      value={value}
+                      onChange={(event) => setValues({ ...values, [field]: event.target.value })}
+                    />
+                  ) : (
+                    <p className="wrap-anywhere text-body">{value}</p>
+                  )}
+                  {issue ? (
+                    <p
+                      id={`${fieldId}-error`}
+                      className="wrap-anywhere text-body-sm text-destructive"
+                    >
+                      {issue}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         )}
         <div className={isEmail ? "mt-3" : "mt-1"}>

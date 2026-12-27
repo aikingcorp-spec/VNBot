@@ -27,6 +27,18 @@ it("shows edits and only this chain's streaming runs without targeting a tempora
   ]);
 });
 
+it("shows a local copy without choosing a target before the latest page arrives", () => {
+  const parent = row("original", "a");
+  const reply = row("nearby", "b", { replyToMessageId: parent.id });
+  const view = replyChainView(parent.id, [parent, reply]);
+  expect(view.messages).toEqual([parent, reply]);
+  expect(view.replyId).toBeUndefined();
+  const latest = row("latest", "c");
+  expect(
+    replyChainView(parent.id, [], [{ messages: [latest], runIds: [], nextCursor: 1 }]).replyId,
+  ).toBe(latest.id);
+});
+
 it("keeps a steering reply without admitting answers to another prompt as reply targets", () => {
   const parent = row("original", "a");
   const other = row("other", "b", { role: "user" });

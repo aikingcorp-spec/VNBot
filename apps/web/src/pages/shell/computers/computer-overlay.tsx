@@ -4,7 +4,7 @@ import type { Bot, ComputerReleaseReason, ComputerStatus, TaughtSkill } from "@r
 import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { computerLabel } from "@rakazo/i18n/computer-usage";
 import { BotAvatar, Button } from "@rakazo/ui-web";
-import { PanelLeft, X } from "lucide-react";
+import { MessageSquare, PanelLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { SaveScreenshotButton } from "../../../components/computers/SaveScreenshotButton";
@@ -51,7 +51,9 @@ type ComputerOverlayProps = {
   onRefreshTeaching: () => Promise<void>;
   onComputerRestarted?: () => Promise<void>;
   chatShown?: boolean;
-  /** Left out while recording, and where the screen is too narrow for both. */
+  narrowChat?: boolean;
+  hiddenForChat?: boolean;
+  /** Left out while recording or when another chat is open. */
   onToggleChat?: () => void;
   onClose: () => void;
 };
@@ -81,6 +83,8 @@ export function ComputerOverlay({
   onRefreshTeaching,
   onComputerRestarted,
   chatShown = false,
+  narrowChat = false,
+  hiddenForChat = false,
   onToggleChat,
   onClose,
 }: ComputerOverlayProps) {
@@ -89,7 +93,7 @@ export function ComputerOverlay({
   const canSaveScreenshot = !runsOnUserMachine(computer) && computer?.state === "running";
   const chatLabel = chatShown ? t`Hide chat` : t`Show chat`;
   return (
-    <div className="fixed inset-0 z-30 bg-background">
+    <div className="fixed inset-0 z-30 bg-background" hidden={hiddenForChat}>
       <div
         data-testid="computer-viewport"
         className={`fixed ${chatShown ? "start-80 lg:start-96" : "start-0"} end-0 top-0 flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]`}
@@ -108,7 +112,12 @@ export function ComputerOverlay({
           }
         >
           <div className="flex min-w-10 flex-1 items-center gap-3">
-            {onToggleChat ? (
+            {onToggleChat && narrowChat ? (
+              <Button variant="outline" size="sm" onClick={onToggleChat}>
+                <MessageSquare className="size-4" aria-hidden="true" />
+                <Trans context="switch from computer">Chat</Trans>
+              </Button>
+            ) : onToggleChat ? (
               <IconTooltip label={chatLabel}>
                 <Button
                   variant="ghost"

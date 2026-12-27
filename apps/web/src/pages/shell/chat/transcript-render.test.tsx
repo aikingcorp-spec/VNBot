@@ -434,6 +434,28 @@ it("offers a call only once the voice status is known", () => {
   expect(result?.onCallBack).toBeDefined();
 });
 
+it("offers an account voice retry without calling or opening settings after a failed read", () => {
+  const run = vi.fn();
+  let result: ReturnType<typeof useBotCall> | undefined;
+  function CallHost() {
+    result = useBotCall({
+      bot: { id: "bot", name: "Helper" } as Bot,
+      phoneCallsEnabled: true,
+      voiceStatus: undefined,
+      realtimeVoice: null,
+      retryAccountVoice: { run, busy: false },
+      openVoiceSettings: vi.fn(),
+      spaceId: null,
+    });
+    return null;
+  }
+  act(() => root.render(<CallHost />));
+  expect(result?.onCallBack).toBeUndefined();
+  expect(result?.voiceCall).toMatchObject({ ready: false, loading: false });
+  result?.voiceCall?.retry?.run();
+  expect(run).toHaveBeenCalledOnce();
+});
+
 it("keeps the transcript callback stable and opens the current voice settings", () => {
   const bot = { id: "bot", name: "Helper" } as Bot;
   const first = vi.fn();

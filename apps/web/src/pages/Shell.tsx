@@ -35,6 +35,7 @@ import { useTeaching } from "./shell/bots/use-teaching";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
+import { ChatHistoryNotice } from "./shell/chat/chat-history-notice";
 import { ChatReplySlot } from "./shell/chat/chat-reply-slot";
 import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
 import { Transcript } from "./shell/chat/transcript";
@@ -157,6 +158,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     routineMessaging,
     voiceStatus,
     realtimeVoice,
+    retryAccountVoice,
   } = useShellStatus(queries, Boolean(session.data?.user));
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
   const search = useSidebarSearch({ rpc, navigate, setMobileSidebarOpen });
@@ -185,7 +187,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     phoneCallsEnabled: Boolean(bootstrapMe?.phoneCallsEnabled),
     voiceStatus,
     realtimeVoice,
-    openVoiceSettings: () => openSettings("voice"),
+    retryAccountVoice,
+    openVoiceSettings: () => openAppliedVoiceSettings(),
     spaceId: openSpaceId,
   });
   const selectBot = useCallback(
@@ -362,6 +365,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openSettings,
     openSpaceSettings,
     openApprovalSettings,
+    openAppliedVoiceSettings,
     openImportSetup,
     openAgentImport,
   } = useShellSettings({
@@ -456,11 +460,16 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     onSendError: (message) => composer.setSendError(message),
   });
   const { overlayProps } = computerControls;
-  const chatFits = !isMobileSidebar && !recordingSkill;
-  const computerChat = useComputerChat(overlayProps?.bot, active, chatFits);
+  const computerChat = useComputerChat(
+    overlayProps?.bot,
+    inGroup ? undefined : active,
+    !isMobileSidebar,
+    Boolean(recordingSkill),
+  );
   const composerOptions = {
     chainReplyId: view.chainReplyId,
     chainMessages: view.chainMessages,
+    chainTargetPending: view.chainTargetPending,
     rpc,
     queries,
     spaceId: openSpaceId,
@@ -653,7 +662,10 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     onDismissPanel: () => rightPanel.dismissPanel(computerOpen, Boolean(helper.panel)),
     setModelFocusRequest,
   };
-  const chatCovered = computerChat.covered || (rightPanel.panelCoversChat && !computerChat.beside);
+  const narrowComputerChat = computerChat.overlayProps.hiddenForChat;
+  const chatCovered =
+    computerChat.covered ||
+    (rightPanel.panelCoversChat && !computerChat.beside && !narrowComputerChat);
   const offersPaused = Boolean(chatCovered || searchParams.get("m") || call);
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
     floatingHeader: !pointAsk,
@@ -828,6 +840,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         drawerOpen={mobileSidebarOpen}
         covered={chatCovered}
         besideComputer={computerChat.beside}
+        computerChatActive={narrowComputerChat}
         findOpen={findOpen}
         findInputRef={findInputRef}
         onCloseFind={closeFind}
@@ -837,11 +850,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             meetingsEnabled={bootstrapMe?.meetingsEnabled}
             onTemplateUpdate={(templateId) => setOverlay({ kind: "templates", templateId })}
             onBack={view.back}
+            onShowComputer={computerChat.onShowComputer}
             inGroup={inGroup}
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
-            panelOpen={chatPanelOpen}
+            panelOpen={!narrowComputerChat && chatPanelOpen}
             onOpenNavigation={() => setMobileSidebarOpen(true)}
             onTogglePanel={toggleChatPanel}
           />
@@ -849,6 +863,10 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         composer={
           <ChatComposerArea
             {...composerProps}
+            chainTargetPending={view.chainTargetPending}
+            historyNotice={
+              <ChatHistoryNotice failure={view.back ? view.chainFailure : sideChats.failure} />
+            }
             above={<ChatReplySlot {...composerProps} guide={guide.offer} paused={offersPaused} />}
           />
         }
@@ -865,6 +883,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       <CallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall
         {...voice}
+        voiceLoading={realtimeVoice === null || voiceStatus === undefined}
+        retryVoice={retryAccountVoice}
+        onVoiceSettings={openAppliedVoiceSettings}
         bots={!pointAsk && bootstrapMe?.phoneCallsEnabled ? bots : []}
         onAnswered={(botId) => navigate(`/app/${botId}`)}
       />
@@ -872,7 +893,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         helperPanel={helper.panel}
         sideChat={sideChats.panel({ composerOptions, composerProps, transcriptProps })}
         rpc={rpc}
-        panel={panel}
+        panel={narrowComputerChat ? null : panel}
         setPanel={setPanel}
         active={active}
         activeGroup={activeGroup}

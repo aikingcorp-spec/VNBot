@@ -179,12 +179,41 @@ describe("ComposerModelPicker", () => {
         </QueryClientProvider>,
       ),
     );
-    await vi.waitFor(() => expect(container.textContent).toContain("Use Smart"));
+    await vi.waitFor(() => expect(container.textContent).toContain("Retry with Smart now"));
     expect(onRetryRun).not.toHaveBeenCalled();
     act(() => container.querySelector("button")?.click());
     await vi.waitFor(() => expect(onRetryRun).toHaveBeenCalledOnce());
     expect(onSaved).toHaveBeenCalledWith(updated);
     expect(onSaved).toHaveBeenCalledBefore(onRetryRun);
+  });
+
+  it("keeps ordinary retry available when the backup read fails and checks again on request", async () => {
+    vi.mocked(rpc.models.backups)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce([{ provider: "acme", modelId: "smart" }]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <ModelFallbackButton
+            bot={bot}
+            onBotSaved={vi.fn()}
+            onRetryRun={vi.fn()}
+            fallback={<button type="button">Try again</button>}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    await vi.waitFor(() => expect(container.querySelector('[role="status"]')).not.toBeNull());
+    const check = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Check again",
+    );
+    expect(container.textContent).toContain("Try again");
+    expect(container.querySelector('[data-testid="composer-error-use-fallback"]')).toBeNull();
+    act(() => check?.click());
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="composer-error-use-fallback"]')).not.toBeNull(),
+    );
   });
 
   it.each([

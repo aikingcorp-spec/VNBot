@@ -46,5 +46,8 @@ export function useShellStatus(queries: SpaceQueries, signedIn: boolean) {
     },
     voiceStatus,
     realtimeVoice,
+    retryAccountVoice: account.isError
+      ? { run: () => void account.refetch(), busy: account.isFetching }
+      : undefined,
   };
 }

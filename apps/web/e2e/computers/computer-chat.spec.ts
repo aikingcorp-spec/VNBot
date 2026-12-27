@@ -32,6 +32,15 @@ test("the chat stays usable beside the fullscreen computer", async ({ page }, te
   await expect(chrome).toBeVisible();
   await captureScreenshot(page, testInfo, "computer-chat-hidden");
 
+  const wideViewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await chrome.getByRole("button", { name: "Chat", exact: true }).click();
+  await expect(chrome).toBeHidden();
+  await expect(composer).toHaveValue("write this to the destination crm");
+  await page.getByRole("button", { name: "Return to computer", exact: true }).click();
+  await expect(chrome).toBeVisible();
+  await page.setViewportSize(wideViewport);
+
   await chrome.getByRole("button", { name: "Show chat", exact: true }).click();
   const viewport = (await page.getByTestId("computer-viewport").boundingBox())!;
   const chat = (await page.locator("main").boundingBox())!;

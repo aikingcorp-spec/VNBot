@@ -3,16 +3,34 @@ import { z } from "zod";
 const SingleEmail = z.email().max(254);
 const MAX_EMAIL_RECIPIENTS = 50;
 
-export function parseEmailAddressList(value: string): string[] | undefined {
-  const parts = value.split(",").map((part) => part.trim());
-  if (parts.length === 0 || parts.length > MAX_EMAIL_RECIPIENTS) return undefined;
-  const valid: string[] = [];
-  for (const part of parts) {
-    const parsed = SingleEmail.safeParse(part);
-    if (!parsed.success) return undefined;
-    valid.push(parsed.data);
+type EmailAddressIssue =
+  | { kind: "required" | "separator" | "limit" }
+  | { kind: "address"; address: string };
+
+function readEmailAddressList(value: string): { addresses: string[] } | EmailAddressIssue {
+  if (!value.trim()) return { kind: "required" };
+  const addresses = value.split(",").map((part) => part.trim());
+  if (addresses.length > MAX_EMAIL_RECIPIENTS) return { kind: "limit" };
+  for (const address of addresses) {
+    if (!address || address.includes(";")) return { kind: "separator" };
+    if (!SingleEmail.safeParse(address).success) return { kind: "address", address };
   }
-  return valid;
+  return { addresses };
+}
+
+export function parseEmailAddressList(value: string): string[] | undefined {
+  const result = readEmailAddressList(value);
+  return "addresses" in result ? result.addresses : undefined;
+}
+
+export function emailAddressListIssue(
+  value: string,
+  optional = false,
+): EmailAddressIssue | undefined {
+  if (value.length > 4_000) return { kind: "limit" };
+  if (optional && !value.trim()) return undefined;
+  const result = readEmailAddressList(value);
+  return "addresses" in result ? undefined : result;
 }
 
 export function parseOptionalEmailAddressList(value: string | undefined): string[] | undefined {

@@ -26,7 +26,12 @@ export function useSideChats(
   const { botId, threadId } = view.activeSnapshot?.groupId ? {} : (view.activeSnapshot ?? {});
   const messageId = view.transcript.messages.findLast(isDurableMessage)?.id;
   const [selection, select] = useState<SideChatSelection>();
-  const { data: receipts, refetch } = useQuery({
+  const {
+    data: receipts,
+    refetch,
+    isError,
+    isFetching,
+  } = useQuery({
     queryKey: ["side-chats", userId, botId, threadId],
     enabled: Boolean(botId && threadId),
     queryFn: () => rpc.threads.sideChats({ botId: botId! }),
@@ -70,6 +75,7 @@ export function useSideChats(
   }, [threadId, botId, receipts, show]);
   return {
     receipts: receiptsByMessage,
+    failure: threadId && botId && isError ? { busy: isFetching, retry: refetch } : undefined,
     panel: (
       options: Pick<SideChatProps, "composerOptions" | "composerProps" | "transcriptProps">,
     ) =>

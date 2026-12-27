@@ -410,7 +410,7 @@ export function startCall(call: StartCallOptions): void {
           })
           .catch(() => fallback());
       // Nothing listens, answers or connects until the voice's service is agreed to.
-      void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, true).then(
+      void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, "live").then(
         connect,
         (error) => {
           if (!signal.aborted && !consentDeclined(error)) toast.error(t`Could not start the call`);

@@ -28,17 +28,23 @@ export function useComputerChat(
   openComputerBot: Bot | undefined,
   chatBot: Bot | undefined,
   roomForBoth: boolean,
+  recording = false,
 ) {
   const [wanted, setWanted] = useState(false);
-  const available = roomForBoth && openComputerBot && openComputerBot.id === chatBot?.id;
-  const beside = Boolean(available && wanted);
+  const available = !recording && openComputerBot && openComputerBot.id === chatBot?.id;
+  const shown = Boolean(available && wanted);
+  const beside = shown && roomForBoth;
+  const switchView = available ? () => setWanted((current) => !current) : undefined;
   return {
     beside,
     /** Behind the computer. */
-    covered: Boolean(openComputerBot) && !beside,
+    covered: Boolean(openComputerBot) && !shown,
+    onShowComputer: shown && !roomForBoth ? switchView : undefined,
     overlayProps: {
       chatShown: beside,
-      onToggleChat: available ? () => setWanted(!wanted) : undefined,
+      narrowChat: Boolean(available && !roomForBoth),
+      hiddenForChat: shown && !roomForBoth,
+      onToggleChat: switchView,
     },
   };
 }

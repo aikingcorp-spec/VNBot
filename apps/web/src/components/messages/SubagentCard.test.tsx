@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ThreadMessage } from "@rakazo/contracts";
+import { toast } from "@rakazo/ui-web";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
@@ -144,6 +145,30 @@ describe("SubagentCard", () => {
       const card = mountCard(block, stop);
       expect(stopButton()).toBeUndefined();
       card.unmount();
+    }
+  });
+
+  it("reports a rejected stop and lets the user try again", async () => {
+    const report = vi.spyOn(toast, "error");
+    const onStop = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(undefined);
+    const card = mountCard({ ...finished, status: "running" }, onStop);
+    try {
+      const stop = card
+        .get("subagent-card")
+        ?.querySelector<HTMLButtonElement>('button[aria-label="Stop"]');
+      flushSync(() => stop?.click());
+      await vi.waitFor(() => {
+        expect(report).toHaveBeenCalled();
+        expect(stop?.disabled).toBe(false);
+      });
+      flushSync(() => stop?.click());
+      expect(onStop).toHaveBeenCalledTimes(2);
+    } finally {
+      card.unmount();
+      report.mockRestore();
     }
   });
 

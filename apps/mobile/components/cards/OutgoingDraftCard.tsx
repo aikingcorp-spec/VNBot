@@ -2,10 +2,12 @@ import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
+  emailAddressListIssue,
   isValidOutgoingDraftValues,
   outgoingDraftAnswer,
   outgoingDraftPresentation,
 } from "@rakazo/contracts";
+import { emailAddressIssueLabel } from "@rakazo/i18n/approval-action";
 import { typeScale } from "@rakazo/ui-tokens";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -51,7 +53,6 @@ export function OutgoingDraftCard({
       !answer.pending && !answer.error ? answer.input?.answer : undefined,
     );
   const valid = isValidOutgoingDraftValues(draft, values);
-  const toLabel = t`To`;
   const caption = [typeScale.caption, { color: tokens.mutedForeground }];
   const body = [typeScale.body, { color: tokens.foreground }];
   const subjectStyle = [typeScale.headline, { color: tokens.foreground }];
@@ -88,7 +89,13 @@ export function OutgoingDraftCard({
         ) : open && runId && hasAlways ? (
           <View style={styles.menuWrap}>
             <MenuView
-              actions={[{ id: "always", title: t`Allow recipients for this bot` }]}
+              actions={[
+                {
+                  id: "always",
+                  title: t`Allow recipients for this bot`,
+                  attributes: { disabled: !valid || answer.pending },
+                },
+              ]}
               colorScheme={appearance}
               onPressAction={({ nativeEvent }) => {
                 if (nativeEvent.event === "always" && valid && !answer.pending) {
@@ -123,11 +130,14 @@ export function OutgoingDraftCard({
       {shown.kind === "email" ? (
         open && values.kind === "email" ? (
           <TextInput
+            multiline
             accessibilityLabel={t`Subject`}
             placeholder={t`Subject`}
             placeholderTextColor={tokens.mutedForeground}
             value={values.subject}
-            onChangeText={(subject) => setValues({ ...values, subject })}
+            onChangeText={(subject) =>
+              setValues({ ...values, subject: subject.replace(/[\r\n]+/g, " ") })
+            }
             style={[styles.input, ...subjectStyle]}
             editable={editable}
           />
@@ -137,64 +147,50 @@ export function OutgoingDraftCard({
       ) : null}
       {shown.kind === "post" || values.kind === "post" ? null : (
         <View style={[styles.recipients, { borderBottomColor: tokens.border }]}>
-          <View style={styles.recipientRow}>
-            <Text style={caption}>{toLabel}</Text>
-            {open ? (
-              <TextInput
-                accessibilityLabel={toLabel}
-                keyboardType={isEmail ? "email-address" : "default"}
-                autoCapitalize="none"
-                autoCorrect={false}
-                multiline
-                value={values.to}
-                onChangeText={(to) => setValues({ ...values, to })}
-                style={[styles.input, styles.recipientValue, ...body]}
-                editable={editable}
-              />
-            ) : (
-              <Text style={[styles.recipientValue, ...body]}>{shown.to}</Text>
-            )}
-          </View>
-          {showCc && shown.kind === "email" && values.kind === "email" ? (
-            <View style={styles.recipientRow}>
-              <Text style={caption}>{t`Cc`}</Text>
-              {open ? (
-                <TextInput
-                  accessibilityLabel={t`Cc`}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  multiline
-                  value={values.cc ?? ""}
-                  onChangeText={(cc) => setValues({ ...values, cc })}
-                  style={[styles.input, styles.recipientValue, ...body]}
-                  editable={editable}
-                />
-              ) : (
-                <Text style={[styles.recipientValue, ...body]}>{shown.cc}</Text>
-              )}
-            </View>
-          ) : null}
-          {showBcc && shown.kind === "email" && values.kind === "email" ? (
-            <View style={styles.recipientRow}>
-              <Text style={caption}>{t`Bcc`}</Text>
-              {open ? (
-                <TextInput
-                  accessibilityLabel={t`Bcc`}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  multiline
-                  value={values.bcc ?? ""}
-                  onChangeText={(bcc) => setValues({ ...values, bcc })}
-                  style={[styles.input, styles.recipientValue, ...body]}
-                  editable={editable}
-                />
-              ) : (
-                <Text style={[styles.recipientValue, ...body]}>{shown.bcc}</Text>
-              )}
-            </View>
-          ) : null}
+          {(
+            [
+              ["to", t`To`, true],
+              ["cc", t`Cc (send a copy)`, showCc],
+              ["bcc", t`Bcc (send a hidden copy)`, showBcc],
+            ] as const
+          ).map(([field, label, visible]) => {
+            if (!visible) return null;
+            const recipient = open ? values : shown;
+            const value =
+              field === "to"
+                ? recipient.to
+                : recipient.kind === "email"
+                  ? (recipient[field] ?? "")
+                  : "";
+            const issue =
+              open && isEmail
+                ? emailAddressIssueLabel(emailAddressListIssue(value, field !== "to"))
+                : undefined;
+            return (
+              <View key={field}>
+                <Text style={caption}>{label}</Text>
+                {open ? (
+                  <TextInput
+                    accessibilityLabel={label}
+                    accessibilityHint={issue}
+                    keyboardType={isEmail ? "email-address" : "default"}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    multiline
+                    value={value}
+                    onChangeText={(text) => setValues({ ...values, [field]: text })}
+                    style={[styles.input, ...body]}
+                    editable={editable}
+                  />
+                ) : (
+                  <Text style={body}>{value}</Text>
+                )}
+                {issue ? (
+                  <Text style={[typeScale.caption, { color: tokens.destructive }]}>{issue}</Text>
+                ) : null}
+              </View>
+            );
+          })}
         </View>
       )}
       {open ? (
@@ -268,12 +264,6 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  recipientRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 10,
-  },
-  recipientValue: { flex: 1 },
   emailMessage: { minHeight: 72, textAlignVertical: "top" },
   postMessage: { minHeight: 24, textAlignVertical: "top" },
 });

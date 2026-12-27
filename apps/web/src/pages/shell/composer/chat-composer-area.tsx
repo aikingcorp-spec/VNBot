@@ -43,6 +43,7 @@ const POINT_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat", "diag
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
   above,
+  historyNotice,
   composer,
   focusComposer,
   inGroup,
@@ -68,12 +69,14 @@ export function ChatComposerArea({
   openSettings,
   openChatSettings,
   startSideChat,
+  chainTargetPending,
   setPanel,
   onDismissPanel,
   setModelFocusRequest,
 }: {
   /** The one offer shown over the composer; it renders nothing while there is none. */
   above?: ReactNode;
+  historyNotice?: ReactNode;
   focusComposer: () => void;
   composer: ReturnType<typeof useComposerActions>;
   inGroup: boolean;
@@ -106,6 +109,7 @@ export function ChatComposerArea({
     provider?: string | null,
   ) => void;
   openChatSettings: (kind: "bot" | "group", id: string) => void;
+  chainTargetPending?: boolean;
   startSideChat?: (question: string, clientNonce?: string) => Promise<boolean>;
   setPanel: (panel: Panel) => void;
   onDismissPanel?: ComposerProps["onDismissPanel"];
@@ -142,6 +146,7 @@ export function ChatComposerArea({
   );
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
+  const waitingForReply = Boolean(chainTargetPending && !replyTarget);
   const authorOf = (message: ThreadMessage) =>
     messageAuthorName(message, meId, (botId) => memberName(botId) ?? active?.name, {
       you: t`You`,
@@ -149,6 +154,7 @@ export function ChatComposerArea({
     });
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
   const sendMessage: ComposerProps["onSend"] = async (text, ...rest) => {
+    if (waitingForReply) return false;
     if (!point && isDiagnoseCommand(text) && !composer.activePendingAttachments.length) {
       setDiagnosing(true);
       return true;
@@ -243,7 +249,7 @@ export function ChatComposerArea({
       onRunErrorPresented={composer.handleRunErrorPresented}
       onDismissError={composer.dismissComposerError}
       onRetryRun={composer.retryRun}
-      sending={composer.sending || composer.stopping}
+      sending={composer.sending || composer.stopping || waitingForReply}
       stopping={composer.stopping}
       fileInputRef={composer.fileInputRef}
       onAttachmentPick={composer.onAttachmentPick}
@@ -303,6 +309,7 @@ export function ChatComposerArea({
       }
     >
       <div data-reply-slot="" className="pointer-events-auto bg-background pt-2 empty:hidden">
+        {historyNotice}
         {!diagnosing &&
         !shownCreditsNotice &&
         !modelSignIn?.expiring &&

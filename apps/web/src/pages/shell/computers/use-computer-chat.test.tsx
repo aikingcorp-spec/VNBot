@@ -23,19 +23,37 @@ afterEach(() => {
 it("offers only the direct chat with the computer's bot, even once switched on", () => {
   const bot = { id: "bot-1" } as Bot;
   let chat!: ReturnType<typeof useComputerChat>;
-  function Shell(props: { computer?: Bot; chat?: Bot; room?: boolean }) {
-    chat = useComputerChat(props.computer, props.chat, props.room ?? true);
+  function Shell(props: { computer?: Bot; chat?: Bot; room?: boolean; recording?: boolean }) {
+    chat = useComputerChat(props.computer, props.chat, props.room ?? true, props.recording);
     return null;
   }
   act(() => root.render(<Shell computer={bot} chat={bot} />));
   act(() => chat.overlayProps.onToggleChat?.());
   expect(chat).toMatchObject({ beside: true, covered: false });
-  // A group has no direct chat, and a narrow window or a recording leaves no room.
-  for (const props of [{ computer: bot }, { computer: bot, chat: bot, room: false }]) {
+  // A group has no direct chat, and recording holds the computer view.
+  for (const props of [{ computer: bot }, { computer: bot, chat: bot, recording: true }]) {
     act(() => root.render(<Shell {...props} />));
-    expect(chat.overlayProps).toEqual({ chatShown: false, onToggleChat: undefined });
+    expect(chat.overlayProps).toMatchObject({
+      chatShown: false,
+      hiddenForChat: false,
+      onToggleChat: undefined,
+    });
     expect(chat.covered).toBe(true);
   }
+  act(() => root.render(<Shell computer={bot} chat={bot} room={false} />));
+  expect(chat).toMatchObject({
+    beside: false,
+    covered: false,
+    overlayProps: { hiddenForChat: true },
+  });
+  act(() => chat.onShowComputer?.());
+  expect(chat).toMatchObject({
+    beside: false,
+    covered: true,
+    overlayProps: { hiddenForChat: false },
+  });
+  act(() => chat.overlayProps.onToggleChat?.());
+  expect(chat.covered).toBe(false);
   // The computer's bot was archived, so nothing covers the group chat.
   act(() => root.render(<Shell />));
   expect(chat).toMatchObject({ beside: false, covered: false });
