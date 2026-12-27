@@ -22,6 +22,12 @@ export const KO_MESSAGES: Record<string, string> = {
   "{count} unread chats": "읽지 않은 채팅 {count}개",
   "Quit {name}": "{name} 종료",
   "Quit and Stop Bots": "종료 및 Bot 중지",
+  "VNBot is saving work on this computer…": "VNBot이 이 컴퓨터에서 작업을 저장하고 있습니다…",
+  "VNBot will close this message when it finishes.": "완료되면 VNBot이 이 메시지를 닫습니다.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot이 이 컴퓨터에서 작업을 중지하지 못했습니다. 다시 시도하세요.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot이 이 컴퓨터에서 작업을 중지하지 못했습니다. 업데이트 설치를 다시 시도할 수 있습니다.",
   File: "파일",
   Exit: "끝내기",
   Quit: "종료",
@@ -52,6 +58,7 @@ export const KO_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "업데이트 확인 중…",
   "Downloading Update…": "업데이트 다운로드 중…",
   "Restart to Update…": "재시작하여 업데이트…",
+  "Installing Update…": "업데이트 설치 중…",
   "Downloading VNBot {version}…": "VNBot {version} 다운로드 중…",
   "VNBot {version} is ready to install.": "VNBot {version}을(를) 설치할 준비가 되었습니다.",
   Restart: "재시동",

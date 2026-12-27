@@ -113,6 +113,7 @@ import {
   stackDir,
   stackResourceDir,
 } from "./this-computer/local-stack.js";
+import { resumeAfterShutdown } from "./this-computer/native-shutdown-progress.js";
 import {
   NativeStackController,
   nativeBundleDirectory,
@@ -132,6 +133,7 @@ import {
   applicationMenuInstaller,
   confirmUpdateRestart,
   followUpdateState,
+  prepareWindowsUpdate,
 } from "./windows/app-menu.js";
 import type { OpenMode } from "./windows/app-opener.js";
 import { createAppOpener } from "./windows/app-opener.js";
@@ -589,6 +591,7 @@ app.whenReady().then(async () => {
           )
       : undefined,
     confirmUpdateRestart,
+    process.platform === "win32" ? prepareWindowsUpdate : undefined,
   );
   const nativeBundle = nativeBundleDirectory({
     packaged: app.isPackaged,
@@ -966,18 +969,16 @@ app.on("quit", (_event, exitCode) => {
 });
 app.on("before-quit", (event) => {
   desktop.quitting = true;
+  const native = desktop.localStack instanceof NativeStackController ? desktop.localStack : null;
   // A stop from a server switch must settle before the updater can take over the quit.
   const waiting =
     pendingAppAppearanceSave() ??
     leftBehindStopSettled() ??
-    (desktop.localStack instanceof NativeStackController
-      ? desktop.localStack.stopBeforeQuit()
-      : null) ??
+    native?.stopBeforeQuit() ??
     desktop.desktopUpdater?.installBeforeQuit();
   if (waiting) {
     event.preventDefault();
-    for (const window of BrowserWindow.getAllWindows()) window.hide();
-    void waiting.then(() => app.quit());
+    resumeAfterShutdown(waiting, native?.hasProcesses() ?? false);
     return;
   }
   clearTimeout(desktop.warmWindowTimer);

@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pollUntil } from "@rakazo/core";
@@ -14,6 +15,7 @@ import {
 } from "./native-postgres-layout.js";
 import { createNativeProcess, redactProcessLogChunk } from "./native-process.js";
 import { NativeRuntime } from "./native-runtime.js";
+import { nativeDatabaseMigration, ownedNativeCommand } from "./this-computer/native-command.js";
 
 function fixture(overrides: { workerFails?: boolean; stopFails?: boolean } = {}) {
   const events: string[] = [];
@@ -160,9 +162,124 @@ describe("native lifecycle contract", () => {
     const { runtime, events } = fixture({ stopFails: true });
     await runtime.start();
     await expect(runtime.stop()).rejects.toThrow("cleanup failed");
+    expect(runtime.hasProcesses()).toBe(true);
     expect(events).not.toContain("stop:postgres");
     await runtime.stop();
+    expect(runtime.hasProcesses()).toBe(false);
     expect(events.slice(-3)).toEqual(["stop:worker", "stop:api", "stop:postgres"]);
+  });
+
+  it("keeps services owned through repeated stop failures and ends them in dependency order", async () => {
+    const events: string[] = [];
+    const service = (name: string) => ({
+      async start() {},
+      async stop() {
+        events.push(`stop:${name}`);
+        if (name === "worker") throw new Error("worker still running");
+      },
+      async forceStop() {
+        events.push(`end:${name}`);
+      },
+    });
+    const runtime = new NativeRuntime({
+      postgres: service("postgres"),
+      supervisor: service("supervisor"),
+      api: service("api"),
+      worker: service("worker"),
+      migrate: async () => {},
+      origin: "http://127.0.0.1:45678",
+    });
+    await runtime.start();
+    await expect(runtime.stop()).rejects.toThrow("cleanup failed");
+    await expect(runtime.stop()).rejects.toThrow("cleanup failed");
+    expect(runtime.hasProcesses()).toBe(true);
+    await runtime.stop(true);
+    expect(events).toEqual([
+      "stop:worker",
+      "stop:worker",
+      "end:worker",
+      "end:api",
+      "end:supervisor",
+      "end:postgres",
+    ]);
+    expect(runtime.hasProcesses()).toBe(false);
+  });
+
+  it("stops a migration's descendant before allowing PostgreSQL to stop", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "vnbot-migration-"));
+    const portFile = path.join(dir, "port");
+    const child = `
+      const server = require("node:net").createServer();
+      server.listen(0, "127.0.0.1", () => require("node:fs").writeFileSync("port", String(server.address().port)));
+    `;
+    const migrate = ownedNativeCommand({
+      node: process.execPath,
+      args: [
+        "-e",
+        `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(child)}]);`,
+      ],
+      cwd: dir,
+      env: {},
+      timeoutMs: 30_000,
+      logFile: path.join(dir, "migrate.log"),
+      onOutput() {},
+    });
+    let port: number;
+    const service = { start: async () => {}, stop: async () => {} };
+    const runtime = new NativeRuntime({
+      postgres: {
+        ...service,
+        async stop() {
+          const connected = await new Promise<boolean>((resolve) => {
+            const socket = createConnection({ host: "127.0.0.1", port });
+            socket.once("error", () => resolve(false));
+            socket.once("connect", () => {
+              socket.destroy();
+              resolve(true);
+            });
+          });
+          expect(connected).toBe(false);
+        },
+      },
+      migrate,
+      api: service,
+      worker: service,
+      origin: "http://127.0.0.1:45678",
+    });
+    const boot = runtime.start().catch((error: unknown) => error);
+    try {
+      await vi.waitFor(async () => {
+        port = Number(await readFile(portFile, "utf8"));
+        expect(port).toBeGreaterThan(0);
+      });
+      await runtime.stop();
+      expect(await boot).toMatchObject({ message: "Native runtime could not start." });
+    } finally {
+      await runtime.stop(true);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("runs the native update with a recovery copy and preserves the out-of-space result", async () => {
+    const bundle = await mkdtemp(path.join(tmpdir(), "vnbot-update-copy-"));
+    const entry = path.join(bundle, "apps/api/dist/cli/migrate-database.js");
+    const migration = nativeDatabaseMigration({
+      node: process.execPath,
+      bundle,
+      env: {},
+      logFile: path.join(bundle, "migrate.log"),
+      onDockerSelected() {},
+    });
+    try {
+      await mkdir(path.dirname(entry), { recursive: true });
+      await writeFile(entry, 'process.exit(process.argv.includes("--keep-update-copy") ? 28 : 1);');
+      await expect(migration.start(new AbortController().signal)).rejects.toMatchObject({
+        code: "ENOSPC",
+      });
+    } finally {
+      await migration.stop();
+      await rm(bundle, { recursive: true, force: true });
+    }
   });
 
   it("cancels startup before migrations and joins concurrent shutdown", async () => {

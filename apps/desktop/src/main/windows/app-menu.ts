@@ -9,6 +9,7 @@ import {
   showSetupWindow,
 } from "../setup/setup-window.js";
 import type { createLocalComputerChoice } from "../this-computer/local-settings.js";
+import { prepareNativeUpdate } from "../this-computer/native-shutdown-progress.js";
 import { NativeStackController } from "../this-computer/native-stack.js";
 import { quitAndStopBotsItem } from "../this-computer/stop-local-stack.js";
 import { updaterSupport } from "../updates/auto-update.js";
@@ -111,9 +112,20 @@ export async function confirmUpdateRestart() {
   return true;
 }
 
+export function prepareWindowsUpdate() {
+  const stack = desktop.localStack;
+  if (!(stack instanceof NativeStackController)) return Promise.resolve(null);
+  return prepareNativeUpdate(async () => {
+    await leftBehindStopSettled();
+    if (stack.hasProcesses()) await stack.stop();
+  });
+}
+
 export async function installUpdate() {
   if (desktop.desktopUpdater.state().phase !== "ready") return desktop.desktopUpdater.state();
-  await leftBehindStopSettled();
+  // The Windows installer waits for a native stack stop under its own deadline.
+  if (process.platform !== "win32" || !(desktop.localStack instanceof NativeStackController))
+    await leftBehindStopSettled();
   if (desktop.desktopUpdater.state().phase !== "ready") return desktop.desktopUpdater.state();
   // Another install already replaced the app on disk: open that one instead of this download.
   if (desktop.desktopUpdater.installedElsewhere()) {
@@ -125,7 +137,7 @@ export async function installUpdate() {
   const state = await desktop.desktopUpdater.install();
   // A failed install stays ready for retry but reports a message. Restore normal
   // window behavior while the user keeps working after that failure.
-  if (state.phase !== "ready" || state.message !== null) desktop.quitting = false;
+  if (state.phase !== "installing" || state.message !== null) desktop.quitting = false;
   return state;
 }
 /** Keeps the menu item's label and the Dock or taskbar progress bar in step with the updater. */
@@ -151,6 +163,7 @@ function updateMenuLabel(phase: DesktopUpdateState["phase"] | undefined) {
   if (phase === "checking") return t("Checking for Updates…");
   if (phase === "available" || phase === "downloading") return t("Downloading Update…");
   if (phase === "ready") return t("Restart to Update…");
+  if (phase === "installing") return t("Installing Update…");
   return t("Check for Updates…");
 }
 /**
@@ -269,7 +282,10 @@ export function applicationMenuInstaller({
     const checkForUpdates: Electron.MenuItemConstructorOptions = {
       label: updateMenuLabel(updatePhase),
       enabled:
-        updatePhase !== "checking" && updatePhase !== "available" && updatePhase !== "downloading",
+        updatePhase !== "checking" &&
+        updatePhase !== "available" &&
+        updatePhase !== "downloading" &&
+        updatePhase !== "installing",
       visible: updaterSupport(updaterEnvironment).supported,
       click: () => void checkForUpdatesFromMenu(),
     };

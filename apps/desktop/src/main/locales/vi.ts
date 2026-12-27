@@ -18,6 +18,12 @@ export const VI_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} cuộc trò chuyện chưa đọc",
   "Quit {name}": "Thoát {name}",
   "Quit and Stop Bots": "Thoát và dừng bot",
+  "VNBot is saving work on this computer…": "VNBot đang lưu công việc trên máy này…",
+  "VNBot will close this message when it finishes.": "Thông báo này sẽ tự đóng khi VNBot làm xong.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot chưa dừng được công việc trên máy này. Bạn hãy thử lại.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot chưa dừng được công việc trên máy này. Bản cập nhật vẫn sẵn sàng để bạn thử lại.",
   File: "Tệp",
   Exit: "Thoát",
   Quit: "Thoát",
@@ -48,6 +54,7 @@ export const VI_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "Đang kiểm tra cập nhật…",
   "Downloading Update…": "Đang tải bản cập nhật…",
   "Restart to Update…": "Khởi động lại để cập nhật…",
+  "Installing Update…": "Đang cài đặt bản cập nhật…",
   "Downloading VNBot {version}…": "Đang tải xuống VNBot {version}…",
   "VNBot {version} is ready to install.": "VNBot {version} đã sẵn sàng để cài.",
   Restart: "Khởi động lại",

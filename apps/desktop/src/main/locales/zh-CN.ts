@@ -22,6 +22,12 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} 个未读聊天",
   "Quit {name}": "退出 {name}",
   "Quit and Stop Bots": "退出并停止 Bot",
+  "VNBot is saving work on this computer…": "VNBot 正在保存这台电脑上的工作…",
+  "VNBot will close this message when it finishes.": "完成后，VNBot 会关闭这条消息。",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot 无法停止这台电脑上的工作。请重试。",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot 无法停止这台电脑上的工作。你可以重新尝试安装更新。",
   File: "文件",
   Exit: "退出",
   Quit: "退出",
@@ -52,6 +58,7 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "正在检查更新…",
   "Downloading Update…": "正在下载更新…",
   "Restart to Update…": "重新启动以更新…",
+  "Installing Update…": "正在安装更新…",
   "Downloading VNBot {version}…": "正在下载 VNBot {version}…",
   "VNBot {version} is ready to install.": "VNBot {version} 已可安装。",
   Restart: "重新启动",

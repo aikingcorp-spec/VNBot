@@ -146,6 +146,7 @@ export type UpdaterEvent =
   | { type: "download-start" }
   | { type: "progress"; percent: number }
   | { type: "downloaded"; version: string }
+  | { type: "install-start" }
   | { type: "failed"; error: unknown; userInitiated: boolean; installFailed?: boolean };
 
 export function reduceUpdateState(
@@ -154,15 +155,16 @@ export function reduceUpdateState(
   now: string,
 ): DesktopUpdateState {
   if (state.phase === "unsupported") return state;
+  const installable = state.phase === "ready" || state.phase === "installing";
   switch (event.type) {
     case "check-start":
       // A verified download in flight must not be reset by a stray updater event.
-      if (state.phase === "available" || state.phase === "downloading" || state.phase === "ready") {
+      if (state.phase === "available" || state.phase === "downloading" || installable) {
         return state;
       }
       return { ...state, phase: "checking", percent: null, message: null };
     case "available":
-      if (state.phase === "downloading" || state.phase === "ready") return state;
+      if (state.phase === "downloading" || installable) return state;
       return {
         ...state,
         phase: "available",
@@ -172,7 +174,7 @@ export function reduceUpdateState(
         checkedAt: now,
       };
     case "not-available":
-      if (state.phase === "downloading" || state.phase === "ready") return state;
+      if (state.phase === "downloading" || installable) return state;
       return {
         ...state,
         phase: "idle",
@@ -182,7 +184,7 @@ export function reduceUpdateState(
         checkedAt: now,
       };
     case "download-start":
-      if (state.phase === "ready") return state;
+      if (installable) return state;
       return { ...state, phase: "downloading", percent: 0, message: null };
     case "progress":
       // Only advance while a download is expected; late progress after error/idle
@@ -194,6 +196,7 @@ export function reduceUpdateState(
         percent: Math.max(0, Math.min(100, Math.round(event.percent))),
       };
     case "downloaded":
+      if (state.phase === "installing") return state;
       return {
         ...state,
         phase: "ready",
@@ -201,14 +204,18 @@ export function reduceUpdateState(
         percent: 100,
         message: null,
       };
+    case "install-start":
+      if (state.phase !== "ready") return state;
+      return { ...state, phase: "installing", message: null };
     case "failed": {
       // electron-updater can emit late errors after a verified download; keep installable
-      // state. A synchronous install failure can retry the same verified download.
-      if (state.phase === "ready" && event.installFailed !== true) return state;
+      // state. An install failure can retry the same verified download.
+      if (installable && event.installFailed !== true) return state;
       const failure = classifyUpdaterFailure(event.error);
-      if (state.phase === "ready" && event.installFailed === true) {
+      if (installable && event.installFailed === true) {
         return {
           ...state,
+          phase: "ready",
           message: failure.message ?? t("The update could not be completed. Try again later."),
         };
       }
@@ -357,6 +364,7 @@ export class DesktopUpdateController {
     private readonly onInstallFailure?: () => void,
     private readonly verifyDownload?: DownloadVerifier,
     private readonly confirmRestart?: () => Promise<boolean>,
+    private readonly prepareInstall?: () => Promise<string | null>,
   ) {
     this.current = initialUpdateState(environment);
   }
@@ -411,6 +419,7 @@ export class DesktopUpdateController {
         updater.autoInstallOnAppQuit =
           this.verifyDownload === undefined &&
           this.confirmRestart === undefined &&
+          this.prepareInstall === undefined &&
           this.environment.installedVersion === undefined;
         updater.allowPrerelease = false;
         updater.allowDowngrade = false;
@@ -605,7 +614,17 @@ export class DesktopUpdateController {
       if (this.confirmRestart && !(await this.confirmRestart())) return this.current;
       if (this.current.phase !== "ready") return this.current;
       this.installStarted = true;
-      this.set({ ...this.current, message: null });
+      this.push({ type: "install-start" });
+      if (this.prepareInstall) {
+        const message = await this.prepareInstall();
+        if (!this.installStarted) return this.current;
+        if (message !== null) {
+          this.installStarted = false;
+          this.set({ ...this.current, phase: "ready", message });
+          this.onInstallFailure?.();
+          return this.current;
+        }
+      }
       updater.quitAndInstall();
     } catch (error) {
       this.fail(error);
@@ -622,7 +641,8 @@ export class DesktopUpdateController {
    */
   installBeforeQuit(): Promise<void> | null {
     const updater = this.loadedUpdater;
-    if (this.environment.installedVersion === undefined || updater === null) return null;
+    if (this.prepareInstall || this.environment.installedVersion === undefined || updater === null)
+      return null;
     // One attempt per quit: a failed staging lets the app quit instead of trying again.
     if (this.quitInstallSettled !== null) return null;
     if (this.installStarted || this.current.phase !== "ready") return null;
@@ -648,7 +668,13 @@ export class DesktopUpdateController {
   /** Stands in for the updater's own install-on-quit once a verifier has passed the download. */
   installOnQuit() {
     const updater = this.loadedUpdater;
-    if (this.confirmRestart || this.verifyDownload === undefined || updater === null) return;
+    if (
+      this.confirmRestart ||
+      this.prepareInstall ||
+      this.verifyDownload === undefined ||
+      updater === null
+    )
+      return;
     if (this.installStarted || this.current.phase !== "ready") return;
     this.installStarted = true;
     try {
