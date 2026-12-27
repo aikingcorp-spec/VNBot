@@ -49,6 +49,7 @@ export const AccountExportExecutablesSchema = z.array(z.object({ botId: Id, path
 export type AccountExportExecutables = z.infer<typeof AccountExportExecutablesSchema>;
 
 export const AccountExportManifestSchema = z.object({
+  incompleteBoards: z.array(z.string()).optional(),
   format: z.literal(ACCOUNT_EXPORT_FORMAT),
   version: z.literal(ACCOUNT_EXPORT_VERSION),
   exportedAt: IsoDate,

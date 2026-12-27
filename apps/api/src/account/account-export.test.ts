@@ -161,7 +161,12 @@ describe("account export archive", () => {
   it("streams manifest, then each space's records, artifacts and homes", async () => {
     const fakes = stores();
     const entries = await unzipStream(
-      zipStream(accountArchiveFiles(source(), fakes, { now: new Date(createdAt) })),
+      zipStream(
+        accountArchiveFiles(source(), fakes, {
+          now: new Date(createdAt),
+          incompleteBoards: ["Shop — Orders"],
+        }),
+      ),
     );
     expect(entries.map((entry) => entry.name)).toEqual([
       "manifest.json",
@@ -176,6 +181,7 @@ describe("account export archive", () => {
     );
     expect(manifest).toMatchObject({
       exportedAt: createdAt,
+      incompleteBoards: ["Shop — Orders"],
       user: { name: "Ada", email: "ada@example.test" },
       spaces: [{ id: "space-a" }, { id: "space-b" }],
     });
@@ -447,7 +453,9 @@ describe("GET /api/account/export", () => {
         $queryRaw: vi
           .fn()
           .mockResolvedValueOnce([{ present: true }])
-          .mockResolvedValueOnce([{ pending: true }]),
+          .mockResolvedValueOnce([{ id: "board", spaceId: "space" }]),
+        $transaction: (copy: (tx: unknown) => Promise<unknown>) =>
+          copy({ $queryRaw: async () => [{ locked: false }] }),
       } as never,
       auth: { readAccountExportToken: async () => "user-1", spendAccountExportToken },
     });

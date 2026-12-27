@@ -1,6 +1,6 @@
 import type { Prisma } from "../generated/prisma/client.js";
 
-const VI = {
+export const VI = {
   ticket_id: "Mã",
   title: "Tiêu đề",
   status: "Trạng thái",

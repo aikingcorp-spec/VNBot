@@ -16,8 +16,8 @@ import {
 import type { AccountExportSource, PrismaClient } from "@rakazo/db";
 import {
   accountDeactivated,
-  hasPendingBoardExport,
   parseComputerMode,
+  prepareBoardExport,
   readAccountExport,
   runAsSystem,
   runAsTenant,
@@ -197,13 +197,14 @@ async function* jsonLines(records: AsyncIterable<AccountExportRecord>): AsyncGen
 export async function* accountArchiveFiles(
   source: AccountExportSource,
   stores: AccountExportStores,
-  options: { signal?: AbortSignal; now?: Date } = {},
+  options: { signal?: AbortSignal; now?: Date; incompleteBoards?: string[] } = {},
 ): AsyncGenerator<ArchiveFile> {
   const manifest: AccountExportManifest = {
     format: ACCOUNT_EXPORT_FORMAT,
     version: ACCOUNT_EXPORT_VERSION,
     exportedAt: (options.now ?? new Date()).toISOString(),
     user: source.user,
+    ...(options.incompleteBoards?.length ? { incompleteBoards: options.incompleteBoards } : {}),
     spaces: source.spaces.map(({ id, name, createdAt }) => ({ id, name, createdAt })),
   };
   yield { path: ACCOUNT_EXPORT_MANIFEST_PATH, data: [encoder.encode(JSON.stringify(manifest))] };
@@ -287,11 +288,15 @@ export function accountExportFilename(now = new Date()): string {
 }
 
 /** The browser can hide a download error. Check before issuing the link and again at use. */
-export async function accountExportDelay(prisma: PrismaClient, userId: string) {
-  const pending = await runAsSystem("check pending boards in the account export", () =>
-    hasPendingBoardExport(prisma, userId),
+export async function prepareAccountBoards(prisma: PrismaClient, userId: string) {
+  const { busy, incompleteBoards } = await runAsSystem(
+    "retry pending board copies for the account export",
+    () => prepareBoardExport(prisma, userId),
   );
-  return pending ? "VNBot đang chuyển dữ liệu bảng. Hãy thử xuất lại sau." : null;
+  return {
+    delay: busy ? "VNBot đang chuyển dữ liệu bảng. Hãy thử xuất lại sau." : null,
+    incompleteBoards,
+  };
 }
 
 /**
@@ -315,13 +320,15 @@ export function mountAccountExportRoute(
       return c.text("Export link expired", 410, { "cache-control": "no-store" });
     const now = new Date();
     const source = await readAccountExport(deps.prisma, userId);
-    const delay = await accountExportDelay(deps.prisma, userId);
+    const { delay, incompleteBoards } = await prepareAccountBoards(deps.prisma, userId);
     if (delay) return c.text(delay, 409, { "cache-control": "no-store" });
     // Spend it once the archive can be produced; losing a race answers like an expired link.
     if ((await deps.auth.spendAccountExportToken(token)) !== userId)
       return c.text("Export link expired", 410, { "cache-control": "no-store" });
     const signal = c.req.raw.signal;
-    const body = zipStream(accountArchiveFiles(source, deps, { signal, now }), { signal });
+    const body = zipStream(accountArchiveFiles(source, deps, { signal, now, incompleteBoards }), {
+      signal,
+    });
     return new Response(body, {
       headers: {
         "content-type": "application/zip",

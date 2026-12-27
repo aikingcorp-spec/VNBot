@@ -244,6 +244,8 @@ export const accountRpc = {
      * A one-time token for `GET /api/account/export?token=`, which streams the account zip. Needs
      * a recent identity confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
      */
-    accountToken: oc.output(z.object({ token: z.string() })),
+    accountToken: oc.output(
+      z.object({ token: z.string(), incompleteBoards: z.array(z.string()).optional() }),
+    ),
   },
 };

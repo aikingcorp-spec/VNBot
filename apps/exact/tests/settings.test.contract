@@ -94,11 +94,12 @@ test "Account confirms a password before preparing the export download"
   expect tree has "account-export-proof"
   expect tree missing "account-export-download"
   answer fetch "https://rakazo.test/api/auth/confirm-identity" method POST with 200 {}
-  answer fetch "https://rakazo.test/rpc/export/accountToken" with 200 {"json":{"token":"fixture-export-token"}}
+  answer fetch "https://rakazo.test/rpc/export/accountToken" with 200 {"json":{"token":"fixture-export-token","incompleteBoards":["Shop — Orders"]}}
   type "account-export-proof" "correct-password"
   tap "account-export-submit"
   clock data
   expect text "account-export-download" == "Download ZIP"
+  expect text "account-export-incomplete" == "Shop — Orders"
 
 test "Account can still export with a code when resending is refused"
   answer fetch "https://rakazo.test/rpc/export/accountToken" with 403 {"json":{"code":"IDENTITY_CONFIRMATION_REQUIRED","message":"Confirm it's you"}}
