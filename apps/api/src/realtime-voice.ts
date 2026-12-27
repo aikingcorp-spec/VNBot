@@ -26,18 +26,6 @@ function linkedVoiceAccount(
   return { access: parsed.credential.access, accountId };
 }
 
-export async function realtimeVoiceEnabled(deps: Pick<RouterDeps, "prisma">, actor: Actor) {
-  const resolved = await resolveWithSpaceOwnerFallback(
-    deps.prisma,
-    actor,
-    "check Space Owner realtime voice preference",
-    (scope) =>
-      deps.prisma.userRealtimeVoicePreference.findUnique({ where: { userId: scope.userId } }),
-    (preference) => !preference,
-  );
-  return Boolean(resolved.value);
-}
-
 export async function realtimeVoiceStatus(deps: Pick<RouterDeps, "prisma">, actor: Actor) {
   const preference = await deps.prisma.userRealtimeVoicePreference.findUnique({
     where: { userId: actor.userId },
