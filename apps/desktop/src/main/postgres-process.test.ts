@@ -1,7 +1,7 @@
 import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createPostgresProcess, serverLog, windowsCommandLine } from "./native-process.js";
 
 it("quotes server options with spaces, cmd metacharacters, or empty values for pg_ctl", () => {
@@ -123,6 +123,53 @@ it("retries stopping an owned Windows cluster after both stop commands fail", as
       "stop",
     ]);
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("cancels a Windows pg_ctl readiness wait and still stops the cluster it launched", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "vnbot-pg-cancel-"));
+  const dataDir = path.join(root, "data");
+  const cancellation = new AbortController();
+  const service = createPostgresProcess({
+    platform: "win32",
+    node: process.execPath,
+    bin: root,
+    dataDir,
+    options: [],
+    cwd: root,
+    env: {},
+    startupTimeoutMs: 300_000,
+    ready: async () => {
+      throw new Error("Readiness must be canceled first.");
+    },
+  });
+  try {
+    const control = path.join(root, "pg_ctl.exe");
+    if (process.platform === "win32") await copyFile(process.execPath, control);
+    else await symlink(process.execPath, control);
+    await writeFile(
+      path.join(root, "start"),
+      'require("node:fs").writeFileSync("cluster", "starting"); setInterval(() => {}, 1000);',
+    );
+    await writeFile(
+      path.join(root, "stop"),
+      'require("node:fs").writeFileSync("cluster", "stopped");',
+    );
+    const starting = service.start(cancellation.signal);
+    const failed = expect(starting).rejects.toThrow("did not become ready");
+    try {
+      await vi.waitFor(async () =>
+        expect(await readFile(path.join(root, "cluster"), "utf8")).toBe("starting"),
+      );
+    } finally {
+      cancellation.abort();
+    }
+    await failed;
+    await service.stop();
+    expect(await readFile(path.join(root, "cluster"), "utf8")).toBe("stopped");
+  } finally {
+    await service.forceStop?.();
     await rm(root, { recursive: true, force: true });
   }
 });

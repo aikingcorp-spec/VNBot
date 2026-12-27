@@ -22,6 +22,12 @@ export const HI_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} अपठित चैट",
   "Quit {name}": "{name} बंद करें",
   "Quit and Stop Bots": "बंद करें और बॉट रोकें",
+  "VNBot is saving work on this computer…": "VNBot इस कंप्यूटर पर काम सहेज रहा है…",
+  "VNBot will close this message when it finishes.": "काम पूरा होते ही VNBot यह संदेश बंद कर देगा।",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot इस कंप्यूटर पर चल रहा काम रोक नहीं सका। फिर से कोशिश करें।",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot इस कंप्यूटर पर चल रहा काम रोक नहीं सका। आप अपडेट फिर से इंस्टॉल करने की कोशिश कर सकते हैं।",
   File: "फ़ाइल",
   Exit: "बाहर निकलें",
   Quit: "बंद करें",
@@ -52,6 +58,7 @@ export const HI_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "अपडेट देखे जा रहे हैं…",
   "Downloading Update…": "अपडेट डाउनलोड हो रहा है…",
   "Restart to Update…": "अपडेट के लिए रीस्टार्ट करें…",
+  "Installing Update…": "अपडेट इंस्टॉल हो रहा है…",
   "Downloading VNBot {version}…": "VNBot {version} डाउनलोड हो रहा है…",
   "VNBot {version} is ready to install.": "VNBot {version} इंस्टॉल होने के लिए तैयार है।",
   Restart: "रीस्टार्ट करें",

@@ -11538,7 +11538,7 @@ msgstr "Ngôn ngữ: {label}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Laptop"
-msgstr "Đang tải plugin"
+msgstr "Máy tính xách tay"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Large"
@@ -11914,7 +11914,7 @@ msgstr "Đang tải trang…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
-msgstr "Máy tính xách tay"
+msgstr "Đang tải tiện ích mở rộng"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Loading plugins…"

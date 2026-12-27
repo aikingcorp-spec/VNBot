@@ -10,7 +10,9 @@ import {
   statSync,
 } from "node:fs";
 import path from "node:path";
+import { settleWithTimeout, withAbort } from "@rakazo/core";
 import type { NativeRuntimeService } from "./native-runtime.js";
+import { spawnInWindowsJob } from "./windows/process-job.js";
 
 const PROCESS_LOG_MAX_BYTES = 2 * 1024 * 1024;
 const PROCESS_LOG_MAX_LINE_CHARS = 64 * 1024;
@@ -178,35 +180,29 @@ export function createNativeProcess(input: {
         throw new Error("Native process did not become ready.", { cause: spawnError ?? error });
       }
     },
-    async stop() {
+    async stop(signal: NodeJS.Signals = "SIGTERM") {
       const current = owned;
       if (!current) return;
       current.stopping = true;
       const timeout = input.stopTimeoutMs ?? 5_000;
-      const wait = async () => {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          return await Promise.race([
-            current.exited.then(() => true),
-            new Promise<false>((resolve) => {
-              timer = setTimeout(() => resolve(false), timeout);
-            }),
-          ]);
-        } finally {
-          clearTimeout(timer);
-        }
-      };
       if (!current.done) {
         if (input.onMessage && current.child.connected)
           current.child.send("shutdown", (error) => {
-            if (error && !current.done) current.child.kill("SIGTERM");
+            if (error && !current.done) current.child.kill(signal);
           });
-        else current.child.kill("SIGTERM");
-        if (!(await wait())) {
+        else current.child.kill(signal);
+        if ((await settleWithTimeout(current.exited, timeout)) === "timeout")
           current.child.kill("SIGKILL");
-          if (!(await wait())) throw new Error("Native process did not stop.");
-        }
+        await withAbort(current.exited, AbortSignal.timeout(timeout));
       }
+      if (owned === current) owned = undefined;
+    },
+    async forceStop() {
+      const current = owned;
+      if (!current) return;
+      current.stopping = true;
+      if (!current.done) current.child.kill("SIGKILL");
+      await withAbort(current.exited, AbortSignal.timeout(input.stopTimeoutMs ?? 5_000));
       if (owned === current) owned = undefined;
     },
   };
@@ -252,6 +248,8 @@ export function serverLog(file: string): string {
  * as 0.3.9 did, so Windows runs it through `pg_ctl`; other platforms keep the owned child.
  */
 export function createPostgresProcess(input: {
+  /** Bundled Node launches Windows pg_ctl only after assignment to the process job. */
+  node?: string;
   /** The bin directory holding postgres and pg_ctl. */
   bin: string;
   dataDir: string;
@@ -266,7 +264,7 @@ export function createPostgresProcess(input: {
 }): NativeRuntimeService {
   const platform = input.platform ?? process.platform;
   if (platform !== "win32") {
-    return createNativeProcess({
+    const postgres = createNativeProcess({
       executable: path.join(input.bin, "postgres"),
       args: ["-D", input.dataDir, ...input.options],
       cwd: input.cwd,
@@ -275,11 +273,17 @@ export function createPostgresProcess(input: {
       startupTimeoutMs: input.startupTimeoutMs,
       stopTimeoutMs: input.stopTimeoutMs,
     });
+    const stop = () => postgres.stop("SIGINT");
+    return { ...postgres, stop, forceStop: stop };
   }
   const pgCtl = path.join(input.bin, "pg_ctl.exe");
   let started = false;
-  const control = (args: string[], timeoutMs: number) =>
-    new Promise<number>((resolve, reject) => {
+  let startupInterrupted = false;
+  let clusterJob: ReturnType<typeof spawnInWindowsJob>["job"] | undefined;
+  const control = async (args: string[], timeoutMs: number, signal?: AbortSignal) => {
+    signal?.throwIfAborted();
+    let cancel = () => {};
+    const exited = new Promise<number>((resolve, reject) => {
       const starting = args[0] === "start";
       // pg_ctl forwards these handles to its restricted child. Its -l option instead
       // makes cmd.exe reopen the log under the restricted token, which can be denied.
@@ -288,29 +292,63 @@ export function createPostgresProcess(input: {
         : smokeOutput({ executable: pgCtl, args: [args[0] ?? ""] });
       let child: ChildProcess;
       try {
-        child = spawn(pgCtl, args, {
+        const options = {
           cwd: input.cwd,
           env: input.env,
           shell: false,
           windowsHide: true,
-          stdio: typeof output === "number" ? ["ignore", output, output] : output,
-        });
+          stdio: typeof output === "number" ? (["ignore", output, output] as const) : output,
+        };
+        if (typeof output === "number" && input.node && process.platform === "win32") {
+          const launch = spawnInWindowsJob(input.node, pgCtl, args, {
+            ...options,
+            stdio: ["ignore", output, output],
+          });
+          child = launch.child;
+          clusterJob = launch.job;
+          cancel = () => {
+            if (child.connected) child.send("cancel", () => {});
+          };
+        } else {
+          child = spawn(pgCtl, args, {
+            ...options,
+            stdio: options.stdio === "ignore" ? "ignore" : [...options.stdio],
+          });
+          cancel = () => {
+            child.kill();
+          };
+        }
       } finally {
         if (output !== "ignore") closeSync(typeof output === "number" ? output : output[1]);
       }
       if (starting) started = true;
-      const timer = setTimeout(() => child.kill(), timeoutMs);
       child.once("error", (error) => {
         if (starting && child.pid === undefined) started = false;
-        clearTimeout(timer);
-        reject(error);
+        if (child.pid === undefined) reject(error);
       });
       child.once("exit", (code) => {
-        clearTimeout(timer);
         if (code === 0 || (args[0] === "status" && code === 3)) resolve(code);
         else reject(new Error("PostgreSQL control failed."));
       });
     });
+    const timeout = AbortSignal.timeout(timeoutMs);
+    try {
+      return await withAbort(exited, signal ? AbortSignal.any([signal, timeout]) : timeout);
+    } catch (error) {
+      if (signal?.aborted || timeout.aborted) {
+        if (args[0] === "start") startupInterrupted = true;
+        cancel();
+        await settleWithTimeout(exited, 2_000);
+      }
+      throw error;
+    }
+  };
+  const release = () => {
+    clusterJob?.close();
+    clusterJob = undefined;
+    startupInterrupted = false;
+    started = false;
+  };
   return {
     async start(signal) {
       if (started) throw new Error("Native process already exists.");
@@ -330,8 +368,11 @@ export function createPostgresProcess(input: {
             windowsCommandLine(input.options),
           ],
           timeoutMs + 10_000,
+          signal,
         );
-        await input.ready(AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]));
+        const readySignal = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
+        await input.ready(readySignal);
+        readySignal.throwIfAborted();
       } catch (error) {
         throw new Error("Native process did not become ready.", { cause: error });
       }
@@ -347,7 +388,24 @@ export function createPostgresProcess(input: {
         if ((await control(["status", "-D", input.dataDir], timeout)) === 3) return;
         await control(["stop", "-D", input.dataDir, "-m", "immediate", "-w"], 30_000);
       });
-      started = false;
+      if (startupInterrupted) {
+        // A canceled pg_ctl can leave a launcher that has yet to publish postmaster.pid.
+        await clusterJob?.terminate(AbortSignal.timeout(timeout));
+      } else {
+        await clusterJob?.wait(AbortSignal.timeout(timeout));
+      }
+      release();
+    },
+    async forceStop() {
+      try {
+        await this.stop();
+      } catch (error) {
+        if (!clusterJob) throw error;
+        await clusterJob.terminate(AbortSignal.timeout(input.stopTimeoutMs ?? 5_000));
+        if ((await control(["status", "-D", input.dataDir], input.stopTimeoutMs ?? 5_000)) !== 3)
+          throw error;
+        release();
+      }
     },
   };
 }

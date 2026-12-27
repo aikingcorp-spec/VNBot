@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { build } from "esbuild";
 import { desktopBuildDefines } from "../src/main/public-distribution.ts";
@@ -75,6 +76,10 @@ await build({
     ...distribution,
   },
 });
+
+// A name declared twice by the banner and a source file only fails when the app opens.
+for (const file of ["main.js", "page-app.js"])
+  execFileSync(process.execPath, ["--check", path.join(root, "dist", file)], { stdio: "inherit" });
 
 // The entry Electron starts: turns on the compile cache, then loads the bundle above.
 await build({

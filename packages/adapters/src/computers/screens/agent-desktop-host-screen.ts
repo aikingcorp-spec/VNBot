@@ -17,7 +17,7 @@ import {
   HOST_SCREEN_MAX_IMAGE_DIMENSION,
   HostScreenError,
   LIVE_SCREEN_MAX_ELEMENTS,
-  LIVE_SCREEN_READ_MS,
+  LIVE_SCREEN_SEARCH_MS,
   screenSnapshot,
   windowsScreenActionError,
 } from "./host-screen.js";
@@ -262,7 +262,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
   }
 
   async function rows(found: Target, signal: AbortSignal, live: boolean, query?: string) {
-    const timeout = live && query ? String(LIVE_SCREEN_READ_MS) : OBSERVE_TIMEOUT_MS;
+    const timeout = live && query ? String(LIVE_SCREEN_SEARCH_MS) : OBSERVE_TIMEOUT_MS;
     const scope = ["--window-id", found.windowId, "--timeout-ms", timeout];
     const snapshotArgs = ["snapshot", ...scope, "--compact", "--max-depth", "40"];
     const read = (args: string[]) =>
