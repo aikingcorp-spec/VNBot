@@ -11,9 +11,10 @@ export type Place = {
   tip?: string;
 };
 
-/** Plain text is the complete wire format, including for clients without buttons. */
-export function navigationTopic(text: string) {
-  return /^VNBot\s*→\s*([^\r\n]{1,120})$/iu.exec(text.trim())?.[1]?.trim();
+/** The last line names the place, as plain text that also reads well in clients without buttons. */
+export function placeReply(text: string) {
+  const match = /^([\s\S]*?)(?:^|\n)VNBot\s*→\s*([^\r\n]{1,120})$/iu.exec(text.trim());
+  return match ? { lead: match[1]!.trim(), topic: match[2]!.trim() } : undefined;
 }
 
 function words(value: string) {

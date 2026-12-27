@@ -10,7 +10,7 @@ import type { SpaceQueries } from "../../lib/query/query";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useSpacePolicy } from "../../lib/spaces/space-policy";
-import { navigationTopic } from "../settings/places/place-match";
+import { placeReply } from "../settings/places/place-match";
 import { OnboardingNextStep } from "./onboarding-next-step";
 import type { ShellOverlay } from "./shell-overlay-url";
 import { ShowMeContext, useShowMe } from "./show-me";
@@ -83,9 +83,7 @@ export function awaitingAnswer(messages: ThreadSnapshot["messages"]) {
             !block.sentOptionIds?.length) ||
           (block.kind === "tool_question" && block.status === "pending") ||
           (block.kind === "mcp_approval" && (block.status ?? "pending") === "pending") ||
-          (block.kind === "text" &&
-            !navigationTopic(block.text) &&
-            /[?？]$/u.test(block.text.trim())),
+          (block.kind === "text" && !placeReply(block.text) && /[?？]$/u.test(block.text.trim())),
       ),
   );
 }

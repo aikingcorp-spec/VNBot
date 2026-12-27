@@ -402,7 +402,15 @@ export const MessageView = memo(function MessageView({
                       key={i}
                       data-quote-message-id={block.kind === "text" ? quoteMessageId : undefined}
                     >
-                      <PlaceReply text={block.kind === "text" && !isLive ? block.text : ""}>
+                      {block.kind === "text" && !isLive ? (
+                        <PlaceReply text={block.text}>
+                          {(text) => (
+                            <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
+                              {text}
+                            </ChatMarkdown>
+                          )}
+                        </PlaceReply>
+                      ) : (
                         <ChatMarkdown
                           streaming={block.kind === "progress"}
                           renderMention={renderMention}
@@ -410,7 +418,7 @@ export const MessageView = memo(function MessageView({
                         >
                           {block.text}
                         </ChatMarkdown>
-                      </PlaceReply>
+                      )}
                     </div>
                   );
                 }
@@ -835,11 +843,19 @@ export const MessageView = memo(function MessageView({
                   dir="auto"
                 >
                   <div data-quote-message-id={quoteMessageId}>
-                    <PlaceReply text={message.role === "bot" ? block.text : ""}>
+                    {message.role === "bot" ? (
+                      <PlaceReply text={block.text}>
+                        {(text) => (
+                          <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
+                            {text}
+                          </ChatMarkdown>
+                        )}
+                      </PlaceReply>
+                    ) : (
                       <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
                         {block.text}
                       </ChatMarkdown>
-                    </PlaceReply>
+                    )}
                   </div>
                 </div>
                 {i === hoverAnchorIndex ? hoverActions : null}

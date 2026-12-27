@@ -4,7 +4,7 @@ import { MessageBlock } from "@rakazo/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import type { Place } from "./place-match";
-import { knownPlace, matchPlaces, navigationTopic, settingRow } from "./place-match";
+import { knownPlace, matchPlaces, placeReply, settingRow } from "./place-match";
 import { usePlaces } from "./use-places";
 
 vi.mock("../../../components/billing/SubscriptionGate", () => ({
@@ -60,7 +60,8 @@ it("does not turn unrelated text, arbitrary ids or URLs into navigation", () => 
   expect(matchPlaces(places, "https://example.test/model-picker")).toEqual([]);
   expect(knownPlace(places, "general.not-shipped")).toBeUndefined();
   expect(knownPlace(places, "__proto__")).toBeUndefined();
-  expect(navigationTopic("Example\nVNBot → language")).toBeUndefined();
+  expect(placeReply("Open VNBot → language")).toBeUndefined();
+  expect(placeReply("VNBot → language\nThen save.")).toBeUndefined();
 });
 it("recognizes a restricted row without offering a link to another setting", () => {
   const places = registry();
@@ -72,7 +73,11 @@ it("keeps the full destination as an ordinary text reply for older clients", () 
   const text = "VNBot → Chọn mô hình trong khung chat";
   const block = MessageBlock.parse({ kind: "text", text });
   expect(block).toEqual({ kind: "text", text });
-  expect(navigationTopic(text)).toBe("Chọn mô hình trong khung chat");
+  expect(placeReply(text)).toEqual({ lead: "", topic: "Chọn mô hình trong khung chat" });
+  expect(placeReply(`Bạn tự bật ở mục này nhé.\n\n${text}`)).toEqual({
+    lead: "Bạn tự bật ở mục này nhé.",
+    topic: "Chọn mô hình trong khung chat",
+  });
 });
 
 it.each([

@@ -626,7 +626,7 @@ export function userTurnInstructions(parts: {
       offeredBuiltinClause(
         parts.disabledBuiltinTools,
         "skill_read",
-        "For other product questions, read the VNBot skill first. If unavailable, say so and keep to verified facts.",
+        "When asked how VNBot works or how to set something up, read the VNBot skill before answering. The person is already in this chat, so answer their question instead of reciting an install guide. If the guide cannot be read, say so and keep to the platform identity in these instructions.",
       ),
     parts.taughtSkillsLine,
     offeredBuiltinClause(

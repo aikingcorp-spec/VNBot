@@ -6,7 +6,7 @@ import { lazyComponent } from "../../lib/platform/preload-recovery";
 import { useEventListener } from "../../lib/use-event-listener";
 import { VNBOT_DOWNLOAD_URL } from "../../lib/vnbot-links";
 import type { Place } from "../settings/places/place-match";
-import { navigationTopic, settingRow } from "../settings/places/place-match";
+import { placeReply, settingRow } from "../settings/places/place-match";
 import type { PlaceScope } from "../settings/places/use-places";
 import type { Panel } from "./right-panel-state";
 import type { ShellOverlay } from "./shell-overlay-url";
@@ -196,13 +196,23 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
 const PlaceButtons = lazyComponent(() =>
   import("./place-buttons").then((module) => module.PlaceButtons),
 );
-export function PlaceReply({ text, children }: { text: string; children: React.ReactNode }) {
-  const topic = navigationTopic(text);
-  if (!topic) return children;
+export function PlaceReply({
+  text,
+  children,
+}: {
+  text: string;
+  children: (text: string) => React.ReactNode;
+}) {
+  const reply = placeReply(text);
+  if (!reply) return children(text);
+  const line = `VNBot → ${reply.topic}`;
   return (
-    <Suspense fallback={text}>
-      <PlaceButtons topic={topic} fallback={text} />
-    </Suspense>
+    <>
+      {reply.lead ? <div className="mb-2">{children(reply.lead)}</div> : null}
+      <Suspense fallback={line}>
+        <PlaceButtons topic={reply.topic} fallback={line} />
+      </Suspense>
+    </>
   );
 }
 export function ReviewMcp({ serverId }: { serverId: string }) {

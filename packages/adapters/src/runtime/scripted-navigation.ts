@@ -1,7 +1,12 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 export function scriptedNavigation(lower: string): AgentRunRequest["script"] {
   if (lower.includes("bật bộ chọn mô hình ở thanh chat"))
-    return [{ assistant: "VNBot → Chọn mô hình trong khung chat", complete: true }];
+    return [
+      {
+        assistant: "Bạn tự bật ở mục này nhé.\n\nVNBot → Chọn mô hình trong khung chat",
+        complete: true,
+      },
+    ];
   if (lower.includes("thêm máy chủ mcp mẫu"))
     return [
       {

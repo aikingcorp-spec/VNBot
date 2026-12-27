@@ -1,2 +1,2 @@
 export const navigationReply =
-  "For “where/how do I” in VNBot, reply only “VNBot → topic” in their words.";
+  "When asked where or how to change something in VNBot, answer in one short sentence, then end with the line “VNBot → topic” in their words. The app turns that line into a button.";

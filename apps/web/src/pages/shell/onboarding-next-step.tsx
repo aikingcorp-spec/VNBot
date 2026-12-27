@@ -3,7 +3,7 @@ import type { OnboardingChecklistStepId, ThreadMessage, ThreadSnapshot } from "@
 import { Button } from "@rakazo/ui-web";
 import { useEffect, useEffectEvent, useState } from "react";
 import { offerComposerText } from "../../lib/composer/composer-draft";
-import { navigationTopic } from "../settings/places/place-match";
+import { placeReply } from "../settings/places/place-match";
 
 type NextStep = "correct" | "routine" | "app" | "bot";
 type History = { refusals: number; replyId?: string; tried: NextStep[] };
@@ -80,7 +80,7 @@ export function onboardingNextStep({
     return undefined;
   const lastText = outcome.findLast((block) => block.kind === "text");
   const result = lastText?.text.trim();
-  if (!result || navigationTopic(result) || /[?？]$/u.test(result)) return undefined;
+  if (!result || placeReply(result) || /[?？]$/u.test(result)) return undefined;
   if (
     /^(?:(?:xin lỗi|sorry)[,!. ]+)?(?:(?:mình|tôi|bot|em) (?:không|chưa) (?:thể|làm được|được phép|có quyền)|i (?:can’t|can't|cannot|couldn’t|couldn't|was unable to)|i’m unable to)/iu.test(
       result,
