@@ -1,9 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { OnboardingChecklistStepId } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import { Button, SectionHeading } from "@rakazo/ui-web";
 import { Check, ChevronDown, X } from "lucide-react";
 import { useState } from "react";
-import { usePlaces } from "../settings/use-places";
+import { usePlaces } from "../settings/places/use-places";
 import type { ShowMeContext } from "./show-me";
 
 const basic = ["message", "model", "bot", "app", "routine"];
@@ -64,7 +64,7 @@ export function GuideCard({
           key={id}
           size="sm"
           variant="outline"
-          className="min-h-9 max-w-full rounded-full px-3"
+          className="h-auto min-h-9 whitespace-normal max-w-full rounded-full px-3"
           data-topic={id}
           data-seen={done(id)}
           onClick={() => nav.open({ place, seen: () => mark(id) })}
@@ -91,9 +91,9 @@ export function GuideCard({
         className="rk-scroll max-h-[38dvh] w-fit max-w-xl overflow-y-auto rounded-2xl bg-muted px-3 pb-3 text-foreground"
       >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-body font-medium">
+          <SectionHeading as="h2">
             <Trans>What would you like to try?</Trans>
-          </h2>
+          </SectionHeading>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -109,7 +109,7 @@ export function GuideCard({
           <Button
             variant="ghost"
             size="sm"
-            className="min-h-9"
+            className="h-auto min-h-9 whitespace-normal"
             aria-expanded={showMore}
             onClick={() => setExpanded(!showMore)}
           >

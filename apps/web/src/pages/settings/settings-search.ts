@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import { useLabCopy } from "./LabsSettingsPanel";
-import { settingRow } from "./place-match";
+import { settingRow } from "./places/place-match";
 import type { SettingsNavItem } from "./settings-nav";
 
 type Result = {

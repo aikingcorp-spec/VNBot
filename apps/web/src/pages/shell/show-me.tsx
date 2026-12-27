@@ -3,10 +3,11 @@ import { useTimeout } from "@rakazo/chat-ui/hooks";
 import { toast } from "@rakazo/ui-web";
 import { createContext, Suspense, use, useEffect, useRef, useState } from "react";
 import { lazyComponent } from "../../lib/platform/preload-recovery";
+import { useEventListener } from "../../lib/use-event-listener";
 import { VNBOT_DOWNLOAD_URL } from "../../lib/vnbot-links";
-import type { Place } from "../settings/place-match";
-import { navigationTopic, settingRow } from "../settings/place-match";
-import type { PlaceScope } from "../settings/use-places";
+import type { Place } from "../settings/places/place-match";
+import { navigationTopic, settingRow } from "../settings/places/place-match";
+import type { PlaceScope } from "../settings/places/use-places";
 import type { Panel } from "./right-panel-state";
 import type { ShellOverlay } from "./shell-overlay-url";
 
@@ -42,6 +43,20 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
   const { t } = useLingui();
   const [current, setCurrent] = useState<Request>();
   const found = useRef<Request | undefined>(undefined);
+  // Replacing the list with its form can briefly restore focus to the dialog.
+  const restore = useRef<{ dialog: Element; focus: HTMLElement } | null>(null);
+  const release = () => {
+    restore.current = null;
+  };
+  const target = current ? document : null;
+  useEventListener(target, "pointerdown", release, true);
+  useEventListener(target, "keydown", release, true);
+  useEventListener(target, "focusin", (event) => {
+    const pending = restore.current;
+    if (!pending || event.target !== pending.dialog) return;
+    release();
+    pending.focus.focus({ preventScroll: true });
+  });
   useTimeout(
     () => {
       if (found.current !== current) toast(t`Ask your administrator for help with this setting.`);
@@ -93,22 +108,13 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
         const added = ring.filter((name) => !el.classList.contains(name));
         el.classList.add(...added);
         el.scrollIntoView?.({ block: "center", inline: "nearest" });
-        const moveFocus = () => focus.focus({ preventScroll: true });
-        // Replacing a focused list with its form can restore focus to the dialog itself.
-        // Yield immediately to the person's next keyboard or pointer action.
-        const events = new AbortController();
-        if (dialog) {
-          const options = { signal: events.signal, once: true };
-          dialog.addEventListener("focus", moveFocus, options);
-          dialog.addEventListener("keydown", () => events.abort(), options);
-          dialog.addEventListener("pointerdown", () => events.abort(), options);
-        }
-        moveFocus();
+        if (dialog) restore.current = { dialog, focus };
+        focus.focus({ preventScroll: true });
         if (current.place.tip && current.seen)
           toast(current.place.tip, { id: "button-guide", position: "top-center" });
         current.seen?.();
         cleanup = () => {
-          events.abort();
+          restore.current = null;
           delete el.dataset.showMe;
           el.classList.remove(...added);
           if (needsTabIndex) focus.removeAttribute("tabindex");

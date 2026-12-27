@@ -3,7 +3,7 @@ import type { OnboardingChecklistStepId, ThreadMessage, ThreadSnapshot } from "@
 import { Button } from "@rakazo/ui-web";
 import { useEffect, useEffectEvent, useState } from "react";
 import { offerComposerText } from "../../lib/composer/composer-draft";
-import { navigationTopic } from "../settings/place-match";
+import { navigationTopic } from "../settings/places/place-match";
 
 type NextStep = "correct" | "routine" | "app" | "bot";
 type History = { refusals: number; replyId?: string; tried: NextStep[] };

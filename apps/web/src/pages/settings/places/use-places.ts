@@ -1,13 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Me } from "@rakazo/contracts";
-import { useBilling } from "../../components/billing/SubscriptionGate";
-import { desktopBridge } from "../../lib/platform/desktop";
-import { useSpacePolicy } from "../../lib/spaces/space-policy";
-import type { SettingsSection } from "../shell/shell-overlay-url";
+import { useBilling } from "../../../components/billing/SubscriptionGate";
+import { desktopBridge } from "../../../lib/platform/desktop";
+import { useSpacePolicy } from "../../../lib/spaces/space-policy";
+import type { SettingsSection } from "../../shell/shell-overlay-url";
+import { useSettingsAccess } from "../settings-access";
+import { useSettingsNavItems } from "../settings-nav";
+import { useSettingsResults } from "../settings-search";
 import type { Place } from "./place-match";
-import { useSettingsAccess } from "./settings-access";
-import { useSettingsNavItems } from "./settings-nav";
-import { useSettingsResults } from "./settings-search";
 
 const sectionTerms: Partial<Record<SettingsSection, string>> = {
   general: "cài đặt chung|chung",

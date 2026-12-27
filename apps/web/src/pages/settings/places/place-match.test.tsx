@@ -4,19 +4,19 @@ import { MessageBlock } from "@rakazo/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import type { Place } from "./place-match";
-import { knownPlace, matchPlaces, navigationTopic } from "./place-match";
+import { knownPlace, matchPlaces, navigationTopic, settingRow } from "./place-match";
 import { usePlaces } from "./use-places";
 
-vi.mock("../../components/billing/SubscriptionGate", () => ({
+vi.mock("../../../components/billing/SubscriptionGate", () => ({
   useBilling: () => ({ status: { canManage: false } }),
 }));
-vi.mock("../../lib/spaces/space-policy", () => ({
+vi.mock("../../../lib/spaces/space-policy", () => ({
   useSpacePolicy: () => ({
     limits: { model: {}, botsLocked: true, toolsLimited: true },
     appsLocked: true,
   }),
 }));
-vi.mock("./settings-access", () => ({
+vi.mock("../settings-access", () => ({
   useSettingsAccess: () => ({
     showActivity: false,
     showOrganization: false,
@@ -106,4 +106,12 @@ it.each([
   ["múi giờ", "general.timezone"],
 ])("uses the local label or English name for %s", (query, id) => {
   expect(matchPlaces(registry(), query).map((p) => p.id)).toEqual([id]);
+});
+
+it("locates the translated setting within its own row even with a different display name", () => {
+  const body = document.createElement("div");
+  body.innerHTML =
+    '<section><div data-slot="settings-row"><span data-setting-label="Múi giờ">UTC</span></div></section>';
+  expect(settingRow(body, "Múi giờ")).toBe(body.querySelector("div"));
+  expect(settingRow(body, "Language")).toBeUndefined();
 });

@@ -1,4 +1,4 @@
-import type { SettingsSection } from "../shell/shell-overlay-url";
+import type { SettingsSection } from "../../shell/shell-overlay-url";
 
 export type Place = {
   id: string;

@@ -10,7 +10,7 @@ import type { SpaceQueries } from "../../lib/query/query";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useSpacePolicy } from "../../lib/spaces/space-policy";
-import { navigationTopic } from "../settings/place-match";
+import { navigationTopic } from "../settings/places/place-match";
 import { OnboardingNextStep } from "./onboarding-next-step";
 import type { ShellOverlay } from "./shell-overlay-url";
 import { ShowMeContext, useShowMe } from "./show-me";

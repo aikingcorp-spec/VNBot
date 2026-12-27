@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@rakazo/ui-web";
 import { ArrowUpRight } from "lucide-react";
 import { use } from "react";
-import { knownPlace, matchPlaces } from "../settings/place-match";
-import { usePlaces } from "../settings/use-places";
+import { knownPlace, matchPlaces } from "../settings/places/place-match";
+import { usePlaces } from "../settings/places/use-places";
 import { ShowMeContext } from "./show-me";
 
 type Props = { topic?: string; fallback?: string; serverId?: string };
