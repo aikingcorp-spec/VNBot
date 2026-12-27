@@ -1227,9 +1227,17 @@ describe("away approval mode", () => {
     expect(awayModeChoices("never", false)).toEqual(["never", "ask"]);
     expect(nextAwayModeForModeChange("ask", "ask", "never")).toBe("ask");
     expect(nextAwayModeForModeChange("auto", "auto", "never")).toBe("auto");
-    expect(nextAwayModeForModeChange("never", "never", "auto")).toBe("auto");
+    expect(nextAwayModeForModeChange("ask", null, "never")).toBe("ask");
+    expect(nextAwayModeForModeChange("auto", null, "never")).toBe("auto");
     expect(nextAwayModeForModeChange("never", "ask", "auto")).toBe("ask");
-    expect(nextAwayModeForModeChange("never", "never", "ask")).toBe("ask");
+    // Without a choice of their own, background work follows Ask to Auto.
+    expect(nextAwayModeForModeChange("ask", null, "auto")).toBeNull();
+    expect(effectiveAwayMode("auto", nextAwayModeForModeChange("never", "never", "auto"))).toBe(
+      "auto",
+    );
+    expect(effectiveAwayMode("ask", nextAwayModeForModeChange("never", "never", "ask"))).toBe(
+      "ask",
+    );
   });
 
   it("resolves direct vs away mode from preference", () => {

@@ -405,9 +405,9 @@ describe("auto review", () => {
         userId: "user",
         enabled: true,
         skipApprovals: false,
-        awayMode: "ask",
+        awayMode: null,
       },
-      update: { enabled: true, awayMode: "ask" },
+      update: { enabled: true, awayMode: null },
     });
     expect(client.userActionAutoReviewPreference.upsert).not.toHaveBeenCalled();
   });

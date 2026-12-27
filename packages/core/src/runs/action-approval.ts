@@ -732,14 +732,16 @@ export function awayModeChoices(
 
 /**
  * Next "When you're away" mode when the user changes their main `Mode` in settings.
- * A main-mode change can tighten away approvals, while loosening them requires an away-mode edit.
+ * A choice of their own stays as it is, and none keeps following the main mode. Turning Never ask
+ * on keeps what background work did until then, so it never loosens approvals silently.
  */
 export function nextAwayModeForModeChange(
   previousMode: ApprovalMode,
   previousAwayMode: ApprovalMode | null | undefined,
   nextMode: ApprovalMode,
-): ApprovalMode {
-  return effectiveAwayMode(nextMode, effectiveAwayMode(previousMode, previousAwayMode));
+): ApprovalMode | null {
+  if (nextMode !== "never" || previousMode === "never") return previousAwayMode ?? null;
+  return effectiveAwayMode(previousMode, previousAwayMode);
 }
 
 /** The mode a stored preference means. Skipping approvals is Never ask, an enabled review is Auto. */
