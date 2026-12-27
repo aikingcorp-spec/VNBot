@@ -303,7 +303,7 @@ export function ModelFallbackButton({
       onClick={() => switchAndRetry.run(offer.key)}
       className="h-auto min-h-8 max-w-full whitespace-normal wrap-anywhere text-start"
     >
-      {t`Retry with ${model} now`}
+      {t`Switch to ${model} and retry`}
     </Button>
   );
 }

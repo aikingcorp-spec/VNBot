@@ -179,7 +179,7 @@ describe("ComposerModelPicker", () => {
         </QueryClientProvider>,
       ),
     );
-    await vi.waitFor(() => expect(container.textContent).toContain("Retry with Smart now"));
+    await vi.waitFor(() => expect(container.textContent).toContain("Switch to Smart and retry"));
     expect(onRetryRun).not.toHaveBeenCalled();
     act(() => container.querySelector("button")?.click());
     await vi.waitFor(() => expect(onRetryRun).toHaveBeenCalledOnce());

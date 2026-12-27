@@ -19085,11 +19085,6 @@ msgstr "立即重試"
 msgid "Retry transcription"
 msgstr "重試轉錄"
 
-#: apps/mobile/components/thread/thread-run-error.ts
-#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
-msgid "Retry with {model} now"
-msgstr ""
-
 #: packages/i18n/src/run-error.ts
 msgid "Retrying the model request…"
 msgstr "正在重試模型請求…"
@@ -22103,6 +22098,11 @@ msgstr "要切換到 {0} 嗎？"
 #: apps/mobile/app/(settings)/account.tsx
 msgid "Switch to {account}"
 msgstr "切換至 {account}"
+
+#: apps/mobile/components/thread/thread-run-error.ts
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Switch to {model} and retry"
+msgstr ""
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Switch to {name}?"

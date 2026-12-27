@@ -37,7 +37,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - Thêm Gemini 4 Live và Gemini 3.8 Live cho cuộc gọi.
 - Sửa email ngay trên thẻ duyệt trước khi bot gửi, có Cc, Bcc và nhiều người nhận.
 - Mở một câu trả lời để đọc và nhắn tiếp trong luồng riêng của nó.
-- Trong chat riêng có nút chọn model, khi một lượt trả lời lỗi vì model (hết hạn mức, quá tải...), bạn chạy lại bằng model dự phòng bằng một nút ngay trên ô nhập tin, nếu bot có model dự phòng dùng được.
+- Trong chat riêng có nút chọn model, khi một lượt trả lời lỗi vì model (hết hạn mức, quá tải...), bạn đổi bot sang model dự phòng và chạy lại bằng một nút ngay trên ô nhập tin, nếu bot có model dự phòng dùng được. Bot dùng model đó từ lúc này, kể cả cho việc đang chờ hạn mức.
 - Trên web, mục Sử dụng tách phần dùng của mỗi model theo nguồn trả tiền: gói đăng ký, credits hay khóa API.
 - **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động. **Ở Không hỏi, bot mua hàng và dùng máy tính đã ghép đôi mà không hỏi lại**; quy tắc Chặn và hạn mức chi tiêu vẫn có hiệu lực, lệnh gây hỏng máy vẫn bị chặn.
 - **Bảng công việc chuyển sang Bộ sưu tập:** thẻ việc, bình luận và trạng thái đã lưu trữ được chép sang tự động; bảng riêng vẫn riêng. Đổi người nhận việc trên thẻ không còn tự gọi bot làm; hãy nhắn bot hoặc tạo quy trình.
@@ -68,6 +68,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - Cuộc gọi, máy tính, phê duyệt và tiện ích đồng bộ trình duyệt báo lỗi bằng tiếng Việt và chỉ bước làm tiếp.
 - Khi không đọc được cookie của một trang, tiện ích đồng bộ trình duyệt giữ nguyên lần đăng nhập đã lưu.
 - Trước khi gửi âm thanh đi, VNBot nói rõ dịch vụ nào nhận và dùng để làm gì.
+- Khi dịch vụ giọng nói đi kèm từ chối một lượt đọc hoặc ghi âm, lượt đó không còn giữ chỗ trong hạn mức của Không gian.
 - Địa chỉ email sai trong thẻ duyệt được chỉ ra ngay tại ô đó.
 - Thu hồi quyền dùng ứng dụng Mac vẫn có hiệu lực sau khi mở lại VNBot.
 - Trên điện thoại, trang Mức sử dụng, bản ghi trong Bộ sưu tập, chat cạnh máy của bot và tên việc của trợ lý phụ hiện đầy đủ, không bị cắt.

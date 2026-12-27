@@ -160,7 +160,7 @@ export function useThreadRunError(
     canRetryRun(run, thread.userId) &&
     (botId || groupId)
       ? {
-          label: backup ? t`Retry with ${model} now` : undefined,
+          label: backup ? t`Switch to ${model} and retry` : undefined,
           busy: retrySave.pending && retrySave.input?.runId === run.id,
           onPress: () => retrySave.run({ botId, sideThreadId, groupId, runId: run.id, backup }),
         }

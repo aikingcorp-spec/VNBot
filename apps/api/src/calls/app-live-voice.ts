@@ -6,13 +6,11 @@ import type {
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
 } from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
 import type { OpenedLiveVoice, UserDeviceGateway } from "@rakazo/adapters";
 import {
   defaultLiveRate,
   LiveVoiceBridge,
   resolveModelConnectionKey,
-  VoiceProviderRefusedError,
   VoiceProviderUnavailableError,
   voiceCallModelProvider,
 } from "@rakazo/adapters";
@@ -29,6 +27,7 @@ import {
   MAX_DEPLOYMENT_LIVE_SECONDS,
 } from "../voice/deployment-config.js";
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
+import { speechRefused } from "../voice/operator-cost.js";
 import { includedBotVoice } from "./bot-voice.js";
 import type { VoiceDeps } from "./voice.js";
 import {
@@ -250,11 +249,7 @@ export async function openInAppRealtime(
       } catch (error) {
         const limited = error instanceof ClientError && error.code === "VOICE_RATE_LIMITED";
         // A timeout or cancellation after dispatch can still leave a billable session.
-        const refused =
-          limited ||
-          error instanceof VoiceAccountError ||
-          error instanceof VoiceProviderRefusedError;
-        if (speechCostId && pricing && (cancelledBeforeDispatch || refused)) {
+        if (speechCostId && pricing && (cancelledBeforeDispatch || speechRefused(error))) {
           await bestEffort(
             "live-voice.release-unused-reservation",
             settleSpeech(deps.prisma, speechCostId, {

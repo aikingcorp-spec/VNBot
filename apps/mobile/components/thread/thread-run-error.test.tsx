@@ -80,7 +80,7 @@ it("saves a named backup, then retries the same reply once", async () => {
   rpc.mockReturnValueOnce(modelSaved.promise);
   await render();
   const button = container.querySelector("button")!;
-  expect(button.textContent).toBe("Retry with Smart now");
+  expect(button.textContent).toBe("Switch to Smart and retry");
   await act(async () => {
     button.click();
     button.click();
