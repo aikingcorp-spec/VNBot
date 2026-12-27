@@ -910,7 +910,7 @@ export async function provisionComputer(
             ? stoppedComputer({ machine: "gone", control: "keep" })
             : {
                 ...data,
-                ...(pendingPause && { pausePending: true, runningSince: null }),
+                ...(pendingPause ? { pausePending: true, runningSince: null } : {}),
                 restoreRetryAt: restoreFailed && !restoreExhausted ? new Date() : undefined,
               },
         });

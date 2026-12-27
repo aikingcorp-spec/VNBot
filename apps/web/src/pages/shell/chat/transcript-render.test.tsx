@@ -175,14 +175,15 @@ it("keeps search context between calls until the next activity or reply", () => 
   update({ type: "tool", name: "web_search" });
   update({ type: "progress", payload: { activity: true, text: "" } });
   update({ type: "progress", payload: { thinkingDelta: "private" } });
-  expect(container.textContent).toContain("Web searches · 2");
+  // VNBot names the step in plain words instead of counting the searches.
+  expect(container.textContent).toContain("Looking for information online");
   expect(container.textContent).not.toContain("private");
   update({ type: "progress", payload: { activity: true, text: "Reading example.org" } });
   expect(container.textContent).toContain("Reading example.org");
-  expect(container.textContent).not.toContain("Web searches");
+  expect(container.textContent).not.toContain("Looking for information online");
   update({ type: "progress", payload: { delta: "Here are the results." } });
   expect(container.textContent).not.toContain("Reading example.org");
-  expect(container.textContent).not.toContain("Web searches");
+  expect(container.textContent).not.toContain("Looking for information online");
 });
 
 it("keeps an active retry visible while another bot writes and hides it once cleared", () => {
