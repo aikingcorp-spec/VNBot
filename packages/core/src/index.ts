@@ -218,6 +218,7 @@ export * from "./skills/teach-playbook.js";
 export * from "./skills/teach-recording.js";
 export * from "./spaces/space-selection.js";
 export * from "./threads/chat-snooze.js";
+export * from "./threads/chat-suggestions.js";
 export * from "./threads/thread-message-updates.js";
 export * from "./threads/thread-scroll.js";
 export * from "./threads/thread-snapshot-events.js";

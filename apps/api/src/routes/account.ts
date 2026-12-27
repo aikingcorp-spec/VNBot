@@ -404,6 +404,9 @@ export function accountRoutes(ctx: RouterContext) {
           ...(input.locale === undefined ? {} : { locale: input.locale }),
           ...(botAvatarSet === undefined ? {} : { botAvatarSet }),
           ...input.chatPreferences,
+          ...(input.chatPreferences?.chatSuggestions === undefined
+            ? {}
+            : { ignoredChatSuggestions: 0 }),
         };
         const updateUserLockedArrays = (includeBaseData: boolean) =>
           deps.prisma.$transaction(async (tx) => {
