@@ -444,13 +444,6 @@ msgstr "{0}, tạm dừng cho đến khi bạn bật"
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#. placeholder {0}: dayLabel(point.date)
-#. placeholder {1}: figure(point, "totalTokens")
-#. placeholder {2}: figure(point, "costUsd")
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{0}: {1} tokens, {2}"
-msgstr "{0}: {1} token, {2}"
-
 #. placeholder {0}: Math.round(Math.max(0, 100 - used))
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "{0}% left"
@@ -685,6 +678,10 @@ msgstr "{credits} credits mỗi tháng"
 msgid "{credits} more credits"
 msgstr "thêm {credits} credits"
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "{day} · Text processed {text} · Cost {cost}"
+msgstr "{day} · Lượng nội dung xử lý {text} · Chi phí {cost}"
+
 #: packages/i18n/src/billing.ts
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, other {# ngày}}"
@@ -825,6 +822,10 @@ msgstr "Mức dùng {multiple}×"
 msgid "{n} {unit}"
 msgstr "{n} {unit}"
 
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (API key)"
+msgstr "{name} (khóa API)"
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "{name} (copy)"
@@ -858,6 +859,10 @@ msgstr "{name} (không có quyền truy cập)"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{name} (same name as a built-in skill)"
 msgstr "{name} (trùng tên kỹ năng có sẵn)"
+
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (subscription)"
+msgstr "{name} (gói đăng ký)"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "{name} (unsupported type)"
@@ -895,6 +900,10 @@ msgstr "{name} gặp lỗi"
 msgid "{name} finished"
 msgstr "{name} đã xong"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "{name} is disconnected. Choose an account and save the routine."
+msgstr "{name} đã ngắt kết nối. Hãy chọn tài khoản rồi lưu quy trình."
+
 #: apps/mobile/lib/computers/computer.ts
 msgid "{name} is using it"
 msgstr "{name} đang sử dụng"
@@ -908,6 +917,18 @@ msgstr "{name} đang làm việc"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "{name} options"
 msgstr "Tùy chọn cho {name}"
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives the content you ask to hear and reads it aloud."
+msgstr "{name} nhận nội dung bạn yêu cầu đọc to để tạo giọng đọc."
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your microphone audio and the context needed to respond during the call."
+msgstr "{name} nhận âm thanh từ micrô và nội dung cần thiết để trả lời trong cuộc gọi."
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your recording and turns it into text."
+msgstr "{name} nhận bản ghi âm của bạn để chuyển thành văn bản."
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -1374,9 +1395,12 @@ msgid "/ year"
 msgstr "/ năm"
 
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "+ means some calls did not report this figure."
 msgstr "+ nghĩa là một số cuộc gọi không báo cáo số liệu này."
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "+ means some model requests did not report this figure."
+msgstr "Dấu + cho biết một số lượt dùng mô hình chưa có số liệu."
 
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
@@ -1796,6 +1820,11 @@ msgstr "Thêm tệp hoặc thư mục cần theo dõi"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Add a model in Settings to use Auto."
+msgstr "Thêm mô hình trong Cài đặt để dùng chế độ Tự động."
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
 msgstr "Vào mục Mô hình và chọn “Mô hình phê duyệt” để dùng chế độ Tự động."
 
@@ -1831,7 +1860,6 @@ msgid "Add a trigger to run this routine."
 msgstr "Thêm điều kiện kích hoạt để chạy quy trình này."
 
 #: apps/mobile/lib/calls/call-deps.ts
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Add a voice provider in Voice settings."
 msgstr "Thêm nhà cung cấp giọng nói trong Cài đặt giọng nói."
@@ -1892,7 +1920,7 @@ msgstr "Thêm tài khoản khác"
 msgid "Add client"
 msgstr "Thêm client"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add connector"
 msgstr "Thêm kết nối"
 
@@ -2035,7 +2063,7 @@ msgstr "Thêm vào bản nháp"
 msgid "Add to routine"
 msgstr "Thêm vào quy trình"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add to scratchpad"
 msgstr "Thêm vào sổ nháp"
 
@@ -2081,7 +2109,7 @@ msgstr "Đã thêm: {name}"
 msgid "Adding a note does not start a run."
 msgstr "Thêm ghi chú không làm bot bắt đầu chạy."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Adding to scratchpad"
 msgstr "Đang thêm vào ghi chú tạm"
 
@@ -2269,6 +2297,10 @@ msgstr "Mọi Bộ bot đặc quyền"
 msgid "All public sites"
 msgstr "Mọi trang công khai"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "All routines using this account will stop receiving its events. Other triggers will keep working."
+msgstr "Mọi quy trình dùng tài khoản này sẽ ngừng nhận sự kiện từ tài khoản đó. Các điều kiện khác vẫn hoạt động."
+
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "All set"
@@ -2330,6 +2362,10 @@ msgstr "Cho phép truy cập"
 msgid "Allow all current and future tools"
 msgstr "Cho phép mọi công cụ hiện tại và sau này"
 
+#: packages/i18n/src/user-error.ts
+msgid "Allow audio for this site and try again."
+msgstr "Cho phép trang này phát âm thanh rồi thử lại."
+
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow clicks and typing."
 msgstr "Cho phép nhấp chuột và gõ phím."
@@ -2355,6 +2391,10 @@ msgstr "Cho phép trong không gian này"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow Live to see your screen. Restart the app after granting access."
 msgstr "Cho phép Trực tiếp nhìn thấy màn hình. Cấp quyền xong, hãy mở lại ứng dụng."
+
+#: packages/i18n/src/user-error.ts
+msgid "Allow microphone access and try again."
+msgstr "Cho phép dùng micrô rồi thử lại."
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Allow microphone access in your device or browser settings."
@@ -2425,6 +2465,10 @@ msgstr "Cho phép bot gửi email cho những người này"
 msgid "Allow speech recognition in Settings, or connect a voice provider that transcribes."
 msgstr "Hãy bật nhận dạng giọng nói trong Cài đặt, hoặc kết nối nhà cung cấp có chuyển giọng nói thành văn bản."
 
+#: packages/i18n/src/approval-action.ts
+msgid "Allow the assistant to run this command?"
+msgstr "Cho phép trợ lý chạy lệnh này?"
+
 #: apps/mobile/components/bots/meeting-speech-settings.tsx
 #: apps/web/src/pages/shell/bots/meeting-speech-settings.tsx
 msgid "Allow this bot to speak"
@@ -2492,6 +2536,10 @@ msgstr "Người nhận được phép"
 msgid "Allowed recipients"
 msgstr "Người nhận được phép"
 
+#: packages/i18n/src/voice.ts
+msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
+msgstr "Cho phép một lần là áp dụng cho cả ghi âm, đọc to và gọi qua {name}."
+
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
 msgstr "Đã kết nối"
@@ -2551,6 +2599,10 @@ msgid "Always allow routine updates"
 msgstr "Luôn cho phép cập nhật quy trình"
 
 #: packages/i18n/src/approval-action.ts
+msgid "Always allow the {name} command"
+msgstr "Luôn cho phép lệnh {name}"
+
+#: packages/i18n/src/approval-action.ts
 msgid "Always allow these commands"
 msgstr "Luôn cho phép các lệnh này"
 
@@ -2596,13 +2648,17 @@ msgstr "Tài khoản chưa có gói Cloud chỉ dùng trong ứng dụng VNBot t
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "Quản trị viên có thể thiết lập ứng dụng trò chuyện và mô hình mặc định cho mọi người."
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "An event from a connected app"
+msgstr "Sự kiện từ ứng dụng đã kết nối"
+
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "An external memory service for storing and recalling context across chats."
 msgstr "Dịch vụ trí nhớ ngoài để lưu và gợi nhớ ngữ cảnh giữa các cuộc trò chuyện."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An HTTPS endpoint"
-msgstr "Điểm cuối HTTPS"
+msgstr "Trang web hoặc địa chỉ HTTPS"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be checked. Try again."
@@ -2611,14 +2667,6 @@ msgstr "Không kiểm tra được khóa API vừa nhập. Hãy thử lại."
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be used. Untick it and try again."
 msgstr "Không dùng được khóa API vừa nhập. Hãy bỏ chọn và thử lại."
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An integration tool"
-msgstr "Một công cụ tích hợp"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An MCP event"
-msgstr "Một sự kiện MCP"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "An update is available."
@@ -2652,12 +2700,12 @@ msgstr "Bot khác"
 msgid "Another bot joins this calendar automatically."
 msgstr "Một bot khác đã tự động tham gia các cuộc họp trong lịch này."
 
-#: apps/mobile/components/calls/IncomingCall.tsx
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Answer"
 msgstr "Câu trả lời"
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgctxt "incoming call"
 msgid "Answer"
@@ -2822,6 +2870,11 @@ msgstr "Giao diện: {label}"
 msgid "Applies on next start."
 msgstr "Áp dụng ở lần khởi động tới."
 
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Applies to routines, events from connected apps, and messages from others."
+msgstr "Áp dụng khi quy trình tự chạy, khi có tin từ ứng dụng đã kết nối hoặc khi người khác nhắn."
+
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -2850,6 +2903,10 @@ msgstr "Mô hình phê duyệt"
 #: packages/i18n/src/approval-action.ts
 msgid "Approval requested by {source}"
 msgstr "{source} yêu cầu phê duyệt"
+
+#: packages/i18n/src/user-error.ts
+msgid "Approval rules changed. Reload them and try again."
+msgstr "Quy tắc duyệt đã thay đổi. Tải lại danh sách rồi thử lại."
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2926,7 +2983,7 @@ msgstr "Lưu trữ"
 msgid "Archive (e)"
 msgstr "Lưu trữ (e)"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Archive bot"
 msgstr "Lưu trữ bot"
 
@@ -2946,6 +3003,7 @@ msgid "Archived"
 msgstr "Đã lưu trữ"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Archiving a bot"
 msgstr "Đang lưu trữ bot"
 
@@ -2985,6 +3043,10 @@ msgstr "Hỏi"
 msgid "Ask a bot"
 msgstr "Hỏi bot"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask a Space owner to share this list outside the Space."
+msgstr "Hãy nhờ chủ Không gian chia sẻ danh sách này ra ngoài Không gian."
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -2995,15 +3057,27 @@ msgstr "Yêu cầu bot chỉnh sửa"
 msgid "Ask first"
 msgstr "Hỏi trước"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask the bot creator to add this trigger to the routine."
+msgstr "Hãy nhờ người tạo bot thêm điều kiện chạy này vào quy trình."
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Ask the bot questions"
 msgstr "Đặt câu hỏi cho bot"
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the computer owner or a Space owner to do this."
+msgstr "Hãy nhờ chủ máy hoặc chủ Không gian thực hiện."
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the group creator or a Space owner to delete the group or clear its history."
+msgstr "Nhờ người tạo nhóm hoặc chủ Không gian xóa nhóm hay dọn lịch sử trò chuyện."
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Hãy nhắn bot này trong cuộc trò chuyện để thiết lập quy trình."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask you"
 msgstr "Hỏi bạn"
 
@@ -3044,11 +3118,11 @@ msgstr "Hãy nhờ người vận hành máy chủ bật các ứng dụng này.
 msgid "Asking another bot to help"
 msgstr "Đang nhờ bot khác hỗ trợ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the bot"
 msgstr "Đang hỏi bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "Đang hỏi bạn"
 
@@ -3092,20 +3166,21 @@ msgid "Attach as file"
 msgstr "Đính kèm thành tệp"
 
 #: apps/mobile/components/composer/thread-composer.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Attach file"
 msgstr "Đính kèm tệp"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching {detail}"
 msgstr "Đang đính kèm {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a file"
 msgstr "Đang đính kèm tệp"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a screenshot"
 msgstr "Đang đính kèm ảnh màn hình"
 
@@ -3469,10 +3544,14 @@ msgstr "Xác thực cơ bản ({username})"
 msgid "Basics"
 msgstr "Cơ bản"
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
 msgstr "Bcc"
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Bcc (send a hidden copy)"
+msgstr "Bcc (gửi bản sao ẩn)"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Beanie"
@@ -3578,7 +3657,7 @@ msgstr "Bộ mẫu mới đang được soạn."
 msgid "Board"
 msgstr "Bảng việc"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Board tickets"
 msgstr "Phiếu việc trên bảng"
 
@@ -3853,7 +3932,7 @@ msgstr "Mời nhiều bot cùng trò chuyện trong một nhóm."
 msgid "Bring your own Linq account"
 msgstr "Dùng tài khoản Linq của bạn"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr "Gửi phản hồi đến cả nhóm"
 
@@ -3875,11 +3954,11 @@ msgstr "Duyệt máy chủ MCP"
 msgid "Browse through this computer"
 msgstr "Duyệt web qua máy của bạn"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser act"
 msgstr "Thao tác trình duyệt"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser navigate"
 msgstr "Điều hướng trình duyệt"
 
@@ -3887,11 +3966,11 @@ msgstr "Điều hướng trình duyệt"
 msgid "Browser routing"
 msgstr "Định tuyến trình duyệt"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser run"
 msgstr "Chạy trình duyệt"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser snapshot"
 msgstr "Chụp trình duyệt"
 
@@ -3963,10 +4042,6 @@ msgstr "Người thực hiện"
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "By computer"
 msgstr "Theo từng máy bot"
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Cached"
-msgstr "Bộ nhớ đệm"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -4052,11 +4127,11 @@ msgstr "Gọi đến {0}"
 msgid "Call with {0}"
 msgstr "Cuộc gọi với {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Call you"
 msgstr "Gọi cho bạn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Calling you"
 msgstr "Đang gọi cho bạn"
 
@@ -4068,10 +4143,6 @@ msgstr "Đang gọi bạn…"
 #: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "Đang gọi…"
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Calls"
-msgstr "Cuộc gọi"
 
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Calls and Live control use Account voice. Turn it off to use your provider for calls."
@@ -4287,7 +4358,7 @@ msgstr "Không đọc được ảnh"
 msgid "Cancel"
 msgstr "Huỷ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel cloud agent"
 msgstr "Hủy agent trên cloud"
 
@@ -4319,7 +4390,7 @@ msgstr "Huỷ ghép nối, sửa xong rồi mở lại liên kết ghép nối."
 msgid "Cancel reply"
 msgstr "Hủy trả lời"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel schedule"
 msgstr "Hủy lịch"
 
@@ -4333,11 +4404,11 @@ msgstr "Huỷ gửi"
 msgid "Canceled"
 msgstr "Đã hủy"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling cloud agent"
 msgstr "Đang dừng trợ lý trên đám mây"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling schedule"
 msgstr "Đang hủy lịch chạy"
 
@@ -4428,13 +4499,17 @@ msgstr "Giỏ hàng ({count})"
 msgid "Category"
 msgstr "Danh mục"
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/email-approval-detail.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc"
 msgstr "Cc"
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Cc (send a copy)"
+msgstr "Cc (gửi bản sao)"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc:"
@@ -4532,6 +4607,11 @@ msgstr "Không thể hiển thị biểu đồ: {error}"
 msgid "Chat"
 msgstr "Hội thoại"
 
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgctxt "switch from computer"
+msgid "Chat"
+msgstr "Trò chuyện"
+
 #. placeholder {0}: attachmentSizeLabel(fileLimit)
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Chat accepts this file, but the bot’s computer can only read files up to {0}. It stays in the chat; send a smaller copy if a tool needs it."
@@ -4605,6 +4685,7 @@ msgid "Check"
 msgstr "Kiểm tra"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Check again"
 msgstr "Kiểm tra lại"
 
@@ -4612,7 +4693,7 @@ msgstr "Kiểm tra lại"
 msgid "Check and save"
 msgstr "Kiểm tra và lưu"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
 msgstr "Kiểm tra agent trên cloud"
 
@@ -4640,9 +4721,21 @@ msgstr "Kiểm tra bản cập nhật"
 msgid "Check in."
 msgstr "Hỏi thăm."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check purchase"
 msgstr "Kiểm tra giao dịch mua"
+
+#: packages/i18n/src/user-error.ts
+msgid "Check screen control permissions and share the window again."
+msgstr "Kiểm tra quyền điều khiển màn hình rồi chia sẻ lại cửa sổ."
+
+#: packages/i18n/src/user-error.ts
+msgid "Check the command and enter a valid rule."
+msgstr "Hãy kiểm tra lệnh rồi nhập lại quy tắc."
+
+#: packages/i18n/src/approval-action.ts
+msgid "Check the email address “{address}”."
+msgstr "Kiểm tra địa chỉ email “{address}”."
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Check the MCP event arguments"
@@ -4678,6 +4771,10 @@ msgstr "Kiểm tra kết nối rồi thử lại."
 msgid "Check your email"
 msgstr "Kiểm tra email của bạn"
 
+#: packages/i18n/src/user-error.ts
+msgid "Check your voice API key in Settings and try again."
+msgstr "Kiểm tra khóa API giọng nói trong Cài đặt rồi thử lại."
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking another bot’s progress"
 msgstr "Đang xem tiến độ của bot khác"
@@ -4690,11 +4787,11 @@ msgstr "Đang xem thời gian dùng ứng dụng"
 msgid "Checking available computers"
 msgstr "Đang xem các máy tính có thể dùng"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendar events"
 msgstr "Đang kiểm tra sự kiện trên lịch"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendars"
 msgstr "Đang kiểm tra các lịch"
 
@@ -4702,11 +4799,11 @@ msgstr "Đang kiểm tra các lịch"
 msgid "Checking call details"
 msgstr "Đang xem thông tin cuộc gọi"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking cloud agent status"
 msgstr "Đang kiểm tra trạng thái trợ lý trên đám mây"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking collections"
 msgstr "Đang xem bộ sưu tập"
 
@@ -4719,7 +4816,7 @@ msgstr "Đang kiểm tra thiết lập máy của bot…"
 msgid "Checking connection…"
 msgstr "Đang kiểm tra kết nối…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking files"
 msgstr "Đang kiểm tra tệp"
 
@@ -4727,7 +4824,7 @@ msgstr "Đang kiểm tra tệp"
 msgid "Checking local CLI…"
 msgstr "Đang kiểm tra CLI cục bộ…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking memory"
 msgstr "Đang xem trí nhớ"
 
@@ -4739,35 +4836,35 @@ msgstr "Đang xem tin nhắn và thư"
 msgid "Checking notes"
 msgstr "Đang xem ghi chú"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking phone usage"
 msgstr "Đang kiểm tra thời gian dùng điện thoại"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking purchase status"
 msgstr "Đang kiểm tra trạng thái mua hàng"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking reminders"
 msgstr "Đang kiểm tra lời nhắc"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking routine items"
 msgstr "Đang xem các mục đã báo"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking saved secrets"
 msgstr "Đang xem thông tin bí mật đã lưu"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scheduled runs"
 msgstr "Đang xem các lần chạy theo lịch"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking schedules"
 msgstr "Đang xem lịch chạy"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scratchpad"
 msgstr "Đang kiểm tra ghi chú tạm"
 
@@ -4775,7 +4872,7 @@ msgstr "Đang kiểm tra ghi chú tạm"
 msgid "Checking sign-in details"
 msgstr "Đang kiểm tra thông tin đăng nhập"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking tasks and skills"
 msgstr "Đang xem công việc và kỹ năng"
 
@@ -4783,7 +4880,7 @@ msgstr "Đang xem công việc và kỹ năng"
 msgid "Checking the schedule"
 msgstr "Đang xem lịch hẹn giờ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "Đang kiểm tra mức sử dụng"
 
@@ -4791,15 +4888,20 @@ msgstr "Đang kiểm tra mức sử dụng"
 msgid "Checking usage details"
 msgstr "Đang xem mức sử dụng"
 
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Checking voice settings…"
+msgstr "Đang kiểm tra giọng nói…"
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking what I remember"
 msgstr "Đang xem lại những gì đã nhớ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking workspace calendar"
 msgstr "Đang kiểm tra lịch của Không gian"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your bots"
 msgstr "Đang kiểm tra các bot của bạn"
 
@@ -4807,15 +4909,16 @@ msgstr "Đang kiểm tra các bot của bạn"
 msgid "Checking your calendar"
 msgstr "Đang xem lịch và nhắc việc"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your computers"
 msgstr "Đang kiểm tra máy tính của bạn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your location"
 msgstr "Đang kiểm tra vị trí của bạn"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your pages"
 msgstr "Đang kiểm tra các trang của bạn"
 
@@ -4913,10 +5016,18 @@ msgstr "Chọn một bot"
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "Chọn hình dáng, màu sắc hoặc tải ảnh lên cho bot"
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose a call model in Voice settings and try again."
+msgstr "Chọn mô hình gọi trong phần Giọng nói rồi thử lại."
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Choose a collection"
 msgstr "Chọn bộ sưu tập"
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose a different window without private information and share it again."
+msgstr "Hãy chọn cửa sổ khác không chứa thông tin riêng tư rồi chia sẻ lại."
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -4985,6 +5096,10 @@ msgstr "Chọn gói AI cho bot"
 msgid "Choose an app"
 msgstr "Chọn ứng dụng"
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose an available voice in Voice settings."
+msgstr "Hãy chọn một giọng có sẵn trong phần Giọng nói."
+
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
 msgstr "Chọn một sự kiện"
@@ -4992,6 +5107,10 @@ msgstr "Chọn một sự kiện"
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an MCP server"
 msgstr "Chọn một máy chủ MCP"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Choose another account and save."
+msgstr "Hãy chọn tài khoản khác rồi lưu."
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Choose another file"
@@ -5066,6 +5185,10 @@ msgstr "Chọn trang web cần đồng bộ trong tiện ích Chrome."
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
 msgstr "Chọn thư mục {home} hoặc bản sao lưu của thư mục đó."
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose your ChatGPT plan under Account voice to control apps."
+msgstr "Để điều khiển ứng dụng, hãy chọn gói ChatGPT của bạn trong mục Giọng nói tài khoản."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/PricingShowcase.tsx
@@ -5188,7 +5311,7 @@ msgstr "Nhận"
 msgid "Claim {address}"
 msgstr "Nhận {address}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Claim email address"
 msgstr "Nhận địa chỉ email"
 
@@ -5294,6 +5417,7 @@ msgstr "Client secret (tuỳ chọn)"
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/components/I18nBootstrap.tsx
@@ -5310,6 +5434,7 @@ msgstr "Client secret (tuỳ chọn)"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "Đóng"
@@ -5510,9 +5635,9 @@ msgstr "Thu gọn {title}"
 msgid "Collection"
 msgstr "Bộ sưu tập"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Collections"
 msgstr "Bộ sưu tập"
 
@@ -5546,8 +5671,14 @@ msgstr "Sắp ra mắt"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Command"
 msgstr "Lệnh"
+
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+#: apps/web/src/components/messages/AskCard.tsx
+msgid "Command approval"
+msgstr "Duyệt lệnh"
 
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
@@ -5567,7 +5698,7 @@ msgstr "Bình luận"
 msgid "Comment actions"
 msgstr "Thao tác bình luận"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Comment on ticket"
 msgstr "Bình luận phiếu việc"
 
@@ -5612,7 +5743,7 @@ msgstr "Hoàn tất"
 msgid "Complete a payment on this page?"
 msgstr "Hoàn tất thanh toán trên trang này?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr "Hoàn tất lời nhắc"
 
@@ -5622,7 +5753,7 @@ msgstr "Hoàn tất lời nhắc"
 msgid "Completed"
 msgstr "Đã hoàn tất"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Completing a reminder"
 msgstr "Đang đánh dấu lời nhắc đã hoàn thành"
 
@@ -5654,7 +5785,7 @@ msgstr "Máy"
 msgid "Computer access"
 msgstr "Quyền truy cập máy tính"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer act"
 msgstr "Thao tác trên máy bot"
 
@@ -5724,7 +5855,7 @@ msgstr "Máy bot đã dừng"
 msgid "Computer keyboard"
 msgstr "Bàn phím máy bot"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer observe"
 msgstr "Quan sát máy bot"
 
@@ -5744,6 +5875,10 @@ msgstr "Cài đặt máy tính"
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Computer size"
 msgstr "Cỡ máy bot"
+
+#: packages/i18n/src/user-error.ts
+msgid "Computer time has run out. Ask a Space owner to check usage."
+msgstr "Đã hết thời gian sử dụng máy. Nhờ chủ Không gian kiểm tra mức sử dụng."
 
 #: packages/i18n/src/model-provider.ts
 msgid "Computer-use"
@@ -5864,6 +5999,7 @@ msgstr "Xác nhận bằng khóa truy cập"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -5943,13 +6079,17 @@ msgstr "Hãy kết nối nhà cung cấp giọng nói hỗ trợ cuộc gọi tr
 msgid "Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings."
 msgstr "Kết nối một nhà cung cấp giọng nói có phiên âm, hoặc tắt tự động nhận diện ngôn ngữ trong Cài đặt giọng nói."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect agent"
 msgstr "Kết nối tác nhân"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Connect an account and choose an app event before saving."
 msgstr "Kết nối tài khoản và chọn sự kiện ứng dụng trước khi lưu."
+
+#: packages/i18n/src/user-error.ts
+msgid "Connect an account that supports voice in Models settings."
+msgstr "Hãy kết nối tài khoản có hỗ trợ giọng nói trong phần Mô hình."
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
@@ -5967,12 +6107,16 @@ msgstr "Để bot làm việc trong Gmail, Google Lịch…"
 msgid "Connect an MCP client"
 msgstr "Kết nối một client MCP"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connect another {name} account"
+msgstr "Kết nối thêm tài khoản {name}"
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "Kết nối bằng khóa API"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect app"
 msgstr "Kết nối ứng dụng"
 
@@ -6000,7 +6144,7 @@ msgstr "Kết nối Chrome"
 msgid "Connect Chrome extension"
 msgstr "Kết nối tiện ích Chrome"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect credential proxy"
 msgstr "Kết nối qua trình chuyển tiếp thông tin xác thực"
 
@@ -6090,11 +6234,11 @@ msgstr "Chủ sở hữu khác đã kết nối"
 msgid "Connected from {0}"
 msgstr "Kết nối từ {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting a credential proxy"
 msgstr "Đang kết nối dịch vụ giữ mật khẩu"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting an app"
 msgstr "Đang kết nối ứng dụng"
 
@@ -6103,7 +6247,7 @@ msgstr "Đang kết nối ứng dụng"
 msgid "Connecting calendar…"
 msgstr "Đang kết nối lịch…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting MCP server: {detail}"
 msgstr "Đang kết nối máy chủ MCP: {detail}"
 
@@ -6144,6 +6288,10 @@ msgstr "Đang kết nối…"
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Connection"
 msgstr "Kết nối"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connection declined. Choose Connect to try again."
+msgstr "Bạn chưa cho phép kết nối. Chọn Kết nối để thử lại."
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Connection not found"
@@ -6277,7 +6425,7 @@ msgstr "Tiếp tục với email"
 msgid "Continue with passkey"
 msgstr "Tiếp tục với khóa truy cập"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Continuing the call"
 msgstr "Đang tiếp tục cuộc gọi"
 
@@ -6414,6 +6562,7 @@ msgstr "Sao chép mã nguồn sơ đồ"
 msgid "Copy export prompt"
 msgstr "Sao chép prompt xuất dữ liệu"
 
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Copy failed"
@@ -6633,6 +6782,10 @@ msgstr "Không đổi được quyền xem trang. Vui lòng thử lại."
 msgid "Could not check admin access"
 msgstr "Không kiểm tra được quyền quản trị"
 
+#: apps/web/src/components/computers/ComputerAwake.tsx
+msgid "Could not check automatic sleep"
+msgstr "Chưa kiểm tra được chế độ tự động ngủ"
+
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Could not check for updates"
 msgstr "Không kiểm tra được bản cập nhật"
@@ -6640,6 +6793,11 @@ msgstr "Không kiểm tra được bản cập nhật"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "Không thể kiểm tra trạng thái dạy bot. Bạn hãy làm mới để tiếp tục."
+
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+msgid "Could not check the bot’s email settings."
+msgstr "Chưa kiểm tra được cài đặt email của bot."
 
 #: packages/i18n/src/user-error.ts
 msgid "Could not check the connection. Try again shortly."
@@ -6680,6 +6838,10 @@ msgstr "Không thể hoàn tất OAuth"
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Could not complete the update. Try again."
 msgstr "Không thể hoàn tất cập nhật. Bạn hãy thử lại."
+
+#: apps/mobile/app/(settings)/approvals.tsx
+msgid "Could not confirm which rules apply."
+msgstr "Chưa xác định được quy tắc nào đang áp dụng."
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/voice.tsx
@@ -6969,6 +7131,10 @@ msgstr "Không thể ngắt kết nối OAuth"
 msgid "Could not disconnect phone"
 msgstr "Không thể ngắt kết nối điện thoại"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not disconnect this account. Try again."
+msgstr "Chưa ngắt được kết nối. Hãy thử lại."
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
@@ -7116,6 +7282,10 @@ msgstr "Không tải được quyền truy cập"
 msgid "Could not load activity"
 msgstr "Không thể tải hoạt động"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load all apps and accounts."
+msgstr "Chưa tải được hết ứng dụng và tài khoản."
+
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
 msgstr "Không thể tải quy tắc phê duyệt"
@@ -7176,6 +7346,10 @@ msgstr "Không thể tải lịch."
 msgid "Could not load chats"
 msgstr "Không thể tải cuộc trò chuyện"
 
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Could not load collections"
+msgstr "Chưa tải được Bộ sưu tập"
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "Không tải được bình luận. Hãy thử lại."
@@ -7213,6 +7387,10 @@ msgstr "Không thể tải các tin nhắn trước"
 #: apps/mobile/components/computers/computer-home-versions.tsx
 msgid "Could not load earlier versions"
 msgstr "Không thể tải các phiên bản trước"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load events."
+msgstr "Chưa tải được danh sách sự kiện."
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Could not load group"
@@ -7420,9 +7598,17 @@ msgstr "Không thể tải danh sách giọng nói"
 msgid "Could not load wallet"
 msgstr "Không thể tải ví"
 
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Could not load what this Space can use."
+msgstr "Chưa tải được danh sách để chọn cho Không gian này."
+
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "Chưa tải được thông tin tài khoản của bạn."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Could not load your recordings."
+msgstr "Chưa mở được bản ghi."
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -7712,6 +7898,10 @@ msgstr "Không thể khôi phục cuộc trò chuyện. Hãy thử lại."
 msgid "Could not restore files"
 msgstr "Không thể khôi phục tệp"
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Could not restore unsent messages"
+msgstr "Chưa mở được tin nhắn chờ gửi"
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not revoke connection"
@@ -7928,6 +8118,10 @@ msgstr "Chưa lưu được lựa chọn hướng dẫn của bạn"
 msgid "Could not save your sign-in on this device. Try again."
 msgstr "Không thể lưu phiên đăng nhập trên thiết bị này. Hãy thử lại."
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not save. Try again."
+msgstr "Chưa lưu được. Hãy thử lại."
+
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Could not search catalog"
 msgstr "Không thể tìm trong danh mục"
@@ -8136,6 +8330,7 @@ msgstr "Không thể chuyển tài khoản"
 msgid "Could not switch computer"
 msgstr "Không thể chuyển máy bot"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Could not switch model"
 msgstr "Không đổi được mô hình"
@@ -8332,6 +8527,18 @@ msgstr "Không xác minh được sự đồng ý dùng giọng nói."
 msgid "Couldn't change the app icon"
 msgstr "Không đổi được biểu tượng ứng dụng"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Couldn’t check the backup model."
+msgstr "Chưa kiểm tra được mô hình dự phòng."
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Couldn’t check voice. Try again"
+msgstr "Chưa kiểm tra được giọng nói. Thử lại"
+
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Couldn’t check your voice settings."
+msgstr "Chưa kiểm tra được giọng nói."
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Couldn’t check your voice settings. Try again."
 msgstr "Chưa kiểm tra được cài đặt giọng nói. Hãy thử lại."
@@ -8418,6 +8625,11 @@ msgstr "Không thể tải cài đặt nhắn tin"
 msgid "Couldn’t load older messages."
 msgstr "Không thể tải tin nhắn cũ hơn."
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load older replies."
+msgstr "Chưa tải được các tin trả lời cũ hơn."
+
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "Không tải được danh sách trang."
@@ -8430,9 +8642,18 @@ msgstr "Không tải được ứng dụng trò chuyện của máy chủ"
 msgid "Couldn't load shared bots"
 msgstr "Không tải được bot đã chia sẻ"
 
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load side chats."
+msgstr "Chưa tải được danh sách cuộc trò chuyện bên."
+
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
 msgstr "Không tải được các mục đã gửi"
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load the latest replies."
+msgstr "Chưa tải được các tin trả lời mới nhất."
 
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 msgid "Couldn’t load the side chat."
@@ -8453,6 +8674,10 @@ msgstr "Không thể mở {app}. Hãy gửi mã theo cách thủ công."
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Couldn’t open System Settings."
 msgstr "Không mở được Cài đặt hệ thống."
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Couldn’t open this side chat."
+msgstr "Không mở được cuộc trò chuyện này."
 
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Couldn’t open your browser"
@@ -8499,6 +8724,10 @@ msgstr "Không thể khởi động máy bot"
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Couldn’t start the side chat."
 msgstr "Không thể bắt đầu hội thoại phụ."
+
+#: apps/web/src/components/messages/SubagentCard.tsx
+msgid "Couldn’t stop the helper. Check your connection and try again."
+msgstr "Chưa dừng được trợ lý phụ. Kiểm tra kết nối rồi thử lại."
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -8641,20 +8870,20 @@ msgid "Create account"
 msgstr "Tạo tài khoản"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create bot"
 msgstr "Tạo bot"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create calendar event"
 msgstr "Tạo sự kiện lịch"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create child routine"
 msgstr "Tạo quy trình cho bot con"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/GroupPanel.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create group"
 msgstr "Tạo nhóm"
 
@@ -8674,7 +8903,7 @@ msgstr "Tạo khoá"
 msgid "Create new payment order"
 msgstr "Tạo đơn thanh toán mới"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create note"
 msgstr "Tạo ghi chú"
 
@@ -8689,7 +8918,7 @@ msgstr "Tạo tổ chức"
 msgid "Create page"
 msgstr "Tạo trang"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create reminder"
 msgstr "Tạo lời nhắc"
 
@@ -8698,7 +8927,7 @@ msgstr "Tạo lời nhắc"
 msgid "Create routine"
 msgstr "Tạo quy trình"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create schedule"
 msgstr "Tạo lịch"
 
@@ -8711,15 +8940,15 @@ msgstr "Tạo mục"
 msgid "Create share link"
 msgstr "Tạo liên kết chia sẻ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create skill"
 msgstr "Tạo kỹ năng"
 
 #: apps/mobile/app/new-space.tsx
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create space"
 msgstr "Tạo không gian"
 
@@ -8727,7 +8956,7 @@ msgstr "Tạo không gian"
 msgid "Create space “{name}”?"
 msgstr "Tạo không gian “{name}”?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create ticket"
 msgstr "Tạo phiếu việc"
 
@@ -8750,10 +8979,11 @@ msgid "Created routine \"{name}\""
 msgstr "Đã tạo quy trình \"{name}\""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a bot"
 msgstr "Đang tạo bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a calendar event"
 msgstr "Đang tạo sự kiện trên lịch"
 
@@ -8761,11 +8991,11 @@ msgstr "Đang tạo sự kiện trên lịch"
 msgid "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 msgstr "Tạo mã kết nối mới sẽ vô hiệu hóa ngay mã truy cập Chrome hiện tại và xóa mọi phiên đã đồng bộ."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a note"
 msgstr "Đang tạo ghi chú"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a reminder"
 msgstr "Đang tạo lời nhắc"
 
@@ -8777,7 +9007,7 @@ msgstr "Đang tạo không gian"
 msgid "Creating content"
 msgstr "Làm nội dung"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating group: {detail}"
 msgstr "Đang tạo nhóm: {detail}"
 
@@ -8789,11 +9019,11 @@ msgstr "Đang tạo hình ảnh hoặc video"
 msgid "Creating order…"
 msgstr "Đang tạo đơn…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating skill: {detail}"
 msgstr "Đang tạo kỹ năng: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating space: {detail}"
 msgstr "Đang tạo không gian: {detail}"
 
@@ -9105,6 +9335,10 @@ msgstr "Dữ liệu"
 msgid "Data"
 msgstr "Dữ liệu"
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Data checked by a tool"
+msgstr "Dữ liệu lấy qua công cụ"
+
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Database"
 msgstr "Cơ sở dữ liệu"
@@ -9228,7 +9462,7 @@ msgstr "Mô hình mặc định"
 msgid "Default scope"
 msgstr "Phạm vi mặc định"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Delegating to helper: {detail}"
 msgstr "Đang giao việc cho trợ lý: {detail}"
 
@@ -9357,7 +9591,7 @@ msgstr "Xóa tài khoản"
 msgid "Delete calendar entry?"
 msgstr "Xóa mục lịch?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete email"
 msgstr "Xóa email"
 
@@ -9434,11 +9668,11 @@ msgstr "Xoá mục"
 msgid "Delete selected artifacts"
 msgstr "Xóa các tệp đã chọn"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete shared memory"
 msgstr "Xóa khỏi bộ nhớ chung"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete skill"
 msgstr "Xóa kỹ năng"
 
@@ -9447,7 +9681,7 @@ msgstr "Xóa kỹ năng"
 msgid "Delete space"
 msgstr "Xoá không gian"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete team chat message"
 msgstr "Xóa tin nhắn nhóm"
 
@@ -9524,7 +9758,7 @@ msgstr "Đã xóa quy trình \"{name}\""
 msgid "Deleting a message"
 msgstr "Đang xóa tin nhắn hoặc thư"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting email"
 msgstr "Đang xóa email"
 
@@ -9532,15 +9766,15 @@ msgstr "Đang xóa email"
 msgid "Deleting instructions"
 msgstr "Đang xóa hướng dẫn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting shared memory: {detail}"
 msgstr "Đang xóa bộ nhớ chung: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting skill: {detail}"
 msgstr "Đang xóa kỹ năng: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting team chat message"
 msgstr "Đang xóa tin nhắn trong nhóm"
 
@@ -9641,7 +9875,7 @@ msgstr "Đã đăng ký thiết bị"
 msgid "Device voice"
 msgstr "Giọng nói thiết bị"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Diagnose"
 msgstr "Kiểm tra sự cố"
 
@@ -9735,6 +9969,7 @@ msgstr "Đã hủy bỏ"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -9769,6 +10004,7 @@ msgstr "Ngắt kết nối {name}"
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr "Ngắt kết nối {name}?"
@@ -10022,6 +10258,10 @@ msgstr "Tải CSV"
 msgid "Download PDF"
 msgstr "Tải PDF"
 
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Download requested"
+msgstr "Đã yêu cầu tải xuống"
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Download the free app"
 msgstr "Tải bản miễn phí"
@@ -10056,7 +10296,7 @@ msgstr "Soạn và sửa tài liệu."
 msgid "Draft copied"
 msgstr "Đã sao chép bản nháp"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Draft email"
 msgstr "Soạn email"
 
@@ -10068,7 +10308,7 @@ msgstr "Bản nháp đã sẵn sàng"
 msgid "Draft revision"
 msgstr "Bản chỉnh sửa nháp"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Drafting an email"
 msgstr "Đang soạn thư nháp"
 
@@ -10129,6 +10369,10 @@ msgstr "Dưới 1 phút"
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Duplicate"
 msgstr "Nhân bản"
+
+#: packages/i18n/src/voice.ts
+msgid "During the call, {name} may receive your recording to turn it into text or the assistant’s reply to read aloud."
+msgstr "Trong cuộc gọi, {name} có thể nhận bản ghi âm của bạn để chuyển thành văn bản hoặc nhận câu trả lời của trợ lý để đọc to."
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "e.g. Mobbin"
@@ -10398,7 +10642,7 @@ msgstr "Kết nối được mã hóa (HTTPS)"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "End call"
 msgstr "Kết thúc cuộc gọi"
 
@@ -10427,7 +10671,7 @@ msgstr "Sắp kết thúc"
 msgid "Ending a call"
 msgstr "Đang kết thúc cuộc gọi"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Ending the call"
 msgstr "Đang kết thúc cuộc gọi"
 
@@ -10558,6 +10802,10 @@ msgstr "Nhập số nguyên từ 1 đến 1000 cho giới hạn ảnh."
 #: apps/mobile/app/(settings)/spending-limit.tsx
 msgid "Enter an amount"
 msgstr "Nhập số tiền"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Enter an email address."
+msgstr "Nhập địa chỉ email."
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Enter an HTTPS URL"
@@ -10705,6 +10953,12 @@ msgstr "Bộ lọc sự kiện (JSON)"
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Event name"
 msgstr "Tên sự kiện"
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Events from connected apps"
+msgstr "Sự kiện từ ứng dụng đã kết nối"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
@@ -11144,11 +11398,11 @@ msgstr "Tìm trang"
 msgid "Find in chat"
 msgstr "Tìm trong cuộc trò chuyện"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
 msgstr "Đang tìm dịch vụ: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a tool"
 msgstr "Đang tìm công cụ"
 
@@ -11205,7 +11459,7 @@ msgstr "Xong: {tool}"
 msgid "Finished."
 msgstr "Đã xong."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finishing computer work"
 msgstr "Đang hoàn tất thao tác trên máy tính"
 
@@ -11270,11 +11524,11 @@ msgstr "Buộc khởi động lại máy của bot?"
 msgid "Forget"
 msgstr "Xóa quyền"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget memory"
 msgstr "Xóa khỏi bộ nhớ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget secret"
 msgstr "Quên bí mật"
 
@@ -11435,15 +11689,15 @@ msgstr "Tạo"
 msgid "Generate a set"
 msgstr "Tạo một bộ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate image"
 msgstr "Tạo ảnh"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate secret"
 msgstr "Tạo bí mật"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate video"
 msgstr "Tạo video"
 
@@ -11451,15 +11705,15 @@ msgstr "Tạo video"
 msgid "Generated"
 msgstr "Đã tạo"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating a secret"
 msgstr "Đang tạo thông tin bí mật"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating an image"
 msgstr "Đang tạo ảnh"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating video"
 msgstr "Đang tạo video"
 
@@ -11501,7 +11755,7 @@ msgstr "Lấy khóa API"
 msgid "Get an email address"
 msgstr "Tạo địa chỉ email"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get current location"
 msgstr "Lấy vị trí hiện tại"
 
@@ -11528,11 +11782,11 @@ msgstr "Bắt đầu"
 msgid "Get started with VNBot"
 msgstr "Bắt đầu với VNBot"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get team chat message link"
 msgstr "Lấy liên kết tin nhắn nhóm"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get ticket"
 msgstr "Xem phiếu việc"
 
@@ -11551,7 +11805,7 @@ msgstr "Lấy khóa dự án"
 msgid "Getting a message link"
 msgstr "Đang lấy liên kết đến tin nhắn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Getting message link"
 msgstr "Đang lấy liên kết tin nhắn"
 
@@ -11738,7 +11992,7 @@ msgstr "Hạn mức bot làm việc tháng này"
 msgid "Hand back control"
 msgstr "Trả lại quyền điều khiển"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Hand off to bot"
 msgstr "Chuyển cho bot"
 
@@ -12110,6 +12364,10 @@ msgstr "Mình dùng AI khác"
 msgid "I’m done"
 msgstr "Xong rồi"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "I’ve checked"
+msgstr "Đã kiểm tra"
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Icon set"
 msgstr "Bộ biểu tượng"
@@ -12288,6 +12546,10 @@ msgstr "Đang sử dụng"
 msgid "In your browser, sign in and paste this code when asked. Then return to VNBot."
 msgstr "Trong trình duyệt, hãy đăng nhập và dán mã này khi được yêu cầu. Sau đó quay lại VNBot."
 
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "In your chats"
+msgstr "Trong chat của bạn"
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "In your chats, runs everything without asking, purchases included."
@@ -12358,8 +12620,8 @@ msgid "Individuals and small teams"
 msgstr "Cá nhân, nhóm nhỏ"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Input"
-msgstr "Đầu vào"
+msgid "Input volume"
+msgstr "Lượng nội dung gửi vào"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 #: apps/web/src/pages/PageAppPage.tsx
@@ -13024,7 +13286,7 @@ msgstr "Dùng gần nhất"
 msgid "Later"
 msgstr "Để sau"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Launch app"
 msgstr "Mở ứng dụng"
 
@@ -13181,19 +13443,19 @@ msgstr "Đã liên kết với {linkedApp}"
 msgid "List"
 msgstr "Danh sách"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr "Liệt kê sự kiện lịch"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendars"
 msgstr "Liệt kê lịch"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr "Liệt kê tệp"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List fleet"
 msgstr "Liệt kê đội bot"
 
@@ -13202,19 +13464,19 @@ msgstr "Liệt kê đội bot"
 msgid "List options"
 msgstr "Tuỳ chọn danh sách"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List reminders"
 msgstr "Liệt kê lời nhắc"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List schedules"
 msgstr "Liệt kê lịch"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List scratchpad"
 msgstr "Liệt kê sổ nháp"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List secrets"
 msgstr "Liệt kê bí mật"
 
@@ -13223,7 +13485,7 @@ msgstr "Liệt kê bí mật"
 msgid "List view"
 msgstr "Dạng danh sách"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List your computers"
 msgstr "Liệt kê máy tính của bạn"
 
@@ -13246,7 +13508,7 @@ msgstr "Đang nghe"
 msgid "Listening…"
 msgstr "Đang nghe…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Listing {detail}"
 msgstr "Đang liệt kê {detail}"
 
@@ -13314,6 +13576,14 @@ msgstr "Đang tải hoạt động…"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Loading calendar…"
 msgstr "Đang tải lịch…"
+
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Loading choices…"
+msgstr "Đang tải danh sách…"
+
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Loading collections…"
+msgstr "Đang tải Bộ sưu tập…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -13440,6 +13710,7 @@ msgstr "Đang tải nhà cung cấp giọng nói…"
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -13531,19 +13802,20 @@ msgstr "Nhấn giữ để ghim hoặc chuyển sang mục khác"
 msgid "Long press to pin, move, or silence notifications"
 msgstr "Nhấn giữ để ghim, di chuyển hoặc tắt thông báo"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look at your computer"
 msgstr "Xem máy của bạn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "Đang xem {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at the screen"
 msgstr "Đang xem màn hình"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at your computer"
 msgstr "Đang xem màn hình máy tính của bạn"
 
@@ -13667,11 +13939,11 @@ msgstr "Đặt thành riêng tư"
 msgid "Make shared"
 msgstr "Đặt thành dùng chung"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "Đang gửi yêu cầu có tính phí"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
 msgstr "Đang gửi yêu cầu kèm đăng nhập"
 
@@ -13695,6 +13967,10 @@ msgstr "Quản lý quyền truy cập"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Manage access for {0}"
 msgstr "Quản lý quyền của {0}"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Manage account"
+msgstr "Quản lý tài khoản"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/paywall.tsx
@@ -13725,7 +14001,7 @@ msgstr "Quản lý bot khác"
 msgid "Manage provider"
 msgstr "Quản lý nhà cung cấp"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Manage skills"
 msgstr "Quản lý kỹ năng"
 
@@ -13903,10 +14179,6 @@ msgstr "Client MCP"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
 msgstr "Điểm cuối MCP"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "MCP events"
-msgstr "Sự kiện MCP"
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "MCP OAuth clients"
@@ -14114,11 +14386,11 @@ msgstr "Thao tác tin nhắn, {speakerName}, {when}"
 msgid "Message actions, {when}"
 msgstr "Thao tác tin nhắn, {when}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message agent"
 msgstr "Nhắn tác nhân"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message bot"
 msgstr "Nhắn bot"
 
@@ -14135,7 +14407,7 @@ msgstr "Tin nhắn từ {peer}"
 msgid "Message from another agent"
 msgstr "Tin nhắn từ bot khác"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr "Nhắn tin cho nhóm"
 
@@ -14144,7 +14416,7 @@ msgstr "Nhắn tin cho nhóm"
 msgid "Message the AI on the call"
 msgstr "Nhắn cho AI trong cuộc gọi"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message you"
 msgstr "Nhắn cho bạn"
 
@@ -14185,15 +14457,15 @@ msgstr "Tin nhắn, tệp, chỉ dẫn của bot, bộ nhớ và nội dung ứn
 msgid "Messaging"
 msgstr "Nhắn tin"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a bot"
 msgstr "Đang nhắn tin cho bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a group"
 msgstr "Đang nhắn tin cho nhóm"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging another agent"
 msgstr "Đang nhắn tin cho trợ lý khác"
 
@@ -14258,7 +14530,6 @@ msgstr "Mở bản web"
 msgid "Mở VNBot trên máy đó để bật hoặc tắt."
 msgstr "Mở VNBot trên máy đó để bật hoặc tắt."
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Mode"
 msgstr "Chế độ"
@@ -14326,6 +14597,10 @@ msgstr "Chọn mô hình trong khung chat"
 #: apps/mobile/components/cards/run-error-sheet.tsx
 msgid "Model provider"
 msgstr "Nhà cung cấp mô hình"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Model requests"
+msgstr "Lượt dùng mô hình"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Model tạo ảnh"
@@ -15120,6 +15395,19 @@ msgstr "Không có cuộc trò chuyện"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
 msgstr "Không tìm thấy khách hàng."
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "No events are arriving"
+msgstr "Chưa nhận được sự kiện"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "No events are arriving from {name}."
+msgstr "Quy trình chưa nhận được sự kiện từ {name}."
+
+#: apps/mobile/app/routine.tsx
+msgid "No events are arriving. Open this routine on the web and choose Reconnect."
+msgstr "Chưa nhận được sự kiện. Hãy mở quy trình này trên web và chọn Kết nối lại."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -16023,7 +16311,7 @@ msgstr "Mở liên kết mà không hỏi"
 msgid "Open navigation"
 msgstr "Mở thanh điều hướng"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Open path"
 msgstr "Mở đường dẫn"
 
@@ -16102,11 +16390,11 @@ msgstr "URL máy chủ tương thích OpenAI"
 msgid "OpenAPI JSON"
 msgstr "OpenAPI JSON"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening {detail}"
 msgstr "Đang mở {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a file"
 msgstr "Đang mở tệp"
 
@@ -16114,15 +16402,16 @@ msgstr "Đang mở tệp"
 msgid "Opening a file or folder"
 msgstr "Đang mở tệp hoặc thư mục"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a page"
 msgstr "Đang mở trang"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening an app"
 msgstr "Đang mở ứng dụng"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening page: {detail}"
 msgstr "Đang mở trang: {detail}"
 
@@ -16140,6 +16429,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "Mở hộp thoại in của trình duyệt. Chọn Lưu dưới dạng PDF."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Operating the computer"
 msgstr "Đang điều khiển máy bot"
 
@@ -16253,11 +16543,11 @@ msgstr "Không tìm thấy tổ chức"
 msgid "Organization options"
 msgstr "Tùy chọn tổ chức"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Organize bot"
 msgstr "Sắp xếp bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Organizing the sidebar"
 msgstr "Đang sắp xếp thanh bên"
 
@@ -16333,8 +16623,8 @@ msgid "Outfit"
 msgstr "Trang phục"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Output"
-msgstr "Đầu ra"
+msgid "Output volume"
+msgstr "Lượng nội dung nhận về"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Overview"
@@ -16463,7 +16753,7 @@ msgstr "Ngày thanh toán"
 msgid "Paid plans also include"
 msgstr "Gói trả phí có thêm"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Paid request"
 msgstr "Yêu cầu trả phí"
 
@@ -16724,6 +17014,10 @@ msgstr "Đơn thanh toán đã hết hạn"
 msgid "Payment order not found"
 msgstr "Không tìm thấy đơn thanh toán"
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Payment source unknown"
+msgstr "Chưa rõ nguồn thanh toán"
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
@@ -16803,7 +17097,7 @@ msgstr "Quyền truy cập từ điện thoại"
 msgid "Phone access mode"
 msgstr "Chế độ truy cập từ điện thoại"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Phone app usage"
 msgstr "Mức sử dụng ứng dụng trên điện thoại"
 
@@ -16924,7 +17218,7 @@ msgstr "Đã ghim"
 msgid "Pinned messages"
 msgstr "Tin nhắn đã ghim"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Place call"
 msgstr "Gọi điện"
 
@@ -16932,7 +17226,7 @@ msgstr "Gọi điện"
 msgid "Places remaining: {slots}"
 msgstr "Còn {slots} suất"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Placing a phone call"
 msgstr "Đang gọi điện"
 
@@ -17057,7 +17351,7 @@ msgstr "Gửi tin nhắn khi kiểm tra không thấy thay đổi. Quy trình s�
 msgid "Post comment"
 msgstr "Đăng bình luận"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Post to group"
 msgstr "Đăng vào nhóm"
 
@@ -17102,7 +17396,7 @@ msgstr "Nhấn tổ hợp phím mới hoặc Esc để hủy"
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
 msgstr "Nhấn phím tắt trong ứng dụng khác, nhấp vào nội dung bạn muốn hỏi, rồi nhập câu hỏi của bạn."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Pressing phone keys"
 msgstr "Đang bấm phím điện thoại"
 
@@ -17332,7 +17626,7 @@ msgstr "Xuất bản bản chỉnh sửa"
 msgid "Published in revision {version}"
 msgstr "Đã xuất bản ở bản chỉnh sửa {version}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Publishing an event"
 msgstr "Đang phát sự kiện"
 
@@ -17439,11 +17733,11 @@ msgstr "Đọc to"
 msgid "Read and write files"
 msgstr "Đọc và ghi tệp"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read email"
 msgstr "Đọc email"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read file"
 msgstr "Đọc tệp"
 
@@ -17452,31 +17746,31 @@ msgstr "Đọc tệp"
 msgid "Read from the page, not checked"
 msgstr "Đọc từ trang, chưa kiểm chứng"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read history"
 msgstr "Đọc lịch sử"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read mail"
 msgstr "Đọc email"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read meeting transcript"
 msgstr "Đọc bản chép lời cuộc họp"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read memory archive"
 msgstr "Đọc kho ghi nhớ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read Messages"
 msgstr "Đọc tin nhắn"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read note"
 msgstr "Đọc ghi chú"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr "Đọc nội dung cuộc gọi"
 
@@ -17485,11 +17779,11 @@ msgstr "Đọc nội dung cuộc gọi"
 msgid "Read replies aloud"
 msgstr "Đọc câu trả lời thành tiếng"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read skill"
 msgstr "Đọc kỹ năng"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "Xem mức sử dụng"
 
@@ -17497,11 +17791,11 @@ msgstr "Xem mức sử dụng"
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "Đọc, trả lời và phê duyệt các cuộc trò chuyện qua email của bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {detail}"
 msgstr "Đang đọc {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {file} from {name}"
 msgstr "Đang đọc {file} trong {name}"
 
@@ -17510,26 +17804,27 @@ msgid "Reading {site}"
 msgstr "Đang đọc trang {site}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a file"
 msgstr "Đang đọc tệp"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a note"
 msgstr "Đang đọc ghi chú"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a page"
 msgstr "Đang đọc trang"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading call transcript"
 msgstr "Đang đọc bản ghi cuộc gọi"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading chat history"
 msgstr "Đang đọc lịch sử trò chuyện"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "Đang đọc email"
 
@@ -17537,7 +17832,7 @@ msgstr "Đang đọc email"
 msgid "Reading instructions"
 msgstr "Đang đọc hướng dẫn công việc"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading Mail"
 msgstr "Đang đọc thư trong Mail"
 
@@ -17545,31 +17840,32 @@ msgstr "Đang đọc thư trong Mail"
 msgid "Reading meeting notes"
 msgstr "Đang đọc nội dung cuộc họp"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading meeting transcript"
 msgstr "Đang đọc bản ghi cuộc họp"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading memory archive"
 msgstr "Đang đọc kho ghi nhớ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading messages"
 msgstr "Đang đọc tin nhắn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading page: {detail}"
 msgstr "Đang đọc trang: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "Đang đọc kỹ năng: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page"
 msgstr "Đang đọc trang"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page kit reference"
 msgstr "Đang đọc hướng dẫn tạo trang"
 
@@ -17607,7 +17903,7 @@ msgstr "Gợi nhớ từ kho trí nhớ"
 msgid "Recall from this peer; save to VNBot’s own peers."
 msgstr "Đọc trí nhớ từ nguồn này; lưu vào nguồn riêng của VNBot."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Recall memory"
 msgstr "Gợi lại bộ nhớ"
 
@@ -17671,6 +17967,7 @@ msgstr "Khuyên dùng"
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -17681,6 +17978,10 @@ msgstr "Kết nối lại"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Reconnect OAuth"
 msgstr "Kết nối lại OAuth"
+
+#: packages/i18n/src/user-error.ts
+msgid "Reconnect the app account and select it again."
+msgstr "Hãy kết nối lại tài khoản ứng dụng rồi chọn lại."
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -17757,6 +18058,10 @@ msgstr "Đang ghi: {0}"
 msgid "Recordings"
 msgstr "Bản ghi âm"
 
+#: packages/i18n/src/user-error.ts
+msgid "Recover the computer before restarting it."
+msgstr "Hãy khôi phục máy trước khi khởi động lại."
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Recovering {name}’s Computer"
 msgstr "Đang khôi phục máy bot của {name}"
@@ -17809,11 +18114,11 @@ msgstr "Bạn bè giới thiệu"
 msgid "Referring site"
 msgstr "Trang giới thiệu"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reflect memory"
 msgstr "Suy ngẫm trí nhớ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reflecting on memory"
 msgstr "Đang xem lại trí nhớ"
 
@@ -17842,6 +18147,10 @@ msgstr "Làm mới các mục"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Refresh models"
 msgstr "Làm mới danh sách mô hình"
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Refresh side chats"
+msgstr "Tải lại danh sách trò chuyện bên"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
@@ -17906,7 +18215,7 @@ msgstr "Đang từ chối…"
 msgid "Reload"
 msgstr "Tải lại"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remember"
 msgstr "Ghi nhớ"
 
@@ -18105,7 +18414,7 @@ msgstr "Gỡ điều kiện kích hoạt khi có thay đổi"
 msgid "Remove client for {0}"
 msgstr "Gỡ client cho {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove connector"
 msgstr "Xóa kết nối"
 
@@ -18131,7 +18440,7 @@ msgstr "Gỡ khỏi mọi không gian?"
 msgid "Remove from group chats to limit access."
 msgstr "Hãy gỡ bot khỏi các nhóm trò chuyện để giới hạn quyền truy cập."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove from scratchpad"
 msgstr "Xóa khỏi sổ nháp"
 
@@ -18187,6 +18496,10 @@ msgstr "Xóa kỹ năng {name}"
 msgid "Remove skills"
 msgstr "Gỡ kỹ năng"
 
+#: packages/i18n/src/approval-action.ts
+msgid "Remove some email addresses and try again."
+msgstr "Bớt địa chỉ email rồi thử lại."
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove Space event"
@@ -18221,19 +18534,19 @@ msgstr "Gỡ tất cả những người bạn đã thêm"
 msgid "Removing a memory"
 msgstr "Đang xóa thông tin đã nhớ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing a secret"
 msgstr "Đang xóa thông tin bí mật"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from memory"
 msgstr "Đang xóa khỏi trí nhớ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from scratchpad"
 msgstr "Đang xóa khỏi ghi chú tạm"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing MCP server: {detail}"
 msgstr "Đang gỡ máy chủ MCP: {detail}"
 
@@ -18265,11 +18578,12 @@ msgstr "Đổi tên"
 msgid "Rename section"
 msgstr "Đổi tên mục"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Render plot"
 msgstr "Vẽ biểu đồ"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rendering a chart"
 msgstr "Đang vẽ biểu đồ"
 
@@ -18431,11 +18745,11 @@ msgstr "Trả lời {replyTo}…"
 msgid "Reply to {replyToAddress}…"
 msgstr "Trả lời {replyToAddress}…"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr "Trả lời agent trên cloud"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"
 msgstr "Đang trả lời trong nhóm"
 
@@ -18443,7 +18757,7 @@ msgstr "Đang trả lời trong nhóm"
 msgid "Replying to {replyName}"
 msgstr "Đang trả lời {replyName}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying to cloud agent"
 msgstr "Đang trả lời trợ lý trên đám mây"
 
@@ -18463,15 +18777,15 @@ msgstr "Yêu cầu mã mới"
 msgid "Request cancelled"
 msgstr "Đã hủy yêu cầu"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request purchase"
 msgstr "Yêu cầu mua"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request secret"
 msgstr "Yêu cầu bí mật"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request takeover"
 msgstr "Yêu cầu tiếp quản"
 
@@ -18479,19 +18793,19 @@ msgstr "Yêu cầu tiếp quản"
 msgid "Request timed out"
 msgstr "Yêu cầu đã hết thời gian"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a purchase"
 msgstr "Đang đề nghị mua hàng"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a secret"
 msgstr "Đang xin thông tin bí mật"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting an agent connection"
 msgstr "Đang đề nghị kết nối với trợ lý"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting control"
 msgstr "Đang xin quyền điều khiển"
 
@@ -18587,11 +18901,11 @@ msgstr "Giải quyết"
 msgid "Resolved"
 msgstr "Đã giải quyết"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Respond to agent connection"
 msgstr "Phản hồi kết nối tác nhân"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Responding to connection request"
 msgstr "Đang trả lời yêu cầu kết nối"
 
@@ -18700,15 +19014,19 @@ msgstr "Bật lại thông báo"
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/app/sign-in.tsx
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/mobile/components/ui/load-failure.tsx
 #: apps/mobile/components/vault/credential-provider-vault.tsx
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
+#: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
@@ -18729,12 +19047,16 @@ msgstr "Bật lại thông báo"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: apps/web/src/pages/space/Collections.tsx
 msgid "Retry"
 msgstr "Thử lại"
 
@@ -18757,6 +19079,10 @@ msgstr "Thử lại ngay"
 msgid "Retry transcription"
 msgstr "Chép lời lại"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Retry with {model} now"
+msgstr "Thử lại ngay với {model}"
+
 #: packages/i18n/src/run-error.ts
 msgid "Retrying the model request…"
 msgstr "Đang gửi lại yêu cầu đến mô hình…"
@@ -18770,6 +19096,10 @@ msgstr "Đang thử lại…"
 msgid "Return to call with {0}"
 msgstr "Quay lại cuộc gọi với {0}"
 
+#: apps/web/src/pages/shell/chat/chat-header.tsx
+msgid "Return to computer"
+msgstr "Quay lại màn hình máy"
+
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "Quay lại hộp thư"
@@ -18778,6 +19108,10 @@ msgstr "Quay lại hộp thư"
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Return to VNBot"
 msgstr "Quay lại VNBot"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Reused input"
+msgstr "Lượng nội dung dùng lại"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -18789,6 +19123,10 @@ msgstr "Xem xét {0}"
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Review and enter a key"
 msgstr "Xem lại và nhập khóa"
+
+#: packages/i18n/src/user-error.ts
+msgid "Review audio sharing in Voice settings before calling."
+msgstr "Trước khi gọi, hãy kiểm tra quyền chia sẻ âm thanh trong phần Giọng nói."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Review before {action}"
@@ -18832,7 +19170,7 @@ msgstr "Thu hồi phiên"
 msgid "Revoked"
 msgstr "Đã thu hồi"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rewriting a bot's instructions"
 msgstr "Đang viết lại hướng dẫn của bot"
 
@@ -18893,7 +19231,7 @@ msgstr "Quy trình"
 msgid "Routine \"{name}\" ended"
 msgstr "Quy trình \"{name}\" đã kết thúc"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Routine items"
 msgstr "Các mục trong quy trình"
 
@@ -18923,11 +19261,6 @@ msgstr "Quy trình ({0})"
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Routines that run while you're away"
 msgstr "Quy trình vẫn chạy khi bạn vắng mặt"
-
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Routines, webhooks, and messages from others."
-msgstr "Quy trình, webhook và tin nhắn từ người khác."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -18966,7 +19299,7 @@ msgstr "Chạy ngay"
 msgid "Run on your computer?"
 msgstr "Chạy trên máy của bạn?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Run subagent"
 msgstr "Chạy tác nhân phụ"
 
@@ -19006,15 +19339,16 @@ msgstr "Đang chạy"
 msgid "Running {routine}…"
 msgstr "Đang chạy {routine}…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a browser script"
 msgstr "Đang chạy đoạn mã trên trình duyệt"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a script"
 msgstr "Đang chạy đoạn mã"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a task"
 msgstr "Đang thực hiện thao tác"
 
@@ -19023,18 +19357,19 @@ msgid "Running computers"
 msgstr "Máy đang chạy"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running diagnostics"
 msgstr "Đang kiểm tra lỗi"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running in a sandbox"
 msgstr "Đang chạy trong môi trường riêng"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer"
 msgstr "Đang chạy trên máy của bạn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer: {detail}"
 msgstr "Đang chạy trên máy của bạn: {detail}"
 
@@ -19042,11 +19377,11 @@ msgstr "Đang chạy trên máy của bạn: {detail}"
 msgid "Running since"
 msgstr "Bắt đầu chạy lúc"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running tools"
 msgstr "Đang chạy công cụ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running: {detail}"
 msgstr "Đang chạy: {detail}"
 
@@ -19148,7 +19483,7 @@ msgstr "Quà mẫu"
 msgid "Sẵn sàng"
 msgstr "Sẵn sàng"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Sandbox"
 msgstr "Máy bot riêng"
 
@@ -19253,7 +19588,7 @@ msgstr "Lưu và đăng nhập"
 msgid "Save budget"
 msgstr "Lưu ngân sách"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save collection"
 msgstr "Lưu bộ sưu tập"
 
@@ -19261,7 +19596,7 @@ msgstr "Lưu bộ sưu tập"
 msgid "Save invoice details"
 msgstr "Lưu thông tin hóa đơn"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save memory"
 msgstr "Lưu vào bộ nhớ"
 
@@ -19274,7 +19609,7 @@ msgstr "Lưu bản của tôi"
 msgid "Save organization access"
 msgstr "Lưu quyền truy cập của tổ chức"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save page"
 msgstr "Lưu trang"
 
@@ -19383,18 +19718,23 @@ msgid "Saved."
 msgstr "Đã lưu."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "Đang lưu ghi chú vào trí nhớ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
 msgstr "Đang lưu bộ sưu tập"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/user-error.ts
+msgid "Saving recipients is off. Approve this email once instead."
+msgstr "Chưa bật lưu người nhận. Bạn có thể duyệt riêng email này."
+
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving shared memory: {detail}"
 msgstr "Đang lưu trí nhớ chung: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving to memory"
 msgstr "Đang ghi vào trí nhớ"
 
@@ -19480,7 +19820,7 @@ msgstr "Lên lịch gửi bản tin hằng ngày, phân loại hộp thư và ch
 msgid "Schedule delayed"
 msgstr "Lịch chạy bị trễ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Schedule events"
 msgstr "Lên lịch sự kiện"
 
@@ -19501,11 +19841,11 @@ msgstr "Quy trình đã lên lịch"
 msgid "Scheduled tasks"
 msgstr "Quy trình đã lên lịch"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling a routine"
 msgstr "Đang tạo quy trình"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling routine: {detail}"
 msgstr "Đang đặt lịch cho quy trình: {detail}"
 
@@ -19583,7 +19923,7 @@ msgstr "Tìm bot, thao tác và cài đặt"
 msgid "Search by domain"
 msgstr "Tìm theo tên miền"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search contacts"
 msgstr "Tìm liên hệ"
 
@@ -19596,7 +19936,7 @@ msgctxt "approval card field"
 msgid "Search for"
 msgstr "Tìm"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search history"
 msgstr "Tìm trong lịch sử"
 
@@ -19604,8 +19944,8 @@ msgstr "Tìm trong lịch sử"
 msgid "Search integrations.sh"
 msgstr "Tìm trên integrations.sh"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/Mail.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search mail"
 msgstr "Tìm thư"
 
@@ -19626,7 +19966,7 @@ msgstr "Tìm thành viên"
 msgid "Search models"
 msgstr "Tìm mô hình"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search notes"
 msgstr "Tìm ghi chú"
 
@@ -19689,31 +20029,32 @@ msgstr "Tìm, đọc, soạn và gửi email."
 msgid "Search: {0}"
 msgstr "Tìm kiếm: {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching chat history"
 msgstr "Đang tìm trong lịch sử trò chuyện"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching contacts"
 msgstr "Đang tìm trong danh bạ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching Mail"
 msgstr "Đang tìm thư trong Mail"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching memory archive"
 msgstr "Đang tìm trong kho ghi nhớ"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching notes"
 msgstr "Đang tìm ghi chú"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web"
 msgstr "Đang tìm trên web"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web: {detail}"
 msgstr "Đang tìm trên web: {detail}"
 
@@ -19738,7 +20079,7 @@ msgstr "Giây"
 msgid "Secret"
 msgstr "Khóa bí mật"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Secret request"
 msgstr "Yêu cầu bí mật"
 
@@ -19953,7 +20294,7 @@ msgstr "Gửi dữ liệu đến {name}?"
 msgid "Send deletion code"
 msgstr "Gửi mã xác nhận xóa"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
 msgstr "Gửi email"
 
@@ -19962,15 +20303,15 @@ msgstr "Gửi email"
 msgid "Send email?"
 msgstr "Gửi email?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
 msgstr "Gửi sự kiện"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send feedback"
 msgstr "Gửi góp ý"
 
@@ -19979,7 +20320,7 @@ msgstr "Gửi góp ý"
 msgid "Send for review"
 msgstr "Gửi để duyệt"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
 msgstr "Gửi tin nhắn"
 
@@ -20028,14 +20369,16 @@ msgid "sender"
 msgstr "người gửi"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
 msgstr "Đang gửi tin nhắn hoặc thư"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
 msgstr "Đang gửi email"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
 msgstr "Đang gửi góp ý"
 
@@ -20067,6 +20410,10 @@ msgstr "Đang gửi…"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Sent"
 msgstr "Đã gửi"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Separate email addresses with commas and delete any extra commas."
+msgstr "Dùng dấu phẩy để ngăn cách các địa chỉ email. Xóa dấu phẩy thừa."
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -20171,11 +20518,11 @@ msgstr "Để bot tự làm đều mỗi ngày, mỗi tuần."
 msgid "Set by this Space"
 msgstr "Do Không gian này thiết lập"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
 msgstr "Đặt mô hình cho bot con"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
 msgstr "Đặt hướng dẫn cho bot con"
 
@@ -20219,7 +20566,7 @@ msgstr "Hãy thiết lập các ứng dụng chat của máy chủ trong ứng d
 msgid "Set up VNBot"
 msgstr "Thiết lập VNBot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
 msgstr "Đang đặt mô hình cho bot"
 
@@ -20228,6 +20575,7 @@ msgid "Setting up a group"
 msgstr "Đang thiết lập nhóm"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
 msgstr "Đang tạo địa chỉ email"
 
@@ -20481,7 +20829,7 @@ msgstr "Chia sẻ với khách"
 msgid "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
 msgstr "Chia sẻ tên, mô tả, chỉ dẫn, quy trình và kỹ năng. Cuộc trò chuyện, bộ nhớ, tệp và kết nối vẫn được giữ riêng tư. Quản trị viên sẽ duyệt trước."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
 msgstr "Dòng lệnh"
 
@@ -20490,7 +20838,7 @@ msgstr "Dòng lệnh"
 msgid "Shell commands"
 msgstr "Lệnh đầu cuối"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Dòng lệnh trên máy của bạn"
 
@@ -20625,7 +20973,7 @@ msgstr "Hiện mật khẩu"
 msgid "Show photos"
 msgstr "Hiện ảnh"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
 msgstr "Hiển thị sản phẩm"
 
@@ -20668,6 +21016,7 @@ msgid "Showing last reading"
 msgstr "Đang hiển thị số liệu gần nhất"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
 msgstr "Đang hiển thị sản phẩm"
 
@@ -20688,6 +21037,10 @@ msgstr "Chỉ hiện một lần."
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Side chat"
 msgstr "Hội thoại phụ"
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
+msgstr "Bản xuất không gồm hội thoại phụ và tệp đính kèm trong trò chuyện riêng. Tệp quá lớn hoặc không đọc được có thể bị bỏ qua. Hãy lưu riêng trước khi xóa bản gốc."
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -20756,6 +21109,10 @@ msgstr "Đăng nhập lại {0}"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
 msgstr "Đăng nhập vào {host} bằng {title}?"
+
+#: packages/i18n/src/user-error.ts
+msgid "Sign in to ChatGPT again in Models settings, then call again."
+msgstr "Đăng nhập lại ChatGPT trong phần Mô hình rồi gọi lại."
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -20940,6 +21297,7 @@ msgid "Skip {name} for the model"
 msgstr "Bỏ qua {name} cho mô hình"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Skip for now"
 msgstr "Bỏ qua lúc này"
@@ -21014,6 +21372,19 @@ msgstr "Số credits"
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "Một số thông tin đăng nhập có thể đã được lưu. Nhập lại tệp sẽ bỏ qua chúng."
 
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Some messages may be missing"
+msgstr "Có thể còn sót thư"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Some messages may be missing. Check {name} from {from} to {until}."
+msgstr "Có thể còn sót thư. Hãy kiểm tra {name} từ {from} đến {until}."
+
+#: apps/mobile/app/routine.tsx
+msgid "Some messages may be missing. Open this routine on the web to see when."
+msgstr "Có thể còn sót thư. Hãy mở quy trình này trên web để xem khoảng thời gian cần kiểm tra."
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
 msgstr "Không thể truy cập một số nguồn plugin."
@@ -21024,6 +21395,10 @@ msgstr "Không thể truy cập một số nguồn plugin."
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Some plugins could not be loaded."
 msgstr "Không thể tải một số tiện ích mở rộng."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Some recordings could not load. Their audio is still on this device."
+msgstr "Một số bản ghi chưa mở được. Âm thanh vẫn còn trên thiết bị này."
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -21120,6 +21495,7 @@ msgid "Space actions for {name}"
 msgstr "Thao tác không gian cho {name}"
 
 #: apps/mobile/app/new-space.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Space created"
 msgstr "Đã tạo không gian"
 
@@ -21243,7 +21619,7 @@ msgstr "Bắt đầu"
 msgid "Start {trialDays}-day free trial"
 msgstr "Dùng thử miễn phí {trialDays} ngày"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
 msgstr "Khởi chạy agent trên cloud"
 
@@ -21337,7 +21713,7 @@ msgstr "Đang khởi động"
 msgid "Starting a call"
 msgstr "Đang gọi điện"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
 msgstr "Đang khởi động trợ lý trên đám mây"
 
@@ -21441,7 +21817,7 @@ msgstr "Dừng ghi âm?"
 msgid "Stop sharing"
 msgstr "Ngừng chia sẻ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
 msgstr "Dừng tác nhân phụ"
 
@@ -21475,7 +21851,7 @@ msgstr "Đã dừng."
 msgid "Stopping another bot’s work"
 msgstr "Đang dừng việc của bot khác"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
 msgstr "Đang dừng trợ lý phụ"
 
@@ -21591,11 +21967,11 @@ msgstr "Sức mạnh máy"
 msgid "Success"
 msgstr "Thành công"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "Đề xuất quy tắc xác nhận"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr "Đề xuất kinh nghiệm cho nhóm"
 
@@ -21611,11 +21987,11 @@ msgstr "Gợi ý nhắn tiếp"
 msgid "Suggested next step"
 msgstr "Gợi ý bước tiếp theo"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
 msgstr "Đang đề xuất kinh nghiệm cho nhóm"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
 msgstr "Đang đề xuất quy tắc phê duyệt"
 
@@ -21763,7 +22139,7 @@ msgstr "Chuyển tài khoản sẽ xoá các tin nhắn chưa gửi."
 msgid "Switching servers deletes unsent messages."
 msgstr "Đổi máy chủ sẽ xóa các tin nhắn chưa gửi."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
 msgstr "Đang chuyển sang chế độ máy tính"
 
@@ -21864,7 +22240,7 @@ msgstr "Đích"
 msgid "Task"
 msgstr "Phiếu việc"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
 msgstr "Danh mục tác vụ"
 
@@ -21947,6 +22323,10 @@ msgstr "Thử mô hình này?"
 msgid "Testing…"
 msgstr "Đang thử…"
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Text processed"
+msgstr "Lượng nội dung xử lý"
+
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
 msgstr "Tháng"
@@ -22017,6 +22397,14 @@ msgstr "Gói Standard dùng thử {trialDays} ngày, gồm khoảng 10 giờ bot
 msgid "The API key is invalid. Check the connection."
 msgstr "Khóa API không hợp lệ. Hãy kiểm tra lại kết nối."
 
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will create the folder {folder}."
+msgstr "Trợ lý sẽ tạo thư mục {folder}."
+
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will run the command below."
+msgstr "Trợ lý sẽ chạy lệnh bên dưới."
+
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "Mô hình dự phòng không trả lời được. Hãy kiểm tra tín dụng hoặc đổi mô hình."
@@ -22059,10 +22447,26 @@ msgstr "Trình duyệt liên tục ngắt mic. Hãy bật nhập bằng giọng 
 msgid "The call ended because its sound was interrupted."
 msgstr "Cuộc gọi đã kết thúc vì âm thanh bị gián đoạn."
 
+#: packages/i18n/src/user-error.ts
+msgid "The call ended. Check the chat before calling again."
+msgstr "Cuộc gọi đã kết thúc. Hãy xem cuộc trò chuyện trước khi gọi lại."
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its task limit. Start a new call."
+msgstr "Cuộc gọi đã xử lý số việc tối đa. Hãy bắt đầu cuộc gọi mới."
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its time limit. Start a new call."
+msgstr "Cuộc gọi đã hết thời gian. Hãy bắt đầu cuộc gọi mới."
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "The caller needs:"
 msgstr "Người gọi cần:"
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer changed. Refresh its status and try again."
+msgstr "Máy đã đổi trạng thái. Tải lại trạng thái rồi thử lại."
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
@@ -22085,6 +22489,10 @@ msgstr "Máy bot sẽ dùng các tệp này ở lần khởi động tiếp theo
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "The computer goes back to its last saved workspace. Unsaved work is lost."
 msgstr "Máy của bot sẽ trở về trạng thái đã lưu gần nhất. Phần chưa lưu sẽ bị mất."
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer is in use. Wait for it to finish and try again."
+msgstr "Máy đang được dùng. Đợi máy rảnh rồi thử lại."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -22419,9 +22827,21 @@ msgstr "Tài khoản này đã bị vô hiệu hóa"
 msgid "This account or phone number may have already used a free trial."
 msgstr "Tài khoản này hoặc số điện thoại này có thể đã dùng thử rồi."
 
+#: packages/i18n/src/user-error.ts
+msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
+msgstr "Máy này chưa thể làm việc đó. Kiểm tra trạng thái hoặc nhờ chủ máy hỗ trợ."
+
+#: packages/i18n/src/user-error.ts
+msgid "This action needs approval each time. Choose Ask or Block."
+msgstr "Việc này cần được duyệt mỗi lần. Hãy chọn Hỏi hoặc Chặn."
+
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
 msgstr "Thao tác này cũng gỡ bộ lọc tin nhắn của nó."
+
+#: packages/i18n/src/user-error.ts
+msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
+msgstr "Ứng dụng này chưa dùng được. Hãy chọn ứng dụng khác hoặc nhờ quản trị viên bật lên."
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -22436,6 +22856,10 @@ msgstr "Không thể đọc khóa xác thực này."
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "This backup could not be read."
 msgstr "Không đọc được bản sao lưu này."
+
+#: packages/i18n/src/user-error.ts
+msgid "This bot already has a linked chat. Unlink it in Settings first."
+msgstr "Bot này đã liên kết với một cuộc trò chuyện. Hãy gỡ liên kết trong Cài đặt trước."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -22480,6 +22904,10 @@ msgstr "Trình duyệt này không hỗ trợ nhập giọng nói trên máy. H�
 msgid "This call is no longer ringing."
 msgstr "Cuộc gọi này đã ngừng đổ chuông."
 
+#: packages/i18n/src/user-error.ts
+msgid "This call model is unavailable. Choose another model in Voice settings."
+msgstr "Mô hình gọi này chưa dùng được. Hãy chọn mô hình khác trong phần Giọng nói."
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
 msgstr "Việc này có thể mất vài phút."
@@ -22502,6 +22930,10 @@ msgstr "Không thể hoàn tác."
 #: apps/web/src/lib/models/use-model-oauth-signin.ts
 msgid "This code expired. Start again."
 msgstr "Mã này đã hết hạn. Hãy bắt đầu lại."
+
+#: packages/i18n/src/user-error.ts
+msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
+msgstr "Máy này không thể hẹn giờ giữ thức. Kiểm tra trạng thái hoặc chọn máy khác."
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
@@ -22581,6 +23013,10 @@ msgstr "Email này chưa được duyệt dùng VNBot"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
 msgstr "Tất cả thiết bị người này đã đăng ký sẽ mất quyền truy cập."
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "This export is missing some board data. Keep the originals for these boards."
+msgstr "Bản xuất thiếu dữ liệu của một số bảng. Hãy giữ lại bản gốc của các bảng này."
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is newer than VNBot can read. Update VNBot and try again."
@@ -22810,8 +23246,8 @@ msgid "This reset link is invalid or expired"
 msgstr "Link đặt lại không hợp lệ hoặc đã hết hạn"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "This routine checks a connected service for new events and runs when it finds a match."
-msgstr "Quy trình này kiểm tra dịch vụ đã kết nối và chạy khi tìm thấy sự kiện phù hợp."
+msgid "This routine can run when a connected app reports an event, such as a new order."
+msgstr "Quy trình có thể chạy khi ứng dụng đã kết nối báo một sự kiện, chẳng hạn như có đơn hàng mới."
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -23068,10 +23504,6 @@ msgstr "Hôm nay"
 msgid "Toggle sidebar"
 msgstr "Ẩn hoặc hiện thanh bên"
 
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Tokens"
-msgstr "Token"
-
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Tomorrow"
@@ -23089,6 +23521,10 @@ msgstr "Có quá nhiều tệp đính kèm. Hãy gỡ bớt rồi thử lại."
 #: packages/i18n/src/user-error.ts
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau vài phút."
+
+#: packages/i18n/src/user-error.ts
+msgid "Too many calls. Wait a moment and try again."
+msgstr "Có quá nhiều cuộc gọi. Hãy đợi một lát rồi thử lại."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23326,6 +23762,7 @@ msgstr "Trang web tin cậy"
 #: apps/mobile/components/ui/app-error-boundary.tsx
 #: apps/mobile/lib/pages/page-load-failure.tsx
 #: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/pages/PageNotice.tsx
@@ -23338,6 +23775,7 @@ msgstr "Trang web tin cậy"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -23682,7 +24120,7 @@ msgstr "Cập nhật “{name}”?"
 msgid "Update available"
 msgstr "Có bản cập nhật"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
 msgstr "Cập nhật bot"
 
@@ -23698,7 +24136,7 @@ msgstr "Cập nhật từ {name}"
 msgid "Update from {name}: {text}"
 msgstr "Cập nhật từ {name}: {text}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
 msgstr "Cập nhật nhóm"
 
@@ -23712,7 +24150,7 @@ msgstr "Cập nhật nhóm “{name}”?"
 msgid "Update instructions?"
 msgstr "Cập nhật chỉ dẫn?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
 msgstr "Cập nhật tùy chọn"
 
@@ -23725,11 +24163,11 @@ msgstr "Tiến độ cập nhật"
 msgid "Update required"
 msgstr "Cần cập nhật"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
 msgstr "Cập nhật lịch"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
 msgstr "Cập nhật sổ nháp"
 
@@ -23737,11 +24175,11 @@ msgstr "Cập nhật sổ nháp"
 msgid "Update server"
 msgstr "Cập nhật máy chủ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
 msgstr "Cập nhật kỹ năng"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
 msgstr "Cập nhật phiếu việc"
 
@@ -23780,11 +24218,11 @@ msgstr "Đang cập nhật máy bot của {name}"
 msgid "Updating a schedule"
 msgstr "Đang sửa lịch"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
 msgstr "Đang cập nhật cài đặt bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
 msgstr "Đang cập nhật nhóm: {detail}"
 
@@ -23792,15 +24230,15 @@ msgstr "Đang cập nhật nhóm: {detail}"
 msgid "Updating instructions"
 msgstr "Đang cập nhật hướng dẫn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
 msgstr "Đang cập nhật tùy chọn"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
 msgstr "Đang cập nhật lịch chạy"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
 msgstr "Đang cập nhật ghi chú tạm"
 
@@ -23812,7 +24250,7 @@ msgstr "Đang cập nhật máy chủ…"
 msgid "Updating settings"
 msgstr "Đang cập nhật cài đặt"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
 msgstr "Đang cập nhật kỹ năng: {detail}"
 
@@ -23892,10 +24330,10 @@ msgid "USD (blank for no limit)"
 msgstr "USD (để trống nếu không giới hạn)"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
+#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#. placeholder {0}: offer.label
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Use {0}"
 msgstr "Dùng {0}"
 
@@ -24023,7 +24461,7 @@ msgstr "Dùng gói đăng ký hoặc khóa API của tôi"
 msgid "Use Protected input for passwords."
 msgstr "Dùng Nhập liệu được bảo vệ cho mật khẩu."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
 msgstr "Dùng dịch vụ"
 
@@ -24069,7 +24507,7 @@ msgstr "Dùng bot của bạn từ script và các tác nhân khác"
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
 msgstr "Dùng gói đăng ký ChatGPT hoặc Claude của bạn, thêm khoá API hoặc mua tín dụng AI."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
 msgstr "Thao tác trên máy của bạn"
 
@@ -24148,19 +24586,19 @@ msgstr "Dùng thông tin xác thực {hostCredentialSource} riêng của máy ch
 msgid "Uses this server's own {source} credentials to access {provider}."
 msgstr "Dùng thông tin xác thực {source} của máy chủ này để truy cập {provider}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
 msgstr "Đang dùng {name}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
 msgstr "Đang dùng {server}: {tool}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
 msgstr "Đang dùng {tool}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
 msgstr "Đang dùng một công cụ"
 
@@ -24168,11 +24606,12 @@ msgstr "Đang dùng một công cụ"
 msgid "Using an app"
 msgstr "Đang dùng ứng dụng"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
 msgstr "Đang dùng dịch vụ: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
 msgstr "Đang thao tác trên trang"
 
@@ -24184,7 +24623,7 @@ msgstr "Đang dùng khóa API của bạn"
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "Đang dùng khóa API của bạn. Gói miễn phí kết thúc {freeUntil}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
 msgstr "Đang dùng máy tính của bạn"
 
@@ -24434,6 +24873,10 @@ msgstr "Máy Team trên hạ tầng của bạn"
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
 msgstr "VNBot cho bot bàn làm việc, máy tính và trí nhớ. Bộ não của bot là gói AI của bạn, bạn trả tiền cho hãng AI chứ không trả cho VNBot."
 
+#: packages/i18n/src/user-error.ts
+msgid "VNBot is restarting. Wait a moment and call again."
+msgstr "VNBot đang khởi động lại. Hãy đợi một lát rồi gọi lại."
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -24464,14 +24907,19 @@ msgstr "Cuộc gọi thoại hoạt động tốt nhất khi đã kết nối nh
 msgid "Voice chat"
 msgstr "Trò chuyện thoại"
 
-#: apps/web/src/components/call/IncomingCall.tsx
-msgid "Voice chat isn’t ready on this device."
-msgstr "Trò chuyện thoại chưa sẵn sàng trên thiết bị này."
+#: packages/i18n/src/user-error.ts
+msgid "Voice connection failed. Check Voice settings and try again."
+msgstr "Chưa kết nối được giọng nói. Kiểm tra phần Giọng nói rồi thử lại."
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
 msgid "Voice ID"
 msgstr "Voice ID"
+
+#: apps/mobile/lib/calls/incoming-calls.ts
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Voice isn’t set up for calls on this device."
+msgstr "Giọng nói trên thiết bị này chưa sẵn sàng để gọi."
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -24481,6 +24929,8 @@ msgstr "Nhà cung cấp giọng nói"
 msgid "Voice request timed out."
 msgstr "Yêu cầu giọng nói đã quá hạn."
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Voice settings"
@@ -24559,7 +25009,7 @@ msgstr "Đang chờ nhà cung cấp của bạn"
 msgid "Waiting in line…"
 msgstr "Đang chờ đến lượt…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
 msgstr "Đang chờ máy"
 
@@ -24604,11 +25054,11 @@ msgstr "VNBot đang kiểm tra khoản tiền bạn chuyển"
 msgid "We received {0} of {1}."
 msgstr "Đã nhận {0} trên tổng {1}."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
 msgstr "Tải trang web"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
 msgstr "Tìm kiếm web"
 
@@ -24981,7 +25431,7 @@ msgstr "Dùng với gói ChatGPT hoặc Claude của bạn."
 msgid "Workspace"
 msgstr "Không gian làm việc"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
 msgstr "Lịch Không gian"
 
@@ -25004,7 +25454,7 @@ msgstr "Viết bình luận"
 msgid "Write a message"
 msgstr "Viết tin nhắn"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
 msgstr "Ghi tệp"
 
@@ -25016,7 +25466,7 @@ msgstr "Viết thủ công"
 msgid "Write what this routine should do."
 msgstr "Mô tả công việc mà quy trình này cần thực hiện."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
 msgstr "Đang ghi {detail}"
 
@@ -25025,6 +25475,7 @@ msgid "Writing a draft"
 msgstr "Đang soạn nội dung"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
 msgstr "Đang ghi tệp"
 
@@ -25032,7 +25483,7 @@ msgstr "Đang ghi tệp"
 msgid "Writing a message"
 msgstr "Đang soạn tin"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
 msgstr "Đang viết mã trang"
 
@@ -25116,6 +25567,11 @@ msgstr "Hôm qua"
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Bạn"
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "You can choose the same level as in your chats or a stricter one."
+msgstr "Bạn có thể chọn mức như trong chat hoặc chặt hơn."
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -25295,6 +25751,10 @@ msgstr "Thẻ của bạn chưa bị trừ tiền"
 msgid "Your changes aren't saved. Check your connection."
 msgstr "Thay đổi của bạn chưa được lưu. Hãy kiểm tra kết nối."
 
+#: packages/i18n/src/user-error.ts
+msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
+msgstr "Gói ChatGPT đã hết thời gian gọi. Thử lại sau hoặc chọn mô hình gọi khác trong phần Giọng nói."
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
 msgstr "Khóa API Composio của bạn"
@@ -25374,6 +25834,10 @@ msgstr "OpenAI của bạn"
 msgid "Your OpenRouter"
 msgstr "OpenRouter của bạn"
 
+#: packages/i18n/src/user-error.ts
+msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
+msgstr "Tổ chức của bạn giới hạn tùy chọn này. Hãy chọn Hỏi hoặc liên hệ quản trị viên."
+
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
 msgstr "Các không gian khác của bạn vẫn riêng tư"
@@ -25431,11 +25895,10 @@ msgid "Your provider may charge you for Team Computers in Spaces you own. Dedica
 msgstr "Nhà cung cấp có thể tính phí cho các máy bot dùng chung trong Không gian bạn sở hữu. Máy bot riêng không dùng được kết nối này."
 
 #: apps/mobile/lib/settings/ai-consent.ts
-msgid "Your recordings and the text you play are sent for transcription and speech."
-msgstr "Bản ghi âm và văn bản bạn phát được gửi để chuyển thành văn bản và giọng nói."
+msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
+msgstr "Bản ghi âm của bạn được chuyển thành văn bản, còn nội dung bạn yêu cầu nghe được đọc to."
 
 #: apps/mobile/lib/settings/ai-consent.ts
-#: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
 msgstr "Bản ghi âm của bạn được gửi để chuyển thành văn bản, và văn bản bạn phát được gửi để tạo giọng nói."
 
@@ -25493,22 +25956,26 @@ msgstr "Dùng thử kết thúc và thẻ sẽ bị trừ tiền hôm nay."
 msgid "Your trial's computer hours are used up."
 msgstr "Đã dùng hết số giờ máy bot của gói dùng thử."
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Your unsent files are still on this device. Try loading them again."
+msgstr "Tệp chưa gửi vẫn còn trên thiết bị này. Hãy thử tải lại."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Your Vault is full. Remove items you no longer need, then try again."
 msgstr "Kho bảo mật của bạn đã đầy. Hãy xóa các mục không còn cần thiết rồi thử lại."
+
+#: packages/i18n/src/user-error.ts
+msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
+msgstr "Tài khoản của bạn ở nhà cung cấp giọng nói đã hết tiền. Hãy nạp thêm ở đó hoặc chọn giọng khác trong Cài đặt."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
 msgstr "Nhà cung cấp giọng nói đang dùng không hỗ trợ cuộc gọi trực tiếp. Hãy chọn nhà cung cấp khác."
 
 #: packages/i18n/src/user-error.ts
-msgid "Your voice provider is out of credit."
-msgstr "Nhà cung cấp giọng nói của bạn đã hết tín dụng."
-
-#: packages/i18n/src/user-error.ts
-msgid "Your voice provider key was rejected."
-msgstr "Khoá API của nhà cung cấp giọng nói bị từ chối."
+msgid "Your voice settings changed. Start a new call."
+msgstr "Cài đặt giọng nói đã thay đổi. Hãy bắt đầu cuộc gọi mới."
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"

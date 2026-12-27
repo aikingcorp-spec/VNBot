@@ -444,13 +444,6 @@ msgstr ""
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#. placeholder {0}: dayLabel(point.date)
-#. placeholder {1}: figure(point, "totalTokens")
-#. placeholder {2}: figure(point, "costUsd")
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{0}: {1} tokens, {2}"
-msgstr "{0}: {1} رمز مميز، {2}"
-
 #. placeholder {0}: Math.round(Math.max(0, 100 - used))
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "{0}% left"
@@ -685,6 +678,10 @@ msgstr ""
 msgid "{credits} more credits"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "{day} · Text processed {text} · Cost {cost}"
+msgstr ""
+
 #: packages/i18n/src/billing.ts
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr ""
@@ -825,6 +822,10 @@ msgstr "{multiple}× من الاستخدام"
 msgid "{n} {unit}"
 msgstr "{n} {unit}"
 
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (API key)"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "{name} (copy)"
@@ -858,6 +859,10 @@ msgstr "{name} (تم رفض الإذن)"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{name} (same name as a built-in skill)"
 msgstr "{name} (بنفس اسم مهارة مدمجة)"
+
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (subscription)"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "{name} (unsupported type)"
@@ -895,6 +900,10 @@ msgstr "فشل {name}"
 msgid "{name} finished"
 msgstr "انتهى {name}"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "{name} is disconnected. Choose an account and save the routine."
+msgstr ""
+
 #: apps/mobile/lib/computers/computer.ts
 msgid "{name} is using it"
 msgstr "{name} يستخدمه"
@@ -908,6 +917,18 @@ msgstr "{name} يعمل"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "{name} options"
 msgstr "خيارات {name}"
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives the content you ask to hear and reads it aloud."
+msgstr ""
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your microphone audio and the context needed to respond during the call."
+msgstr ""
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your recording and turns it into text."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -1374,9 +1395,12 @@ msgid "/ year"
 msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "+ means some calls did not report this figure."
 msgstr "تعني + أن بعض المكالمات لم تُبلغ عن هذا الرقم."
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "+ means some model requests did not report this figure."
+msgstr ""
 
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
@@ -1796,6 +1820,11 @@ msgstr "أضف ملفًا أو مجلدًا لمراقبته"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Add a model in Settings to use Auto."
+msgstr ""
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
 msgstr "أضف نموذجًا من الإعدادات لاستخدام هذه الميزة."
 
@@ -1831,7 +1860,6 @@ msgid "Add a trigger to run this routine."
 msgstr "أضف مشغّلًا لتشغيل هذا الروتين."
 
 #: apps/mobile/lib/calls/call-deps.ts
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Add a voice provider in Voice settings."
 msgstr "أضف مزوّد صوت من إعدادات الصوت."
@@ -1892,7 +1920,7 @@ msgstr "إضافة حساب آخر"
 msgid "Add client"
 msgstr "إضافة عميل"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add connector"
 msgstr ""
 
@@ -2035,7 +2063,7 @@ msgstr "إضافة إلى المسودة"
 msgid "Add to routine"
 msgstr "إضافة إلى الروتين"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add to scratchpad"
 msgstr ""
 
@@ -2081,7 +2109,7 @@ msgstr "تمت الإضافة: {name}"
 msgid "Adding a note does not start a run."
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Adding to scratchpad"
 msgstr ""
 
@@ -2269,6 +2297,10 @@ msgstr ""
 msgid "All public sites"
 msgstr "كل المواقع العامة"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "All routines using this account will stop receiving its events. Other triggers will keep working."
+msgstr ""
+
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "All set"
@@ -2330,6 +2362,10 @@ msgstr "السماح بالوصول"
 msgid "Allow all current and future tools"
 msgstr "السماح بكل الأدوات الحالية والمستقبلية"
 
+#: packages/i18n/src/user-error.ts
+msgid "Allow audio for this site and try again."
+msgstr ""
+
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow clicks and typing."
 msgstr "اسمح بالنقرات والكتابة."
@@ -2355,6 +2391,10 @@ msgstr "السماح في هذه المساحة"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow Live to see your screen. Restart the app after granting access."
 msgstr "اسمح لـ Live برؤية شاشتك. أعد تشغيل التطبيق بعد منح الإذن."
+
+#: packages/i18n/src/user-error.ts
+msgid "Allow microphone access and try again."
+msgstr ""
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Allow microphone access in your device or browser settings."
@@ -2425,6 +2465,10 @@ msgstr "السماح بمستلمين لهذا الروبوت"
 msgid "Allow speech recognition in Settings, or connect a voice provider that transcribes."
 msgstr "اسمح بالتعرّف على الكلام من الإعدادات، أو اربط مزوّد صوت يدعم تحويل الكلام إلى نص."
 
+#: packages/i18n/src/approval-action.ts
+msgid "Allow the assistant to run this command?"
+msgstr ""
+
 #: apps/mobile/components/bots/meeting-speech-settings.tsx
 #: apps/web/src/pages/shell/bots/meeting-speech-settings.tsx
 msgid "Allow this bot to speak"
@@ -2492,6 +2536,10 @@ msgstr "مستلم مسموح به"
 msgid "Allowed recipients"
 msgstr "المستلمون المسموح بهم"
 
+#: packages/i18n/src/voice.ts
+msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
+msgstr ""
+
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
 msgstr "متصل بالفعل"
@@ -2551,6 +2599,10 @@ msgid "Always allow routine updates"
 msgstr "السماح دائمًا بتحديثات الروتين"
 
 #: packages/i18n/src/approval-action.ts
+msgid "Always allow the {name} command"
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
 msgid "Always allow these commands"
 msgstr ""
 
@@ -2596,6 +2648,10 @@ msgstr ""
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "يمكن للمسؤول إعداد تطبيقات الدردشة والنموذج الافتراضي للجميع."
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "An event from a connected app"
+msgstr ""
+
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "An external memory service for storing and recalling context across chats."
 msgstr "خدمة ذاكرة خارجية لحفظ السياق واسترجاعه عبر المحادثات."
@@ -2611,14 +2667,6 @@ msgstr "تعذّر التحقق من مفتاح API مستورد. حاول مر�
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be used. Untick it and try again."
 msgstr "تعذّر استخدام مفتاح API مستورد. ألغِ تحديده وحاول مرة أخرى."
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An integration tool"
-msgstr "أداة تكامل"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An MCP event"
-msgstr "حدث MCP"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "An update is available."
@@ -2652,12 +2700,12 @@ msgstr "بوت آخر"
 msgid "Another bot joins this calendar automatically."
 msgstr "ينضم بوت آخر إلى هذا التقويم تلقائيًا."
 
-#: apps/mobile/components/calls/IncomingCall.tsx
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Answer"
 msgstr "إجابة"
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgctxt "incoming call"
 msgid "Answer"
@@ -2822,6 +2870,11 @@ msgstr "المظهر: {label}"
 msgid "Applies on next start."
 msgstr "يُطبَّق عند التشغيل التالي."
 
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Applies to routines, events from connected apps, and messages from others."
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -2850,6 +2903,10 @@ msgstr "نموذج الموافقة"
 #: packages/i18n/src/approval-action.ts
 msgid "Approval requested by {source}"
 msgstr "طلب {source} الموافقة"
+
+#: packages/i18n/src/user-error.ts
+msgid "Approval rules changed. Reload them and try again."
+msgstr ""
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2926,7 +2983,7 @@ msgstr "أرشفة"
 msgid "Archive (e)"
 msgstr "أرشفة (e)"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Archive bot"
 msgstr ""
 
@@ -2946,6 +3003,7 @@ msgid "Archived"
 msgstr "مؤرشف"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Archiving a bot"
 msgstr ""
 
@@ -2985,6 +3043,10 @@ msgstr "اسأل"
 msgid "Ask a bot"
 msgstr "اسأل بوتًا"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask a Space owner to share this list outside the Space."
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -2995,15 +3057,27 @@ msgstr "اطلب من البوت المراجعة"
 msgid "Ask first"
 msgstr "السؤال أولًا"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask the bot creator to add this trigger to the routine."
+msgstr ""
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Ask the bot questions"
 msgstr "اطرح أسئلة على البوت"
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the computer owner or a Space owner to do this."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the group creator or a Space owner to delete the group or clear its history."
+msgstr ""
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "اطلب من هذا البوت في المحادثة إعداد روتين."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask you"
 msgstr ""
 
@@ -3044,11 +3118,11 @@ msgstr "اطلب من مشغّل الخادم تفعيل هذه التطبيقا
 msgid "Asking another bot to help"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr ""
 
@@ -3092,20 +3166,21 @@ msgid "Attach as file"
 msgstr "إرفاق كملف"
 
 #: apps/mobile/components/composer/thread-composer.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Attach file"
 msgstr "إرفاق ملف"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a file"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a screenshot"
 msgstr ""
 
@@ -3469,9 +3544,13 @@ msgstr "مصادقة أساسية ({username})"
 msgid "Basics"
 msgstr ""
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
+msgstr ""
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Bcc (send a hidden copy)"
 msgstr ""
 
 #: packages/i18n/src/app-icon.ts
@@ -3578,7 +3657,7 @@ msgstr ""
 msgid "Board"
 msgstr "اللوحة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Board tickets"
 msgstr ""
 
@@ -3853,7 +3932,7 @@ msgstr ""
 msgid "Bring your own Linq account"
 msgstr "استخدم حساب Linq الخاص بك"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr ""
 
@@ -3875,11 +3954,11 @@ msgstr "تصفّح خوادم MCP"
 msgid "Browse through this computer"
 msgstr "التصفح عبر هذا الحاسوب"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser act"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser navigate"
 msgstr ""
 
@@ -3887,11 +3966,11 @@ msgstr ""
 msgid "Browser routing"
 msgstr "توجيه المتصفح"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser run"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser snapshot"
 msgstr ""
 
@@ -3963,10 +4042,6 @@ msgstr ""
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "By computer"
 msgstr ""
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Cached"
-msgstr "مخزّن مؤقتًا"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -4052,11 +4127,11 @@ msgstr "مكالمة إلى {0}"
 msgid "Call with {0}"
 msgstr "مكالمة مع {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Call you"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Calling you"
 msgstr ""
 
@@ -4068,10 +4143,6 @@ msgstr "يتصل بك…"
 #: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "جارٍ الاتصال…"
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Calls"
-msgstr "المكالمات"
 
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Calls and Live control use Account voice. Turn it off to use your provider for calls."
@@ -4287,7 +4358,7 @@ msgstr "لا يمكن قراءة الصور"
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel cloud agent"
 msgstr ""
 
@@ -4319,7 +4390,7 @@ msgstr "ألغِ الاقتران وأنهِ تعديلاتك، ثم افتح ر
 msgid "Cancel reply"
 msgstr "إلغاء الرد"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel schedule"
 msgstr ""
 
@@ -4333,11 +4404,11 @@ msgstr "إلغاء الإرسال"
 msgid "Canceled"
 msgstr "أُلغي"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling cloud agent"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling schedule"
 msgstr ""
 
@@ -4428,13 +4499,17 @@ msgstr "السلة ({count})"
 msgid "Category"
 msgstr "الفئة"
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/email-approval-detail.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc"
 msgstr "نسخة"
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Cc (send a copy)"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc:"
@@ -4532,6 +4607,11 @@ msgstr "تعذّر عرض المخطط: {error}"
 msgid "Chat"
 msgstr "المحادثة"
 
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgctxt "switch from computer"
+msgid "Chat"
+msgstr ""
+
 #. placeholder {0}: attachmentSizeLabel(fileLimit)
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Chat accepts this file, but the bot’s computer can only read files up to {0}. It stays in the chat; send a smaller copy if a tool needs it."
@@ -4605,6 +4685,7 @@ msgid "Check"
 msgstr "تحقّق"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Check again"
 msgstr "تحقق مرة أخرى"
 
@@ -4612,7 +4693,7 @@ msgstr "تحقق مرة أخرى"
 msgid "Check and save"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
 msgstr ""
 
@@ -4640,8 +4721,20 @@ msgstr "التحقق من وجود تحديثات"
 msgid "Check in."
 msgstr "تابِع المستجدات."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check purchase"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Check screen control permissions and share the window again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Check the command and enter a valid rule."
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
+msgid "Check the email address “{address}”."
 msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
@@ -4678,6 +4771,10 @@ msgstr "تحقق من اتصالك وحاول مرة أخرى."
 msgid "Check your email"
 msgstr "تحقق من بريدك الإلكتروني"
 
+#: packages/i18n/src/user-error.ts
+msgid "Check your voice API key in Settings and try again."
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking another bot’s progress"
 msgstr ""
@@ -4690,11 +4787,11 @@ msgstr ""
 msgid "Checking available computers"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendar events"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendars"
 msgstr ""
 
@@ -4702,11 +4799,11 @@ msgstr ""
 msgid "Checking call details"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking cloud agent status"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking collections"
 msgstr ""
 
@@ -4719,7 +4816,7 @@ msgstr "جارٍ التحقق من إعداد الحاسوب…"
 msgid "Checking connection…"
 msgstr "جارٍ التحقق من الاتصال…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking files"
 msgstr ""
 
@@ -4727,7 +4824,7 @@ msgstr ""
 msgid "Checking local CLI…"
 msgstr "جارٍ التحقق من سطر الأوامر المحلي…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking memory"
 msgstr ""
 
@@ -4739,35 +4836,35 @@ msgstr ""
 msgid "Checking notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking phone usage"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking purchase status"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking reminders"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking routine items"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking saved secrets"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scheduled runs"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking schedules"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scratchpad"
 msgstr ""
 
@@ -4775,7 +4872,7 @@ msgstr ""
 msgid "Checking sign-in details"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking tasks and skills"
 msgstr ""
 
@@ -4783,7 +4880,7 @@ msgstr ""
 msgid "Checking the schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr ""
 
@@ -4791,15 +4888,20 @@ msgstr ""
 msgid "Checking usage details"
 msgstr ""
 
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Checking voice settings…"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking what I remember"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking workspace calendar"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your bots"
 msgstr ""
 
@@ -4807,15 +4909,16 @@ msgstr ""
 msgid "Checking your calendar"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your computers"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your location"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your pages"
 msgstr ""
 
@@ -4913,10 +5016,18 @@ msgstr "اختر بوتًا"
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "اختر شكل البوت أو لونه، أو ارفع صورة"
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose a call model in Voice settings and try again."
+msgstr ""
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Choose a collection"
 msgstr "اختيار مجموعة"
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose a different window without private information and share it again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -4985,6 +5096,10 @@ msgstr ""
 msgid "Choose an app"
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose an available voice in Voice settings."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
 msgstr "اختر حدثًا"
@@ -4992,6 +5107,10 @@ msgstr "اختر حدثًا"
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an MCP server"
 msgstr "اختر خادم MCP"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Choose another account and save."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Choose another file"
@@ -5066,6 +5185,10 @@ msgstr "اختر المواقع التي تريد مزامنتها من إضاف
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
 msgstr "اختر مجلد {home}، أو نسخة احتياطية منه."
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose your ChatGPT plan under Account voice to control apps."
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/PricingShowcase.tsx
@@ -5188,7 +5311,7 @@ msgstr "مطالبة"
 msgid "Claim {address}"
 msgstr "المطالبة بـ {address}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Claim email address"
 msgstr ""
 
@@ -5294,6 +5417,7 @@ msgstr "سر العميل (اختياري)"
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/components/I18nBootstrap.tsx
@@ -5310,6 +5434,7 @@ msgstr "سر العميل (اختياري)"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "إغلاق"
@@ -5510,9 +5635,9 @@ msgstr "طي {title}"
 msgid "Collection"
 msgstr "المجموعة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Collections"
 msgstr ""
 
@@ -5546,8 +5671,14 @@ msgstr ""
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Command"
 msgstr "الأمر"
+
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+#: apps/web/src/components/messages/AskCard.tsx
+msgid "Command approval"
+msgstr ""
 
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
@@ -5567,7 +5698,7 @@ msgstr "تعليق"
 msgid "Comment actions"
 msgstr "إجراءات التعليق"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Comment on ticket"
 msgstr ""
 
@@ -5612,7 +5743,7 @@ msgstr "إكمال"
 msgid "Complete a payment on this page?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr ""
 
@@ -5622,7 +5753,7 @@ msgstr ""
 msgid "Completed"
 msgstr "مكتمل"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Completing a reminder"
 msgstr ""
 
@@ -5654,7 +5785,7 @@ msgstr ""
 msgid "Computer access"
 msgstr "الوصول إلى الحاسوب"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer act"
 msgstr ""
 
@@ -5724,7 +5855,7 @@ msgstr "الحاسوب متوقف"
 msgid "Computer keyboard"
 msgstr "لوحة مفاتيح الحاسوب"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer observe"
 msgstr ""
 
@@ -5744,6 +5875,10 @@ msgstr "إعدادات الحاسوب"
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Computer size"
 msgstr "حجم الحاسوب"
+
+#: packages/i18n/src/user-error.ts
+msgid "Computer time has run out. Ask a Space owner to check usage."
+msgstr ""
 
 #: packages/i18n/src/model-provider.ts
 msgid "Computer-use"
@@ -5864,6 +5999,7 @@ msgstr ""
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -5943,13 +6079,17 @@ msgstr ""
 msgid "Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings."
 msgstr "اربط مزوّد صوت يدعم تحويل الكلام إلى نص، أو أوقف الكشف التلقائي عن اللغة من إعدادات الصوت."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect agent"
 msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Connect an account and choose an app event before saving."
 msgstr "اربط حسابًا واختر حدث تطبيق قبل الحفظ."
+
+#: packages/i18n/src/user-error.ts
+msgid "Connect an account that supports voice in Models settings."
+msgstr ""
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
@@ -5967,12 +6107,16 @@ msgstr ""
 msgid "Connect an MCP client"
 msgstr "ربط عميل MCP"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connect another {name} account"
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "ربط مفتاح API"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect app"
 msgstr ""
 
@@ -6000,7 +6144,7 @@ msgstr "ربط Chrome"
 msgid "Connect Chrome extension"
 msgstr "ربط إضافة Chrome"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect credential proxy"
 msgstr ""
 
@@ -6090,11 +6234,11 @@ msgstr "مربوط من قبل مالك آخر"
 msgid "Connected from {0}"
 msgstr "متصل من {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting a credential proxy"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting an app"
 msgstr ""
 
@@ -6103,7 +6247,7 @@ msgstr ""
 msgid "Connecting calendar…"
 msgstr "جارٍ ربط التقويم…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting MCP server: {detail}"
 msgstr ""
 
@@ -6144,6 +6288,10 @@ msgstr "جارٍ الاتصال…"
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Connection"
 msgstr "الاتصال"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connection declined. Choose Connect to try again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Connection not found"
@@ -6277,7 +6425,7 @@ msgstr "المتابعة باستخدام البريد الإلكتروني"
 msgid "Continue with passkey"
 msgstr "المتابعة باستخدام مفتاح المرور"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Continuing the call"
 msgstr ""
 
@@ -6414,6 +6562,7 @@ msgstr "نسخ مصدر المخطط"
 msgid "Copy export prompt"
 msgstr "نسخ مطالبة التصدير"
 
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Copy failed"
@@ -6633,6 +6782,10 @@ msgstr "تعذّر تغيير من يمكنه عرض هذه الصفحة. حاو
 msgid "Could not check admin access"
 msgstr "تعذّر التحقق من صلاحية المسؤول"
 
+#: apps/web/src/components/computers/ComputerAwake.tsx
+msgid "Could not check automatic sleep"
+msgstr ""
+
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Could not check for updates"
 msgstr "تعذّر التحقق من وجود تحديثات"
@@ -6640,6 +6793,11 @@ msgstr "تعذّر التحقق من وجود تحديثات"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "تعذّر التحقق من حالة التعليم. حدّث العرض للمتابعة."
+
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+msgid "Could not check the bot’s email settings."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "Could not check the connection. Try again shortly."
@@ -6680,6 +6838,10 @@ msgstr "تعذّر إكمال OAuth"
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Could not complete the update. Try again."
 msgstr "تعذّر إكمال التحديث. حاول مرة أخرى."
+
+#: apps/mobile/app/(settings)/approvals.tsx
+msgid "Could not confirm which rules apply."
+msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/voice.tsx
@@ -6969,6 +7131,10 @@ msgstr "تعذّر قطع اتصال OAuth"
 msgid "Could not disconnect phone"
 msgstr "تعذّر فصل الهاتف"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not disconnect this account. Try again."
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
@@ -7116,6 +7282,10 @@ msgstr "تعذّر تحميل صلاحيات الوصول"
 msgid "Could not load activity"
 msgstr "تعذّر تحميل النشاط"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load all apps and accounts."
+msgstr ""
+
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
 msgstr "تعذّر تحميل قواعد الموافقة"
@@ -7176,6 +7346,10 @@ msgstr "تعذّر تحميل التقويم."
 msgid "Could not load chats"
 msgstr "تعذّر تحميل المحادثات"
 
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Could not load collections"
+msgstr ""
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "تعذّر تحميل التعليقات. حاول مرة أخرى."
@@ -7213,6 +7387,10 @@ msgstr "تعذّر تحميل الرسائل السابقة"
 #: apps/mobile/components/computers/computer-home-versions.tsx
 msgid "Could not load earlier versions"
 msgstr "تعذّر تحميل الإصدارات السابقة"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load events."
+msgstr ""
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Could not load group"
@@ -7420,8 +7598,16 @@ msgstr "تعذّر تحميل الأصوات"
 msgid "Could not load wallet"
 msgstr "تعذّر تحميل المحفظة"
 
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Could not load what this Space can use."
+msgstr ""
+
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
+msgstr ""
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Could not load your recordings."
 msgstr ""
 
 #: apps/mobile/app/(settings)/skills.tsx
@@ -7712,6 +7898,10 @@ msgstr "تعذّرت استعادة المحادثة. حاول مرة أخرى."
 msgid "Could not restore files"
 msgstr "تعذّرت استعادة الملفات"
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Could not restore unsent messages"
+msgstr ""
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not revoke connection"
@@ -7928,6 +8118,10 @@ msgstr ""
 msgid "Could not save your sign-in on this device. Try again."
 msgstr "تعذّر حفظ تسجيل دخولك على هذا الجهاز. حاول مرة أخرى."
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not save. Try again."
+msgstr ""
+
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Could not search catalog"
 msgstr "تعذّر البحث في الكتالوج"
@@ -8136,6 +8330,7 @@ msgstr "تعذّر تبديل الحسابات"
 msgid "Could not switch computer"
 msgstr "تعذّر تبديل الحاسوب"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Could not switch model"
 msgstr ""
@@ -8332,6 +8527,18 @@ msgstr "تعذّر التحقق من الموافقة على الصوت."
 msgid "Couldn't change the app icon"
 msgstr "تعذّر تغيير أيقونة التطبيق"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Couldn’t check the backup model."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Couldn’t check voice. Try again"
+msgstr ""
+
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Couldn’t check your voice settings."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Couldn’t check your voice settings. Try again."
 msgstr ""
@@ -8418,6 +8625,11 @@ msgstr "تعذّر تحميل إعدادات المراسلة"
 msgid "Couldn’t load older messages."
 msgstr "تعذّر تحميل الرسائل الأقدم."
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load older replies."
+msgstr ""
+
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "تعذّر تحميل الصفحات."
@@ -8430,9 +8642,18 @@ msgstr "تعذّر تحميل تطبيقات الدردشة الخاصة بال�
 msgid "Couldn't load shared bots"
 msgstr "تعذّر تحميل البوتات المشتركة"
 
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load side chats."
+msgstr ""
+
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
 msgstr "تعذّر تحميل الطلبات المقدّمة"
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load the latest replies."
+msgstr ""
 
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 msgid "Couldn’t load the side chat."
@@ -8453,6 +8674,10 @@ msgstr "تعذّر فتح {app}. أرسل الرمز يدويًا."
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Couldn’t open System Settings."
 msgstr "تعذّر فتح إعدادات النظام."
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Couldn’t open this side chat."
+msgstr ""
 
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Couldn’t open your browser"
@@ -8499,6 +8724,10 @@ msgstr "تعذّر تشغيل الحاسوب"
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Couldn’t start the side chat."
 msgstr "تعذّر بدء الدردشة الجانبية."
+
+#: apps/web/src/components/messages/SubagentCard.tsx
+msgid "Couldn’t stop the helper. Check your connection and try again."
+msgstr ""
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -8641,20 +8870,20 @@ msgid "Create account"
 msgstr "إنشاء حساب"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create bot"
 msgstr "إنشاء بوت"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create calendar event"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create child routine"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/GroupPanel.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create group"
 msgstr "إنشاء مجموعة"
 
@@ -8674,7 +8903,7 @@ msgstr "إنشاء مفتاح"
 msgid "Create new payment order"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create note"
 msgstr ""
 
@@ -8689,7 +8918,7 @@ msgstr "إنشاء مؤسسة"
 msgid "Create page"
 msgstr "إنشاء صفحة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create reminder"
 msgstr ""
 
@@ -8698,7 +8927,7 @@ msgstr ""
 msgid "Create routine"
 msgstr "إنشاء روتين"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create schedule"
 msgstr ""
 
@@ -8711,15 +8940,15 @@ msgstr "إنشاء قسم"
 msgid "Create share link"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create skill"
 msgstr ""
 
 #: apps/mobile/app/new-space.tsx
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create space"
 msgstr "إنشاء مساحة"
 
@@ -8727,7 +8956,7 @@ msgstr "إنشاء مساحة"
 msgid "Create space “{name}”?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create ticket"
 msgstr ""
 
@@ -8750,10 +8979,11 @@ msgid "Created routine \"{name}\""
 msgstr "تم إنشاء الروتين \"{name}\""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a calendar event"
 msgstr ""
 
@@ -8761,11 +8991,11 @@ msgstr ""
 msgid "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 msgstr "يؤدي إنشاء رمز اتصال جديد إلى إلغاء رمز Chrome الحالي فورًا وحذف جميع الجلسات المتزامنة."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a note"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a reminder"
 msgstr ""
 
@@ -8777,7 +9007,7 @@ msgstr ""
 msgid "Creating content"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating group: {detail}"
 msgstr ""
 
@@ -8789,11 +9019,11 @@ msgstr ""
 msgid "Creating order…"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating skill: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating space: {detail}"
 msgstr ""
 
@@ -9105,6 +9335,10 @@ msgstr "البيانات"
 msgid "Data"
 msgstr "البيانات"
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Data checked by a tool"
+msgstr ""
+
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Database"
 msgstr ""
@@ -9228,7 +9462,7 @@ msgstr "النموذج الافتراضي"
 msgid "Default scope"
 msgstr "النطاق الافتراضي"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Delegating to helper: {detail}"
 msgstr ""
 
@@ -9357,7 +9591,7 @@ msgstr "حذف الحساب"
 msgid "Delete calendar entry?"
 msgstr "حذف الإدخال من التقويم؟"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete email"
 msgstr ""
 
@@ -9434,11 +9668,11 @@ msgstr "حذف القسم"
 msgid "Delete selected artifacts"
 msgstr "حذف المُخرَجات المحددة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete shared memory"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete skill"
 msgstr ""
 
@@ -9447,7 +9681,7 @@ msgstr ""
 msgid "Delete space"
 msgstr "حذف المساحة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete team chat message"
 msgstr ""
 
@@ -9524,7 +9758,7 @@ msgstr "تم حذف الروتين \"{name}\""
 msgid "Deleting a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting email"
 msgstr ""
 
@@ -9532,15 +9766,15 @@ msgstr ""
 msgid "Deleting instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting shared memory: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting skill: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting team chat message"
 msgstr ""
 
@@ -9641,7 +9875,7 @@ msgstr ""
 msgid "Device voice"
 msgstr "صوت الجهاز"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Diagnose"
 msgstr ""
 
@@ -9735,6 +9969,7 @@ msgstr "تم التجاهل"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -9769,6 +10004,7 @@ msgstr "قطع الاتصال بـ {name}"
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr "قطع الاتصال بـ {name}؟"
@@ -10022,6 +10258,10 @@ msgstr "تنزيل CSV"
 msgid "Download PDF"
 msgstr "تنزيل PDF"
 
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Download requested"
+msgstr ""
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Download the free app"
 msgstr ""
@@ -10056,7 +10296,7 @@ msgstr ""
 msgid "Draft copied"
 msgstr "تم نسخ المسودة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Draft email"
 msgstr ""
 
@@ -10068,7 +10308,7 @@ msgstr "المسودة جاهزة"
 msgid "Draft revision"
 msgstr "مراجعة المسودة"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Drafting an email"
 msgstr ""
 
@@ -10129,6 +10369,10 @@ msgstr ""
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Duplicate"
 msgstr "تكرار"
+
+#: packages/i18n/src/voice.ts
+msgid "During the call, {name} may receive your recording to turn it into text or the assistant’s reply to read aloud."
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "e.g. Mobbin"
@@ -10398,7 +10642,7 @@ msgstr "اتصال مشفّر (HTTPS)"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "End call"
 msgstr "إنهاء المكالمة"
 
@@ -10427,7 +10671,7 @@ msgstr ""
 msgid "Ending a call"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Ending the call"
 msgstr ""
 
@@ -10558,6 +10802,10 @@ msgstr "أدخل عددًا صحيحًا من 1 إلى 1000 لحد الصور."
 #: apps/mobile/app/(settings)/spending-limit.tsx
 msgid "Enter an amount"
 msgstr "أدخل مبلغًا"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Enter an email address."
+msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Enter an HTTPS URL"
@@ -10705,6 +10953,12 @@ msgstr "عوامل تصفية الأحداث (JSON)"
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Event name"
 msgstr "اسم الحدث"
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Events from connected apps"
+msgstr ""
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
@@ -11144,11 +11398,11 @@ msgstr "البحث عن صفحة"
 msgid "Find in chat"
 msgstr "البحث في المحادثة"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a tool"
 msgstr ""
 
@@ -11205,7 +11459,7 @@ msgstr ""
 msgid "Finished."
 msgstr "انتهى."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finishing computer work"
 msgstr ""
 
@@ -11270,11 +11524,11 @@ msgstr "هل تريد فرض إعادة تشغيل الحاسوب؟"
 msgid "Forget"
 msgstr "حذف"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget memory"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget secret"
 msgstr ""
 
@@ -11435,15 +11689,15 @@ msgstr "إنشاء"
 msgid "Generate a set"
 msgstr "إنشاء مجموعة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate image"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate secret"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate video"
 msgstr ""
 
@@ -11451,15 +11705,15 @@ msgstr ""
 msgid "Generated"
 msgstr "تم إنشاؤه"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating an image"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating video"
 msgstr ""
 
@@ -11501,7 +11755,7 @@ msgstr ""
 msgid "Get an email address"
 msgstr "احصل على عنوان بريد إلكتروني"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get current location"
 msgstr ""
 
@@ -11528,11 +11782,11 @@ msgstr "ابدأ"
 msgid "Get started with VNBot"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get team chat message link"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get ticket"
 msgstr ""
 
@@ -11551,7 +11805,7 @@ msgstr ""
 msgid "Getting a message link"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Getting message link"
 msgstr ""
 
@@ -11738,7 +11992,7 @@ msgstr ""
 msgid "Hand back control"
 msgstr "إعادة التحكم"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Hand off to bot"
 msgstr ""
 
@@ -12110,6 +12364,10 @@ msgstr ""
 msgid "I’m done"
 msgstr "انتهيت"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "I’ve checked"
+msgstr ""
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Icon set"
 msgstr "مجموعة الأيقونات"
@@ -12288,6 +12546,10 @@ msgstr "قيد الاستخدام"
 msgid "In your browser, sign in and paste this code when asked. Then return to VNBot."
 msgstr "في متصفحك، سجّل الدخول والصق هذا الرمز عند طلبه. ثم عد إلى VNBot."
 
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "In your chats"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "In your chats, runs everything without asking, purchases included."
@@ -12358,8 +12620,8 @@ msgid "Individuals and small teams"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Input"
-msgstr "المدخلات"
+msgid "Input volume"
+msgstr ""
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 #: apps/web/src/pages/PageAppPage.tsx
@@ -13024,7 +13286,7 @@ msgstr "آخر استخدام"
 msgid "Later"
 msgstr "لاحقًا"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Launch app"
 msgstr ""
 
@@ -13181,19 +13443,19 @@ msgstr "مرتبط بـ {linkedApp}"
 msgid "List"
 msgstr "قائمة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendars"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List fleet"
 msgstr ""
 
@@ -13202,19 +13464,19 @@ msgstr ""
 msgid "List options"
 msgstr "خيارات القائمة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List reminders"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List schedules"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List scratchpad"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List secrets"
 msgstr ""
 
@@ -13223,7 +13485,7 @@ msgstr ""
 msgid "List view"
 msgstr "عرض القائمة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List your computers"
 msgstr ""
 
@@ -13246,7 +13508,7 @@ msgstr "يستمع"
 msgid "Listening…"
 msgstr "يستمع…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Listing {detail}"
 msgstr ""
 
@@ -13314,6 +13576,14 @@ msgstr "جارٍ تحميل النشاط…"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Loading calendar…"
 msgstr "جارٍ تحميل التقويم…"
+
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Loading choices…"
+msgstr ""
+
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Loading collections…"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -13440,6 +13710,7 @@ msgstr "جارٍ تحميل مزوّدي الصوت…"
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -13531,19 +13802,20 @@ msgstr "اضغط مطولًا للتثبيت أو النقل إلى قسم"
 msgid "Long press to pin, move, or silence notifications"
 msgstr "اضغط مطولًا للتثبيت أو النقل أو كتم الإشعارات"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look at your computer"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at the screen"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at your computer"
 msgstr ""
 
@@ -13667,11 +13939,11 @@ msgstr "جعلها خاصة"
 msgid "Make shared"
 msgstr "جعلها مشتركة"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
 msgstr ""
 
@@ -13694,6 +13966,10 @@ msgstr "إدارة الوصول"
 #. placeholder {0}: row.email
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Manage access for {0}"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Manage account"
 msgstr ""
 
 #: apps/mobile/app/(settings)/billing.tsx
@@ -13725,7 +14001,7 @@ msgstr "إدارة البوتات الأخرى"
 msgid "Manage provider"
 msgstr "إدارة المزوّد"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Manage skills"
 msgstr ""
 
@@ -13903,10 +14179,6 @@ msgstr "عملاء MCP"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
 msgstr "نقطة نهاية MCP"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "MCP events"
-msgstr "أحداث MCP"
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "MCP OAuth clients"
@@ -14114,11 +14386,11 @@ msgstr "إجراءات الرسالة، {speakerName}، {when}"
 msgid "Message actions, {when}"
 msgstr "إجراءات الرسالة، {when}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message agent"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message bot"
 msgstr ""
 
@@ -14135,7 +14407,7 @@ msgstr "رسالة من {peer}"
 msgid "Message from another agent"
 msgstr "رسالة من وكيل آخر"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr ""
 
@@ -14144,7 +14416,7 @@ msgstr ""
 msgid "Message the AI on the call"
 msgstr "راسل الذكاء الاصطناعي في المكالمة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message you"
 msgstr ""
 
@@ -14185,15 +14457,15 @@ msgstr "تُرسَل الرسائل والملفات وتعليمات البوت
 msgid "Messaging"
 msgstr "المراسلة"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a group"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging another agent"
 msgstr ""
 
@@ -14258,7 +14530,6 @@ msgstr ""
 msgid "Mở VNBot trên máy đó để bật hoặc tắt."
 msgstr ""
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Mode"
 msgstr "الوضع"
@@ -14326,6 +14597,10 @@ msgstr "منتقي النموذج في المحادثة"
 #: apps/mobile/components/cards/run-error-sheet.tsx
 msgid "Model provider"
 msgstr "مزوّد النموذج"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Model requests"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Model tạo ảnh"
@@ -15119,6 +15394,19 @@ msgstr "لا توجد محادثات"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
+msgstr ""
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "No events are arriving"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "No events are arriving from {name}."
+msgstr ""
+
+#: apps/mobile/app/routine.tsx
+msgid "No events are arriving. Open this routine on the web and choose Reconnect."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16023,7 +16311,7 @@ msgstr "فتح الروابط دون سؤال"
 msgid "Open navigation"
 msgstr "فتح التنقل"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Open path"
 msgstr ""
 
@@ -16102,11 +16390,11 @@ msgstr "عنوان URL لخادم متوافق مع OpenAI"
 msgid "OpenAPI JSON"
 msgstr "OpenAPI JSON"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a file"
 msgstr ""
 
@@ -16114,15 +16402,16 @@ msgstr ""
 msgid "Opening a file or folder"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a page"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening an app"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening page: {detail}"
 msgstr ""
 
@@ -16140,6 +16429,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "يفتح مربع حوار الطباعة في متصفحك. اختر «حفظ بتنسيق PDF» وجهةً للطباعة."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Operating the computer"
 msgstr ""
 
@@ -16253,11 +16543,11 @@ msgstr "لم يُعثر على المؤسسة"
 msgid "Organization options"
 msgstr "خيارات المؤسسة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Organize bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Organizing the sidebar"
 msgstr ""
 
@@ -16333,8 +16623,8 @@ msgid "Outfit"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Output"
-msgstr "المخرجات"
+msgid "Output volume"
+msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Overview"
@@ -16463,7 +16753,7 @@ msgstr ""
 msgid "Paid plans also include"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Paid request"
 msgstr ""
 
@@ -16724,6 +17014,10 @@ msgstr ""
 msgid "Payment order not found"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Payment source unknown"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
@@ -16803,7 +17097,7 @@ msgstr "وصول الهواتف"
 msgid "Phone access mode"
 msgstr "وضع وصول الهواتف"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Phone app usage"
 msgstr ""
 
@@ -16924,7 +17218,7 @@ msgstr "مثبّتة"
 msgid "Pinned messages"
 msgstr "الرسائل المثبّتة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Place call"
 msgstr ""
 
@@ -16932,7 +17226,7 @@ msgstr ""
 msgid "Places remaining: {slots}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Placing a phone call"
 msgstr ""
 
@@ -17057,7 +17351,7 @@ msgstr "انشر رسالة في المحادثة عندما لا يجد الف�
 msgid "Post comment"
 msgstr "نشر التعليق"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Post to group"
 msgstr ""
 
@@ -17102,7 +17396,7 @@ msgstr "اضغط الاختصار الجديد، أو Esc للإلغاء"
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
 msgstr "اضغط على الاختصار في تطبيق آخر، ثم انقر على ما تريد السؤال عنه، ثم اكتب سؤالك."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Pressing phone keys"
 msgstr ""
 
@@ -17332,7 +17626,7 @@ msgstr "نشر المراجعة"
 msgid "Published in revision {version}"
 msgstr "نُشر في المراجعة {version}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Publishing an event"
 msgstr ""
 
@@ -17439,11 +17733,11 @@ msgstr "القراءة بصوت عالٍ"
 msgid "Read and write files"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read email"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read file"
 msgstr ""
 
@@ -17452,31 +17746,31 @@ msgstr ""
 msgid "Read from the page, not checked"
 msgstr "مقروء من الصفحة، لم يُتحقق منه"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read history"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read mail"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read meeting transcript"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read memory archive"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read Messages"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read note"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr ""
 
@@ -17485,11 +17779,11 @@ msgstr ""
 msgid "Read replies aloud"
 msgstr "قراءة الردود بصوت عالٍ"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read skill"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr ""
 
@@ -17497,11 +17791,11 @@ msgstr ""
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "اقرأ محادثات البريد الإلكتروني لبوتاتك وردّ عليها ووافق عليها"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {file} from {name}"
 msgstr ""
 
@@ -17510,26 +17804,27 @@ msgid "Reading {site}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a file"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a note"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a page"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading call transcript"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading chat history"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr ""
 
@@ -17537,7 +17832,7 @@ msgstr ""
 msgid "Reading instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading Mail"
 msgstr ""
 
@@ -17545,31 +17840,32 @@ msgstr ""
 msgid "Reading meeting notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading meeting transcript"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading memory archive"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading messages"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading page: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page kit reference"
 msgstr ""
 
@@ -17607,7 +17903,7 @@ msgstr "الاسترجاع من المستودعات"
 msgid "Recall from this peer; save to VNBot’s own peers."
 msgstr "الاسترجاع من هذا النظير؛ الحفظ في نظراء VNBot الخاصين."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Recall memory"
 msgstr ""
 
@@ -17671,6 +17967,7 @@ msgstr ""
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -17681,6 +17978,10 @@ msgstr "إعادة الاتصال"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Reconnect OAuth"
 msgstr "إعادة اتصال OAuth"
+
+#: packages/i18n/src/user-error.ts
+msgid "Reconnect the app account and select it again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -17757,6 +18058,10 @@ msgstr "التسجيل: {0}"
 msgid "Recordings"
 msgstr "التسجيلات"
 
+#: packages/i18n/src/user-error.ts
+msgid "Recover the computer before restarting it."
+msgstr ""
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Recovering {name}’s Computer"
 msgstr "جارٍ استرداد حاسوب {name}"
@@ -17809,11 +18114,11 @@ msgstr ""
 msgid "Referring site"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reflect memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reflecting on memory"
 msgstr ""
 
@@ -17842,6 +18147,10 @@ msgstr "تحديث العناصر"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Refresh models"
 msgstr "تحديث النماذج"
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Refresh side chats"
+msgstr ""
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
@@ -17906,7 +18215,7 @@ msgstr "جارٍ الرفض…"
 msgid "Reload"
 msgstr "إعادة التحميل"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remember"
 msgstr ""
 
@@ -18105,7 +18414,7 @@ msgstr "إزالة مشغّل التغيير"
 msgid "Remove client for {0}"
 msgstr "إزالة العميل لـ {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove connector"
 msgstr ""
 
@@ -18131,7 +18440,7 @@ msgstr "إزالة من كل المساحات؟"
 msgid "Remove from group chats to limit access."
 msgstr "أزِله من المحادثات الجماعية لتقييد الوصول."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove from scratchpad"
 msgstr ""
 
@@ -18187,6 +18496,10 @@ msgstr "إزالة المهارة {name}"
 msgid "Remove skills"
 msgstr "إزالة المهارات"
 
+#: packages/i18n/src/approval-action.ts
+msgid "Remove some email addresses and try again."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove Space event"
@@ -18221,19 +18534,19 @@ msgstr "يزيل كل من أضفتهم"
 msgid "Removing a memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from scratchpad"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing MCP server: {detail}"
 msgstr ""
 
@@ -18265,11 +18578,12 @@ msgstr "إعادة التسمية"
 msgid "Rename section"
 msgstr "إعادة تسمية القسم"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Render plot"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rendering a chart"
 msgstr ""
 
@@ -18431,11 +18745,11 @@ msgstr "الرد على {replyTo}…"
 msgid "Reply to {replyToAddress}…"
 msgstr "الرد على {replyToAddress}…"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"
 msgstr ""
 
@@ -18443,7 +18757,7 @@ msgstr ""
 msgid "Replying to {replyName}"
 msgstr "الرد على {replyName}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying to cloud agent"
 msgstr ""
 
@@ -18463,15 +18777,15 @@ msgstr "طلب رمز جديد"
 msgid "Request cancelled"
 msgstr "تم إلغاء الطلب"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request purchase"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request secret"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request takeover"
 msgstr ""
 
@@ -18479,19 +18793,19 @@ msgstr ""
 msgid "Request timed out"
 msgstr "انتهت مهلة الطلب"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a purchase"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting an agent connection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting control"
 msgstr ""
 
@@ -18587,11 +18901,11 @@ msgstr "حل"
 msgid "Resolved"
 msgstr "تم الحل"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Respond to agent connection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Responding to connection request"
 msgstr ""
 
@@ -18700,15 +19014,19 @@ msgstr "استئناف الإشعارات"
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/app/sign-in.tsx
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/mobile/components/ui/load-failure.tsx
 #: apps/mobile/components/vault/credential-provider-vault.tsx
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
+#: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
@@ -18729,12 +19047,16 @@ msgstr "استئناف الإشعارات"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: apps/web/src/pages/space/Collections.tsx
 msgid "Retry"
 msgstr "إعادة المحاولة"
 
@@ -18757,6 +19079,10 @@ msgstr "إعادة المحاولة الآن"
 msgid "Retry transcription"
 msgstr "إعادة محاولة التفريغ النصي"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Retry with {model} now"
+msgstr ""
+
 #: packages/i18n/src/run-error.ts
 msgid "Retrying the model request…"
 msgstr "جارٍ إعادة محاولة طلب النموذج…"
@@ -18770,6 +19096,10 @@ msgstr "جارٍ إعادة المحاولة…"
 msgid "Return to call with {0}"
 msgstr "العودة إلى المكالمة مع {0}"
 
+#: apps/web/src/pages/shell/chat/chat-header.tsx
+msgid "Return to computer"
+msgstr ""
+
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "العودة إلى صندوق الوارد"
@@ -18778,6 +19108,10 @@ msgstr "العودة إلى صندوق الوارد"
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Return to VNBot"
 msgstr "العودة إلى VNBot"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Reused input"
+msgstr ""
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -18788,6 +19122,10 @@ msgstr "مراجعة {0}"
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Review and enter a key"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Review audio sharing in Voice settings before calling."
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -18832,7 +19170,7 @@ msgstr "إبطال الجلسة"
 msgid "Revoked"
 msgstr "مُبطَل"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rewriting a bot's instructions"
 msgstr ""
 
@@ -18893,7 +19231,7 @@ msgstr "روتين"
 msgid "Routine \"{name}\" ended"
 msgstr "انتهى الروتين \"{name}\""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Routine items"
 msgstr ""
 
@@ -18923,11 +19261,6 @@ msgstr ""
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Routines that run while you're away"
 msgstr "روتينات تعمل أثناء غيابك"
-
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Routines, webhooks, and messages from others."
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -18966,7 +19299,7 @@ msgstr "التشغيل الآن"
 msgid "Run on your computer?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Run subagent"
 msgstr ""
 
@@ -19006,15 +19339,16 @@ msgstr "قيد التشغيل"
 msgid "Running {routine}…"
 msgstr "جارٍ تشغيل {routine}…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a browser script"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a script"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a task"
 msgstr ""
 
@@ -19023,18 +19357,19 @@ msgid "Running computers"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running diagnostics"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running in a sandbox"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer: {detail}"
 msgstr ""
 
@@ -19042,11 +19377,11 @@ msgstr ""
 msgid "Running since"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running tools"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running: {detail}"
 msgstr ""
 
@@ -19148,7 +19483,7 @@ msgstr ""
 msgid "Sẵn sàng"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Sandbox"
 msgstr "وضع الحماية (Sandbox)"
 
@@ -19253,7 +19588,7 @@ msgstr "الحفظ وتسجيل الدخول"
 msgid "Save budget"
 msgstr "حفظ الميزانية"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save collection"
 msgstr ""
 
@@ -19261,7 +19596,7 @@ msgstr ""
 msgid "Save invoice details"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save memory"
 msgstr ""
 
@@ -19274,7 +19609,7 @@ msgstr "حفظ نسختي"
 msgid "Save organization access"
 msgstr "حفظ وصول المؤسسة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save page"
 msgstr ""
 
@@ -19383,18 +19718,23 @@ msgid "Saved."
 msgstr "تم الحفظ."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/user-error.ts
+msgid "Saving recipients is off. Approve this email once instead."
+msgstr ""
+
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving shared memory: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving to memory"
 msgstr ""
 
@@ -19480,7 +19820,7 @@ msgstr "جدولة الملخصات اليومية وفرز البريد الو�
 msgid "Schedule delayed"
 msgstr "تأخر الموعد"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Schedule events"
 msgstr ""
 
@@ -19501,11 +19841,11 @@ msgstr "الروتينات المجدولة"
 msgid "Scheduled tasks"
 msgstr "المهام المجدولة"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling a routine"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling routine: {detail}"
 msgstr ""
 
@@ -19583,7 +19923,7 @@ msgstr "البحث في البوتات والإجراءات والإعدادات
 msgid "Search by domain"
 msgstr "البحث حسب النطاق"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search contacts"
 msgstr ""
 
@@ -19596,7 +19936,7 @@ msgctxt "approval card field"
 msgid "Search for"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search history"
 msgstr ""
 
@@ -19604,8 +19944,8 @@ msgstr ""
 msgid "Search integrations.sh"
 msgstr "البحث في integrations.sh"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/Mail.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search mail"
 msgstr "البحث في البريد"
 
@@ -19626,7 +19966,7 @@ msgstr "البحث في الأعضاء"
 msgid "Search models"
 msgstr "البحث في النماذج"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search notes"
 msgstr ""
 
@@ -19689,31 +20029,32 @@ msgstr ""
 msgid "Search: {0}"
 msgstr "بحث: {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching chat history"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching contacts"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching Mail"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching memory archive"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web: {detail}"
 msgstr ""
 
@@ -19738,7 +20079,7 @@ msgstr ""
 msgid "Secret"
 msgstr "السر"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Secret request"
 msgstr ""
 
@@ -19953,7 +20294,7 @@ msgstr "إرسال البيانات إلى {name}؟"
 msgid "Send deletion code"
 msgstr "إرسال رمز الحذف"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
 msgstr ""
 
@@ -19962,15 +20303,15 @@ msgstr ""
 msgid "Send email?"
 msgstr "إرسال الرسالة؟"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
 msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send feedback"
 msgstr "إرسال ملاحظات"
 
@@ -19979,7 +20320,7 @@ msgstr "إرسال ملاحظات"
 msgid "Send for review"
 msgstr "إرسال للمراجعة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
 msgstr ""
 
@@ -20028,14 +20369,16 @@ msgid "sender"
 msgstr "المرسل"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
 msgstr ""
 
@@ -20067,6 +20410,10 @@ msgstr "جارٍ الإرسال…"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Sent"
 msgstr "تم الإرسال"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Separate email addresses with commas and delete any extra commas."
+msgstr ""
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -20171,11 +20518,11 @@ msgstr ""
 msgid "Set by this Space"
 msgstr "تحدّده هذه المساحة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
 msgstr ""
 
@@ -20219,7 +20566,7 @@ msgstr "أعدّ تطبيقات الدردشة للخادم في تطبيق ال
 msgid "Set up VNBot"
 msgstr "إعداد VNBot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
 msgstr ""
 
@@ -20228,6 +20575,7 @@ msgid "Setting up a group"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
 msgstr ""
 
@@ -20481,7 +20829,7 @@ msgstr "مشترك مع الضيوف"
 msgid "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
 msgstr "يشارك اسمه ووصفه وتعليماته وروتيناته ومهاراته. تبقى المحادثات والذاكرة والملفات والاتصالات خاصة. يراجعه مسؤول أولًا."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
 msgstr ""
 
@@ -20490,7 +20838,7 @@ msgstr ""
 msgid "Shell commands"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr ""
 
@@ -20625,7 +20973,7 @@ msgstr "إظهار كلمة المرور"
 msgid "Show photos"
 msgstr "إظهار الصور"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
 msgstr ""
 
@@ -20668,6 +21016,7 @@ msgid "Showing last reading"
 msgstr "عرض آخر قراءة"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
 msgstr ""
 
@@ -20688,6 +21037,10 @@ msgstr ""
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Side chat"
 msgstr "دردشة جانبية"
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -20755,6 +21108,10 @@ msgstr "تسجيل الدخول إلى {0} مرة أخرى"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Sign in to ChatGPT again in Models settings, then call again."
 msgstr ""
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -20940,6 +21297,7 @@ msgid "Skip {name} for the model"
 msgstr "تخطي {name} للنموذج"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Skip for now"
 msgstr "تخطَّ الآن"
@@ -21014,6 +21372,19 @@ msgstr ""
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "ربما حُفظت بعض بيانات تسجيل الدخول. سيتخطاها استيراد الملف مرة أخرى."
 
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Some messages may be missing"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Some messages may be missing. Check {name} from {from} to {until}."
+msgstr ""
+
+#: apps/mobile/app/routine.tsx
+msgid "Some messages may be missing. Open this routine on the web to see when."
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
 msgstr ""
@@ -21024,6 +21395,10 @@ msgstr ""
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Some plugins could not be loaded."
 msgstr "تعذّر تحميل بعض الإضافات."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Some recordings could not load. Their audio is still on this device."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -21120,6 +21495,7 @@ msgid "Space actions for {name}"
 msgstr "إجراءات المساحة {name}"
 
 #: apps/mobile/app/new-space.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Space created"
 msgstr "تم إنشاء المساحة"
 
@@ -21243,7 +21619,7 @@ msgstr "بدء"
 msgid "Start {trialDays}-day free trial"
 msgstr "ابدأ تجربة مجانية لمدة {trialDays} يومًا"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
 msgstr ""
 
@@ -21337,7 +21713,7 @@ msgstr "جارٍ البدء"
 msgid "Starting a call"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
 msgstr ""
 
@@ -21441,7 +21817,7 @@ msgstr "إيقاف التسجيل؟"
 msgid "Stop sharing"
 msgstr "إيقاف المشاركة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
 msgstr ""
 
@@ -21475,7 +21851,7 @@ msgstr "تم الإيقاف."
 msgid "Stopping another bot’s work"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
 msgstr ""
 
@@ -21591,11 +21967,11 @@ msgstr ""
 msgid "Success"
 msgstr "نجاح"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr ""
 
@@ -21611,11 +21987,11 @@ msgstr ""
 msgid "Suggested next step"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
 msgstr ""
 
@@ -21763,7 +22139,7 @@ msgstr "يؤدي تبديل الحسابات إلى حذف الرسائل غير
 msgid "Switching servers deletes unsent messages."
 msgstr "يؤدي تبديل الخوادم إلى حذف الرسائل غير المرسلة."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
 msgstr ""
 
@@ -21864,7 +22240,7 @@ msgstr "الهدف"
 msgid "Task"
 msgstr "المهمة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
 msgstr ""
 
@@ -21947,6 +22323,10 @@ msgstr ""
 msgid "Testing…"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Text processed"
+msgstr ""
+
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
 msgstr ""
@@ -22017,6 +22397,14 @@ msgstr ""
 msgid "The API key is invalid. Check the connection."
 msgstr ""
 
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will create the folder {folder}."
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will run the command below."
+msgstr ""
+
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "تعذّر على النموذج الاحتياطي الرد. تحقق من رصيده أو بدّل النموذج."
@@ -22059,10 +22447,26 @@ msgstr "يستمر المتصفح في فقدان الميكروفون. ابدأ
 msgid "The call ended because its sound was interrupted."
 msgstr "انتهت المكالمة لأن الصوت انقطع فيها."
 
+#: packages/i18n/src/user-error.ts
+msgid "The call ended. Check the chat before calling again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its task limit. Start a new call."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its time limit. Start a new call."
+msgstr ""
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "The caller needs:"
 msgstr "يحتاج المتصل إلى:"
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer changed. Refresh its status and try again."
+msgstr ""
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
@@ -22085,6 +22489,10 @@ msgstr "يحصل الحاسوب على هذه الملفات عند تشغيله
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "The computer goes back to its last saved workspace. Unsaved work is lost."
 msgstr "يعود الحاسوب إلى آخر مساحة عمل محفوظة. سيُفقد العمل غير المحفوظ."
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer is in use. Wait for it to finish and try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -22419,9 +22827,21 @@ msgstr "تم إلغاء تنشيط هذا الحساب"
 msgid "This account or phone number may have already used a free trial."
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "This action needs approval each time. Choose Ask or Block."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
 msgstr "يؤدي هذا أيضًا إلى إزالة عامل تصفية الرسائل الخاص به."
+
+#: packages/i18n/src/user-error.ts
+msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -22436,6 +22856,10 @@ msgstr "تتعذر قراءة مفتاح المصادقة هذا."
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "This backup could not be read."
 msgstr "تعذّرت قراءة هذه النسخة الاحتياطية."
+
+#: packages/i18n/src/user-error.ts
+msgid "This bot already has a linked chat. Unlink it in Settings first."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -22480,6 +22904,10 @@ msgstr "لا يوفر هذا المتصفح إملاءً على الجهاز. ا
 msgid "This call is no longer ringing."
 msgstr "لم تعد هذه المكالمة ترن."
 
+#: packages/i18n/src/user-error.ts
+msgid "This call model is unavailable. Choose another model in Voice settings."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
 msgstr ""
@@ -22502,6 +22930,10 @@ msgstr "لا يمكن التراجع عن هذا."
 #: apps/web/src/lib/models/use-model-oauth-signin.ts
 msgid "This code expired. Start again."
 msgstr "انتهت صلاحية هذا الرمز. ابدأ من جديد."
+
+#: packages/i18n/src/user-error.ts
+msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
@@ -22580,6 +23012,10 @@ msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
+msgstr ""
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "This export is missing some board data. Keep the originals for these boards."
 msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
@@ -22810,8 +23246,8 @@ msgid "This reset link is invalid or expired"
 msgstr "رابط إعادة التعيين هذا غير صالح أو منتهي الصلاحية"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "This routine checks a connected service for new events and runs when it finds a match."
-msgstr "يتحقق هذا الروتين من خدمة متصلة بحثًا عن أحداث جديدة ويعمل عندما يجد تطابقًا."
+msgid "This routine can run when a connected app reports an event, such as a new order."
+msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -23068,10 +23504,6 @@ msgstr "اليوم"
 msgid "Toggle sidebar"
 msgstr "إظهار/إخفاء الشريط الجانبي"
 
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Tokens"
-msgstr "الرموز المميزة"
-
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Tomorrow"
@@ -23089,6 +23521,10 @@ msgstr "المرفقات كثيرة جدًا. أزل واحدًا وحاول م�
 #: packages/i18n/src/user-error.ts
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "محاولات كثيرة جدًا. حاول مرة أخرى بعد بضع دقائق."
+
+#: packages/i18n/src/user-error.ts
+msgid "Too many calls. Wait a moment and try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23326,6 +23762,7 @@ msgstr "المواقع الموثوقة"
 #: apps/mobile/components/ui/app-error-boundary.tsx
 #: apps/mobile/lib/pages/page-load-failure.tsx
 #: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/pages/PageNotice.tsx
@@ -23338,6 +23775,7 @@ msgstr "المواقع الموثوقة"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -23682,7 +24120,7 @@ msgstr ""
 msgid "Update available"
 msgstr "يتوفر تحديث"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
 msgstr ""
 
@@ -23698,7 +24136,7 @@ msgstr "تحديث من {name}"
 msgid "Update from {name}: {text}"
 msgstr "تحديث من {name}: {text}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
 msgstr ""
 
@@ -23712,7 +24150,7 @@ msgstr ""
 msgid "Update instructions?"
 msgstr "تحديث التعليمات؟"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
 msgstr ""
 
@@ -23725,11 +24163,11 @@ msgstr "تقدم التحديث"
 msgid "Update required"
 msgstr "يلزم التحديث"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
 msgstr ""
 
@@ -23737,11 +24175,11 @@ msgstr ""
 msgid "Update server"
 msgstr "تحديث الخادم"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
 msgstr ""
 
@@ -23780,11 +24218,11 @@ msgstr "جارٍ تحديث حاسوب {name}"
 msgid "Updating a schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
 msgstr ""
 
@@ -23792,15 +24230,15 @@ msgstr ""
 msgid "Updating instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
 msgstr ""
 
@@ -23812,7 +24250,7 @@ msgstr "جارٍ تحديث الخادم…"
 msgid "Updating settings"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
 msgstr ""
 
@@ -23892,10 +24330,10 @@ msgid "USD (blank for no limit)"
 msgstr "بالدولار الأمريكي (اتركه فارغًا لعدم وجود حد)"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
+#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#. placeholder {0}: offer.label
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Use {0}"
 msgstr "استخدام {0}"
 
@@ -24023,7 +24461,7 @@ msgstr "استخدام اشتراكي أو مفتاح API"
 msgid "Use Protected input for passwords."
 msgstr "استخدم الإدخال المحمي لكلمات المرور."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
 msgstr ""
 
@@ -24069,7 +24507,7 @@ msgstr "استخدم بوتاتك من النصوص البرمجية والوك�
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
 msgstr "استخدم اشتراك ChatGPT أو Claude، أو أضف مفتاح API، أو اشترِ رصيدًا للذكاء الاصطناعي."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
 msgstr ""
 
@@ -24148,19 +24586,19 @@ msgstr "يستخدم بيانات اعتماد {hostCredentialSource} الخاص
 msgid "Uses this server's own {source} credentials to access {provider}."
 msgstr "يستخدم بيانات اعتماد {source} الخاصة بهذا الخادم للوصول إلى {provider}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
 msgstr ""
 
@@ -24168,11 +24606,12 @@ msgstr ""
 msgid "Using an app"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
 msgstr ""
 
@@ -24184,7 +24623,7 @@ msgstr "يتم استخدام مفتاح API الخاص بك"
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "يتم استخدام مفتاح API الخاص بك. تنتهي الخطة المجانية {freeUntil}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
 msgstr ""
 
@@ -24434,6 +24873,10 @@ msgstr ""
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "VNBot is restarting. Wait a moment and call again."
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -24464,14 +24907,19 @@ msgstr "تعمل المكالمات الصوتية بشكل أفضل مع مزو
 msgid "Voice chat"
 msgstr "محادثة صوتية"
 
-#: apps/web/src/components/call/IncomingCall.tsx
-msgid "Voice chat isn’t ready on this device."
-msgstr "المحادثة الصوتية غير جاهزة على هذا الجهاز."
+#: packages/i18n/src/user-error.ts
+msgid "Voice connection failed. Check Voice settings and try again."
+msgstr ""
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
 msgid "Voice ID"
 msgstr "بصمة الصوت"
+
+#: apps/mobile/lib/calls/incoming-calls.ts
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Voice isn’t set up for calls on this device."
+msgstr ""
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -24481,6 +24929,8 @@ msgstr "مزوّد الصوت"
 msgid "Voice request timed out."
 msgstr "انتهت مهلة الطلب الصوتي."
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Voice settings"
@@ -24559,7 +25009,7 @@ msgstr "في انتظار مزوّدك"
 msgid "Waiting in line…"
 msgstr "في قائمة الانتظار…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
 msgstr ""
 
@@ -24604,11 +25054,11 @@ msgstr ""
 msgid "We received {0} of {1}."
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
 msgstr ""
 
@@ -24981,7 +25431,7 @@ msgstr "يعمل مع خطة ChatGPT أو Claude الخاصة بك."
 msgid "Workspace"
 msgstr "مساحة العمل"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
 msgstr ""
 
@@ -25004,7 +25454,7 @@ msgstr "اكتب تعليقًا"
 msgid "Write a message"
 msgstr "كتابة رسالة"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
 msgstr ""
 
@@ -25016,7 +25466,7 @@ msgstr "الكتابة يدويًا"
 msgid "Write what this routine should do."
 msgstr "اكتب ما يجب أن يفعله هذا الروتين."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
 msgstr ""
 
@@ -25025,6 +25475,7 @@ msgid "Writing a draft"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
 msgstr ""
 
@@ -25032,7 +25483,7 @@ msgstr ""
 msgid "Writing a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
 msgstr ""
 
@@ -25116,6 +25567,11 @@ msgstr "أمس"
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "أنت"
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "You can choose the same level as in your chats or a stricter one."
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -25295,6 +25751,10 @@ msgstr "لم يُخصم أي مبلغ من بطاقتك"
 msgid "Your changes aren't saved. Check your connection."
 msgstr "لم تُحفظ تغييراتك. تحقق من اتصالك."
 
+#: packages/i18n/src/user-error.ts
+msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
 msgstr ""
@@ -25374,6 +25834,10 @@ msgstr "OpenAI الخاص بك"
 msgid "Your OpenRouter"
 msgstr "OpenRouter الخاص بك"
 
+#: packages/i18n/src/user-error.ts
+msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
+msgstr ""
+
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
 msgstr "تظل مساحاتك الأخرى خاصة"
@@ -25431,11 +25895,10 @@ msgid "Your provider may charge you for Team Computers in Spaces you own. Dedica
 msgstr ""
 
 #: apps/mobile/lib/settings/ai-consent.ts
-msgid "Your recordings and the text you play are sent for transcription and speech."
-msgstr "تُرسل تسجيلاتك والنص الذي تشغّله للتفريغ النصي وتوليد الكلام."
+msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
+msgstr ""
 
 #: apps/mobile/lib/settings/ai-consent.ts
-#: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
 msgstr "تُرسل تسجيلاتك للتفريغ النصي، ويُرسل النص الذي تشغّله لتوليد الكلام."
 
@@ -25493,22 +25956,26 @@ msgstr "تنتهي فترتك التجريبية ويُخصم المبلغ من 
 msgid "Your trial's computer hours are used up."
 msgstr "نفدت ساعات الحاسوب في فترتك التجريبية."
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Your unsent files are still on this device. Try loading them again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Your Vault is full. Remove items you no longer need, then try again."
 msgstr "خزنتك ممتلئة. أزل العناصر التي لم تعد بحاجة إليها، ثم حاول مرة أخرى."
+
+#: packages/i18n/src/user-error.ts
+msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
+msgstr ""
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
 msgstr ""
 
 #: packages/i18n/src/user-error.ts
-msgid "Your voice provider is out of credit."
-msgstr "نفد رصيد مزوّد الصوت لديك."
-
-#: packages/i18n/src/user-error.ts
-msgid "Your voice provider key was rejected."
-msgstr "تم رفض مفتاح مزوّد الصوت لديك."
+msgid "Your voice settings changed. Start a new call."
+msgstr ""
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"

@@ -444,13 +444,6 @@ msgstr "{0}, tạm dừng cho đến khi bạn bật"
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#. placeholder {0}: dayLabel(point.date)
-#. placeholder {1}: figure(point, "totalTokens")
-#. placeholder {2}: figure(point, "costUsd")
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{0}: {1} tokens, {2}"
-msgstr "{0}: {1} tokens, {2}"
-
 #. placeholder {0}: Math.round(Math.max(0, 100 - used))
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "{0}% left"
@@ -685,6 +678,10 @@ msgstr "{credits} credits mỗi tháng"
 msgid "{credits} more credits"
 msgstr "{credits} more credits"
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "{day} · Text processed {text} · Cost {cost}"
+msgstr "{day} · Text processed {text} · Cost {cost}"
+
 #: packages/i18n/src/billing.ts
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr "{days, plural, one {# day} other {# days}}"
@@ -825,6 +822,10 @@ msgstr "{multiple}× usage"
 msgid "{n} {unit}"
 msgstr "{n} {unit}"
 
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (API key)"
+msgstr "{name} (API key)"
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "{name} (copy)"
@@ -858,6 +859,10 @@ msgstr "{name} (permission denied)"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{name} (same name as a built-in skill)"
 msgstr "{name} (same name as a built-in skill)"
+
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (subscription)"
+msgstr "{name} (subscription)"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "{name} (unsupported type)"
@@ -895,6 +900,10 @@ msgstr "{name} failed"
 msgid "{name} finished"
 msgstr "{name} finished"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "{name} is disconnected. Choose an account and save the routine."
+msgstr "{name} is disconnected. Choose an account and save the routine."
+
 #: apps/mobile/lib/computers/computer.ts
 msgid "{name} is using it"
 msgstr "{name} is using it"
@@ -908,6 +917,18 @@ msgstr "{name} is working"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "{name} options"
 msgstr "{name} options"
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives the content you ask to hear and reads it aloud."
+msgstr "{name} receives the content you ask to hear and reads it aloud."
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your microphone audio and the context needed to respond during the call."
+msgstr "{name} receives your microphone audio and the context needed to respond during the call."
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your recording and turns it into text."
+msgstr "{name} receives your recording and turns it into text."
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -1374,9 +1395,12 @@ msgid "/ year"
 msgstr "/ year"
 
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "+ means some calls did not report this figure."
 msgstr "+ means some calls did not report this figure."
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "+ means some model requests did not report this figure."
+msgstr "+ means some model requests did not report this figure."
 
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
@@ -1796,6 +1820,11 @@ msgstr "Add a file or folder to watch"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Add a model in Settings to use Auto."
+msgstr "Add a model in Settings to use Auto."
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
 msgstr "Add a model in Settings to use this."
 
@@ -1831,7 +1860,6 @@ msgid "Add a trigger to run this routine."
 msgstr "Add a trigger to run this routine."
 
 #: apps/mobile/lib/calls/call-deps.ts
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Add a voice provider in Voice settings."
 msgstr "Add a voice provider in Voice settings."
@@ -1892,7 +1920,7 @@ msgstr "Add another account"
 msgid "Add client"
 msgstr "Add client"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add connector"
 msgstr "Add connector"
 
@@ -2035,7 +2063,7 @@ msgstr "Add to draft"
 msgid "Add to routine"
 msgstr "Add to routine"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add to scratchpad"
 msgstr "Add to scratchpad"
 
@@ -2081,7 +2109,7 @@ msgstr "Added: {name}"
 msgid "Adding a note does not start a run."
 msgstr "Adding a note does not start a run."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Adding to scratchpad"
 msgstr "Adding to scratchpad"
 
@@ -2269,6 +2297,10 @@ msgstr "All premium bot collections"
 msgid "All public sites"
 msgstr "All public sites"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "All routines using this account will stop receiving its events. Other triggers will keep working."
+msgstr "All routines using this account will stop receiving its events. Other triggers will keep working."
+
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "All set"
@@ -2330,6 +2362,10 @@ msgstr "Allow access"
 msgid "Allow all current and future tools"
 msgstr "Allow all current and future tools"
 
+#: packages/i18n/src/user-error.ts
+msgid "Allow audio for this site and try again."
+msgstr "Allow audio for this site and try again."
+
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow clicks and typing."
 msgstr "Allow clicks and typing."
@@ -2355,6 +2391,10 @@ msgstr "Allow in this space"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow Live to see your screen. Restart the app after granting access."
 msgstr "Allow Live to see your screen. Restart the app after granting access."
+
+#: packages/i18n/src/user-error.ts
+msgid "Allow microphone access and try again."
+msgstr "Allow microphone access and try again."
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Allow microphone access in your device or browser settings."
@@ -2425,6 +2465,10 @@ msgstr "Allow recipients for this bot"
 msgid "Allow speech recognition in Settings, or connect a voice provider that transcribes."
 msgstr "Allow speech recognition in Settings, or connect a voice provider that transcribes."
 
+#: packages/i18n/src/approval-action.ts
+msgid "Allow the assistant to run this command?"
+msgstr "Allow the assistant to run this command?"
+
 #: apps/mobile/components/bots/meeting-speech-settings.tsx
 #: apps/web/src/pages/shell/bots/meeting-speech-settings.tsx
 msgid "Allow this bot to speak"
@@ -2492,6 +2536,10 @@ msgstr "Allowed recipient"
 msgid "Allowed recipients"
 msgstr "Allowed recipients"
 
+#: packages/i18n/src/voice.ts
+msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
+msgstr "Allowing once also covers recordings, reading aloud and calls with {name}."
+
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
 msgstr "Already connected"
@@ -2551,6 +2599,10 @@ msgid "Always allow routine updates"
 msgstr "Always allow routine updates"
 
 #: packages/i18n/src/approval-action.ts
+msgid "Always allow the {name} command"
+msgstr "Always allow the {name} command"
+
+#: packages/i18n/src/approval-action.ts
 msgid "Always allow these commands"
 msgstr "Always allow these commands"
 
@@ -2596,6 +2648,10 @@ msgstr "An account without a Cloud plan runs in the VNBot desktop app on your co
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "An admin can set up chat apps and the default model for everyone."
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "An event from a connected app"
+msgstr "An event from a connected app"
+
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "An external memory service for storing and recalling context across chats."
 msgstr "An external memory service for storing and recalling context across chats."
@@ -2611,14 +2667,6 @@ msgstr "An imported API key could not be checked. Try again."
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be used. Untick it and try again."
 msgstr "An imported API key could not be used. Untick it and try again."
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An integration tool"
-msgstr "An integration tool"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An MCP event"
-msgstr "An MCP event"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "An update is available."
@@ -2652,12 +2700,12 @@ msgstr "Another bot"
 msgid "Another bot joins this calendar automatically."
 msgstr "Another bot joins this calendar automatically."
 
-#: apps/mobile/components/calls/IncomingCall.tsx
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Answer"
 msgstr "Answer"
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgctxt "incoming call"
 msgid "Answer"
@@ -2822,6 +2870,11 @@ msgstr "Appearance: {label}"
 msgid "Applies on next start."
 msgstr "Applies on next start."
 
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Applies to routines, events from connected apps, and messages from others."
+msgstr "Applies to routines, events from connected apps, and messages from others."
+
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -2850,6 +2903,10 @@ msgstr "Approval model"
 #: packages/i18n/src/approval-action.ts
 msgid "Approval requested by {source}"
 msgstr "Approval requested by {source}"
+
+#: packages/i18n/src/user-error.ts
+msgid "Approval rules changed. Reload them and try again."
+msgstr "Approval rules changed. Reload them and try again."
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2926,7 +2983,7 @@ msgstr "Archive"
 msgid "Archive (e)"
 msgstr "Archive (e)"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Archive bot"
 msgstr "Archive bot"
 
@@ -2946,6 +3003,7 @@ msgid "Archived"
 msgstr "Archived"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Archiving a bot"
 msgstr "Archiving a bot"
 
@@ -2985,6 +3043,10 @@ msgstr "Ask"
 msgid "Ask a bot"
 msgstr "Ask a bot"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask a Space owner to share this list outside the Space."
+msgstr "Ask a Space owner to share this list outside the Space."
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -2995,15 +3057,27 @@ msgstr "Ask bot to revise"
 msgid "Ask first"
 msgstr "Ask first"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask the bot creator to add this trigger to the routine."
+msgstr "Ask the bot creator to add this trigger to the routine."
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Ask the bot questions"
 msgstr "Ask the bot questions"
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the computer owner or a Space owner to do this."
+msgstr "Ask the computer owner or a Space owner to do this."
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the group creator or a Space owner to delete the group or clear its history."
+msgstr "Ask the group creator or a Space owner to delete the group or clear its history."
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Ask this Bot in chat to set up a routine."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask you"
 msgstr "Ask you"
 
@@ -3044,11 +3118,11 @@ msgstr "Ask your server operator to enable these apps."
 msgid "Asking another bot to help"
 msgstr "Asking another bot to help"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the bot"
 msgstr "Asking the bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "Asking you a question"
 
@@ -3092,20 +3166,21 @@ msgid "Attach as file"
 msgstr "Attach as file"
 
 #: apps/mobile/components/composer/thread-composer.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Attach file"
 msgstr "Attach file"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching {detail}"
 msgstr "Attaching {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a file"
 msgstr "Attaching a file"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a screenshot"
 msgstr "Attaching a screenshot"
 
@@ -3469,10 +3544,14 @@ msgstr "Basic auth ({username})"
 msgid "Basics"
 msgstr "Basics"
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
 msgstr "Bcc"
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Bcc (send a hidden copy)"
+msgstr "Bcc (send a hidden copy)"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Beanie"
@@ -3578,7 +3657,7 @@ msgstr "Bộ mẫu mới đang được soạn."
 msgid "Board"
 msgstr "Board"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Board tickets"
 msgstr "Board tickets"
 
@@ -3853,7 +3932,7 @@ msgstr "Bring several bots into one conversation."
 msgid "Bring your own Linq account"
 msgstr "Bring your own Linq account"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr "Broadcast team chat reply"
 
@@ -3875,11 +3954,11 @@ msgstr "Browse MCP servers"
 msgid "Browse through this computer"
 msgstr "Browse through this computer"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser act"
 msgstr "Browser act"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser navigate"
 msgstr "Browser navigate"
 
@@ -3887,11 +3966,11 @@ msgstr "Browser navigate"
 msgid "Browser routing"
 msgstr "Browser routing"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser run"
 msgstr "Browser run"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser snapshot"
 msgstr "Browser snapshot"
 
@@ -3963,10 +4042,6 @@ msgstr "By"
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "By computer"
 msgstr "By computer"
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Cached"
-msgstr "Cached"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -4052,11 +4127,11 @@ msgstr "Call to {0}"
 msgid "Call with {0}"
 msgstr "Call with {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Call you"
 msgstr "Call you"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Calling you"
 msgstr "Calling you"
 
@@ -4068,10 +4143,6 @@ msgstr "Calling you…"
 #: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "Calling…"
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Calls"
-msgstr "Calls"
 
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Calls and Live control use Account voice. Turn it off to use your provider for calls."
@@ -4287,7 +4358,7 @@ msgstr "Can't read images"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel cloud agent"
 msgstr "Cancel cloud agent"
 
@@ -4319,7 +4390,7 @@ msgstr "Cancel pairing, finish your edits, then open the pairing link again."
 msgid "Cancel reply"
 msgstr "Cancel reply"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel schedule"
 msgstr "Cancel schedule"
 
@@ -4333,11 +4404,11 @@ msgstr "Cancel send"
 msgid "Canceled"
 msgstr "Canceled"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling cloud agent"
 msgstr "Canceling cloud agent"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling schedule"
 msgstr "Canceling schedule"
 
@@ -4428,13 +4499,17 @@ msgstr "Cart ({count})"
 msgid "Category"
 msgstr "Category"
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/email-approval-detail.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc"
 msgstr "Cc"
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Cc (send a copy)"
+msgstr "Cc (send a copy)"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc:"
@@ -4532,6 +4607,11 @@ msgstr "Chart failed to render: {error}"
 msgid "Chat"
 msgstr "Chat"
 
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgctxt "switch from computer"
+msgid "Chat"
+msgstr "Chat"
+
 #. placeholder {0}: attachmentSizeLabel(fileLimit)
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Chat accepts this file, but the bot’s computer can only read files up to {0}. It stays in the chat; send a smaller copy if a tool needs it."
@@ -4605,6 +4685,7 @@ msgid "Check"
 msgstr "Check"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Check again"
 msgstr "Check again"
 
@@ -4612,7 +4693,7 @@ msgstr "Check again"
 msgid "Check and save"
 msgstr "Check and save"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
 msgstr "Check cloud agent"
 
@@ -4640,9 +4721,21 @@ msgstr "Check for updates"
 msgid "Check in."
 msgstr "Check in."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check purchase"
 msgstr "Check purchase"
+
+#: packages/i18n/src/user-error.ts
+msgid "Check screen control permissions and share the window again."
+msgstr "Check screen control permissions and share the window again."
+
+#: packages/i18n/src/user-error.ts
+msgid "Check the command and enter a valid rule."
+msgstr "Check the command and enter a valid rule."
+
+#: packages/i18n/src/approval-action.ts
+msgid "Check the email address “{address}”."
+msgstr "Check the email address “{address}”."
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Check the MCP event arguments"
@@ -4678,6 +4771,10 @@ msgstr "Check your connection and try again."
 msgid "Check your email"
 msgstr "Check your email"
 
+#: packages/i18n/src/user-error.ts
+msgid "Check your voice API key in Settings and try again."
+msgstr "Check your voice API key in Settings and try again."
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking another bot’s progress"
 msgstr "Checking another bot’s progress"
@@ -4690,11 +4787,11 @@ msgstr "Checking app usage"
 msgid "Checking available computers"
 msgstr "Checking available computers"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendar events"
 msgstr "Checking calendar events"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendars"
 msgstr "Checking calendars"
 
@@ -4702,11 +4799,11 @@ msgstr "Checking calendars"
 msgid "Checking call details"
 msgstr "Checking call details"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking cloud agent status"
 msgstr "Checking cloud agent status"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking collections"
 msgstr "Checking collections"
 
@@ -4719,7 +4816,7 @@ msgstr "Checking computer setup…"
 msgid "Checking connection…"
 msgstr "Checking connection…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking files"
 msgstr "Checking files"
 
@@ -4727,7 +4824,7 @@ msgstr "Checking files"
 msgid "Checking local CLI…"
 msgstr "Checking local CLI…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking memory"
 msgstr "Checking memory"
 
@@ -4739,35 +4836,35 @@ msgstr "Checking messages"
 msgid "Checking notes"
 msgstr "Checking notes"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking phone usage"
 msgstr "Checking phone usage"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking purchase status"
 msgstr "Checking purchase status"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking reminders"
 msgstr "Checking reminders"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking routine items"
 msgstr "Checking routine items"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking saved secrets"
 msgstr "Checking saved secrets"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scheduled runs"
 msgstr "Checking scheduled runs"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking schedules"
 msgstr "Checking schedules"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scratchpad"
 msgstr "Checking scratchpad"
 
@@ -4775,7 +4872,7 @@ msgstr "Checking scratchpad"
 msgid "Checking sign-in details"
 msgstr "Checking sign-in details"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking tasks and skills"
 msgstr "Checking tasks and skills"
 
@@ -4783,7 +4880,7 @@ msgstr "Checking tasks and skills"
 msgid "Checking the schedule"
 msgstr "Checking the schedule"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "Checking usage"
 
@@ -4791,15 +4888,20 @@ msgstr "Checking usage"
 msgid "Checking usage details"
 msgstr "Checking usage details"
 
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Checking voice settings…"
+msgstr "Checking voice settings…"
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking what I remember"
 msgstr "Checking what I remember"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking workspace calendar"
 msgstr "Checking workspace calendar"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your bots"
 msgstr "Checking your bots"
 
@@ -4807,15 +4909,16 @@ msgstr "Checking your bots"
 msgid "Checking your calendar"
 msgstr "Checking your calendar"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your computers"
 msgstr "Checking your computers"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your location"
 msgstr "Checking your location"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your pages"
 msgstr "Checking your pages"
 
@@ -4913,10 +5016,18 @@ msgstr "Choose a bot"
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "Choose a bot shape, color, or upload an image"
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose a call model in Voice settings and try again."
+msgstr "Choose a call model in Voice settings and try again."
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Choose a collection"
 msgstr "Choose a collection"
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose a different window without private information and share it again."
+msgstr "Choose a different window without private information and share it again."
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -4985,6 +5096,10 @@ msgstr "Choose an AI plan for your bot"
 msgid "Choose an app"
 msgstr "Choose an app"
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose an available voice in Voice settings."
+msgstr "Choose an available voice in Voice settings."
+
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
 msgstr "Choose an event"
@@ -4992,6 +5107,10 @@ msgstr "Choose an event"
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an MCP server"
 msgstr "Choose an MCP server"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Choose another account and save."
+msgstr "Choose another account and save."
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Choose another file"
@@ -5066,6 +5185,10 @@ msgstr "Choose which sites to sync from the Chrome extension."
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
 msgstr "Choose your {home} folder, or a backup of it."
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose your ChatGPT plan under Account voice to control apps."
+msgstr "Choose your ChatGPT plan under Account voice to control apps."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/PricingShowcase.tsx
@@ -5188,7 +5311,7 @@ msgstr "Claim"
 msgid "Claim {address}"
 msgstr "Claim {address}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Claim email address"
 msgstr "Claim email address"
 
@@ -5294,6 +5417,7 @@ msgstr "Client secret (optional)"
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/components/I18nBootstrap.tsx
@@ -5310,6 +5434,7 @@ msgstr "Client secret (optional)"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "Close"
@@ -5510,9 +5635,9 @@ msgstr "Collapse {title}"
 msgid "Collection"
 msgstr "Collection"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Collections"
 msgstr "Collections"
 
@@ -5546,8 +5671,14 @@ msgstr "Coming soon"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Command"
 msgstr "Command"
+
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+#: apps/web/src/components/messages/AskCard.tsx
+msgid "Command approval"
+msgstr "Command approval"
 
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
@@ -5567,7 +5698,7 @@ msgstr "Comment"
 msgid "Comment actions"
 msgstr "Comment actions"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Comment on ticket"
 msgstr "Comment on ticket"
 
@@ -5612,7 +5743,7 @@ msgstr "Complete"
 msgid "Complete a payment on this page?"
 msgstr "Complete a payment on this page?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr "Complete reminder"
 
@@ -5622,7 +5753,7 @@ msgstr "Complete reminder"
 msgid "Completed"
 msgstr "Completed"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Completing a reminder"
 msgstr "Completing a reminder"
 
@@ -5654,7 +5785,7 @@ msgstr "Computer"
 msgid "Computer access"
 msgstr "Computer access"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer act"
 msgstr "Computer act"
 
@@ -5724,7 +5855,7 @@ msgstr "Computer is stopped"
 msgid "Computer keyboard"
 msgstr "Computer keyboard"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer observe"
 msgstr "Computer observe"
 
@@ -5744,6 +5875,10 @@ msgstr "Computer settings"
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Computer size"
 msgstr "Computer size"
+
+#: packages/i18n/src/user-error.ts
+msgid "Computer time has run out. Ask a Space owner to check usage."
+msgstr "Computer time has run out. Ask a Space owner to check usage."
 
 #: packages/i18n/src/model-provider.ts
 msgid "Computer-use"
@@ -5864,6 +5999,7 @@ msgstr "Confirm with a passkey"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -5943,13 +6079,17 @@ msgstr "Connect a voice provider that supports live calls."
 msgid "Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings."
 msgstr "Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect agent"
 msgstr "Connect agent"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Connect an account and choose an app event before saving."
 msgstr "Connect an account and choose an app event before saving."
+
+#: packages/i18n/src/user-error.ts
+msgid "Connect an account that supports voice in Models settings."
+msgstr "Connect an account that supports voice in Models settings."
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
@@ -5967,12 +6107,16 @@ msgstr "Connect an app so your bot can work with it."
 msgid "Connect an MCP client"
 msgstr "Connect an MCP client"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connect another {name} account"
+msgstr "Connect another {name} account"
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "Connect API key"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect app"
 msgstr "Connect app"
 
@@ -6000,7 +6144,7 @@ msgstr "Connect Chrome"
 msgid "Connect Chrome extension"
 msgstr "Connect Chrome extension"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect credential proxy"
 msgstr "Connect credential proxy"
 
@@ -6090,11 +6234,11 @@ msgstr "Connected by another owner"
 msgid "Connected from {0}"
 msgstr "Connected from {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting a credential proxy"
 msgstr "Connecting a credential proxy"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting an app"
 msgstr "Connecting an app"
 
@@ -6103,7 +6247,7 @@ msgstr "Connecting an app"
 msgid "Connecting calendar…"
 msgstr "Connecting calendar…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting MCP server: {detail}"
 msgstr "Connecting MCP server: {detail}"
 
@@ -6144,6 +6288,10 @@ msgstr "Connecting…"
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Connection"
 msgstr "Connection"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connection declined. Choose Connect to try again."
+msgstr "Connection declined. Choose Connect to try again."
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Connection not found"
@@ -6277,7 +6425,7 @@ msgstr "Continue with email"
 msgid "Continue with passkey"
 msgstr "Continue with passkey"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Continuing the call"
 msgstr "Continuing the call"
 
@@ -6414,6 +6562,7 @@ msgstr "Copy diagram source"
 msgid "Copy export prompt"
 msgstr "Copy export prompt"
 
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Copy failed"
@@ -6633,6 +6782,10 @@ msgstr "Could not change who can view this page. Try again."
 msgid "Could not check admin access"
 msgstr "Could not check admin access"
 
+#: apps/web/src/components/computers/ComputerAwake.tsx
+msgid "Could not check automatic sleep"
+msgstr "Could not check automatic sleep"
+
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Could not check for updates"
 msgstr "Could not check for updates"
@@ -6640,6 +6793,11 @@ msgstr "Could not check for updates"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "Could not check teaching status. Refresh the view to continue."
+
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+msgid "Could not check the bot’s email settings."
+msgstr "Could not check the bot’s email settings."
 
 #: packages/i18n/src/user-error.ts
 msgid "Could not check the connection. Try again shortly."
@@ -6680,6 +6838,10 @@ msgstr "Could not complete OAuth"
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Could not complete the update. Try again."
 msgstr "Could not complete the update. Try again."
+
+#: apps/mobile/app/(settings)/approvals.tsx
+msgid "Could not confirm which rules apply."
+msgstr "Could not confirm which rules apply."
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/voice.tsx
@@ -6969,6 +7131,10 @@ msgstr "Could not disconnect OAuth"
 msgid "Could not disconnect phone"
 msgstr "Could not disconnect phone"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not disconnect this account. Try again."
+msgstr "Could not disconnect this account. Try again."
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
@@ -7116,6 +7282,10 @@ msgstr "Could not load access"
 msgid "Could not load activity"
 msgstr "Could not load activity"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load all apps and accounts."
+msgstr "Could not load all apps and accounts."
+
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
 msgstr "Could not load approval rules"
@@ -7176,6 +7346,10 @@ msgstr "Could not load calendar."
 msgid "Could not load chats"
 msgstr "Could not load chats"
 
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Could not load collections"
+msgstr "Could not load collections"
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "Could not load comments. Try again."
@@ -7213,6 +7387,10 @@ msgstr "Could not load earlier messages"
 #: apps/mobile/components/computers/computer-home-versions.tsx
 msgid "Could not load earlier versions"
 msgstr "Could not load earlier versions"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load events."
+msgstr "Could not load events."
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Could not load group"
@@ -7420,9 +7598,17 @@ msgstr "Could not load voices"
 msgid "Could not load wallet"
 msgstr "Could not load wallet"
 
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Could not load what this Space can use."
+msgstr "Could not load what this Space can use."
+
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "Could not load your account"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Could not load your recordings."
+msgstr "Could not load your recordings."
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -7712,6 +7898,10 @@ msgstr "Could not restore chat. Try again."
 msgid "Could not restore files"
 msgstr "Could not restore files"
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Could not restore unsent messages"
+msgstr "Could not restore unsent messages"
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not revoke connection"
@@ -7928,6 +8118,10 @@ msgstr "Could not save your guide choice"
 msgid "Could not save your sign-in on this device. Try again."
 msgstr "Could not save your sign-in on this device. Try again."
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not save. Try again."
+msgstr "Could not save. Try again."
+
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Could not search catalog"
 msgstr "Could not search catalog"
@@ -8136,6 +8330,7 @@ msgstr "Could not switch accounts"
 msgid "Could not switch computer"
 msgstr "Could not switch computer"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Could not switch model"
 msgstr "Could not switch model"
@@ -8332,6 +8527,18 @@ msgstr "Could not verify voice consent."
 msgid "Couldn't change the app icon"
 msgstr "Couldn't change the app icon"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Couldn’t check the backup model."
+msgstr "Couldn’t check the backup model."
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Couldn’t check voice. Try again"
+msgstr "Couldn’t check voice. Try again"
+
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Couldn’t check your voice settings."
+msgstr "Couldn’t check your voice settings."
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Couldn’t check your voice settings. Try again."
 msgstr "Couldn’t check your voice settings. Try again."
@@ -8418,6 +8625,11 @@ msgstr "Couldn't load messaging settings"
 msgid "Couldn’t load older messages."
 msgstr "Couldn’t load older messages."
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load older replies."
+msgstr "Couldn’t load older replies."
+
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "Couldn't load pages."
@@ -8430,9 +8642,18 @@ msgstr "Couldn't load server chat apps"
 msgid "Couldn't load shared bots"
 msgstr "Couldn't load shared bots"
 
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load side chats."
+msgstr "Couldn’t load side chats."
+
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
 msgstr "Couldn't load submissions"
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load the latest replies."
+msgstr "Couldn’t load the latest replies."
 
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 msgid "Couldn’t load the side chat."
@@ -8453,6 +8674,10 @@ msgstr "Couldn't open {app}. Send the code manually."
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Couldn’t open System Settings."
 msgstr "Couldn’t open System Settings."
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Couldn’t open this side chat."
+msgstr "Couldn’t open this side chat."
 
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Couldn’t open your browser"
@@ -8499,6 +8724,10 @@ msgstr "Couldn't start the computer"
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Couldn’t start the side chat."
 msgstr "Couldn’t start the side chat."
+
+#: apps/web/src/components/messages/SubagentCard.tsx
+msgid "Couldn’t stop the helper. Check your connection and try again."
+msgstr "Couldn’t stop the helper. Check your connection and try again."
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -8641,20 +8870,20 @@ msgid "Create account"
 msgstr "Create account"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create bot"
 msgstr "Create bot"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create calendar event"
 msgstr "Create calendar event"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create child routine"
 msgstr "Create child routine"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/GroupPanel.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create group"
 msgstr "Create group"
 
@@ -8674,7 +8903,7 @@ msgstr "Create key"
 msgid "Create new payment order"
 msgstr "Create new payment order"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create note"
 msgstr "Create note"
 
@@ -8689,7 +8918,7 @@ msgstr "Create organization"
 msgid "Create page"
 msgstr "Create page"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create reminder"
 msgstr "Create reminder"
 
@@ -8698,7 +8927,7 @@ msgstr "Create reminder"
 msgid "Create routine"
 msgstr "Create routine"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create schedule"
 msgstr "Create schedule"
 
@@ -8711,15 +8940,15 @@ msgstr "Create section"
 msgid "Create share link"
 msgstr "Create share link"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create skill"
 msgstr "Create skill"
 
 #: apps/mobile/app/new-space.tsx
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create space"
 msgstr "Create space"
 
@@ -8727,7 +8956,7 @@ msgstr "Create space"
 msgid "Create space “{name}”?"
 msgstr "Create space “{name}”?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create ticket"
 msgstr "Create ticket"
 
@@ -8750,10 +8979,11 @@ msgid "Created routine \"{name}\""
 msgstr "Created routine \"{name}\""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a bot"
 msgstr "Creating a bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a calendar event"
 msgstr "Creating a calendar event"
 
@@ -8761,11 +8991,11 @@ msgstr "Creating a calendar event"
 msgid "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 msgstr "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a note"
 msgstr "Creating a note"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a reminder"
 msgstr "Creating a reminder"
 
@@ -8777,7 +9007,7 @@ msgstr "Creating a space"
 msgid "Creating content"
 msgstr "Creating content"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating group: {detail}"
 msgstr "Creating group: {detail}"
 
@@ -8789,11 +9019,11 @@ msgstr "Creating media"
 msgid "Creating order…"
 msgstr "Creating order…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating skill: {detail}"
 msgstr "Creating skill: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating space: {detail}"
 msgstr "Creating space: {detail}"
 
@@ -9105,6 +9335,10 @@ msgstr "Data"
 msgid "Data"
 msgstr "Data"
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Data checked by a tool"
+msgstr "Data checked by a tool"
+
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Database"
 msgstr "Database"
@@ -9228,7 +9462,7 @@ msgstr "Default model"
 msgid "Default scope"
 msgstr "Default scope"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Delegating to helper: {detail}"
 msgstr "Delegating to helper: {detail}"
 
@@ -9357,7 +9591,7 @@ msgstr "Delete account"
 msgid "Delete calendar entry?"
 msgstr "Delete calendar entry?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete email"
 msgstr "Delete email"
 
@@ -9434,11 +9668,11 @@ msgstr "Delete section"
 msgid "Delete selected artifacts"
 msgstr "Delete selected artifacts"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete shared memory"
 msgstr "Delete shared memory"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete skill"
 msgstr "Delete skill"
 
@@ -9447,7 +9681,7 @@ msgstr "Delete skill"
 msgid "Delete space"
 msgstr "Delete space"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete team chat message"
 msgstr "Delete team chat message"
 
@@ -9524,7 +9758,7 @@ msgstr "Deleted routine \"{name}\""
 msgid "Deleting a message"
 msgstr "Deleting a message"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting email"
 msgstr "Deleting email"
 
@@ -9532,15 +9766,15 @@ msgstr "Deleting email"
 msgid "Deleting instructions"
 msgstr "Deleting instructions"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting shared memory: {detail}"
 msgstr "Deleting shared memory: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting skill: {detail}"
 msgstr "Deleting skill: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting team chat message"
 msgstr "Deleting team chat message"
 
@@ -9641,7 +9875,7 @@ msgstr "Device enrolled"
 msgid "Device voice"
 msgstr "Device voice"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Diagnose"
 msgstr "Diagnose"
 
@@ -9735,6 +9969,7 @@ msgstr "Discarded"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -9769,6 +10004,7 @@ msgstr "Disconnect {name}"
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr "Disconnect {name}?"
@@ -10022,6 +10258,10 @@ msgstr "Download CSV"
 msgid "Download PDF"
 msgstr "Download PDF"
 
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Download requested"
+msgstr "Download requested"
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Download the free app"
 msgstr "Download the free app"
@@ -10056,7 +10296,7 @@ msgstr "Draft and edit documents."
 msgid "Draft copied"
 msgstr "Draft copied"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Draft email"
 msgstr "Draft email"
 
@@ -10068,7 +10308,7 @@ msgstr "Draft ready"
 msgid "Draft revision"
 msgstr "Draft revision"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Drafting an email"
 msgstr "Drafting an email"
 
@@ -10129,6 +10369,10 @@ msgstr "Dưới 1 phút"
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Duplicate"
 msgstr "Duplicate"
+
+#: packages/i18n/src/voice.ts
+msgid "During the call, {name} may receive your recording to turn it into text or the assistant’s reply to read aloud."
+msgstr "During the call, {name} may receive your recording to turn it into text or the assistant’s reply to read aloud."
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "e.g. Mobbin"
@@ -10398,7 +10642,7 @@ msgstr "Encrypted connection (HTTPS)"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "End call"
 msgstr "End call"
 
@@ -10427,7 +10671,7 @@ msgstr "Ending"
 msgid "Ending a call"
 msgstr "Ending a call"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Ending the call"
 msgstr "Ending the call"
 
@@ -10558,6 +10802,10 @@ msgstr "Enter a whole number from 1 to 1000 for the image limit."
 #: apps/mobile/app/(settings)/spending-limit.tsx
 msgid "Enter an amount"
 msgstr "Enter an amount"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Enter an email address."
+msgstr "Enter an email address."
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Enter an HTTPS URL"
@@ -10705,6 +10953,12 @@ msgstr "Event filters (JSON)"
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Event name"
 msgstr "Event name"
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Events from connected apps"
+msgstr "Events from connected apps"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
@@ -11144,11 +11398,11 @@ msgstr "Find a page"
 msgid "Find in chat"
 msgstr "Find in chat"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
 msgstr "Finding a service: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a tool"
 msgstr "Finding a tool"
 
@@ -11205,7 +11459,7 @@ msgstr "Finished {tool}"
 msgid "Finished."
 msgstr "Finished."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finishing computer work"
 msgstr "Finishing computer work"
 
@@ -11270,11 +11524,11 @@ msgstr "Force restart computer?"
 msgid "Forget"
 msgstr "Forget"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget memory"
 msgstr "Forget memory"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget secret"
 msgstr "Forget secret"
 
@@ -11435,15 +11689,15 @@ msgstr "Generate"
 msgid "Generate a set"
 msgstr "Generate a set"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate image"
 msgstr "Generate image"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate secret"
 msgstr "Generate secret"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate video"
 msgstr "Generate video"
 
@@ -11451,15 +11705,15 @@ msgstr "Generate video"
 msgid "Generated"
 msgstr "Generated"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating a secret"
 msgstr "Generating a secret"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating an image"
 msgstr "Generating an image"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating video"
 msgstr "Generating video"
 
@@ -11501,7 +11755,7 @@ msgstr "Get an API key"
 msgid "Get an email address"
 msgstr "Get an email address"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get current location"
 msgstr "Get current location"
 
@@ -11528,11 +11782,11 @@ msgstr "Get started"
 msgid "Get started with VNBot"
 msgstr "Get started with VNBot"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get team chat message link"
 msgstr "Get team chat message link"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get ticket"
 msgstr "Get ticket"
 
@@ -11551,7 +11805,7 @@ msgstr "Get your project key"
 msgid "Getting a message link"
 msgstr "Getting a message link"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Getting message link"
 msgstr "Getting message link"
 
@@ -11738,7 +11992,7 @@ msgstr "Hạn mức bot làm việc tháng này"
 msgid "Hand back control"
 msgstr "Hand back control"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Hand off to bot"
 msgstr "Hand off to bot"
 
@@ -12110,6 +12364,10 @@ msgstr "I use another AI"
 msgid "I’m done"
 msgstr "I’m done"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "I’ve checked"
+msgstr "I’ve checked"
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Icon set"
 msgstr "Icon set"
@@ -12288,6 +12546,10 @@ msgstr "In use"
 msgid "In your browser, sign in and paste this code when asked. Then return to VNBot."
 msgstr "In your browser, sign in and paste this code when asked. Then return to VNBot."
 
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "In your chats"
+msgstr "In your chats"
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "In your chats, runs everything without asking, purchases included."
@@ -12358,8 +12620,8 @@ msgid "Individuals and small teams"
 msgstr "Individuals and small teams"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Input"
-msgstr "Input"
+msgid "Input volume"
+msgstr "Input volume"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 #: apps/web/src/pages/PageAppPage.tsx
@@ -13024,7 +13286,7 @@ msgstr "Last used"
 msgid "Later"
 msgstr "Later"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Launch app"
 msgstr "Launch app"
 
@@ -13181,19 +13443,19 @@ msgstr "Linked to {linkedApp}"
 msgid "List"
 msgstr "List"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr "List calendar events"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendars"
 msgstr "List calendars"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr "List files"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List fleet"
 msgstr "List fleet"
 
@@ -13202,19 +13464,19 @@ msgstr "List fleet"
 msgid "List options"
 msgstr "List options"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List reminders"
 msgstr "List reminders"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List schedules"
 msgstr "List schedules"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List scratchpad"
 msgstr "List scratchpad"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List secrets"
 msgstr "List secrets"
 
@@ -13223,7 +13485,7 @@ msgstr "List secrets"
 msgid "List view"
 msgstr "List view"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List your computers"
 msgstr "List your computers"
 
@@ -13246,7 +13508,7 @@ msgstr "Listening"
 msgid "Listening…"
 msgstr "Listening…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Listing {detail}"
 msgstr "Listing {detail}"
 
@@ -13314,6 +13576,14 @@ msgstr "Loading activity…"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Loading calendar…"
 msgstr "Loading calendar…"
+
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Loading choices…"
+msgstr "Loading choices…"
+
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Loading collections…"
+msgstr "Loading collections…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -13440,6 +13710,7 @@ msgstr "Loading voice providers…"
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -13531,19 +13802,20 @@ msgstr "Long press to pin or move to a section"
 msgid "Long press to pin, move, or silence notifications"
 msgstr "Long press to pin, move, or silence notifications"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look at your computer"
 msgstr "Look at your computer"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "Looking at {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at the screen"
 msgstr "Looking at the screen"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at your computer"
 msgstr "Looking at your computer"
 
@@ -13667,11 +13939,11 @@ msgstr "Make private"
 msgid "Make shared"
 msgstr "Make shared"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "Making a paid request"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
 msgstr "Making an authenticated request"
 
@@ -13695,6 +13967,10 @@ msgstr "Manage access"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Manage access for {0}"
 msgstr "Manage access for {0}"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Manage account"
+msgstr "Manage account"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/paywall.tsx
@@ -13725,7 +14001,7 @@ msgstr "Manage other bots"
 msgid "Manage provider"
 msgstr "Manage provider"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Manage skills"
 msgstr "Manage skills"
 
@@ -13903,10 +14179,6 @@ msgstr "MCP clients"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
 msgstr "MCP endpoint"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "MCP events"
-msgstr "MCP events"
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "MCP OAuth clients"
@@ -14114,11 +14386,11 @@ msgstr "Message actions, {speakerName}, {when}"
 msgid "Message actions, {when}"
 msgstr "Message actions, {when}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message agent"
 msgstr "Message agent"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message bot"
 msgstr "Message bot"
 
@@ -14135,7 +14407,7 @@ msgstr "Message from {peer}"
 msgid "Message from another agent"
 msgstr "Message from another agent"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr "Message group"
 
@@ -14144,7 +14416,7 @@ msgstr "Message group"
 msgid "Message the AI on the call"
 msgstr "Message the AI on the call"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message you"
 msgstr "Message you"
 
@@ -14185,15 +14457,15 @@ msgstr "Messages, files, bot instructions, memories and connected-app content ar
 msgid "Messaging"
 msgstr "Messaging"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a bot"
 msgstr "Messaging a bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a group"
 msgstr "Messaging a group"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging another agent"
 msgstr "Messaging another agent"
 
@@ -14258,7 +14530,6 @@ msgstr "Mở bản web"
 msgid "Mở VNBot trên máy đó để bật hoặc tắt."
 msgstr "Open VNBot on that computer to turn remote access on or off."
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Mode"
 msgstr "Mode"
@@ -14326,6 +14597,10 @@ msgstr "Model picker in chat"
 #: apps/mobile/components/cards/run-error-sheet.tsx
 msgid "Model provider"
 msgstr "Model provider"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Model requests"
+msgstr "Model requests"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Model tạo ảnh"
@@ -15120,6 +15395,19 @@ msgstr "No conversations"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
 msgstr "No customers found."
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "No events are arriving"
+msgstr "No events are arriving"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "No events are arriving from {name}."
+msgstr "No events are arriving from {name}."
+
+#: apps/mobile/app/routine.tsx
+msgid "No events are arriving. Open this routine on the web and choose Reconnect."
+msgstr "No events are arriving. Open this routine on the web and choose Reconnect."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -16023,7 +16311,7 @@ msgstr "Open links without asking"
 msgid "Open navigation"
 msgstr "Open navigation"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Open path"
 msgstr "Open path"
 
@@ -16102,11 +16390,11 @@ msgstr "OpenAI-compatible server URL"
 msgid "OpenAPI JSON"
 msgstr "OpenAPI JSON"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening {detail}"
 msgstr "Opening {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a file"
 msgstr "Opening a file"
 
@@ -16114,15 +16402,16 @@ msgstr "Opening a file"
 msgid "Opening a file or folder"
 msgstr "Opening a file or folder"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a page"
 msgstr "Opening a page"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening an app"
 msgstr "Opening an app"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening page: {detail}"
 msgstr "Opening page: {detail}"
 
@@ -16140,6 +16429,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "Opens your browser's print dialog. Choose Save as PDF as the destination."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Operating the computer"
 msgstr "Operating the computer"
 
@@ -16253,11 +16543,11 @@ msgstr "Organization not found"
 msgid "Organization options"
 msgstr "Organization options"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Organize bot"
 msgstr "Organize bot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Organizing the sidebar"
 msgstr "Organizing the sidebar"
 
@@ -16333,8 +16623,8 @@ msgid "Outfit"
 msgstr "Outfit"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Output"
-msgstr "Output"
+msgid "Output volume"
+msgstr "Output volume"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Overview"
@@ -16463,7 +16753,7 @@ msgstr "Paid on"
 msgid "Paid plans also include"
 msgstr "Paid plans also include"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Paid request"
 msgstr "Paid request"
 
@@ -16724,6 +17014,10 @@ msgstr "Payment order expired"
 msgid "Payment order not found"
 msgstr "Payment order not found"
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Payment source unknown"
+msgstr "Payment source unknown"
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
@@ -16803,7 +17097,7 @@ msgstr "Phone access"
 msgid "Phone access mode"
 msgstr "Phone access mode"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Phone app usage"
 msgstr "Phone app usage"
 
@@ -16924,7 +17218,7 @@ msgstr "Pinned"
 msgid "Pinned messages"
 msgstr "Pinned messages"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Place call"
 msgstr "Place call"
 
@@ -16932,7 +17226,7 @@ msgstr "Place call"
 msgid "Places remaining: {slots}"
 msgstr "Places remaining: {slots}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Placing a phone call"
 msgstr "Placing a phone call"
 
@@ -17057,7 +17351,7 @@ msgstr "Post a chat message when a check finds no changes. The routine won't run
 msgid "Post comment"
 msgstr "Post comment"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Post to group"
 msgstr "Post to group"
 
@@ -17102,7 +17396,7 @@ msgstr "Press the new shortcut, or Esc to cancel"
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
 msgstr "Press the shortcut in another app, click what you want to ask about, then type your question."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Pressing phone keys"
 msgstr "Pressing phone keys"
 
@@ -17332,7 +17626,7 @@ msgstr "Publish revision"
 msgid "Published in revision {version}"
 msgstr "Published in revision {version}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Publishing an event"
 msgstr "Publishing an event"
 
@@ -17439,11 +17733,11 @@ msgstr "Read aloud"
 msgid "Read and write files"
 msgstr "Read and write files"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read email"
 msgstr "Read email"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read file"
 msgstr "Read file"
 
@@ -17452,31 +17746,31 @@ msgstr "Read file"
 msgid "Read from the page, not checked"
 msgstr "Read from the page, not checked"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read history"
 msgstr "Read history"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read mail"
 msgstr "Read mail"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read meeting transcript"
 msgstr "Read meeting transcript"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read memory archive"
 msgstr "Read memory archive"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read Messages"
 msgstr "Read Messages"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read note"
 msgstr "Read note"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr "Read phone call"
 
@@ -17485,11 +17779,11 @@ msgstr "Read phone call"
 msgid "Read replies aloud"
 msgstr "Read replies aloud"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read skill"
 msgstr "Read skill"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "Read usage"
 
@@ -17497,11 +17791,11 @@ msgstr "Read usage"
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "Read, reply to, and approve your bots' email conversations"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {detail}"
 msgstr "Reading {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {file} from {name}"
 msgstr "Reading {file} from {name}"
 
@@ -17510,26 +17804,27 @@ msgid "Reading {site}"
 msgstr "Reading {site}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a file"
 msgstr "Reading a file"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a note"
 msgstr "Reading a note"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a page"
 msgstr "Reading a page"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading call transcript"
 msgstr "Reading call transcript"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading chat history"
 msgstr "Reading chat history"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "Reading email"
 
@@ -17537,7 +17832,7 @@ msgstr "Reading email"
 msgid "Reading instructions"
 msgstr "Reading instructions"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading Mail"
 msgstr "Reading Mail"
 
@@ -17545,31 +17840,32 @@ msgstr "Reading Mail"
 msgid "Reading meeting notes"
 msgstr "Reading meeting notes"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading meeting transcript"
 msgstr "Reading meeting transcript"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading memory archive"
 msgstr "Reading memory archive"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading messages"
 msgstr "Reading messages"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading page: {detail}"
 msgstr "Reading page: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "Reading skill: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page"
 msgstr "Reading the page"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page kit reference"
 msgstr "Reading the page kit reference"
 
@@ -17607,7 +17903,7 @@ msgstr "Recall from banks"
 msgid "Recall from this peer; save to VNBot’s own peers."
 msgstr "Recall from this peer; save to VNBot’s own peers."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Recall memory"
 msgstr "Recall memory"
 
@@ -17671,6 +17967,7 @@ msgstr "Recommended"
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -17681,6 +17978,10 @@ msgstr "Reconnect"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Reconnect OAuth"
 msgstr "Reconnect OAuth"
+
+#: packages/i18n/src/user-error.ts
+msgid "Reconnect the app account and select it again."
+msgstr "Reconnect the app account and select it again."
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -17757,6 +18058,10 @@ msgstr "Recording: {0}"
 msgid "Recordings"
 msgstr "Recordings"
 
+#: packages/i18n/src/user-error.ts
+msgid "Recover the computer before restarting it."
+msgstr "Recover the computer before restarting it."
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Recovering {name}’s Computer"
 msgstr "Recovering {name}’s Computer"
@@ -17809,11 +18114,11 @@ msgstr "Referred by a friend"
 msgid "Referring site"
 msgstr "Referring site"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reflect memory"
 msgstr "Reflect memory"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reflecting on memory"
 msgstr "Reflecting on memory"
 
@@ -17842,6 +18147,10 @@ msgstr "Refresh items"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Refresh models"
 msgstr "Refresh models"
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Refresh side chats"
+msgstr "Refresh side chats"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
@@ -17906,7 +18215,7 @@ msgstr "Rejecting…"
 msgid "Reload"
 msgstr "Reload"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remember"
 msgstr "Remember"
 
@@ -18105,7 +18414,7 @@ msgstr "Remove change trigger"
 msgid "Remove client for {0}"
 msgstr "Remove client for {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove connector"
 msgstr "Remove connector"
 
@@ -18131,7 +18440,7 @@ msgstr "Remove from every space?"
 msgid "Remove from group chats to limit access."
 msgstr "Remove from group chats to limit access."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove from scratchpad"
 msgstr "Remove from scratchpad"
 
@@ -18187,6 +18496,10 @@ msgstr "Remove skill {name}"
 msgid "Remove skills"
 msgstr "Remove skills"
 
+#: packages/i18n/src/approval-action.ts
+msgid "Remove some email addresses and try again."
+msgstr "Remove some email addresses and try again."
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove Space event"
@@ -18221,19 +18534,19 @@ msgstr "Removes everyone you added"
 msgid "Removing a memory"
 msgstr "Removing a memory"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing a secret"
 msgstr "Removing a secret"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from memory"
 msgstr "Removing from memory"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from scratchpad"
 msgstr "Removing from scratchpad"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing MCP server: {detail}"
 msgstr "Removing MCP server: {detail}"
 
@@ -18265,11 +18578,12 @@ msgstr "Rename"
 msgid "Rename section"
 msgstr "Rename section"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Render plot"
 msgstr "Render plot"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rendering a chart"
 msgstr "Rendering a chart"
 
@@ -18431,11 +18745,11 @@ msgstr "Reply to {replyTo}…"
 msgid "Reply to {replyToAddress}…"
 msgstr "Reply to {replyToAddress}…"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr "Reply to cloud agent"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"
 msgstr "Replying in team chat"
 
@@ -18443,7 +18757,7 @@ msgstr "Replying in team chat"
 msgid "Replying to {replyName}"
 msgstr "Replying to {replyName}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying to cloud agent"
 msgstr "Replying to cloud agent"
 
@@ -18463,15 +18777,15 @@ msgstr "Request a new code"
 msgid "Request cancelled"
 msgstr "Request cancelled"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request purchase"
 msgstr "Request purchase"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request secret"
 msgstr "Request secret"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request takeover"
 msgstr "Request takeover"
 
@@ -18479,19 +18793,19 @@ msgstr "Request takeover"
 msgid "Request timed out"
 msgstr "Request timed out"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a purchase"
 msgstr "Requesting a purchase"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a secret"
 msgstr "Requesting a secret"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting an agent connection"
 msgstr "Requesting an agent connection"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting control"
 msgstr "Requesting control"
 
@@ -18587,11 +18901,11 @@ msgstr "Resolve"
 msgid "Resolved"
 msgstr "Resolved"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Respond to agent connection"
 msgstr "Respond to agent connection"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Responding to connection request"
 msgstr "Responding to connection request"
 
@@ -18700,15 +19014,19 @@ msgstr "Resume notifications"
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/app/sign-in.tsx
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/mobile/components/ui/load-failure.tsx
 #: apps/mobile/components/vault/credential-provider-vault.tsx
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
+#: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
@@ -18729,12 +19047,16 @@ msgstr "Resume notifications"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: apps/web/src/pages/space/Collections.tsx
 msgid "Retry"
 msgstr "Retry"
 
@@ -18757,6 +19079,10 @@ msgstr "Retry now"
 msgid "Retry transcription"
 msgstr "Retry transcription"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Retry with {model} now"
+msgstr "Retry with {model} now"
+
 #: packages/i18n/src/run-error.ts
 msgid "Retrying the model request…"
 msgstr "Retrying the model request…"
@@ -18770,6 +19096,10 @@ msgstr "Retrying…"
 msgid "Return to call with {0}"
 msgstr "Return to call with {0}"
 
+#: apps/web/src/pages/shell/chat/chat-header.tsx
+msgid "Return to computer"
+msgstr "Return to computer"
+
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "Return to inbox"
@@ -18778,6 +19108,10 @@ msgstr "Return to inbox"
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Return to VNBot"
 msgstr "Return to VNBot"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Reused input"
+msgstr "Reused input"
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -18789,6 +19123,10 @@ msgstr "Review {0}"
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Review and enter a key"
 msgstr "Review and enter a key"
+
+#: packages/i18n/src/user-error.ts
+msgid "Review audio sharing in Voice settings before calling."
+msgstr "Review audio sharing in Voice settings before calling."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Review before {action}"
@@ -18832,7 +19170,7 @@ msgstr "Revoke session"
 msgid "Revoked"
 msgstr "Revoked"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rewriting a bot's instructions"
 msgstr "Rewriting a bot's instructions"
 
@@ -18893,7 +19231,7 @@ msgstr "Routine"
 msgid "Routine \"{name}\" ended"
 msgstr "Routine \"{name}\" ended"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Routine items"
 msgstr "Routine items"
 
@@ -18923,11 +19261,6 @@ msgstr "Routines ({0})"
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Routines that run while you're away"
 msgstr "Routines that run while you're away"
-
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Routines, webhooks, and messages from others."
-msgstr "Routines, webhooks, and messages from others."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -18966,7 +19299,7 @@ msgstr "Run now"
 msgid "Run on your computer?"
 msgstr "Run on your computer?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Run subagent"
 msgstr "Run subagent"
 
@@ -19006,15 +19339,16 @@ msgstr "Running"
 msgid "Running {routine}…"
 msgstr "Running {routine}…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a browser script"
 msgstr "Running a browser script"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a script"
 msgstr "Running a script"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a task"
 msgstr "Running a task"
 
@@ -19023,18 +19357,19 @@ msgid "Running computers"
 msgstr "Running computers"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running diagnostics"
 msgstr "Running diagnostics"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running in a sandbox"
 msgstr "Running in a sandbox"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer"
 msgstr "Running on your computer"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer: {detail}"
 msgstr "Running on your computer: {detail}"
 
@@ -19042,11 +19377,11 @@ msgstr "Running on your computer: {detail}"
 msgid "Running since"
 msgstr "Running since"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running tools"
 msgstr "Running tools"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running: {detail}"
 msgstr "Running: {detail}"
 
@@ -19148,7 +19483,7 @@ msgstr "Sample gift"
 msgid "Sẵn sàng"
 msgstr "Sẵn sàng"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Sandbox"
 msgstr "Sandbox"
 
@@ -19253,7 +19588,7 @@ msgstr "Save and sign in"
 msgid "Save budget"
 msgstr "Save budget"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save collection"
 msgstr "Save collection"
 
@@ -19261,7 +19596,7 @@ msgstr "Save collection"
 msgid "Save invoice details"
 msgstr "Save invoice details"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save memory"
 msgstr "Save memory"
 
@@ -19274,7 +19609,7 @@ msgstr "Save mine"
 msgid "Save organization access"
 msgstr "Save organization access"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save page"
 msgstr "Save page"
 
@@ -19383,18 +19718,23 @@ msgid "Saved."
 msgstr "Saved."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "Saving a note to memory"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
 msgstr "Saving collection"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/user-error.ts
+msgid "Saving recipients is off. Approve this email once instead."
+msgstr "Saving recipients is off. Approve this email once instead."
+
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving shared memory: {detail}"
 msgstr "Saving shared memory: {detail}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving to memory"
 msgstr "Saving to memory"
 
@@ -19480,7 +19820,7 @@ msgstr "Schedule daily briefs, inbox triage, and recurring tasks."
 msgid "Schedule delayed"
 msgstr "Schedule delayed"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Schedule events"
 msgstr "Schedule events"
 
@@ -19501,11 +19841,11 @@ msgstr "Scheduled routines"
 msgid "Scheduled tasks"
 msgstr "Scheduled tasks"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling a routine"
 msgstr "Scheduling a routine"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling routine: {detail}"
 msgstr "Scheduling routine: {detail}"
 
@@ -19583,7 +19923,7 @@ msgstr "Search bots, actions, and settings"
 msgid "Search by domain"
 msgstr "Search by domain"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search contacts"
 msgstr "Search contacts"
 
@@ -19596,7 +19936,7 @@ msgctxt "approval card field"
 msgid "Search for"
 msgstr "Search for"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search history"
 msgstr "Search history"
 
@@ -19604,8 +19944,8 @@ msgstr "Search history"
 msgid "Search integrations.sh"
 msgstr "Search integrations.sh"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/Mail.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search mail"
 msgstr "Search mail"
 
@@ -19626,7 +19966,7 @@ msgstr "Search members"
 msgid "Search models"
 msgstr "Search models"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search notes"
 msgstr "Search notes"
 
@@ -19689,31 +20029,32 @@ msgstr "Search, read, draft, and send email."
 msgid "Search: {0}"
 msgstr "Search: {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching chat history"
 msgstr "Searching chat history"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching contacts"
 msgstr "Searching contacts"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching Mail"
 msgstr "Searching Mail"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching memory archive"
 msgstr "Searching memory archive"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching notes"
 msgstr "Searching notes"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web"
 msgstr "Searching the web"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web: {detail}"
 msgstr "Searching the web: {detail}"
 
@@ -19738,7 +20079,7 @@ msgstr "Seconds"
 msgid "Secret"
 msgstr "Secret"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Secret request"
 msgstr "Secret request"
 
@@ -19953,7 +20294,7 @@ msgstr "Send data to {name}?"
 msgid "Send deletion code"
 msgstr "Send deletion code"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
 msgstr "Send email"
 
@@ -19962,15 +20303,15 @@ msgstr "Send email"
 msgid "Send email?"
 msgstr "Send email?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
 msgstr "Send event"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send feedback"
 msgstr "Send feedback"
 
@@ -19979,7 +20320,7 @@ msgstr "Send feedback"
 msgid "Send for review"
 msgstr "Send for review"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
 msgstr "Send message"
 
@@ -20028,14 +20369,16 @@ msgid "sender"
 msgstr "sender"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
 msgstr "Sending a message"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
 msgstr "Sending an email"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
 msgstr "Sending feedback"
 
@@ -20067,6 +20410,10 @@ msgstr "Sending…"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Sent"
 msgstr "Sent"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Separate email addresses with commas and delete any extra commas."
+msgstr "Separate email addresses with commas and delete any extra commas."
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -20171,11 +20518,11 @@ msgstr "Set a time for your bot to repeat a task."
 msgid "Set by this Space"
 msgstr "Set by this Space"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
 msgstr "Set child bot model"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
 msgstr "Set child instructions"
 
@@ -20219,7 +20566,7 @@ msgstr "Set up server chat apps in the web or desktop app."
 msgid "Set up VNBot"
 msgstr "Set up VNBot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
 msgstr "Setting a bot's model"
 
@@ -20228,6 +20575,7 @@ msgid "Setting up a group"
 msgstr "Setting up a group"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
 msgstr "Setting up an email address"
 
@@ -20481,7 +20829,7 @@ msgstr "Shared with guests"
 msgid "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
 msgstr "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
 msgstr "Shell"
 
@@ -20490,7 +20838,7 @@ msgstr "Shell"
 msgid "Shell commands"
 msgstr "Shell commands"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Shell on your computer"
 
@@ -20625,7 +20973,7 @@ msgstr "Show password"
 msgid "Show photos"
 msgstr "Show photos"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
 msgstr "Show products"
 
@@ -20668,6 +21016,7 @@ msgid "Showing last reading"
 msgstr "Showing last reading"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
 msgstr "Showing products"
 
@@ -20688,6 +21037,10 @@ msgstr "Shown only once."
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Side chat"
 msgstr "Side chat"
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
+msgstr "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -20756,6 +21109,10 @@ msgstr "Sign in to {0} again"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
 msgstr "Sign in to {host} with {title}?"
+
+#: packages/i18n/src/user-error.ts
+msgid "Sign in to ChatGPT again in Models settings, then call again."
+msgstr "Sign in to ChatGPT again in Models settings, then call again."
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -20940,6 +21297,7 @@ msgid "Skip {name} for the model"
 msgstr "Skip {name} for the model"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Skip for now"
 msgstr "Skip for now"
@@ -21014,6 +21372,19 @@ msgstr "Số credits"
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "Some logins may have been saved. Importing the file again skips them."
 
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Some messages may be missing"
+msgstr "Some messages may be missing"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Some messages may be missing. Check {name} from {from} to {until}."
+msgstr "Some messages may be missing. Check {name} from {from} to {until}."
+
+#: apps/mobile/app/routine.tsx
+msgid "Some messages may be missing. Open this routine on the web to see when."
+msgstr "Some messages may be missing. Open this routine on the web to see when."
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
 msgstr "Some plugin sources are unavailable."
@@ -21024,6 +21395,10 @@ msgstr "Some plugin sources are unavailable."
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Some plugins could not be loaded."
 msgstr "Some plugins could not be loaded."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Some recordings could not load. Their audio is still on this device."
+msgstr "Some recordings could not load. Their audio is still on this device."
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -21120,6 +21495,7 @@ msgid "Space actions for {name}"
 msgstr "Space actions for {name}"
 
 #: apps/mobile/app/new-space.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Space created"
 msgstr "Space created"
 
@@ -21243,7 +21619,7 @@ msgstr "Start"
 msgid "Start {trialDays}-day free trial"
 msgstr "Start {trialDays}-day free trial"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
 msgstr "Start cloud agent"
 
@@ -21337,7 +21713,7 @@ msgstr "Starting"
 msgid "Starting a call"
 msgstr "Starting a call"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
 msgstr "Starting a cloud agent"
 
@@ -21441,7 +21817,7 @@ msgstr "Stop recording?"
 msgid "Stop sharing"
 msgstr "Stop sharing"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
 msgstr "Stop subagent"
 
@@ -21475,7 +21851,7 @@ msgstr "Stopped."
 msgid "Stopping another bot’s work"
 msgstr "Stopping another bot’s work"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
 msgstr "Stopping helper"
 
@@ -21591,11 +21967,11 @@ msgstr "Sức mạnh máy"
 msgid "Success"
 msgstr "Success"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "Suggest approval rule"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr "Suggest team learning"
 
@@ -21611,11 +21987,11 @@ msgstr "Suggested next messages"
 msgid "Suggested next step"
 msgstr "Suggested next step"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
 msgstr "Suggesting a team learning"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
 msgstr "Suggesting an approval rule"
 
@@ -21763,7 +22139,7 @@ msgstr "Switching accounts deletes unsent messages."
 msgid "Switching servers deletes unsent messages."
 msgstr "Switching servers deletes unsent messages."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
 msgstr "Switching to computer mode"
 
@@ -21864,7 +22240,7 @@ msgstr "Target"
 msgid "Task"
 msgstr "Task"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
 msgstr "Task catalog"
 
@@ -21947,6 +22323,10 @@ msgstr "Test model?"
 msgid "Testing…"
 msgstr "Testing…"
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Text processed"
+msgstr "Text processed"
+
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
 msgstr "Tháng"
@@ -22017,6 +22397,14 @@ msgstr "The {trialDays}-day Standard trial includes about 10 hours of bot work o
 msgid "The API key is invalid. Check the connection."
 msgstr "The API key is invalid. Check the connection."
 
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will create the folder {folder}."
+msgstr "The assistant will create the folder {folder}."
+
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will run the command below."
+msgstr "The assistant will run the command below."
+
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "The backup model couldn't answer. Check its credits or switch models."
@@ -22059,10 +22447,26 @@ msgstr "The browser keeps dropping the microphone. Start dictation again to retr
 msgid "The call ended because its sound was interrupted."
 msgstr "The call ended because its sound was interrupted."
 
+#: packages/i18n/src/user-error.ts
+msgid "The call ended. Check the chat before calling again."
+msgstr "The call ended. Check the chat before calling again."
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its task limit. Start a new call."
+msgstr "The call reached its task limit. Start a new call."
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its time limit. Start a new call."
+msgstr "The call reached its time limit. Start a new call."
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "The caller needs:"
 msgstr "The caller needs:"
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer changed. Refresh its status and try again."
+msgstr "The computer changed. Refresh its status and try again."
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
@@ -22085,6 +22489,10 @@ msgstr "The computer gets these files when it next starts. Its current files sta
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "The computer goes back to its last saved workspace. Unsaved work is lost."
 msgstr "The computer goes back to its last saved workspace. Unsaved work is lost."
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer is in use. Wait for it to finish and try again."
+msgstr "The computer is in use. Wait for it to finish and try again."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -22419,9 +22827,21 @@ msgstr "This account is deactivated"
 msgid "This account or phone number may have already used a free trial."
 msgstr "This account or phone number may have already used a free trial."
 
+#: packages/i18n/src/user-error.ts
+msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
+msgstr "This action is unavailable on this computer. Check its status or ask the owner for help."
+
+#: packages/i18n/src/user-error.ts
+msgid "This action needs approval each time. Choose Ask or Block."
+msgstr "This action needs approval each time. Choose Ask or Block."
+
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
 msgstr "This also removes its message filter."
+
+#: packages/i18n/src/user-error.ts
+msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
+msgstr "This app is unavailable. Choose another app or ask the administrator to enable it."
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -22436,6 +22856,10 @@ msgstr "This authenticator key can't be read."
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "This backup could not be read."
 msgstr "This backup could not be read."
+
+#: packages/i18n/src/user-error.ts
+msgid "This bot already has a linked chat. Unlink it in Settings first."
+msgstr "This bot already has a linked chat. Unlink it in Settings first."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -22480,6 +22904,10 @@ msgstr "This browser has no on-device dictation. Connect a voice provider with t
 msgid "This call is no longer ringing."
 msgstr "This call is no longer ringing."
 
+#: packages/i18n/src/user-error.ts
+msgid "This call model is unavailable. Choose another model in Voice settings."
+msgstr "This call model is unavailable. Choose another model in Voice settings."
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
 msgstr "This can take a few minutes."
@@ -22502,6 +22930,10 @@ msgstr "This cannot be undone."
 #: apps/web/src/lib/models/use-model-oauth-signin.ts
 msgid "This code expired. Start again."
 msgstr "This code expired. Start again."
+
+#: packages/i18n/src/user-error.ts
+msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
+msgstr "This computer cannot stay awake on a timer. Check its status or choose another computer."
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
@@ -22581,6 +23013,10 @@ msgstr "This email is not approved for VNBot yet"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
 msgstr "This ends access from all devices already enrolled for this person."
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "This export is missing some board data. Keep the originals for these boards."
+msgstr "This export is missing some board data. Keep the originals for these boards."
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is newer than VNBot can read. Update VNBot and try again."
@@ -22810,8 +23246,8 @@ msgid "This reset link is invalid or expired"
 msgstr "This reset link is invalid or expired"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "This routine checks a connected service for new events and runs when it finds a match."
-msgstr "This routine checks a connected service for new events and runs when it finds a match."
+msgid "This routine can run when a connected app reports an event, such as a new order."
+msgstr "This routine can run when a connected app reports an event, such as a new order."
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -23068,10 +23504,6 @@ msgstr "Today"
 msgid "Toggle sidebar"
 msgstr "Toggle sidebar"
 
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Tokens"
-msgstr "Tokens"
-
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Tomorrow"
@@ -23089,6 +23521,10 @@ msgstr "Too many attachments. Remove one and try again."
 #: packages/i18n/src/user-error.ts
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "Too many attempts. Try again in a few minutes."
+
+#: packages/i18n/src/user-error.ts
+msgid "Too many calls. Wait a moment and try again."
+msgstr "Too many calls. Wait a moment and try again."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23326,6 +23762,7 @@ msgstr "Trusted sites"
 #: apps/mobile/components/ui/app-error-boundary.tsx
 #: apps/mobile/lib/pages/page-load-failure.tsx
 #: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/pages/PageNotice.tsx
@@ -23338,6 +23775,7 @@ msgstr "Trusted sites"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -23682,7 +24120,7 @@ msgstr "Update “{name}”?"
 msgid "Update available"
 msgstr "Update available"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
 msgstr "Update bot"
 
@@ -23698,7 +24136,7 @@ msgstr "Update from {name}"
 msgid "Update from {name}: {text}"
 msgstr "Update from {name}: {text}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
 msgstr "Update group"
 
@@ -23712,7 +24150,7 @@ msgstr "Update group “{name}”?"
 msgid "Update instructions?"
 msgstr "Update instructions?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
 msgstr "Update preferences"
 
@@ -23725,11 +24163,11 @@ msgstr "Update progress"
 msgid "Update required"
 msgstr "Update required"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
 msgstr "Update schedule"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
 msgstr "Update scratchpad"
 
@@ -23737,11 +24175,11 @@ msgstr "Update scratchpad"
 msgid "Update server"
 msgstr "Update server"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
 msgstr "Update skill"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
 msgstr "Update ticket"
 
@@ -23780,11 +24218,11 @@ msgstr "Updating {name}’s Computer"
 msgid "Updating a schedule"
 msgstr "Updating a schedule"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
 msgstr "Updating bot settings"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
 msgstr "Updating group: {detail}"
 
@@ -23792,15 +24230,15 @@ msgstr "Updating group: {detail}"
 msgid "Updating instructions"
 msgstr "Updating instructions"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
 msgstr "Updating preferences"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
 msgstr "Updating schedule"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
 msgstr "Updating scratchpad"
 
@@ -23812,7 +24250,7 @@ msgstr "Updating server…"
 msgid "Updating settings"
 msgstr "Updating settings"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
 msgstr "Updating skill: {detail}"
 
@@ -23892,10 +24330,10 @@ msgid "USD (blank for no limit)"
 msgstr "USD (blank for no limit)"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
+#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#. placeholder {0}: offer.label
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Use {0}"
 msgstr "Use {0}"
 
@@ -24023,7 +24461,7 @@ msgstr "Use my subscription or API key"
 msgid "Use Protected input for passwords."
 msgstr "Use Protected input for passwords."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
 msgstr "Use service"
 
@@ -24069,7 +24507,7 @@ msgstr "Use your bots from scripts and other agents"
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
 msgstr "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
 msgstr "Use your computer"
 
@@ -24148,19 +24586,19 @@ msgstr "Uses this server's own {hostCredentialSource} credentials to access {sel
 msgid "Uses this server's own {source} credentials to access {provider}."
 msgstr "Uses this server's own {source} credentials to access {provider}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
 msgstr "Using {name}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
 msgstr "Using {server}: {tool}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
 msgstr "Using {tool}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
 msgstr "Using a tool"
 
@@ -24168,11 +24606,12 @@ msgstr "Using a tool"
 msgid "Using an app"
 msgstr "Using an app"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
 msgstr "Using service: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
 msgstr "Using the page"
 
@@ -24184,7 +24623,7 @@ msgstr "Using your API key"
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "Using your API key. Free plan ends {freeUntil}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
 msgstr "Using your computer"
 
@@ -24434,6 +24873,10 @@ msgstr "VNBot for teams on your infrastructure"
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
 msgstr "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
 
+#: packages/i18n/src/user-error.ts
+msgid "VNBot is restarting. Wait a moment and call again."
+msgstr "VNBot is restarting. Wait a moment and call again."
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -24464,14 +24907,19 @@ msgstr "Voice calls work best with a connected voice provider in Voice settings.
 msgid "Voice chat"
 msgstr "Voice chat"
 
-#: apps/web/src/components/call/IncomingCall.tsx
-msgid "Voice chat isn’t ready on this device."
-msgstr "Voice chat isn’t ready on this device."
+#: packages/i18n/src/user-error.ts
+msgid "Voice connection failed. Check Voice settings and try again."
+msgstr "Voice connection failed. Check Voice settings and try again."
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
 msgid "Voice ID"
 msgstr "Voice ID"
+
+#: apps/mobile/lib/calls/incoming-calls.ts
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Voice isn’t set up for calls on this device."
+msgstr "Voice isn’t set up for calls on this device."
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -24481,6 +24929,8 @@ msgstr "Voice provider"
 msgid "Voice request timed out."
 msgstr "Voice request timed out."
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Voice settings"
@@ -24559,7 +25009,7 @@ msgstr "Waiting for your provider"
 msgid "Waiting in line…"
 msgstr "Waiting in line…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
 msgstr "Waiting on hold"
 
@@ -24604,11 +25054,11 @@ msgstr "We are checking your transfer"
 msgid "We received {0} of {1}."
 msgstr "We received {0} of {1}."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
 msgstr "Web fetch"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
 msgstr "Web search"
 
@@ -24981,7 +25431,7 @@ msgstr "Works with your ChatGPT or Claude plan."
 msgid "Workspace"
 msgstr "Workspace"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
 msgstr "Workspace calendar"
 
@@ -25004,7 +25454,7 @@ msgstr "Write a comment"
 msgid "Write a message"
 msgstr "Write a message"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
 msgstr "Write file"
 
@@ -25016,7 +25466,7 @@ msgstr "Write manually"
 msgid "Write what this routine should do."
 msgstr "Write what this routine should do."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
 msgstr "Writing {detail}"
 
@@ -25025,6 +25475,7 @@ msgid "Writing a draft"
 msgstr "Writing a draft"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
 msgstr "Writing a file"
 
@@ -25032,7 +25483,7 @@ msgstr "Writing a file"
 msgid "Writing a message"
 msgstr "Writing a message"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
 msgstr "Writing the page code"
 
@@ -25116,6 +25567,11 @@ msgstr "Yesterday"
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "You"
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "You can choose the same level as in your chats or a stricter one."
+msgstr "You can choose the same level as in your chats or a stricter one."
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -25295,6 +25751,10 @@ msgstr "Your card was not charged"
 msgid "Your changes aren't saved. Check your connection."
 msgstr "Your changes aren't saved. Check your connection."
 
+#: packages/i18n/src/user-error.ts
+msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
+msgstr "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
 msgstr "Your Composio API key"
@@ -25374,6 +25834,10 @@ msgstr "Your OpenAI"
 msgid "Your OpenRouter"
 msgstr "Your OpenRouter"
 
+#: packages/i18n/src/user-error.ts
+msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
+msgstr "Your organization restricts this setting. Choose Ask or contact an administrator."
+
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
 msgstr "Your other spaces stay private"
@@ -25431,11 +25895,10 @@ msgid "Your provider may charge you for Team Computers in Spaces you own. Dedica
 msgstr "Your provider may charge you for Team Computers in Spaces you own. Dedicated computers cannot use this connection."
 
 #: apps/mobile/lib/settings/ai-consent.ts
-msgid "Your recordings and the text you play are sent for transcription and speech."
-msgstr "Your recordings and the text you play are sent for transcription and speech."
+msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
+msgstr "Your recordings are converted to text and the content you ask to hear is read aloud."
 
 #: apps/mobile/lib/settings/ai-consent.ts
-#: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
 msgstr "Your recordings are sent for transcription, and text you play is sent to generate speech."
 
@@ -25493,22 +25956,26 @@ msgstr "Your trial ends and your card is charged today."
 msgid "Your trial's computer hours are used up."
 msgstr "Your trial's computer hours are used up."
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Your unsent files are still on this device. Try loading them again."
+msgstr "Your unsent files are still on this device. Try loading them again."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Your Vault is full. Remove items you no longer need, then try again."
 msgstr "Your Vault is full. Remove items you no longer need, then try again."
+
+#: packages/i18n/src/user-error.ts
+msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
+msgstr "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
 msgstr "Your voice provider doesn’t support live calls. Choose one that does."
 
 #: packages/i18n/src/user-error.ts
-msgid "Your voice provider is out of credit."
-msgstr "Your voice provider is out of credit."
-
-#: packages/i18n/src/user-error.ts
-msgid "Your voice provider key was rejected."
-msgstr "Your voice provider key was rejected."
+msgid "Your voice settings changed. Start a new call."
+msgstr "Your voice settings changed. Start a new call."
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"

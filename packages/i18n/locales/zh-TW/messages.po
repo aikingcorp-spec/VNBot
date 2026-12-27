@@ -445,13 +445,6 @@ msgstr ""
 msgid "{0}: {1}"
 msgstr "{0}：{1}"
 
-#. placeholder {0}: dayLabel(point.date)
-#. placeholder {1}: figure(point, "totalTokens")
-#. placeholder {2}: figure(point, "costUsd")
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{0}: {1} tokens, {2}"
-msgstr "{0}：{1} 個 token，{2}"
-
 #. placeholder {0}: Math.round(Math.max(0, 100 - used))
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "{0}% left"
@@ -686,6 +679,10 @@ msgstr ""
 msgid "{credits} more credits"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "{day} · Text processed {text} · Cost {cost}"
+msgstr ""
+
 #: packages/i18n/src/billing.ts
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr ""
@@ -826,6 +823,10 @@ msgstr "{multiple}× 用量"
 msgid "{n} {unit}"
 msgstr "{n} {unit}"
 
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (API key)"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "{name} (copy)"
@@ -859,6 +860,10 @@ msgstr "{name}（未授予權限）"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{name} (same name as a built-in skill)"
 msgstr "{name}（與內建技能同名）"
+
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (subscription)"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "{name} (unsupported type)"
@@ -896,6 +901,10 @@ msgstr "{name} 失敗"
 msgid "{name} finished"
 msgstr "{name} 已完成"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "{name} is disconnected. Choose an account and save the routine."
+msgstr ""
+
 #: apps/mobile/lib/computers/computer.ts
 msgid "{name} is using it"
 msgstr "{name} 正在使用"
@@ -909,6 +918,18 @@ msgstr "{name} 正在工作"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "{name} options"
 msgstr "{name} 選項"
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives the content you ask to hear and reads it aloud."
+msgstr ""
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your microphone audio and the context needed to respond during the call."
+msgstr ""
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your recording and turns it into text."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -1375,9 +1396,12 @@ msgid "/ year"
 msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "+ means some calls did not report this figure."
 msgstr "+ 表示部分通話未回報此數據。"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "+ means some model requests did not report this figure."
+msgstr ""
 
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
@@ -1797,6 +1821,11 @@ msgstr "新增要監視的檔案或資料夾"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Add a model in Settings to use Auto."
+msgstr ""
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
 msgstr "請在設定中新增模型後再使用。"
 
@@ -1832,7 +1861,6 @@ msgid "Add a trigger to run this routine."
 msgstr "新增觸發器以執行此例行任務。"
 
 #: apps/mobile/lib/calls/call-deps.ts
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Add a voice provider in Voice settings."
 msgstr "請先在語音設定中新增語音供應商。"
@@ -1893,7 +1921,7 @@ msgstr "新增其他帳號"
 msgid "Add client"
 msgstr "新增用戶端"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add connector"
 msgstr ""
 
@@ -2036,7 +2064,7 @@ msgstr "加入草稿"
 msgid "Add to routine"
 msgstr "加入例行任務"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add to scratchpad"
 msgstr ""
 
@@ -2082,7 +2110,7 @@ msgstr "已新增：{name}"
 msgid "Adding a note does not start a run."
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Adding to scratchpad"
 msgstr ""
 
@@ -2270,6 +2298,10 @@ msgstr ""
 msgid "All public sites"
 msgstr "所有公開網站"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "All routines using this account will stop receiving its events. Other triggers will keep working."
+msgstr ""
+
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "All set"
@@ -2331,6 +2363,10 @@ msgstr "允許存取"
 msgid "Allow all current and future tools"
 msgstr "允許目前及日後新增的所有工具"
 
+#: packages/i18n/src/user-error.ts
+msgid "Allow audio for this site and try again."
+msgstr ""
+
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow clicks and typing."
 msgstr "允許點擊和輸入。"
@@ -2356,6 +2392,10 @@ msgstr "在此空間允許"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow Live to see your screen. Restart the app after granting access."
 msgstr "允許 Live 查看你的螢幕。授予權限後請重新啟動 App。"
+
+#: packages/i18n/src/user-error.ts
+msgid "Allow microphone access and try again."
+msgstr ""
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Allow microphone access in your device or browser settings."
@@ -2426,6 +2466,10 @@ msgstr "允許此機器人使用這些收件者"
 msgid "Allow speech recognition in Settings, or connect a voice provider that transcribes."
 msgstr "請在設定中允許語音辨識，或連接支援轉寫的語音服務。"
 
+#: packages/i18n/src/approval-action.ts
+msgid "Allow the assistant to run this command?"
+msgstr ""
+
 #: apps/mobile/components/bots/meeting-speech-settings.tsx
 #: apps/web/src/pages/shell/bots/meeting-speech-settings.tsx
 msgid "Allow this bot to speak"
@@ -2493,6 +2537,10 @@ msgstr "已允許的收件者"
 msgid "Allowed recipients"
 msgstr "已允許的收件者"
 
+#: packages/i18n/src/voice.ts
+msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
+msgstr ""
+
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
 msgstr "已連結"
@@ -2552,6 +2600,10 @@ msgid "Always allow routine updates"
 msgstr "一律允許更新例行任務"
 
 #: packages/i18n/src/approval-action.ts
+msgid "Always allow the {name} command"
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
 msgid "Always allow these commands"
 msgstr ""
 
@@ -2597,6 +2649,10 @@ msgstr ""
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "管理員可以為所有人設定聊天 App 和預設模型。"
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "An event from a connected app"
+msgstr ""
+
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "An external memory service for storing and recalling context across chats."
 msgstr "外部記憶服務，用於在各個聊天之間儲存與回想脈絡。"
@@ -2612,14 +2668,6 @@ msgstr "無法檢查匯入的 API 金鑰。請再試一次。"
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be used. Untick it and try again."
 msgstr "無法使用匯入的 API 金鑰。請取消勾選後再試一次。"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An integration tool"
-msgstr "整合工具"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An MCP event"
-msgstr "MCP 事件"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "An update is available."
@@ -2653,12 +2701,12 @@ msgstr "另一個機器人"
 msgid "Another bot joins this calendar automatically."
 msgstr "另一個機器人會自動加入此日曆的會議。"
 
-#: apps/mobile/components/calls/IncomingCall.tsx
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Answer"
 msgstr "接聽"
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgctxt "incoming call"
 msgid "Answer"
@@ -2823,6 +2871,11 @@ msgstr "外觀：{label}"
 msgid "Applies on next start."
 msgstr "下次啟動時生效。"
 
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Applies to routines, events from connected apps, and messages from others."
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -2851,6 +2904,10 @@ msgstr "核准模型"
 #: packages/i18n/src/approval-action.ts
 msgid "Approval requested by {source}"
 msgstr "{source} 要求核准"
+
+#: packages/i18n/src/user-error.ts
+msgid "Approval rules changed. Reload them and try again."
+msgstr ""
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2927,7 +2984,7 @@ msgstr "封存"
 msgid "Archive (e)"
 msgstr "封存 (e)"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Archive bot"
 msgstr ""
 
@@ -2947,6 +3004,7 @@ msgid "Archived"
 msgstr "已封存"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Archiving a bot"
 msgstr ""
 
@@ -2986,6 +3044,10 @@ msgstr "詢問"
 msgid "Ask a bot"
 msgstr "詢問機器人"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask a Space owner to share this list outside the Space."
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -2996,15 +3058,27 @@ msgstr "請機器人修改"
 msgid "Ask first"
 msgstr "先詢問"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask the bot creator to add this trigger to the routine."
+msgstr ""
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Ask the bot questions"
 msgstr "向機器人提問"
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the computer owner or a Space owner to do this."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the group creator or a Space owner to delete the group or clear its history."
+msgstr ""
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "在聊天中請此機器人設定一個例行任務。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask you"
 msgstr ""
 
@@ -3045,11 +3119,11 @@ msgstr "請洽伺服器營運者啟用這些 App。"
 msgid "Asking another bot to help"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr ""
 
@@ -3093,20 +3167,21 @@ msgid "Attach as file"
 msgstr "以檔案附加"
 
 #: apps/mobile/components/composer/thread-composer.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Attach file"
 msgstr "附加檔案"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a file"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a screenshot"
 msgstr ""
 
@@ -3470,9 +3545,13 @@ msgstr "基本驗證（{username}）"
 msgid "Basics"
 msgstr ""
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
+msgstr ""
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Bcc (send a hidden copy)"
 msgstr ""
 
 #: packages/i18n/src/app-icon.ts
@@ -3579,7 +3658,7 @@ msgstr ""
 msgid "Board"
 msgstr "看板"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Board tickets"
 msgstr ""
 
@@ -3854,7 +3933,7 @@ msgstr ""
 msgid "Bring your own Linq account"
 msgstr "使用你自己的 Linq 帳號"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr ""
 
@@ -3876,11 +3955,11 @@ msgstr "瀏覽 MCP 伺服器"
 msgid "Browse through this computer"
 msgstr "透過這台電腦瀏覽"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser act"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser navigate"
 msgstr ""
 
@@ -3888,11 +3967,11 @@ msgstr ""
 msgid "Browser routing"
 msgstr "瀏覽器路由"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser run"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser snapshot"
 msgstr ""
 
@@ -3964,10 +4043,6 @@ msgstr ""
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "By computer"
 msgstr ""
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Cached"
-msgstr "快取"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -4053,11 +4128,11 @@ msgstr "撥打給 {0}"
 msgid "Call with {0}"
 msgstr "與 {0} 通話"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Call you"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Calling you"
 msgstr ""
 
@@ -4069,10 +4144,6 @@ msgstr "正在打給你…"
 #: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "撥號中…"
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Calls"
-msgstr "通話"
 
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Calls and Live control use Account voice. Turn it off to use your provider for calls."
@@ -4288,7 +4359,7 @@ msgstr "無法讀取影像"
 msgid "Cancel"
 msgstr "取消"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel cloud agent"
 msgstr ""
 
@@ -4320,7 +4391,7 @@ msgstr "請取消配對，完成編輯後再重新開啟配對連結。"
 msgid "Cancel reply"
 msgstr "取消回覆"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel schedule"
 msgstr ""
 
@@ -4334,11 +4405,11 @@ msgstr "取消傳送"
 msgid "Canceled"
 msgstr "已取消"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling cloud agent"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling schedule"
 msgstr ""
 
@@ -4429,13 +4500,17 @@ msgstr "購物車（{count}）"
 msgid "Category"
 msgstr "類別"
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/email-approval-detail.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc"
 msgstr "副本"
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Cc (send a copy)"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc:"
@@ -4533,6 +4608,11 @@ msgstr "圖表渲染失敗：{error}"
 msgid "Chat"
 msgstr "聊天"
 
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgctxt "switch from computer"
+msgid "Chat"
+msgstr ""
+
 #. placeholder {0}: attachmentSizeLabel(fileLimit)
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Chat accepts this file, but the bot’s computer can only read files up to {0}. It stays in the chat; send a smaller copy if a tool needs it."
@@ -4606,6 +4686,7 @@ msgid "Check"
 msgstr "檢查"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Check again"
 msgstr "再次檢查"
 
@@ -4613,7 +4694,7 @@ msgstr "再次檢查"
 msgid "Check and save"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
 msgstr ""
 
@@ -4641,8 +4722,20 @@ msgstr "檢查更新"
 msgid "Check in."
 msgstr "匯報近況。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check purchase"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Check screen control permissions and share the window again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Check the command and enter a valid rule."
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
+msgid "Check the email address “{address}”."
 msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
@@ -4679,6 +4772,10 @@ msgstr "請檢查網路連線後再試一次。"
 msgid "Check your email"
 msgstr "請檢視電子信箱"
 
+#: packages/i18n/src/user-error.ts
+msgid "Check your voice API key in Settings and try again."
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking another bot’s progress"
 msgstr ""
@@ -4691,11 +4788,11 @@ msgstr ""
 msgid "Checking available computers"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendar events"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendars"
 msgstr ""
 
@@ -4703,11 +4800,11 @@ msgstr ""
 msgid "Checking call details"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking cloud agent status"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking collections"
 msgstr ""
 
@@ -4720,7 +4817,7 @@ msgstr "正在檢查電腦設定…"
 msgid "Checking connection…"
 msgstr "正在檢查連線…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking files"
 msgstr ""
 
@@ -4728,7 +4825,7 @@ msgstr ""
 msgid "Checking local CLI…"
 msgstr "正在檢查本機 CLI…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking memory"
 msgstr ""
 
@@ -4740,35 +4837,35 @@ msgstr ""
 msgid "Checking notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking phone usage"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking purchase status"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking reminders"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking routine items"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking saved secrets"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scheduled runs"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking schedules"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scratchpad"
 msgstr ""
 
@@ -4776,7 +4873,7 @@ msgstr ""
 msgid "Checking sign-in details"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking tasks and skills"
 msgstr ""
 
@@ -4784,7 +4881,7 @@ msgstr ""
 msgid "Checking the schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr ""
 
@@ -4792,15 +4889,20 @@ msgstr ""
 msgid "Checking usage details"
 msgstr ""
 
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Checking voice settings…"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking what I remember"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking workspace calendar"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your bots"
 msgstr ""
 
@@ -4808,15 +4910,16 @@ msgstr ""
 msgid "Checking your calendar"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your computers"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your location"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your pages"
 msgstr ""
 
@@ -4914,10 +5017,18 @@ msgstr "選擇機器人"
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "選擇機器人形狀和顏色，或上傳圖片"
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose a call model in Voice settings and try again."
+msgstr ""
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Choose a collection"
 msgstr "選擇集合"
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose a different window without private information and share it again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -4986,6 +5097,10 @@ msgstr ""
 msgid "Choose an app"
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose an available voice in Voice settings."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
 msgstr "選擇事件"
@@ -4993,6 +5108,10 @@ msgstr "選擇事件"
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an MCP server"
 msgstr "選擇 MCP 伺服器"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Choose another account and save."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Choose another file"
@@ -5067,6 +5186,10 @@ msgstr "選擇要從 Chrome 擴充功能同步的網站。"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
 msgstr "選擇你的 {home} 資料夾或其備份。"
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose your ChatGPT plan under Account voice to control apps."
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/PricingShowcase.tsx
@@ -5189,7 +5312,7 @@ msgstr "認領"
 msgid "Claim {address}"
 msgstr "認領 {address}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Claim email address"
 msgstr ""
 
@@ -5295,6 +5418,7 @@ msgstr "用戶端密鑰（選填）"
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/components/I18nBootstrap.tsx
@@ -5311,6 +5435,7 @@ msgstr "用戶端密鑰（選填）"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "關閉"
@@ -5511,9 +5636,9 @@ msgstr "摺疊 {title}"
 msgid "Collection"
 msgstr "集合"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Collections"
 msgstr ""
 
@@ -5547,8 +5672,14 @@ msgstr ""
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Command"
 msgstr "命令"
+
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+#: apps/web/src/components/messages/AskCard.tsx
+msgid "Command approval"
+msgstr ""
 
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
@@ -5568,7 +5699,7 @@ msgstr "留言"
 msgid "Comment actions"
 msgstr "留言操作"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Comment on ticket"
 msgstr ""
 
@@ -5613,7 +5744,7 @@ msgstr "完成"
 msgid "Complete a payment on this page?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr ""
 
@@ -5623,7 +5754,7 @@ msgstr ""
 msgid "Completed"
 msgstr "已完成"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Completing a reminder"
 msgstr ""
 
@@ -5655,7 +5786,7 @@ msgstr ""
 msgid "Computer access"
 msgstr "電腦存取權"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer act"
 msgstr ""
 
@@ -5725,7 +5856,7 @@ msgstr "電腦已停止"
 msgid "Computer keyboard"
 msgstr "電腦鍵盤"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer observe"
 msgstr ""
 
@@ -5745,6 +5876,10 @@ msgstr "電腦設定"
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Computer size"
 msgstr "電腦規格"
+
+#: packages/i18n/src/user-error.ts
+msgid "Computer time has run out. Ask a Space owner to check usage."
+msgstr ""
 
 #: packages/i18n/src/model-provider.ts
 msgid "Computer-use"
@@ -5865,6 +6000,7 @@ msgstr ""
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -5944,13 +6080,17 @@ msgstr ""
 msgid "Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings."
 msgstr "請連接支援轉錄的語音供應商，或在語音設定中關閉自動語言偵測。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect agent"
 msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Connect an account and choose an app event before saving."
 msgstr "儲存前，請先連結帳號並選擇應用程式事件。"
+
+#: packages/i18n/src/user-error.ts
+msgid "Connect an account that supports voice in Models settings."
+msgstr ""
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
@@ -5968,12 +6108,16 @@ msgstr ""
 msgid "Connect an MCP client"
 msgstr "連線 MCP 用戶端"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connect another {name} account"
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "連線 API 金鑰"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect app"
 msgstr ""
 
@@ -6001,7 +6145,7 @@ msgstr "連線 Chrome"
 msgid "Connect Chrome extension"
 msgstr "連線 Chrome 擴充功能"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect credential proxy"
 msgstr ""
 
@@ -6091,11 +6235,11 @@ msgstr "已由其他擁有者連線"
 msgid "Connected from {0}"
 msgstr "從 {0} 連線"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting a credential proxy"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting an app"
 msgstr ""
 
@@ -6104,7 +6248,7 @@ msgstr ""
 msgid "Connecting calendar…"
 msgstr "正在連線日曆…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting MCP server: {detail}"
 msgstr ""
 
@@ -6145,6 +6289,10 @@ msgstr "正在連線…"
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Connection"
 msgstr "連線"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connection declined. Choose Connect to try again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Connection not found"
@@ -6278,7 +6426,7 @@ msgstr "透過電子郵件繼續"
 msgid "Continue with passkey"
 msgstr "透過通行金鑰繼續"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Continuing the call"
 msgstr ""
 
@@ -6415,6 +6563,7 @@ msgstr "複製圖表原始碼"
 msgid "Copy export prompt"
 msgstr "複製匯出提示詞"
 
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Copy failed"
@@ -6634,6 +6783,10 @@ msgstr "無法變更誰可以檢視此頁面。請再試一次。"
 msgid "Could not check admin access"
 msgstr "無法檢查管理員權限"
 
+#: apps/web/src/components/computers/ComputerAwake.tsx
+msgid "Could not check automatic sleep"
+msgstr ""
+
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Could not check for updates"
 msgstr "無法檢查更新"
@@ -6641,6 +6794,11 @@ msgstr "無法檢查更新"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "無法檢查教學狀態，請重新整理畫面以繼續。"
+
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+msgid "Could not check the bot’s email settings."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "Could not check the connection. Try again shortly."
@@ -6681,6 +6839,10 @@ msgstr "無法完成 OAuth"
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Could not complete the update. Try again."
 msgstr "無法完成更新，請再試一次。"
+
+#: apps/mobile/app/(settings)/approvals.tsx
+msgid "Could not confirm which rules apply."
+msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/voice.tsx
@@ -6970,6 +7132,10 @@ msgstr "無法中斷 OAuth"
 msgid "Could not disconnect phone"
 msgstr "無法中斷手機連線"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not disconnect this account. Try again."
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
@@ -7117,6 +7283,10 @@ msgstr "無法載入存取權"
 msgid "Could not load activity"
 msgstr "無法載入活動紀錄"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load all apps and accounts."
+msgstr ""
+
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
 msgstr "無法載入核准規則"
@@ -7177,6 +7347,10 @@ msgstr "無法載入行事曆。"
 msgid "Could not load chats"
 msgstr "無法載入聊天清單"
 
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Could not load collections"
+msgstr ""
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "無法載入留言。請再試一次。"
@@ -7214,6 +7388,10 @@ msgstr "無法載入更早的訊息"
 #: apps/mobile/components/computers/computer-home-versions.tsx
 msgid "Could not load earlier versions"
 msgstr "無法載入先前的版本"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load events."
+msgstr ""
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Could not load group"
@@ -7421,8 +7599,16 @@ msgstr "無法載入語音"
 msgid "Could not load wallet"
 msgstr "無法載入錢包"
 
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Could not load what this Space can use."
+msgstr ""
+
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
+msgstr ""
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Could not load your recordings."
 msgstr ""
 
 #: apps/mobile/app/(settings)/skills.tsx
@@ -7713,6 +7899,10 @@ msgstr "無法還原聊天。請重試。"
 msgid "Could not restore files"
 msgstr "無法還原檔案"
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Could not restore unsent messages"
+msgstr ""
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not revoke connection"
@@ -7929,6 +8119,10 @@ msgstr ""
 msgid "Could not save your sign-in on this device. Try again."
 msgstr "無法在此裝置上儲存登入資訊。請重試。"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not save. Try again."
+msgstr ""
+
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Could not search catalog"
 msgstr "無法搜尋目錄"
@@ -8137,6 +8331,7 @@ msgstr "無法切換帳號"
 msgid "Could not switch computer"
 msgstr "無法切換電腦"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Could not switch model"
 msgstr ""
@@ -8333,6 +8528,18 @@ msgstr "無法確認語音同意。"
 msgid "Couldn't change the app icon"
 msgstr "無法變更 應用程式圖示"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Couldn’t check the backup model."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Couldn’t check voice. Try again"
+msgstr ""
+
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Couldn’t check your voice settings."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Couldn’t check your voice settings. Try again."
 msgstr ""
@@ -8419,6 +8626,11 @@ msgstr "無法載入訊息設定"
 msgid "Couldn’t load older messages."
 msgstr "無法載入較早的訊息。"
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load older replies."
+msgstr ""
+
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "無法載入頁面。"
@@ -8431,9 +8643,18 @@ msgstr "無法載入伺服器聊天 App"
 msgid "Couldn't load shared bots"
 msgstr "無法載入共享的機器人"
 
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load side chats."
+msgstr ""
+
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
 msgstr "無法載入提交記錄"
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load the latest replies."
+msgstr ""
 
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 msgid "Couldn’t load the side chat."
@@ -8454,6 +8675,10 @@ msgstr "無法開啟 {app}。請手動傳送配對碼。"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Couldn’t open System Settings."
 msgstr "無法開啟「系統設定」。"
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Couldn’t open this side chat."
+msgstr ""
 
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Couldn’t open your browser"
@@ -8500,6 +8725,10 @@ msgstr "無法啟動電腦"
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Couldn’t start the side chat."
 msgstr "無法開始側邊聊天。"
+
+#: apps/web/src/components/messages/SubagentCard.tsx
+msgid "Couldn’t stop the helper. Check your connection and try again."
+msgstr ""
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -8642,20 +8871,20 @@ msgid "Create account"
 msgstr "建立帳號"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create bot"
 msgstr "建立機器人"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create calendar event"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create child routine"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/GroupPanel.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create group"
 msgstr "建立群組"
 
@@ -8675,7 +8904,7 @@ msgstr "建立金鑰"
 msgid "Create new payment order"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create note"
 msgstr ""
 
@@ -8690,7 +8919,7 @@ msgstr "建立組織"
 msgid "Create page"
 msgstr "建立頁面"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create reminder"
 msgstr ""
 
@@ -8699,7 +8928,7 @@ msgstr ""
 msgid "Create routine"
 msgstr "建立例行任務"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create schedule"
 msgstr ""
 
@@ -8712,15 +8941,15 @@ msgstr "建立分組"
 msgid "Create share link"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create skill"
 msgstr ""
 
 #: apps/mobile/app/new-space.tsx
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create space"
 msgstr "建立空間"
 
@@ -8728,7 +8957,7 @@ msgstr "建立空間"
 msgid "Create space “{name}”?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create ticket"
 msgstr ""
 
@@ -8751,10 +8980,11 @@ msgid "Created routine \"{name}\""
 msgstr "已建立例行任務「{name}」"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a calendar event"
 msgstr ""
 
@@ -8762,11 +8992,11 @@ msgstr ""
 msgid "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 msgstr "建立新的連線碼會立即撤銷目前的 Chrome token，並刪除所有已同步的工作階段。"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a note"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a reminder"
 msgstr ""
 
@@ -8778,7 +9008,7 @@ msgstr ""
 msgid "Creating content"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating group: {detail}"
 msgstr ""
 
@@ -8790,11 +9020,11 @@ msgstr ""
 msgid "Creating order…"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating skill: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating space: {detail}"
 msgstr ""
 
@@ -9106,6 +9336,10 @@ msgstr "資料"
 msgid "Data"
 msgstr "資料"
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Data checked by a tool"
+msgstr ""
+
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Database"
 msgstr ""
@@ -9229,7 +9463,7 @@ msgstr "預設模型"
 msgid "Default scope"
 msgstr "預設範圍"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Delegating to helper: {detail}"
 msgstr ""
 
@@ -9358,7 +9592,7 @@ msgstr "刪除帳號"
 msgid "Delete calendar entry?"
 msgstr "要刪除這個行程嗎？"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete email"
 msgstr ""
 
@@ -9435,11 +9669,11 @@ msgstr "刪除分組"
 msgid "Delete selected artifacts"
 msgstr "刪除所選成品"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete shared memory"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete skill"
 msgstr ""
 
@@ -9448,7 +9682,7 @@ msgstr ""
 msgid "Delete space"
 msgstr "刪除空間"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete team chat message"
 msgstr ""
 
@@ -9525,7 +9759,7 @@ msgstr "已刪除例行任務「{name}」"
 msgid "Deleting a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting email"
 msgstr ""
 
@@ -9533,15 +9767,15 @@ msgstr ""
 msgid "Deleting instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting shared memory: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting skill: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting team chat message"
 msgstr ""
 
@@ -9642,7 +9876,7 @@ msgstr ""
 msgid "Device voice"
 msgstr "裝置語音"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Diagnose"
 msgstr ""
 
@@ -9736,6 +9970,7 @@ msgstr "已捨棄"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -9770,6 +10005,7 @@ msgstr "中斷 {name}"
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr "中斷與 {name} 的連線？"
@@ -10023,6 +10259,10 @@ msgstr "下載 CSV"
 msgid "Download PDF"
 msgstr "下載 PDF"
 
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Download requested"
+msgstr ""
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Download the free app"
 msgstr ""
@@ -10057,7 +10297,7 @@ msgstr ""
 msgid "Draft copied"
 msgstr "已複製草稿"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Draft email"
 msgstr ""
 
@@ -10069,7 +10309,7 @@ msgstr "草稿已就緒"
 msgid "Draft revision"
 msgstr "修訂草稿"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Drafting an email"
 msgstr ""
 
@@ -10130,6 +10370,10 @@ msgstr ""
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Duplicate"
 msgstr "複製"
+
+#: packages/i18n/src/voice.ts
+msgid "During the call, {name} may receive your recording to turn it into text or the assistant’s reply to read aloud."
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "e.g. Mobbin"
@@ -10399,7 +10643,7 @@ msgstr "加密連線 (HTTPS)"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "End call"
 msgstr "結束通話"
 
@@ -10428,7 +10672,7 @@ msgstr ""
 msgid "Ending a call"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Ending the call"
 msgstr ""
 
@@ -10559,6 +10803,10 @@ msgstr "請輸入 1 到 1000 之間的整數作為影像限制。"
 #: apps/mobile/app/(settings)/spending-limit.tsx
 msgid "Enter an amount"
 msgstr "請輸入金額"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Enter an email address."
+msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Enter an HTTPS URL"
@@ -10706,6 +10954,12 @@ msgstr "事件篩選器（JSON）"
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Event name"
 msgstr "事件名稱"
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Events from connected apps"
+msgstr ""
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
@@ -11145,11 +11399,11 @@ msgstr "尋找頁面"
 msgid "Find in chat"
 msgstr "在聊天中尋找"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a tool"
 msgstr ""
 
@@ -11206,7 +11460,7 @@ msgstr ""
 msgid "Finished."
 msgstr "已完成。"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finishing computer work"
 msgstr ""
 
@@ -11271,11 +11525,11 @@ msgstr "要強制重新啟動電腦嗎？"
 msgid "Forget"
 msgstr "清除"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget memory"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget secret"
 msgstr ""
 
@@ -11436,15 +11690,15 @@ msgstr "產生"
 msgid "Generate a set"
 msgstr "產生一組"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate image"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate secret"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate video"
 msgstr ""
 
@@ -11452,15 +11706,15 @@ msgstr ""
 msgid "Generated"
 msgstr "已產生"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating an image"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating video"
 msgstr ""
 
@@ -11502,7 +11756,7 @@ msgstr ""
 msgid "Get an email address"
 msgstr "取得電子郵件地址"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get current location"
 msgstr ""
 
@@ -11529,11 +11783,11 @@ msgstr "開始使用"
 msgid "Get started with VNBot"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get team chat message link"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get ticket"
 msgstr ""
 
@@ -11552,7 +11806,7 @@ msgstr ""
 msgid "Getting a message link"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Getting message link"
 msgstr ""
 
@@ -11739,7 +11993,7 @@ msgstr ""
 msgid "Hand back control"
 msgstr "交還控制權"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Hand off to bot"
 msgstr ""
 
@@ -12111,6 +12365,10 @@ msgstr ""
 msgid "I’m done"
 msgstr "我做完了"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "I’ve checked"
+msgstr ""
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Icon set"
 msgstr "圖示集"
@@ -12289,6 +12547,10 @@ msgstr "使用中"
 msgid "In your browser, sign in and paste this code when asked. Then return to VNBot."
 msgstr "在瀏覽器中登入，並在出現提示時貼上此代碼。然後返回 VNBot。"
 
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "In your chats"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "In your chats, runs everything without asking, purchases included."
@@ -12359,8 +12621,8 @@ msgid "Individuals and small teams"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Input"
-msgstr "輸入"
+msgid "Input volume"
+msgstr ""
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 #: apps/web/src/pages/PageAppPage.tsx
@@ -13025,7 +13287,7 @@ msgstr "上次使用"
 msgid "Later"
 msgstr "稍後"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Launch app"
 msgstr ""
 
@@ -13182,19 +13444,19 @@ msgstr "已連結至 {linkedApp}"
 msgid "List"
 msgstr "清單"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendars"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List fleet"
 msgstr ""
 
@@ -13203,19 +13465,19 @@ msgstr ""
 msgid "List options"
 msgstr "清單選項"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List reminders"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List schedules"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List scratchpad"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List secrets"
 msgstr ""
 
@@ -13224,7 +13486,7 @@ msgstr ""
 msgid "List view"
 msgstr "清單檢視"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List your computers"
 msgstr ""
 
@@ -13247,7 +13509,7 @@ msgstr "聆聽中"
 msgid "Listening…"
 msgstr "聆聽中…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Listing {detail}"
 msgstr ""
 
@@ -13315,6 +13577,14 @@ msgstr "正在載入動態…"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Loading calendar…"
 msgstr "正在載入日曆…"
+
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Loading choices…"
+msgstr ""
+
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Loading collections…"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -13441,6 +13711,7 @@ msgstr "正在載入語音供應商…"
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -13532,19 +13803,20 @@ msgstr "長按可置頂或移動到分組"
 msgid "Long press to pin, move, or silence notifications"
 msgstr "長按可置頂、移動或靜音通知"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look at your computer"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at the screen"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at your computer"
 msgstr ""
 
@@ -13668,11 +13940,11 @@ msgstr "設為私人"
 msgid "Make shared"
 msgstr "設為共享"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
 msgstr ""
 
@@ -13695,6 +13967,10 @@ msgstr "管理存取權"
 #. placeholder {0}: row.email
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Manage access for {0}"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Manage account"
 msgstr ""
 
 #: apps/mobile/app/(settings)/billing.tsx
@@ -13726,7 +14002,7 @@ msgstr "管理其他機器人"
 msgid "Manage provider"
 msgstr "管理供應商"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Manage skills"
 msgstr ""
 
@@ -13904,10 +14180,6 @@ msgstr "MCP 用戶端"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
 msgstr "MCP 端點"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "MCP events"
-msgstr "MCP 事件"
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "MCP OAuth clients"
@@ -14115,11 +14387,11 @@ msgstr "訊息操作，{speakerName}，{when}"
 msgid "Message actions, {when}"
 msgstr "訊息操作，{when}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message agent"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message bot"
 msgstr ""
 
@@ -14136,7 +14408,7 @@ msgstr "來自 {peer} 的訊息"
 msgid "Message from another agent"
 msgstr "來自其他代理程式的訊息"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr ""
 
@@ -14145,7 +14417,7 @@ msgstr ""
 msgid "Message the AI on the call"
 msgstr "傳訊息給通話中的 AI"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message you"
 msgstr ""
 
@@ -14186,15 +14458,15 @@ msgstr "輔助模型或備援模型使用它時，會傳送訊息、檔案、機
 msgid "Messaging"
 msgstr "訊息"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a group"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging another agent"
 msgstr ""
 
@@ -14259,7 +14531,6 @@ msgstr ""
 msgid "Mở VNBot trên máy đó để bật hoặc tắt."
 msgstr "請在那台電腦上開啟 VNBot，以啟用或停用遠端存取。"
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Mode"
 msgstr "模式"
@@ -14327,6 +14598,10 @@ msgstr "在聊天中顯示模型選擇器"
 #: apps/mobile/components/cards/run-error-sheet.tsx
 msgid "Model provider"
 msgstr "模型供應商"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Model requests"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Model tạo ảnh"
@@ -15120,6 +15395,19 @@ msgstr "沒有對話"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
+msgstr ""
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "No events are arriving"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "No events are arriving from {name}."
+msgstr ""
+
+#: apps/mobile/app/routine.tsx
+msgid "No events are arriving. Open this routine on the web and choose Reconnect."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16024,7 +16312,7 @@ msgstr "不經詢問直接開啟連結"
 msgid "Open navigation"
 msgstr "開啟導覽"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Open path"
 msgstr ""
 
@@ -16103,11 +16391,11 @@ msgstr "OpenAI 相容伺服器 URL"
 msgid "OpenAPI JSON"
 msgstr "OpenAPI JSON"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a file"
 msgstr ""
 
@@ -16115,15 +16403,16 @@ msgstr ""
 msgid "Opening a file or folder"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a page"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening an app"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening page: {detail}"
 msgstr ""
 
@@ -16141,6 +16430,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "開啟瀏覽器的列印對話框。目的地請選擇「另存為 PDF」。"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Operating the computer"
 msgstr ""
 
@@ -16254,11 +16544,11 @@ msgstr "找不到組織"
 msgid "Organization options"
 msgstr "組織選項"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Organize bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Organizing the sidebar"
 msgstr ""
 
@@ -16334,8 +16624,8 @@ msgid "Outfit"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Output"
-msgstr "輸出"
+msgid "Output volume"
+msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Overview"
@@ -16464,7 +16754,7 @@ msgstr ""
 msgid "Paid plans also include"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Paid request"
 msgstr ""
 
@@ -16725,6 +17015,10 @@ msgstr "付款訂單已過期"
 msgid "Payment order not found"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Payment source unknown"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
@@ -16804,7 +17098,7 @@ msgstr "手機存取"
 msgid "Phone access mode"
 msgstr "手機存取模式"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Phone app usage"
 msgstr ""
 
@@ -16925,7 +17219,7 @@ msgstr "置頂"
 msgid "Pinned messages"
 msgstr "置頂訊息"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Place call"
 msgstr ""
 
@@ -16933,7 +17227,7 @@ msgstr ""
 msgid "Places remaining: {slots}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Placing a phone call"
 msgstr ""
 
@@ -17058,7 +17352,7 @@ msgstr "檢查未發現變化時發送一則聊天訊息。例行任務不會執
 msgid "Post comment"
 msgstr "發表留言"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Post to group"
 msgstr ""
 
@@ -17103,7 +17397,7 @@ msgstr "按下新的快速鍵，或按 Esc 取消"
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
 msgstr "在其他 App 中按下快速鍵，點選你想詢問的內容，然後輸入你的問題。"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Pressing phone keys"
 msgstr ""
 
@@ -17333,7 +17627,7 @@ msgstr "發布修訂版"
 msgid "Published in revision {version}"
 msgstr "已於第 {version} 版發布"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Publishing an event"
 msgstr ""
 
@@ -17440,11 +17734,11 @@ msgstr "朗讀"
 msgid "Read and write files"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read email"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read file"
 msgstr ""
 
@@ -17453,31 +17747,31 @@ msgstr ""
 msgid "Read from the page, not checked"
 msgstr "讀取自頁面，未核實"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read history"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read mail"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read meeting transcript"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read memory archive"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read Messages"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read note"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr ""
 
@@ -17486,11 +17780,11 @@ msgstr ""
 msgid "Read replies aloud"
 msgstr "朗讀回覆"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read skill"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr ""
 
@@ -17498,11 +17792,11 @@ msgstr ""
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "閱讀、回覆並核准機器人的郵件往來"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {file} from {name}"
 msgstr ""
 
@@ -17511,26 +17805,27 @@ msgid "Reading {site}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a file"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a note"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a page"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading call transcript"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading chat history"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr ""
 
@@ -17538,7 +17833,7 @@ msgstr ""
 msgid "Reading instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading Mail"
 msgstr ""
 
@@ -17546,31 +17841,32 @@ msgstr ""
 msgid "Reading meeting notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading meeting transcript"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading memory archive"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading messages"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading page: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page kit reference"
 msgstr ""
 
@@ -17608,7 +17904,7 @@ msgstr "從記憶庫回想"
 msgid "Recall from this peer; save to VNBot’s own peers."
 msgstr "從此 peer 讀取；儲存至 VNBot 自己的 peer。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Recall memory"
 msgstr ""
 
@@ -17672,6 +17968,7 @@ msgstr ""
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -17682,6 +17979,10 @@ msgstr "重新連線"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Reconnect OAuth"
 msgstr "重新連線 OAuth"
+
+#: packages/i18n/src/user-error.ts
+msgid "Reconnect the app account and select it again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -17758,6 +18059,10 @@ msgstr "錄製中：{0}"
 msgid "Recordings"
 msgstr "錄音"
 
+#: packages/i18n/src/user-error.ts
+msgid "Recover the computer before restarting it."
+msgstr ""
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Recovering {name}’s Computer"
 msgstr "正在復原 {name} 的電腦"
@@ -17810,11 +18115,11 @@ msgstr ""
 msgid "Referring site"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reflect memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reflecting on memory"
 msgstr ""
 
@@ -17843,6 +18148,10 @@ msgstr "重新整理項目"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Refresh models"
 msgstr "重新整理模型"
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Refresh side chats"
+msgstr ""
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
@@ -17907,7 +18216,7 @@ msgstr "正在拒絕…"
 msgid "Reload"
 msgstr "重新載入"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remember"
 msgstr ""
 
@@ -18106,7 +18415,7 @@ msgstr "移除變化觸發器"
 msgid "Remove client for {0}"
 msgstr "移除 {0} 的用戶端"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove connector"
 msgstr ""
 
@@ -18132,7 +18441,7 @@ msgstr "從所有空間移除？"
 msgid "Remove from group chats to limit access."
 msgstr "從群組聊天中移除後才能限制存取。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove from scratchpad"
 msgstr ""
 
@@ -18188,6 +18497,10 @@ msgstr "移除技能 {name}"
 msgid "Remove skills"
 msgstr "移除技能"
 
+#: packages/i18n/src/approval-action.ts
+msgid "Remove some email addresses and try again."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove Space event"
@@ -18222,19 +18535,19 @@ msgstr "將移除你新增的所有人"
 msgid "Removing a memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from scratchpad"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing MCP server: {detail}"
 msgstr ""
 
@@ -18266,11 +18579,12 @@ msgstr "重新命名"
 msgid "Rename section"
 msgstr "重新命名分組"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Render plot"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rendering a chart"
 msgstr ""
 
@@ -18432,11 +18746,11 @@ msgstr "回覆 {replyTo}…"
 msgid "Reply to {replyToAddress}…"
 msgstr "回覆 {replyToAddress}…"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"
 msgstr ""
 
@@ -18444,7 +18758,7 @@ msgstr ""
 msgid "Replying to {replyName}"
 msgstr "正在回覆 {replyName}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying to cloud agent"
 msgstr ""
 
@@ -18464,15 +18778,15 @@ msgstr "請重新獲取驗證碼"
 msgid "Request cancelled"
 msgstr "已取消請求"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request purchase"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request secret"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request takeover"
 msgstr ""
 
@@ -18480,19 +18794,19 @@ msgstr ""
 msgid "Request timed out"
 msgstr "請求超時"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a purchase"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting an agent connection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting control"
 msgstr ""
 
@@ -18588,11 +18902,11 @@ msgstr "解決"
 msgid "Resolved"
 msgstr "已解決"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Respond to agent connection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Responding to connection request"
 msgstr ""
 
@@ -18701,15 +19015,19 @@ msgstr "恢復通知"
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/app/sign-in.tsx
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/mobile/components/ui/load-failure.tsx
 #: apps/mobile/components/vault/credential-provider-vault.tsx
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
+#: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
@@ -18730,12 +19048,16 @@ msgstr "恢復通知"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: apps/web/src/pages/space/Collections.tsx
 msgid "Retry"
 msgstr "重試"
 
@@ -18758,6 +19080,10 @@ msgstr "立即重試"
 msgid "Retry transcription"
 msgstr "重試轉錄"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Retry with {model} now"
+msgstr ""
+
 #: packages/i18n/src/run-error.ts
 msgid "Retrying the model request…"
 msgstr "正在重試模型請求…"
@@ -18771,6 +19097,10 @@ msgstr "正在重試…"
 msgid "Return to call with {0}"
 msgstr "返回與 {0} 的通話"
 
+#: apps/web/src/pages/shell/chat/chat-header.tsx
+msgid "Return to computer"
+msgstr ""
+
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "返回收件匣"
@@ -18779,6 +19109,10 @@ msgstr "返回收件匣"
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Return to VNBot"
 msgstr "返回 VNBot"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Reused input"
+msgstr ""
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -18789,6 +19123,10 @@ msgstr "審閱 {0}"
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Review and enter a key"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Review audio sharing in Voice settings before calling."
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -18833,7 +19171,7 @@ msgstr "撤銷工作階段"
 msgid "Revoked"
 msgstr "已撤銷"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rewriting a bot's instructions"
 msgstr ""
 
@@ -18894,7 +19232,7 @@ msgstr "例行任務"
 msgid "Routine \"{name}\" ended"
 msgstr "例行任務「{name}」已結束"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Routine items"
 msgstr ""
 
@@ -18924,11 +19262,6 @@ msgstr ""
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Routines that run while you're away"
 msgstr "在你離線時執行的例行任務"
-
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Routines, webhooks, and messages from others."
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -18967,7 +19300,7 @@ msgstr "立即執行"
 msgid "Run on your computer?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Run subagent"
 msgstr ""
 
@@ -19007,15 +19340,16 @@ msgstr "執行中"
 msgid "Running {routine}…"
 msgstr "正在執行 {routine}…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a browser script"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a script"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a task"
 msgstr ""
 
@@ -19024,18 +19358,19 @@ msgid "Running computers"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running diagnostics"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running in a sandbox"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer: {detail}"
 msgstr ""
 
@@ -19043,11 +19378,11 @@ msgstr ""
 msgid "Running since"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running tools"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running: {detail}"
 msgstr ""
 
@@ -19149,7 +19484,7 @@ msgstr ""
 msgid "Sẵn sàng"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Sandbox"
 msgstr "沙箱"
 
@@ -19254,7 +19589,7 @@ msgstr "儲存並登入"
 msgid "Save budget"
 msgstr "儲存預算"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save collection"
 msgstr ""
 
@@ -19262,7 +19597,7 @@ msgstr ""
 msgid "Save invoice details"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save memory"
 msgstr ""
 
@@ -19275,7 +19610,7 @@ msgstr "儲存我的版本"
 msgid "Save organization access"
 msgstr "儲存組織存取權"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save page"
 msgstr ""
 
@@ -19384,18 +19719,23 @@ msgid "Saved."
 msgstr "已儲存。"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/user-error.ts
+msgid "Saving recipients is off. Approve this email once instead."
+msgstr ""
+
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving shared memory: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving to memory"
 msgstr ""
 
@@ -19481,7 +19821,7 @@ msgstr "排定每日簡報、收件匣整理和週期性任務。"
 msgid "Schedule delayed"
 msgstr "排程執行延遲"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Schedule events"
 msgstr ""
 
@@ -19502,11 +19842,11 @@ msgstr "排程例行任務"
 msgid "Scheduled tasks"
 msgstr "排程任務"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling a routine"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling routine: {detail}"
 msgstr ""
 
@@ -19584,7 +19924,7 @@ msgstr "搜尋機器人、操作和設定"
 msgid "Search by domain"
 msgstr "依網域搜尋"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search contacts"
 msgstr ""
 
@@ -19597,7 +19937,7 @@ msgctxt "approval card field"
 msgid "Search for"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search history"
 msgstr ""
 
@@ -19605,8 +19945,8 @@ msgstr ""
 msgid "Search integrations.sh"
 msgstr "搜尋 integrations.sh"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/Mail.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search mail"
 msgstr "搜尋郵件"
 
@@ -19627,7 +19967,7 @@ msgstr "搜尋成員"
 msgid "Search models"
 msgstr "搜尋模型"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search notes"
 msgstr ""
 
@@ -19690,31 +20030,32 @@ msgstr ""
 msgid "Search: {0}"
 msgstr "搜尋：{0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching chat history"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching contacts"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching Mail"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching memory archive"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web: {detail}"
 msgstr ""
 
@@ -19739,7 +20080,7 @@ msgstr ""
 msgid "Secret"
 msgstr "密鑰"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Secret request"
 msgstr ""
 
@@ -19954,7 +20295,7 @@ msgstr "要傳送資料給 {name} 嗎？"
 msgid "Send deletion code"
 msgstr "傳送刪除驗證碼"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
 msgstr ""
 
@@ -19963,15 +20304,15 @@ msgstr ""
 msgid "Send email?"
 msgstr "要傳送電子郵件嗎？"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
 msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send feedback"
 msgstr "送出意見回饋"
 
@@ -19980,7 +20321,7 @@ msgstr "送出意見回饋"
 msgid "Send for review"
 msgstr "送出審核"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
 msgstr ""
 
@@ -20029,14 +20370,16 @@ msgid "sender"
 msgstr "傳送者"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
 msgstr ""
 
@@ -20068,6 +20411,10 @@ msgstr "正在傳送…"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Sent"
 msgstr "已傳送"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Separate email addresses with commas and delete any extra commas."
+msgstr ""
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -20172,11 +20519,11 @@ msgstr ""
 msgid "Set by this Space"
 msgstr "由此空間設定"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
 msgstr ""
 
@@ -20220,7 +20567,7 @@ msgstr "請在網頁版或桌面版應用程式中設定伺服器聊天應用程
 msgid "Set up VNBot"
 msgstr "設定 VNBot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
 msgstr ""
 
@@ -20229,6 +20576,7 @@ msgid "Setting up a group"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
 msgstr ""
 
@@ -20482,7 +20830,7 @@ msgstr "已與訪客共用"
 msgid "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
 msgstr "將共享其名稱、描述、指令、例行任務和技能。聊天、記憶、檔案和連線仍保持私密。需先由管理員審核。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
 msgstr ""
 
@@ -20491,7 +20839,7 @@ msgstr ""
 msgid "Shell commands"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr ""
 
@@ -20626,7 +20974,7 @@ msgstr "顯示密碼"
 msgid "Show photos"
 msgstr "顯示照片"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
 msgstr ""
 
@@ -20669,6 +21017,7 @@ msgid "Showing last reading"
 msgstr "顯示上次取得的資料"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
 msgstr ""
 
@@ -20689,6 +21038,10 @@ msgstr ""
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Side chat"
 msgstr "側邊聊天"
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -20756,6 +21109,10 @@ msgstr "重新登入 {0}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Sign in to ChatGPT again in Models settings, then call again."
 msgstr ""
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -20941,6 +21298,7 @@ msgid "Skip {name} for the model"
 msgstr "讓模型略過 {name}"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Skip for now"
 msgstr "暫時略過"
@@ -21015,6 +21373,19 @@ msgstr ""
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "部分登入資訊可能已儲存。再次匯入該檔案時會略過它們。"
 
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Some messages may be missing"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Some messages may be missing. Check {name} from {from} to {until}."
+msgstr ""
+
+#: apps/mobile/app/routine.tsx
+msgid "Some messages may be missing. Open this routine on the web to see when."
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
 msgstr ""
@@ -21025,6 +21396,10 @@ msgstr ""
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Some plugins could not be loaded."
 msgstr "部分外掛無法載入。"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Some recordings could not load. Their audio is still on this device."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -21121,6 +21496,7 @@ msgid "Space actions for {name}"
 msgstr "{name} 的空間操作"
 
 #: apps/mobile/app/new-space.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Space created"
 msgstr "空間已建立"
 
@@ -21244,7 +21620,7 @@ msgstr "啟動"
 msgid "Start {trialDays}-day free trial"
 msgstr "開始 {trialDays} 天免費試用"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
 msgstr ""
 
@@ -21338,7 +21714,7 @@ msgstr "正在開始"
 msgid "Starting a call"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
 msgstr ""
 
@@ -21442,7 +21818,7 @@ msgstr "要停止錄音嗎？"
 msgid "Stop sharing"
 msgstr "停止共享"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
 msgstr ""
 
@@ -21476,7 +21852,7 @@ msgstr "已停止。"
 msgid "Stopping another bot’s work"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
 msgstr ""
 
@@ -21592,11 +21968,11 @@ msgstr ""
 msgid "Success"
 msgstr "成功"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr ""
 
@@ -21612,11 +21988,11 @@ msgstr ""
 msgid "Suggested next step"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
 msgstr ""
 
@@ -21764,7 +22140,7 @@ msgstr "切換帳號將刪除未傳送的訊息。"
 msgid "Switching servers deletes unsent messages."
 msgstr "切換伺服器將刪除未傳送的訊息。"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
 msgstr ""
 
@@ -21865,7 +22241,7 @@ msgstr "目標"
 msgid "Task"
 msgstr "任務"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
 msgstr ""
 
@@ -21948,6 +22324,10 @@ msgstr ""
 msgid "Testing…"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Text processed"
+msgstr ""
+
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
 msgstr ""
@@ -22018,6 +22398,14 @@ msgstr ""
 msgid "The API key is invalid. Check the connection."
 msgstr ""
 
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will create the folder {folder}."
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will run the command below."
+msgstr ""
+
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "備援模型無法回應。請檢查其額度，或更換模型。"
@@ -22060,10 +22448,26 @@ msgstr "瀏覽器反覆中斷麥克風連線。請重新啟動語音輸入。"
 msgid "The call ended because its sound was interrupted."
 msgstr "通話因聲音中斷而結束。"
 
+#: packages/i18n/src/user-error.ts
+msgid "The call ended. Check the chat before calling again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its task limit. Start a new call."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its time limit. Start a new call."
+msgstr ""
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "The caller needs:"
 msgstr "撥打方需要："
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer changed. Refresh its status and try again."
+msgstr ""
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
@@ -22086,6 +22490,10 @@ msgstr "電腦下次啟動時會取得這些檔案。它目前的檔案仍可還
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "The computer goes back to its last saved workspace. Unsaved work is lost."
 msgstr "電腦會回到上次儲存的工作空間，未儲存的工作將會遺失。"
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer is in use. Wait for it to finish and try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -22420,9 +22828,21 @@ msgstr "此帳號已停用"
 msgid "This account or phone number may have already used a free trial."
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "This action needs approval each time. Choose Ask or Block."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
 msgstr "這也會移除它的訊息篩選器。"
+
+#: packages/i18n/src/user-error.ts
+msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -22437,6 +22857,10 @@ msgstr "無法讀取此驗證器金鑰。"
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "This backup could not be read."
 msgstr "無法讀取此備份。"
+
+#: packages/i18n/src/user-error.ts
+msgid "This bot already has a linked chat. Unlink it in Settings first."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -22481,6 +22905,10 @@ msgstr "此瀏覽器不支援裝置端語音輸入。請連線至支援轉錄的
 msgid "This call is no longer ringing."
 msgstr "此通話已不在響鈴中。"
 
+#: packages/i18n/src/user-error.ts
+msgid "This call model is unavailable. Choose another model in Voice settings."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
 msgstr ""
@@ -22503,6 +22931,10 @@ msgstr "此操作無法復原。"
 #: apps/web/src/lib/models/use-model-oauth-signin.ts
 msgid "This code expired. Start again."
 msgstr "此驗證碼已過期，請重新開始。"
+
+#: packages/i18n/src/user-error.ts
+msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
@@ -22581,6 +23013,10 @@ msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
+msgstr ""
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "This export is missing some board data. Keep the originals for these boards."
 msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
@@ -22811,8 +23247,8 @@ msgid "This reset link is invalid or expired"
 msgstr "此重設連結無效或已過期"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "This routine checks a connected service for new events and runs when it finds a match."
-msgstr "此例行任務會檢查已連線的服務是否有新事件，並在找到相符項目時執行。"
+msgid "This routine can run when a connected app reports an event, such as a new order."
+msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -23069,10 +23505,6 @@ msgstr "今天"
 msgid "Toggle sidebar"
 msgstr "顯示或隱藏側邊欄"
 
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Tokens"
-msgstr "Token"
-
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Tomorrow"
@@ -23090,6 +23522,10 @@ msgstr "附件太多。請移除一個後再試一次。"
 #: packages/i18n/src/user-error.ts
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "嘗試次數過多。請過幾分鐘再試。"
+
+#: packages/i18n/src/user-error.ts
+msgid "Too many calls. Wait a moment and try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23327,6 +23763,7 @@ msgstr "受信任的網站"
 #: apps/mobile/components/ui/app-error-boundary.tsx
 #: apps/mobile/lib/pages/page-load-failure.tsx
 #: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/pages/PageNotice.tsx
@@ -23339,6 +23776,7 @@ msgstr "受信任的網站"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -23683,7 +24121,7 @@ msgstr ""
 msgid "Update available"
 msgstr "有可用的更新"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
 msgstr ""
 
@@ -23699,7 +24137,7 @@ msgstr "來自 {name} 的更新"
 msgid "Update from {name}: {text}"
 msgstr "來自 {name} 的更新：{text}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
 msgstr ""
 
@@ -23713,7 +24151,7 @@ msgstr ""
 msgid "Update instructions?"
 msgstr "更新指令？"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
 msgstr ""
 
@@ -23726,11 +24164,11 @@ msgstr "更新進度"
 msgid "Update required"
 msgstr "需要更新"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
 msgstr ""
 
@@ -23738,11 +24176,11 @@ msgstr ""
 msgid "Update server"
 msgstr "更新伺服器"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
 msgstr ""
 
@@ -23781,11 +24219,11 @@ msgstr "正在更新 {name} 的電腦"
 msgid "Updating a schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
 msgstr ""
 
@@ -23793,15 +24231,15 @@ msgstr ""
 msgid "Updating instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
 msgstr ""
 
@@ -23813,7 +24251,7 @@ msgstr "正在更新伺服器…"
 msgid "Updating settings"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
 msgstr ""
 
@@ -23893,10 +24331,10 @@ msgid "USD (blank for no limit)"
 msgstr "美元（留空表示無上限）"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
+#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#. placeholder {0}: offer.label
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Use {0}"
 msgstr "使用 {0}"
 
@@ -24024,7 +24462,7 @@ msgstr "使用我的訂閱或 API 金鑰"
 msgid "Use Protected input for passwords."
 msgstr "輸入密碼時，請使用受保護的輸入。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
 msgstr ""
 
@@ -24070,7 +24508,7 @@ msgstr "從指令碼和其他代理程式使用你的機器人"
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
 msgstr "使用你的 ChatGPT 或 Claude 訂閱、新增 API 金鑰，或購買 AI 額度。"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
 msgstr ""
 
@@ -24149,19 +24587,19 @@ msgstr "使用此伺服器自己的 {hostCredentialSource} 憑證存取 {selecte
 msgid "Uses this server's own {source} credentials to access {provider}."
 msgstr "使用此伺服器自己的 {source} 憑證存取 {provider}。"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
 msgstr ""
 
@@ -24169,11 +24607,12 @@ msgstr ""
 msgid "Using an app"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
 msgstr ""
 
@@ -24185,7 +24624,7 @@ msgstr "使用你的 API 金鑰"
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "正在使用你的 API 金鑰。免費方案將於 {freeUntil} 結束。"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
 msgstr ""
 
@@ -24435,6 +24874,10 @@ msgstr ""
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "VNBot is restarting. Wait a moment and call again."
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -24465,14 +24908,19 @@ msgstr "在語音設定中連接語音供應商後，語音通話效果最佳。
 msgid "Voice chat"
 msgstr "語音通話"
 
-#: apps/web/src/components/call/IncomingCall.tsx
-msgid "Voice chat isn’t ready on this device."
-msgstr "此裝置上的語音通話尚未就緒。"
+#: packages/i18n/src/user-error.ts
+msgid "Voice connection failed. Check Voice settings and try again."
+msgstr ""
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
 msgid "Voice ID"
 msgstr "語音 ID"
+
+#: apps/mobile/lib/calls/incoming-calls.ts
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Voice isn’t set up for calls on this device."
+msgstr ""
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -24482,6 +24930,8 @@ msgstr "語音供應商"
 msgid "Voice request timed out."
 msgstr "語音請求逾時。"
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Voice settings"
@@ -24560,7 +25010,7 @@ msgstr "正在等待你的供應商"
 msgid "Waiting in line…"
 msgstr "排隊等候…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
 msgstr ""
 
@@ -24605,11 +25055,11 @@ msgstr ""
 msgid "We received {0} of {1}."
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
 msgstr ""
 
@@ -24982,7 +25432,7 @@ msgstr "可使用你的 ChatGPT 或 Claude 方案。"
 msgid "Workspace"
 msgstr "工作空間"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
 msgstr ""
 
@@ -25005,7 +25455,7 @@ msgstr "撰寫留言"
 msgid "Write a message"
 msgstr "傳送一則訊息"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
 msgstr ""
 
@@ -25017,7 +25467,7 @@ msgstr "手動撰寫"
 msgid "Write what this routine should do."
 msgstr "寫下此例行任務要做的事。"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
 msgstr ""
 
@@ -25026,6 +25476,7 @@ msgid "Writing a draft"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
 msgstr ""
 
@@ -25033,7 +25484,7 @@ msgstr ""
 msgid "Writing a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
 msgstr ""
 
@@ -25117,6 +25568,11 @@ msgstr "昨天"
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "你"
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "You can choose the same level as in your chats or a stricter one."
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -25296,6 +25752,10 @@ msgstr "你的卡片未被扣款"
 msgid "Your changes aren't saved. Check your connection."
 msgstr "你的變更尚未儲存。請檢查網路連線。"
 
+#: packages/i18n/src/user-error.ts
+msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
 msgstr ""
@@ -25375,6 +25835,10 @@ msgstr "你的 OpenAI"
 msgid "Your OpenRouter"
 msgstr "你的 OpenRouter"
 
+#: packages/i18n/src/user-error.ts
+msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
+msgstr ""
+
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
 msgstr "你的其他空間仍保持私人"
@@ -25432,11 +25896,10 @@ msgid "Your provider may charge you for Team Computers in Spaces you own. Dedica
 msgstr ""
 
 #: apps/mobile/lib/settings/ai-consent.ts
-msgid "Your recordings and the text you play are sent for transcription and speech."
-msgstr "為了語音轉文字和語音合成，會傳送你的錄音和你播放的文字。"
+msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
+msgstr ""
 
 #: apps/mobile/lib/settings/ai-consent.ts
-#: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
 msgstr "你的錄音會傳送至服務進行轉錄，播放的文字則會傳送至服務產生語音。"
 
@@ -25494,22 +25957,26 @@ msgstr "試用將結束，今天將從你的卡片扣款。"
 msgid "Your trial's computer hours are used up."
 msgstr "試用期的電腦時數已用完。"
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Your unsent files are still on this device. Try loading them again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Your Vault is full. Remove items you no longer need, then try again."
 msgstr "你的保管庫已滿。請移除不再需要的項目，然後再試一次。"
+
+#: packages/i18n/src/user-error.ts
+msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
+msgstr ""
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
 msgstr ""
 
 #: packages/i18n/src/user-error.ts
-msgid "Your voice provider is out of credit."
-msgstr "你的語音供應商額度已用完。"
-
-#: packages/i18n/src/user-error.ts
-msgid "Your voice provider key was rejected."
-msgstr "你的語音供應商拒絕了該金鑰。"
+msgid "Your voice settings changed. Start a new call."
+msgstr ""
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"

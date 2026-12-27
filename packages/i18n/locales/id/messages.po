@@ -438,13 +438,6 @@ msgstr ""
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#. placeholder {0}: dayLabel(point.date)
-#. placeholder {1}: figure(point, "totalTokens")
-#. placeholder {2}: figure(point, "costUsd")
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "{0}: {1} tokens, {2}"
-msgstr "{0}: {1} token, {2}"
-
 #. placeholder {0}: Math.round(Math.max(0, 100 - used))
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "{0}% left"
@@ -679,6 +672,10 @@ msgstr ""
 msgid "{credits} more credits"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "{day} · Text processed {text} · Cost {cost}"
+msgstr ""
+
 #: packages/i18n/src/billing.ts
 msgid "{days, plural, one {# day} other {# days}}"
 msgstr ""
@@ -819,6 +816,10 @@ msgstr "Penggunaan {multiple}×"
 msgid "{n} {unit}"
 msgstr "{n} {unit}"
 
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (API key)"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "{name} (copy)"
@@ -852,6 +853,10 @@ msgstr "{name} (izin ditolak)"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{name} (same name as a built-in skill)"
 msgstr "{name} (nama sama dengan skill bawaan)"
+
+#: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
+msgid "{name} (subscription)"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "{name} (unsupported type)"
@@ -889,6 +894,10 @@ msgstr "{name} gagal"
 msgid "{name} finished"
 msgstr "{name} selesai"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "{name} is disconnected. Choose an account and save the routine."
+msgstr ""
+
 #: apps/mobile/lib/computers/computer.ts
 msgid "{name} is using it"
 msgstr "{name} sedang menggunakannya"
@@ -902,6 +911,18 @@ msgstr "{name} sedang bekerja"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "{name} options"
 msgstr "Opsi {name}"
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives the content you ask to hear and reads it aloud."
+msgstr ""
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your microphone audio and the context needed to respond during the call."
+msgstr ""
+
+#: packages/i18n/src/voice.ts
+msgid "{name} receives your recording and turns it into text."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -1368,9 +1389,12 @@ msgid "/ year"
 msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "+ means some calls did not report this figure."
 msgstr "+ berarti beberapa panggilan tidak melaporkan angka ini."
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "+ means some model requests did not report this figure."
+msgstr ""
 
 #. placeholder {0}: nextStep.rewardCents
 #. placeholder {0}: step.rewardCents
@@ -1790,6 +1814,11 @@ msgstr "Tambahkan file atau folder untuk dipantau"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Add a model in Settings to use Auto."
+msgstr ""
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Add a model in Settings to use this."
 msgstr "Tambahkan model di Pengaturan untuk menggunakan ini."
 
@@ -1825,7 +1854,6 @@ msgid "Add a trigger to run this routine."
 msgstr "Tambahkan pemicu untuk menjalankan rutinitas ini."
 
 #: apps/mobile/lib/calls/call-deps.ts
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Add a voice provider in Voice settings."
 msgstr "Tambahkan penyedia suara di pengaturan Suara."
@@ -1886,7 +1914,7 @@ msgstr "Tambah akun lain"
 msgid "Add client"
 msgstr "Tambah klien"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add connector"
 msgstr ""
 
@@ -2029,7 +2057,7 @@ msgstr "Tambahkan ke draf"
 msgid "Add to routine"
 msgstr "Tambahkan ke rutinitas"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Add to scratchpad"
 msgstr ""
 
@@ -2075,7 +2103,7 @@ msgstr "Ditambahkan: {name}"
 msgid "Adding a note does not start a run."
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Adding to scratchpad"
 msgstr ""
 
@@ -2263,6 +2291,10 @@ msgstr ""
 msgid "All public sites"
 msgstr "Semua situs publik"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "All routines using this account will stop receiving its events. Other triggers will keep working."
+msgstr ""
+
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
 msgid "All set"
@@ -2324,6 +2356,10 @@ msgstr "Izinkan akses"
 msgid "Allow all current and future tools"
 msgstr "Izinkan semua alat saat ini dan mendatang"
 
+#: packages/i18n/src/user-error.ts
+msgid "Allow audio for this site and try again."
+msgstr ""
+
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow clicks and typing."
 msgstr "Izinkan klik dan pengetikan."
@@ -2349,6 +2385,10 @@ msgstr "Izinkan di ruang ini"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Allow Live to see your screen. Restart the app after granting access."
 msgstr "Izinkan Live melihat layar Anda. Mulai ulang aplikasi setelah memberikan akses."
+
+#: packages/i18n/src/user-error.ts
+msgid "Allow microphone access and try again."
+msgstr ""
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "Allow microphone access in your device or browser settings."
@@ -2419,6 +2459,10 @@ msgstr "Izinkan penerima untuk bot ini"
 msgid "Allow speech recognition in Settings, or connect a voice provider that transcribes."
 msgstr "Izinkan pengenalan suara di Pengaturan, atau hubungkan penyedia suara yang mendukung transkripsi."
 
+#: packages/i18n/src/approval-action.ts
+msgid "Allow the assistant to run this command?"
+msgstr ""
+
 #: apps/mobile/components/bots/meeting-speech-settings.tsx
 #: apps/web/src/pages/shell/bots/meeting-speech-settings.tsx
 msgid "Allow this bot to speak"
@@ -2486,6 +2530,10 @@ msgstr "Penerima yang diizinkan"
 msgid "Allowed recipients"
 msgstr "Penerima yang diizinkan"
 
+#: packages/i18n/src/voice.ts
+msgid "Allowing once also covers recordings, reading aloud and calls with {name}."
+msgstr ""
+
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
 msgstr "Sudah terhubung"
@@ -2545,6 +2593,10 @@ msgid "Always allow routine updates"
 msgstr "Selalu izinkan pembaruan rutinitas"
 
 #: packages/i18n/src/approval-action.ts
+msgid "Always allow the {name} command"
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
 msgid "Always allow these commands"
 msgstr ""
 
@@ -2590,6 +2642,10 @@ msgstr ""
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "Admin dapat menyiapkan aplikasi obrolan dan model default untuk semua orang."
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "An event from a connected app"
+msgstr ""
+
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "An external memory service for storing and recalling context across chats."
 msgstr "Layanan memori eksternal untuk menyimpan dan memanggil kembali konteks antar-obrolan."
@@ -2605,14 +2661,6 @@ msgstr "Kunci API yang diimpor tidak dapat diperiksa. Coba lagi."
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be used. Untick it and try again."
 msgstr "Kunci API yang diimpor tidak dapat digunakan. Hapus centangnya dan coba lagi."
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An integration tool"
-msgstr "Alat integrasi"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "An MCP event"
-msgstr "Peristiwa MCP"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "An update is available."
@@ -2646,12 +2694,12 @@ msgstr "Bot lain"
 msgid "Another bot joins this calendar automatically."
 msgstr "Bot lain otomatis bergabung ke rapat di kalender ini."
 
-#: apps/mobile/components/calls/IncomingCall.tsx
-#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Answer"
 msgstr "Jawaban"
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgctxt "incoming call"
 msgid "Answer"
@@ -2816,6 +2864,11 @@ msgstr "Tampilan: {label}"
 msgid "Applies on next start."
 msgstr "Diterapkan saat mulai berikutnya."
 
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Applies to routines, events from connected apps, and messages from others."
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -2844,6 +2897,10 @@ msgstr "Model persetujuan"
 #: packages/i18n/src/approval-action.ts
 msgid "Approval requested by {source}"
 msgstr "Persetujuan diminta oleh {source}"
+
+#: packages/i18n/src/user-error.ts
+msgid "Approval rules changed. Reload them and try again."
+msgstr ""
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2920,7 +2977,7 @@ msgstr "Arsipkan"
 msgid "Archive (e)"
 msgstr "Arsipkan (e)"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Archive bot"
 msgstr ""
 
@@ -2940,6 +2997,7 @@ msgid "Archived"
 msgstr "Diarsipkan"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Archiving a bot"
 msgstr ""
 
@@ -2979,6 +3037,10 @@ msgstr "Tanya"
 msgid "Ask a bot"
 msgstr "Tanya bot"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask a Space owner to share this list outside the Space."
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -2989,15 +3051,27 @@ msgstr "Minta bot merevisi"
 msgid "Ask first"
 msgstr "Tanya dulu"
 
+#: packages/i18n/src/user-error.ts
+msgid "Ask the bot creator to add this trigger to the routine."
+msgstr ""
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Ask the bot questions"
 msgstr "Ajukan pertanyaan kepada bot"
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the computer owner or a Space owner to do this."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Ask the group creator or a Space owner to delete the group or clear its history."
+msgstr ""
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Minta Bot ini di obrolan untuk menyiapkan rutinitas."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask you"
 msgstr ""
 
@@ -3038,11 +3112,11 @@ msgstr "Minta operator server Anda untuk mengaktifkan aplikasi ini."
 msgid "Asking another bot to help"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr ""
 
@@ -3086,20 +3160,21 @@ msgid "Attach as file"
 msgstr "Lampirkan sebagai file"
 
 #: apps/mobile/components/composer/thread-composer.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Attach file"
 msgstr "Lampirkan file"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a file"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Attaching a screenshot"
 msgstr ""
 
@@ -3463,9 +3538,13 @@ msgstr "Autentikasi dasar ({username})"
 msgid "Basics"
 msgstr ""
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
+msgstr ""
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Bcc (send a hidden copy)"
 msgstr ""
 
 #: packages/i18n/src/app-icon.ts
@@ -3572,7 +3651,7 @@ msgstr ""
 msgid "Board"
 msgstr "Papan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Board tickets"
 msgstr ""
 
@@ -3847,7 +3926,7 @@ msgstr ""
 msgid "Bring your own Linq account"
 msgstr "Gunakan akun Linq Anda sendiri"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Broadcast team chat reply"
 msgstr ""
 
@@ -3869,11 +3948,11 @@ msgstr "Telusuri server MCP"
 msgid "Browse through this computer"
 msgstr "Jelajahi melalui komputer ini"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser act"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser navigate"
 msgstr ""
 
@@ -3881,11 +3960,11 @@ msgstr ""
 msgid "Browser routing"
 msgstr "Perutean browser"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser run"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Browser snapshot"
 msgstr ""
 
@@ -3957,10 +4036,6 @@ msgstr ""
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "By computer"
 msgstr ""
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Cached"
-msgstr "Tersimpan di cache"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -4046,11 +4121,11 @@ msgstr "Panggilan ke {0}"
 msgid "Call with {0}"
 msgstr "Panggilan dengan {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Call you"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Calling you"
 msgstr ""
 
@@ -4062,10 +4137,6 @@ msgstr "Memanggil Anda…"
 #: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "Memanggil…"
-
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Calls"
-msgstr "Panggilan"
 
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Calls and Live control use Account voice. Turn it off to use your provider for calls."
@@ -4281,7 +4352,7 @@ msgstr "Tidak dapat membaca gambar"
 msgid "Cancel"
 msgstr "Batal"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel cloud agent"
 msgstr ""
 
@@ -4313,7 +4384,7 @@ msgstr "Batalkan pemasangan, selesaikan perubahan Anda, lalu buka tautan pemasan
 msgid "Cancel reply"
 msgstr "Batalkan balasan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Cancel schedule"
 msgstr ""
 
@@ -4327,11 +4398,11 @@ msgstr "Batalkan pengiriman"
 msgid "Canceled"
 msgstr "Dibatalkan"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling cloud agent"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Canceling schedule"
 msgstr ""
 
@@ -4422,13 +4493,17 @@ msgstr "Keranjang ({count})"
 msgid "Category"
 msgstr "Kategori"
 
-#: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/email-approval-detail.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc"
 msgstr "Cc"
+
+#: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/web/src/components/messages/OutgoingDraftCard.tsx
+msgid "Cc (send a copy)"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc:"
@@ -4526,6 +4601,11 @@ msgstr "Bagan gagal dirender: {error}"
 msgid "Chat"
 msgstr "Obrolan"
 
+#: apps/web/src/pages/shell/computers/computer-overlay.tsx
+msgctxt "switch from computer"
+msgid "Chat"
+msgstr ""
+
 #. placeholder {0}: attachmentSizeLabel(fileLimit)
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Chat accepts this file, but the bot’s computer can only read files up to {0}. It stays in the chat; send a smaller copy if a tool needs it."
@@ -4599,6 +4679,7 @@ msgid "Check"
 msgstr "Periksa"
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Check again"
 msgstr "Periksa lagi"
 
@@ -4606,7 +4687,7 @@ msgstr "Periksa lagi"
 msgid "Check and save"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
 msgstr ""
 
@@ -4634,8 +4715,20 @@ msgstr "Periksa pembaruan"
 msgid "Check in."
 msgstr "Lapor masuk."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check purchase"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Check screen control permissions and share the window again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Check the command and enter a valid rule."
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
+msgid "Check the email address “{address}”."
 msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
@@ -4672,6 +4765,10 @@ msgstr "Periksa koneksi Anda dan coba lagi."
 msgid "Check your email"
 msgstr "Periksa email Anda"
 
+#: packages/i18n/src/user-error.ts
+msgid "Check your voice API key in Settings and try again."
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking another bot’s progress"
 msgstr ""
@@ -4684,11 +4781,11 @@ msgstr ""
 msgid "Checking available computers"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendar events"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking calendars"
 msgstr ""
 
@@ -4696,11 +4793,11 @@ msgstr ""
 msgid "Checking call details"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking cloud agent status"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking collections"
 msgstr ""
 
@@ -4713,7 +4810,7 @@ msgstr "Memeriksa penyiapan komputer…"
 msgid "Checking connection…"
 msgstr "Memeriksa koneksi…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking files"
 msgstr ""
 
@@ -4721,7 +4818,7 @@ msgstr ""
 msgid "Checking local CLI…"
 msgstr "Memeriksa CLI lokal…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking memory"
 msgstr ""
 
@@ -4733,35 +4830,35 @@ msgstr ""
 msgid "Checking notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking phone usage"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking purchase status"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking reminders"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking routine items"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking saved secrets"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scheduled runs"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking schedules"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking scratchpad"
 msgstr ""
 
@@ -4769,7 +4866,7 @@ msgstr ""
 msgid "Checking sign-in details"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking tasks and skills"
 msgstr ""
 
@@ -4777,7 +4874,7 @@ msgstr ""
 msgid "Checking the schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr ""
 
@@ -4785,15 +4882,20 @@ msgstr ""
 msgid "Checking usage details"
 msgstr ""
 
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Checking voice settings…"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking what I remember"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking workspace calendar"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your bots"
 msgstr ""
 
@@ -4801,15 +4903,16 @@ msgstr ""
 msgid "Checking your calendar"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your computers"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your location"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking your pages"
 msgstr ""
 
@@ -4907,10 +5010,18 @@ msgstr "Pilih bot"
 msgid "Choose a bot shape, color, or upload an image"
 msgstr "Pilih bentuk bot, warna, atau unggah gambar"
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose a call model in Voice settings and try again."
+msgstr ""
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Choose a collection"
 msgstr "Pilih koleksi"
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose a different window without private information and share it again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
@@ -4979,6 +5090,10 @@ msgstr ""
 msgid "Choose an app"
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "Choose an available voice in Voice settings."
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an event"
 msgstr "Pilih event"
@@ -4986,6 +5101,10 @@ msgstr "Pilih event"
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "Choose an MCP server"
 msgstr "Pilih server MCP"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Choose another account and save."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Choose another file"
@@ -5060,6 +5179,10 @@ msgstr "Pilih situs yang akan disinkronkan dari ekstensi Chrome."
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
 msgstr "Pilih folder {home} Anda, atau cadangannya."
+
+#: packages/i18n/src/user-error.ts
+msgid "Choose your ChatGPT plan under Account voice to control apps."
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/PricingShowcase.tsx
@@ -5182,7 +5305,7 @@ msgstr "Klaim"
 msgid "Claim {address}"
 msgstr "Klaim {address}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Claim email address"
 msgstr ""
 
@@ -5288,6 +5411,7 @@ msgstr "Client secret (opsional)"
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/components/I18nBootstrap.tsx
@@ -5304,6 +5428,7 @@ msgstr "Client secret (opsional)"
 #: apps/web/src/pages/shell/chat/chat-find-bar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "Tutup"
@@ -5504,9 +5629,9 @@ msgstr "Ciutkan {title}"
 msgid "Collection"
 msgstr "Koleksi"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/space/Collections.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Collections"
 msgstr ""
 
@@ -5540,8 +5665,14 @@ msgstr ""
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Command"
 msgstr "Perintah"
+
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+#: apps/web/src/components/messages/AskCard.tsx
+msgid "Command approval"
+msgstr ""
 
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
@@ -5561,7 +5692,7 @@ msgstr "Komentar"
 msgid "Comment actions"
 msgstr "Tindakan komentar"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Comment on ticket"
 msgstr ""
 
@@ -5606,7 +5737,7 @@ msgstr "Selesaikan"
 msgid "Complete a payment on this page?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Complete reminder"
 msgstr ""
 
@@ -5616,7 +5747,7 @@ msgstr ""
 msgid "Completed"
 msgstr "Selesai"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Completing a reminder"
 msgstr ""
 
@@ -5648,7 +5779,7 @@ msgstr ""
 msgid "Computer access"
 msgstr "Akses komputer"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer act"
 msgstr ""
 
@@ -5718,7 +5849,7 @@ msgstr "Komputer dihentikan"
 msgid "Computer keyboard"
 msgstr "Keyboard komputer"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Computer observe"
 msgstr ""
 
@@ -5738,6 +5869,10 @@ msgstr "Pengaturan komputer"
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
 msgid "Computer size"
 msgstr "Ukuran komputer"
+
+#: packages/i18n/src/user-error.ts
+msgid "Computer time has run out. Ask a Space owner to check usage."
+msgstr ""
 
 #: packages/i18n/src/model-provider.ts
 msgid "Computer-use"
@@ -5858,6 +5993,7 @@ msgstr ""
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -5937,13 +6073,17 @@ msgstr ""
 msgid "Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings."
 msgstr "Hubungkan penyedia suara yang mendukung transkripsi, atau matikan deteksi bahasa otomatis di Pengaturan suara."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect agent"
 msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Connect an account and choose an app event before saving."
 msgstr "Hubungkan akun dan pilih event aplikasi sebelum menyimpan."
+
+#: packages/i18n/src/user-error.ts
+msgid "Connect an account that supports voice in Models settings."
+msgstr ""
 
 #: apps/mobile/components/inbox/onboarding-checklist.tsx
 #: apps/web/src/components/account/OnboardingChecklist.tsx
@@ -5961,12 +6101,16 @@ msgstr ""
 msgid "Connect an MCP client"
 msgstr "Hubungkan klien MCP"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connect another {name} account"
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Connect API key"
 msgstr "Hubungkan kunci API"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect app"
 msgstr ""
 
@@ -5994,7 +6138,7 @@ msgstr "Hubungkan Chrome"
 msgid "Connect Chrome extension"
 msgstr "Hubungkan ekstensi Chrome"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Connect credential proxy"
 msgstr ""
 
@@ -6084,11 +6228,11 @@ msgstr "Dihubungkan oleh pemilik lain"
 msgid "Connected from {0}"
 msgstr "Terhubung dari {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting a credential proxy"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting an app"
 msgstr ""
 
@@ -6097,7 +6241,7 @@ msgstr ""
 msgid "Connecting calendar…"
 msgstr "Menghubungkan kalender…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Connecting MCP server: {detail}"
 msgstr ""
 
@@ -6138,6 +6282,10 @@ msgstr "Menghubungkan…"
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 msgid "Connection"
 msgstr "Koneksi"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Connection declined. Choose Connect to try again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Connection not found"
@@ -6271,7 +6419,7 @@ msgstr "Lanjutkan dengan email"
 msgid "Continue with passkey"
 msgstr "Lanjutkan dengan passkey"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Continuing the call"
 msgstr ""
 
@@ -6408,6 +6556,7 @@ msgstr "Salin sumber diagram"
 msgid "Copy export prompt"
 msgstr "Salin prompt ekspor"
 
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Copy failed"
@@ -6627,6 +6776,10 @@ msgstr "Tidak dapat mengubah siapa yang dapat melihat halaman ini. Coba lagi."
 msgid "Could not check admin access"
 msgstr "Tidak dapat memeriksa akses admin"
 
+#: apps/web/src/components/computers/ComputerAwake.tsx
+msgid "Could not check automatic sleep"
+msgstr ""
+
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Could not check for updates"
 msgstr "Tidak dapat memeriksa pembaruan"
@@ -6634,6 +6787,11 @@ msgstr "Tidak dapat memeriksa pembaruan"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "Tidak dapat memeriksa status pengajaran. Muat ulang tampilan untuk melanjutkan."
+
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+msgid "Could not check the bot’s email settings."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "Could not check the connection. Try again shortly."
@@ -6674,6 +6832,10 @@ msgstr "Tidak dapat menyelesaikan OAuth"
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Could not complete the update. Try again."
 msgstr "Tidak dapat menyelesaikan pembaruan. Coba lagi."
+
+#: apps/mobile/app/(settings)/approvals.tsx
+msgid "Could not confirm which rules apply."
+msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/voice.tsx
@@ -6963,6 +7125,10 @@ msgstr "Tidak dapat memutuskan koneksi OAuth"
 msgid "Could not disconnect phone"
 msgstr "Tidak dapat memutuskan sambungan ponsel"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not disconnect this account. Try again."
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
@@ -7110,6 +7276,10 @@ msgstr "Tidak dapat memuat akses"
 msgid "Could not load activity"
 msgstr "Tidak dapat memuat aktivitas"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load all apps and accounts."
+msgstr ""
+
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Could not load approval rules"
 msgstr "Tidak dapat memuat aturan persetujuan"
@@ -7170,6 +7340,10 @@ msgstr "Tidak dapat memuat kalender."
 msgid "Could not load chats"
 msgstr "Tidak dapat memuat obrolan"
 
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Could not load collections"
+msgstr ""
+
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Could not load comments. Try again."
 msgstr "Tidak dapat memuat komentar. Coba lagi."
@@ -7207,6 +7381,10 @@ msgstr "Tidak dapat memuat pesan sebelumnya"
 #: apps/mobile/components/computers/computer-home-versions.tsx
 msgid "Could not load earlier versions"
 msgstr "Tidak dapat memuat versi sebelumnya"
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not load events."
+msgstr ""
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Could not load group"
@@ -7414,8 +7592,16 @@ msgstr "Tidak dapat memuat suara"
 msgid "Could not load wallet"
 msgstr "Tidak dapat memuat dompet"
 
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Could not load what this Space can use."
+msgstr ""
+
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
+msgstr ""
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Could not load your recordings."
 msgstr ""
 
 #: apps/mobile/app/(settings)/skills.tsx
@@ -7706,6 +7892,10 @@ msgstr "Tidak dapat memulihkan obrolan. Coba lagi."
 msgid "Could not restore files"
 msgstr "Tidak dapat memulihkan file"
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Could not restore unsent messages"
+msgstr ""
+
 #: apps/mobile/components/integrations/use-connection-actions.ts
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not revoke connection"
@@ -7922,6 +8112,10 @@ msgstr ""
 msgid "Could not save your sign-in on this device. Try again."
 msgstr "Tidak dapat menyimpan info masuk Anda di perangkat ini. Coba lagi."
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Could not save. Try again."
+msgstr ""
+
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Could not search catalog"
 msgstr "Tidak dapat mencari katalog"
@@ -8130,6 +8324,7 @@ msgstr "Tidak dapat mengganti akun"
 msgid "Could not switch computer"
 msgstr "Tidak dapat beralih komputer"
 
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Could not switch model"
 msgstr ""
@@ -8326,6 +8521,18 @@ msgstr "Tidak dapat memverifikasi persetujuan suara."
 msgid "Couldn't change the app icon"
 msgstr "Tidak dapat mengubah ikon aplikasi"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Couldn’t check the backup model."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
+msgid "Couldn’t check voice. Try again"
+msgstr ""
+
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Couldn’t check your voice settings."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Couldn’t check your voice settings. Try again."
 msgstr ""
@@ -8412,6 +8619,11 @@ msgstr "Tidak dapat memuat pengaturan pesan"
 msgid "Couldn’t load older messages."
 msgstr "Tidak dapat memuat pesan yang lebih lama."
 
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load older replies."
+msgstr ""
+
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "Tidak dapat memuat halaman."
@@ -8424,9 +8636,18 @@ msgstr "Tidak dapat memuat aplikasi obrolan server"
 msgid "Couldn't load shared bots"
 msgstr "Tidak dapat memuat bot yang dibagikan"
 
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load side chats."
+msgstr ""
+
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Couldn't load submissions"
 msgstr "Tidak dapat memuat kiriman"
+
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
+msgid "Couldn’t load the latest replies."
+msgstr ""
 
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
 msgid "Couldn’t load the side chat."
@@ -8447,6 +8668,10 @@ msgstr "Tidak dapat membuka {app}. Kirim kode secara manual."
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Couldn’t open System Settings."
 msgstr "Tidak dapat membuka Pengaturan Sistem."
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Couldn’t open this side chat."
+msgstr ""
 
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Couldn’t open your browser"
@@ -8493,6 +8718,10 @@ msgstr "Tidak dapat memulai komputer"
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Couldn’t start the side chat."
 msgstr "Tidak dapat memulai obrolan samping."
+
+#: apps/web/src/components/messages/SubagentCard.tsx
+msgid "Couldn’t stop the helper. Check your connection and try again."
+msgstr ""
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -8635,20 +8864,20 @@ msgid "Create account"
 msgstr "Buat akun"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create bot"
 msgstr "Buat bot"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create calendar event"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create child routine"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/GroupPanel.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create group"
 msgstr "Buat grup"
 
@@ -8668,7 +8897,7 @@ msgstr "Buat kunci"
 msgid "Create new payment order"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create note"
 msgstr ""
 
@@ -8683,7 +8912,7 @@ msgstr "Buat organisasi"
 msgid "Create page"
 msgstr "Buat halaman"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create reminder"
 msgstr ""
 
@@ -8692,7 +8921,7 @@ msgstr ""
 msgid "Create routine"
 msgstr "Buat rutinitas"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create schedule"
 msgstr ""
 
@@ -8705,15 +8934,15 @@ msgstr "Buat bagian"
 msgid "Create share link"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create skill"
 msgstr ""
 
 #: apps/mobile/app/new-space.tsx
 #: apps/mobile/lib/cards/ask-action-label.ts
 #: apps/web/src/components/messages/AskCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create space"
 msgstr "Buat ruang"
 
@@ -8721,7 +8950,7 @@ msgstr "Buat ruang"
 msgid "Create space “{name}”?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Create ticket"
 msgstr ""
 
@@ -8744,10 +8973,11 @@ msgid "Created routine \"{name}\""
 msgstr "Rutinitas \"{name}\" dibuat"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a calendar event"
 msgstr ""
 
@@ -8755,11 +8985,11 @@ msgstr ""
 msgid "Creating a new connection code immediately revokes the current Chrome token and deletes all synced sessions."
 msgstr "Membuat kode koneksi baru akan langsung mencabut token Chrome saat ini dan menghapus semua sesi yang disinkronkan."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a note"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating a reminder"
 msgstr ""
 
@@ -8771,7 +9001,7 @@ msgstr ""
 msgid "Creating content"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating group: {detail}"
 msgstr ""
 
@@ -8783,11 +9013,11 @@ msgstr ""
 msgid "Creating order…"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating skill: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Creating space: {detail}"
 msgstr ""
 
@@ -9099,6 +9329,10 @@ msgstr "Data"
 msgid "Data"
 msgstr "Data"
 
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+msgid "Data checked by a tool"
+msgstr ""
+
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Database"
 msgstr ""
@@ -9222,7 +9456,7 @@ msgstr "Model default"
 msgid "Default scope"
 msgstr "Cakupan default"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Delegating to helper: {detail}"
 msgstr ""
 
@@ -9351,7 +9585,7 @@ msgstr "Hapus akun"
 msgid "Delete calendar entry?"
 msgstr "Hapus entri kalender?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete email"
 msgstr ""
 
@@ -9428,11 +9662,11 @@ msgstr "Hapus bagian"
 msgid "Delete selected artifacts"
 msgstr "Hapus artefak yang dipilih"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete shared memory"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete skill"
 msgstr ""
 
@@ -9441,7 +9675,7 @@ msgstr ""
 msgid "Delete space"
 msgstr "Hapus ruang"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Delete team chat message"
 msgstr ""
 
@@ -9518,7 +9752,7 @@ msgstr "Rutinitas \"{name}\" dihapus"
 msgid "Deleting a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting email"
 msgstr ""
 
@@ -9526,15 +9760,15 @@ msgstr ""
 msgid "Deleting instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting shared memory: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting skill: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Deleting team chat message"
 msgstr ""
 
@@ -9635,7 +9869,7 @@ msgstr ""
 msgid "Device voice"
 msgstr "Suara perangkat"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Diagnose"
 msgstr ""
 
@@ -9729,6 +9963,7 @@ msgstr "Dibuang"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
@@ -9763,6 +9998,7 @@ msgstr "Putuskan koneksi {name}"
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/lib/models/model-disconnect.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 msgid "Disconnect {name}?"
 msgstr "Putuskan koneksi {name}?"
@@ -10016,6 +10252,10 @@ msgstr "Unduh CSV"
 msgid "Download PDF"
 msgstr "Unduh PDF"
 
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Download requested"
+msgstr ""
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Download the free app"
 msgstr ""
@@ -10050,7 +10290,7 @@ msgstr ""
 msgid "Draft copied"
 msgstr "Draf disalin"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Draft email"
 msgstr ""
 
@@ -10062,7 +10302,7 @@ msgstr "Draf siap"
 msgid "Draft revision"
 msgstr "Revisi draf"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Drafting an email"
 msgstr ""
 
@@ -10123,6 +10363,10 @@ msgstr ""
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Duplicate"
 msgstr "Duplikat"
+
+#: packages/i18n/src/voice.ts
+msgid "During the call, {name} may receive your recording to turn it into text or the assistant’s reply to read aloud."
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "e.g. Mobbin"
@@ -10392,7 +10636,7 @@ msgstr "Koneksi terenkripsi (HTTPS)"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "End call"
 msgstr "Akhiri panggilan"
 
@@ -10421,7 +10665,7 @@ msgstr ""
 msgid "Ending a call"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Ending the call"
 msgstr ""
 
@@ -10552,6 +10796,10 @@ msgstr "Masukkan bilangan bulat dari 1 hingga 1000 untuk batas gambar."
 #: apps/mobile/app/(settings)/spending-limit.tsx
 msgid "Enter an amount"
 msgstr "Masukkan jumlah"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Enter an email address."
+msgstr ""
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Enter an HTTPS URL"
@@ -10699,6 +10947,12 @@ msgstr "Filter event (JSON)"
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Event name"
 msgstr "Nama event"
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Events from connected apps"
+msgstr ""
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
@@ -11138,11 +11392,11 @@ msgstr "Cari halaman"
 msgid "Find in chat"
 msgstr "Cari di obrolan"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a tool"
 msgstr ""
 
@@ -11199,7 +11453,7 @@ msgstr ""
 msgid "Finished."
 msgstr "Selesai."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Finishing computer work"
 msgstr ""
 
@@ -11264,11 +11518,11 @@ msgstr "Paksa mulai ulang komputer?"
 msgid "Forget"
 msgstr "Lupakan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget memory"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget secret"
 msgstr ""
 
@@ -11429,15 +11683,15 @@ msgstr "Buat"
 msgid "Generate a set"
 msgstr "Buat satu set"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate image"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate secret"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Generate video"
 msgstr ""
 
@@ -11445,15 +11699,15 @@ msgstr ""
 msgid "Generated"
 msgstr "Dihasilkan"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating an image"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Generating video"
 msgstr ""
 
@@ -11495,7 +11749,7 @@ msgstr ""
 msgid "Get an email address"
 msgstr "Dapatkan alamat email"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get current location"
 msgstr ""
 
@@ -11522,11 +11776,11 @@ msgstr "Mulai"
 msgid "Get started with VNBot"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get team chat message link"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Get ticket"
 msgstr ""
 
@@ -11545,7 +11799,7 @@ msgstr ""
 msgid "Getting a message link"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Getting message link"
 msgstr ""
 
@@ -11732,7 +11986,7 @@ msgstr ""
 msgid "Hand back control"
 msgstr "Kembalikan kontrol"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Hand off to bot"
 msgstr ""
 
@@ -12104,6 +12358,10 @@ msgstr ""
 msgid "I’m done"
 msgstr "Saya selesai"
 
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "I’ve checked"
+msgstr ""
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Icon set"
 msgstr "Set ikon"
@@ -12282,6 +12540,10 @@ msgstr "Sedang digunakan"
 msgid "In your browser, sign in and paste this code when asked. Then return to VNBot."
 msgstr "Di browser Anda, masuk lalu tempel kode ini saat diminta. Kemudian kembali ke VNBot."
 
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "In your chats"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "In your chats, runs everything without asking, purchases included."
@@ -12352,8 +12614,8 @@ msgid "Individuals and small teams"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Input"
-msgstr "Input"
+msgid "Input volume"
+msgstr ""
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 #: apps/web/src/pages/PageAppPage.tsx
@@ -13018,7 +13280,7 @@ msgstr "Terakhir digunakan"
 msgid "Later"
 msgstr "Nanti"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Launch app"
 msgstr ""
 
@@ -13175,19 +13437,19 @@ msgstr "Tertaut ke {linkedApp}"
 msgid "List"
 msgstr "Daftar"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendars"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List fleet"
 msgstr ""
 
@@ -13196,19 +13458,19 @@ msgstr ""
 msgid "List options"
 msgstr "Opsi daftar"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List reminders"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List schedules"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List scratchpad"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List secrets"
 msgstr ""
 
@@ -13217,7 +13479,7 @@ msgstr ""
 msgid "List view"
 msgstr "Tampilan daftar"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List your computers"
 msgstr ""
 
@@ -13240,7 +13502,7 @@ msgstr "Mendengarkan"
 msgid "Listening…"
 msgstr "Mendengarkan…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Listing {detail}"
 msgstr ""
 
@@ -13308,6 +13570,14 @@ msgstr "Memuat aktivitas…"
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 msgid "Loading calendar…"
 msgstr "Memuat kalender…"
+
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+msgid "Loading choices…"
+msgstr ""
+
+#: apps/web/src/pages/space/Collections.tsx
+msgid "Loading collections…"
+msgstr ""
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -13434,6 +13704,7 @@ msgstr "Memuat penyedia suara…"
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -13525,19 +13796,20 @@ msgstr "Tekan lama untuk menyematkan atau memindahkan ke bagian"
 msgid "Long press to pin, move, or silence notifications"
 msgstr "Tekan lama untuk menyematkan, memindahkan, atau membisukan notifikasi"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look at your computer"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at the screen"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at your computer"
 msgstr ""
 
@@ -13661,11 +13933,11 @@ msgstr "Jadikan pribadi"
 msgid "Make shared"
 msgstr "Jadikan dibagikan"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
 msgstr ""
 
@@ -13688,6 +13960,10 @@ msgstr "Kelola akses"
 #. placeholder {0}: row.email
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Manage access for {0}"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Manage account"
 msgstr ""
 
 #: apps/mobile/app/(settings)/billing.tsx
@@ -13719,7 +13995,7 @@ msgstr "Kelola bot lain"
 msgid "Manage provider"
 msgstr "Kelola penyedia"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Manage skills"
 msgstr ""
 
@@ -13897,10 +14173,6 @@ msgstr "Klien MCP"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
 msgstr "Endpoint MCP"
-
-#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "MCP events"
-msgstr "Peristiwa MCP"
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "MCP OAuth clients"
@@ -14108,11 +14380,11 @@ msgstr "Tindakan pesan, {speakerName}, {when}"
 msgid "Message actions, {when}"
 msgstr "Tindakan pesan, {when}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message agent"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message bot"
 msgstr ""
 
@@ -14129,7 +14401,7 @@ msgstr "Pesan dari {peer}"
 msgid "Message from another agent"
 msgstr "Pesan dari agen lain"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr ""
 
@@ -14138,7 +14410,7 @@ msgstr ""
 msgid "Message the AI on the call"
 msgstr "Kirim pesan ke AI dalam panggilan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message you"
 msgstr ""
 
@@ -14179,15 +14451,15 @@ msgstr "Pesan, file, instruksi bot, memori, dan konten aplikasi terhubung dikiri
 msgid "Messaging"
 msgstr "Perpesanan"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging a group"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Messaging another agent"
 msgstr ""
 
@@ -14252,7 +14524,6 @@ msgstr ""
 msgid "Mở VNBot trên máy đó để bật hoặc tắt."
 msgstr ""
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Mode"
 msgstr "Mode"
@@ -14320,6 +14591,10 @@ msgstr "Pemilih model di obrolan"
 #: apps/mobile/components/cards/run-error-sheet.tsx
 msgid "Model provider"
 msgstr "Penyedia model"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Model requests"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Model tạo ảnh"
@@ -15113,6 +15388,19 @@ msgstr "Tidak ada percakapan"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
+msgstr ""
+
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "No events are arriving"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "No events are arriving from {name}."
+msgstr ""
+
+#: apps/mobile/app/routine.tsx
+msgid "No events are arriving. Open this routine on the web and choose Reconnect."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -16017,7 +16305,7 @@ msgstr "Buka tautan tanpa bertanya"
 msgid "Open navigation"
 msgstr "Buka navigasi"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Open path"
 msgstr ""
 
@@ -16096,11 +16384,11 @@ msgstr "URL server yang kompatibel dengan OpenAI"
 msgid "OpenAPI JSON"
 msgstr "OpenAPI JSON"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a file"
 msgstr ""
 
@@ -16108,15 +16396,16 @@ msgstr ""
 msgid "Opening a file or folder"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening a page"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening an app"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Opening page: {detail}"
 msgstr ""
 
@@ -16134,6 +16423,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "Membuka dialog cetak browser Anda. Pilih Simpan sebagai PDF sebagai tujuan."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Operating the computer"
 msgstr ""
 
@@ -16247,11 +16537,11 @@ msgstr "Organisasi tidak ditemukan"
 msgid "Organization options"
 msgstr "Opsi organisasi"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Organize bot"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Organizing the sidebar"
 msgstr ""
 
@@ -16327,8 +16617,8 @@ msgid "Outfit"
 msgstr ""
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Output"
-msgstr "Output"
+msgid "Output volume"
+msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Overview"
@@ -16457,7 +16747,7 @@ msgstr ""
 msgid "Paid plans also include"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Paid request"
 msgstr ""
 
@@ -16718,6 +17008,10 @@ msgstr ""
 msgid "Payment order not found"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Payment source unknown"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/AdminAccessPage.tsx
@@ -16797,7 +17091,7 @@ msgstr "Akses ponsel"
 msgid "Phone access mode"
 msgstr "Mode akses ponsel"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Phone app usage"
 msgstr ""
 
@@ -16918,7 +17212,7 @@ msgstr "Disematkan"
 msgid "Pinned messages"
 msgstr "Pesan disematkan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Place call"
 msgstr ""
 
@@ -16926,7 +17220,7 @@ msgstr ""
 msgid "Places remaining: {slots}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Placing a phone call"
 msgstr ""
 
@@ -17051,7 +17345,7 @@ msgstr "Kirim pesan obrolan saat pemeriksaan tidak menemukan perubahan. Rutinita
 msgid "Post comment"
 msgstr "Kirim komentar"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Post to group"
 msgstr ""
 
@@ -17096,7 +17390,7 @@ msgstr "Tekan pintasan baru, atau Esc untuk membatalkan"
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
 msgstr "Tekan pintasan di aplikasi lain, klik hal yang ingin Anda tanyakan, lalu ketik pertanyaan Anda."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Pressing phone keys"
 msgstr ""
 
@@ -17326,7 +17620,7 @@ msgstr "Terbitkan revisi"
 msgid "Published in revision {version}"
 msgstr "Diterbitkan di revisi {version}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Publishing an event"
 msgstr ""
 
@@ -17433,11 +17727,11 @@ msgstr "Bacakan"
 msgid "Read and write files"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read email"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read file"
 msgstr ""
 
@@ -17446,31 +17740,31 @@ msgstr ""
 msgid "Read from the page, not checked"
 msgstr "Dibaca dari halaman, belum diperiksa"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read history"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read mail"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read meeting transcript"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read memory archive"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read Messages"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read note"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read phone call"
 msgstr ""
 
@@ -17479,11 +17773,11 @@ msgstr ""
 msgid "Read replies aloud"
 msgstr "Bacakan balasan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read skill"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr ""
 
@@ -17491,11 +17785,11 @@ msgstr ""
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "Baca, balas, dan setujui percakapan email bot Anda"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading {file} from {name}"
 msgstr ""
 
@@ -17504,26 +17798,27 @@ msgid "Reading {site}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a file"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a note"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading a page"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading call transcript"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading chat history"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr ""
 
@@ -17531,7 +17826,7 @@ msgstr ""
 msgid "Reading instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading Mail"
 msgstr ""
 
@@ -17539,31 +17834,32 @@ msgstr ""
 msgid "Reading meeting notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading meeting transcript"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading memory archive"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading messages"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading page: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the page kit reference"
 msgstr ""
 
@@ -17601,7 +17897,7 @@ msgstr "Ingat dari bank"
 msgid "Recall from this peer; save to VNBot’s own peers."
 msgstr "Ingat dari rekan ini; simpan ke rekan VNBot sendiri."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Recall memory"
 msgstr ""
 
@@ -17665,6 +17961,7 @@ msgstr ""
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -17675,6 +17972,10 @@ msgstr "Hubungkan ulang"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Reconnect OAuth"
 msgstr "Hubungkan ulang OAuth"
+
+#: packages/i18n/src/user-error.ts
+msgid "Reconnect the app account and select it again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -17751,6 +18052,10 @@ msgstr "Rekaman: {0}"
 msgid "Recordings"
 msgstr "Rekaman"
 
+#: packages/i18n/src/user-error.ts
+msgid "Recover the computer before restarting it."
+msgstr ""
+
 #: packages/i18n/src/computer-usage.ts
 msgid "Recovering {name}’s Computer"
 msgstr "Memulihkan Komputer {name}"
@@ -17803,11 +18108,11 @@ msgstr ""
 msgid "Referring site"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reflect memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Reflecting on memory"
 msgstr ""
 
@@ -17836,6 +18141,10 @@ msgstr "Segarkan item"
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Refresh models"
 msgstr "Perbarui daftar model"
+
+#: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+msgid "Refresh side chats"
+msgstr ""
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Refresh view"
@@ -17900,7 +18209,7 @@ msgstr "Menolak…"
 msgid "Reload"
 msgstr "Muat ulang"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remember"
 msgstr ""
 
@@ -18099,7 +18408,7 @@ msgstr "Hapus pemicu perubahan"
 msgid "Remove client for {0}"
 msgstr "Hapus klien untuk {0}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove connector"
 msgstr ""
 
@@ -18125,7 +18434,7 @@ msgstr "Hapus dari semua ruang?"
 msgid "Remove from group chats to limit access."
 msgstr "Keluarkan dari obrolan grup untuk membatasi akses."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Remove from scratchpad"
 msgstr ""
 
@@ -18181,6 +18490,10 @@ msgstr "Hapus keahlian {name}"
 msgid "Remove skills"
 msgstr "Hapus keahlian"
 
+#: packages/i18n/src/approval-action.ts
+msgid "Remove some email addresses and try again."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove Space event"
@@ -18215,19 +18528,19 @@ msgstr "Menghapus semua orang yang Anda tambahkan"
 msgid "Removing a memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing from scratchpad"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Removing MCP server: {detail}"
 msgstr ""
 
@@ -18259,11 +18572,12 @@ msgstr "Ubah nama"
 msgid "Rename section"
 msgstr "Ubah nama bagian"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Render plot"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rendering a chart"
 msgstr ""
 
@@ -18425,11 +18739,11 @@ msgstr "Balas ke {replyTo}…"
 msgid "Reply to {replyToAddress}…"
 msgstr "Balas ke {replyToAddress}…"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"
 msgstr ""
 
@@ -18437,7 +18751,7 @@ msgstr ""
 msgid "Replying to {replyName}"
 msgstr "Membalas {replyName}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying to cloud agent"
 msgstr ""
 
@@ -18457,15 +18771,15 @@ msgstr "Minta kode baru"
 msgid "Request cancelled"
 msgstr "Permintaan dibatalkan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request purchase"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request secret"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Request takeover"
 msgstr ""
 
@@ -18473,19 +18787,19 @@ msgstr ""
 msgid "Request timed out"
 msgstr "Waktu permintaan habis"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a purchase"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting a secret"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting an agent connection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Requesting control"
 msgstr ""
 
@@ -18581,11 +18895,11 @@ msgstr "Selesaikan"
 msgid "Resolved"
 msgstr "Terselesaikan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Respond to agent connection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Responding to connection request"
 msgstr ""
 
@@ -18694,15 +19008,19 @@ msgstr "Lanjutkan notifikasi"
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/mobile/app/sign-in.tsx
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/mobile/components/media/table-preview.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/mobile/components/ui/load-failure.tsx
 #: apps/mobile/components/vault/credential-provider-vault.tsx
+#: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
+#: apps/web/src/components/computers/ComputerAwake.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
@@ -18723,12 +19041,16 @@ msgstr "Lanjutkan notifikasi"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSetting.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
+#: apps/web/src/pages/space/Collections.tsx
 msgid "Retry"
 msgstr "Coba lagi"
 
@@ -18751,6 +19073,10 @@ msgstr "Coba lagi sekarang"
 msgid "Retry transcription"
 msgstr "Coba lagi transkripsi"
 
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Retry with {model} now"
+msgstr ""
+
 #: packages/i18n/src/run-error.ts
 msgid "Retrying the model request…"
 msgstr "Mencoba ulang permintaan model…"
@@ -18764,6 +19090,10 @@ msgstr "Mencoba lagi…"
 msgid "Return to call with {0}"
 msgstr "Kembali ke panggilan dengan {0}"
 
+#: apps/web/src/pages/shell/chat/chat-header.tsx
+msgid "Return to computer"
+msgstr ""
+
 #: apps/mobile/app/thread.tsx
 msgid "Return to inbox"
 msgstr "Kembali ke kotak masuk"
@@ -18772,6 +19102,10 @@ msgstr "Kembali ke kotak masuk"
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "Return to VNBot"
 msgstr "Kembali ke VNBot"
+
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Reused input"
+msgstr ""
 
 #. placeholder {0}: bot.name
 #. placeholder {0}: row.name
@@ -18782,6 +19116,10 @@ msgstr "Tinjau {0}"
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Review and enter a key"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Review audio sharing in Voice settings before calling."
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -18826,7 +19164,7 @@ msgstr "Cabut sesi"
 msgid "Revoked"
 msgstr "Dicabut"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Rewriting a bot's instructions"
 msgstr ""
 
@@ -18887,7 +19225,7 @@ msgstr "Rutinitas"
 msgid "Routine \"{name}\" ended"
 msgstr "Rutinitas \"{name}\" berakhir"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Routine items"
 msgstr ""
 
@@ -18917,11 +19255,6 @@ msgstr ""
 #: apps/web/src/pages/auth/Paywall.tsx
 msgid "Routines that run while you're away"
 msgstr "Rutinitas yang berjalan saat Anda tidak ada"
-
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Routines, webhooks, and messages from others."
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -18960,7 +19293,7 @@ msgstr "Jalankan sekarang"
 msgid "Run on your computer?"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Run subagent"
 msgstr ""
 
@@ -19000,15 +19333,16 @@ msgstr "Berjalan"
 msgid "Running {routine}…"
 msgstr "Menjalankan {routine}…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a browser script"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a script"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running a task"
 msgstr ""
 
@@ -19017,18 +19351,19 @@ msgid "Running computers"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running diagnostics"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running in a sandbox"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running on your computer: {detail}"
 msgstr ""
 
@@ -19036,11 +19371,11 @@ msgstr ""
 msgid "Running since"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running tools"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Running: {detail}"
 msgstr ""
 
@@ -19142,7 +19477,7 @@ msgstr ""
 msgid "Sẵn sàng"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Sandbox"
 msgstr "Sandbox"
 
@@ -19247,7 +19582,7 @@ msgstr "Simpan dan masuk"
 msgid "Save budget"
 msgstr "Simpan anggaran"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save collection"
 msgstr ""
 
@@ -19255,7 +19590,7 @@ msgstr ""
 msgid "Save invoice details"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save memory"
 msgstr ""
 
@@ -19268,7 +19603,7 @@ msgstr "Simpan milik saya"
 msgid "Save organization access"
 msgstr "Simpan akses organisasi"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Save page"
 msgstr ""
 
@@ -19377,18 +19712,23 @@ msgid "Saved."
 msgstr "Tersimpan."
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/user-error.ts
+msgid "Saving recipients is off. Approve this email once instead."
+msgstr ""
+
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving shared memory: {detail}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving to memory"
 msgstr ""
 
@@ -19474,7 +19814,7 @@ msgstr "Jadwalkan ringkasan harian, pemilahan kotak masuk, dan tugas berulang."
 msgid "Schedule delayed"
 msgstr "Jadwal tertunda"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Schedule events"
 msgstr ""
 
@@ -19495,11 +19835,11 @@ msgstr "Rutinitas terjadwal"
 msgid "Scheduled tasks"
 msgstr "Tugas terjadwal"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling a routine"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Scheduling routine: {detail}"
 msgstr ""
 
@@ -19577,7 +19917,7 @@ msgstr "Cari bot, tindakan, dan pengaturan"
 msgid "Search by domain"
 msgstr "Cari berdasarkan domain"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search contacts"
 msgstr ""
 
@@ -19590,7 +19930,7 @@ msgctxt "approval card field"
 msgid "Search for"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search history"
 msgstr ""
 
@@ -19598,8 +19938,8 @@ msgstr ""
 msgid "Search integrations.sh"
 msgstr "Cari integrations.sh"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/space/Mail.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search mail"
 msgstr "Cari email"
 
@@ -19620,7 +19960,7 @@ msgstr "Cari anggota"
 msgid "Search models"
 msgstr "Cari model"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Search notes"
 msgstr ""
 
@@ -19683,31 +20023,32 @@ msgstr ""
 msgid "Search: {0}"
 msgstr "Cari: {0}"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching chat history"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching contacts"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching Mail"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching memory archive"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching notes"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Searching the web: {detail}"
 msgstr ""
 
@@ -19732,7 +20073,7 @@ msgstr ""
 msgid "Secret"
 msgstr "Rahasia"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Secret request"
 msgstr ""
 
@@ -19947,7 +20288,7 @@ msgstr "Kirim data ke {name}?"
 msgid "Send deletion code"
 msgstr "Kirim kode penghapusan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
 msgstr ""
 
@@ -19956,15 +20297,15 @@ msgstr ""
 msgid "Send email?"
 msgstr "Kirim email?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
 msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
-#: apps/web/src/lib/builtin-tool-labels.ts
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send feedback"
 msgstr "Kirim masukan"
 
@@ -19973,7 +20314,7 @@ msgstr "Kirim masukan"
 msgid "Send for review"
 msgstr "Kirim untuk ditinjau"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
 msgstr ""
 
@@ -20022,14 +20363,16 @@ msgid "sender"
 msgstr "pengirim"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
 msgstr ""
 
@@ -20061,6 +20404,10 @@ msgstr "Mengirim…"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Sent"
 msgstr "Terkirim"
+
+#: packages/i18n/src/approval-action.ts
+msgid "Separate email addresses with commas and delete any extra commas."
+msgstr ""
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -20165,11 +20512,11 @@ msgstr ""
 msgid "Set by this Space"
 msgstr "Diatur oleh Ruang ini"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
 msgstr ""
 
@@ -20213,7 +20560,7 @@ msgstr "Siapkan aplikasi obrolan server di aplikasi web atau desktop."
 msgid "Set up VNBot"
 msgstr "Siapkan VNBot"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
 msgstr ""
 
@@ -20222,6 +20569,7 @@ msgid "Setting up a group"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
 msgstr ""
 
@@ -20475,7 +20823,7 @@ msgstr "Dibagikan dengan tamu"
 msgid "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
 msgstr "Membagikan nama, deskripsi, instruksi, rutinitas, dan keahliannya. Chat, memori, file, dan koneksi tetap privat. Admin meninjaunya terlebih dahulu."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
 msgstr ""
 
@@ -20484,7 +20832,7 @@ msgstr ""
 msgid "Shell commands"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr ""
 
@@ -20619,7 +20967,7 @@ msgstr "Tampilkan kata sandi"
 msgid "Show photos"
 msgstr "Tampilkan foto"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
 msgstr ""
 
@@ -20662,6 +21010,7 @@ msgid "Showing last reading"
 msgstr "Menampilkan hasil pengukuran terakhir"
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
 msgstr ""
 
@@ -20682,6 +21031,10 @@ msgstr ""
 #: apps/web/src/pages/shell/side-chat/use-side-chats.tsx
 msgid "Side chat"
 msgstr "Obrolan samping"
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -20749,6 +21102,10 @@ msgstr "Masuk ke {0} lagi"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "Sign in to ChatGPT again in Models settings, then call again."
 msgstr ""
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -20934,6 +21291,7 @@ msgid "Skip {name} for the model"
 msgstr "Lewati {name} untuk model"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Skip for now"
 msgstr "Lewati untuk sekarang"
@@ -21008,6 +21366,19 @@ msgstr ""
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "Beberapa info masuk mungkin sudah tersimpan. Mengimpor file lagi akan melewatinya."
 
+#: apps/mobile/lib/routines/routine.ts
+#: apps/web/src/pages/routines/RoutineList.tsx
+msgid "Some messages may be missing"
+msgstr ""
+
+#: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
+msgid "Some messages may be missing. Check {name} from {from} to {until}."
+msgstr ""
+
+#: apps/mobile/app/routine.tsx
+msgid "Some messages may be missing. Open this routine on the web to see when."
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
 msgstr ""
@@ -21018,6 +21389,10 @@ msgstr ""
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Some plugins could not be loaded."
 msgstr "Beberapa plugin tidak dapat dimuat."
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Some recordings could not load. Their audio is still on this device."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -21114,6 +21489,7 @@ msgid "Space actions for {name}"
 msgstr "Tindakan ruang untuk {name}"
 
 #: apps/mobile/app/new-space.tsx
+#: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Space created"
 msgstr "Ruang dibuat"
 
@@ -21237,7 +21613,7 @@ msgstr "Mulai"
 msgid "Start {trialDays}-day free trial"
 msgstr "Mulai uji coba gratis {trialDays} hari"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
 msgstr ""
 
@@ -21331,7 +21707,7 @@ msgstr "Memulai"
 msgid "Starting a call"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
 msgstr ""
 
@@ -21435,7 +21811,7 @@ msgstr "Hentikan perekaman?"
 msgid "Stop sharing"
 msgstr "Berhenti berbagi"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
 msgstr ""
 
@@ -21469,7 +21845,7 @@ msgstr "Dihentikan."
 msgid "Stopping another bot’s work"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
 msgstr ""
 
@@ -21585,11 +21961,11 @@ msgstr ""
 msgid "Success"
 msgstr "Berhasil"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
 msgstr ""
 
@@ -21605,11 +21981,11 @@ msgstr ""
 msgid "Suggested next step"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
 msgstr ""
 
@@ -21757,7 +22133,7 @@ msgstr "Mengganti akun akan menghapus pesan yang belum terkirim."
 msgid "Switching servers deletes unsent messages."
 msgstr "Mengganti server akan menghapus pesan yang belum terkirim."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
 msgstr ""
 
@@ -21858,7 +22234,7 @@ msgstr "Target"
 msgid "Task"
 msgstr "Tugas"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
 msgstr ""
 
@@ -21941,6 +22317,10 @@ msgstr ""
 msgid "Testing…"
 msgstr ""
 
+#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+msgid "Text processed"
+msgstr ""
+
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
 msgstr ""
@@ -22011,6 +22391,14 @@ msgstr ""
 msgid "The API key is invalid. Check the connection."
 msgstr ""
 
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will create the folder {folder}."
+msgstr ""
+
+#: packages/i18n/src/approval-action.ts
+msgid "The assistant will run the command below."
+msgstr ""
+
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "Model cadangan tidak dapat menjawab. Periksa kreditnya atau ganti model."
@@ -22053,10 +22441,26 @@ msgstr "Browser terus memutus mikrofon. Mulai dikte lagi untuk mencoba kembali."
 msgid "The call ended because its sound was interrupted."
 msgstr "Panggilan berakhir karena suaranya terputus."
 
+#: packages/i18n/src/user-error.ts
+msgid "The call ended. Check the chat before calling again."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its task limit. Start a new call."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "The call reached its time limit. Start a new call."
+msgstr ""
+
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "The caller needs:"
 msgstr "Pemanggil memerlukan:"
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer changed. Refresh its status and try again."
+msgstr ""
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
@@ -22079,6 +22483,10 @@ msgstr "Komputer akan mendapatkan file ini saat dimulai lagi nanti. File saat in
 #: apps/web/src/components/computers/ComputerMaintenanceActions.tsx
 msgid "The computer goes back to its last saved workspace. Unsaved work is lost."
 msgstr "Komputer kembali ke ruang kerja terakhir yang disimpan. Pekerjaan yang belum disimpan akan hilang."
+
+#: packages/i18n/src/user-error.ts
+msgid "The computer is in use. Wait for it to finish and try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -22413,9 +22821,21 @@ msgstr "Akun ini dinonaktifkan"
 msgid "This account or phone number may have already used a free trial."
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
+msgstr ""
+
+#: packages/i18n/src/user-error.ts
+msgid "This action needs approval each time. Choose Ask or Block."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
 msgstr "Ini juga menghapus filter pesannya."
+
+#: packages/i18n/src/user-error.ts
+msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -22430,6 +22850,10 @@ msgstr "Kunci autentikator ini tidak dapat dibaca."
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "This backup could not be read."
 msgstr "Cadangan ini tidak dapat dibaca."
+
+#: packages/i18n/src/user-error.ts
+msgid "This bot already has a linked chat. Unlink it in Settings first."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -22474,6 +22898,10 @@ msgstr "Browser ini tidak memiliki dikte di perangkat. Hubungkan penyedia suara 
 msgid "This call is no longer ringing."
 msgstr "Panggilan ini tidak lagi berdering."
 
+#: packages/i18n/src/user-error.ts
+msgid "This call model is unavailable. Choose another model in Voice settings."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
 msgstr ""
@@ -22496,6 +22924,10 @@ msgstr "Tindakan ini tidak dapat dibatalkan."
 #: apps/web/src/lib/models/use-model-oauth-signin.ts
 msgid "This code expired. Start again."
 msgstr "Kode ini telah kedaluwarsa. Mulai lagi."
+
+#: packages/i18n/src/user-error.ts
+msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
@@ -22574,6 +23006,10 @@ msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
+msgstr ""
+
+#: apps/web/src/components/settings/AccountDataSettings.tsx
+msgid "This export is missing some board data. Keep the originals for these boards."
 msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
@@ -22804,8 +23240,8 @@ msgid "This reset link is invalid or expired"
 msgstr "Tautan pengaturan ulang ini tidak valid atau sudah kedaluwarsa"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
-msgid "This routine checks a connected service for new events and runs when it finds a match."
-msgstr "Rutinitas ini memeriksa layanan yang terhubung untuk acara baru dan berjalan saat menemukan kecocokan."
+msgid "This routine can run when a connected app reports an event, such as a new order."
+msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -23062,10 +23498,6 @@ msgstr "Hari ini"
 msgid "Toggle sidebar"
 msgstr "Alihkan bilah sisi"
 
-#: apps/web/src/pages/settings/UsageSettingsPanel.tsx
-msgid "Tokens"
-msgstr "Token"
-
 #: apps/mobile/lib/inbox/inbox-swipe.ts
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Tomorrow"
@@ -23083,6 +23515,10 @@ msgstr "Terlalu banyak lampiran. Hapus satu dan coba lagi."
 #: packages/i18n/src/user-error.ts
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "Terlalu banyak percobaan. Coba lagi dalam beberapa menit."
+
+#: packages/i18n/src/user-error.ts
+msgid "Too many calls. Wait a moment and try again."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23320,6 +23756,7 @@ msgstr "Situs tepercaya"
 #: apps/mobile/components/ui/app-error-boundary.tsx
 #: apps/mobile/lib/pages/page-load-failure.tsx
 #: apps/mobile/lib/pages/page-routine-action.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/pages/PageNotice.tsx
@@ -23332,6 +23769,7 @@ msgstr "Situs tepercaya"
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/SharedPage.tsx
+#: apps/web/src/pages/shell/chat/chat-history-notice.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
@@ -23676,7 +24114,7 @@ msgstr ""
 msgid "Update available"
 msgstr "Pembaruan tersedia"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
 msgstr ""
 
@@ -23692,7 +24130,7 @@ msgstr "Pembaruan dari {name}"
 msgid "Update from {name}: {text}"
 msgstr "Pembaruan dari {name}: {text}"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
 msgstr ""
 
@@ -23706,7 +24144,7 @@ msgstr ""
 msgid "Update instructions?"
 msgstr "Perbarui instruksi?"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
 msgstr ""
 
@@ -23719,11 +24157,11 @@ msgstr "Progres pembaruan"
 msgid "Update required"
 msgstr "Pembaruan diperlukan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
 msgstr ""
 
@@ -23731,11 +24169,11 @@ msgstr ""
 msgid "Update server"
 msgstr "Perbarui server"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
 msgstr ""
 
@@ -23774,11 +24212,11 @@ msgstr "Memperbarui Komputer {name}"
 msgid "Updating a schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
 msgstr ""
 
@@ -23786,15 +24224,15 @@ msgstr ""
 msgid "Updating instructions"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
 msgstr ""
 
@@ -23806,7 +24244,7 @@ msgstr "Memperbarui server…"
 msgid "Updating settings"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
 msgstr ""
 
@@ -23886,10 +24324,10 @@ msgid "USD (blank for no limit)"
 msgstr "USD (kosongkan untuk tanpa batas)"
 
 #. Switches the saved timezone to this device's, e.g. 'Use Pacific/Auckland'
+#. placeholder {0}: backup.label
 #. placeholder {0}: deviceTimezone.replaceAll("_", " ")
-#. placeholder {0}: offer.label
+#: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Use {0}"
 msgstr "Gunakan {0}"
 
@@ -24017,7 +24455,7 @@ msgstr "Gunakan langganan atau kunci API saya"
 msgid "Use Protected input for passwords."
 msgstr "Gunakan input terproteksi untuk kata sandi."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
 msgstr ""
 
@@ -24063,7 +24501,7 @@ msgstr "Gunakan bot Anda dari skrip dan agen lain"
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
 msgstr "Gunakan langganan ChatGPT atau Claude Anda, tambahkan kunci API, atau beli kredit AI."
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
 msgstr ""
 
@@ -24142,19 +24580,19 @@ msgstr "Menggunakan kredensial {hostCredentialSource} milik server ini untuk men
 msgid "Uses this server's own {source} credentials to access {provider}."
 msgstr "Menggunakan kredensial {source} milik server ini untuk mengakses {provider}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
 msgstr ""
 
@@ -24162,11 +24600,12 @@ msgstr ""
 msgid "Using an app"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
 msgstr ""
 
@@ -24178,7 +24617,7 @@ msgstr "Menggunakan kunci API Anda"
 msgid "Using your API key. Free plan ends {freeUntil}."
 msgstr "Menggunakan kunci API Anda. Paket gratis berakhir pada {freeUntil}."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
 msgstr ""
 
@@ -24428,6 +24867,10 @@ msgstr ""
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
 msgstr ""
 
+#: packages/i18n/src/user-error.ts
+msgid "VNBot is restarting. Wait a moment and call again."
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -24458,14 +24901,19 @@ msgstr "Panggilan suara bekerja paling baik dengan penyedia suara yang terhubung
 msgid "Voice chat"
 msgstr "Obrolan suara"
 
-#: apps/web/src/components/call/IncomingCall.tsx
-msgid "Voice chat isn’t ready on this device."
-msgstr "Obrolan suara belum siap di perangkat ini."
+#: packages/i18n/src/user-error.ts
+msgid "Voice connection failed. Check Voice settings and try again."
+msgstr ""
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
 msgid "Voice ID"
 msgstr "ID Suara"
+
+#: apps/mobile/lib/calls/incoming-calls.ts
+#: apps/web/src/components/call/IncomingCall.tsx
+msgid "Voice isn’t set up for calls on this device."
+msgstr ""
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -24475,6 +24923,8 @@ msgstr "Penyedia suara"
 msgid "Voice request timed out."
 msgstr "Permintaan suara habis waktu."
 
+#: apps/mobile/components/calls/IncomingCall.tsx
+#: apps/web/src/components/call/IncomingCall.tsx
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "Voice settings"
@@ -24553,7 +25003,7 @@ msgstr "Menunggu penyedia Anda"
 msgid "Waiting in line…"
 msgstr "Menunggu antrean…"
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
 msgstr ""
 
@@ -24598,11 +25048,11 @@ msgstr ""
 msgid "We received {0} of {1}."
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
 msgstr ""
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
 msgstr ""
 
@@ -24975,7 +25425,7 @@ msgstr "Berfungsi dengan paket ChatGPT atau Claude Anda."
 msgid "Workspace"
 msgstr "Ruang kerja"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
 msgstr ""
 
@@ -24998,7 +25448,7 @@ msgstr "Tulis komentar"
 msgid "Write a message"
 msgstr "Tulis pesan"
 
-#: apps/web/src/lib/builtin-tool-labels.ts
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
 msgstr ""
 
@@ -25010,7 +25460,7 @@ msgstr "Tulis manual"
 msgid "Write what this routine should do."
 msgstr "Tulis apa yang harus dilakukan rutinitas ini."
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
 msgstr ""
 
@@ -25019,6 +25469,7 @@ msgid "Writing a draft"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
 msgstr ""
 
@@ -25026,7 +25477,7 @@ msgstr ""
 msgid "Writing a message"
 msgstr ""
 
-#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
 msgstr ""
 
@@ -25110,6 +25561,11 @@ msgstr "Kemarin"
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Anda"
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "You can choose the same level as in your chats or a stricter one."
+msgstr ""
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -25289,6 +25745,10 @@ msgstr "Kartu Anda tidak ditagih"
 msgid "Your changes aren't saved. Check your connection."
 msgstr "Perubahan Anda belum disimpan. Periksa koneksi Anda."
 
+#: packages/i18n/src/user-error.ts
+msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
 msgstr ""
@@ -25368,6 +25828,10 @@ msgstr "OpenAI Anda"
 msgid "Your OpenRouter"
 msgstr "OpenRouter Anda"
 
+#: packages/i18n/src/user-error.ts
+msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
+msgstr ""
+
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
 msgstr "Ruang Anda lainnya tetap privat"
@@ -25425,11 +25889,10 @@ msgid "Your provider may charge you for Team Computers in Spaces you own. Dedica
 msgstr ""
 
 #: apps/mobile/lib/settings/ai-consent.ts
-msgid "Your recordings and the text you play are sent for transcription and speech."
-msgstr "Rekaman Anda dan teks yang Anda putar dikirim untuk transkripsi dan suara."
+msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
+msgstr ""
 
 #: apps/mobile/lib/settings/ai-consent.ts
-#: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
 msgstr "Rekaman Anda dikirim untuk transkripsi, dan teks yang Anda putar dikirim untuk menghasilkan suara."
 
@@ -25487,22 +25950,26 @@ msgstr "Uji coba Anda berakhir dan kartu Anda ditagih hari ini."
 msgid "Your trial's computer hours are used up."
 msgstr "Jam komputer uji coba Anda sudah habis."
 
+#: apps/mobile/lib/thread/send/unsent-sends.ts
+msgid "Your unsent files are still on this device. Try loading them again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "Your Vault is full. Remove items you no longer need, then try again."
 msgstr "Brankas Anda penuh. Hapus item yang tidak lagi diperlukan, lalu coba lagi."
+
+#: packages/i18n/src/user-error.ts
+msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
+msgstr ""
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
 msgstr ""
 
 #: packages/i18n/src/user-error.ts
-msgid "Your voice provider is out of credit."
-msgstr "Kredit penyedia suara Anda habis."
-
-#: packages/i18n/src/user-error.ts
-msgid "Your voice provider key was rejected."
-msgstr "Kunci penyedia suara Anda ditolak."
+msgid "Your voice settings changed. Start a new call."
+msgstr ""
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"
