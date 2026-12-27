@@ -1,6 +1,6 @@
 import type { Actor, Group, GroupMember, SpaceGroup } from "@rakazo/contracts";
 import { GROUP_MEMBER_MAX, GROUP_MEMBER_MIN, resolveBotAvatarSet } from "@rakazo/contracts";
-import { ClientError, displayName } from "@rakazo/core";
+import { ClientError, ClientRefusal, displayName } from "@rakazo/core";
 import { deletePageShareSecrets } from "../artifacts/page-shares.js";
 import { isOwnerRole } from "../billing/billing.js";
 import { businessVisibleWhere } from "../bots/business-chats.js";
@@ -137,11 +137,12 @@ function canDeleteGroup(group: { userId: string }, userId: string, spaceOwner: b
   return spaceOwner || group.userId === userId;
 }
 
-class GroupDeleteForbiddenError extends ClientError {
+class GroupDeleteForbiddenError extends ClientRefusal {
   constructor() {
     super(
       "FORBIDDEN",
       "Only this group's creator or a Space owner can delete it or clear its history",
+      "GROUP_DELETE_FORBIDDEN",
     );
     this.name = "GroupDeleteForbiddenError";
   }

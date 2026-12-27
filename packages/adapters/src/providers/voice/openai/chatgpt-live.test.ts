@@ -307,18 +307,22 @@ const textOf = (message: Record<string, unknown>) =>
   (message.content as { text: string }[])[0]!.text;
 
 it.each([
-  [401, "Sign in with ChatGPT again"],
-  [403, "may not include GPT Live"],
-  [429, "no voice time left"],
-])("says what to do when ChatGPT refuses the call with %i", async (status, message) => {
-  callReply = { status, body: "{}" };
-  const refusal = open();
-  await expect(refusal).rejects.toBeInstanceOf(VoiceAccountError);
-  await expect(refusal).rejects.toThrow(message);
-  expect(calls).toBe(1);
-  expect(audio.close).toHaveBeenCalled();
-  expect(service).toBeUndefined();
-});
+  [401, "Sign in with ChatGPT again", "VOICE_SIGN_IN_REQUIRED"],
+  [403, "may not include GPT Live", "VOICE_MODEL_REFUSED"],
+  [429, "no voice time left", "VOICE_TIME_EXHAUSTED"],
+] as const)(
+  "says what to do when ChatGPT refuses the call with %i",
+  async (status, message, code) => {
+    callReply = { status, body: "{}" };
+    const refusal = open();
+    await expect(refusal).rejects.toBeInstanceOf(VoiceAccountError);
+    await expect(refusal).rejects.toThrow(message);
+    await expect(refusal).rejects.toMatchObject({ code });
+    expect(calls).toBe(1);
+    expect(audio.close).toHaveBeenCalled();
+    expect(service).toBeUndefined();
+  },
+);
 
 it("reports a ChatGPT outage as one to wait out", async () => {
   callReply = { status: 503, body: "" };

@@ -9,6 +9,7 @@ import {
   refreshExpiredModelCredential,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { ClientRefusal } from "@rakazo/core";
 import { realtimeVoiceContext } from "./realtime-voice-context.js";
 import type { RouterDeps } from "./router.js";
 
@@ -49,7 +50,7 @@ export async function configureRealtimeVoice(
     return;
   }
   if (!CODEX_REALTIME_VOICES.some((voice) => voice === input.voiceId))
-    throw new ORPCError("BAD_REQUEST", { message: "Choose a supported voice." });
+    throw new ClientRefusal("BAD_REQUEST", "Choose a supported voice.", "VOICE_CHOICE_REQUIRED");
   const credential = await deps.prisma.userModelCredential.findFirst({
     where: { id: input.credentialId, userId: actor.userId, provider: CHATGPT_OAUTH_PROVIDER },
   });
@@ -59,16 +60,24 @@ export async function configureRealtimeVoice(
       })
     : null;
   if (!credential || !secret)
-    throw new ORPCError("NOT_FOUND", {
-      message: "Connect a model account that supports voice first.",
-    });
+    throw new ClientRefusal(
+      "NOT_FOUND",
+      "Connect a model account that supports voice first.",
+      "VOICE_ACCOUNT_REQUIRED",
+    );
   const parsed = parseModelSecret(await deps.secrets.load(secret.ciphertext, secret.id));
   if (parsed.kind === "oauth" && parsed.reconnectRequired)
-    throw new ORPCError("FORBIDDEN", { message: "Connect that model account again." });
+    throw new ClientRefusal(
+      "FORBIDDEN",
+      "Connect that model account again.",
+      "VOICE_SIGN_IN_REQUIRED",
+    );
   if (!linkedVoiceAccount(parsed))
-    throw new ORPCError("BAD_REQUEST", {
-      message: "This connection does not support account-linked voice.",
-    });
+    throw new ClientRefusal(
+      "BAD_REQUEST",
+      "This connection does not support account-linked voice.",
+      "VOICE_ACCOUNT_REQUIRED",
+    );
   await deps.prisma.userRealtimeVoicePreference.upsert({
     where: { userId: actor.userId },
     create: { userId: actor.userId, credentialId: credential.id, voiceId: input.voiceId },
@@ -90,9 +99,11 @@ export async function connectRealtimeVoice(
     deps.prisma.userRealtimeVoicePreference.findUnique({ where: { userId: actor.userId } }),
   ]);
   const changed = () =>
-    new ORPCError("FORBIDDEN", {
-      message: "Your voice settings changed. Start a new call to use them.",
-    });
+    new ClientRefusal(
+      "FORBIDDEN",
+      "Your voice settings changed. Start a new call to use them.",
+      "VOICE_SETTINGS_CHANGED",
+    );
   if (!preference && input.credentialId) throw changed();
   const credential = preference
     ? await deps.prisma.userModelCredential.findFirst({
@@ -109,10 +120,11 @@ export async function connectRealtimeVoice(
   if (input.credentialId && credential.id !== input.credentialId) throw changed();
   if (
     input.pointCredentialId &&
-    (credential.id !== input.pointCredentialId ||
-      (bot && (bot.userId !== actor.userId || bot.conversationMode !== "private")))
+    bot &&
+    (bot.userId !== actor.userId || bot.conversationMode !== "private")
   )
     throw new ORPCError("FORBIDDEN");
+  if (input.pointCredentialId && credential.id !== input.pointCredentialId) throw changed();
   await refreshExpiredModelCredential(
     deps.prisma,
     deps.secrets,
@@ -127,7 +139,11 @@ export async function connectRealtimeVoice(
   if (!secret) throw new ORPCError("UNAUTHORIZED");
   const parsed = parseModelSecret(await deps.secrets.load(secret.ciphertext, secret.id));
   if (parsed.kind === "oauth" && parsed.reconnectRequired)
-    throw new ORPCError("FORBIDDEN", { message: "Connect that model account again." });
+    throw new ClientRefusal(
+      "FORBIDDEN",
+      "Connect that model account again.",
+      "VOICE_SIGN_IN_REQUIRED",
+    );
   const account = linkedVoiceAccount(parsed);
   if (!account) throw new ORPCError("BAD_REQUEST");
   const context =
@@ -149,13 +165,20 @@ export async function connectRealtimeVoice(
     });
   } catch (error) {
     if (!(error instanceof CodexRealtimeCallError)) throw error;
-    throw new ORPCError(
-      error.reason === "usage_limit" || error.reason === "rate_limit"
+    const limited = error.reason === "usage_limit" || error.reason === "rate_limit";
+    throw new ClientRefusal(
+      limited
         ? "TOO_MANY_REQUESTS"
         : error.reason === "authorization"
           ? "FORBIDDEN"
           : "SERVICE_UNAVAILABLE",
-      { message: error.message },
+      error.message,
+      {
+        usage_limit: "VOICE_TIME_EXHAUSTED",
+        rate_limit: "VOICE_RATE_LIMITED",
+        authorization: "VOICE_SIGN_IN_REQUIRED",
+        unavailable: "VOICE_UNAVAILABLE",
+      }[error.reason],
     );
   }
   return { answer };

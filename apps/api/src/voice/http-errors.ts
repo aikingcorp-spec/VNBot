@@ -3,7 +3,7 @@ import { VoiceAccountError } from "@rakazo/adapter-kit";
 import { NoVoiceConfigured, VoiceProviderRefusedError } from "@rakazo/adapters";
 import type { VoiceAccountErrorCode } from "@rakazo/contracts";
 import { ConnectionSetupError } from "@rakazo/contracts";
-import { ClientError, isAbortError, isTimeoutError } from "@rakazo/core";
+import { ClientError, ClientRefusal, isAbortError, isTimeoutError } from "@rakazo/core";
 import { IsolationError } from "@rakazo/db";
 import { getLogContext, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
@@ -48,7 +48,15 @@ export function voiceHttpError(c: Context, error: unknown) {
       });
     }
     return c.json(
-      { error: error.message, ...(error.code !== error.kind ? { code: error.code } : {}) },
+      {
+        error: error.message,
+        code:
+          error instanceof ClientRefusal
+            ? error.reason
+            : error.code !== error.kind
+              ? error.code
+              : undefined,
+      },
       status,
     );
   }

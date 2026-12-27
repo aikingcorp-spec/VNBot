@@ -1,5 +1,5 @@
 import { BotEmailRecipientSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, ClientRefusal } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { organizationPolicyForSpace } from "../spaces/organization-policy.js";
@@ -144,7 +144,11 @@ export async function updateBotRecipients(
       !owner?.botEmailOwnerApprovals ||
       !(await organizationPolicyForSpace(tx, spaceId)).allowPermanentApprovals
     )
-      throw new ClientError("FORBIDDEN", "Saving email recipients is disabled.");
+      throw new ClientRefusal(
+        "FORBIDDEN",
+        "Saving email recipients is disabled.",
+        "EMAIL_SAVE_DISABLED",
+      );
   }
   const allowedRecipients = allow
     ? [...new Set([...mailbox.allowedRecipients, ...addresses])]

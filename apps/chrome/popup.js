@@ -4,6 +4,21 @@ const $ = (id) => document.getElementById(id);
 
 let state = null;
 let busy = false;
+let statusFailed = false;
+const errors = {
+  PAIR_AGAIN: "Mã không hợp lệ hoặc đã hết hạn. Hãy sao chép mã mới từ Cài đặt VNBot.",
+  CODE_REQUIRED: "Hãy dán mã kết nối từ Cài đặt VNBot.",
+  DISCONNECT_PENDING: "Hãy kiểm tra kết nối mạng rồi thử ngắt kết nối lại.",
+  DISCONNECT_DISABLED: "Hãy nhờ quản trị viên bật đồng bộ rồi thử ngắt kết nối lại.",
+  SYNC_DISABLED: "Hãy nhờ quản trị viên bật đồng bộ trình duyệt rồi thử lại.",
+  COOKIE_READ_FAILED:
+    "Chưa đọc được dữ liệu đăng nhập của một số trang. Hãy kiểm tra quyền truy cập trang trong Chrome rồi đồng bộ lại.",
+  SITE_TOO_LARGE: "Dữ liệu trang quá lớn. Hãy chọn trang khác để đồng bộ.",
+  STATUS_FAILED: "Chưa kiểm tra được kết nối.",
+  ACTION_FAILED: "Chưa thực hiện được. Hãy kiểm tra kết nối rồi thử lại.",
+  UNSUPPORTED_SITE: "Không hỗ trợ trang này. Hãy mở một trang web khác.",
+  PARENT_EXCLUDED: "Hãy bỏ trang chính khỏi danh sách loại trừ trước.",
+};
 let actionError = "";
 let pendingAllSitesConfirm = false;
 
@@ -13,7 +28,10 @@ function send(message) {
 
 function renderErrorBanner() {
   const banner = $("error-banner");
-  const text = actionError || state?.lastError || "";
+  const code = statusFailed ? "STATUS_FAILED" : actionError || state?.lastError;
+  const text = code ? (Object.hasOwn(errors, code) ? errors[code] : errors.ACTION_FAILED) : "";
+  $("retry-status-btn").classList.toggle("hidden", code !== "STATUS_FAILED");
+  $("retry-status-btn").disabled = busy;
   if (!text) {
     banner.textContent = "";
     banner.classList.add("hidden");
@@ -53,15 +71,16 @@ function updateConnectPreview() {
 function relativeTime(iso) {
   if (!iso) return "";
   const diffSec = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
-  if (diffSec < 60) return "Just now";
+  if (diffSec < 60) return "Vừa xong";
   const mins = Math.round(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return `${mins} phút trước`;
   const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.round(hrs / 24)}d ago`;
+  if (hrs < 24) return `${hrs} giờ trước`;
+  return `${Math.round(hrs / 24)} ngày trước`;
 }
 
 function render() {
+  renderErrorBanner();
   if (!state) return;
   const connectView = $("connect-view");
   const connectedView = $("connected-view");
@@ -69,10 +88,8 @@ function render() {
   const pill = $("status-pill");
   const heading = $("heading");
 
-  renderErrorBanner();
-
   if (!state.connected) {
-    heading.textContent = "Browser sync";
+    heading.textContent = "Đồng bộ trình duyệt";
     pill.classList.add("hidden");
     pendingDisconnectView.classList.add("hidden");
     connectView.classList.remove("hidden");
@@ -83,11 +100,10 @@ function render() {
 
   const config = state.config;
   const status = state.status;
-  heading.textContent = config.spaceName || "Browser sync";
-  pill.classList.remove("hidden");
+  heading.textContent = config.spaceName || "Đồng bộ trình duyệt";
+  pill.classList.toggle("hidden", Boolean(config.pendingDisconnect));
 
   if (config.pendingDisconnect) {
-    pill.textContent = "Pending disconnect";
     connectView.classList.add("hidden");
     connectedView.classList.add("hidden");
     pendingDisconnectView.classList.remove("hidden");
@@ -97,7 +113,7 @@ function render() {
   }
 
   pendingDisconnectView.classList.add("hidden");
-  pill.textContent = config.paused ? "Paused" : state.syncing ? "Syncing" : "Active";
+  pill.textContent = config.paused ? "Tạm dừng" : state.syncing ? "Đang đồng bộ" : "Đã kết nối";
   connectView.classList.add("hidden");
   connectedView.classList.remove("hidden");
 
@@ -106,15 +122,15 @@ function render() {
     card.classList.remove("hidden");
     $("current-site-host").textContent = state.currentTab.siteKey;
     $("current-site-sub").textContent = state.currentTab.allowed
-      ? "Syncing to VNBot"
-      : "Not synced";
+      ? "Đang đồng bộ với VNBot"
+      : "Chưa đồng bộ";
     const btn = $("toggle-site-btn");
     btn.disabled = busy;
     btn.textContent = state.currentTab.allowed
       ? config.mode === "all"
-        ? "Exclude"
-        : "Stop"
-      : "Sync site";
+        ? "Loại trừ"
+        : "Dừng"
+      : "Đồng bộ trang";
   } else {
     card.classList.add("hidden");
   }
@@ -122,7 +138,7 @@ function render() {
   $("sync-now-btn").disabled = busy || config.paused;
   const pauseBtn = $("pause-btn");
   pauseBtn.disabled = busy;
-  pauseBtn.textContent = config.paused ? "Resume" : "Pause";
+  pauseBtn.textContent = config.paused ? "Tiếp tục" : "Tạm dừng";
 
   $("last-sync").textContent = relativeTime(status?.connection?.lastSyncedAt);
 
@@ -139,13 +155,13 @@ function render() {
     host.textContent = site.siteKey;
     const sub = document.createElement("div");
     sub.className = "muted";
-    sub.textContent = `${site.cookieCount} cookies, ${site.storageCount} items`;
+    sub.textContent = `${site.cookieCount} cookie, ${site.storageCount} mục`;
     meta.append(host, sub);
 
     const remove = document.createElement("button");
     remove.className = "btn ghost sm";
     remove.type = "button";
-    remove.textContent = "Remove";
+    remove.textContent = "Gỡ";
     remove.disabled = busy;
     remove.addEventListener("click", () => {
       void runAction(() => send({ type: "removeSite", siteKey: site.siteKey }));
@@ -165,8 +181,26 @@ function render() {
 }
 
 async function refresh() {
-  state = await send({ type: "getState" });
+  busy = true;
   render();
+  try {
+    const next = await send({ type: "getState" });
+    statusFailed = typeof next?.connected !== "boolean" || next.ok === false;
+    if (!statusFailed) {
+      state = next;
+      if (
+        !next.connected &&
+        (actionError === "DISCONNECT_PENDING" || actionError === "DISCONNECT_DISABLED")
+      ) {
+        actionError = "";
+      }
+    }
+  } catch {
+    statusFailed = true;
+  } finally {
+    busy = false;
+    render();
+  }
 }
 
 async function runAction(fn) {
@@ -175,18 +209,18 @@ async function runAction(fn) {
   render();
   try {
     const res = await fn();
-    if (res?.ok === false && res.error) {
-      actionError = res.error;
-    } else {
-      actionError = "";
-    }
-  } catch (error) {
-    actionError = error instanceof Error ? error.message : String(error);
+    actionError = res?.ok ? "" : res?.error || "ACTION_FAILED";
+  } catch {
+    actionError = "ACTION_FAILED";
   } finally {
-    busy = false;
     await refresh();
   }
 }
+
+$("retry-status-btn").addEventListener("click", () => {
+  actionError = "";
+  void refresh();
+});
 
 $("code-input").addEventListener("input", () => {
   actionError = "";
@@ -197,12 +231,12 @@ $("code-input").addEventListener("input", () => {
 $("connect-btn").addEventListener("click", () => {
   const code = $("code-input").value.trim();
   if (!code) {
-    actionError = "Paste the connection code from VNBot Settings.";
+    actionError = "CODE_REQUIRED";
     renderErrorBanner();
     return;
   }
   if (!decodeConnectionCode(code)) {
-    actionError = "Invalid connection code. Check that it uses HTTPS (or localhost).";
+    actionError = "PAIR_AGAIN";
     renderErrorBanner();
     return;
   }

@@ -52,6 +52,7 @@ import {
 import {
   ACTIVE_RUN_STATUSES,
   ClientError,
+  ClientRefusal,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
   isPublicEmailDomain,
@@ -135,7 +136,11 @@ async function assertAppTriggerSubscriptions(
   if (appSubs.length === 0) return;
   for (const sub of appSubs) {
     if (deps.appTriggers && !deps.appTriggers.getProvider(sub.provider)) {
-      throw new ClientError("BAD_REQUEST", "This app trigger provider is not configured.");
+      throw new ClientRefusal(
+        "BAD_REQUEST",
+        "This app trigger provider is not configured.",
+        "TRIGGER_UNAVAILABLE",
+      );
     }
   }
   const accountIds = [...new Set(appSubs.map((sub) => sub.accountId))];
@@ -147,7 +152,11 @@ async function assertAppTriggerSubscriptions(
   for (const sub of appSubs) {
     const account = byId.get(sub.accountId);
     if (!account || account.provider !== sub.provider || account.app !== sub.app) {
-      throw new ClientError("BAD_REQUEST", "Connected trigger account not found for this app.");
+      throw new ClientRefusal(
+        "BAD_REQUEST",
+        "Connected trigger account not found for this app.",
+        "TRIGGER_ACCOUNT_MISSING",
+      );
     }
   }
 }
@@ -388,9 +397,10 @@ export function routinesRoutes(ctx: RouterContext) {
             hasNonLegacySubscriptions(events.subscriptions)) &&
           context.actor.userId !== bot.userId
         ) {
-          throw new ClientError(
+          throw new ClientRefusal(
             "FORBIDDEN",
             "Only the bot's creator can add a webhook, GitHub, email, Space event, or app trigger to its routines.",
+            "TRIGGER_CREATOR_REQUIRED",
           );
         }
         const binding = input.watch && (await validateWatch(input.watch, context.actor, bot));
@@ -514,9 +524,10 @@ export function routinesRoutes(ctx: RouterContext) {
             addsNonLegacyEvent) &&
           existing.userId !== bot.userId
         ) {
-          throw new ClientError(
+          throw new ClientRefusal(
             "FORBIDDEN",
             "Only the bot's creator can add a webhook, GitHub, email, Space event, or app trigger to its routines.",
+            "TRIGGER_CREATOR_REQUIRED",
           );
         }
         if (emailSenders && emailSenders !== existing.emailSenders) {

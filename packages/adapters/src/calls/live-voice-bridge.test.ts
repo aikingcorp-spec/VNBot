@@ -115,6 +115,8 @@ it.each([false, true])(
           text: JSON.stringify({ completed: 1 }),
         });
         expect(requests).toEqual(["screenCheck", "screenObserve", "screenAct"]);
+        await bridge.close();
+        expect(await next()).toMatchObject({ type: "closed", code: "VOICE_RESTARTING" });
       }
       expect(provider).not.toHaveBeenCalled();
     } finally {

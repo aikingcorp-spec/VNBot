@@ -6,6 +6,7 @@ import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { configureRealtimeVoice, connectRealtimeVoice } from "./realtime-voice.js";
 import type { RouterDeps } from "./router.js";
+import { handleRpcError } from "./rpc-errors.js";
 
 const provider = vi.hoisted(() => ({
   create: vi.fn<typeof Adapters.createCodexRealtimeCall>(async () => "v=0\r\nanswer"),
@@ -179,7 +180,7 @@ describe("personal native voice", () => {
     expect(provider.create).toHaveBeenCalledOnce();
     await expect(
       connectRealtimeVoice(f.deps, f.actor, { ...call, credentialId: "earlier-choice" }, signal),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    ).rejects.toMatchObject({ code: "FORBIDDEN", reason: "VOICE_SETTINGS_CHANGED" });
     // Turned off meanwhile: the Space Owner's plan must not answer instead, for older apps too.
     const findOwner = vi.fn(async () => ({ userId: "boss" }));
     Object.assign(f.prisma, { spaceMember: { findFirst: findOwner } });
@@ -212,13 +213,13 @@ describe("personal native voice", () => {
 });
 
 it.each([
-  ["usage_limit", "TOO_MANY_REQUESTS", 429],
-  ["rate_limit", "TOO_MANY_REQUESTS", 429],
-  ["authorization", "FORBIDDEN", 403],
-  ["unavailable", "SERVICE_UNAVAILABLE", 503],
+  ["usage_limit", "TOO_MANY_REQUESTS", "VOICE_TIME_EXHAUSTED"],
+  ["rate_limit", "TOO_MANY_REQUESTS", "VOICE_RATE_LIMITED"],
+  ["authorization", "FORBIDDEN", "VOICE_SIGN_IN_REQUIRED"],
+  ["unavailable", "SERVICE_UNAVAILABLE", "VOICE_UNAVAILABLE"],
 ] as const)(
   "preserves the safe %s failure across the RPC boundary",
-  async (reason, code, status) => {
+  async (reason, code, expectedReason) => {
     const f = fixture();
     provider.create.mockRejectedValueOnce(
       new CodexRealtimeCallError(reason, "Safe account guidance"),
@@ -230,7 +231,7 @@ it.each([
         { botId: "owned-bot", offer: "v=0" },
         new AbortController().signal,
       ),
-    ).rejects.toMatchObject({ code, status, message: "Safe account guidance" });
+    ).rejects.toMatchObject({ code, reason: expectedReason, message: "Safe account guidance" });
   },
 );
 
@@ -246,7 +247,7 @@ it("serializes usage-limit guidance instead of an internal server error", async 
         f.actor,
         { botId: "owned-bot", offer: "v=0" },
         new AbortController().signal,
-      ),
+      ).catch((error) => handleRpcError(error, ["voice", "realtime", "connect"])),
     ),
   });
   const result = await rpc.handle(
@@ -262,6 +263,7 @@ it("serializes usage-limit guidance instead of an internal server error", async 
   const body = await result.response!.json();
   expect(body.json).toMatchObject({
     code: "TOO_MANY_REQUESTS",
+    data: { kind: "VOICE_TIME_EXHAUSTED" },
     message: "Safe voice limit guidance",
   });
 });
@@ -284,7 +286,10 @@ it("pins Point and Ask voice to a personal connection and private bot without lo
   await expect(connect()).rejects.toMatchObject({ code: "FORBIDDEN" });
   f.prisma.bot.findFirst.mockResolvedValue(bot);
   input.pointCredentialId = "changed";
-  await expect(connect()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(connect()).rejects.toMatchObject({
+    code: "FORBIDDEN",
+    reason: "VOICE_SETTINGS_CHANGED",
+  });
   expect(provider.create).not.toHaveBeenCalled();
   input.pointCredentialId = "owned-connection";
   await connect();

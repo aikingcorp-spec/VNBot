@@ -4712,7 +4712,7 @@ describe("createMessagingInboundHandler linking", () => {
   it("never signs up an open-line sender whose real code could not link", async () => {
     const deps = createDeps({ identity: null, linkCode: { ...liveCode } });
     // The person already links another address to that bot.
-    vi.mocked(deps.prisma.messagingIdentity.create).mockRejectedValueOnce(
+    vi.mocked(deps.prisma.messagingIdentity.create).mockRejectedValue(
       Object.assign(new Error("Unique constraint failed"), { code: "P2002" }),
     );
     const handle = createMessagingInboundHandler(deps);
@@ -4723,7 +4723,23 @@ describe("createMessagingInboundHandler linking", () => {
     expect(deps.prisma.messagingIdentity.create).toHaveBeenCalled();
     expect(deps.provision).not.toHaveBeenCalled();
     expect(deps.sendUserMessage).not.toHaveBeenCalled();
-    expect(deps.outboundRows).toEqual([prompt]);
+    // A unique conflict rolls back the code claim, so another YES can reach the same refusal.
+    deps.linkCodes.push({
+      ...liveCode,
+      pendingProvider: dmEvent.provider,
+      pendingAddress: dmEvent.from,
+    });
+    await handle({ ...dmEvent, handle: "h-3", content: "YES" });
+    expect(deps.outboundRows).toEqual([
+      prompt,
+      expect.objectContaining({
+        idempotencyKey: "link-refused:code-1",
+        kind: "link",
+        threadId: dmEvent.threadId,
+        body: expect.not.stringContaining(liveCode.code),
+      }),
+    ]);
+    expect(deps.send).toHaveBeenLastCalledWith([{ identityId: null, threadId: dmEvent.threadId }]);
   });
 
   it("never signs up an open-line sender whose code the bot no longer accepts", async () => {

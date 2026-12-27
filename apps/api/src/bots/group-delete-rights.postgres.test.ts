@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { createRouterClient } from "@orpc/server";
+import { createRouterClient, onError } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createThreadEvents } from "@rakazo/db";
@@ -7,6 +7,7 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
+import { handleRpcError } from "../rpc-errors.js";
 
 // The runtime login applies row-level security as a deployment does; the owner login seeds.
 const runtimeUrl = process.env.DATABASE_URL;
@@ -44,7 +45,10 @@ describe.skipIf(!enabled)("who may delete or clear a group chat (API, PostgreSQL
         artifacts: { remove: vi.fn(async () => undefined) },
         memoryProviders: { resolve: vi.fn(async () => null) },
       } as unknown as RouterDeps),
-      { context: { actor } },
+      {
+        context: { actor },
+        interceptors: [onError((error, { path }) => handleRpcError(error, path))],
+      },
     );
   };
   const canDelete = async (userId: string, groupId: string) => {
@@ -115,9 +119,11 @@ describe.skipIf(!enabled)("who may delete or clear a group chat (API, PostgreSQL
 
     await expect(as(member).threads.clear({ groupId: group.id })).rejects.toMatchObject({
       code: "FORBIDDEN",
+      data: { kind: "GROUP_DELETE_FORBIDDEN" },
     });
     await expect(as(member).groups.remove({ groupId: group.id })).rejects.toMatchObject({
       code: "FORBIDDEN",
+      data: { kind: "GROUP_DELETE_FORBIDDEN" },
     });
     // Renaming stays open to every member.
     await as(member).groups.update({ groupId: group.id, name: "Launch plan" });

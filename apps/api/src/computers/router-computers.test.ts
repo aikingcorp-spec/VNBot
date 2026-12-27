@@ -503,7 +503,10 @@ describe("computer terminal and file transfer", () => {
     expect((await call("keepAwake", { ...request, hours: 0 })).status).toBe(200);
     expect(vi.mocked(prisma.computer.updateMany).mock.calls[1]![0].data.awakeUntil).toBeNull();
     vi.mocked(prisma.computer.updateMany).mockResolvedValueOnce({ count: 0 });
-    expect((await call("keepAwake", request)).status).toBe(409);
+    await expect(call("keepAwake", request)).resolves.toMatchObject({
+      status: 409,
+      body: { json: { code: "CONFLICT", data: { kind: "COMPUTER_CHANGED" } } },
+    });
     expect((await call("keepAwake", { ...request, computerId: "other" })).status).not.toBe(200);
     expect(prisma.computer.updateMany).toHaveBeenCalledTimes(3);
   });
@@ -540,7 +543,7 @@ describe("computer terminal and file transfer", () => {
     const { prisma, call } = setup({ ...controlled, controlUserId: "user-2" });
     await expect(call("takeover", {})).resolves.toMatchObject({
       status: 409,
-      body: { json: { message: "Someone else is using this computer" } },
+      body: { json: { code: "CONFLICT", data: { kind: "COMPUTER_IN_USE" } } },
     });
     expect(prisma.computer.updateMany).not.toHaveBeenCalled();
   });
@@ -556,8 +559,20 @@ describe("computer terminal and file transfer", () => {
       ...onTeam,
       computer: { ...onTeam.computer, scope: "member", userId: "user-1" },
     } as never);
-    await expect(call("takeover", {})).resolves.toMatchObject({ status: 403 });
+    await expect(call("takeover", {})).resolves.toMatchObject({
+      status: 403,
+      body: { json: { code: "FORBIDDEN", data: { kind: "COMPUTER_OWNER_REQUIRED" } } },
+    });
     expect(prisma.computer.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("explains why a member cannot restore a Team Computer", async () => {
+    const { prisma, call } = setup();
+    vi.mocked(prisma.spaceMember.findUnique).mockResolvedValue({ role: "member" } as never);
+    await expect(call("restoreHomeVersion", { versionId: "earlier" })).resolves.toMatchObject({
+      status: 403,
+      body: { json: { code: "FORBIDDEN", data: { kind: "COMPUTER_OWNER_REQUIRED" } } },
+    });
   });
 
   it("gives control while the bot is working, for as long as the page checks in, and counts the change", async () => {
@@ -1154,7 +1169,7 @@ describe("quarantined computer stop", () => {
         },
       } as unknown as RouterDeps;
       try {
-        const handler = new RPCHandler(createRouter(deps));
+        const handler = appHandler(deps);
         const response = await handle(
           handler,
           new Request("http://127.0.0.1/rpc/computer/stop", {

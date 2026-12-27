@@ -355,9 +355,10 @@ describe("live calls on a ChatGPT sign-in", () => {
     }: {
       where: { recipientKey: string };
     }) => (where.recipientKey === granted ? { recipientKey: granted } : null)) as never);
-    await expect(openInAppRealtime(deps, actor, request)).rejects.toThrow(
-      "Allow voice audio sharing",
-    );
+    await expect(openInAppRealtime(deps, actor, request)).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+      code: "VOICE_CONSENT_REQUIRED",
+    });
     expect(open).not.toHaveBeenCalled();
   });
 

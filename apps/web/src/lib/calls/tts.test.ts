@@ -603,8 +603,12 @@ describe("Speaker", () => {
   });
 
   it.each([
-    ["VOICE_OUT_OF_CREDIT", 402, "Your voice provider is out of credit."],
-    ["VOICE_KEY_REJECTED", 403, "Your voice provider key was rejected."],
+    [
+      "VOICE_OUT_OF_CREDIT",
+      402,
+      "Your voice provider account is out of credit. Top it up there or choose another voice in Settings.",
+    ],
+    ["VOICE_KEY_REJECTED", 403, "Check your voice API key in Settings and try again."],
   ])("shows its own copy for %s", async (code, status, copy) => {
     vi.stubGlobal(
       "fetch",

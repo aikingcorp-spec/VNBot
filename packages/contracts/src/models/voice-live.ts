@@ -154,4 +154,4 @@ export type LiveVoiceServerMessage =
   /** The call goes on over this connection; what the client missed follows. */
   | { type: "returned"; received: number }
   /** The live session closed; `error` is set on unexpected failure. */
-  | { type: "closed"; error?: string; farewell?: string };
+  | { type: "closed"; error?: string; code?: string; farewell?: string };

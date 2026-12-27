@@ -259,6 +259,26 @@ export function stopBotsActions(rebuildMenu: () => void) {
   };
 }
 
+async function revokeMacAccess(origin: string) {
+  const consent = desktop.macAppConsent;
+  if (!consent) return;
+  do {
+    try {
+      await consent.revoke(origin);
+      return;
+    } catch {
+      const { response } = await dialog.showMessageBox({
+        type: "warning",
+        message: t("Mac app access is off for this session only."),
+        detail: t("Check write access and retry before restarting VNBot."),
+        buttons: [t("Retry"), t("Later")],
+        cancelId: 1,
+      });
+      if (response !== 0) return;
+    }
+  } while (consent.revokePending(origin));
+}
+
 /** The app menu's installer. It runs again whenever what the menu shows changes. */
 export function applicationMenuInstaller({
   activatePointAsk,
@@ -282,12 +302,13 @@ export function applicationMenuInstaller({
       click: () => void revokeLocalComputerAccess().catch(() => undefined),
     };
     const serverOrigin = secureHttpOrigin(desktop.currentTargetUrl ?? undefined);
+    const pending = serverOrigin !== null && desktop.macAppConsent?.revokePending(serverOrigin);
     const revokeMacAppAccess: Electron.MenuItemConstructorOptions = {
-      label: t("Revoke Mac App Access"),
-      visible: serverOrigin !== null && desktop.macAppConsent?.hasAny(serverOrigin) === true,
+      label: pending ? t("Retry Revoking Mac App Access") : t("Revoke Mac App Access"),
+      visible:
+        pending || (serverOrigin !== null && desktop.macAppConsent?.hasAny(serverOrigin) === true),
       click: () => {
-        if (serverOrigin)
-          void bestEffort("revoke Mac app access", desktop.macAppConsent?.revoke(serverOrigin));
+        if (serverOrigin) void bestEffort("revoke Mac app access", revokeMacAccess(serverOrigin));
       },
     };
     // Cmd+, is the macOS Settings chord, and no page keydown can see it: the OS takes

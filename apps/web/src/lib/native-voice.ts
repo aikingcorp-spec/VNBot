@@ -1,3 +1,5 @@
+import { liveVoiceErrorText } from "@rakazo/i18n/user-error";
+
 /** Browser media adapter for Codex's native voice. Account tokens never enter this module. */
 export class NativeVoice {
   private readonly controller = new AbortController();
@@ -25,10 +27,7 @@ export class NativeVoice {
 
   async start() {
     const signal = this.controller.signal;
-    this.handshake = setTimeout(
-      () => this.fail("Voice connection timed out. Hang up and try again."),
-      45_000,
-    );
+    this.handshake = setTimeout(() => this.fail(liveVoiceErrorText(undefined)), 45_000);
     try {
       let stream: MediaStream | null = null;
       try {
@@ -54,21 +53,16 @@ export class NativeVoice {
         audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
         void audio
           .play()
-          .catch(() =>
-            this.fail("Audio playback was blocked. Allow audio for this site and try again."),
-          );
+          .catch(() => this.fail(liveVoiceErrorText({ code: "VOICE_AUDIO_BLOCKED" })));
       };
       pc.onconnectionstatechange = () => {
         if (signal.aborted) return;
         if (this.disconnected) clearTimeout(this.disconnected);
         this.disconnected = null;
         if (pc.connectionState === "failed" || pc.connectionState === "closed")
-          this.fail("Voice connection closed. Hang up and try again.");
+          this.fail(liveVoiceErrorText(undefined));
         else if (pc.connectionState === "disconnected")
-          this.disconnected = setTimeout(
-            () => this.fail("Voice connection was lost. Hang up and try again."),
-            10_000,
-          );
+          this.disconnected = setTimeout(() => this.fail(liveVoiceErrorText(undefined)), 10_000);
       };
       if (!stream) pc.addTransceiver("audio", { direction: "recvonly" });
       else
@@ -80,7 +74,7 @@ export class NativeVoice {
       this.channel = channel;
       channel.onmessage = (event) => this.receive(event.data);
       channel.onclose = () => {
-        if (!signal.aborted) this.fail("Voice connection closed. Hang up and try again.");
+        if (!signal.aborted) this.fail(liveVoiceErrorText(undefined));
       };
       await pc.setLocalDescription(await pc.createOffer());
       if (signal.aborted) return;
@@ -90,7 +84,13 @@ export class NativeVoice {
       if (!signal.aborted) await pc.setRemoteDescription({ type: "answer", sdp: answer });
     } catch (error) {
       if (!signal.aborted)
-        this.fail(error instanceof Error ? error.message : "Voice connection failed.");
+        this.fail(
+          liveVoiceErrorText(
+            error instanceof Error && error.name === "NotAllowedError"
+              ? { code: "VOICE_MIC_REQUIRED" }
+              : error,
+          ),
+        );
     }
   }
 
@@ -198,8 +198,7 @@ export class NativeVoice {
           turn.transcript.slice(0, 16_000),
         );
     }
-    if (value.type === "error")
-      this.fail("The voice service reported an error. Hang up and try again.");
+    if (value.type === "error") this.fail(liveVoiceErrorText(undefined));
     if (
       value.type !== "delegation.created" ||
       !("item" in value) ||
@@ -221,7 +220,7 @@ export class NativeVoice {
       return;
     if (this.delegations.has(item.id)) return;
     if (this.delegations.size >= 100) {
-      this.fail("This call has reached its task limit. Start another call to continue.");
+      this.fail(liveVoiceErrorText({ code: "VOICE_TASK_LIMIT" }));
       return;
     }
     const text = item.content

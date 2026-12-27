@@ -487,7 +487,7 @@ function linkPromptKey(codeId: string): string {
 export async function heldMessagingLinkCode(
   prisma: PrismaClient,
   reply: { provider: string; address: string; sentAt: Date },
-): Promise<{ code: string | null } | null> {
+): Promise<{ code: string | null; codeId: string } | null> {
   const row = await prisma.messagingLinkCode.findFirst({
     where: {
       pendingProvider: reply.provider,
@@ -505,7 +505,7 @@ export async function heldMessagingLinkCode(
     prompt?.status === "sent" &&
     prompt.providerHandle !== null &&
     reply.sentAt.getTime() > prompt.createdAt.getTime();
-  return { code: answers ? row.code : null };
+  return { code: answers ? row.code : null, codeId: row.id };
 }
 
 /** Run nonce of a team-chat message: `teamchat:<provider>:<provider event id>`. */

@@ -3,9 +3,18 @@ import type {
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
 } from "@rakazo/adapter-kit";
+import { VoiceAccountError } from "@rakazo/adapter-kit";
 import { LIVE_VOICE_LONGEST_PAUSE_MS } from "@rakazo/contracts/voice-live";
+import { ClientError } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { LIVE_VOICE_HANDED_OVER, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
+
+/** Provider responses may contain private details. Only known refusals cross the socket. */
+export function liveVoiceFailure(error: unknown) {
+  if (error instanceof VoiceAccountError || error instanceof ClientError)
+    return { error: error.message, code: error.code ?? "VOICE_MODEL_REFUSED" };
+  return { error: "Could not start live voice.", code: "VOICE_UNAVAILABLE" };
+}
 
 /** A session that lasted less than this is not renewed, so a failing service ends the call. */
 const MIN_SESSION_MS = 10_000;
@@ -217,8 +226,7 @@ export class LiveVoiceModel {
           : {}),
       });
     } catch (error) {
-      const reason = error instanceof Error ? error.message : "The voice service ended the call.";
-      if (!this.closed) this.host.onEvent({ type: "closed", error: reason });
+      if (!this.closed) this.host.onEvent({ type: "closed", ...liveVoiceFailure(error) });
     }
   }
 }

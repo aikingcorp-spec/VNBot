@@ -7,6 +7,7 @@ import {
   voiceProviderHasModelScopedVoices,
 } from "@rakazo/adapters";
 import type { Actor, SettingsScope, VoiceCredential } from "@rakazo/contracts";
+import { ClientRefusal } from "@rakazo/core";
 import {
   findModelCredential,
   findVoicePreference,
@@ -55,18 +56,26 @@ export async function updateVoiceRealtimeModel(
 ): Promise<VoiceCredential> {
   const entry = voiceCatalogEntry(input.provider);
   if (!entry?.realtime) {
-    throw new ORPCError("BAD_REQUEST", { message: "This voice provider has no call model." });
+    throw new ClientRefusal(
+      "BAD_REQUEST",
+      "This voice provider has no call model.",
+      "VOICE_MODEL_REQUIRED",
+    );
   }
   const trimmed = input.realtimeModel.trim();
   if (!trimmed || !isSpeechModelId(trimmed)) {
-    throw new ORPCError("BAD_REQUEST", { message: "That call model id is not valid." });
+    throw new ClientRefusal(
+      "BAD_REQUEST",
+      "That call model id is not valid.",
+      "VOICE_MODEL_REQUIRED",
+    );
   }
   const models = entry.realtimeModels ?? [];
   const index = models.findIndex((model) => model.id === trimmed);
   const modelProvider = index >= 0 ? models[index]?.modelProvider : undefined;
   if (modelProvider && !(await findModelCredential(deps.prisma, actor, modelProvider))) {
     throw new VoiceAccountError(
-      undefined,
+      "VOICE_ACCOUNT_REQUIRED",
       `Connect ${voiceConnectionName(modelProvider)} in Models settings first.`,
     );
   }

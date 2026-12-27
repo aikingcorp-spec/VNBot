@@ -13,7 +13,7 @@ import {
 } from "@rakazo/adapter-kit";
 import { ComputerRecoveryRequiredError } from "@rakazo/adapters";
 import { ConnectionSetupError, PHONE_CODE_INVALID } from "@rakazo/contracts";
-import { ClientError, RetryAfterError } from "@rakazo/core";
+import { ClientError, ClientRefusal, RetryAfterError } from "@rakazo/core";
 import { databaseOutage, IsolationError, ProviderTransactionBusyError } from "@rakazo/db";
 import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
@@ -95,6 +95,7 @@ export function handleRpcError(
       ...((error.code === "TRIAL_START_LIMIT" || error.code === PHONE_CODE_INVALID) && {
         data: error.details,
       }),
+      ...(error instanceof ClientRefusal && { data: { kind: error.reason } }),
       ...(error instanceof RetryAfterError && {
         data: { ...error.details, retryAfterSeconds: error.retryAfterSeconds },
       }),

@@ -3,6 +3,7 @@ import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { AwakeHours, ComputerStatus } from "@rakazo/contracts";
 import { awakeChoices } from "@rakazo/i18n/computer-usage";
 import {
+  Button,
   DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -20,7 +21,7 @@ import { SettingsRow } from "../settings/SettingsRows";
 export function ComputerAwake({ botId, menu }: { botId: string; menu?: ComputerStatus }) {
   const { t } = useLingui();
   const read = useSpaceQueries().computer.status.queryOptions({ input: { botId } });
-  const { data, refetch, isError } = useQuery({ ...read, placeholderData: menu });
+  const { data, refetch, isError, isFetching } = useQuery({ ...read, placeholderData: menu });
   const until = data?.awakeUntil;
   useEffect(
     () =>
@@ -44,8 +45,25 @@ export function ComputerAwake({ botId, menu }: { botId: string; menu?: ComputerS
     onFailed: (error) => toast.error(errorText(error, t`Could not change automatic sleep`)),
   });
   const computerId = data?.computerId;
+  if (isError) {
+    const label = t`Could not check automatic sleep`;
+    const retry = () => void refetch();
+    return menu ? (
+      <DropdownMenuItem disabled={isFetching} closeOnClick={false} onClick={retry}>
+        {label} · {t`Retry`}
+      </DropdownMenuItem>
+    ) : (
+      <SettingsRow
+        label={label}
+        control={
+          <Button size="sm" variant="outline" disabled={isFetching} onClick={retry}>
+            {t`Retry`}
+          </Button>
+        }
+      />
+    );
+  }
   if (
-    isError ||
     data?.botId !== botId ||
     !computerId ||
     until === undefined ||

@@ -9,6 +9,7 @@ import {
   approvalModeFromPreference,
   approvalRuleTargetKey,
   ClientError,
+  ClientRefusal,
   commandAllowsStandingApproval,
   nextAwayModeForModeChange,
   normalizeCommandRuleValue,
@@ -103,9 +104,9 @@ async function confirmationsTarget(
   return { target: await settingsTarget(prisma, scope, "confirmations", requested), guest: false };
 }
 
-export class OrganizationApprovalError extends ClientError {
+export class OrganizationApprovalError extends ClientRefusal {
   constructor(setting: "Never ask" | "permanent approvals") {
-    super("FORBIDDEN", `Your organization does not allow ${setting}.`);
+    super("FORBIDDEN", `Your organization does not allow ${setting}.`, "APPROVAL_POLICY");
   }
 }
 
@@ -235,7 +236,7 @@ export async function saveApprovalRule(
   const normalizedCommand =
     input.matchKind === "command" ? normalizeCommandRuleValue(cleanedMatchValue) : undefined;
   if (input.matchKind === "command" && !normalizedCommand) {
-    throw new ClientError("BAD_REQUEST", "Invalid shell command rule.");
+    throw new ClientRefusal("BAD_REQUEST", "Invalid shell command rule.", "APPROVAL_RULE_INVALID");
   }
   const rule = {
     ...input,
@@ -246,9 +247,10 @@ export async function saveApprovalRule(
     rule.matchKind === "tool" &&
     !toolAllowsStandingApproval(rule.matchValue)
   ) {
-    throw new ClientError(
+    throw new ClientRefusal(
       "BAD_REQUEST",
       "This tool requires approval each time and cannot be always allowed.",
+      "APPROVAL_EACH_TIME",
     );
   }
   if (
@@ -256,9 +258,10 @@ export async function saveApprovalRule(
     rule.matchKind === "command" &&
     !commandAllowsStandingApproval(rule.matchValue)
   ) {
-    throw new ClientError(
+    throw new ClientRefusal(
       "BAD_REQUEST",
       "This command requires approval each time and cannot be always allowed.",
+      "APPROVAL_EACH_TIME",
     );
   }
   if (

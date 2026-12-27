@@ -44,6 +44,7 @@ import {
 import { COMPUTER_SCREEN_PATH } from "@rakazo/contracts/content-security-policy";
 import {
   ClientError,
+  ClientRefusal,
   controlAfterPause,
   deadlineSignal,
   scrollDirection,
@@ -252,16 +253,19 @@ export function computerRoutes(ctx: RouterContext) {
           },
           data: { state: "suspending" },
         });
-        if (claimed.count !== 1) throw new ORPCError("CONFLICT", { message: "Computer is busy" });
+        if (claimed.count !== 1)
+          throw new ClientRefusal("CONFLICT", "Computer is busy", "COMPUTER_IN_USE");
         const otherRun = await otherActiveRunOnComputer(deps.prisma, bot.computer.id, bot.id);
         if (otherRun) {
           await deps.prisma.computer.updateMany({
             where: { id: bot.computer.id, state: "suspending" },
             data: { state: bot.computer.state },
           });
-          throw new ORPCError("CONFLICT", {
-            message: "Other Team bots are still using this computer",
-          });
+          throw new ClientRefusal(
+            "CONFLICT",
+            "Other Team bots are still using this computer",
+            "COMPUTER_IN_USE",
+          );
         }
         await expireComputerExecutionLeases(deps.prisma, {
           computerId: bot.computer.id,
@@ -366,9 +370,11 @@ export function computerRoutes(ctx: RouterContext) {
           throw new ClientError("FORBIDDEN", "You can't restore this computer.");
         assertNotAnotherPersonsControl(bot.computer, context.actor);
         if (!sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate)
-          throw new ORPCError("BAD_REQUEST", {
-            message: "Computer recovery is not available on this device",
-          });
+          throw new ClientRefusal(
+            "BAD_REQUEST",
+            "Computer recovery is not available on this device",
+            "COMPUTER_REPAIR_UNAVAILABLE",
+          );
         try {
           const update = await queueComputerUpdate(deps, bot.computer.id, bot.id, "recover");
           deps.analytics?.capture(context.actor.userId, {
@@ -398,9 +404,11 @@ export function computerRoutes(ctx: RouterContext) {
         if (!bot.computer) throw new IsolationError();
         assertNotAnotherPersonsControl(bot.computer, context.actor);
         if (!sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate)
-          throw new ORPCError("BAD_REQUEST", {
-            message: "Computer update is not available on this device",
-          });
+          throw new ClientRefusal(
+            "BAD_REQUEST",
+            "Computer update is not available on this device",
+            "COMPUTER_REPAIR_UNAVAILABLE",
+          );
         try {
           return await queueComputerUpdate(deps, bot.computer.id, bot.id);
         } finally {
@@ -497,11 +505,19 @@ export function computerRoutes(ctx: RouterContext) {
         const { computer } = bot;
         if (!computer) throw new IsolationError();
         if (!(await mayChangeComputer(deps.prisma, context.actor, bot)))
-          throw new ClientError("FORBIDDEN", "You can't restore this computer.");
+          throw new ClientRefusal(
+            "FORBIDDEN",
+            "You can't restore this computer.",
+            "COMPUTER_OWNER_REQUIRED",
+          );
         assertNotAnotherPersonsControl(computer, context.actor);
         const store = versionedHomeStore(deps.home, computer);
         if (!store)
-          throw new ClientError("BAD_REQUEST", "Earlier versions are not kept for this computer");
+          throw new ClientRefusal(
+            "BAD_REQUEST",
+            "Earlier versions are not kept for this computer",
+            "COMPUTER_REPAIR_UNAVAILABLE",
+          );
         await store.restoreVersion(computer.homeKey, input.versionId);
         getLogger().info("computer.home_version_restored", { "computer.id": computer.id });
         return { ok: true as const };

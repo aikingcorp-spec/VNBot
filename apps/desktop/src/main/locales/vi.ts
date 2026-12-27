@@ -388,5 +388,10 @@ export const VI_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "Gửi tin nhắn này đến {recipient}?",
   "From a bot on {host}": "Từ một bot trên {host}",
   Send: "Gửi",
+  "Mac app access is off for this session only.":
+    "Quyền truy cập ứng dụng Mac chỉ tạm ngừng trong phiên này.",
+  "Check write access and retry before restarting VNBot.":
+    "Kiểm tra quyền ghi tệp rồi thử lại trước khi mở lại VNBot.",
+  "Retry Revoking Mac App Access": "Thử thu hồi quyền truy cập ứng dụng Mac lần nữa",
   "Revoke Mac App Access": "Thu hồi quyền truy cập ứng dụng Mac",
 };

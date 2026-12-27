@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>VNBot Browser Sync</title>
+    <title>Đồng bộ trình duyệt VNBot</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -11,51 +11,52 @@
       <header class="header">
         <div class="title-group">
           <img src="icon.png" alt="" class="logo" width="20" height="20" />
-          <h1 id="heading">Browser sync</h1>
+          <h1 id="heading">Đồng bộ trình duyệt</h1>
         </div>
         <span id="status-pill" class="pill hidden"></span>
       </header>
 
       <div id="error-banner" class="notice error hidden" role="alert"></div>
+      <button id="retry-status-btn" class="btn secondary sm hidden" type="button">Thử lại</button>
 
       <section id="pending-disconnect-view" class="card stack hidden">
-        <div class="host">Disconnect pending</div>
+        <div class="host">Chưa ngắt kết nối</div>
         <p class="muted empty">
-          VNBot could not be reached to revoke this browser token. Sync is paused locally.
+          Đã tạm dừng đồng bộ trên máy này. Xóa trên máy không ngắt kết nối với VNBot.
         </p>
         <div class="row controls">
           <button id="retry-disconnect-btn" class="btn primary sm" type="button">
-            Retry disconnect
+            Thử ngắt lại
           </button>
-          <button id="clear-local-btn" class="btn ghost sm" type="button">Clear locally</button>
+          <button id="clear-local-btn" class="btn ghost sm" type="button">Xóa trên máy</button>
         </div>
       </section>
 
       <section id="connect-view" class="stack hidden">
         <label class="field">
-          <span class="label">Connection code</span>
+          <span class="label">Mã kết nối</span>
           <textarea
             id="code-input"
             rows="3"
-            placeholder="Paste code from VNBot Settings"
+            placeholder="Dán mã từ Cài đặt VNBot"
             spellcheck="false"
             autocomplete="off"
           ></textarea>
         </label>
         <div id="connect-preview" class="card stack-sm hidden">
           <div class="preview-row">
-            <span class="muted">Server</span>
+            <span class="muted">Máy chủ</span>
             <span id="preview-server" class="mono"></span>
           </div>
           <div id="preview-space-row" class="preview-row hidden">
-            <span class="muted">Workspace</span>
+            <span class="muted">Không gian</span>
             <span id="preview-space" class="host-sm"></span>
           </div>
           <p class="muted empty">
-            Starts with no sites synced. You choose which signed-in sites to sync here.
+            Sau khi kết nối, bạn chọn những trang đã đăng nhập để đồng bộ.
           </p>
         </div>
-        <button id="connect-btn" class="btn primary" type="button">Approve &amp; connect</button>
+        <button id="connect-btn" class="btn primary" type="button">Cho phép và kết nối</button>
       </section>
 
       <section id="connected-view" class="stack hidden">
@@ -70,40 +71,39 @@
         </div>
 
         <div class="row controls">
-          <button id="sync-now-btn" class="btn secondary sm" type="button">Sync now</button>
-          <button id="pause-btn" class="btn ghost sm" type="button">Pause</button>
+          <button id="sync-now-btn" class="btn secondary sm" type="button">Đồng bộ ngay</button>
+          <button id="pause-btn" class="btn ghost sm" type="button">Tạm dừng</button>
         </div>
 
         <div class="section-head">
-          <span class="label">Synced sites</span>
+          <span class="label">Trang đã đồng bộ</span>
           <span id="last-sync" class="muted"></span>
         </div>
         <ul id="sites-list" class="sites-list"></ul>
-        <p id="empty-sites" class="muted empty hidden">No sites synced yet.</p>
+        <p id="empty-sites" class="muted empty hidden">Chưa có trang nào được đồng bộ.</p>
 
         <details class="advanced">
-          <summary>Options</summary>
+          <summary>Tùy chọn</summary>
           <div class="advanced-body">
             <label class="row">
-              <span class="label">Sync scope</span>
+              <span class="label">Phạm vi</span>
               <select id="mode-select" class="select">
-                <option value="allowlist">Selected sites</option>
-                <option value="all">All sites</option>
+                <option value="allowlist">Trang đã chọn</option>
+                <option value="all">Tất cả các trang</option>
               </select>
             </label>
             <div id="confirm-all-sites" class="card stack-sm hidden">
               <p class="muted empty">
-                Sync cookies, localStorage, and IndexedDB for every signed-in http(s) website to
-                this server?
+                Đồng bộ cookie và dữ liệu lưu trong trình duyệt của tất cả các trang đã đăng nhập với máy chủ này?
               </p>
               <div class="row controls">
                 <button id="confirm-all-btn" class="btn primary sm" type="button">
-                  Enable all sites
+                  Bật cho mọi trang
                 </button>
-                <button id="cancel-all-btn" class="btn ghost sm" type="button">Cancel</button>
+                <button id="cancel-all-btn" class="btn ghost sm" type="button">Hủy</button>
               </div>
             </div>
-            <button id="disconnect-btn" class="btn danger sm" type="button">Disconnect</button>
+            <button id="disconnect-btn" class="btn danger sm" type="button">Ngắt kết nối</button>
           </div>
         </details>
       </section>
