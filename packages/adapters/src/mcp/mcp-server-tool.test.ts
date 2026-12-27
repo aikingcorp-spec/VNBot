@@ -329,6 +329,21 @@ describe("addMcpServerFromTool", () => {
     expect(tx).not.toHaveBeenCalled();
   });
 
+  it.each([{ secret: "sample" }, { headers: { Authorization: "sample" } }])(
+    "keeps remote credentials out of server proposals",
+    async (credentials) => {
+      const result = await addMcpServerFromTool(
+        {} as ExecutorDeps,
+        run,
+        "b-1",
+        { name: "Example", transport: "sse", endpoint: "https://example.org/mcp", ...credentials },
+        "exec",
+      );
+      expect(result).toMatchObject({ error: expect.stringContaining("in the app") });
+      expect(JSON.stringify(result)).not.toContain("sample");
+    },
+  );
+
   it("refuses a credential in the endpoint query, which would be stored in plaintext", async () => {
     const result = await addMcpServerFromTool(
       { mcpAllowPrivateEndpoint: true } as ExecutorDeps,
