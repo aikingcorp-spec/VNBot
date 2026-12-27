@@ -33,6 +33,7 @@ import {
 } from "./dictation.js";
 import { startLiveVoiceSession } from "./live-voice-client.js";
 import { speaker } from "./tts.js";
+import { cancelVoiceConsent, pendingVoiceConsent } from "./voice-consent.js";
 
 beforeAll(() => {
   i18n.load("en", {});
@@ -239,6 +240,25 @@ describe("call session", () => {
     expect(speak).not.toHaveBeenCalled();
     expect(getSnapshot()).toBeNull();
     expect(toastError.mock.calls).toEqual([["Sign in to ChatGPT again."]]);
+  });
+
+  it("asks to share audio with the voice's service before a live call connects", async () => {
+    const recipient = { key: "chatgpt", name: "ChatGPT", use: "voice", detail: "", allowed: false };
+    const status = { scope: "mine", version: "1", recipients: [recipient] };
+    const allow = vi.fn(async () => ({ ok: true }));
+    vi.mocked(rpc.aiConsent.status).mockResolvedValue(status as never);
+    Object.assign(rpc.aiConsent, { allow });
+    try {
+      startCall({ botId: "call-bot", botName: "Ada", realtime: true, realtimeOnly: true });
+      await vi.waitFor(() => expect(pendingVoiceConsent()?.recipient.name).toBe("ChatGPT"));
+      expect(startLiveVoiceSession).not.toHaveBeenCalled();
+      pendingVoiceConsent()!.finish(true);
+      await vi.waitFor(() => expect(startLiveVoiceSession).toHaveBeenCalledOnce());
+      expect(allow).toHaveBeenCalledWith(expect.objectContaining({ keys: ["chatgpt"] }));
+    } finally {
+      vi.mocked(rpc.aiConsent.status).mockRejectedValue(new Error("offline"));
+      cancelVoiceConsent();
+    }
   });
 
   it("gives back a bot's call that ends at the question about a backup service", async () => {

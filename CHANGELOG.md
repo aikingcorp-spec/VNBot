@@ -18,7 +18,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Bảo mật
 
-- Bot chạy lệnh trên máy tính hoặc kịch bản trong trình duyệt thì VNBot xét từng lệnh: lệnh chỉ đọc chạy luôn, lệnh gây hỏng máy luôn bị chặn, còn lại theo mức phê duyệt bạn chọn. Nhiều lệnh nối nhau được xét từng lệnh. Máy dùng tạm (công cụ sandbox) nằm ngoài quy tắc theo lệnh; muốn chặn thì đặt quy tắc cho cả công cụ.
+- Bot chạy lệnh trên máy tính thì VNBot xét từng lệnh: lệnh chỉ đọc chạy luôn trừ khi bạn đặt quy tắc khác, lệnh gây hỏng máy luôn bị chặn, còn lại theo mức phê duyệt bạn chọn. Kịch bản trong trình duyệt cũng được xét trước khi chạy. Nhiều lệnh nối nhau được xét từng lệnh. Máy dùng tạm (công cụ sandbox) nằm ngoài quy tắc theo lệnh; muốn chặn thì đặt quy tắc cho cả công cụ.
 - Liên kết ứng dụng nhắn tin từ một cuộc trò chuyện chưa liên kết phải trả lời xác nhận ngay trong cuộc trò chuyện đó.
 - Trên máy tính dùng chung của đội, chỉ chủ Không gian được điều khiển màn hình, đặt lại máy hoặc khôi phục bản cũ. Thành viên vẫn xem được.
 - Chỉ người tạo nhóm hoặc chủ Không gian được xóa nhóm hay lịch sử của nhóm.
@@ -39,14 +39,14 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - Mở một câu trả lời để đọc và nhắn tiếp trong luồng riêng của nó.
 - Trong chat riêng có nút chọn model, khi một lượt trả lời lỗi vì model (hết hạn mức, quá tải...), bạn chạy lại bằng model dự phòng bằng một nút ngay trên ô nhập tin, nếu bot có model dự phòng dùng được.
 - Trên web, mục Sử dụng tách phần dùng của mỗi model theo nguồn trả tiền: gói đăng ký, credits hay khóa API.
-- **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động. **Ở Không hỏi, bot mua hàng và dùng máy tính đã ghép đôi mà không hỏi lại**; chỉ quy tắc Chặn và hạn mức chi tiêu giữ bot lại.
+- **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động. **Ở Không hỏi, bot mua hàng và dùng máy tính đã ghép đôi mà không hỏi lại**; quy tắc Chặn và hạn mức chi tiêu vẫn có hiệu lực, lệnh gây hỏng máy vẫn bị chặn.
 - **Bảng công việc chuyển sang Bộ sưu tập:** thẻ việc, bình luận và trạng thái đã lưu trữ được chép sang tự động; bảng riêng vẫn riêng. Đổi người nhận việc trên thẻ không còn tự gọi bot làm; hãy nhắn bot hoặc tạo quy trình.
 - **Quy trình theo sự kiện ứng dụng:** chạy quy trình khi có thư Gmail mới, mã đẩy lên GitHub và sự kiện của các ứng dụng đã kết nối.
 - **Xóa sạch máy của bot** trong menu máy tính, giữ nguyên bot và các cuộc trò chuyện.
 - **Hiện trò chuyện** bên cạnh màn hình máy của bot khi mở toàn màn hình.
 - Giữ máy của bot thức trong 1, 4, 8 hoặc 24 giờ khi đang làm việc cùng.
-- Dòng trạng thái khi bot làm việc hiện bằng tiếng Việt cho mọi công cụ.
-- Bot làm tiếp đúng bước bị ngắt, không chạy lại công cụ đã xong.
+- Dòng trạng thái khi bot làm việc hiện bằng tiếng Việt cho các công cụ có sẵn của VNBot.
+- Sau khi bạn duyệt, trả lời hoặc trả lại màn hình, bot làm tiếp đúng bước đang dở, không chạy lại công cụ đã xong.
 - Trên điện thoại: xem tệp CSV, TSV dạng bảng; ghi âm cuộc họp trực tiếp.
 
 ### Thay đổi
@@ -54,10 +54,10 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - Khi bot giao việc cho nhiều trợ lý phụ, bot chờ đủ kết quả rồi trả lời một tin, thay vì báo lại sau mỗi trợ lý. Trợ lý đang chờ bạn duyệt không giữ chân các kết quả khác.
 - Trong chat riêng có nút chọn model, bot không còn tự chuyển sang model dự phòng khi trả lời tin của bạn bị lỗi; bạn bấm nút để chuyển.
 - Tin nhắn SMS và RCS, kể cả từ số của bạn, theo mức phê duyệt **Khi bạn vắng mặt**, và không dùng để trả lời lời mời hay rời nhóm. Hãy làm việc đó trong ứng dụng hoặc kênh đã xác minh.
-- Thanh ứng dụng bên trái chỉ hiện khi không gian đã có Bộ sưu tập.
+- Ở chế độ tự động, mục Bộ sưu tập trên thanh ứng dụng bên trái chỉ hiện khi không gian đã có Bộ sưu tập.
 - Bot hỏi lại theo cách rõ hơn khi muốn chạy lệnh hoặc dùng ứng dụng trên máy của bạn.
 - Sao lưu máy của bot nhanh hơn và báo rõ cần dọn bao nhiêu khi đầy.
-- Thoát hoặc cập nhật ứng dụng máy tính chỉ xong khi mọi phần chạy ngầm đã dừng.
+- Thoát hoặc cập nhật ứng dụng máy tính chỉ xong khi máy chủ, cơ sở dữ liệu và bot chạy trong ứng dụng đã dừng. Bản chạy bằng Docker vẫn chạy tiếp.
 
 ## [0.7.1] - 2026-12-27
 

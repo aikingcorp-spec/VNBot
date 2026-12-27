@@ -409,12 +409,12 @@ export function startCall(call: StartCallOptions): void {
             });
           })
           .catch(() => fallback());
-      if (call.liveFallbacks) {
-        void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, true).then(
-          connect,
-          neverStarted,
-        );
-      } else void connect();
+      // The server refuses a voice nobody agreed to share audio with, so ask before connecting.
+      // Without a backup to pay for, it also says why when the answer was no.
+      void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, true).then(
+        connect,
+        call.liveFallbacks ? neverStarted : connect,
+      );
       return;
     }
 
