@@ -35,7 +35,7 @@ function registry() {
         billingEnabled: true,
         labsAvailable: [],
         memberComputerDisabled: true,
-      } as Me,
+      } as Partial<Me> as Me,
       canEdit: true,
       botChat: true,
       canGroup: false,
