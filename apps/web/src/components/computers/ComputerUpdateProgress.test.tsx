@@ -55,6 +55,7 @@ vi.mock("../../lib/query/rpc", () => {
 
 const failed = {
   id: "update-failed",
+  recoverComputerId: "computer-ada",
   botId: "bot-ada",
   name: "Ada",
   mode: "dedicated",
@@ -100,10 +101,20 @@ const openFailed = async () => {
   await click("Recovery failed");
 };
 
+it("does not offer a retry when the viewer cannot restore the failed computer", async () => {
+  computer.updates.mockResolvedValue([{ ...failed, recoverComputerId: undefined }]);
+  await openFailed();
+  expect(button("Restore last save")).toBeUndefined();
+});
+
 it("shows the failed recovery's error after its Recover press is refused", async () => {
   computer.recover.mockRejectedValueOnce(new Error("refused"));
   await openFailed();
   await click("Restore last save");
+  expect(computer.recover).toHaveBeenCalledWith({
+    botId: failed.botId,
+    expectedComputerId: "computer-ada",
+  });
   expect(failureShown()).toBe(true);
 });
 

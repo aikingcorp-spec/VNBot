@@ -32,6 +32,7 @@ import {
   resolveActionApprovalDetail,
   watchToolRefusal,
 } from "@rakazo/core";
+import { urlSite } from "@rakazo/core/egress";
 import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
@@ -233,6 +234,18 @@ export async function checkRoutineWatch(
   if (watch.kind === "mcp")
     return checkRoutineMcpWatch(deps.mcpEvents, routine, watch.mcpEvent, now, filter);
   const previous = parseRoutineWatchState(routine.watchState);
+  if (watch.kind === "http" || watch.kind === "restock") {
+    const rules = await listApprovalRules(deps.prisma, routine);
+    const { decision } = resolveActionApprovalDetail({
+      toolName: "schedule_create",
+      site: urlSite(watch.url),
+      rules: rules.filter((rule) => rule.matchKind === "site") as ActionApprovalRule[],
+    });
+    if (decision === "deny")
+      throw new RoutineWatchError(
+        "Bạn đã chặn trang này. Hãy kiểm tra lại quy tắc trước khi bật lại quy trình.",
+      );
+  }
   if (watch.kind === "restock")
     return compareRestockObservation(
       previous,

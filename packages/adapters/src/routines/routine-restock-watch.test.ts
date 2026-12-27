@@ -27,11 +27,20 @@ const page = (availability: string, price = "199.00") =>
     offers: { availability: `https://schema.org/${availability}`, price, priceCurrency: "USD" },
   })}</script>`;
 
+const prisma = {
+  spaceMember: { findUnique: async () => null },
+  spaceSettingOverride: { findUnique: async () => null },
+  userActionApprovalRule: { findMany: async () => [] },
+};
+
 function setup(body = page("OutOfStock"), status = 200) {
   const fetch = vi.fn<typeof globalThis.fetch>(
     async () => new Response(body, { status, headers: { "content-type": "text/html" } }),
   );
-  const deps = { http: { fetch, resolveHostname: publicResolver } } as unknown as RoutineWatchDeps;
+  const deps = {
+    prisma,
+    http: { fetch, resolveHostname: publicResolver },
+  } as unknown as RoutineWatchDeps;
   const routine: RoutineWatchTarget = {
     id: "routine-1",
     spaceId: "space-1",
@@ -270,6 +279,7 @@ describe("restock watch ticks", () => {
     };
     const deps = {
       prisma: {
+        ...prisma,
         routine: { updateMany },
         $transaction: vi.fn(async (work: (client: unknown) => unknown) => work(tx)),
       },

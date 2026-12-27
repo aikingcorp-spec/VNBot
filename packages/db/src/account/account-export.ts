@@ -480,7 +480,7 @@ async function* spaceRecords(
   };
   for (let cursor = ""; ; ) {
     const roots = await prisma.artifact.findMany({
-      // Files from private chats would come back shared, so they stay out like those chats.
+      // Private chat files would come back shared. The importer marks these attachments missing.
       where: { ...tenant, id: { gt: cursor }, rootArtifactId: null, memberUserId: null },
       orderBy: { id: "asc" },
       take: PAGE,

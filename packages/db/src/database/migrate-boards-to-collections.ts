@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { contentEncryptionOf, loadSpaceContentKeys } from "../encryption/content-encryption.js";
-import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import type { PrismaClient } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import { readJsonColumn } from "./json-column.js";
 import { migratedBoardShape } from "./migrated-board-shape.js";
 
@@ -63,23 +64,47 @@ function formatTicketComments(comments: readonly LegacyCommentRow[]): string {
     .join("\n\n");
 }
 
+const legacyMember = Prisma.sql`COALESCE(to_jsonb(b)->>'memberUserId',
+  CASE WHEN to_jsonb(b)->>'visibility' = 'private' THEN
+    COALESCE(to_jsonb(b)->>'ownerUserId', to_jsonb(b)->>'createdByUserId') END)`;
+
+const pendingBoard = Prisma.sql`b."copiedCollectionId" IS NULL OR b."copiedVersion" IS DISTINCT FROM b."updatedAt"
+  OR EXISTS (SELECT FROM tickets t WHERE t."boardId" = b.id
+    AND (t."copiedRecordId" IS NULL OR t."copiedVersion" IS DISTINCT FROM t."updatedAt"))
+  OR EXISTS (SELECT FROM tickets t JOIN ticket_comments c ON c."ticketId" = t.id
+    WHERE t."boardId" = b.id AND c."copiedVersion" IS DISTINCT FROM c."updatedAt")`;
+
+async function legacyBoardsPresent(prisma: PrismaClient) {
+  const [tables] = await prisma.$queryRaw<Array<{ present: boolean }>>`
+    SELECT to_regclass('boards') IS NOT NULL AS present
+  `;
+  return tables?.present;
+}
+
+/** Match the archive's own private boards and the shared boards of Spaces the user owns. */
+export async function hasPendingBoardExport(prisma: PrismaClient, userId: string) {
+  if (!(await legacyBoardsPresent(prisma))) return false;
+  const [result] = await prisma.$queryRaw<Array<{ pending: boolean }>>`
+    SELECT EXISTS (
+      SELECT FROM boards b
+      JOIN space_members m ON m."spaceId" = b."spaceId" AND m."userId" = ${userId}
+      JOIN spaces s ON s.id = b."spaceId" AND s."deletingAt" IS NULL
+      WHERE (${legacyMember} = m."userId" OR (m.role = 'owner' AND ${legacyMember} IS NULL))
+        AND (${pendingBoard})
+    ) AS pending
+  `;
+  return result!.pending;
+}
+
 /**
  * One transaction per board. A failed board stays pending, which holds back the table drop, and the
  * others are still copied; the first failure is thrown once every board was tried.
  */
 export async function migrateBoardsToCollections(prisma: PrismaClient) {
   const counts = { boardsMigrated: 0, ticketsMigrated: 0 };
-  const [tables] = await prisma.$queryRaw<Array<{ present: boolean }>>`
-    SELECT to_regclass('boards') IS NOT NULL AS present
-  `;
-  if (!tables?.present) return counts;
+  if (!(await legacyBoardsPresent(prisma))) return counts;
   const boards = await prisma.$queryRaw<Array<{ id: string; spaceId: string }>>`
-    SELECT b.id, b."spaceId" FROM boards b
-    WHERE b."copiedCollectionId" IS NULL OR b."copiedVersion" IS DISTINCT FROM b."updatedAt"
-      OR EXISTS (SELECT FROM tickets t WHERE t."boardId" = b.id
-        AND (t."copiedRecordId" IS NULL OR t."copiedVersion" IS DISTINCT FROM t."updatedAt"))
-      OR EXISTS (SELECT FROM tickets t JOIN ticket_comments c ON c."ticketId" = t.id
-        WHERE t."boardId" = b.id AND c."copiedVersion" IS DISTINCT FROM c."updatedAt")
+    SELECT b.id, b."spaceId" FROM boards b WHERE ${pendingBoard}
     ORDER BY b.id
   `;
   let failure: { error: unknown } | undefined;
@@ -105,9 +130,7 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${source.id}, 0))`;
       const [board] = await tx.$queryRaw<LegacyBoardRow[]>`
         SELECT b.id, b."spaceId", b.name, b."ticketPrefix", b."createdAt", b."updatedAt", b."copiedCollectionId", b."copiedVersion",
-          COALESCE(to_jsonb(b)->>'memberUserId',
-            CASE WHEN to_jsonb(b)->>'visibility' = 'private' THEN
-              COALESCE(to_jsonb(b)->>'ownerUserId', to_jsonb(b)->>'createdByUserId') END) AS "memberUserId",
+          ${legacyMember} AS "memberUserId",
           to_jsonb(b)->>'visibility' AS visibility,
           COALESCE(to_jsonb(b)->>'createdByUserId', to_jsonb(b)->>'ownerUserId') AS "createdByUserId",
           to_jsonb(b)->>'createdByBotId' AS "createdByBotId",
@@ -165,6 +188,7 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
         LIMIT 1
       `;
       const shape = migratedBoardShape(first?.locale);
+      const name = board.name.trim() || shape.name;
       const collectionId =
         board.copiedCollectionId ??
         (
@@ -172,7 +196,7 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
             data: {
               spaceId,
               memberUserId,
-              name: board.name.trim() || shape.name,
+              name,
               icon: "square-kanban",
               kind: MIGRATED_BOARD_COLLECTION_KIND,
               fields: shape.fields,
@@ -189,16 +213,21 @@ async function copyBoard(prisma: PrismaClient, source: { id: string; spaceId: st
         await tx.$executeRaw`SELECT id FROM collections WHERE id = ${collectionId} AND "spaceId" = ${spaceId} FOR UPDATE`;
         const previous = await tx.collection.findFirstOrThrow({
           where: { id: collectionId, spaceId, memberUserId },
-          select: { updatedAt: true },
+          select: { name: true, archivedAt: true, updatedAt: true },
         });
+        const changed = board.copiedVersion?.getTime() !== board.updatedAt.getTime();
+        const edited = previous.updatedAt.getTime() !== board.copiedVersion?.getTime();
         if (
-          board.copiedVersion?.getTime() !== board.updatedAt.getTime() &&
-          previous.updatedAt.getTime() === board.copiedVersion?.getTime()
+          changed &&
+          edited &&
+          (previous.name !== name || previous.archivedAt?.getTime() !== board.archivedAt?.getTime())
         )
+          throw new Error("Both the legacy board and its Collection changed");
+        if (changed && !edited)
           await tx.collection.update({
             where: { id: collectionId, spaceId, memberUserId },
             data: {
-              name: board.name.trim() || shape.name,
+              name,
               archivedAt: board.archivedAt,
               updatedAt: board.updatedAt,
             },

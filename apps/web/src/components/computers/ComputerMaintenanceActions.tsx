@@ -8,7 +8,7 @@ import { errorText } from "../../lib/query/user-error";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ComputerRestartButton } from "./ComputerRestartButton";
 
-type Action = "recover" | "reset";
+type Repair = { botId: string; expectedComputerId: string; action: "recover" | "reset" };
 
 /**
  * A broken computer can restart or restore its last saved workspace.
@@ -24,18 +24,28 @@ export function ComputerMaintenanceActions({
   onChanged: () => Promise<void>;
   onRestarted?: () => Promise<void>;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<Repair | null>(null);
   const { t } = useLingui();
   const repair = useSave({
-    save: async (action: Action, rpc) => {
+    save: async ({ action, ...target }: Repair, rpc) => {
       if (action === "recover")
-        await computerUpdates.start(botId, "recover", (id) => rpc.computer.recover({ botId: id }));
-      else await rpc.computer.reset({ botId });
-      setConfirming(false);
+        await computerUpdates.start(target.botId, "recover", () => rpc.computer.recover(target));
+      else await rpc.computer.reset(target);
+      setConfirming(null);
       await onChanged();
     },
   });
   const pending = repair.pending;
+
+  if (
+    confirming &&
+    (confirming.botId !== botId ||
+      computer?.botId !== botId ||
+      computer.computerId !== confirming.expectedComputerId ||
+      computer.canControl === false ||
+      computerRepairAction(computer) !== confirming.action)
+  )
+    setConfirming(null);
 
   // The shared status can belong to another bot's open computer; acting on this bot needs its own.
   if (computer?.botId !== botId) return null;
@@ -48,8 +58,8 @@ export function ComputerMaintenanceActions({
     return null;
 
   const busy = computerRepairBlocked(computer);
-  const action: Action = computerRepairAction(computer);
-  const canRestore = action !== "reset" || computer.canControl !== false;
+  const expectedComputerId = computer.computerId;
+  const action = computerRepairAction(computer);
 
   return (
     <>
@@ -60,27 +70,27 @@ export function ComputerMaintenanceActions({
         variant="menu"
         disabled={pending}
         restore={
-          !canRestore
+          !expectedComputerId || computer.canControl === false
             ? undefined
             : {
                 disabled: busy || pending,
                 onClick: () => {
                   repair.reset();
-                  setConfirming(true);
+                  setConfirming({ botId, expectedComputerId, action });
                 },
               }
         }
       />
       <ConfirmDialog
-        open={confirming && canRestore}
-        onCancel={() => setConfirming(false)}
+        open={Boolean(confirming)}
+        onCancel={() => setConfirming(null)}
         title={<Trans>Restore last save?</Trans>}
         description={
           <Trans>The computer goes back to its last saved workspace. Unsaved work is lost.</Trans>
         }
         error={repair.error ? errorText(repair.error, t`Could not update computer`) : null}
         confirmDisabled={busy || pending}
-        onConfirm={() => repair.run(action)}
+        onConfirm={() => confirming && repair.run(confirming)}
         confirmLabel={pending ? <Trans>Restoring…</Trans> : <Trans>Restore</Trans>}
       />
     </>

@@ -6,7 +6,10 @@ import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import { LocalKeyProvider, masterKeysFromEnv } from "../encryption/content-keys.js";
 import { provisionMessagingIdentity } from "../messaging/messaging.js";
 import { createDb } from "./client.js";
-import { migrateBoardsToCollections } from "./migrate-boards-to-collections.js";
+import {
+  hasPendingBoardExport,
+  migrateBoardsToCollections,
+} from "./migrate-boards-to-collections.js";
 import { runAsSystem, runAsTenant } from "./row-security.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -73,7 +76,10 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
         await prisma.$executeRaw`INSERT INTO ticket_comments (id,"ticketId","spaceId",body,"updatedAt","authorUserId")
         VALUES ('reply','one',${spaceId},${comment.body},now(),${userId})`;
         expect(await pending()).toBe(true);
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(true);
+        expect(await hasPendingBoardExport(prisma, randomUUID())).toBe(false);
         await expect(migrateBoardsToCollections(prisma)).rejects.toMatchObject({ code: "P2003" });
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(true);
         expect(await pending()).toBe(true);
         expect(await prisma.collectionRecord.count({ where: { spaceId } })).toBe(1);
         await prisma.$executeRaw`UPDATE tickets SET "createdByUserId"=null WHERE id='two'`;
@@ -121,8 +127,10 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
         expect(raw?.body).not.toContain("Private");
         await prisma.$executeRaw`INSERT INTO ticket_comments (id,"ticketId","spaceId",body,"updatedAt") VALUES ('late','one',${spaceId},'Late reply',now())`;
         expect(await pending()).toBe(true);
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(true);
         await migrateBoardsToCollections(prisma);
         expect(await pending()).toBe(false);
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(false);
         const updated = await prisma.collectionRecord.findUniqueOrThrow({
           where: { id: record.id },
         });
@@ -130,6 +138,27 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
           comments: expect.stringMatching(/Private comment[\s\S]+Late reply/),
         });
         expect(await prisma.collectionRecord.count({ where })).toBe(2);
+        await prisma.collection.update({
+          where: { id: board.id },
+          data: { icon: "star", updatedAt: new Date(board.updatedAt.getTime() + 1000) },
+        });
+        await prisma.$executeRaw`UPDATE boards SET name='Renamed', "updatedAt"="updatedAt"+interval '2 seconds' WHERE id='b'`;
+        await expect(migrateBoardsToCollections(prisma)).rejects.toThrow("Both the legacy board");
+        expect(await pending()).toBe(true);
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(true);
+        const resolved = await prisma.collection.update({
+          where: { id: board.id },
+          data: { name: "Renamed" },
+        });
+        expect(resolved.icon).toBe("star");
+        await migrateBoardsToCollections(prisma);
+        expect(await pending()).toBe(false);
+        await prisma.$executeRaw`UPDATE tickets SET "updatedAt"="updatedAt"+interval '1 second' WHERE id='shared'`;
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(true);
+        await migrateBoardsToCollections(prisma);
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(false);
+        await prisma.$executeRaw`INSERT INTO boards (id,"spaceId","updatedAt","memberUserId") VALUES ('other',${spaceId},now(),${randomUUID()})`;
+        expect(await hasPendingBoardExport(prisma, userId)).toBe(false);
       } finally {
         await prisma.messagingIdentity.deleteMany({ where: { userId } });
         await prisma.organization.deleteMany({ where: { id: spaceId } });

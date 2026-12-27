@@ -946,10 +946,25 @@ describePostgres("account export (PostgreSQL)", () => {
         const thread = await prisma.thread.create({
           data: { spaceId: space, userId, memberUserId: userId, memberBotId: botId },
         });
+        const file = { name: "private.txt", mimeType: "text/plain", size: 4 };
+        const attachment = await prisma.artifact.create({
+          data: {
+            ...file,
+            spaceId: space,
+            userId,
+            memberUserId: userId,
+            botId,
+            hash: "private-hash",
+            storageKey: thread.id,
+          },
+        });
         await createThreadMessage(prisma, {
           threadId: thread.id,
           role: "user",
-          blocks: [{ kind: "text", text }],
+          blocks: [
+            { kind: "text", text },
+            { kind: "file", ...file, artifactId: attachment.id },
+          ],
         });
         return thread.id;
       };
@@ -993,6 +1008,8 @@ describePostgres("account export (PostgreSQL)", () => {
       new TextDecoder().decode(unzipSync(bytes)[accountExportPaths.records(spaceId)]);
     const archive = await download(member);
     const text = recordsOf(archive, space);
+    expect(text).toContain("private.txt");
+    expect(Object.keys(unzipSync(archive)).some((key) => key.includes("/artifacts/"))).toBe(false);
     for (const word of ["AMBER", "COBALT"]) expect(text).toContain(word);
     for (const word of ["VERMILION", "OCHRE"]) expect(text).not.toContain(word);
     const records = text
@@ -1060,12 +1077,20 @@ describePostgres("account export (PostgreSQL)", () => {
         {
           memberUserId: importer,
           memberBot: { name: ownBot, conversationMode: "private" },
-          messages: [{ blocks: [{ kind: "text", text: "Own bot hears AMBER" }] }],
+          messages: [
+            {
+              blocks: [
+                { kind: "text", text: "Own bot hears AMBER" },
+                { kind: "text", text: expect.stringContaining("tệp đính kèm") },
+              ],
+            },
+          ],
         },
       ]);
       const again = recordsOf(await download(importer), importedSpace);
       for (const word of ["Own bot hears AMBER", "Own note AMBER"]) expect(again).toContain(word);
       expect(again).not.toContain("COBALT");
+      expect(again).not.toContain("private.txt");
 
       // A left-out chat still claims its ids, and naming another owner cannot shed its privacy.
       const files = unzipSync(archive);

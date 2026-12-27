@@ -12,7 +12,11 @@ const RETRY_MS = 5_000;
  */
 export function createComputerUpdates(client: {
   list: () => Promise<ComputerUpdate[]>;
-  start: (botId: string, action: "update" | "recover") => Promise<ComputerUpdate>;
+  start: (
+    botId: string,
+    action: "update" | "recover",
+    expectedComputerId?: string,
+  ) => Promise<ComputerUpdate>;
   dismiss: (id: string) => Promise<unknown>;
   /** The list belongs to the selected Space, so switching starts over. */
   onSpaceChange?: (listener: () => void) => () => void;
@@ -106,6 +110,22 @@ export function createComputerUpdates(client: {
       state = { updates: [], openId: null };
     };
   };
+  /** `begin` sends the start through the caller's own client instead of this store's. */
+  async function start(
+    botId: string,
+    action: "update" | "recover" = "update",
+    begin: (botId: string, action: "update" | "recover") => Promise<ComputerUpdate> = client.start,
+  ) {
+    const epoch = generation;
+    const update = await begin(botId, action);
+    if (epoch !== generation) return;
+    revision++;
+    state = {
+      updates: [update, ...state.updates.filter((item) => item.id !== update.id)],
+      openId: update.id,
+    };
+    emit();
+  }
   return {
     getSnapshot: () => state,
     subscribe(listener: () => void) {
@@ -137,24 +157,9 @@ export function createComputerUpdates(client: {
       state = { ...state, openId: id };
       emit();
     },
-    /** `begin` sends the start through the caller's own client instead of this store's. */
-    async start(
-      botId: string,
-      action: "update" | "recover" = "update",
-      begin: (
-        botId: string,
-        action: "update" | "recover",
-      ) => Promise<ComputerUpdate> = client.start,
-    ) {
-      const epoch = generation;
-      const update = await begin(botId, action);
-      if (epoch !== generation) return;
-      revision++;
-      state = {
-        updates: [update, ...state.updates.filter((item) => item.id !== update.id)],
-        openId: update.id,
-      };
-      emit();
+    start,
+    retryRecovery(botId: string, expectedComputerId: string) {
+      return start(botId, "recover", () => client.start(botId, "recover", expectedComputerId));
     },
     async dismiss(id: string) {
       const epoch = generation;

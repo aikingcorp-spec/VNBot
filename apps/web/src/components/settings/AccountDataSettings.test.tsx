@@ -52,7 +52,7 @@ vi.mock("@rakazo/ui-web", () => ({
     <button type="button" {...props} />
   ),
   Spinner: () => null,
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 import { AccountDataSettings } from "./AccountDataSettings";
@@ -113,6 +113,8 @@ it("confirms identity before minting the export token, then downloads it by link
     )
     .mockResolvedValueOnce({ token: "tok/en+1" });
   await render();
+  const notice = container.querySelector("p")?.textContent;
+  expect(notice).toBeTruthy();
 
   await act(async () => button("Export").click());
   expect(clicked).toHaveLength(0);
@@ -122,6 +124,9 @@ it("confirms identity before minting the export token, then downloads it by link
 
   expect(accountToken).toHaveBeenCalledTimes(2);
   expect(clicked).toHaveLength(1);
+  expect(toast.info).toHaveBeenCalledWith(expect.any(String), {
+    description: notice,
+  });
   const link = new URL(clicked[0]!.href);
   expect(link.pathname).toBe("/api/account/export");
   expect(link.searchParams.get("token")).toBe("tok/en+1");
@@ -149,7 +154,7 @@ it("uploads the chosen archive and refreshes spaces", async () => {
     body: file,
   });
   expect(onImported).toHaveBeenCalledTimes(1);
-  expect(toast.success).toHaveBeenCalledWith("Imported");
+  expect(toast.success).toHaveBeenCalledWith("Imported", { description: expect.any(String) });
   expect(toast.error).not.toHaveBeenCalled();
 });
 
@@ -166,7 +171,7 @@ it("reports a failed refresh after a successful import without failing it", asyn
   await chooseFile(new File(["zip"], "rakazo-export.zip", { type: "application/zip" }));
 
   expect(reportClientError).toHaveBeenCalledWith(refreshError, "account.import.refresh");
-  expect(toast.success).toHaveBeenCalledWith("Imported");
+  expect(toast.success).toHaveBeenCalledWith("Imported", { description: expect.any(String) });
   expect(toast.error).not.toHaveBeenCalled();
 });
 

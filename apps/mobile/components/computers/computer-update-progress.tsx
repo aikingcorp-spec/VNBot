@@ -50,6 +50,7 @@ export function ComputerUpdateProgress() {
   useLiveStream(authenticated);
   const labels = computerUpdateLabels();
   const selected = updates.find((item) => item.id === openId);
+  const retryTarget = selected?.recoverComputerId;
   if (!authenticated) return null;
   return (
     <>
@@ -140,7 +141,7 @@ export function ComputerUpdateProgress() {
                 {t`Could not complete action`}
               </Text>
             ) : null}
-            {selected.status === "failed" ? (
+            {selected.status === "failed" && retryTarget ? (
               <NativeActionButton
                 label={t`Restore last save`}
                 busy={busy}
@@ -148,7 +149,7 @@ export function ComputerUpdateProgress() {
                   setBusy(true);
                   setError(false);
                   void computerUpdates
-                    .start(selected.botId, "recover")
+                    .retryRecovery(selected.botId, retryTarget)
                     .catch(fail)
                     .finally(() => setBusy(false));
                 }}

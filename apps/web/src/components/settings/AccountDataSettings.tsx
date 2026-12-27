@@ -19,6 +19,8 @@ export function AccountDataSettings({
   standalone?: "export" | "import";
 }) {
   const { t } = useLingui();
+  const omissions = t`Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals.`;
+  const notice = <p className="text-body-sm text-muted-foreground">{omissions}</p>;
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   const fileInput = useRef<HTMLInputElement>(null);
   const transfer = useSave({
@@ -57,7 +59,8 @@ export function AccountDataSettings({
       return true;
     },
     onSaved: (imported) => {
-      if (imported) toast.success(t`Imported`);
+      if (imported) toast.success(t`Imported`, { description: omissions });
+      else toast.info(t`Download requested`, { description: omissions });
     },
     onFailed: (error) => {
       if (!isIdentityConfirmationRequired(error))
@@ -88,6 +91,7 @@ export function AccountDataSettings({
   if (standalone === "export")
     return (
       <>
+        {notice}
         {exportButton}
         {identityDialog}
       </>
@@ -120,7 +124,13 @@ export function AccountDataSettings({
       />
     </>
   );
-  if (standalone === "import") return importControl;
+  if (standalone === "import")
+    return (
+      <>
+        {notice}
+        {importControl}
+      </>
+    );
   return (
     <>
       <SettingsRow
@@ -131,7 +141,9 @@ export function AccountDataSettings({
             {importControl}
           </>
         }
-      />
+      >
+        {notice}
+      </SettingsRow>
       {onImportAgent ? (
         <SettingsRow
           label={<Trans>Agent from another app</Trans>}

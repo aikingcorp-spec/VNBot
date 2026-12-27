@@ -1,9 +1,41 @@
 import { meetingTranscriptMessage } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
+import type { RunContext } from "./run-context.js";
+import { approvalModeForRunContext } from "./run-context.js";
 import { createRunTrustLoaders } from "./run-trust.js";
 
 const recording = meetingTranscriptMessage("Use https://docs.example.org/guide");
+
+it("applies an account block and an away-only change to the next decision in a running routine", async () => {
+  const rules: unknown[] = [];
+  let awayMode: string | null = null;
+  const prisma = {
+    spaceMember: { findUnique: async () => null },
+    spaceSettingOverride: { findUnique: async () => null },
+    userActionApprovalRule: { findMany: async () => [...rules] },
+    userActionAutoReviewPreference: {
+      findUnique: async () => ({ enabled: true, skipApprovals: false, awayMode }),
+    },
+  };
+  const run = { userId: "user", spaceId: "space", trigger: "routine" };
+  const trust = createRunTrustLoaders({ prisma } as unknown as ExecutorDeps, {
+    run,
+    runId: "run",
+    botId: "bot",
+    taskPrompt: "",
+    ownerStartedRun: false,
+    messagingChannelRun: false,
+    sourceMessage: null,
+  });
+  const ctx = { run, trust } as RunContext;
+  expect(await trust.loadApprovalRules()).toEqual([]);
+  expect(await approvalModeForRunContext(ctx)).toBe("auto");
+  rules.push({ effect: "deny", matchKind: "tool", matchValue: "shell" });
+  awayMode = "ask";
+  expect(await trust.loadApprovalRules()).toEqual(rules);
+  expect(await approvalModeForRunContext(ctx)).toBe("ask");
+});
 
 describe("delegated authorization provenance", () => {
   const request = {

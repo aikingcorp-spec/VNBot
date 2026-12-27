@@ -45,6 +45,8 @@ export const COMPUTER_UPDATE_STAGES = [
 ] as const;
 export const ComputerUpdateSchema = z.object({
   canReleaseReservation: z.boolean().optional(),
+  /** Present on a failed update only when this viewer can restore that computer. */
+  recoverComputerId: Id.optional(),
   action: z.enum(["update", "recover"]),
   id: Id,
   botId: Id,
