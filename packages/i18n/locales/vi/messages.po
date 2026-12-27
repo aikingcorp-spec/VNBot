@@ -11913,7 +11913,7 @@ msgstr "Đang tải trang…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
-msgstr "Máy tính xách tay"
+msgstr "Đang tải tiện ích mở rộng"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Loading plugins…"
