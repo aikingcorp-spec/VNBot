@@ -682,12 +682,10 @@ export class NativeStackController {
   }
 
   stop(force = false): Promise<DesktopLocalStackState> {
-    if (this.stopping) return this.stopping;
-    const stopping = this.stopNative(force).finally(() => {
+    this.stopping ??= this.stopNative(force).finally(() => {
       this.stopping = undefined;
     });
-    this.stopping = stopping;
-    return stopping;
+    return this.stopping;
   }
 
   private async stopNative(force: boolean) {
