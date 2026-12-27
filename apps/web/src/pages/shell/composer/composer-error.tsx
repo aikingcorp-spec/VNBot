@@ -62,7 +62,7 @@ export type ComposerErrorProps = {
 export function useComposerCreditsNotice() {
   const { status, spaceId } = useBilling();
   const prepaidOut = status?.computerCredits
-    ? spendableCredits(status.computerCredits) === 0
+    ? (status.computerCredits.spendable ?? spendableCredits(status.computerCredits)) === 0
     : (status?.computerUsagePercent ?? 0) >= 100;
   const kind = status?.prepaid
     ? status.access && prepaidOut
@@ -239,11 +239,13 @@ export function ComposerError({
                   ? billing.topUp
                     ? t`Nạp thêm credits`
                     : t`Manage billing`
-                  : hoursOut === "trial"
-                    ? t`Start plan now`
-                    : hoursOut === "cancelled_trial"
-                      ? t`Renew plan`
-                      : t`Upgrade`,
+                  : billing?.storeManaged
+                    ? t`Manage billing`
+                    : hoursOut === "trial"
+                      ? t`Start plan now`
+                      : hoursOut === "cancelled_trial"
+                        ? t`Renew plan`
+                        : t`Upgrade`,
                 onClick: onOpenBilling,
               }
             : canSwitchModelOnError && onSwitchModel

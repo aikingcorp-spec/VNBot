@@ -80,6 +80,19 @@ it("marks applied main-role reads stale after a preferences signal, but not scop
   expect(client.getQueryState(bots)?.isInvalidated).toBe(false);
 });
 
+it("reads the account voice again in other tabs after a preferences signal", async () => {
+  const client = new QueryClient();
+  const voice = [
+    ["user:user-1", "space:space-1", "voice", "realtime", "status"],
+    { type: "query" },
+  ];
+  client.setQueryData(voice, {});
+
+  await spaceChanged("preferences", client);
+
+  expect(client.getQueryState(voice)?.isInvalidated).toBe(true);
+});
+
 it("marks the MCP server list and Space access stale after a capabilities signal", async () => {
   const client = new QueryClient();
   const servers = key("mcp", "servers", "list");

@@ -51,7 +51,6 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["voice", "catalog"],
     ["voice", "credentials"],
     ["voice", "status"],
-    ["voice", "realtime"],
     ["voice", "voices"],
     ["voice", "models"],
   ],
@@ -188,7 +187,9 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
       if (
         kind === "preferences" &&
         (path[2] === "me" ||
-          path.slice(-3).join(".") === "models.organizationConnections.available")
+          ["models.organizationConnections.available", "voice.realtime.status"].includes(
+            path.slice(-3).join("."),
+          ))
       )
         return true;
       // A main-model change reaches every Space that inherits it. Only the applied role reads

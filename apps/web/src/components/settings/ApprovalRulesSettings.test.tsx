@@ -195,7 +195,7 @@ it("sets the mode, says what it does, and lists Auto only when an approval model
       button(container, "Ask", '[data-testid="approval-away-mode"]')?.getAttribute("aria-pressed"),
     ).toBe("true");
     expect(container.textContent).toContain(
-      "In your chats, asks only before purchases and the first use of your computer.",
+      "In your chats, runs everything without asking, purchases included.",
     );
     // Flipping When you're away to Never ask saves only awayMode.
     await act(async () =>
@@ -207,7 +207,7 @@ it("sets the mode, says what it does, and lists Auto only when an approval model
     });
     await vi.waitFor(() =>
       expect(container.textContent).toContain(
-        "Asks only before purchases and the first use of your computer. Only Block rules apply.",
+        "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it.",
       ),
     );
     // No rules yet, so no rule groups.
@@ -282,7 +282,7 @@ it("grays out allow and ask rules in Never ask, where only blocks apply", async 
       true,
       false,
     ]);
-    expect(container.textContent).toContain("Only Block rules apply.");
+    expect(container.textContent).toContain("Only Block rules and your spending limit");
     await act(async () => root.unmount());
   } finally {
     container.remove();

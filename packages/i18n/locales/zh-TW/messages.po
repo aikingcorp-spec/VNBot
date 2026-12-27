@@ -3062,11 +3062,6 @@ msgstr ""
 msgid "Asks before sending, spending or changing anything in your apps."
 msgstr "在你的應用程式中傳送、花費或變更任何內容前先詢問。"
 
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Asks only before purchases and the first use of your computer. Only Block rules apply."
-msgstr ""
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
@@ -12296,7 +12291,7 @@ msgstr "在瀏覽器中登入，並在出現提示時貼上此代碼。然後返
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "In your chats, asks only before purchases and the first use of your computer."
+msgid "In your chats, runs everything without asking, purchases included."
 msgstr ""
 
 #: apps/mobile/app/meetings.tsx
@@ -19067,6 +19062,11 @@ msgstr "執行"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Runs at"
+msgstr ""
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts

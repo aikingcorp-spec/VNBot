@@ -26,7 +26,7 @@ import {
   usageModelKey,
   usageModelLabels,
 } from "@rakazo/core/usage-model-labels";
-import { customUsageNote, formatResetWait } from "@rakazo/i18n/billing";
+import { customUsageNote, formatResetWait, usageBillingLabel } from "@rakazo/i18n/billing";
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";
@@ -334,7 +334,7 @@ export default function Account() {
   const mediaCatalog = useScreenQuery(rpcQuery("models/media", {}), { enabled });
   const customNames = customUsageNames(credentials.data);
   const labels = usageModelLabels(
-    usage?.models ?? [],
+    usage?.modelOptions ?? [],
     usageModelCatalog(catalog.data, mediaCatalog.data),
     catalog.isError || mediaCatalog.isError
       ? t`Model name unavailable`
@@ -349,13 +349,14 @@ export default function Account() {
       {usage.models.map((row) => {
         const key = usageModelKey(row);
         const { label, providerLabel } = labels.byKey.get(key)!;
+        const source = [providerLabel, usageBillingLabel(row.billing)].filter(Boolean).join(", ");
         const totals = t`${ph({ calls: count.format(row.modelCalls) })} calls, ${ph({ tokens: tokenCount(row) })} tokens`;
         return (
           <SettingsRow
-            key={key}
+            key={`${key}:${row.billing ?? ""}`}
             accessible
             title={label}
-            detail={providerLabel ? `${providerLabel}, ${totals}` : totals}
+            detail={source ? `${source}, ${totals}` : totals}
             value={cost(row)}
           />
         );

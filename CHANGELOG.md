@@ -8,6 +8,10 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [0.7.2] - 2026-12-27
 
+### Trước khi nâng cấp bản tự cài đặt
+
+- Máy chủ chạy bằng `infra/compose/docker-compose.yml` giờ luôn ở chế độ chính thức, kể cả khi `.env` ghi `NODE_ENV=development`. Nếu `BETTER_AUTH_SECRET` còn là giá trị mẫu, hãy đổi sang một chuỗi ngẫu nhiên riêng (`openssl rand -hex 32`) trước khi khởi động lại, nếu không máy chủ sẽ không chạy. Mọi người phải đăng nhập lại sau khi đổi. Giữ nguyên `ENCRYPTION_KEY` đang dùng: đổi khóa này thì dữ liệu đã mã hóa không đọc lại được.
+
 ### Bảo mật
 
 - Bot chạy lệnh trên máy tính hoặc kịch bản trong trình duyệt thì VNBot xét từng lệnh: lệnh chỉ đọc chạy luôn, lệnh gây hỏng máy luôn bị chặn, còn lại theo mức phê duyệt bạn chọn. Lệnh giấu lệnh thứ hai không lọt qua được.
@@ -25,13 +29,13 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 ### Mới
 
 - **Khi bạn vắng mặt:** chọn mức phê duyệt riêng, bằng hoặc chặt hơn, cho quy trình tự chạy và tin nhắn từ người khác.
-- **Gọi bằng ChatGPT:** chọn GPT Live 1.2 hoặc 1.1 ngay trong danh sách nhà cung cấp giọng nói, và tự thử lại một lần khi chưa nối được cuộc gọi. **Giọng nói tài khoản** vẫn là cách dùng gói ChatGPT để điều khiển màn hình.
+- **Gọi bằng ChatGPT:** chọn GPT Live 1.2 hoặc 1.1 ngay trong danh sách nhà cung cấp giọng nói, và tự thử lại một lần khi cuộc gọi vừa bắt đầu đã rớt kết nối. **Giọng nói tài khoản** vẫn là cách dùng gói ChatGPT để điều khiển màn hình.
 - Thêm Gemini 4 Live và Gemini 3.8 Live cho cuộc gọi.
 - Sửa email ngay trên thẻ duyệt trước khi bot gửi, có Cc, Bcc và nhiều người nhận.
 - Mở một câu trả lời để đọc và nhắn tiếp trong luồng riêng của nó.
-- Khi hết credits, chuyển sang model dự phòng bằng một nút ngay trên ô nhập tin.
-- Mục Sử dụng cho biết từng lượt gọi tính vào gói đăng ký, credits hay khóa API.
-- **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động.
+- Khi một lượt trả lời lỗi vì hết hạn mức, có nút chạy lại bằng model dự phòng ngay trên ô nhập tin nếu bot đã có model dự phòng dùng được. Các trường hợp khác có nút để bạn tự chọn model.
+- Mục Sử dụng tách phần dùng của mỗi model theo nguồn trả tiền: gói đăng ký, credits hay khóa API.
+- **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động. **Ở Không hỏi, bot mua hàng và dùng máy tính đã ghép đôi mà không hỏi lại**; chỉ quy tắc Chặn và hạn mức chi tiêu giữ bot lại.
 - **Bảng công việc chuyển sang Bộ sưu tập:** thẻ việc, bình luận và trạng thái đã lưu trữ được chép sang tự động; bảng riêng vẫn riêng.
 - **Quy trình theo sự kiện ứng dụng:** chạy quy trình khi có thư Gmail mới, mã đẩy lên GitHub và sự kiện của các ứng dụng đã kết nối.
 - **Xóa sạch máy của bot** trong menu máy tính, giữ nguyên bot và các cuộc trò chuyện.
@@ -43,6 +47,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Thay đổi
 
+- Trong chat riêng có nút chọn model, bot không còn tự chuyển sang model dự phòng khi lỗi; bạn bấm nút để chuyển.
+- Tin nhắn SMS và RCS, kể cả từ số của bạn, theo mức phê duyệt **Khi bạn vắng mặt**, và không dùng để trả lời lời mời hay rời nhóm. Hãy làm việc đó trong ứng dụng hoặc kênh đã xác minh.
 - Thanh ứng dụng bên trái chỉ hiện khi không gian đã có Bộ sưu tập.
 - Bot hỏi lại theo cách rõ hơn khi muốn chạy lệnh hoặc dùng ứng dụng trên máy của bạn.
 - Sao lưu máy của bot nhanh hơn và báo rõ cần dọn bao nhiêu khi đầy.

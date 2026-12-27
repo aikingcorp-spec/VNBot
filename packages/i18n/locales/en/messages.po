@@ -3061,11 +3061,6 @@ msgstr "Asking you to take over"
 msgid "Asks before sending, spending or changing anything in your apps."
 msgstr "Asks before sending, spending or changing anything in your apps."
 
-#: apps/mobile/components/settings/approval-settings-rows.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "Asks only before purchases and the first use of your computer. Only Block rules apply."
-msgstr "Asks only before purchases and the first use of your computer. Only Block rules apply."
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
 #: apps/web/src/pages/shell/computers/computer-panel.tsx
@@ -12295,8 +12290,8 @@ msgstr "In your browser, sign in and paste this code when asked. Then return to 
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-msgid "In your chats, asks only before purchases and the first use of your computer."
-msgstr "In your chats, asks only before purchases and the first use of your computer."
+msgid "In your chats, runs everything without asking, purchases included."
+msgstr "In your chats, runs everything without asking, purchases included."
 
 #: apps/mobile/app/meetings.tsx
 #: apps/mobile/components/meetings/in-person-meeting.tsx
@@ -19067,6 +19062,11 @@ msgstr "Runs"
 msgctxt "approval card field"
 msgid "Runs at"
 msgstr "Runs at"
+
+#: apps/mobile/components/settings/approval-settings-rows.tsx
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+msgid "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
+msgstr "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"

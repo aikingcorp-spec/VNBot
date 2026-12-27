@@ -662,7 +662,7 @@ test "the Approvals section switches the mode and edits, removes and adds rules"
   answer fetch "https://rakazo.test/rpc/autoReview/get" with 200 {"json": {"mode": "never", "enabled": false, "checkerAvailable": false, "skipApprovals": true}}
   tap "approval-mode-never"
   clock data
-  expect text "approval-mode-detail" == "Asks only before purchases and the first use of your computer. Only Block rules apply."
+  expect text "approval-mode-detail" == "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
   answer fetch "https://rakazo.test/rpc/approvalRules/set" with 200 {"json": {"id": "r1", "effect": "deny", "matchKind": "tool", "matchValue": "web_search", "createdAt": "2026-01-01T08:00:00.000Z"}}
   answer fetch "https://rakazo.test/rpc/approvalRules/list" with 200 {"json": [{"id": "r1", "effect": "deny", "matchKind": "tool", "matchValue": "web_search", "createdAt": "2026-01-01T08:00:00.000Z"}, {"id": "r2", "effect": "deny", "matchKind": "category", "matchValue": "payments", "createdAt": "2026-01-01T08:00:00.000Z"}]}
   type "approval-rule-effect-r1" "deny"

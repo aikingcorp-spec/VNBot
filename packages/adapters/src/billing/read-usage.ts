@@ -31,6 +31,30 @@ const byCost = (a: Costed, b: Costed) =>
         ? -1
         : b.costUsd - a.costUsd;
 
+/** One row per model: the breakdown splits a model by who paid for its calls. */
+export function usageByModel(rows: UsageBreakdown["models"]): UsageBreakdown["models"] {
+  const models = new Map<string, UsageBreakdown["models"][number]>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.provider, row.model]);
+    const merged = models.get(key);
+    if (!merged) {
+      models.set(key, { ...row, billing: undefined });
+      continue;
+    }
+    const partial = new Set([...(merged.partial ?? []), ...(row.partial ?? [])]);
+    const sum = (figure: "totalTokens" | "costUsd") => {
+      const [a, b] = [merged[figure], row[figure]];
+      if ((a === null) !== (b === null)) partial.add(figure);
+      return a === null ? b : a + (b ?? 0);
+    };
+    merged.totalTokens = sum("totalTokens");
+    merged.costUsd = sum("costUsd");
+    merged.modelCalls += row.modelCalls;
+    if (partial.size) merged.partial = [...partial];
+  }
+  return [...models.values()];
+}
+
 /**
  * Why this run may not read the member's spend: only a run they started, in a chat that is theirs
  * (their private chat, or their own bot's chat outside any group or channel), with no outside
@@ -158,6 +182,7 @@ function usageView(
     ...tokensPartial(row),
     ...costView(row),
   });
+  const models = usageByModel(usage.models);
   const routines = routineViews(usage, health);
   return {
     days,
@@ -181,11 +206,11 @@ function usageView(
       ...tokensPartial(point),
       ...costView(point),
     })),
-    top_models_by_calls: [...usage.models]
+    top_models_by_calls: [...models]
       .sort((a, b) => b.modelCalls - a.modelCalls)
       .slice(0, TOP)
       .map(model),
-    top_models_by_cost: [...usage.models].sort(byCost).slice(0, TOP).map(model),
+    top_models_by_cost: [...models].sort(byCost).slice(0, TOP).map(model),
     top_bots_by_cost: [...usage.bots]
       .sort(byCost)
       .slice(0, TOP)

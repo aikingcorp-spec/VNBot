@@ -57,6 +57,12 @@ describe("creditsExhausted", () => {
     ).toBeNull();
   });
 
+  it("keeps quiet while a fraction of the allowance that rounds to 100% can still be spent", () => {
+    const planUsage = { usedPercent: 100, resetsAt: "2027-01-01T00:00:00Z", extraUsd: 0 };
+    expect(creditsExhausted(status({ planUsage, balanceUsd: 0.000099 }))).toBeNull();
+    expect(creditsExhausted(status({ planUsage, balanceUsd: 0 }))).toBe("plan");
+  });
+
   it("reports credit exhaustion for zero-balance credit plans, not BYOK accounts", () => {
     expect(creditsExhausted(status({ funding: "credits", balanceUsd: 0 }))).toBe("credits");
     expect(creditsExhausted(status({ funding: "credits", balanceUsd: 2.5 }))).toBeNull();

@@ -394,6 +394,8 @@ export const BillingStatusSchema = z.object({
     .object({
       left: z.number().int().nonnegative(),
       total: z.number().int().nonnegative(),
+      /** Whole credits across every balance together; each balance on its own is rounded down. */
+      spendable: z.number().int().nonnegative().optional(),
       /** When the next credits arrive without the customer doing anything more. */
       arrivesAt: z.iso.datetime().optional(),
       /** Credits from invites, spent after the plan's; the date is when the next ones end. */
@@ -640,7 +642,9 @@ export function creditsExhausted(
   if (!status) return null;
   if (status.planUsage) {
     const extraUsd = status.planUsage.extraUsd ?? 0;
-    return status.planUsage.usedPercent >= 100 && extraUsd <= 0 ? "plan" : null;
+    // The percent is rounded, so a last fraction of the allowance can show as 100.
+    const left = Math.max(extraUsd, status.balanceUsd ?? 0);
+    return status.planUsage.usedPercent >= 100 && left <= 0 ? "plan" : null;
   }
   const balance = modelCreditsUsd(status);
   return balance !== null && balance <= 0 ? "credits" : null;

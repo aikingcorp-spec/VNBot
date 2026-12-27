@@ -137,6 +137,12 @@ it("keeps the prepaid warning hidden while bought or gifted credits are left", (
   }
 });
 
+it("trusts the balance counted together when each part rounds down to nothing", () => {
+  billing = { ...prepaid, computerCredits: { left: 0, total: 200, spendable: 1 } };
+  renderError(null);
+  expect(container!.querySelector('[data-testid="composer-credits-exhausted"]')).toBeNull();
+});
+
 it("describes the Cloud allowance for prepaid plans without a credits balance", () => {
   billing = { ...prepaid, computerUsagePercent: 100, computerCredits: undefined };
   renderError(null);

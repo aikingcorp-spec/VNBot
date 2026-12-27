@@ -140,9 +140,9 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
       : autoReview?.mode === "auto"
         ? t`A model approves routine actions and asks you about the rest.`
         : autoReview?.mode === "never" && resolvedAwayMode !== "never"
-          ? t`In your chats, asks only before purchases and the first use of your computer.`
+          ? t`In your chats, runs everything without asking, purchases included.`
           : autoReview?.mode === "never"
-            ? t`Asks only before purchases and the first use of your computer. Only Block rules apply.`
+            ? t`Runs everything without asking, purchases included. Only Block rules and your spending limit stop it.`
             : autoReview?.mode === "ask"
               ? t`Asks before sending, spending or changing anything in your apps.`
               : null;
