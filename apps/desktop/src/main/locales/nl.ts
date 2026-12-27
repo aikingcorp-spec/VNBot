@@ -402,5 +402,10 @@ export const NL_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "Dit bericht naar {recipient} sturen?",
   "From a bot on {host}": "Van een bot op {host}",
   Send: "Verstuur",
+  "Mac app access is off for this session only.":
+    "De toegang tot Mac-apps is alleen voor deze sessie uit.",
+  "Check write access and retry before restarting VNBot.":
+    "Controleer de schrijftoegang en probeer het opnieuw voordat je VNBot opnieuw start.",
+  "Retry Revoking Mac App Access": "Toegang tot Mac-apps opnieuw intrekken",
   "Revoke Mac App Access": "Toegang tot Mac-apps intrekken",
 };

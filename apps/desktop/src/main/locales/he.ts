@@ -385,5 +385,9 @@ export const HE_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "לשלוח את ההודעה הזו אל {recipient}?",
   "From a bot on {host}": "מבוט ב-{host}",
   Send: "שליחה",
+  "Mac app access is off for this session only.": "הגישה ליישומי Mac כבויה להפעלה הזו בלבד.",
+  "Check write access and retry before restarting VNBot.":
+    "בדקו את הרשאת הכתיבה ונסו שוב לפני הפעלה מחדש של VNBot.",
+  "Retry Revoking Mac App Access": "ניסיון נוסף לביטול הגישה ליישומי Mac",
   "Revoke Mac App Access": "ביטול הגישה ליישומי Mac",
 };

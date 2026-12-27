@@ -31,9 +31,11 @@ export function computerUpdateTitle(update: ComputerUpdate) {
 }
 
 export function computerRecoveryMessage(update: ComputerUpdate) {
-  return update.status === "interrupted"
-    ? t`Recovery is unavailable until the previous operation has stopped.`
-    : t`Recovery restores the last saved workspace. Unsaved work may be lost.`;
+  if (update.status === "interrupted")
+    return t`Recovery is unavailable until the previous operation has stopped.`;
+  // Without a target, this person may not restore the computer.
+  if (!update.recoverComputerId) return t`Ask the computer owner or a Space owner to do this.`;
+  return t`Recovery restores the last saved workspace. Unsaved work may be lost.`;
 }
 
 export function tierComputerDescription(offer: NonNullable<BillingStatus["byokTiers"]>[number]) {

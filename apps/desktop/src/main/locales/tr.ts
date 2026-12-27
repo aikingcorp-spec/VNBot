@@ -400,5 +400,10 @@ export const TR_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "Bu mesaj {recipient} kişisine gönderilsin mi?",
   "From a bot on {host}": "{host} üzerindeki bir bottan",
   Send: "Gönder",
+  "Mac app access is off for this session only.":
+    "Mac uygulama erişimi yalnızca bu oturum için kapalı.",
+  "Check write access and retry before restarting VNBot.":
+    "VNBot'u yeniden başlatmadan önce yazma iznini kontrol edip yeniden deneyin.",
+  "Retry Revoking Mac App Access": "Mac Uygulama Erişimini İptal Etmeyi Yeniden Dene",
   "Revoke Mac App Access": "Mac Uygulamalarına Erişimi İptal Et",
 };

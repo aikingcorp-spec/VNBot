@@ -3059,6 +3059,7 @@ msgstr ""
 msgid "Ask the bot questions"
 msgstr "Fai domande al bot"
 
+#: packages/i18n/src/computer-usage.ts
 #: packages/i18n/src/user-error.ts
 msgid "Ask the computer owner or a Space owner to do this."
 msgstr ""

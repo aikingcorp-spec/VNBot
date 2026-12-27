@@ -37,6 +37,7 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
+import { appHandler } from "../router-test-support.js";
 
 const describePostgres =
   process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL ? describe : describe.skip;
@@ -233,7 +234,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       sandbox,
       env: { agentRuntime: "scripted" },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = appHandler(deps);
     const send = async (input: Record<string, unknown> = {}) => {
       const { response } = await handler.handle(
         new Request("http://127.0.0.1/rpc/threads/send", {
@@ -301,7 +302,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         computerId: fixture.computer.id,
       },
     });
-    const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
+    const { response } = await appHandler(fixture.deps).handle(
       new Request("http://127.0.0.1/rpc/computer/takeover", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -820,7 +821,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     const fixture = await setup("unopened");
     const outsider = await setup("unopened");
     const preview = async (actor: Actor, runId?: string) => {
-      const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
+      const { response } = await appHandler(fixture.deps).handle(
         new Request("http://127.0.0.1/rpc/computer/preview", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -1012,7 +1013,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         },
       });
       const call = async (path: "send" | "react", json: Record<string, unknown>) => {
-        const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
+        const { response } = await appHandler(fixture.deps).handle(
           new Request(`http://127.0.0.1/rpc/threads/${path}`, {
             method: "POST",
             headers: { "content-type": "application/json" },

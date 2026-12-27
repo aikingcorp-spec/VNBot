@@ -403,5 +403,10 @@ export const RU_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "Отправить это сообщение {recipient}?",
   "From a bot on {host}": "От бота на {host}",
   Send: "Отправить",
+  "Mac app access is off for this session only.":
+    "Доступ к приложениям Mac отключён только на этот сеанс.",
+  "Check write access and retry before restarting VNBot.":
+    "Проверьте право на запись и повторите попытку перед перезапуском VNBot.",
+  "Retry Revoking Mac App Access": "Повторить отзыв доступа к приложениям Mac",
   "Revoke Mac App Access": "Отозвать доступ к приложениям Mac",
 };

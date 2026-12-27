@@ -381,5 +381,9 @@ export const HI_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "यह संदेश {recipient} को भेजें?",
   "From a bot on {host}": "{host} पर एक बॉट से",
   Send: "भेजें",
+  "Mac app access is off for this session only.": "Mac ऐप्स की पहुँच केवल इस सत्र के लिए बंद है।",
+  "Check write access and retry before restarting VNBot.":
+    "VNBot को फिर से शुरू करने से पहले लिखने की अनुमति जाँचें और दोबारा कोशिश करें।",
+  "Retry Revoking Mac App Access": "Mac ऐप्स की पहुँच हटाने की फिर कोशिश करें",
   "Revoke Mac App Access": "Mac ऐप्स का एक्सेस वापस लें",
 };

@@ -375,5 +375,9 @@ export const AR_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "هل تريد إرسال هذه الرسالة إلى {recipient}؟",
   "From a bot on {host}": "من بوت على {host}",
   Send: "إرسال",
+  "Mac app access is off for this session only.": "الوصول إلى تطبيقات Mac متوقف لهذه الجلسة فقط.",
+  "Check write access and retry before restarting VNBot.":
+    "تحقق من إذن الكتابة وحاول مرة أخرى قبل إعادة تشغيل VNBot.",
+  "Retry Revoking Mac App Access": "إعادة محاولة إلغاء الوصول إلى تطبيقات Mac",
   "Revoke Mac App Access": "إلغاء الوصول إلى تطبيقات Mac",
 };

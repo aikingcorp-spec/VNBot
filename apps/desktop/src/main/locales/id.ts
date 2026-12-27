@@ -395,5 +395,10 @@ export const ID_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "Kirim pesan ini ke {recipient}?",
   "From a bot on {host}": "Dari bot di {host}",
   Send: "Kirim",
+  "Mac app access is off for this session only.":
+    "Akses aplikasi Mac hanya nonaktif untuk sesi ini.",
+  "Check write access and retry before restarting VNBot.":
+    "Periksa izin tulis dan coba lagi sebelum memulai ulang VNBot.",
+  "Retry Revoking Mac App Access": "Coba Lagi Mencabut Akses Aplikasi Mac",
   "Revoke Mac App Access": "Cabut Akses App Mac",
 };

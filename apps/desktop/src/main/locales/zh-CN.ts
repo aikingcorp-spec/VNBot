@@ -365,5 +365,9 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "要将这条信息发送给 {recipient} 吗？",
   "From a bot on {host}": "来自 {host} 上的机器人",
   Send: "发送",
+  "Mac app access is off for this session only.": "Mac 应用访问权限仅在本次会话中关闭。",
+  "Check write access and retry before restarting VNBot.":
+    "请检查写入权限并重试，然后再重新启动 VNBot。",
+  "Retry Revoking Mac App Access": "重试撤销 Mac 应用访问权限",
   "Revoke Mac App Access": "撤销 Mac 应用访问权限",
 };

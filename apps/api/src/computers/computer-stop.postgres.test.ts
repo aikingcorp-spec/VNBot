@@ -219,12 +219,11 @@ describePostgres("computer stop (PostgreSQL)", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ json }),
       });
-    const stopHandler = new RPCHandler(router);
-    const restartHandler = new RPCHandler(router, {
+    const handler = new RPCHandler(router, {
       clientInterceptors: [onError((error, { path }) => handleRpcError(error, path))],
     });
     const status = async () => {
-      const response = await stopHandler.handle(computerRequest("status", { botId: bot.id }), {
+      const response = await handler.handle(computerRequest("status", { botId: bot.id }), {
         prefix: "/rpc",
         context: { actor },
       });
@@ -233,14 +232,14 @@ describePostgres("computer stop (PostgreSQL)", () => {
     };
     const stop = async () =>
       (
-        await stopHandler.handle(computerRequest("stop", { botId: bot.id }), {
+        await handler.handle(computerRequest("stop", { botId: bot.id }), {
           prefix: "/rpc",
           context: { actor },
         })
       ).response?.status;
     const restart = async (expectedComputerId: string | null = computer.id) =>
       (
-        await restartHandler.handle(
+        await handler.handle(
           computerRequest("restart", {
             botId: bot.id,
             ...(expectedComputerId === null ? {} : { expectedComputerId }),
@@ -272,14 +271,14 @@ describePostgres("computer stop (PostgreSQL)", () => {
       },
       wake: async () =>
         (
-          await restartHandler.handle(computerRequest("boot", { botId: bot.id }), {
+          await handler.handle(computerRequest("boot", { botId: bot.id }), {
             prefix: "/rpc",
             context: { actor },
           })
         ).response?.status,
       screenUrl: async () =>
         (
-          await restartHandler.handle(computerRequest("screenUrl", { botId: bot.id }), {
+          await handler.handle(computerRequest("screenUrl", { botId: bot.id }), {
             prefix: "/rpc",
             context: { actor },
           })
@@ -324,10 +323,11 @@ describePostgres("computer stop (PostgreSQL)", () => {
   }
 
   it.each([
-    { when: "its save fails", saveError: new Error("export failed"), stops: false },
+    { when: "its save fails", saveError: new Error("export failed"), stops: false, status: 500 },
     {
       when: "the provider puts its stop off",
       stopError: new SandboxRateLimitError({ retryAfterMs: DAY_MS }),
+      status: 429,
       stops: true,
     },
   ])("keeps a computer running, slept when idle and metered when $when", async (failure) => {
@@ -337,7 +337,7 @@ describePostgres("computer stop (PostgreSQL)", () => {
     enqueue.mockClear();
     const startedAt = Date.now();
 
-    expect(await stop()).toBe(500);
+    expect(await stop()).toBe(failure.status);
 
     expect(sandbox.stopped).toHaveBeenCalledTimes(failure.stops ? 1 : 0);
     expect(await system.computer.findUniqueOrThrow({ where: { id: computer.id } })).toMatchObject({
@@ -361,7 +361,7 @@ describePostgres("computer stop (PostgreSQL)", () => {
 
   it.each([
     { from: "stopped", stopError: undefined, status: 200, state: "stopped" },
-    { from: "suspended", stopError: new SandboxRateLimitError(), status: 500, state: "suspended" },
+    { from: "suspended", stopError: new SandboxRateLimitError(), status: 429, state: "suspended" },
     {
       from: "suspended",
       stopError: new Error("Boat refused the stop"),

@@ -369,5 +369,9 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "要將這則訊息傳送給 {recipient} 嗎？",
   "From a bot on {host}": "來自 {host} 上的機器人",
   Send: "傳送",
+  "Mac app access is off for this session only.": "Mac App 存取權僅在這次工作階段中關閉。",
+  "Check write access and retry before restarting VNBot.":
+    "請檢查寫入權限並重試，然後再重新啟動 VNBot。",
+  "Retry Revoking Mac App Access": "重試撤銷 Mac App 存取權",
   "Revoke Mac App Access": "撤銷 Mac App 存取權",
 };

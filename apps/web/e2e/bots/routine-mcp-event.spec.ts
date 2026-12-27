@@ -39,7 +39,10 @@ test("selects an MCP event in the routine editor", async ({ page }, testInfo) =>
     .fill("Summarize the build status and flag any failures.");
   await page.getByRole("button", { name: "Add trigger" }).click();
   await page.getByRole("menuitem", { name: "When something changes" }).click();
-  await chooseOption(page.getByRole("combobox", { name: "What to watch" }), "An MCP event");
+  await chooseOption(
+    page.getByRole("combobox", { name: "What to watch" }),
+    "An event from a connected app",
+  );
   const trigger = page.getByTestId("routine-watch-card");
   await expect(trigger.getByRole("combobox", { name: "Source" })).toBeEnabled();
   await captureScreenshot(page, testInfo, "routine-mcp-source");
@@ -49,10 +52,12 @@ test("selects an MCP event in the routine editor", async ({ page }, testInfo) =>
   await expect(trigger.getByRole("textbox", { name: "Event filters (JSON)" })).not.toBeVisible();
   await captureScreenshot(page, testInfo, "routine-mcp-event");
 
-  const help = trigger.getByRole("button", { name: "About MCP events" });
+  const help = trigger.getByRole("button", { name: "About Events from connected apps" });
   await help.click();
   await expect(
-    page.getByText("This routine checks a connected service", { exact: false }).last(),
+    page
+      .getByText("This routine can run when a connected app reports an event", { exact: false })
+      .last(),
   ).toBeVisible();
   await captureScreenshot(page, testInfo, "routine-mcp-help");
   await page.keyboard.press("Escape");

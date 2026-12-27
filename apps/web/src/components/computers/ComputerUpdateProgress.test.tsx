@@ -105,6 +105,7 @@ it("does not offer a retry when the viewer cannot restore the failed computer", 
   computer.updates.mockResolvedValue([{ ...failed, recoverComputerId: undefined }]);
   await openFailed();
   expect(button("Restore last save")).toBeUndefined();
+  expect(dialog()?.textContent).toContain("Ask the computer owner");
 });
 
 it("shows the failed recovery's error after its Recover press is refused", async () => {

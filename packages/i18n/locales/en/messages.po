@@ -3065,6 +3065,7 @@ msgstr "Ask the bot creator to add this trigger to the routine."
 msgid "Ask the bot questions"
 msgstr "Ask the bot questions"
 
+#: packages/i18n/src/computer-usage.ts
 #: packages/i18n/src/user-error.ts
 msgid "Ask the computer owner or a Space owner to do this."
 msgstr "Ask the computer owner or a Space owner to do this."

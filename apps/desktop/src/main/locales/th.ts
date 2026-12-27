@@ -368,5 +368,9 @@ export const TH_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "ส่งข้อความนี้ถึง {recipient} หรือไม่",
   "From a bot on {host}": "จากบอทบน {host}",
   Send: "ส่ง",
+  "Mac app access is off for this session only.": "การเข้าถึงแอป Mac ปิดอยู่เฉพาะเซสชันนี้เท่านั้น",
+  "Check write access and retry before restarting VNBot.":
+    "ตรวจสอบสิทธิ์การเขียนแล้วลองอีกครั้งก่อนเริ่ม VNBot ใหม่",
+  "Retry Revoking Mac App Access": "ลองเพิกถอนการเข้าถึงแอป Mac อีกครั้ง",
   "Revoke Mac App Access": "เพิกถอนสิทธิ์เข้าถึงแอป Mac",
 };

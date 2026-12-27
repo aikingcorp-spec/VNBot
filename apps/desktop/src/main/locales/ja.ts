@@ -401,5 +401,10 @@ export const JA_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "このメッセージを {recipient} に送信しますか？",
   "From a bot on {host}": "{host} のボットから",
   Send: "送信",
+  "Mac app access is off for this session only.":
+    "Macアプリへのアクセスは、このセッションの間だけオフです。",
+  "Check write access and retry before restarting VNBot.":
+    "VNBotを再起動する前に、書き込み権限を確認してもう一度お試しください。",
+  "Retry Revoking Mac App Access": "Macアプリへのアクセスの取り消しを再試行",
   "Revoke Mac App Access": "Mac アプリへのアクセスを取り消す",
 };

@@ -395,5 +395,10 @@ export const UK_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "Надіслати це повідомлення {recipient}?",
   "From a bot on {host}": "Від бота на {host}",
   Send: "Надіслати",
+  "Mac app access is off for this session only.":
+    "Доступ до програм Mac вимкнено лише на цей сеанс.",
+  "Check write access and retry before restarting VNBot.":
+    "Перевірте дозвіл на запис і спробуйте ще раз, перш ніж перезапускати VNBot.",
+  "Retry Revoking Mac App Access": "Повторити скасування доступу до програм Mac",
   "Revoke Mac App Access": "Відкликати доступ до програм Mac",
 };

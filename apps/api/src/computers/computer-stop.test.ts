@@ -1,7 +1,6 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { RPCHandler } from "@orpc/server/fetch";
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import {
   FakeSandboxProvider,
@@ -14,7 +13,7 @@ import type * as Db from "@rakazo/db";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
-import { createRouter } from "../router.js";
+import { appHandler } from "../router-test-support.js";
 
 // The plan's size is read from billing, which these Prisma doubles do not model.
 vi.mock("@rakazo/db", async (importOriginal) => ({
@@ -136,7 +135,7 @@ describe("Stop during a computer reconnect", () => {
       try {
         await entered.promise;
         expect(row.state).toBe("booting");
-        const handler = new RPCHandler(createRouter(deps));
+        const handler = appHandler(deps);
         const requestStop = async () => {
           const { response } = await handler.handle(
             new Request("https://api.example.test/rpc/computer/stop", {

@@ -3065,6 +3065,7 @@ msgstr "Hãy nhờ người tạo bot thêm điều kiện chạy này vào quy 
 msgid "Ask the bot questions"
 msgstr "Đặt câu hỏi cho bot"
 
+#: packages/i18n/src/computer-usage.ts
 #: packages/i18n/src/user-error.ts
 msgid "Ask the computer owner or a Space owner to do this."
 msgstr "Hãy nhờ chủ máy hoặc chủ Không gian thực hiện."

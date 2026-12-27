@@ -406,5 +406,10 @@ export const FR_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "Envoyer ce message à {recipient} ?",
   "From a bot on {host}": "D’un bot sur {host}",
   Send: "Envoyer",
+  "Mac app access is off for this session only.":
+    "L’accès aux apps du Mac est désactivé pour cette session uniquement.",
+  "Check write access and retry before restarting VNBot.":
+    "Vérifiez l’accès en écriture et réessayez avant de redémarrer VNBot.",
+  "Retry Revoking Mac App Access": "Réessayer de révoquer l’accès aux apps du Mac",
   "Revoke Mac App Access": "Révoquer l’accès aux apps du Mac",
 };

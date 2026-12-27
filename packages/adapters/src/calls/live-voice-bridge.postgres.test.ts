@@ -922,7 +922,11 @@ postgres("live voice bridge (PostgreSQL)", () => {
     const { client, comeBack } = await connect({ delegates: true, resume: true });
     client.terminate();
     const over = [
-      { type: "closed", error: expect.stringContaining("while you were disconnected") },
+      {
+        type: "closed",
+        code: "VOICE_CHECK_CHAT",
+        error: expect.stringContaining("while you were disconnected"),
+      },
     ];
     const other = await db.seed();
     const stranger = { userId: other.userId, spaceId: other.spaceId } as Actor;

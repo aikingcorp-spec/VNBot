@@ -388,5 +388,9 @@ export const KO_MESSAGES: Record<string, string> = {
   "Send this text to {recipient}?": "이 메시지를 {recipient}에게 보내겠습니까?",
   "From a bot on {host}": "{host}의 봇이 보냄",
   Send: "보내기",
+  "Mac app access is off for this session only.": "Mac 앱 접근은 이 세션에서만 꺼져 있습니다.",
+  "Check write access and retry before restarting VNBot.":
+    "VNBot을 다시 시작하기 전에 쓰기 권한을 확인하고 다시 시도하세요.",
+  "Retry Revoking Mac App Access": "Mac 앱 접근 취소 다시 시도",
   "Revoke Mac App Access": "Mac 앱 접근 권한 취소",
 };
