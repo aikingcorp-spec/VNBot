@@ -362,6 +362,8 @@ export function computerRoutes(ctx: RouterContext) {
         const bot = await computerBot(context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
         assertComputerRepairTarget(bot.computer.id, input.expectedComputerId);
+        if (!(await mayChangeComputer(deps.prisma, context.actor, bot)))
+          throw new ClientError("FORBIDDEN", "You can't restore this computer.");
         assertNotAnotherPersonsControl(bot.computer, context.actor);
         if (!sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate)
           throw new ORPCError("BAD_REQUEST", {
@@ -407,6 +409,14 @@ export function computerRoutes(ctx: RouterContext) {
       }),
       updates: authed.computer.updates.handler(async ({ context }) => {
         const { computerWhere, botVisibility } = await updatesVisibleTo(deps.prisma, context.actor);
+        const select = {
+          id: true,
+          name: true,
+          userId: true,
+          conversationMode: true,
+          access: true,
+          spaceRole: true,
+        } as const;
         const rows = await deps.prisma.computerUpdate.findMany({
           where: {
             status: { in: ["queued", "running", "interrupted", "failed"] },
@@ -417,15 +427,25 @@ export function computerRoutes(ctx: RouterContext) {
               include: {
                 bots: {
                   where: { archivedAt: null, ...botVisibility },
-                  select: { id: true, name: true },
+                  select,
                 },
-                memberBot: { select: { id: true, name: true } },
+                memberBot: { select },
               },
             },
           },
           orderBy: { createdAt: "desc" },
         });
-        return rows.map((row) => computerUpdateView(row));
+        return Promise.all(
+          rows.map(async (row) => {
+            const view = computerUpdateView(row);
+            if (view.status !== "failed") return view;
+            const computer = row.computer;
+            const bot = computer.memberBot ?? computer.bots.find((item) => item.id === view.botId);
+            if (bot && (await mayChangeComputer(deps.prisma, context.actor, { ...bot, computer })))
+              view.recoverComputerId = computer.id;
+            return view;
+          }),
+        );
       }),
       releaseInterrupted: authed.computer.releaseInterrupted.handler(() => {
         throw new ORPCError("FORBIDDEN");

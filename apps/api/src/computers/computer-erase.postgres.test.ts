@@ -402,7 +402,7 @@ describePostgres("erase computer (PostgreSQL)", () => {
     expect(await system.computer.count({ where: { spaceId: id } })).toBe(3);
   });
 
-  it("lets only someone who may change the computer drive or reset it", async () => {
+  it("lets only someone who may change the computer drive, reset or recover it", async () => {
     const { owner, member, team, dedicated, bots, as } = await fixture();
     const targets = [
       { botId: bots.scout.id, expectedComputerId: team.id },
@@ -416,8 +416,21 @@ describePostgres("erase computer (PostgreSQL)", () => {
         code: "FORBIDDEN",
       });
       await expect(as(member).reset(target)).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(as(member).recover(target)).rejects.toMatchObject({ code: "FORBIDDEN" });
       await as(owner).takeover({ botId: target.botId });
       await as(owner).release({ botId: target.botId });
+      for (const action of ["recover", "reset"] as const) {
+        await expect(
+          as(owner)[action]({ ...target, expectedComputerId: "previous" }),
+        ).rejects.toMatchObject({ code: "CONFLICT" });
+      }
+      const update = await as(owner).recover(target);
+      expect(update.action).toBe("recover");
+      await system.computerUpdate.update({ where: { id: update.id }, data: { status: "failed" } });
+      const retryTarget = async (userId: string) =>
+        (await as(userId).updates()).find((row) => row.id === update.id)?.recoverComputerId;
+      expect(await retryTarget(owner)).toBe(target.expectedComputerId);
+      expect(await retryTarget(member)).toBeUndefined();
     }
   });
 

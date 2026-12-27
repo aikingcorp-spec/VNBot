@@ -16,8 +16,10 @@ import {
 import type { AccountExportSource, PrismaClient } from "@rakazo/db";
 import {
   accountDeactivated,
+  hasPendingBoardExport,
   parseComputerMode,
   readAccountExport,
+  runAsSystem,
   runAsTenant,
   runGeneratorAsTenant,
 } from "@rakazo/db";
@@ -284,6 +286,14 @@ export function accountExportFilename(now = new Date()): string {
   return `vnbot-export-${now.toISOString().slice(0, 10)}.zip`;
 }
 
+/** The browser can hide a download error. Check before issuing the link and again at use. */
+export async function accountExportDelay(prisma: PrismaClient, userId: string) {
+  const pending = await runAsSystem("check pending boards in the account export", () =>
+    hasPendingBoardExport(prisma, userId),
+  );
+  return pending ? "VNBot đang chuyển dữ liệu bảng. Hãy thử xuất lại sau." : null;
+}
+
 /**
  * `GET /api/account/export?token=`: a plain navigation, so the browser or Electron saves the
  * download itself. The one-time token from `export.accountToken` is the only credential.
@@ -305,6 +315,8 @@ export function mountAccountExportRoute(
       return c.text("Export link expired", 410, { "cache-control": "no-store" });
     const now = new Date();
     const source = await readAccountExport(deps.prisma, userId);
+    const delay = await accountExportDelay(deps.prisma, userId);
+    if (delay) return c.text(delay, 409, { "cache-control": "no-store" });
     // Spend it once the archive can be produced; losing a race answers like an expired link.
     if ((await deps.auth.spendAccountExportToken(token)) !== userId)
       return c.text("Export link expired", 410, { "cache-control": "no-store" });

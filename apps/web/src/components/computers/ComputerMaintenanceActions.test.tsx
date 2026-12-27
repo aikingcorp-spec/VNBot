@@ -53,7 +53,14 @@ beforeEach(() => {
 afterEach(() => act(() => root.unmount()));
 
 const status = (botId: string, extra: Partial<ComputerStatus> = {}) =>
-  ({ botId, state: "running", canUpdate: true, busyBotName: null, ...extra }) as ComputerStatus;
+  ({
+    botId,
+    computerId: "first",
+    state: "running",
+    canUpdate: true,
+    busyBotName: null,
+    ...extra,
+  }) as ComputerStatus;
 const render = (status: ComputerStatus, onChanged: () => Promise<void> = async () => {}) =>
   act(() =>
     root.render(
@@ -81,14 +88,27 @@ it("offers Reset for a computer that cannot update in place", async () => {
   expect(labels()).toEqual(["Restore last save"]);
 });
 
-it("removes the reset action and closes its confirmation when the viewer loses control rights", async () => {
-  await render(status("bot-settings", { canUpdate: false, canControl: true }));
+it.each([true, false])("closes restore when control is lost (canUpdate %s)", async (canUpdate) => {
+  await render(status("bot-settings", { canUpdate, canControl: true }));
   await click("Restore last save");
   expect(labels()).toContain("Confirm");
-  await render(status("bot-settings", { canUpdate: false, canControl: false }));
+  await render(status("bot-settings", { canUpdate, canControl: false }));
   expect(labels()).toEqual([]);
   expect(computer.reset).not.toHaveBeenCalled();
 });
+
+it.each([{ computerId: "second" }, { canUpdate: false }])(
+  "discards a confirmation after a target or operation change %j",
+  async (change) => {
+    await render(status("bot-settings"));
+    await click("Restore last save");
+    expect(labels()).toContain("Confirm");
+    await render(status("bot-settings", change));
+    expect(labels()).not.toContain("Confirm");
+    await render(status("bot-settings"));
+    expect(labels()).not.toContain("Confirm");
+  },
+);
 
 it("offers nothing while the computer is booting", async () => {
   await render(status("bot-settings", { state: "booting" }));
@@ -113,7 +133,10 @@ it("recovers once, holding the controls until the computer is read again", async
     confirm?.click();
     confirm?.click();
   });
-  expect(computer.recover).toHaveBeenCalledExactlyOnceWith({ botId: "bot-settings" });
+  expect(computer.recover).toHaveBeenCalledExactlyOnceWith({
+    botId: "bot-settings",
+    expectedComputerId: "first",
+  });
   expect(host.querySelector<HTMLButtonElement>("button")?.disabled).toBe(true);
 
   await act(async () => recovered.resolve(recovery));
@@ -138,6 +161,10 @@ it("keeps the confirmation open with the reason when the reset fails", async () 
   await render(status("bot-settings", { canUpdate: false }));
   await click("Restore last save");
   await click("Confirm");
+  expect(computer.reset).toHaveBeenCalledWith({
+    botId: "bot-settings",
+    expectedComputerId: "first",
+  });
   expect(host.querySelector('[role="alert"]')?.textContent).toBe("Computer is busy");
   expect(host.querySelector<HTMLButtonElement>('[data-testid="confirm"] button')?.disabled).toBe(
     false,

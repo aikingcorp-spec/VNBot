@@ -49,6 +49,7 @@ export function ComputerUpdateProgress({ onCompleted }: { onCompleted: () => voi
   }, [updates]);
   const labels = computerUpdateLabels();
   const selected = updates.find((update) => update.id === openId);
+  const retryTarget = selected?.recoverComputerId;
   return (
     <>
       <div className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 flex-col gap-2">
@@ -155,14 +156,14 @@ export function ComputerUpdateProgress({ onCompleted }: { onCompleted: () => voi
                   <Trans>Continue in Background</Trans>
                 </Button>
               )}
-              {selected.status === "failed" ? (
+              {selected.status === "failed" && retryTarget ? (
                 <Button
                   disabled={recovering}
                   onClick={() => {
                     setRecovering(true);
                     setError(null);
                     void computerUpdates
-                      .start(selected.botId, "recover")
+                      .retryRecovery(selected.botId, retryTarget)
                       .catch((cause) => setError({ id: selected.id, cause }))
                       .finally(() => setRecovering(false));
                   }}

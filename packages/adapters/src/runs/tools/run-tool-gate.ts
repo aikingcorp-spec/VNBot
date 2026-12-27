@@ -216,7 +216,6 @@ export async function gateToolCall(
     effectRequest = name === "paid_request" ? paidRequestEffect(args) : args;
   }
 
-  const mode = await approvalModeForRunContext(ctx);
   const isShellTool = name === "shell" || name === "user_computer_shell";
   const shellCommand = isShellTool ? shellCommandArg(args) : undefined;
   if (shellCommand !== undefined && args.command !== shellCommand) {
@@ -274,6 +273,10 @@ export async function gateToolCall(
   const gated = requiresApprovalByDefault;
   // In Ask and Auto these ask a person every time, whatever started the run.
   const mandatoryInAnyRun = paying || explicitApproval;
+  const [mode, rules] = await Promise.all([
+    approvalModeForRunContext(ctx),
+    ctx.trust.loadApprovalRules(),
+  ]);
   const resolvedRules = resolveActionApprovalForTools({
     tools: approvalToolNames.map((toolName) => ({
       name: toolName,
@@ -299,7 +302,7 @@ export async function gateToolCall(
     commands: shellVerdict?.commandKeys,
     consequentialCommands: shellVerdict?.consequentialCommandKeys,
     commandsAllowStanding: shellVerdict?.allowsStandingCommandRule,
-    rules: await ctx.trust.loadApprovalRules(),
+    rules,
   });
   const approvalResolved =
     unidentifiedAction && resolvedRules.decision === "allow"

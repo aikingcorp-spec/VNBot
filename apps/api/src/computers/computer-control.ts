@@ -277,7 +277,7 @@ async function canEraseComputer(
 export async function mayChangeComputer(
   prisma: PrismaClient,
   actor: Actor,
-  bot: Awaited<ReturnType<typeof getComputerBot>>,
+  bot: Parameters<typeof assertCanChangeBot>[2] & { computer: { scope: string } | null },
 ): Promise<boolean> {
   const { computer } = bot;
   if (!computer) return false;

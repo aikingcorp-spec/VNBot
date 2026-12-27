@@ -2,7 +2,7 @@ import { createComputerUpdates } from "@rakazo/core";
 import { rpc, SPACE_SELECTED_EVENT, selectedSpaceId } from "../query/rpc";
 export const computerUpdates = createComputerUpdates({
   list: () => rpc.computer.updates(),
-  start: (botId, action) => rpc.computer[action]({ botId }),
+  start: (botId, action, expectedComputerId) => rpc.computer[action]({ botId, expectedComputerId }),
   dismiss: (id) => rpc.computer.dismissUpdate({ id }),
   onSpaceChange: (listener) => {
     // Opening a chat reselects its Space even when it is already the selected one.

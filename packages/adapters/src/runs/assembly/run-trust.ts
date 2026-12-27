@@ -1,4 +1,4 @@
-import type { ApprovalMode, MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import {
   BACKGROUND_HELPER_TRIGGER,
@@ -29,7 +29,7 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { loadRunOrigin } from "../lifecycle/run-origin.js";
 import { modelCreditBillingEnabled } from "../turn/run-model.js";
 
-/** A run can cache restrictions, but a new organization policy can revoke a grant mid-run. */
+/** Rules and mode may change on another device between two actions in the same run. */
 export function createRunTrustLoaders(
   deps: ExecutorDeps,
   input: {
@@ -67,21 +67,9 @@ export function createRunTrustLoaders(
     sourceMessage,
     ownerChatMessageBlocks,
   } = input;
-  let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;
-  const loadApprovalRules = () => {
-    approvalRulesPromise ??= listApprovalRules(deps.prisma, {
-      userId: run.userId,
-      spaceId: run.spaceId,
-    }).then((rules) => {
-      if (rules.some((rule) => rule.effect === "always_allow")) approvalRulesPromise = undefined;
-      return rules as ActionApprovalRule[];
-    });
-    return approvalRulesPromise;
-  };
-  // After the run itself changes a rule, later calls in this attempt read the rules again.
-  const forgetApprovalRules = () => {
-    approvalRulesPromise = undefined;
-  };
+  const scope = { userId: run.userId, spaceId: run.spaceId };
+  const loadApprovalRules = async () =>
+    (await listApprovalRules(deps.prisma, scope)) as ActionApprovalRule[];
   let approvalModelPromise: Promise<EffectiveModelRole> | undefined;
   const loadApprovalModel = () =>
     (approvalModelPromise ??= modelCreditBillingEnabled(deps).then((includedApproval) =>
@@ -93,19 +81,12 @@ export function createRunTrustLoaders(
         },
       ),
     ));
-  let autoReviewPreferencePromise:
-    | Promise<{ enabled: boolean; skipApprovals: boolean; awayMode?: ApprovalMode | null }>
-    | undefined;
-  const loadAutoReviewPreference = () => {
-    autoReviewPreferencePromise ??= findAutoReviewPreference(deps.prisma, {
-      userId: run.userId,
-      spaceId: run.spaceId,
-    }).then((row) => {
-      if (row?.skipApprovals || row?.awayMode === "never") autoReviewPreferencePromise = undefined;
-      return row ?? { enabled: true, skipApprovals: false, awayMode: null };
-    });
-    return autoReviewPreferencePromise;
-  };
+  const loadAutoReviewPreference = async () =>
+    (await findAutoReviewPreference(deps.prisma, scope)) ?? {
+      enabled: true,
+      skipApprovals: false,
+      awayMode: null,
+    };
   const startingOwnerWords = async () => {
     // The executor passes chat-app blocks only for the owner's own message.
     const ownerBlocks =
@@ -297,7 +278,6 @@ export function createRunTrustLoaders(
   return {
     directOwnerChatRun,
     loadApprovalRules,
-    forgetApprovalRules,
     loadApprovalModel,
     loadAutoReviewPreference,
     loadOwnerWords,

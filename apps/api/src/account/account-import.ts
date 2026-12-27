@@ -77,18 +77,29 @@ function remapPageLinks(value: unknown, ids: ReadonlyMap<string, string>): unkno
   return value;
 }
 
-/** No run comes across with an archive, so a helper card still working there shows as stopped. */
-function settleRunningHelpers(blocks: unknown[]): unknown[] {
-  return blocks.map((block) =>
-    block &&
-    typeof block === "object" &&
-    "kind" in block &&
-    block.kind === "subagent" &&
-    "status" in block &&
-    block.status === "running"
-      ? { ...block, status: "failed", result: STOPPED_HELPER_RESULT }
-      : block,
-  );
+/** A file record can arrive without its bytes. Only link files the import actually kept. */
+function importedBlocks(
+  blocks: unknown[],
+  ids: ReadonlyMap<string, string>,
+  kept: ReadonlySet<string>,
+) {
+  const restored = blocks.map((block) => {
+    if (!block || typeof block !== "object" || !("kind" in block)) return block;
+    if (
+      (block.kind === "file" || block.kind === "image" || block.kind === "app") &&
+      (!("artifactId" in block) ||
+        typeof block.artifactId !== "string" ||
+        !kept.has(block.artifactId))
+    )
+      return {
+        kind: "text",
+        text: "Bản xuất thiếu tệp đính kèm. Hãy tải tệp từ cuộc trò chuyện gốc.",
+      };
+    if (block.kind === "subagent" && "status" in block && block.status === "running")
+      return { ...block, status: "failed", result: STOPPED_HELPER_RESULT };
+    return block;
+  });
+  return remapPageLinks(remapIds(restored, ids), ids) as Prisma.InputJsonValue;
 }
 
 /** Replaces every string that is exactly a mapped id; ids are random, so text never collides. */
@@ -340,7 +351,6 @@ class AccountImporter implements ArchiveSink {
     // A page without a version could never open.
     if ([...space.pageVersions.values()].includes(0)) throw missingRecord();
     await this.tenant(async () => {
-      await this.writeMessages(space);
       const { prisma } = this.deps;
       // The page opens on, and its next save follows, the newest version the archive holds.
       for (const [sourceId, currentVersion] of space.pageVersions)
@@ -353,7 +363,6 @@ class AccountImporter implements ArchiveSink {
         if (parentBotId)
           await prisma.bot.update({ where: { id: link.botId }, data: { parentBotId } });
       }
-      await space.chats.write(prisma, { spaceId: space.spaceId, userId: this.actor.userId });
     });
     space.recordsDone = true;
   }
@@ -767,7 +776,7 @@ class AccountImporter implements ArchiveSink {
     space.chats.add(record, thread.id, bot.id);
   }
 
-  private async writeMessages(space: SpaceImport) {
+  private async writeMessages(space: SpaceImport, kept: ReadonlySet<string>) {
     const stream = space.messages;
     if (!stream) return;
     space.messages = null;
@@ -797,9 +806,7 @@ class AccountImporter implements ArchiveSink {
         threadId,
         seq: record.seq,
         role: record.role,
-        blocks: settleRunningHelpers(
-          remapPageLinks(remapIds(record.blocks, space.ids), space.ids) as unknown[],
-        ) as Prisma.InputJsonValue,
+        blocks: importedBlocks(record.blocks, space.ids, kept),
         botId: space.optional(record.botId),
         replyToMessageId: space.optional(record.replyToMessageId),
         replyQuote: record.replyQuote,
@@ -904,6 +911,11 @@ class AccountImporter implements ArchiveSink {
           createdAt: new Date(record.createdAt),
         });
       }
+      await this.writeMessages(space, kept);
+      await space.chats.write(this.deps.prisma, {
+        spaceId: space.spaceId,
+        userId: this.actor.userId,
+      });
       if (rows.length) await this.deps.prisma.artifact.createMany({ data: rows });
     });
     for (const [homeKey, staging] of space.homes)

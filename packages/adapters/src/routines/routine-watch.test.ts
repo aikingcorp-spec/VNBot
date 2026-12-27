@@ -427,6 +427,35 @@ describe("tickRoutineWatch", () => {
     );
   });
 
+  it.each(["http", "restock"])(
+    "pauses a %s watch before contacting a newly blocked site",
+    async (kind) => {
+      const { deps, routine, updateMany, messages } = setup(
+        {},
+        {
+          kind,
+          url: "https://shop.example.com/status",
+          everyMinutes: 15,
+        },
+      );
+      const fetch = vi.fn(async () => new Response("ready"));
+      const resolveHostname = vi.fn(async () => [{ address: "203.0.113.10", family: 4 as const }]);
+      deps.http = { fetch, resolveHostname };
+      vi.mocked(deps.prisma.userActionApprovalRule.findMany).mockResolvedValue([
+        { effect: "deny", matchKind: "site", matchValue: "example.com" },
+      ] as never);
+      expect(await tickRoutineWatch(deps, routine, target, scheduledAt)).toEqual({ run: false });
+      expect(resolveHostname).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ active: false, nextRunAt: null }),
+        }),
+      );
+      expect(JSON.stringify(messages)).toContain("chặn");
+    },
+  );
+
   it("reschedules temporary HTTP failures at the watch interval without disabling it", async () => {
     const { deps, routine, updateMany, messages } = setup(
       {},

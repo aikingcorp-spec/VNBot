@@ -342,7 +342,6 @@ async function suggestApprovalRule(ctx: RunContext, call: ToolCall) {
       });
     throw error;
   }
-  ctx.trust.forgetApprovalRules();
   await deps.events.publishSpaceChange?.(accountPreferencesChangesScope(run.userId), "preferences");
   return call.finish({ saved: true, change });
 }

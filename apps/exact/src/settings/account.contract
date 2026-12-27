@@ -135,6 +135,7 @@ component AccountPane
           press=openImport, testId="account-import")
         if page.canOpenFiles
           input type="file" id="account-import-file" display="none" change=pickedBackup testId="account-import-file"
+      text "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals." color="muted-foreground" font="-exact-footnote" margin="-12px 16px 0"
       if importError != ""
         SettingsError(message=importError, testId="account-import-error")
       if importDone

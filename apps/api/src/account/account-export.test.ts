@@ -433,6 +433,29 @@ describe("account export archive", () => {
 });
 
 describe("GET /api/account/export", () => {
+  it("leaves the download link usable while boards are being copied", async () => {
+    const app = new Hono();
+    const spendAccountExportToken = vi.fn(async () => "user-1");
+    mountAccountExportRoute(app, {
+      ...stores(),
+      prisma: {
+        user: {
+          findUnique: async () => ({ deactivatedAt: null }),
+          findUniqueOrThrow: async () => ({}),
+        },
+        spaceMember: { findMany: async () => [] },
+        $queryRaw: vi
+          .fn()
+          .mockResolvedValueOnce([{ present: true }])
+          .mockResolvedValueOnce([{ pending: true }]),
+      } as never,
+      auth: { readAccountExportToken: async () => "user-1", spendAccountExportToken },
+    });
+    const response = await app.request("/api/account/export?token=abc");
+    expect(response.status).toBe(409);
+    expect(spendAccountExportToken).not.toHaveBeenCalled();
+  });
+
   it("refuses a token that does not name a user", async () => {
     const app = new Hono();
     const readAccountExportToken = vi.fn(async () => null);
