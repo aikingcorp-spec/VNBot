@@ -273,7 +273,7 @@ export const integrationTools: ToolHandlers = {
     const { deps, run, runId, context } = ctx;
     const { args, executionId, applied } = call;
     await flushProgress(ctx);
-    await showNarrationStatus(ctx, await publishMidTurnNarration(ctx, true));
+    await showNarrationStatus(ctx, await publishMidTurnNarration(ctx, "connect_card"));
     const providers = deps.connectors?.managedProviders?.() ?? [];
     if (!isBackgroundRunTrigger(run.trigger)) {
       const missing = await needsPersonalIntegrationKey(providers, context);
