@@ -3,6 +3,7 @@ import type { OnboardingChecklistStepId, ThreadMessage, ThreadSnapshot } from "@
 import { Button } from "@rakazo/ui-web";
 import { useEffect, useEffectEvent, useState } from "react";
 import { offerComposerText } from "../../lib/composer/composer-draft";
+import { navigationTopic } from "../settings/place-match";
 
 type NextStep = "correct" | "routine" | "app" | "bot";
 type History = { refusals: number; replyId?: string; tried: NextStep[] };
@@ -27,6 +28,7 @@ export function onboardingNextStep({
   history,
   completed,
   canAddBot,
+  canSchedule = true,
   completedRunId,
   canConnectApp,
   running = false,
@@ -36,6 +38,7 @@ export function onboardingNextStep({
   history: History;
   completed: ReadonlySet<OnboardingChecklistStepId>;
   canAddBot: boolean;
+  canSchedule?: boolean;
   completedRunId: string | undefined;
   canConnectApp: boolean;
   running?: boolean;
@@ -77,7 +80,7 @@ export function onboardingNextStep({
     return undefined;
   const lastText = outcome.findLast((block) => block.kind === "text");
   const result = lastText?.text.trim();
-  if (!result || /[?？]$/u.test(result)) return undefined;
+  if (!result || navigationTopic(result) || /[?？]$/u.test(result)) return undefined;
   if (
     /^(?:(?:xin lỗi|sorry)[,!. ]+)?(?:(?:mình|tôi|bot|em) (?:không|chưa) (?:thể|làm được|được phép|có quyền)|i (?:can’t|can't|cannot|couldn’t|couldn't|was unable to)|i’m unable to)/iu.test(
       result,
@@ -102,7 +105,7 @@ export function onboardingNextStep({
   const firstChoice: NextStep = appNeeded ? "app" : repeated ? "routine" : "correct";
   const allowed: Record<NextStep, boolean> = {
     correct: !request.replyToMessageId,
-    routine: !completed.has("create_routine"),
+    routine: canSchedule && !completed.has("create_routine"),
     app: canConnectApp && !completed.has("connect_app"),
     bot: canAddBot && !completed.has("second_bot"),
   };
@@ -128,10 +131,12 @@ export function OnboardingNextStep({
   running = false,
   completed,
   canAddBot,
+  canSchedule = true,
   completedRunId,
   canConnectApp,
   onStop,
   onTeach,
+  fallback,
 }: {
   botId: string;
   userId: string;
@@ -139,9 +144,11 @@ export function OnboardingNextStep({
   running?: boolean;
   completed: ReadonlySet<OnboardingChecklistStepId>;
   canAddBot: boolean;
+  canSchedule?: boolean;
   completedRunId: string | undefined;
   canConnectApp: boolean;
   onStop: () => void;
+  fallback?: React.ReactNode;
   onTeach: (step: Exclude<NextStep, "correct">) => void;
 }) {
   const { t } = useLingui();
@@ -164,11 +171,12 @@ export function OnboardingNextStep({
     history,
     completed,
     canAddBot,
+    canSchedule,
     completedRunId,
     canConnectApp,
     running,
   });
-  if (!next) return null;
+  if (!next) return exhausted ? null : (fallback ?? null);
   const prompts: Record<NextStep, string> = {
     correct: t`Want your bot to do something differently next time?`,
     routine: t`Would you like your bot to do this again on a schedule?`,

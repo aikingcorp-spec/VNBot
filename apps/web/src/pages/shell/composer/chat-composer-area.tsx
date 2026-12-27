@@ -39,7 +39,6 @@ export function ChatComposerArea({
   above,
   composer,
   focusComposer,
-  onSendSettled,
   inGroup,
   groupId,
   active,
@@ -69,7 +68,6 @@ export function ChatComposerArea({
   /** Shown over the composer, such as an offer to be guided. */
   above?: ReactNode;
   focusComposer: () => void;
-  onSendSettled?: (accepted: boolean) => void;
   composer: ReturnType<typeof useComposerActions>;
   inGroup: boolean;
   groupId: string | undefined;
@@ -127,11 +125,7 @@ export function ChatComposerArea({
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
   const sendMessage: ComposerProps["onSend"] = async (text, ...rest) => {
     const question = inGroup || !active ? null : sideChatQuestion(text);
-    if (question === null) {
-      const accepted = await composer.sendMessage(text, ...rest);
-      onSendSettled?.(accepted !== false);
-      return accepted;
-    }
+    if (question === null) return composer.sendMessage(text, ...rest);
     if (!startSideChat) {
       toast.error(t`Send a message before starting a side chat.`);
       return false;
