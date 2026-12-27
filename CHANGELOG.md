@@ -6,6 +6,35 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-27
+
+### Bảo mật
+
+- Người nhắn trong kênh chung (Slack, nhóm chat) mà không phải chủ bot chỉ dùng được một nhóm công cụ an toàn; không chạm tới máy tính, ứng dụng đã kết nối hay trang riêng của chủ bot.
+- Chat Telegram Business chỉ người nhận được thấy, và không chạy trên máy dùng chung với thành viên khác.
+- Đăng nhập, đăng ký, đặt lại mật khẩu và mã gửi qua email bị giới hạn số lần theo từng địa chỉ email.
+- Nội dung trò chuyện riêng không thể được bot gửi sang bot hoặc chat dùng chung khác.
+- Khi chủ bot đổi người, danh sách người nhận email đã duyệt của chủ cũ bị xóa.
+
+### Mới
+
+- **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động.
+- **Bảng công việc chuyển sang Bộ sưu tập:** thẻ việc, bình luận và trạng thái đã lưu trữ được chép sang tự động; bảng riêng vẫn riêng.
+- **Quy trình theo sự kiện ứng dụng:** chạy quy trình khi có thư Gmail mới, mã đẩy lên GitHub và sự kiện của các ứng dụng đã kết nối.
+- **Xóa sạch máy của bot** trong menu máy tính, giữ nguyên bot và các cuộc trò chuyện.
+- **Hiện trò chuyện** bên cạnh màn hình máy của bot khi mở toàn màn hình.
+- Giữ máy của bot thức trong 1, 4, 8 hoặc 24 giờ khi đang làm việc cùng.
+- Dòng trạng thái khi bot làm việc hiện bằng tiếng Việt cho mọi công cụ.
+- Bot làm tiếp đúng bước bị ngắt, không chạy lại công cụ đã xong.
+- Trên điện thoại: xem tệp CSV, TSV dạng bảng; ghi âm cuộc họp trực tiếp.
+
+### Thay đổi
+
+- Thanh ứng dụng bên trái chỉ hiện khi không gian đã có Bộ sưu tập.
+- Bot hỏi lại theo cách rõ hơn khi muốn chạy lệnh hoặc dùng ứng dụng trên máy của bạn.
+- Sao lưu máy của bot nhanh hơn và báo rõ cần dọn bao nhiêu khi đầy.
+- Thoát hoặc cập nhật ứng dụng máy tính chỉ xong khi mọi phần chạy ngầm đã dừng.
+
 ## [0.7.1] - 2026-12-24
 
 ### Bảo mật
@@ -78,6 +107,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - 22 mẫu bot tiếng Việt trong Kho bot miễn phí trên VNBot Desktop.
 - Bộ cài cho Windows (.exe, .msi), macOS Universal (.dmg) và Linux (.AppImage, .deb).
 
-[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.7.1...main
+[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.7.2...main
+[0.7.2]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.2
 [0.7.1]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.1
 [0.7.0]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.0
