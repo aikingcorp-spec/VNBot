@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { ComputerAwake } from "./ComputerAwake";
 
 type ComputerTargetRequest = { botId: string; expectedComputerId: string };
 
@@ -27,6 +28,7 @@ export function ComputerRestartButton({
   onChanged,
   variant = "button",
   allowRestart = true,
+  allowKeepAwake = false,
   className,
   disabled = false,
   restore,
@@ -36,6 +38,7 @@ export function ComputerRestartButton({
   onChanged: () => Promise<void>;
   variant?: "button" | "menu";
   allowRestart?: boolean;
+  allowKeepAwake?: boolean;
   className?: string;
   disabled?: boolean;
   restore?: { disabled: boolean; onClick: () => void };
@@ -57,6 +60,12 @@ export function ComputerRestartButton({
       : null;
   const eraseTarget =
     variant === "menu" && ownComputerTarget && computer?.canErase ? ownComputerTarget : null;
+  const canKeepAwake =
+    allowKeepAwake &&
+    variant === "menu" &&
+    ownComputerTarget !== null &&
+    computer?.state === "running" &&
+    computer.awakeUntil !== undefined;
   const activeTarget =
     target !== null &&
     restartTarget !== null &&
@@ -109,8 +118,7 @@ export function ComputerRestartButton({
   });
   const pending = restart.pending || erase.pending;
 
-  if (!restartTarget && !restore && !eraseTarget) return null;
-  if (!restartTarget && !eraseTarget) {
+  if (!restartTarget && !eraseTarget && !canKeepAwake) {
     return restore ? (
       <Button
         variant="secondary"
@@ -201,7 +209,10 @@ export function ComputerRestartButton({
                 <Trans>Restore last save</Trans>
               </DropdownMenuItem>
             ) : null}
-            {(restartTarget || restore) && eraseTarget ? <DropdownMenuSeparator /> : null}
+            {canKeepAwake ? <ComputerAwake botId={botId} menu={computer} /> : null}
+            {(restartTarget || restore || canKeepAwake) && eraseTarget ? (
+              <DropdownMenuSeparator />
+            ) : null}
             {eraseTarget ? (
               <DropdownMenuItem
                 variant="destructive"

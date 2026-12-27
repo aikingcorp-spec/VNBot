@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { BotEmailAddress } from "@rakazo/contracts";
 import { parseBotEmailName, suggestedEmailName } from "@rakazo/contracts";
 import { Button, Input } from "@rakazo/ui-web";
 import { useQueryClient } from "@tanstack/react-query";
@@ -124,13 +125,18 @@ function AddressField({
 export function BotEmailRecipients({ botId, addresses }: { botId: string; addresses: string[] }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
+  const emailKey = queries.bots.emailAddress.queryKey({ input: { botId } });
   const [draft, setDraft] = useState("");
   const change = useSave({
     failed: t`Could not update email recipients`,
     save: (input: { address: string; allow: boolean }, client) =>
-      client.bots.setEmailRecipient({ botId, ...input }),
-    stale: [queries.bots.emailAddress.queryKey({ input: { botId } })],
-    onSaved: () => setDraft(""),
+      client.bots.setEmailRecipient({ botId, allow: input.allow, address: input.address.trim() }),
+    write: (allowedRecipients, _, set) =>
+      set<BotEmailAddress>(emailKey, (current) => current && { ...current, allowedRecipients }),
+    stale: [emailKey],
+    onSaved: (_, { address, allow }) => {
+      if (allow) setDraft((current) => (current === address ? "" : current));
+    },
   });
   return (
     <div className="mt-3 space-y-1">
@@ -155,7 +161,7 @@ export function BotEmailRecipients({ botId, addresses }: { botId: string; addres
         className="flex gap-1"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!change.pending && draft.trim()) change.run({ address: draft.trim(), allow: true });
+          if (!change.pending && draft.trim()) change.run({ address: draft, allow: true });
         }}
       >
         <Input

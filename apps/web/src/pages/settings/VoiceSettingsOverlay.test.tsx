@@ -128,6 +128,43 @@ function speechModelInput(container: HTMLElement): HTMLInputElement | undefined 
   });
 }
 
+it("distinguishes an OpenAI key from a connected ChatGPT subscription in the voice picker", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  voice.catalog.mockResolvedValue([
+    { id: "openai", name: "OpenAI", transcribe: true, connectionLabel: "api_key" },
+    {
+      id: "openai-codex",
+      name: "ChatGPT",
+      transcribe: false,
+      connectionLabel: "subscription",
+      modelConnectionOnly: true,
+    },
+  ]);
+  voice.credentials.mockResolvedValue([{ ...fish, provider: "openai-codex" }]);
+  voice.voices.mockResolvedValue([]);
+  voice.status.mockResolvedValue(null);
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
+      ),
+    );
+    await vi.waitFor(() => expect(selects(container)[0]).toBeDefined());
+    await act(async () => selects(container)[0]!.click());
+    await vi.waitFor(() =>
+      expect(
+        [...document.querySelectorAll('[role="option"]')].map((entry) => entry.textContent),
+      ).toEqual(expect.arrayContaining(["OpenAI (API key)", "ChatGPT (subscription) (Connected)"])),
+    );
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("selects an available provider when the saved self-hosted provider is hidden", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   voice.catalog.mockResolvedValue([

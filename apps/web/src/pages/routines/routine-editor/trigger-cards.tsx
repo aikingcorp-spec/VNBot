@@ -147,8 +147,8 @@ export function WatchTriggerCard({
           {collapsed ? mcpEventLabel(event) : t`When something changes`}
         </div>
         {mcp ? (
-          <InfoTooltip label={t`MCP events`}>
-            {t`This routine checks a connected service for new events and runs when it finds a match.`}
+          <InfoTooltip label={t`Events from connected apps`}>
+            {t`This routine can run when a connected app reports an event, such as a new order.`}
           </InfoTooltip>
         ) : null}
         {collapsed ? (
@@ -202,8 +202,8 @@ export function WatchTriggerCard({
               { value: "http", label: t`An HTTPS endpoint` },
               { value: "restock", label: t`A product restock` },
               { value: "command", label: t`A command's output` },
-              { value: "tool", label: t`An integration tool` },
-              { value: "mcp", label: t`An MCP event` },
+              { value: "tool", label: t`Data checked by a tool` },
+              { value: "mcp", label: t`An event from a connected app` },
             ]}
           />
           {watch.kind === "files" ? (

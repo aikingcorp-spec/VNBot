@@ -70,6 +70,7 @@ export class ChatGptVoiceProvider implements VoiceProvider {
 export const chatgptVoice: VoiceProviderDefinition = {
   catalog: {
     name: "ChatGPT",
+    connectionLabel: "subscription",
     description: "GPT Live calls on your ChatGPT sign-in. Live calls only.",
     transcribe: false,
     modelConnection: true,

@@ -28,6 +28,7 @@ vi.mock("../../../lib/query/rpc", () => {
       // This server receives no email, so the panel offers no address.
       emailAddress: vi.fn(async () => null),
       claimEmailAddress: vi.fn(async () => ({ address: "ada@bots.test" })),
+      setEmailRecipient: vi.fn(),
     },
     botAvatars: { generation: vi.fn(async () => ({ available: false })) },
     voice: { voices: vi.fn().mockResolvedValue([]) },
@@ -408,6 +409,63 @@ it("asks once before switching who sees the bot's chats", async () => {
 });
 
 describe("BotSettings model choices", () => {
+  it("shows the saved recipients after refresh fails and keeps a different draft", async () => {
+    const email = {
+      domain: "bots.test",
+      address: "ada@bots.test",
+      allowedRecipients: ["old@example.test"],
+    };
+    vi.mocked(rpc.bots.emailAddress).mockResolvedValueOnce(email);
+    const added = deferred<string[]>();
+    vi.mocked(rpc.bots.setEmailRecipient)
+      .mockReturnValueOnce(added.promise)
+      .mockResolvedValueOnce(["new@example.test"]);
+    await render();
+    const field = document.querySelector<HTMLInputElement>('input[aria-label="Recipient email"]')!;
+    const botEmail = () => document.querySelector('[data-testid="bot-email"]');
+    async function type(value: string) {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+          field,
+          value,
+        );
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    await type("new@example.test");
+    vi.mocked(rpc.bots.emailAddress).mockRejectedValueOnce(new Error("offline"));
+    await act(async () => field.form!.requestSubmit());
+    await type("next@example.test");
+    await act(async () => added.resolve(["old@example.test", "new@example.test"]));
+    await vi.waitFor(() => expect(botEmail()?.textContent).toContain("Could not check"));
+    expect(botEmail()?.textContent).toContain("new@example.test");
+    expect(field.value).toBe("next@example.test");
+    vi.mocked(rpc.bots.emailAddress).mockRejectedValueOnce(new Error("offline"));
+    const remove = botEmail()?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Remove old@example.test"]',
+    );
+    await act(async () => remove!.click());
+    await vi.waitFor(() => expect(botEmail()?.textContent).not.toContain("old@example.test"));
+    expect(field.value).toBe("next@example.test");
+  });
+
+  it("offers retry when the first email settings read fails", async () => {
+    vi.mocked(rpc.bots.emailAddress)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        domain: "bots.test",
+        address: "ada@bots.test",
+        allowedRecipients: [],
+      });
+    await render();
+    const section = document.querySelector('[data-testid="bot-email"]')!;
+    const retry = [...section.querySelectorAll("button")].find(
+      (button) => button.textContent === "Retry",
+    );
+    await act(async () => retry!.click());
+    await vi.waitFor(() => expect(section.textContent).toContain("ada@bots.test"));
+  });
+
   it("offers an email address under the name until the bot has one", async () => {
     vi.mocked(rpc.bots.emailAddress).mockResolvedValueOnce({
       domain: "bots.test",

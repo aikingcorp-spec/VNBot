@@ -29,13 +29,14 @@ export type BotEmail = {
   /** The domain of the signed-in owner's own email, for "Anyone at". */
   ownerDomain: string;
   setAddress: (address: string) => void;
+  readFailed: boolean;
+  retry: () => void;
 };
 
 /** The bot's email address and the owner's domain, read once for the screen. */
 export function useBotEmail(botId: string): BotEmail {
   // Read apart, so a failed profile read never hides the address, only the "Anyone at" choice.
-  // Read again on focus: the address may have been claimed on another screen meanwhile. Without
-  // an answer the screen offers no address; returning to it reads again.
+  // Read again on focus: the address may have been claimed on another screen meanwhile.
   const read = useScreenQuery(rpcQuery("bots/emailAddress", { botId }), { onForeground: false });
   const me = useScreenQuery(accountRpcQuery("me"), { onForeground: false }).data;
   // An address is the bot's for good: a read that started before a claim never undoes it.
@@ -48,6 +49,8 @@ export function useBotEmail(botId: string): BotEmail {
         : email,
     ownerDomain: me ? me.email.slice(me.email.lastIndexOf("@") + 1) : "",
     setAddress: (address) => setClaimed({ botId, address }),
+    readFailed: read.isError,
+    retry: () => void read.refetch({ cancelRefetch: false }),
   };
 }
 
@@ -90,12 +93,15 @@ export function useBotEmailRows({
     onSaved: (claimed) => email.setAddress(claimed.address),
   });
   const [recipient, setRecipient] = useState("");
+  const emailKey = rpcQuery("bots/emailAddress", { botId }).queryKey;
   const change = useSave({
     save: (input: { address: string; allow: boolean }, send) =>
-      send("bots/setEmailRecipient", { botId, ...input }),
-    onSaved: () => {
-      setRecipient("");
-      void refreshRpcQueries("bots/emailAddress");
+      send("bots/setEmailRecipient", { botId, allow: input.allow, address: input.address.trim() }),
+    write: (allowedRecipients, _, set) =>
+      set<BotEmailAddress>(emailKey, (current) => current && { ...current, allowedRecipients }),
+    stale: [emailKey],
+    onSaved: (_, { address, allow }) => {
+      if (allow) setRecipient((current) => (current === address ? "" : current));
     },
   });
   const recipients = email.address?.allowedRecipients;
@@ -124,9 +130,21 @@ export function useBotEmailRows({
     claiming.run(parsed.name);
   }
 
-  if (!domain) return [];
+  const retry = email.readFailed
+    ? [
+        <SettingsRow
+          key="retry"
+          title={t`Could not check the bot’s email settings.`}
+          accessibilityRole="button"
+          value={t`Retry`}
+          onPress={email.retry}
+        />,
+      ]
+    : [];
+  if (!domain) return retry;
   if (address) {
     return [
+      ...retry,
       <SettingsRow
         key="address"
         accessibilityRole="button"
@@ -185,7 +203,7 @@ export function useBotEmailRows({
               dimmed={!recipient.trim() || change.pending}
               onPress={() => {
                 if (recipient.trim() && !change.pending)
-                  change.run({ address: recipient.trim(), allow: true });
+                  change.run({ address: recipient, allow: true });
               }}
             />,
             ...(change.error
@@ -204,6 +222,7 @@ export function useBotEmailRows({
     ];
   }
   return [
+    ...retry,
     <SettingsInputRow
       key="name"
       accessibilityLabel={t`Email address`}

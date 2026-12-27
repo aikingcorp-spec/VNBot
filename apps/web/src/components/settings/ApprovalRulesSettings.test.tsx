@@ -148,6 +148,33 @@ const group = (effect: string) => `[data-testid="approval-rules-${effect}"]`;
 const pickerItems = (container: HTMLElement) =>
   [...container.querySelectorAll("[data-picker-item]")].map((item) => item.textContent);
 
+it("explains a saved away Auto choice when the approval model is no longer available", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rpcMock.approvalRules.list.mockResolvedValue([]);
+  rpcMock.autoReview.get.mockResolvedValue({
+    ...settings,
+    checkerAvailable: false,
+    mode: "never",
+    awayMode: "auto",
+    skipApprovals: true,
+  });
+  const { container, root } = await render();
+  try {
+    const away = '[data-testid="approval-away-mode"]';
+    await vi.waitFor(() =>
+      expect(button(container, "Auto", away)?.getAttribute("aria-pressed")).toBe("true"),
+    );
+    expect(button(container, "Auto", '[data-testid="approval-mode"]')).toBeUndefined();
+    const row = container.querySelector(away)?.closest('[data-slot="settings-row"]');
+    expect(row?.textContent).toContain("connected apps");
+    expect(row?.textContent).toContain("stricter one");
+    expect(row?.textContent).toContain("Add a model in Settings to use Auto.");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
 it("sets the mode, says what it does, and lists Auto only when an approval model is there", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   rpcMock.approvalRules.list.mockResolvedValue([]);

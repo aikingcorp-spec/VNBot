@@ -204,10 +204,10 @@ function BotEmailGroup({ botId, botName }: { botId: string; botName: string }) {
   const email = useBotEmail(botId);
   const rows = useBotEmailRows({ botId, botName, email });
   const [claiming, setClaiming] = useState(false);
-  if (!email.address) return null;
+  if (!email.address && !email.readFailed) return null;
   return (
     <SettingsGroup label={t`Email`}>
-      {email.address.address || claiming
+      {!email.address || email.address.address || claiming
         ? rows
         : [
             <SettingsRow

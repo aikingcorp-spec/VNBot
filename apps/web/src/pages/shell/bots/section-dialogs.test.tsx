@@ -34,7 +34,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  queryClient = new QueryClient();
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
 afterEach(async () => {
@@ -164,7 +164,7 @@ it("announces the existing inline save failure on the new space's second step", 
   );
   await enterName("Local draft");
   await click("Create space");
-  await act(flush);
+  await vi.waitFor(() => expect(dialog()?.textContent).toContain("Sample skill"));
   expect(alerts()).toHaveLength(0);
 
   await click("Continue");
@@ -196,6 +196,7 @@ it("holds the submitted item selection until failure and lets the user change it
   );
   await enterName("Draft");
   await click("Create space");
+  await vi.waitFor(() => expect(dialog()?.textContent).toContain("Sample skill"));
   await click("Continue");
   const checkbox = dialog()?.querySelector<HTMLButtonElement>('[role="checkbox"]');
   if (!checkbox) throw new Error("Missing item");
@@ -207,3 +208,45 @@ it("holds the submitted item selection until failure and lets the user change it
   expect(chooseItems.mock.calls[1]?.slice(0, 2)).toEqual(["new-space", []]);
   expect(onDone).toHaveBeenCalledExactlyOnceWith("new-space");
 });
+
+it.each(["Retry", "Skip for now"])(
+  "keeps the created Space after a setup failure and offers %s",
+  async (action) => {
+    const item: AccountItem = {
+      kind: "skill",
+      id: "sample-skill",
+      name: "Sample skill",
+      availability: { allSpaces: true, spaceIds: [] },
+    };
+    const onCreate = vi.fn(async () => "new-space");
+    const loadItems = vi.fn().mockRejectedValueOnce(fixtureFailure()).mockResolvedValue([item]);
+    const chooseItems = vi.fn(async () => undefined);
+    const onDone = vi.fn();
+    await render(
+      <NewSpaceDialog
+        onCancel={noop}
+        onCreate={onCreate}
+        loadItems={loadItems}
+        chooseItems={chooseItems}
+        onDone={onDone}
+      />,
+    );
+    await enterName("Draft");
+    await click("Create space");
+    await vi.waitFor(() => expect(alerts()[0]?.textContent).toContain("Could not load"));
+    expect(dialog()?.textContent).toContain("Space created");
+    expect(onDone).not.toHaveBeenCalled();
+    await click(action);
+    if (action === "Retry") {
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain("Sample skill"));
+      await click("Continue");
+      expect(loadItems).toHaveBeenCalledTimes(2);
+      expect(chooseItems.mock.calls[0]?.slice(0, 2)).toEqual(["new-space", [item]]);
+    } else {
+      expect(loadItems).toHaveBeenCalledOnce();
+      expect(chooseItems).not.toHaveBeenCalled();
+    }
+    expect(onCreate).toHaveBeenCalledOnce();
+    expect(onDone).toHaveBeenCalledExactlyOnceWith("new-space");
+  },
+);

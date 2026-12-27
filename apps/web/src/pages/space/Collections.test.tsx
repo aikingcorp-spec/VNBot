@@ -375,6 +375,60 @@ it("deletes a record from the record detail sheet after confirmation", async () 
   view.unmount();
 });
 
+it("shows the title once and leaves migrated comments readable in record details", async () => {
+  const title = "Call the customer to confirm the Friday delivery and the new address";
+  const comments = "Mai: The customer confirmed the time.\nLan: Call when the order is ready.";
+  api.collections.list.mockResolvedValue([
+    {
+      ...collection,
+      fields: [...collection.fields, { id: "comments", type: "text", name: "Comments" }],
+    },
+  ]);
+  api.collections.records.list.mockResolvedValue([
+    { ...record, values: { ...record.values, title, comments } },
+  ]);
+  const view = mount();
+  const card = await waitForElement(() =>
+    [...view.container.querySelectorAll("button")].find((el) => el.textContent?.includes(title)),
+  );
+  await act(async () => card.click());
+  const sheet = await waitForElement(() => document.querySelector('[data-slot="sheet-content"]'));
+  expect(sheet.querySelector("h2")?.textContent).toBe(title);
+  expect([...sheet.querySelectorAll("dd")].map((value) => value.textContent)).toEqual([
+    "Open",
+    comments,
+  ]);
+  view.unmount();
+});
+
+it("explains what is loading and lets a slow first read be retried", async () => {
+  const pending = deferred<Collection[]>();
+  api.collections.list.mockReturnValueOnce(pending.promise).mockResolvedValue([collection]);
+  vi.useFakeTimers();
+  const view = mount();
+  const retry = () =>
+    [...view.container.querySelectorAll("button")].find((button) => button.textContent === "Retry");
+  try {
+    expect(view.container.querySelector('[role="status"]')?.textContent).toBe(
+      "Loading collections…",
+    );
+    expect(retry()).toBeUndefined();
+    await act(async () => vi.advanceTimersByTimeAsync(8000));
+    const retryButton = retry();
+    expect(retryButton).toBeDefined();
+    expect(api.collections.list).toHaveBeenCalledOnce();
+    await act(async () => {
+      retryButton!.click();
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(api.collections.list).toHaveBeenCalledTimes(2);
+    expect(view.container.textContent).not.toContain("Loading collections…");
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
+  }
+});
+
 it("keeps commas and spaces while a list without set options is typed", async () => {
   const tagged = {
     ...collection,
@@ -594,7 +648,9 @@ it("opens a linked record outside the current list search", async () => {
     );
     act(() => link.click());
     await waitForElement(() =>
-      Array.from(document.querySelectorAll("dd")).find((el) => el.textContent === "Other"),
+      Array.from(document.querySelectorAll('[data-slot="sheet-content"] h2')).find(
+        (el) => el.textContent === "Other",
+      ),
     );
   } finally {
     view.unmount();

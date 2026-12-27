@@ -248,6 +248,7 @@ function ComputerPreview({
               computer={computer}
               onChanged={onComputerRestarted}
               variant="menu"
+              allowKeepAwake={bot.canEdit !== false}
               className="bg-background/90 text-muted-foreground shadow-md ring-1 ring-foreground/10 hover:bg-background"
             />
           </div>

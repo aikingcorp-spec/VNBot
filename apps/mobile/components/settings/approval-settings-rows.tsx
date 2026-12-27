@@ -55,7 +55,15 @@ export function ApprovalModeRow({
             : settings?.mode === "ask"
               ? t`Asks before sending, spending or changing anything in your apps.`
               : undefined;
-  const awayDetail = t`Routines, events from apps, and messages from others.`;
+  const awayDetail = [
+    t`Applies to routines, events from connected apps, and messages from others.`,
+    t`You can choose the same level as in your chats or a stricter one.`,
+    resolvedAway === "auto" && !settings?.checkerAvailable
+      ? t`Add a model in Settings to use Auto.`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const held = disabled || pending || !settings;
   // A failed read, first or on return, may leave the mode out of date, so offer to read it again.
   if (loadError) {

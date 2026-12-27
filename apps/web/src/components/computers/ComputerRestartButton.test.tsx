@@ -58,11 +58,13 @@ const render = (
     onChanged = async () => {},
     variant,
     allowRestart,
+    allowKeepAwake,
   }: {
     botId?: string;
     onChanged?: () => Promise<void>;
     variant?: "button" | "menu";
     allowRestart?: boolean;
+    allowKeepAwake?: boolean;
   } = {},
 ) =>
   act(async () =>
@@ -73,6 +75,7 @@ const render = (
         onChanged={onChanged}
         variant={variant}
         allowRestart={allowRestart}
+        allowKeepAwake={allowKeepAwake}
       />,
     ),
   );
@@ -112,6 +115,32 @@ const openConfirmation = async (variant?: "button" | "menu") => {
     await click("Force restart computer");
   }
 };
+
+it("offers the existing wake durations in the computer menu and saves against that computer", async () => {
+  const running = status("bot-1", { awakeUntil: null });
+  response = () => Response.json({ json: running });
+  await render(running, { variant: "menu", allowRestart: false, allowKeepAwake: true });
+  await openActions();
+  const awake = menuItem("Keep computer awake");
+  expect(awake).toBeDefined();
+  await act(async () =>
+    awake!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })),
+  );
+  await vi.waitFor(() => expect(menuItem("1 hour")).toBeDefined());
+  await chooseAction("1 hour");
+  expect(requests.filter(({ procedure }) => procedure === "computer/keepAwake")).toEqual([
+    {
+      procedure: "computer/keepAwake",
+      input: { botId: "bot-1", computerId: "computer-1", hours: 1 },
+    },
+  ]);
+});
+
+it("leaves timed wake out of the menu for a bot the viewer cannot edit", async () => {
+  await render(status("bot-1", { awakeUntil: null }), { variant: "menu" });
+  await openActions();
+  expect(menuItem("Keep computer awake")).toBeUndefined();
+});
 
 it.each([
   { control: "button", variant: undefined },
