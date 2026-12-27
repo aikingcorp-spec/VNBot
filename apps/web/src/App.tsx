@@ -523,7 +523,9 @@ function WorkspaceAppRailLayout() {
   const showCollectionsInRail =
     collectionsRail === "show" ||
     (collectionsRail === "auto" &&
-      ((collectionsQuery.data?.length ?? 0) > 0 || pathname.startsWith("/app/collections")));
+      (collectionsQuery.isError ||
+        (collectionsQuery.data?.length ?? 0) > 0 ||
+        pathname.startsWith("/app/collections")));
   const workspaceApps = useWorkspaceApps(showCollectionsInRail);
   return <AppRailLayout apps={workspaceApps} />;
 }

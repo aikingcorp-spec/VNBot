@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { EmailTriggerCard } from "./trigger-cards";
+import { emptyWatchDraft } from "../../../lib/routines/routine-draft";
+import { EmailTriggerCard, WatchTriggerCard } from "./trigger-cards";
 
 const session = vi.hoisted(() => ({ email: "" }));
 vi.mock("../../../lib/auth/auth", () => ({
@@ -22,6 +24,44 @@ vi.mock("@lingui/react/macro", () => ({
       "message" in parts ? parts.message : String.raw(parts, ...values),
   }),
 }));
+
+it.each([
+  ["Data checked by a tool", "tool"],
+  ["An event from a connected app", "mcp"],
+])("selects the matching watch kind from %s", async (label, kind) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    const onChange = vi.fn();
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <WatchTriggerCard
+            botId="bot"
+            watch={emptyWatchDraft()}
+            savedMcp={false}
+            state={null}
+            onChange={onChange}
+            onRemove={() => undefined}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="What to watch"]')!.click(),
+    );
+    const choice = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (item) => item.textContent === label,
+    );
+    await act(async () => choice!.click());
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ kind }));
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
 
 it.each([
   ["GMAIL.COM", true],

@@ -204,6 +204,7 @@ export function ComputerOverlay({
                 computer={computer}
                 onChanged={onComputerRestarted}
                 variant="menu"
+                allowKeepAwake={bot.canEdit !== false}
               />
             ) : null}
           </div>

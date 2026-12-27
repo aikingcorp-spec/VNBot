@@ -680,6 +680,7 @@ export function useComputerControls({
           computer={computer}
           onChanged={() => afterComputerRestart(computerBot.id)}
           variant="menu"
+          allowKeepAwake={computerBot.canEdit !== false}
         />
       ) : null}
     </div>

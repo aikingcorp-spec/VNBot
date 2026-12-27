@@ -175,6 +175,33 @@ it("names the settings row Copied while its checkmark shows, then restores the c
   expect(labelOf("scout@mail.test")).toBe("Copy scout@mail.test");
 });
 
+it("updates the saved list even when it cannot refresh and keeps the next draft", async () => {
+  const first = { domain: "mail.test", address: "scout@mail.test", allowedRecipients: [] };
+  const added = deferred<string[]>();
+  let offline = false;
+  rpc.mockImplementation(async (procedure: string) => {
+    if (procedure === "bots/emailAddress") {
+      if (offline) throw new Error("offline");
+      return first;
+    }
+    if (procedure === "me") return { email: "owner@example.test" };
+    if (procedure === "bots/setEmailRecipient") return added.promise;
+    throw new Error(`unexpected ${procedure}`);
+  });
+  await act(async () => root.render(<Rows />));
+  await type("first@example.test");
+  await act(async () => button("Allow recipient")!.click());
+  await type("second@example.test");
+  offline = true;
+  await act(async () => added.resolve(["first@example.test"]));
+  expect(button("first@example.test")).toBeDefined();
+  expect(button("Could not check the bot’s email settings.")).toBeDefined();
+  expect(container.querySelector("input")?.value).toBe("second@example.test");
+  offline = false;
+  await act(async () => button("Could not check the bot’s email settings.")!.click());
+  expect(button("Could not check the bot’s email settings.")).toBeUndefined();
+});
+
 it("keeps the settings checkmark for a full interval after copying the same address again", async () => {
   vi.useFakeTimers();
   rpc.mockImplementation(async (procedure: string) => {

@@ -157,10 +157,10 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
     <div data-testid="approval-settings" className="space-y-8">
       <SettingsGroup>
         <SettingsRow
-          label={<Trans>Mode</Trans>}
+          label={<Trans>In your chats</Trans>}
           control={
             <ToggleGroup
-              aria-label={t`Mode`}
+              aria-label={t`In your chats`}
               data-testid="approval-mode"
               value={autoReview ? [autoReview.mode] : []}
               onValueChange={([next]) => {
@@ -222,8 +222,16 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
             }
           >
             <p className="mt-1 text-body-sm text-muted-foreground">
-              <Trans>Routines, webhooks, and messages from others.</Trans>
+              <Trans>
+                Applies to routines, events from connected apps, and messages from others.
+              </Trans>{" "}
+              <Trans>You can choose the same level as in your chats or a stricter one.</Trans>
             </p>
+            {resolvedAwayMode === "auto" && !autoReview?.checkerAvailable ? (
+              <p className="mt-1 text-body-sm text-muted-foreground">
+                <Trans>Add a model in Settings to use Auto.</Trans>
+              </p>
+            ) : null}
           </SettingsRow>
         ) : null}
       </SettingsGroup>

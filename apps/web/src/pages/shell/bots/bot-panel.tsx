@@ -609,7 +609,8 @@ export function BotSettings({
     if (advancedSnapshot !== savedAdvanced) void enqueueSave();
   }, [advancedSnapshot]);
 
-  const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
+  const emailQuery = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } }));
+  const email = emailQuery.data;
   const canGenerateAvatar = useQuery(queries.botAvatars.generation.queryOptions()).data?.available;
   const askForPictures = () => {
     offerComposerText(
@@ -743,14 +744,31 @@ export function BotSettings({
               void enqueueSave({ name: value });
             }}
           />
-          {email && (email.address || claimingEmail) ? (
+          {emailQuery.isError || (email && (email.address || claimingEmail)) ? (
             <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
-              <BotEmailAddressField
-                bot={{ id: bot.id, name }}
-                domain={email.domain}
-                address={email.address}
-              />
-              {email.address && email.allowedRecipients ? (
+              {emailQuery.isError ? (
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <p role="alert" className="text-body-sm text-destructive">
+                    <Trans>Could not check the bot’s email settings.</Trans>
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={emailQuery.isFetching}
+                    onClick={() => void emailQuery.refetch()}
+                  >
+                    <Trans>Retry</Trans>
+                  </Button>
+                </div>
+              ) : null}
+              {email && (email.address || claimingEmail) ? (
+                <BotEmailAddressField
+                  bot={{ id: bot.id, name }}
+                  domain={email.domain}
+                  address={email.address}
+                />
+              ) : null}
+              {email?.address && email.allowedRecipients ? (
                 <BotEmailRecipients
                   key={bot.id}
                   botId={bot.id}

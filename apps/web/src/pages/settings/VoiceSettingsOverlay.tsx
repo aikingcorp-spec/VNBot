@@ -637,12 +637,20 @@ export function VoiceSettingsOverlay({
                     disabled={busy || signingIn}
                     options={[
                       ...includedVoiceOption(status),
-                      ...catalog.map((entry) => ({
-                        value: entry.id,
-                        label: credentials.some((cred) => cred.provider === entry.id)
-                          ? `${entry.name} (${t`Connected`})`
-                          : entry.name,
-                      })),
+                      ...catalog.map(({ id, name, connectionLabel }) => {
+                        const label =
+                          connectionLabel === "api_key"
+                            ? t`${name} (API key)`
+                            : connectionLabel === "subscription"
+                              ? t`${name} (subscription)`
+                              : name;
+                        return {
+                          value: id,
+                          label: credentials.some((cred) => cred.provider === id)
+                            ? `${label} (${t`Connected`})`
+                            : label,
+                        };
+                      }),
                     ]}
                     onValueChange={(next) => void chooseProvider(next)}
                   />

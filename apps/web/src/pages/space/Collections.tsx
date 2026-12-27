@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Collection, CollectionViewType } from "@rakazo/contracts";
 import { CALENDAR_COLLECTION_KIND } from "@rakazo/contracts";
 import { followStream } from "@rakazo/core";
@@ -61,6 +62,7 @@ import {
 } from "./collection-dialogs";
 
 const LAST_COLLECTION_STORAGE_PREFIX = "rakazo:collections:last:";
+const SLOW_COLLECTIONS_LOAD_MS = 8_000;
 
 function lastCollectionStorageKey(userId: string | null, spaceId: string): string {
   return `${LAST_COLLECTION_STORAGE_PREFIX}${userId ?? ""}:${spaceId}`;
@@ -101,8 +103,9 @@ export function CollectionsPage() {
   const currentCollectionIdRef = useRef(collectionId);
   currentCollectionIdRef.current = collectionId;
 
+  const listOptions = queries.collections.list.queryOptions({ input: {} });
   const listQuery = useQuery({
-    ...queries.collections.list.queryOptions({ input: {} }),
+    ...listOptions,
     refetchOnWindowFocus: "always",
   });
   const botsQuery = useQuery(queries.bots.list.queryOptions());
@@ -436,11 +439,26 @@ export function CollectionsPage() {
 
       <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         {listQuery.error ? (
-          <Notice tone="error">{errorText(listQuery.error)}</Notice>
-        ) : listQuery.isPending ? (
-          <div className="flex justify-center py-12">
-            <Spinner />
+          <div className="space-y-3">
+            <Notice tone="error">
+              {errorText(listQuery.error, t`Could not load collections`)}
+            </Notice>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={listQuery.isFetching}
+              onClick={() => void listQuery.refetch()}
+            >
+              <Trans>Retry</Trans>
+            </Button>
           </div>
+        ) : listQuery.isPending ? (
+          <CollectionsLoading
+            onRetry={async () => {
+              await queryClient.cancelQueries({ queryKey: listOptions.queryKey, exact: true });
+              await listQuery.refetch();
+            }}
+          />
         ) : !activeCollection ? (
           <Empty className="py-16">
             <EmptyHeader>
@@ -573,6 +591,31 @@ export function CollectionsPage() {
             }
           }}
         />
+      ) : null}
+    </div>
+  );
+}
+
+function CollectionsLoading({ onRetry }: { onRetry: () => Promise<void> }) {
+  const [slow, setSlow] = useState(false);
+  useTimeout(() => setSlow(true), slow ? null : SLOW_COLLECTIONS_LOAD_MS);
+  return (
+    <div className="flex flex-col items-center gap-3 py-12 text-center text-body-sm">
+      <p role="status" className="flex items-center gap-2">
+        <Spinner aria-hidden className="size-4" />
+        <Trans>Loading collections…</Trans>
+      </p>
+      {slow ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setSlow(false);
+            void onRetry();
+          }}
+        >
+          <Trans>Retry</Trans>
+        </Button>
       ) : null}
     </div>
   );

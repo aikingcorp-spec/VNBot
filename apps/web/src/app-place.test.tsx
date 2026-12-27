@@ -177,6 +177,23 @@ it("still gates every app route on a site that is not a portal", async () => {
   await view.unmount();
 });
 
+it.each([true, false])(
+  "shows Collections in Auto after a failed first read (%s)",
+  async (failed) => {
+    state.portal = false;
+    if (failed) state.listCollections.mockRejectedValueOnce(new Error("offline"));
+    const view = await open("/app");
+    try {
+      await vi.waitFor(() => expect(state.listCollections).toHaveBeenCalled());
+      await vi.waitFor(() =>
+        expect(Boolean(view.container.querySelector('a[href="/app/collections"]'))).toBe(failed),
+      );
+    } finally {
+      await view.unmount();
+    }
+  },
+);
+
 it("waits for the deployment and billing lookups before choosing what to show", async () => {
   state.offer = null;
   const view = await open("/app");

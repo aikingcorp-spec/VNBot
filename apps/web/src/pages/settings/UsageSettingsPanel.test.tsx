@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as QueryModule from "../../lib/query/query";
 
 vi.mock("@rakazo/ui-web", async (importOriginal) => ({
+  Disclosure: (await importOriginal<typeof UiWeb>()).Disclosure,
   Field: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   FieldLabel: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   OptionSelect: (await importOriginal<typeof UiWeb>()).OptionSelect,
@@ -180,7 +181,10 @@ async function renderPanel(
       await settle();
     },
     chosen: (label: string) => trigger(label).textContent,
-    totals: () => [...container.querySelectorAll("dd")].map((node) => node.textContent),
+    totals: () =>
+      [...container.querySelectorAll('[data-testid="usage-totals"] dd')].map(
+        (node) => node.textContent,
+      ),
     options: async (label: string) => {
       const texts = (await open(label)).map((option) => option.textContent);
       await act(async () =>
@@ -239,8 +243,8 @@ it("shows the routine split only when the selection includes routine usage", asy
         [...row.querySelectorAll("td")].map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ["Morning briefAlpha", "2", "300", "$0.03"],
-      ["Chats and other work", "1", "167", "$0.01"],
+      ["Morning briefAlpha", "$0.03", "2", "300"],
+      ["Chats and other work", "$0.01", "1", "167"],
     ]);
     await panel.choose("Bot", "Alpha");
     expect(table!.isConnected).toBe(false);
@@ -253,22 +257,23 @@ it("shows every bot's usage first, then narrows it by bot, model and date range"
   const panel = await renderPanel();
   try {
     expect(breakdown.fetch).toHaveBeenLastCalledWith({ range: "30d" });
-    expect([...panel.container.querySelectorAll("dt")].map((node) => node.textContent)).toEqual([
-      "Runs",
-      "Tokens",
-      "Model cost",
-    ]);
-    expect(panel.totals()).toEqual(["3", "467", "$0.04"]);
-    expect(await panel.options("Bot")).toEqual(["All bots", "Alpha", "Old bot (deleted)"]);
     expect(
-      [...panel.container.querySelectorAll("tbody tr")].map((row) =>
-        [...row.querySelectorAll("td")].map((cell) => cell.textContent),
+      [...panel.container.querySelectorAll('[data-testid="usage-totals"] dt')].map(
+        (node) => node.textContent,
       ),
-    ).toEqual([["2. Unlisted model", "3", "399", "250", "1", "$0.04"]]);
+    ).toEqual(["Model cost", "Runs", "Text processed"]);
+    expect(panel.totals()).toEqual(["$0.04", "3", "467"]);
+    expect(await panel.options("Bot")).toEqual(["All bots", "Alpha", "Old bot (deleted)"]);
+    expect(panel.container.querySelector('[data-testid="usage-model"] h3')?.textContent).toBe(
+      "2. Unlisted model",
+    );
+    expect(panel.container.querySelector('[data-testid="usage-model"] button')?.textContent).toBe(
+      "Payment source unknownCost $0.04",
+    );
 
     await panel.choose("Bot", "Alpha");
     expect(breakdown.fetch).toHaveBeenLastCalledWith({ range: "30d", botId: "bot-a" });
-    expect(panel.totals()).toEqual(["2", "400", "$0.04"]);
+    expect(panel.totals()).toEqual(["$0.04", "2", "400"]);
 
     // The model list keeps every model, and a provider id with a colon survives the round trip.
     await panel.choose("Model", "2. Unlisted model");
@@ -338,7 +343,7 @@ it("goes back to all bots when the chosen bot has no usage in the new range", as
 it("does not show the previous selection's numbers while the next one loads", async () => {
   const panel = await renderPanel();
   try {
-    expect(panel.totals()).toEqual(["3", "467", "$0.04"]);
+    expect(panel.totals()).toEqual(["$0.04", "3", "467"]);
     const pending = deferred<unknown>();
     breakdown.fetch.mockImplementation(() => pending.promise);
     await panel.pick("Today");
@@ -348,7 +353,7 @@ it("does not show the previous selection's numbers while the next one loads", as
     expect(await panel.options("Bot")).toEqual(["All bots", "Alpha", "Old bot (deleted)"]);
     await act(async () => pending.resolve(usageFor({ range: "today" })));
     await settle();
-    expect(panel.totals()).toEqual(["3", "467", "$0.04"]);
+    expect(panel.totals()).toEqual(["$0.04", "3", "467"]);
   } finally {
     await panel.unmount();
   }
@@ -357,7 +362,7 @@ it("does not show the previous selection's numbers while the next one loads", as
 it("marks every figure that leaves out calls which did not report it", async () => {
   const panel = await renderPanel();
   try {
-    const caption = "+ means some calls did not report this figure.";
+    const caption = "+ means some model requests did not report this figure.";
     expect(panel.container.textContent).not.toContain(caption);
     breakdown.fetch.mockImplementation(async (input: Input): Promise<UsageBreakdown> => {
       const usage = usageFor(input);
@@ -369,15 +374,22 @@ it("marks every figure that leaves out calls which did not report it", async () 
       };
     });
     await panel.pick("Today");
-    expect(panel.totals()).toEqual(["3", "467+", "$0.04+"]);
+    expect(panel.totals()).toEqual(["$0.04+", "3", "467+"]);
+    const source = panel.container.querySelector<HTMLButtonElement>(
+      '[data-testid="usage-model"] button',
+    )!;
+    expect(source.textContent).toContain("$0.04");
+    await act(async () => source.click());
     expect(
-      [...panel.container.querySelectorAll("tbody td")].slice(1).map((cell) => cell.textContent),
-    ).toEqual(["3", "399+", "250+", "1", "$0.04"]);
+      [...panel.container.querySelectorAll('[data-testid="usage-model"] dd')].map(
+        (cell) => cell.textContent,
+      ),
+    ).toEqual(["3", "399+", "250+", "1"]);
     expect(
       panel.container
         .querySelector('[data-testid="usage-bars"] button')
         ?.getAttribute("aria-label"),
-    ).toBe("Nov 10: 400+ tokens, $0.04");
+    ).toBe("Nov 10 · Text processed 400+ · Cost $0.04");
     expect(panel.container.textContent).toContain(caption);
   } finally {
     await panel.unmount();
@@ -443,7 +455,7 @@ it("draws every bar on one baseline and puts the dates in a separate row", async
     expect(bars.children).toHaveLength(30);
     for (const bar of bars.children) {
       expect(bar.textContent).toBe("");
-      expect(bar.getAttribute("aria-label")).toMatch(/tokens/);
+      expect(bar.getAttribute("aria-label")).toMatch(/Text processed/);
     }
     expect(bars.contains(axis)).toBe(false);
     expect(axis.getAttribute("aria-hidden")).toBe("true");
@@ -478,8 +490,8 @@ it("names models and providers by their labels, and hides identifiers when none 
     }));
     await panel.pick("7 days");
     expect(
-      [...panel.container.querySelectorAll("tbody tr")].map(
-        (row) => row.querySelector("td")?.textContent,
+      [...panel.container.querySelectorAll('[data-testid="usage-model"] header')].map(
+        (header) => header.textContent,
       ),
     ).toEqual(["5. GPT-6 LunaChatGPT", "4. Unlisted model"]);
     expect(await panel.options("Model")).toEqual([
@@ -500,7 +512,7 @@ it("distinguishes a failed catalog read from an unlisted model", async () => {
   try {
     expect(panel.container.textContent).toContain("Model name unavailable");
     expect(panel.container.textContent).not.toContain("Unlisted model");
-    expect(panel.totals()).toEqual(["3", "467", "$0.04"]);
+    expect(panel.totals()).toEqual(["$0.04", "3", "467"]);
   } finally {
     await panel.unmount();
   }
@@ -524,8 +536,8 @@ it("uses stable matching references for table rows and colliding final filter la
     const labels = ["1. Foo (Bar)", "2. Foo (Bar)", "3. Foo (Baz)"];
     expect(await panel.options("Model")).toEqual(["All models", ...labels]);
     const rowLabels = () =>
-      [...panel.container.querySelectorAll("tbody tr")].map(
-        (row) => row.querySelector("td > div")?.textContent,
+      [...panel.container.querySelectorAll('[data-testid="usage-model"] h3')].map(
+        (heading) => heading.textContent,
       );
     expect(rowLabels()).toEqual(labels);
     await panel.choose("Model", labels[1]!);
@@ -555,7 +567,7 @@ it("keeps a known provider name when the recorded model is no longer listed", as
       models: [{ provider: "alpha", model: "retired-opaque-id", ...point(1, 10, 0.001) }],
     }));
     await panel.pick("7 days");
-    expect(panel.container.querySelector("tbody tr td")?.textContent).toBe(
+    expect(panel.container.querySelector('[data-testid="usage-model"] header')?.textContent).toBe(
       "Unlisted modelAlpha AI",
     );
     expect(panel.container.textContent).not.toContain("retired-opaque-id");
@@ -578,7 +590,7 @@ it("names custom usage without guessing a server or changing the model filter", 
     expect(panel.container.textContent).toContain("Custom models use current names");
     const names = ["Local Chat", "local-2", "shared"];
     expect(
-      [...panel.container.querySelectorAll("tbody tr td:first-child")].map(
+      [...panel.container.querySelectorAll('[data-testid="usage-model"] header')].map(
         (cell) => cell.textContent,
       ),
     ).toEqual(names);
@@ -621,8 +633,8 @@ it("keeps cached catalog names and unlisted labels after a failed refresh", asyn
     catalog.entries = new Error("catalog refresh failed");
     await panel.refetchCatalog();
     expect(
-      [...panel.container.querySelectorAll("tbody tr")].map(
-        (row) => row.querySelector("td")?.textContent,
+      [...panel.container.querySelectorAll('[data-testid="usage-model"] header')].map(
+        (header) => header.textContent,
       ),
     ).toEqual(["Known modelKnown provider", "Unlisted model"]);
     expect(await panel.options("Model")).toEqual(["All models", "Known model", "Unlisted model"]);
@@ -632,7 +644,7 @@ it("keeps cached catalog names and unlisted labels after a failed refresh", asyn
   }
 });
 
-it("splits a model's usage rows by billing source", async () => {
+it("shows a model once, with the cost for each payment source and details on demand", async () => {
   const panel = await renderPanel([
     { provider: "openai", id: "gpt-5.4", label: "GPT-5.4", providerName: "OpenAI" },
   ]);
@@ -643,14 +655,25 @@ it("splits a model's usage rows by billing source", async () => {
       models: [
         { provider: "openai", model: "gpt-5.4", billing: "subscription", ...point(4, 1200, 0) },
         { provider: "openai", model: "gpt-5.4", billing: "credits", ...point(2, 600, 0.03) },
+        { provider: "openai", model: "gpt-5.4", billing: "api_key", ...point(1, 300, 0.02) },
       ],
     }));
     await panel.pick("7 days");
-    expect(
-      [...panel.container.querySelectorAll("tbody tr")].map(
-        (row) => row.querySelector("td")?.textContent,
-      ),
-    ).toEqual(["GPT-5.4OpenAISubscription", "GPT-5.4OpenAICredits"]);
+    const models = panel.container.querySelectorAll('[data-testid="usage-model"]');
+    expect(models).toHaveLength(1);
+    const model = models[0]!;
+    expect(model.querySelector("header")?.textContent).toBe("GPT-5.4OpenAI");
+    const funding = [...model.querySelectorAll<HTMLButtonElement>("button")];
+    expect(funding.map((row) => row.textContent)).toEqual([
+      "SubscriptionCost $0.00",
+      "CreditsCost $0.03",
+      "API keyCost $0.02",
+    ]);
+    expect(funding.every((row) => row.getAttribute("aria-expanded") === "false")).toBe(true);
+    await act(async () => funding[1]!.click());
+    expect(funding[1]!.getAttribute("aria-expanded")).toBe("true");
+    expect(funding[0]!.getAttribute("aria-expanded")).toBe("false");
+    expect(model.querySelector("dl dt")?.textContent).toBe("Model requests");
   } finally {
     await panel.unmount();
   }
