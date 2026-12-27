@@ -159,7 +159,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !database)(
       expect(Object.values(row)).not.toContain(examples[0]);
     });
 
-    it.each([
+    it.each<[string, Parameters<typeof exchange>[0]]>([
       ["failed", { run: { status: "failed" } }],
       ["stopped", { run: { status: "cancelled" } }],
       ["waiting for input", { run: { status: "waiting_input" } }],
@@ -171,18 +171,15 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !database)(
       ["choice", { blocks: [{ kind: "choice", options: [] }] }],
       ["question", { blocks: [{ kind: "text", text: `${answer} Bạn muốn dùng phương án nào?` }] }],
       ["trivial", { blocks: [{ kind: "text", text: "Được nhé." }] }],
-    ] satisfies Array<[string, Parameters<typeof exchange>[0]]>)(
-      "skips a %s reply",
-      async (_label, options) => {
-        const input = await exchange(options);
-        const { get, resolveModel } = service();
-        await expect(get(input)).resolves.toEqual([]);
-        expect(resolveModel).not.toHaveBeenCalled();
-        if (options?.run?.status === "waiting_input") {
-          await system.run.update({ where: { id: input.runId }, data: { status: "cancelled" } });
-        }
-      },
-    );
+    ])("skips a %s reply", async (_label, options) => {
+      const input = await exchange(options);
+      const { get, resolveModel } = service();
+      await expect(get(input)).resolves.toEqual([]);
+      expect(resolveModel).not.toHaveBeenCalled();
+      if (options?.run?.status === "waiting_input") {
+        await system.run.update({ where: { id: input.runId }, data: { status: "cancelled" } });
+      }
+    });
 
     it("discards an old reply after the next message and skips a chat with queued work", async () => {
       const earlier = await exchange();
