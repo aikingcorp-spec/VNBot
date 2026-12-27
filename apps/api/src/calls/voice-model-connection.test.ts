@@ -316,10 +316,16 @@ describe("live calls on a ChatGPT sign-in", () => {
     Object.assign(deps.prisma, {
       spaceMember: { findFirst: vi.fn(async () => ({ userId: "boss" })) },
     });
+    const chosen = vi.fn(async () => null as { userId: string } | null);
+    Object.assign(deps.prisma, { userRealtimeVoicePreference: { findUnique: chosen } });
     const resolve = vi.spyOn(adapters, "resolveModelConnectionKey");
     await openInAppRealtime(deps, actor, request);
     expect(open).toHaveBeenCalledOnce();
     expect(resolve.mock.calls.map(([, owner]) => owner.userId)).toEqual(["boss"]);
+    // Their own Account voice comes first, even for a page that has not heard of it.
+    chosen.mockResolvedValue({ userId: "user-1" });
+    await expect(openInAppRealtime(deps, actor, request)).rejects.toThrow("voice settings changed");
+    expect(open).toHaveBeenCalledOnce();
   });
 
   it("never places a phone call on a voice borrowed from the Space owner", async () => {

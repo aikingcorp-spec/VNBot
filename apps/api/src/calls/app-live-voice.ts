@@ -109,6 +109,20 @@ export async function openInAppRealtime(
     // Without that connection the call is refused: any other one is billed elsewhere.
     // A borrowed voice brings its owner's connection, never the caller's own sign-in.
     const borrowedFrom = "borrowedFrom" in loaded ? loaded.borrowedFrom : undefined;
+    // Someone who chose an Account voice pays with it; a page that missed that choice must not
+    // start on the sign-in of whoever lent them a voice.
+    if (
+      borrowedFrom &&
+      modelProvider &&
+      (await deps.prisma.userRealtimeVoicePreference.findUnique({
+        where: { userId: actor.userId },
+        select: { userId: true },
+      }))
+    )
+      throw new ClientError(
+        "BAD_REQUEST",
+        "Your voice settings changed. Start a new call to use them.",
+      );
     const readModelConnection = (provider: string) =>
       resolveModelConnectionKey(
         { prisma: deps.prisma, secretStore: deps.secrets },
