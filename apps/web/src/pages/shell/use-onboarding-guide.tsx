@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Me, ThreadSnapshot } from "@rakazo/contracts";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { useLocation } from "react-router-dom";
@@ -264,7 +265,7 @@ export function useOnboardingGuide({
     ) : null;
   return {
     restart: target ? () => setChooserOpen(true) : undefined,
-    offer:
+    offer: (fallback: ReactNode) =>
       !active && !chooserOpen && !overlay && !computerOpen && !mobileOpen && finished ? (
         <GuideCard mode={finished} onStart={start} onLater={later} pending={dismiss.pending} />
       ) : !active &&
@@ -282,6 +283,7 @@ export function useOnboardingGuide({
         <OnboardingNextStep
           key={`${userId}:${botId}`}
           botId={botId}
+          fallback={fallback}
           userId={userId}
           running={running}
           snapshot={{ messages: snapshot.messages, run: snapshot.run ?? null }}
@@ -294,7 +296,15 @@ export function useOnboardingGuide({
           onStop={() => dismiss.run(undefined)}
           onTeach={(step) => setGuide({ botId, level: "basic", singleStep: step })}
         />
-      ) : null,
+      ) : active ||
+        chooserOpen ||
+        overlay ||
+        computerOpen ||
+        mobileOpen ||
+        (ready && status === undefined) ||
+        (auto && (!checklist.data || policy.isPending)) ? null : (
+        fallback
+      ),
     onSendSettled: active
       ? (accepted: boolean) => {
           if (accepted) setMessageTried(true);

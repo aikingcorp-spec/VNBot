@@ -7,10 +7,10 @@ import type {
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import type { SlashActionId } from "@rakazo/core";
-import { chatThreadKey, messageAuthorName, shownBotThreadId, sideChatQuestion } from "@rakazo/core";
+import { messageAuthorName, sideChatQuestion } from "@rakazo/core";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { Suspense, useEffect } from "react";
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import {
@@ -22,6 +22,7 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
+import { chatComposerKeys } from "./chat-composer-key";
 import { Composer } from "./composer";
 import type { useComposerActions } from "./use-composer-actions";
 
@@ -36,7 +37,6 @@ const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
-  above,
   composer,
   focusComposer,
   onSendSettled,
@@ -66,8 +66,6 @@ export function ChatComposerArea({
   setPanel,
   setModelFocusRequest,
 }: {
-  /** Shown over the composer, such as an offer to be guided. */
-  above?: ReactNode;
   focusComposer: () => void;
   onSendSettled?: (accepted: boolean) => void;
   composer: ReturnType<typeof useComposerActions>;
@@ -106,12 +104,8 @@ export function ChatComposerArea({
   setModelFocusRequest: (request: number) => void;
 }) {
   const { t } = useLingui();
-  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
-  // A bot that moves this person between its shared and private chats leaves each its own draft.
   const point = composer.pointAsk;
-  const draftKey = inGroup
-    ? chatKey
-    : chatThreadKey(chatKey, shownBotThreadId(active?.id, activeSnapshot, active?.threadId));
+  const { chatKey, draftKey } = chatComposerKeys(inGroup, groupId, active, activeSnapshot);
   const acceptsOffers = !point && !composer.sideThreadId;
   useEffect(
     () => (acceptsOffers ? forwardComposerOffers(chatKey, draftKey) : undefined),
@@ -162,7 +156,7 @@ export function ChatComposerArea({
       activeSnapshot &&
       !activeSnapshot.messages.some((message) => message.role === "user"),
   );
-  const hasTopStrip = Boolean(above || showTemplateTask || recordingSkill);
+  const hasTopStrip = showTemplateTask || recordingSkill;
   const composerNode = (
     <Composer
       key={draftKey}
@@ -265,7 +259,6 @@ export function ChatComposerArea({
         point ? "relative" : `pointer-events-none relative z-30 ${hasTopStrip ? "" : "-mt-7"}`
       }
     >
-      {above ? <div className="pointer-events-auto bg-background pt-2">{above}</div> : null}
       {showTemplateTask && active ? (
         <FirstTemplateTask botId={active.id} draftKey={draftKey} focusComposer={focusComposer} />
       ) : null}

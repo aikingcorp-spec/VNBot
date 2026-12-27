@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { OnboardingChecklistStepId, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
+import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { offerComposerText } from "../../lib/composer/composer-draft";
 
@@ -132,6 +133,7 @@ export function OnboardingNextStep({
   canConnectApp,
   onStop,
   onTeach,
+  fallback,
 }: {
   botId: string;
   userId: string;
@@ -142,6 +144,7 @@ export function OnboardingNextStep({
   completedRunId: string | undefined;
   canConnectApp: boolean;
   onStop: () => void;
+  fallback?: ReactNode;
   onTeach: (step: Exclude<NextStep, "correct">) => void;
 }) {
   const { t } = useLingui();
@@ -168,7 +171,7 @@ export function OnboardingNextStep({
     canConnectApp,
     running,
   });
-  if (!next) return null;
+  if (!next) return fallback ?? null;
   const prompts: Record<NextStep, string> = {
     correct: t`Want your bot to do something differently next time?`,
     routine: t`Would you like your bot to do this again on a schedule?`,

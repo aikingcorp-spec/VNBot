@@ -17,6 +17,7 @@ import {
 } from "@rakazo/core";
 
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
+import { scriptedChatSuggestions } from "./scripted-chat-suggestions.js";
 import { jsonObject, scriptedFirstDayEvents } from "./scripted-first-day.js";
 import {
   delegatedReport,
@@ -51,6 +52,7 @@ export class ScriptedAgentRuntime implements AgentRuntime {
     running.set(request.runId, controller);
     const signal = context?.signal ?? controller.signal;
     try {
+      if (yield* scriptedChatSuggestions(request)) return;
       const referenceOnly =
         containsMeetingTranscript(request.prompt) || helperOutcome(request.prompt) !== undefined;
       const firstDay = scriptedFirstDayEvents(

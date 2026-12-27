@@ -4162,6 +4162,7 @@ msgstr "Chart"
 msgid "Chart failed to render: {error}"
 msgstr "Chart failed to render: {error}"
 
+#: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Chat"
@@ -22429,3 +22430,16 @@ msgstr "Zero data retention"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
+
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Uses a little of your own AI."
+msgstr "Uses a little of your own AI."
+
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/components/thread/chat-suggestions.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/shell/chat/chat-suggestions.tsx
+msgid "Suggested next messages"
+msgstr "Suggested next messages"

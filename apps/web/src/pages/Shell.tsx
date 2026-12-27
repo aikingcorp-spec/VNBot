@@ -35,6 +35,7 @@ import { useTeaching } from "./shell/bots/use-teaching";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
+import { ChatReplySlot } from "./shell/chat/chat-reply-slot";
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";
@@ -390,7 +391,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
   useRailSpaceSwitch(openSpaceChat);
-
   const view = useTranscriptView({
     snapshot,
     inGroup,
@@ -420,14 +420,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     (inGroup
       ? Boolean(activeGroup && activeSnapshot)
       : bots.length === 0 || Boolean(active && activeSnapshot));
-
   useShellReadyMarks({
     botsLoaded: initialBotsLoaded,
     active,
     snapshotBotId: snapshot?.botId,
     ready: shellReady,
   });
-
   const { scrollRequest, clearScrollRequest, jumpToReplyMessage } = useMessageJump({
     rpc,
     queries,
@@ -544,7 +542,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     activeGroupId,
     setSendError: composer.setSendError,
   });
-
   const openBot = useCallback((id: string) => navigate(`/app/${id}`), [navigate]);
   const { replyToMessage, quoteMessage, markMessageUnread } = useMessageActions({
     activeId: active?.id,
@@ -564,7 +561,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshThreadRef,
     closeComputer: computerControls.closeComputer,
   });
-
   const paletteActions = usePaletteActions({
     me: bootstrapMe,
     messagingEnabled: messagingSurfaceEnabled,
@@ -583,7 +579,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     bootstrapMe,
     closePanel: () => setPanel(null),
   });
-
   function openCreatedBot(bot: Bot) {
     roster.addCreatedBot(bot);
     navigate(`/app/${bot.id}`);
@@ -602,7 +597,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       startFocusPrompt: composer.startFocusPrompt,
       closeDialog: () => dialogs.setCreateBotOpen(false),
     });
-
   const chatMenu = useChatMenu({
     bots,
     groups,
@@ -666,6 +660,13 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   };
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
     sideChats: sideChats.receipts,
+    replySlot: (
+      <ChatReplySlot
+        {...composerProps}
+        guide={guide.offer}
+        paused={Boolean(panelCoversChat || searchParams.get("m") || call)}
+      />
+    ),
     meId: userId,
     scrollRef: thread.messageScroll,
     scrollRequest,
@@ -850,7 +851,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             onTogglePanel={toggleChatPanel}
           />
         }
-        composer={<ChatComposerArea {...composerProps} above={guide.offer} />}
+        composer={<ChatComposerArea {...composerProps} />}
       >
         {showNewBotPrompt ? (
           <NewBotPrompt onCreate={() => dialogs.setCreateBotOpen(true)} />
@@ -903,7 +904,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         modelFocusRequest={modelFocusRequest}
         dialogs={dialogs}
       />
-
       <Suspense fallback={null}>
         <ShellDialogs
           dialogs={dialogs}

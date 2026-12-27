@@ -45,6 +45,7 @@ export function useSettingsSearch(
         add(t`Send with Enter`);
         add(t`Model picker in chat`);
         add(t`Stream replies`);
+        add(t`Suggested next messages`);
         add(t`Show tool activity and thinking`);
         add(t`Load web images automatically`);
         if (desktop) add(t`Notifications`, t`Sound for alerts that need attention`);

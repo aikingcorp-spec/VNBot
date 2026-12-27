@@ -117,6 +117,7 @@ export const Transcript = memo(function Transcript({
   onReact,
   onJumpToMessage,
   sideChats,
+  replySlot,
   onOpenPeerMessages,
   memberName,
   peerBot,
@@ -915,6 +916,7 @@ export const Transcript = memo(function Transcript({
               </Fragment>
             );
           })}
+          {!onLoadNewer ? replySlot : null}
           {running && activity?.quotaRetryAt !== undefined ? (
             <div role="status" className="px-1 text-body text-muted-foreground">
               {activityLine}

@@ -97,6 +97,7 @@ import { liveEndRunError } from "../../lib/thread/thread-window";
 import { RunErrorSheet } from "../cards/run-error-sheet";
 import { ThreadComposer } from "../composer/thread-composer";
 import { SelectTextSheet } from "../messages/select-text-sheet";
+import { ThreadChatSuggestions } from "./chat-suggestions";
 import { FailedSendBubble } from "./failed-send-bubble";
 import { createThreadHeaderStyles } from "./header/thread-header-styles";
 import { QuoteSheet } from "./quote-sheet";
@@ -195,7 +196,8 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
   const activeGroupId = useRef(groupId);
   activeGroupId.current = groupId;
   // Refresh chat preferences and model availability on focus and when the app returns.
-  const uploadConfig = useScreenQuery(rpcQuery("me")).data;
+  const { data: uploadConfig, refetch: refreshPrefs } = useScreenQuery(rpcQuery("me"));
+  const [draftPresent, setDraftPresent] = useState(true);
   const history = useThreadSnapshot(uploadConfig?.chatPreferences?.streamReplies);
   const { snap, composingBots, showingSaved } = history;
   // Highest sequence actually rendered. The read ack is capped here so a cached snapshot cannot
@@ -690,17 +692,39 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           }))
         : [];
   const workingFooter = (
-    <ThreadWorkingFooter
-      bots={workingBots.map((bot) => ({
-        ...bot,
-        composing: composingBots.split(",").includes(bot.id),
-      }))}
-      atBottom={!scroll.state.detached}
-      label={
-        activityLine ??
-        (workingRoutine ? t`Running ${ph({ name: workingRoutine })}…` : t`Thinking…`)
-      }
-    />
+    <>
+      <ThreadChatSuggestions
+        enabled={uploadConfig?.chatPreferences?.chatSuggestions === true}
+        paused={Boolean(
+          call ||
+            isRunWorking(currentBotStatus) ||
+            hasLiveProgress ||
+            showingSaved ||
+            showPinnedWindow ||
+            draftPresent ||
+            selection.ids ||
+            replyTarget ||
+            replyQuotes.length ||
+            attachments.activePendingAttachments.length,
+        )}
+        foreground={focused && foreground}
+        snapshot={snap}
+        meId={userId}
+        composer={composer.composerRef}
+        onDisabled={() => void refreshPrefs()}
+      />
+      <ThreadWorkingFooter
+        bots={workingBots.map((bot) => ({
+          ...bot,
+          composing: composingBots.split(",").includes(bot.id),
+        }))}
+        atBottom={!scroll.state.detached}
+        label={
+          activityLine ??
+          (workingRoutine ? t`Running ${ph({ name: workingRoutine })}…` : t`Thinking…`)
+        }
+      />
+    </>
   );
 
   const loadEarlierControl =
@@ -847,6 +871,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
               startVoiceCall={startVoiceCall}
               onSlashAction={composer.runSlashAction}
               onEmptied={composer.composerEmptied}
+              onDraftPresence={setDraftPresent}
               model={composerModel}
             />
           </ThreadComposerDock>

@@ -4213,6 +4213,7 @@ msgstr "Biểu đồ"
 msgid "Chart failed to render: {error}"
 msgstr "Không thể hiển thị biểu đồ: {error}"
 
+#: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Chat"
@@ -23743,6 +23744,14 @@ msgstr "Góp ý cho bot"
 msgid "Set a schedule"
 msgstr "Đặt lịch"
 
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/components/thread/chat-suggestions.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/shell/chat/chat-suggestions.tsx
+msgid "Suggested next messages"
+msgstr "Gợi ý nhắn tiếp"
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Suggested next step"
 msgstr "Gợi ý bước tiếp theo"
@@ -24038,3 +24047,8 @@ msgstr "Xem các AI khác"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I have it, connect"
 msgstr "Có rồi, kết nối"
+
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "Uses a little of your own AI."
+msgstr "Dùng một ít lượt trên kết nối AI của bạn."

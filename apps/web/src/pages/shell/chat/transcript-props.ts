@@ -7,7 +7,7 @@ import type {
 } from "@rakazo/contracts";
 import type { FoldedTranscript } from "@rakazo/core";
 import type { GroupAvatarMember } from "@rakazo/ui-web";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
@@ -52,7 +52,8 @@ export type TranscriptProps = {
   onQuote: (message: ThreadMessage, quote: string) => void;
   onQuoteShortcutChange?: (handler: (() => boolean) | null) => void;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
-  sideChats?: ReadonlyMap<string, React.ReactNode[]>;
+  sideChats?: ReadonlyMap<string, ReactNode[]>;
+  replySlot?: ReactNode;
   onJumpToMessage: (messageId: string) => void;
   onOpenPeerMessages: (peer: { peerBotId: string; peerBotName: string }) => void;
   memberName?: (botId: string | undefined) => string | undefined;
