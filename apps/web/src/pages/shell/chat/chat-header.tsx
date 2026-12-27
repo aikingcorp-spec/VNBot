@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { MEETING_CALENDAR_RETURN_PARAM } from "@rakazo/contracts";
 import { meetingDestination, shownBotThreadId } from "@rakazo/core";
-import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
+import { BotAvatar, Button, cn, GroupAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Gift, Menu, PackagePlus, Video } from "lucide-react";
@@ -105,7 +105,14 @@ export function ChatHeader({
             </AvatarDownloadMenu>
           ) : null}
           <span className="flex min-w-0 flex-col text-start md:flex-row md:items-center md:gap-2">
-            <span className="block truncate text-body-lg font-medium text-foreground" dir="auto">
+            <span
+              className={cn(
+                "block truncate text-body-lg font-medium text-foreground",
+                // Two lines share the chip on a phone.
+                onBack && "max-md:leading-tight",
+              )}
+              dir="auto"
+            >
               {inGroup
                 ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
                 : active?.name}
