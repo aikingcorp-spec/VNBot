@@ -19,7 +19,7 @@ import type { SpaceQueries } from "../../lib/query/query";
 import { useSpacePolicy } from "../../lib/spaces/space-policy";
 import { useEventListener } from "../../lib/use-event-listener";
 
-const basicSteps = ["message", "suggest", "app", "routine", "bot"] as const;
+const basicSteps = ["message", "app", "routine", "bot"] as const;
 const advancedSteps = [
   "memory",
   "model",
@@ -39,7 +39,6 @@ export function isGuideSettingsStep(step: GuideStep) {
 const targets: Record<GuideStep | "starters", string> = {
   starters: '[data-onboarding-target="starters"]',
   message: '[data-testid="composer-bar"]',
-  suggest: '[data-onboarding-target="suggest"]',
   bot: '[data-testid="create-menu-trigger"]',
   model: '[data-onboarding-target="chat-model"] button',
   memory: '[data-testid="settings-nav-memory"]',
@@ -231,7 +230,6 @@ function Spotlight({
   const description: Record<GuideStep | "starters", string> = {
     starters: t`Pick a task or write your own so your bot knows what to do first.`,
     message: t`Write a message and attach files your bot should read.`,
-    suggest: t`Ask your bot for three things worth doing now.`,
     bot: t`Add a bot when you want someone to handle a different kind of work.`,
     app: t`Connect an app so your bot can work with the tools you already use.`,
     routine: t`Schedule work here when you want your bot to do it regularly.`,
@@ -564,7 +562,6 @@ export function GuidedOnboarding({
     (billing?.state === "trialing" || billing?.state === "active");
   const available: Record<GuideStep, boolean> = {
     message: !me.needsModel && !sentMessage && !done("first_message"),
-    suggest: !me.needsModel,
     bot: !limits.botsLocked && !done("second_bot"),
     app: !policy.appsLocked && !done("connect_app"),
     routine: !done("create_routine"),

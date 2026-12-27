@@ -22,7 +22,6 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
-import { AskForIdeas } from "./ask-for-ideas";
 import { Composer } from "./composer";
 import type { useComposerActions } from "./use-composer-actions";
 
@@ -155,11 +154,6 @@ export function ChatComposerArea({
     } else openSettings("models");
   };
   const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
-  // An untargeted message would start a separate run for every bot in the group.
-  const ideaBot = (activeSnapshot?.members ?? activeGroup?.members)?.[0];
-  const suggestionTarget = inGroup
-    ? groupId && ideaBot && { groupId, mentions: [ideaBot.botId] as [string] }
-    : active && { botId: active.id, sideThreadId: composer.sideThreadId ?? undefined };
   const showTemplateTask = Boolean(
     !point &&
       active?.fromTemplate &&
@@ -280,25 +274,7 @@ export function ChatComposerArea({
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
         </div>
       ) : null}
-      {!point && suggestionTarget ? (
-        <div className="flex items-end gap-2 px-3 pb-4 pt-0 md:px-[max(1.5rem,calc((100%_-_60rem)/2))] md:pb-6">
-          <div className="min-w-0 flex-1 [&>div>div>fieldset]:p-0">{composerNode}</div>
-          <AskForIdeas
-            key={`ideas:${draftKey}`}
-            target={suggestionTarget}
-            threadId={activeSnapshot?.threadId}
-            disabled={
-              running ||
-              Boolean(activeSnapshot?.activeRuns?.length) ||
-              composer.sending ||
-              composer.stopping ||
-              recordingSkill
-            }
-          />
-        </div>
-      ) : (
-        composerNode
-      )}
+      {composerNode}
     </div>
   );
 }
