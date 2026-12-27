@@ -11,10 +11,12 @@ export type Place = {
   tip?: string;
 };
 
-/** The last line names the place, as plain text that also reads well in clients without buttons. */
+/** A line of its own names the place, as plain text that also reads well in clients without buttons. */
 export function placeReply(text: string) {
-  const match = /^([\s\S]*?)(?:^|\n)VNBot\s*→\s*([^\r\n]{1,120})$/iu.exec(text.trim());
-  return match ? { lead: match[1]!.trim(), topic: match[2]!.trim() } : undefined;
+  const line = /^VNBot[ \t]*→[ \t]*([^\r\n]{1,120})$/imu.exec(text);
+  if (!line) return undefined;
+  const rest = text.slice(0, line.index).trimEnd() + text.slice(line.index + line[0].length);
+  return { lead: rest.trim(), topic: line[1]!.trim() };
 }
 
 // Everyday words that say nothing about the place, dropped from both sides.

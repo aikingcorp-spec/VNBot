@@ -15,7 +15,7 @@ import { generateChatSuggestions } from "./chat-suggestion-generation.js";
 import { resolveThreadTarget } from "./thread-target.js";
 
 const MAX_IGNORES = 10;
-const TIMEOUT_MS = 5_000;
+const TIMEOUT_MS = 12_000;
 const MAX_AGE_MS = 10 * 60_000;
 const MAX_REPLY_ROWS = 40;
 type Reply = { threadId: string; messageId: string };

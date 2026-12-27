@@ -73,20 +73,27 @@ describe("chat suggestion output", () => {
     ]);
   });
 
+  it("leaves out only what is too long, and shows three at most", () => {
+    expect(parseChatSuggestions(JSON.stringify(["One", "Too long ".repeat(8), "Two"]))).toEqual([
+      "One",
+      "Two",
+    ]);
+    expect(parseChatSuggestions('["One","Two","Three","Four"]')).toEqual(["One", "Two", "Three"]);
+    expect(parseChatSuggestions(JSON.stringify(["One", "Too long ".repeat(8)]))).toEqual([]);
+  });
+
   it.each([
     'Here is your JSON: ["Hello","World"]',
     '["unfinished"',
     '{"suggestions":["Hello","World"]}',
     '["Làm bảng gửi sếp","làm bảng gửi sếp"]',
     '["One"]',
-    '["One","Two","Three","Four"]',
     '["One","Visit https://example.test"]',
     '["One","Visit example.test"]',
     '["One","[See this](example.test)"]',
     '["One","<script>"]',
     '["One","javascript:doSomething"]',
     '["One","hidden\\u202Ewords"]',
-    '["One","A very long suggestion exceeding forty-five characters"]',
   ])("rejects %s", (text) => {
     expect(parseChatSuggestions(text)).toEqual([]);
   });

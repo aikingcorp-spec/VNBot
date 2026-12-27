@@ -10,15 +10,18 @@ const SCHEME = /\b(?:https?|mailto|javascript|data|file|tel|ftp|www)\s*:/iu;
 export function parseChatSuggestions(text: string): string[] {
   if (text.length > 400) return [];
   try {
-    const result = nextMessages.safeParse(JSON.parse(text));
-    if (!result.success || result.data.length < 2) return [];
-    const words = result.data.map((item) => item.trim());
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed)) return [];
+    const words = parsed.flatMap((item) => (typeof item === "string" ? [item.trim()] : []));
+    // Anything but plain sentences means the reply was not what was asked for.
     if (
+      words.length !== parsed.length ||
       new Set(words.map((word) => word.normalize("NFKC").toLowerCase())).size !== words.length ||
       words.some((word) => !PLAIN_MESSAGE.test(word) || SCHEME.test(word) || !/\p{L}/u.test(word))
     )
       return [];
-    return words;
+    const fitting = words.filter((word) => nextMessages.safeParse([word]).success).slice(0, 3);
+    return fitting.length < 2 ? [] : fitting;
   } catch (error) {
     if (error instanceof SyntaxError) return [];
     throw error;

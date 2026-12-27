@@ -61,7 +61,10 @@ it("does not turn unrelated text, arbitrary ids or URLs into navigation", () => 
   expect(knownPlace(places, "general.not-shipped")).toBeUndefined();
   expect(knownPlace(places, "__proto__")).toBeUndefined();
   expect(placeReply("Open VNBot → language")).toBeUndefined();
-  expect(placeReply("VNBot → language\nThen save.")).toBeUndefined();
+  expect(placeReply("Do it here.\nVNBot → language\nThen save.")).toEqual({
+    lead: "Do it here.\nThen save.",
+    topic: "language",
+  });
 });
 it("recognizes a restricted row without offering a link to another setting", () => {
   const places = registry();

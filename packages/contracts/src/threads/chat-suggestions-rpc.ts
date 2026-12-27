@@ -3,7 +3,9 @@ import * as z from "zod";
 import { Id } from "../ids.js";
 import { chatTarget } from "./thread-send.js";
 
-export const nextMessages = z.array(z.string().min(1).max(45)).max(3);
+/** Asked for 45; a slightly longer one still fits on a phone. */
+const MAX_SUGGESTION_LENGTH = 60;
+export const nextMessages = z.array(z.string().min(1).max(MAX_SUGGESTION_LENGTH)).max(3);
 const reply = z.object({ threadId: Id, messageId: Id });
 export const chatSuggestionsRpc = {
   chatSuggestions: {

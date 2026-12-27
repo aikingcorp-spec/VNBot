@@ -24,7 +24,8 @@ import { validateModelAuthAvailability } from "./model-selection.js";
 
 type Choice = { provider: string | null; modelId: string | null; credentialId: string | null };
 type Prices = { input: number; output: number };
-const MAX_OUTPUT_TOKENS = 160;
+// Room for the little thinking some models cannot turn off.
+const MAX_OUTPUT_TOKENS = 400;
 let catalogModels: ReturnType<typeof createRuntimeModels> | undefined;
 
 function price(cost: Prices | undefined) {
