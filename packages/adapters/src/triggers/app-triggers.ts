@@ -424,6 +424,23 @@ export class AppTriggerService {
     await this.revokeUnusedGrants([deleted]);
   }
 
+  /** The owner checked the app for messages missed up to `until`. A later gap still shows. */
+  async markReviewed(
+    actor: { spaceId: string; userId: string },
+    { accountId, until }: { accountId: string; until: Date },
+  ) {
+    await this.prisma.externalTrigger.updateMany({
+      where: {
+        accountId,
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        reviewUntil: { lte: until },
+      },
+      data: { reviewFrom: null, reviewUntil: null },
+    });
+    await this.changed(actor.spaceId);
+  }
+
   /**
    * Reconcile upstream push subscriptions for one owner in a Space against their active routines.
    * Must be called outside any Prisma transaction (performs provider HTTP calls).
@@ -740,9 +757,15 @@ export class AppTriggerService {
       if (batch.review) {
         const { accountId, from, until } = batch.review;
         await runAsSystem("record app history gap", async () => {
+          const where = { provider: providerId, accountId, status: "active" };
+          // A gap nobody has checked yet keeps its start.
+          await this.prisma.externalTrigger.updateMany({
+            where: { ...where, reviewFrom: null },
+            data: { reviewFrom: from },
+          });
           const rows = await this.prisma.externalTrigger.updateManyAndReturn({
-            where: { provider: providerId, accountId, status: "active" },
-            data: { reviewFrom: from, reviewUntil: until },
+            where,
+            data: { reviewUntil: until },
             select: { spaceId: true },
           });
           for (const row of rows) await this.changed(row.spaceId);

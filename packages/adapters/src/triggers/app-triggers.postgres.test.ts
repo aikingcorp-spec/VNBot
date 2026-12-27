@@ -128,6 +128,20 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
         cursor: "2",
         cursorAt: until,
       });
+      const review = () =>
+        system.externalTrigger.findFirstOrThrow({
+          where: { accountId: account.id },
+          select: { reviewFrom: true, reviewUntil: true },
+        });
+      const owner = { spaceId, userId };
+      const reviewed = (actor: typeof owner, until: Date) =>
+        runAsTenant(owner, () => service.markReviewed(actor, { accountId: account.id, until }));
+      // Another member, or a check made before the gap ended, leaves the warning.
+      await reviewed({ spaceId, userId: randomUUID() }, until);
+      await reviewed(owner, from);
+      expect(await review()).toEqual({ reviewFrom: from, reviewUntil: until });
+      await reviewed(owner, until);
+      expect(await review()).toEqual({ reviewFrom: null, reviewUntil: null });
       await service.reconcileMissingTriggers();
       expect(unsubscribe).not.toHaveBeenCalled();
 

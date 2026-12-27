@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { i18n } from "@lingui/core";
 import { flush } from "@rakazo/core/test-async";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,6 +11,8 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  i18n.load("en", {});
+  i18n.activate("en");
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -199,11 +202,18 @@ const provider = {
   triggers: [{ app: "mail", event: "new", label: "New mail" }],
 };
 
-function Editor({ onChange }: { onChange: () => void }) {
+function Editor({
+  onChange,
+  review,
+}: {
+  onChange: () => void;
+  review?: { from: string; until: string };
+}) {
   return (
     <AppTriggerCard
       idPrefix="test"
       unavailable
+      review={review}
       value={{ provider: "mail", app: "mail", event: "new", accountId: account.id }}
       onRemove={vi.fn()}
       onChange={onChange}
@@ -301,6 +311,25 @@ it("offers another account, explains a declined reconnect, and confirms before d
     expect.objectContaining({ method: "DELETE" }),
   );
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it("lets the owner say they checked the app for missed messages", async () => {
+  const until = "2026-01-02T00:00:00.000Z";
+  const request = vi.fn(async (url: string, _init: RequestInit) => {
+    if (url.endsWith("/accounts")) return Response.json({ accounts: [account] });
+    if (url.endsWith("/providers")) return Response.json({ providers: [provider] });
+    return Response.json({ ok: true });
+  });
+  vi.stubGlobal("fetch", request);
+  await act(async () =>
+    root.render(<Editor onChange={vi.fn()} review={{ from: "2026-01-01T00:00:00.000Z", until }} />),
+  );
+  const checked = await waitForControl("button", "I’ve checked");
+  await act(async () => checked!.click());
+  expect(request).toHaveBeenCalledWith(
+    `/api/v1/triggers/accounts/${account.id}/reviewed`,
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ until }) }),
+  );
 });
 
 it("keeps a saved event through a failed event lookup without offering a manual event name", async () => {

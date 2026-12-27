@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  toast,
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ellipsis, Plug, Plus, X } from "lucide-react";
@@ -65,6 +66,9 @@ type AppTriggerCatalog = {
   connect: (providerId: string) => void;
   disconnect: (accountId: string) => void;
   disconnecting?: boolean;
+  /** Clears the "may be missing" note once the owner has looked. */
+  markReviewed?: (review: { accountId: string; until: string }) => void;
+  markingReviewed?: boolean;
   loading?: boolean;
   loadFailed?: boolean;
   retry?: () => void;
@@ -247,6 +251,22 @@ export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
     },
     stale: [queries.routines.key()],
   });
+  const reviewed = useSave({
+    save: async ({ accountId, until }: { accountId: string; until: string }) => {
+      const response = await fetch(
+        `/api/v1/triggers/accounts/${encodeURIComponent(accountId)}/reviewed`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: withSpaceHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ until }),
+        },
+      );
+      if (!response.ok) throw new Error("Could not save the check");
+    },
+    stale: [queries.routines.key()],
+    onFailed: () => toast.error(t`Could not save. Try again.`),
+  });
   const accountsFailed = accounts.isError || accounts.data?.incomplete;
   return {
     providers: providers.data?.providers ?? [],
@@ -262,6 +282,8 @@ export function useAppTriggerCatalog(enabled: boolean): AppTriggerCatalog {
     failedTriggers,
     connecting: connection.pending ? (connection.input ?? null) : null,
     disconnecting: disconnect.pending,
+    markReviewed: reviewed.run,
+    markingReviewed: reviewed.pending,
     declined: declined ? connection.input : undefined,
     error: popupBlocked
       ? t`Allow pop-ups to connect an account without losing your edits.`
@@ -519,7 +541,19 @@ export function AppTriggerCard({
         <Notice tone="warning" className="mt-2">
           <Trans>
             Some messages may be missing. Check {name} from {from} to {until}.
-          </Trans>
+          </Trans>{" "}
+          {catalog.markReviewed ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={catalog.markingReviewed}
+              onClick={() =>
+                catalog.markReviewed?.({ accountId: value.accountId, until: review.until })
+              }
+            >
+              <Trans>I’ve checked</Trans>
+            </Button>
+          ) : null}
         </Notice>
       ) : null}
       {catalog.declined ? (

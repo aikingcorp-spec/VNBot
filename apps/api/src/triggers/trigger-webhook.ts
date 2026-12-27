@@ -19,6 +19,8 @@ type AppTriggerWebhookDeps = Pick<WebhookDeps, "prisma" | "events" | "jobs"> & {
   authenticate?: (request: Request) => Promise<Actor | null>;
 };
 
+const ReviewedSchema = z.object({ until: z.coerce.date() });
+
 // Browser callbacks render plain text outside the app’s translation provider.
 const callbackCatalogs = {
   vi: {
@@ -255,6 +257,18 @@ export function mountAppTriggerWebhookRoutes(app: Hono, deps: AppTriggerWebhookD
       }
       throw cause;
     }
+  });
+
+  app.post("/api/v1/triggers/accounts/:accountId/reviewed", async (c) => {
+    const actor = await authenticate(c.req.raw);
+    if (!actor) return c.json({ error: "Unauthorized" }, 401);
+    const accountId = c.req.param("accountId");
+    const input = ReviewedSchema.safeParse(await c.req.json().catch(() => null));
+    if (!input.success) return c.json({ error: "Invalid request" }, 400);
+    await runAsTenant(actor, () =>
+      deps.appTriggers.markReviewed(actor, { accountId, until: input.data.until }),
+    );
+    return c.json({ ok: true });
   });
 
   app.delete("/api/v1/triggers/accounts/:accountId", async (c) => {
