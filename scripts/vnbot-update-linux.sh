@@ -56,16 +56,19 @@ apt-get update -qq >/dev/null
 
 # The running app reads its files as it goes, so it stops before they are replaced. It starts
 # again however this script ends.
-if systemctl is-enabled vnbot.service >/dev/null 2>&1; then
+service=
+if systemctl is-enabled vnbot.service >/dev/null 2>&1 ||
+  systemctl is-active vnbot.service >/dev/null 2>&1; then
+  service=1
   echo "Stopping VNBot..."
-  trap 'systemctl start vnbot.service; rm -rf "$work"' EXIT
+  trap 'systemctl start vnbot.service || echo "VNBot did not start. Run this installer again." >&2; rm -rf "$work"' EXIT
   systemctl stop vnbot.service
 fi
 
 echo "Installing VNBot ${version}..."
 apt-get install -y -qq "$work/$deb" >/dev/null
 
-if systemctl is-enabled vnbot.service >/dev/null 2>&1; then
+if [ -n "$service" ]; then
   systemctl start vnbot.service
   echo "Started the vnbot service."
 fi

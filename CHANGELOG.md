@@ -12,7 +12,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 - Máy chủ chạy bằng `infra/compose/docker-compose.yml` giờ luôn ở chế độ chính thức, kể cả khi `.env` ghi `NODE_ENV=development`. Nếu `BETTER_AUTH_SECRET`, `SANDBOX_SUPERVISOR_TOKEN` hoặc `SCREEN_PROXY_SECRET` còn là giá trị mẫu, hãy đổi mỗi khóa sang một chuỗi ngẫu nhiên khác nhau (`openssl rand -hex 32`) trước khi khởi động lại, nếu không máy chủ sẽ không chạy. Đổi `BETTER_AUTH_SECRET` thì mọi người phải đăng nhập lại. Giữ nguyên `ENCRYPTION_KEY` đang dùng: đổi khóa này thì dữ liệu đã mã hóa không đọc lại được.
 - Nếu bạn đang để **Không hỏi**, quy trình tự chạy và tin nhắn từ người khác cũng theo mức này, kể cả khi bot vừa đọc nội dung từ bên ngoài. Muốn chặt hơn, vào **Cài đặt → Phê duyệt**, chọn mức riêng ở **Khi bạn vắng mặt**.
-- Quy trình có chạy lệnh trên máy của bot: ở mức **Hỏi** hoặc **Tự động**, lệnh làm thay đổi có thể chờ bạn duyệt, và yêu cầu không ai trả lời sẽ hết hạn. Lệnh nào cần tự chạy thì đặt quy tắc **Luôn cho phép**.
+- Quy trình có chạy lệnh trên máy của bot: ở mức **Hỏi** hoặc **Tự động**, lệnh làm thay đổi có thể chờ bạn duyệt, và yêu cầu không ai trả lời sẽ hết hạn. Lệnh nào cần tự chạy thì đặt quy tắc **Luôn cho phép**; các lệnh chạy được mọi thứ như `bash`, `python3`, `docker run` không đặt được quy tắc này.
 - Bot gửi email cho người bạn chưa duyệt sẽ hỏi bạn trước, trừ khi bạn đã tự tắt mục này.
 - Sao lưu trước khi nâng cấp. Sau khi chạy 0.7.2, muốn quay về bản cũ thì khôi phục từ bản sao lưu, đừng chỉ cài lại ứng dụng bản cũ.
 

@@ -438,12 +438,12 @@ test.describe("touch message actions", () => {
       timeout: 20_000,
     });
     await page.getByRole("button", { name: /Day-to-day work/ }).click();
-    const botText = page.getByText(/Got it\./);
+    const botText = page.getByTestId("transcript").getByText(/Got it\./);
     await expect(botText).toBeVisible({ timeout: 20_000 });
     const row = page
       .getByTestId("transcript")
       .locator("[data-message-id]")
-      .filter({ has: botText })
+      .filter({ has: page.getByText(/Got it\./) })
       .first();
     const rail = row.getByTestId("message-hover-rail");
     // Hidden until the message is tapped, then floating: no message moves.

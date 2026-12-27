@@ -20,7 +20,6 @@
   "apps/api/src/desktop-downloads.ts:DesktopDownload",
   "apps/api/src/email/lifecycle-email.ts:ScheduleLifecycleEmailOptions",
   "apps/api/src/product-update.ts:InstalledProductFacts",
-  "apps/api/src/realtime-voice.ts:realtimeVoiceEnabled",
   "apps/api/src/remote-connector-binary.ts:ConnectorBinaryDeps",
   "apps/api/src/remote-host-channel.ts:readSignedRemoteHost",
   "apps/cli/src/client.ts:assertSecureUrl",

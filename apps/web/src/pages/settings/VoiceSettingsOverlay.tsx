@@ -525,7 +525,10 @@ export function VoiceSettingsOverlay({
       t`Could not save that call model`,
     );
     // Whether calls can also control the screen follows from the model.
-    if (saved) await refresh(selected.id, { keepForm: true });
+    if (saved)
+      await refresh(selected.id, { keepForm: true }).catch((err: unknown) => {
+        if (!isCancelledError(err)) setError(errorText(err, t`Could not load voice settings`));
+      });
   }
 
   async function saveModel(

@@ -315,15 +315,18 @@ export async function aiConsentStatus(
       ownerId && ownerId !== actor.userId
         ? await runWithSystemBypass(deps.prisma, "disclose the borrowed voice server", readServer)
         : await readServer();
-    // The call model's own service hears live calls; asked about only where a call may follow.
+    // A live call on such a model is heard by its own service alone.
     const callProvider =
-      query.uses && !query.voiceOperation
+      query.liveVoice && !query.voiceOperation
         ? voiceCallModelProvider(
             voice.credential.provider,
             "realtimeModel" in voice.credential ? voice.credential.realtimeModel : undefined,
           )
         : undefined;
-    if (callProvider) add(aiRecipient({ provider: callProvider, use: "voice" }));
+    if (callProvider) {
+      add(aiRecipient({ provider: callProvider, use: "voice" }));
+      continue;
+    }
     const baseUrl = transcribeOnly ? server?.sttEndpoint || server?.endpoint : server?.endpoint;
     add(
       aiRecipient({
@@ -413,6 +416,17 @@ export async function allowAiConsent(
     routineId: input.routineId,
   });
   const known = new Set(current.recipients.map((recipient) => recipient.key));
+  // A voice prompt can name what the overview leaves out: a borrowed voice, or the service a
+  // live call runs on.
+  if (!input.pageId && input.keys.some((key) => !known.has(key)))
+    for (const liveVoice of [false, true]) {
+      const voice = await aiConsentStatus(deps, actor, {
+        uses: ["voice"],
+        liveVoice,
+        settingsScope: input.settingsScope,
+      });
+      for (const recipient of voice.recipients) known.add(recipient.key);
+    }
   if (
     input.scope !== current.scope ||
     input.version !== current.version ||
