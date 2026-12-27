@@ -4,6 +4,7 @@ import type { LiveVoicePlayer, LiveVoiceResume } from "@rakazo/contracts/voice-l
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage, LiveVoiceSocket } from "@rakazo/core";
 import { AiConsentBlocked, LiveVoiceLink, voiceTiming } from "@rakazo/core";
+import { liveVoiceErrorText } from "@rakazo/i18n/user-error";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { ApiRequestContext } from "../api/api";
 import { serverHeaders } from "../api/server-headers";
@@ -459,7 +460,10 @@ export function startMobileLiveVoiceSession(
             drainTimer = setTimeout(() => teardown(drainingReason ?? {}), FAREWELL_DRAIN_MS);
             return;
           }
-          teardown({ error: msg.error, farewell: msg.farewell });
+          teardown({
+            error: msg.error ? liveVoiceErrorText(msg) : undefined,
+            farewell: msg.farewell,
+          });
           return;
       }
     };

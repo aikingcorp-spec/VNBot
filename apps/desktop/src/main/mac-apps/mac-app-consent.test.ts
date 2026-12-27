@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { deferred } from "@rakazo/core/test-async";
@@ -108,4 +108,24 @@ it("ignores an Allow answered after the same server was revoked", async () => {
   expect(await next).toBe(false);
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(consent.allows(A, "mail")).toBe(false);
+});
+
+it("keeps a failed revocation available for retry until a restart is safe", async () => {
+  const { consent, confirm } = setup(true);
+  await consent.authorize(A, "mail");
+  const file = path.join(dir, "mac-app-access.json");
+  // A directory blocks both atomic replacement and unlink even as root.
+  await rename(file, `${file}.saved`);
+  await mkdir(file);
+  await expect(consent.revoke(A)).rejects.toThrow();
+  expect(consent.allows(A, "mail")).toBe(false);
+  expect(consent.revokePending(A)).toBe(true);
+  expect(await consent.authorize(A, "mail")).toBe(false);
+  await rm(file, { recursive: true });
+  await rename(`${file}.saved`, file);
+  await consent.revoke(A);
+  expect(consent.revokePending(A)).toBe(false);
+  const restarted = createMacAppConsent({ file, confirm });
+  await restarted.load();
+  expect(restarted.allows(A, "mail")).toBe(false);
 });

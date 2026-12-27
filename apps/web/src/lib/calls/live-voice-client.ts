@@ -3,6 +3,7 @@ import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-l
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage } from "@rakazo/core";
 import { bytesToBase64, LiveVoiceLink, voiceTiming } from "@rakazo/core";
+import { liveVoiceErrorText } from "@rakazo/i18n/user-error";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { NativeVoice } from "../native-voice.js";
 import { analyticsSurface } from "../platform/desktop.js";
@@ -431,9 +432,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
 
   const startCapture = async (): Promise<boolean> => {
     if (closed || !navigator.mediaDevices?.getUserMedia) {
-      options.onMicError("Microphone access is not available in this browser.");
-      if (!options.screen)
-        teardown({ error: "Microphone access is not available in this browser." });
+      options.onMicError(microphoneMessage(undefined, options.vietnamese));
+      if (!options.screen) teardown({ error: microphoneMessage(undefined, options.vietnamese) });
       return false;
     }
     try {
@@ -499,8 +499,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
     } catch {
       if (options.screen) {
         stopCapture();
-        options.onMicError("Could not initialize audio.");
-      } else teardown({ error: "Could not initialize browser audio for live voice." });
+        options.onMicError(liveVoiceErrorText({ code: "VOICE_AUDIO_BLOCKED" }));
+      } else teardown({ error: liveVoiceErrorText({ code: "VOICE_AUDIO_BLOCKED" }) });
       return false;
     }
   };
@@ -571,10 +571,10 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       case "ready":
         timing?.mark("readyMs");
         if (options.screen && !msg.screen)
-          return teardown({ error: "Live control is unavailable on this server." });
+          return teardown({ error: liveVoiceErrorText({ code: "VOICE_SCREEN_UNAVAILABLE" }) });
         if (options.account) {
           if (point || !options.screen || msg.provider !== "account-control")
-            return teardown({ error: "Account control is unavailable on this server." });
+            return teardown({ error: liveVoiceErrorText({ code: "VOICE_SCREEN_UNAVAILABLE" }) });
           const vi = options.vietnamese;
           point = new NativeVoice({
             connect: options.account.connect,
@@ -593,12 +593,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
               options.onTranscript(role, text);
             },
             delegate: async (id, args) => link.send({ type: "screen_tool", id, args }),
-            error: () =>
-              teardown({
-                error: vi
-                  ? "Không kết nối được giọng nói. Kiểm tra cài đặt giọng nói rồi thử lại."
-                  : "Voice connection failed. Check Voice settings and try again.",
-              }),
+            error: (error) => teardown({ error }),
           });
           void point.start();
           return;
@@ -608,7 +603,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
           try {
             audioCtx = new AudioContext({ sampleRate: VOICE_LIVE_SAMPLE_RATE });
           } catch {
-            options.onMicError("Audio playback is unavailable.");
+            options.onMicError(liveVoiceErrorText({ code: "VOICE_AUDIO_BLOCKED" }));
           }
           ready = true;
           options.onReady();
@@ -651,7 +646,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       case "phase":
         options.onPhase(msg.phase);
         return;
-      case "closed":
+      case "closed": {
         // Let queued farewell audio finish playing before tearing down the AudioContext.
         if (!msg.error && playingSources.size > 0) {
           stopCapture();
@@ -659,8 +654,10 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
           drainTimer = setTimeout(() => teardown(drainingReason ?? {}), FAREWELL_DRAIN_MS);
           return;
         }
-        teardown({ error: msg.error, refusal: msg.error, farewell: msg.farewell });
+        const failure = msg.error ? liveVoiceErrorText(msg) : undefined;
+        teardown({ error: failure, refusal: failure, farewell: msg.farewell });
         return;
+      }
     }
   };
 

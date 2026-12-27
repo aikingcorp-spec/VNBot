@@ -1,5 +1,5 @@
 import type { PageCollectionBinding } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, ClientRefusal } from "@rakazo/core";
 import type { CollectionActor, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import { activePageAccount, isOwnerRole, requireVisibleCollection } from "@rakazo/db";
 import { pageCollectionBindings } from "@rakazo/page-kit/compile";
@@ -94,7 +94,8 @@ export async function requireOutsideSharing(
   const spaceWide = await db.collection.count({
     where: { id: { in: ids }, spaceId: page.spaceId, memberUserId: null },
   });
-  if (spaceWide) throw new ClientError("FORBIDDEN", OUTSIDE_SHARING_REFUSAL);
+  if (spaceWide)
+    throw new ClientRefusal("FORBIDDEN", OUTSIDE_SHARING_REFUSAL, "LIST_SHARING_OWNER_REQUIRED");
 }
 
 /** Open copies of the page read again what each reader may see and change. */

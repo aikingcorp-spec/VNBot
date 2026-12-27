@@ -105,7 +105,22 @@ export async function tryRedeemLinkCode(
   );
   if (!redeemed) return false;
   // A real code that could not link now: a link attempt still, never an ordinary message.
-  if (redeemed === "refused") return true;
+  if (redeemed === "refused") {
+    if (held?.code) {
+      await deps.prisma.$transaction((tx) =>
+        deps.delivery.recordIn(tx, promptLane, [
+          {
+            idempotencyKey: `link-refused:${held.codeId}`,
+            kind: "link",
+            threadId: event.threadId,
+            body: "Chưa liên kết được. Hãy kiểm tra liên kết hiện có trong Cài đặt VNBot rồi xin mã mới.",
+          },
+        ]),
+      );
+      await deps.delivery.send([promptLane]);
+    }
+    return true;
+  }
   if (redeemed === "held") {
     await deps.delivery.send([promptLane]);
     return true;

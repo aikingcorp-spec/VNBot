@@ -55,6 +55,7 @@ export async function openInAppRealtime(
       throw new ClientError(
         "BAD_REQUEST",
         "Connect a realtime voice provider (OpenAI, Google Gemini, or xAI) in Voice settings.",
+        "VOICE_MODEL_REQUIRED",
       );
     }
     const providerId = loaded.cred.provider;
@@ -66,6 +67,7 @@ export async function openInAppRealtime(
       throw new ClientError(
         "BAD_REQUEST",
         "This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice.",
+        "VOICE_CONTROL_REQUIRES_ACCOUNT",
       );
     }
     const deploymentPolicy = loaded.deployment ? deps.env?.deploymentVoice : undefined;
@@ -74,6 +76,7 @@ export async function openInAppRealtime(
         throw new ClientError(
           "BAD_REQUEST",
           "Deployment voice is not configured for live speech-to-speech sessions.",
+          "VOICE_MODEL_REQUIRED",
         );
       }
       const allowed = await hasDeploymentVoiceConsent(deps.prisma, actor, deploymentPolicy, {
@@ -84,6 +87,7 @@ export async function openInAppRealtime(
         throw new ClientError(
           "FORBIDDEN",
           "Allow voice audio sharing before starting a live call.",
+          "VOICE_CONSENT_REQUIRED",
         );
       }
     } else {
@@ -103,6 +107,7 @@ export async function openInAppRealtime(
         throw new ClientError(
           "FORBIDDEN",
           "Allow voice audio sharing in Voice settings before starting a live call.",
+          "VOICE_CONSENT_REQUIRED",
         );
       }
     }
@@ -143,6 +148,7 @@ export async function openInAppRealtime(
       throw new ClientError(
         "BAD_REQUEST",
         "Your voice settings changed during the call. Start a new call to use them.",
+        "VOICE_SETTINGS_CHANGED",
       );
     }
     let lastError: unknown;
@@ -167,6 +173,7 @@ export async function openInAppRealtime(
         throw new ClientError(
           "BAD_REQUEST",
           "Your configured voice provider does not support live speech-to-speech.",
+          "VOICE_MODEL_REQUIRED",
         );
       }
       const configured = backup?.pricing ?? deploymentPolicy?.pricing.live;
@@ -183,6 +190,7 @@ export async function openInAppRealtime(
         throw new ClientError(
           "BAD_REQUEST",
           "Deployment voice reservation is too small for a live call.",
+          "VOICE_MODEL_REFUSED",
         );
       }
       const voiceId =

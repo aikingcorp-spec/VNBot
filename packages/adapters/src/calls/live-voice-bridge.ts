@@ -42,7 +42,7 @@ import { LiveVoiceDelegations } from "./live-voice-delegations.js";
 import { LiveVoiceDevice } from "./live-voice-device.js";
 import { LiveVoiceFloor } from "./live-voice-floor.js";
 import type { OpenedLiveVoice } from "./live-voice-model.js";
-import { LiveVoiceModel } from "./live-voice-model.js";
+import { LiveVoiceModel, liveVoiceFailure } from "./live-voice-model.js";
 import { liveVoiceNewsText, repeatsLiveModel, repliesToCaller } from "./live-voice-news.js";
 import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.js";
 import { LiveVoicePlayback } from "./live-voice-playback.js";
@@ -252,7 +252,11 @@ export class LiveVoiceBridge {
     ws.on("error", () => undefined);
     const refuse = () => {
       ws.send(
-        JSON.stringify({ type: "closed", error: CALL_OVER } satisfies LiveVoiceServerMessage),
+        JSON.stringify({
+          type: "closed",
+          code: "VOICE_CHECK_CHAT",
+          error: CALL_OVER,
+        } satisfies LiveVoiceServerMessage),
       );
       ws.close(1000);
     };
@@ -366,7 +370,7 @@ export class LiveVoiceBridge {
     });
     const key = callKey(actor, params.callId);
 
-    const cleanup = async (error?: string, farewell?: string) => {
+    const cleanup = async (error?: string, farewell?: string, code = "VOICE_UNAVAILABLE") => {
       if (closed) return;
       // Reports the last unfinished lines before it returns, so they still reach the chat.
       const closing = model?.close();
@@ -388,13 +392,13 @@ export class LiveVoiceBridge {
       if (this.calls.get(key)?.device === device) this.calls.delete(key);
       releaseUserSlot();
       await bestEffort("live-voice.flush-transcripts", transcriptChain);
-      device.close({ ...(error ? { error } : {}), ...(farewell ? { farewell } : {}) });
+      device.close({ ...(error ? { error, code } : {}), ...(farewell ? { farewell } : {}) });
       await providerClosed;
       // Last: aborting drops the provider's connection, and with it an orderly close.
       controller.abort();
     };
 
-    const closeForShutdown = () => cleanup("Server is restarting.");
+    const closeForShutdown = () => cleanup("Server is restarting.", undefined, "VOICE_RESTARTING");
     this.active.add(closeForShutdown);
 
     try {
@@ -553,7 +557,12 @@ export class LiveVoiceBridge {
                     delivery = delivery.then(async () => {
                       if (closed || !stillTrue()) return;
                       const denied = await refusal();
-                      if (denied) return cleanup("Check the chat before continuing this call.");
+                      if (denied)
+                        return cleanup(
+                          "Check the chat before continuing this call.",
+                          undefined,
+                          "VOICE_CHECK_CHAT",
+                        );
                       if (!closed && stillTrue()) answer(callId, text, true);
                     });
                   },
@@ -728,7 +737,7 @@ export class LiveVoiceBridge {
             void bestEffort("live-voice.tool-call", handleBotTool(event));
             return;
           case "closed":
-            void cleanup(event.error);
+            void cleanup(event.error, undefined, event.code);
             return;
         }
       };
@@ -773,7 +782,7 @@ export class LiveVoiceBridge {
 
         if (opened.maxDurationSeconds && opened.maxDurationSeconds > 0) {
           durationTimer = setTimeout(() => {
-            void cleanup("Call duration limit reached.");
+            void cleanup("Call duration limit reached.", undefined, "VOICE_DURATION_LIMIT");
           }, opened.maxDurationSeconds * 1000);
         }
       }
@@ -791,7 +800,7 @@ export class LiveVoiceBridge {
                   })
                 : undefined;
             if (!target || !devices || parsed.type !== "screen") {
-              void cleanup("Screen control is unavailable.");
+              void cleanup("Screen control is unavailable.", undefined, "VOICE_SCREEN_UNAVAILABLE");
               return;
             }
             selecting = true;
@@ -833,7 +842,12 @@ export class LiveVoiceBridge {
                   if (params.accountControl) device.send({ type: "screen_context", text: context });
                   else session?.appendText?.(context, false);
                 },
-                refused: (error) => void cleanup(error.message),
+                refused: (error) =>
+                  void cleanup(
+                    error.message,
+                    undefined,
+                    error.code === "VOICE_SCREEN_PRIVATE" ? error.code : "VOICE_SCREEN_UNAVAILABLE",
+                  ),
               });
               screenAudio = await candidate.openAudio(this.deps.realtime, (payload) =>
                 session?.appendAudio(payload),
@@ -845,6 +859,10 @@ export class LiveVoiceBridge {
             }).catch((error) =>
               cleanup(
                 error instanceof ClientError ? error.message : "Screen control is unavailable.",
+                undefined,
+                error instanceof ClientError && error.code === "VOICE_SCREEN_PRIVATE"
+                  ? error.code
+                  : "VOICE_SCREEN_UNAVAILABLE",
               ),
             );
             return;
@@ -946,9 +964,9 @@ export class LiveVoiceBridge {
       this.calls.set(key, { actor, botId: params.botId, device, refusal });
       device.start(params.callId, provider);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not start live voice.";
-      log.warn("live voice session failed to start", { reason: message });
-      await cleanup(message);
+      const failure = liveVoiceFailure(error);
+      log.warn("live voice session failed to start", { reason: failure.code });
+      await cleanup(failure.error, undefined, failure.code);
     }
   }
 

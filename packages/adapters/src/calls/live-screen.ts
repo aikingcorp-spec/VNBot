@@ -59,6 +59,7 @@ function refusal(error: unknown) {
   switch (message) {
     case PRIVATE_WINDOW_MESSAGE:
     case SENSITIVE_WINDOW_MESSAGE:
+      return new ClientError("FORBIDDEN", message, "VOICE_SCREEN_PRIVATE");
     case EXPIRED_LIVE_GRANT_MESSAGE:
       return new ClientError("FORBIDDEN", message);
     case STALE_WINDOW_MESSAGE:
@@ -231,7 +232,7 @@ export function liveScreenSession(input: {
       (readable !== tree && looksLikeCredential(readable)) ||
       (selection && looksLikeCredential(selection))
     ) {
-      throw new ClientError("FORBIDDEN", SENSITIVE_WINDOW_MESSAGE);
+      throw new ClientError("FORBIDDEN", SENSITIVE_WINDOW_MESSAGE, "VOICE_SCREEN_PRIVATE");
     }
     view = observation;
     // Keep a short changed-frame stream warm after each action. Idle sessions

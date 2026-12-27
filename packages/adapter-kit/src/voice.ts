@@ -119,7 +119,7 @@ export type RealtimeVoiceEvent =
    * The session ended; `error` says why when it was not closed on purpose, and `renewable` that a
    * new session, told what was said so far in `delegation.context`, can go on with the call.
    */
-  | { type: "closed"; error?: string; renewable?: boolean };
+  | { type: "closed"; error?: string; code?: string; renewable?: boolean };
 
 export interface RealtimeVoiceSessionRequest {
   apiKey: string;

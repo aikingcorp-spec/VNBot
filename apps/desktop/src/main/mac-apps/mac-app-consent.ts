@@ -36,6 +36,7 @@ export function createMacAppConsent(deps: {
   let grants: Grants | undefined;
   let loading: Promise<Grants> | undefined;
   let writes: Promise<void> = Promise.resolve();
+  const pendingRevocations = new Set<string>();
   const prompts = new Map<string, Promise<boolean>>();
   /** Bumped on every revoke, so an Allow answered after one is ignored. */
   const revocations = new Map<string, number>();
@@ -49,11 +50,22 @@ export function createMacAppConsent(deps: {
     return loading;
   };
 
-  function save(saved: Grants) {
+  function save(saved: Grants, revoking = false) {
     const contents = JSON.stringify(
       Object.fromEntries([...saved].map(([origin, kinds]) => [origin, [...kinds]])),
     );
-    const run = () => writePrivateFile(deps.file, contents);
+    const revoked = [...pendingRevocations];
+    const run = async () => {
+      try {
+        await writePrivateFile(deps.file, contents);
+      } catch (error) {
+        if (!revoking) throw error;
+        // Keep removal in the same queue so it cannot erase a later grant.
+        await rm(deps.file, { force: true });
+      }
+      for (const origin of revoked) pendingRevocations.delete(origin);
+      if (revoked.length) deps.onChange?.();
+    };
     // Each write holds the whole set, so it goes ahead whether or not the one before it failed.
     writes = writes.then(run, run);
     return writes;
@@ -81,9 +93,13 @@ export function createMacAppConsent(deps: {
     hasAny(origin: string) {
       return (grants?.get(origin)?.size ?? 0) > 0;
     },
+    revokePending(origin: string) {
+      return pendingRevocations.has(origin);
+    },
     /** Asks with the native prompt unless this server already has this app. */
     async authorize(origin: string, kind: string) {
       const saved = await load();
+      if (pendingRevocations.has(origin)) return false;
       if (saved.get(origin)?.has(kind)) return true;
       const seen = revocations.get(origin) ?? 0;
       if (!(await ask(origin, kind, seen)) || (revocations.get(origin) ?? 0) !== seen) return false;
@@ -106,13 +122,10 @@ export function createMacAppConsent(deps: {
     async revoke(origin: string) {
       const saved = await load();
       revocations.set(origin, (revocations.get(origin) ?? 0) + 1);
-      if (!saved.delete(origin)) return;
+      if (!saved.delete(origin) && !pendingRevocations.has(origin)) return;
+      pendingRevocations.add(origin);
       deps.onChange?.();
-      // A grant left on disk would come back on the next launch, so fail closed.
-      await save(saved).catch(async (error) => {
-        await bestEffort("remove Mac app access", rm(deps.file, { force: true }));
-        throw error;
-      });
+      await save(saved, true);
     },
   };
 }

@@ -46,6 +46,20 @@ const MAX_SINGLE_SITE_BYTES = 580 * 1024;
 
 let syncing = false;
 let lastError = "";
+
+function actionError(error) {
+  if (error?.status === 401) return "PAIR_AGAIN";
+  if (error?.status === 403) return "SYNC_DISABLED";
+  return "ACTION_FAILED";
+}
+
+async function cookieReadFailed(config) {
+  if (!config?.token) return false;
+  const queue = await loadPendingQueue();
+  return Object.entries(queue).some(
+    ([siteKey, entry]) => entry.readFailed && isSiteAllowed(siteKey, config),
+  );
+}
 let cachedStatus = null;
 let flushTimer = null;
 let activeFlushPromise = null;
@@ -74,8 +88,8 @@ async function saveConfig(config) {
   await updateBadge(config);
 }
 
-function updateBadge(config) {
-  return renderBadge(config, lastError);
+async function updateBadge(config) {
+  return renderBadge(config, lastError || (await cookieReadFailed(config)));
 }
 
 async function tryCompletePendingDisconnect(config) {
@@ -95,10 +109,7 @@ async function tryCompletePendingDisconnect(config) {
       await saveConfig(null);
       return true;
     }
-    lastError =
-      error.status === 403
-        ? "Browser sync is disabled on this server. Disconnect stays pending until the server confirms revocation."
-        : "Could not reach VNBot to finish disconnecting. Sync stays paused until revocation succeeds.";
+    lastError = error.status === 403 ? "DISCONNECT_DISABLED" : "DISCONNECT_PENDING";
     await schedulePendingRetry();
     await updateBadge(config);
     return false;
@@ -134,13 +145,13 @@ async function refreshServerStatus(config) {
     return { config, status };
   } catch (error) {
     if (error.status === 401) {
-      lastError = error.message;
+      lastError = actionError(error);
       await chrome.alarms.clear(FLUSH_ALARM_NAME);
       await saveConfig(null);
       cachedStatus = null;
       return null;
     }
-    lastError = error.message;
+    lastError = error.status === 403 ? "SYNC_DISABLED" : "STATUS_FAILED";
     await updateBadge(config);
     throw error;
   }
@@ -199,7 +210,8 @@ async function collectCookiesForSite(siteKey, origin, excludedHosts) {
         if (!seen.has(key)) seen.set(key, mapChromeCookie(cookie));
       }
     } catch {
-      // Ignore invalid domain queries.
+      // A partial read could otherwise erase a saved sign-in, even when some cookies were read.
+      return null;
     }
   }
   return [...seen.values()];
@@ -249,6 +261,23 @@ async function buildSitePayload(siteKey, explicitOrigin, explicitTabId, config) 
   await rememberOrigin(siteKey, finalOrigin);
 
   const cookies = await collectCookiesForSite(siteKey, finalOrigin, config.excludedHosts ?? []);
+  if (!cookies) {
+    await enqueueQueueMutation(async () => {
+      const queue = await loadPendingQueue();
+      const previous = queue[siteKey];
+      if (previous?.readFailed) return;
+      queue[siteKey] = {
+        ...previous,
+        origin: previous?.origin ?? finalOrigin,
+        readFailed: true,
+        version: crypto.randomUUID(),
+      };
+      await savePendingQueue(queue);
+    });
+    if (!(await chrome.alarms.get(FLUSH_ALARM_NAME))) await schedulePendingRetry();
+    await updateBadge(config);
+    return null;
+  }
   // Omit localStorage/indexedDB when no open tab was captured so the server preserves prior storage.
   return {
     siteKey,
@@ -315,7 +344,7 @@ async function pushSites(config, payloads, { force = false } = {}) {
     const { batches, oversized } = chunkPayloads(changed);
     if (batches.length === 0) {
       if (oversized.length > 0) {
-        lastError = `Skipped ${oversized.join(", ")}: session data exceeds 600 KiB limit.`;
+        lastError = "SITE_TOO_LARGE";
         await updateBadge(latestConfig);
       }
       return cachedStatus;
@@ -338,10 +367,7 @@ async function pushSites(config, payloads, { force = false } = {}) {
         await savePayloadHashes(committedHashes);
       }
       cachedStatus = latest;
-      lastError =
-        oversized.length > 0
-          ? `Skipped ${oversized.join(", ")}: session data exceeds 600 KiB limit.`
-          : "";
+      lastError = oversized.length > 0 ? "SITE_TOO_LARGE" : "";
       await updateBadge(latestConfig);
       return latest;
     } catch (error) {
@@ -350,7 +376,7 @@ async function pushSites(config, payloads, { force = false } = {}) {
         await saveConfig(null);
         cachedStatus = null;
       }
-      lastError = error.message;
+      lastError = actionError(error);
       await updateBadge(latestConfig);
       throw error;
     } finally {
@@ -384,6 +410,7 @@ async function enqueuePendingSiteSync(siteKey, origin, tabId, options = {}) {
     queue[siteKey] = {
       origin: origin ?? prev?.origin ?? null,
       tabId: tabId ?? prev?.tabId ?? null,
+      readFailed: prev?.readFailed,
       allowEmpty: Boolean(options.allowEmpty) || Boolean(prev?.allowEmpty),
       version: crypto.randomUUID(),
     };
@@ -447,7 +474,12 @@ async function runPendingQueueFlushOnce() {
       throw error;
     }
   }
-  await resetPendingRetry();
+  if (processedKeys.size === entries.length) await resetPendingRetry();
+  await removeProcessed(queue, processedKeys);
+  await updateBadge(config);
+}
+
+async function removeProcessed(queue, processedKeys) {
   // Remove only entries whose unique version matches what we captured, preserving newer updates.
   await enqueueQueueMutation(async () => {
     const latestQueue = await loadPendingQueue();
@@ -518,6 +550,7 @@ async function syncAllAllowedSites({ force = false } = {}) {
   const config = await loadConfig();
   if (!config?.token || config.paused || config.pendingDisconnect) return cachedStatus;
   const knownOrigins = await loadKnownOrigins();
+  const queue = await loadPendingQueue();
   const hashes = await loadPayloadHashes();
   const previouslySyncedKeys = new Set([
     ...Object.keys(hashes),
@@ -549,19 +582,35 @@ async function syncAllAllowedSites({ force = false } = {}) {
       targets.set(siteKey, { origin: existingOrigin || `https://${siteKey}`, tabId: undefined });
     }
   }
+  for (const [siteKey, info] of Object.entries(queue)) {
+    if (info.readFailed && isSiteAllowed(siteKey, config) && !targets.has(siteKey)) {
+      targets.set(siteKey, info);
+    }
+  }
   const payloads = [];
+  const recovered = [];
   for (const [siteKey, info] of targets.entries()) {
-    const payload = await buildSitePayload(siteKey, info.origin, info.tabId, config);
+    const payload = await buildSitePayload(siteKey, info.origin, info.tabId ?? undefined, config);
     if (!payload) continue;
+    if (queue[siteKey]?.readFailed) recovered.push(siteKey);
     const hasStorage =
       (payload.localStorage?.length ?? 0) > 0 || (payload.indexedDB?.length ?? 0) > 0;
     // Propagate empty snapshots for previously synced sites so missed logouts clear stored credentials.
-    if (payload.cookies.length > 0 || hasStorage || previouslySyncedKeys.has(siteKey)) {
+    if (
+      payload.cookies.length > 0 ||
+      hasStorage ||
+      queue[siteKey]?.allowEmpty ||
+      previouslySyncedKeys.has(siteKey)
+    ) {
       payloads.push(payload);
     }
   }
-  if (payloads.length === 0) return cachedStatus;
-  return pushSites(config, payloads, { force });
+  const status = await pushSites(config, payloads, { force });
+  if (recovered.length) {
+    await removeProcessed(queue, recovered);
+    await updateBadge(config);
+  }
+  return status;
 }
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -760,7 +809,7 @@ async function handleMessage(message) {
           }
         : null,
       syncing,
-      lastError,
+      lastError: lastError || ((await cookieReadFailed(config)) ? "COOKIE_READ_FAILED" : ""),
     };
   }
 
@@ -768,7 +817,7 @@ async function handleMessage(message) {
     let creds = null;
     if (message.connectionCode) {
       creds = decodeConnectionCode(message.connectionCode);
-      if (!creds) throw new Error("Invalid connection code.");
+      if (!creds) return { ok: false, error: "PAIR_AGAIN" };
     } else if (message.apiUrl && message.token) {
       const rawUrl = String(message.apiUrl).trim();
       const token = String(message.token).trim();
@@ -776,7 +825,7 @@ async function handleMessage(message) {
       try {
         parsedUrl = new URL(rawUrl);
       } catch {
-        throw new Error("Enter a valid server URL and token.");
+        return { ok: false, error: "PAIR_AGAIN" };
       }
       if (
         parsedUrl.username ||
@@ -785,11 +834,11 @@ async function handleMessage(message) {
           !(parsedUrl.protocol === "http:" && isLoopbackHost(parsedUrl.hostname))) ||
         !token.startsWith("rks_")
       ) {
-        throw new Error("Enter a valid HTTPS (or localhost) server URL and token.");
+        return { ok: false, error: "PAIR_AGAIN" };
       }
       creds = { apiUrl: parsedUrl.origin, token, spaceName: "" };
     } else {
-      throw new Error("Paste the connection code from VNBot Settings.");
+      return { ok: false, error: "PAIR_AGAIN" };
     }
     const status = await apiRequest(creds, "/api/browser-sync/status");
     const conn = status.connection;
@@ -812,17 +861,15 @@ async function handleMessage(message) {
 
   if (message.type === "toggleSite") {
     const config = await loadConfig();
-    if (!config?.token || config.pendingDisconnect) throw new Error("Not connected.");
+    if (!config?.token || config.pendingDisconnect) return { ok: false, error: "STATUS_FAILED" };
     const siteKey = normalizeHost(message.siteKey);
-    if (!siteKey) throw new Error("Unsupported site.");
+    if (!siteKey) return { ok: false, error: "UNSUPPORTED_SITE" };
     let patch;
     if (message.enabled) {
       const remainingExcluded = (config.excludedHosts ?? []).filter((h) => h !== siteKey);
       const blockingAncestor = remainingExcluded.find((h) => hostMatchesList(siteKey, [h]));
       if (blockingAncestor) {
-        throw new Error(
-          `${siteKey} is covered by parent exclusion ${blockingAncestor}. Remove that exclusion first.`,
-        );
+        return { ok: false, error: "PARENT_EXCLUDED" };
       }
       patch =
         config.mode === "all"
@@ -871,7 +918,7 @@ async function handleMessage(message) {
 
   if (message.type === "setPaused") {
     const config = await loadConfig();
-    if (!config?.token || config.pendingDisconnect) throw new Error("Not connected.");
+    if (!config?.token || config.pendingDisconnect) return { ok: false, error: "STATUS_FAILED" };
     const status = await apiRequest(config, "/api/browser-sync/config", {
       method: "PATCH",
       body: { paused: Boolean(message.paused) },
@@ -890,7 +937,7 @@ async function handleMessage(message) {
 
   if (message.type === "setMode") {
     const config = await loadConfig();
-    if (!config?.token || config.pendingDisconnect) throw new Error("Not connected.");
+    if (!config?.token || config.pendingDisconnect) return { ok: false, error: "STATUS_FAILED" };
     const requestedMode = message.mode === "all" ? "all" : "allowlist";
     const status = await apiRequest(config, "/api/browser-sync/config", {
       method: "PATCH",
@@ -911,9 +958,9 @@ async function handleMessage(message) {
 
   if (message.type === "removeSite") {
     const config = await loadConfig();
-    if (!config?.token || config.pendingDisconnect) throw new Error("Not connected.");
+    if (!config?.token || config.pendingDisconnect) return { ok: false, error: "STATUS_FAILED" };
     const siteKey = normalizeHost(message.siteKey);
-    if (!siteKey) throw new Error("Invalid site.");
+    if (!siteKey) return { ok: false, error: "UNSUPPORTED_SITE" };
     const status = await apiRequest(
       config,
       `/api/browser-sync/sites/${encodeURIComponent(siteKey)}`,
@@ -946,6 +993,9 @@ async function handleMessage(message) {
 
   if (message.type === "syncNow") {
     const status = await syncAllAllowedSites({ force: true });
+    if (await cookieReadFailed(await loadConfig()))
+      return { ok: false, error: "COOKIE_READ_FAILED" };
+    if (lastError === "SITE_TOO_LARGE") return { ok: false, error: lastError };
     return { ok: true, status: status ?? cachedStatus };
   }
 
@@ -959,10 +1009,7 @@ async function handleMessage(message) {
         // must keep pendingDisconnect so revocation finishes once the server is reachable/re-enabled.
         if (error.status !== 401) {
           const pendingConfig = { ...config, paused: true, pendingDisconnect: true };
-          lastError =
-            error.status === 403
-              ? "Browser sync is disabled on this server. Disconnect stays pending until the server confirms revocation."
-              : "Could not reach VNBot to revoke this connection. Sync is paused locally — retry Disconnect when back online.";
+          lastError = error.status === 403 ? "DISCONNECT_DISABLED" : "DISCONNECT_PENDING";
           await saveConfig(pendingConfig);
           await schedulePendingRetry();
           return { ok: false, error: lastError };
@@ -991,7 +1038,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   handleMessage(message)
     .then((result) => sendResponse(result))
     .catch((error) =>
-      sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }),
+      sendResponse({
+        ok: false,
+        error: message.type === "getState" ? "STATUS_FAILED" : actionError(error),
+      }),
     );
   return true;
 });

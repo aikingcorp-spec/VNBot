@@ -9,7 +9,7 @@ import type {
   ReadPageCollectionInput,
   WritePageCollectionInput,
 } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, ClientRefusal } from "@rakazo/core";
 import type { CollectionPageRecord, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   archiveCollectionRecord,
@@ -75,7 +75,7 @@ async function connected(
   const actor = pageOwnerActor(page);
   const collection = await requireVisibleCollection(prisma, actor, binding.collection);
   if (!inSpace && collection.memberUserId === null && !isOwnerRole(role))
-    throw new ClientError("FORBIDDEN", OUTSIDE_SHARING_REFUSAL);
+    throw new ClientRefusal("FORBIDDEN", OUTSIDE_SHARING_REFUSAL, "LIST_SHARING_OWNER_REQUIRED");
   const writable = canEdit && !(actor.privateWritesOnly && collection.memberUserId === null);
   const can: PageCollectionOperation[] = writable ? (binding.allow ?? []) : [];
   return { actor: { ...actor, authorUserId: viewer.userId }, binding, bindings, can };

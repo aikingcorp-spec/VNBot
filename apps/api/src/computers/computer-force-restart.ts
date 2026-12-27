@@ -13,7 +13,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, ComputerStatus } from "@rakazo/contracts";
 import {
-  ClientError,
+  ClientRefusal,
   controlAfterPause,
   deadlineSignal,
   stoppedComputer,
@@ -95,14 +95,19 @@ export async function restartComputer(
   if (!bot.computer) throw new IsolationError();
   const computer = bot.computer;
   if (!providerAllowsForceRestart(computer)) {
-    throw new ClientError("BAD_REQUEST", "This computer does not support force restart.");
+    throw new ClientRefusal(
+      "BAD_REQUEST",
+      "This computer does not support force restart.",
+      "COMPUTER_REPAIR_UNAVAILABLE",
+    );
   }
   assertComputerRepairTarget(computer.id, expectedComputerId);
   assertNotAnotherPersonsControl(computer, actor);
   if (computer.state === "quarantined") {
-    throw new ClientError(
+    throw new ClientRefusal(
       "CONFLICT",
       "Computer is quarantined; recover it instead of restarting it",
+      "COMPUTER_NEEDS_RECOVERY",
     );
   }
   const previousState = computer.state;
@@ -119,7 +124,7 @@ export async function restartComputer(
   const now = new Date();
   const bootClaim = previousState === "booting" || previousState === "suspending";
   if (bootClaim && !isAbandonedLifecycleClaim(previousStamp, now.getTime())) {
-    throw new ClientError("CONFLICT", "Computer is busy");
+    throw new ClientRefusal("CONFLICT", "Computer is busy", "COMPUTER_IN_USE");
   }
   if (bootClaim) {
     // A stale stamp can still belong to a slow dedicated boot whose run lease heartbeats, or a
@@ -133,7 +138,8 @@ export async function restartComputer(
             select: { id: true },
           })) !== null
         : await hasLiveForeignRunLease(deps.prisma, computer);
-    if (provisionStillLive) throw new ClientError("CONFLICT", "Computer is busy");
+    if (provisionStillLive)
+      throw new ClientRefusal("CONFLICT", "Computer is busy", "COMPUTER_IN_USE");
   }
   // Check before interrupting the guest. Boot checks again in case the allowance changed.
   const ctx = computerContext(actor, bot.id, "boot");
@@ -183,7 +189,7 @@ export async function restartComputer(
     },
   });
   if (claimed.count !== 1) {
-    throw new ClientError("CONFLICT", "Computer is busy");
+    throw new ClientRefusal("CONFLICT", "Computer is busy", "COMPUTER_IN_USE");
   }
   // A workspace save can advance updatedAt during the stop. Allow half a lease like idle sleep
   // does for clock skew. The control fence distinguishes concurrent restarts within that window.
@@ -220,7 +226,11 @@ export async function restartComputer(
   try {
     const otherRun = await otherActiveRunOnComputer(deps.prisma, computer.id, bot.id);
     if (otherRun) {
-      throw new ClientError("CONFLICT", "Other Team bots are still using this computer");
+      throw new ClientRefusal(
+        "CONFLICT",
+        "Other Team bots are still using this computer",
+        "COMPUTER_IN_USE",
+      );
     }
     await expireComputerExecutionLeases(deps.prisma, {
       computerId: computer.id,
@@ -282,7 +292,7 @@ export async function restartComputer(
         }));
     if (stopped.count !== 1) {
       // Lost the claim to another owner while stopping: never overwrite it, report success, or boot.
-      throw new ClientError("CONFLICT", "Computer is busy");
+      throw new ClientRefusal("CONFLICT", "Computer is busy", "COMPUTER_IN_USE");
     }
     // recordComputerRunEnd catches its own write failures, so usage cleanup cannot strand the
     // replacement boot.

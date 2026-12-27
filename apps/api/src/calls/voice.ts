@@ -32,7 +32,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, SettingsScope, VoiceCredential, VoiceStatus } from "@rakazo/contracts";
 import { AI_CONSENT_REQUIRED, ConnectionSetupError, SettingsScopeSchema } from "@rakazo/contracts";
-import { ClientError, isTimeoutError, speakable, toUtterances } from "@rakazo/core";
+import { ClientError, ClientRefusal, isTimeoutError, speakable, toUtterances } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   deleteUnreferencedCredentialSecret,
@@ -514,9 +514,10 @@ export async function persistVoiceCredential(
       provider: input.provider,
       reason: error instanceof Error ? error.name : "unknown",
     });
-    throw new ClientError(
+    throw new ClientRefusal(
       "BAD_REQUEST",
       `Couldn't use the ${voiceCatalogEntry(input.provider)?.name ?? input.provider} connection from Models. Try again.`,
+      "VOICE_ACCOUNT_REQUIRED",
     );
   }
   const server =
@@ -529,7 +530,7 @@ export async function persistVoiceCredential(
     // No key was typed, so "check the key" would not help. Credit, rate limits and outages keep
     // the provider's own words.
     if (speechLink && verified.code === "VOICE_KEY_REJECTED")
-      throw new ClientError("BAD_REQUEST", SPEECH_CONNECTION_REJECTED);
+      throw new ClientRefusal("BAD_REQUEST", SPEECH_CONNECTION_REJECTED, "VOICE_ACCOUNT_REQUIRED");
     const refusedLink =
       isModelConnectionVoiceSecret(plaintext) &&
       !voiceCatalogEntry(input.provider)?.modelConnectionOnly &&
@@ -743,9 +744,11 @@ export async function synthesizeVoice(
   input.signal?.throwIfAborted();
   const target = await resolveVoiceTarget(deps, actor, input);
   if (voiceCatalogEntry(target.cred.provider)?.realtimeOnly) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "This voice provider only supports live calls.",
-    });
+    throw new ClientRefusal(
+      "BAD_REQUEST",
+      "This voice provider only supports live calls.",
+      "VOICE_MODEL_REQUIRED",
+    );
   }
   const text = input.text.trim();
   if (!text) throw new ORPCError("BAD_REQUEST", { message: "Nothing to speak." });

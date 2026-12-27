@@ -1,4 +1,5 @@
 import type { RealtimeVoiceEvent, RealtimeVoiceSession } from "@rakazo/adapter-kit";
+import { ClientError } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LIVE_VOICE_HANDED_OVER, LIVE_VOICE_TOOL_REPLIES } from "./live-voice.prompt.js";
@@ -169,7 +170,7 @@ it("ends the call when a new session would not help or cannot be had", async () 
   gate = refused.promise;
   opened[0]!.emit({ type: "closed", error: "lost", renewable: true });
   await vi.advanceTimersByTimeAsync(0);
-  refused.reject(new Error("No voice time left."));
+  refused.reject(new ClientError("BAD_REQUEST", "Changed", "VOICE_SETTINGS_CHANGED"));
   await vi.advanceTimersByTimeAsync(0);
-  expect(events).toEqual([{ type: "closed", error: "No voice time left." }]);
+  expect(events).toEqual([{ type: "closed", error: "Changed", code: "VOICE_SETTINGS_CHANGED" }]);
 });

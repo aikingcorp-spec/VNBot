@@ -40,6 +40,7 @@ import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
   ClientError,
+  ClientRefusal,
   computerUsingRuns,
   controlAfterPause,
   pollUntil,
@@ -340,7 +341,7 @@ export function assertNotAnotherPersonsControl(
   actor: Actor,
 ): void {
   if (anotherPersonHoldsControl(computer, actor.userId)) {
-    throw new ORPCError("CONFLICT", { message: "Someone else is using this computer" });
+    throw new ClientRefusal("CONFLICT", "Someone else is using this computer", "COMPUTER_IN_USE");
   }
 }
 
@@ -478,9 +479,10 @@ export async function waitingTakeoverRun(
 
 export function assertComputerRepairTarget(computerId: string, expectedComputerId?: string) {
   if (expectedComputerId && expectedComputerId !== computerId)
-    throw new ClientError(
+    throw new ClientRefusal(
       "CONFLICT",
       "The computer changed. Check its status before trying again.",
+      "COMPUTER_CHANGED",
     );
 }
 
@@ -496,14 +498,24 @@ export async function runComputerReplace(
   // Stopping, resetting or updating would end someone else's control of the screen.
   assertNotAnotherPersonsControl(bot.computer, context.actor);
   if (mode === "update" && !sandboxKindCapabilities(bot.computer.kind).inPlaceUpdate) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "Computer update is not available on this device",
-    });
+    throw new ClientRefusal(
+      "BAD_REQUEST",
+      "Computer update is not available on this device",
+      "COMPUTER_REPAIR_UNAVAILABLE",
+    );
   }
   if (mode === "erase" && !(await canEraseComputer(deps.prisma, context.actor, bot)))
-    throw new ClientError("FORBIDDEN", "You can't erase this computer.");
+    throw new ClientRefusal(
+      "FORBIDDEN",
+      "You can't erase this computer.",
+      "COMPUTER_OWNER_REQUIRED",
+    );
   if (mode === "reset" && !(await mayChangeComputer(deps.prisma, context.actor, bot)))
-    throw new ClientError("FORBIDDEN", "You can't restore this computer.");
+    throw new ClientRefusal(
+      "FORBIDDEN",
+      "You can't restore this computer.",
+      "COMPUTER_OWNER_REQUIRED",
+    );
   const manualRunId = `${mode}:${randomUUID()}`;
   const lease = await acquireComputerExecutionLease(deps.prisma, {
     computerId: bot.computer.id,
@@ -727,11 +739,15 @@ export async function takeComputerControl(
   // Judged on the computer each step acts on: the bot may move to another computer meanwhile.
   const assertMayDrive = async (current: Awaited<ReturnType<typeof getComputerBot>>) => {
     if (!(await mayChangeComputer(deps.prisma, actor, current)))
-      throw new ClientError("FORBIDDEN", "You can't take control of this computer.");
+      throw new ClientRefusal(
+        "FORBIDDEN",
+        "You can't take control of this computer.",
+        "COMPUTER_OWNER_REQUIRED",
+      );
   };
   let bot = await getComputerBot(deps, actor, botId);
   if (!bot.computer?.providerRef || bot.computer.state !== "running") {
-    throw new ORPCError("BAD_REQUEST", { message: "computer must be running" });
+    throw new ClientRefusal("BAD_REQUEST", "computer must be running", "COMPUTER_CHANGED");
   }
   await assertMayDrive(bot);
   assertNotAnotherPersonsControl(bot.computer, actor);
@@ -751,7 +767,7 @@ export async function takeComputerControl(
   }
   bot = await getComputerBot(deps, actor, botId);
   if (!bot.computer?.providerRef || bot.computer.state !== "running") {
-    throw new ORPCError("BAD_REQUEST", { message: "computer must be running" });
+    throw new ClientRefusal("BAD_REQUEST", "computer must be running", "COMPUTER_CHANGED");
   }
   await assertMayDrive(bot);
   const computerId = bot.computer.id;
@@ -786,7 +802,7 @@ export async function takeComputerControl(
       if (renewed) return renewed;
     }
     assertNotAnotherPersonsControl(current, actor);
-    throw new ORPCError("CONFLICT", { message: "Computer is busy" });
+    throw new ClientRefusal("CONFLICT", "Computer is busy", "COMPUTER_IN_USE");
   }
   try {
     await scheduleComputerControlExpiry(deps.jobs, computerId, leaseId, expiresAt);
@@ -821,9 +837,17 @@ export async function setComputerWake(
   if (!computer || computer.id !== input.computerId) throw new IsolationError();
   assertNotAnotherPersonsControl(computer, actor);
   if (!computer.providerRef || !deps.sandbox.billsWhileRunning?.(computer))
-    throw new ClientError("BAD_REQUEST", "Timed wake is unavailable for this computer");
+    throw new ClientRefusal(
+      "BAD_REQUEST",
+      "Timed wake is unavailable for this computer",
+      "COMPUTER_WAKE_UNAVAILABLE",
+    );
   if (input.hours && (await sandboxAllowanceUsedUp(deps, computer)))
-    throw new ClientError("CONFLICT", "Computer allowance used up");
+    throw new ClientRefusal(
+      "CONFLICT",
+      "Computer allowance used up",
+      "COMPUTER_ALLOWANCE_EXHAUSTED",
+    );
   const awakeUntil = input.hours ? new Date(Date.now() + input.hours * 3600000) : null;
   const changed = await deps.prisma.computer.updateMany({
     where: {
@@ -836,7 +860,8 @@ export async function setComputerWake(
     },
     data: { awakeUntil },
   });
-  if (!changed.count) throw new ClientError("CONFLICT", "Computer state changed");
+  if (!changed.count)
+    throw new ClientRefusal("CONFLICT", "Computer state changed", "COMPUTER_CHANGED");
   getLogger().info("computer.wake_preference", {
     "computer.id": computer.id,
     awakeUntil: awakeUntil?.toISOString() ?? null,

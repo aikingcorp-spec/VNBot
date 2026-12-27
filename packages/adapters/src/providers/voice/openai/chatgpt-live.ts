@@ -46,7 +46,7 @@ interface LiveServerEvent {
 
 const signInRefused = () =>
   new VoiceAccountError(
-    undefined,
+    "VOICE_SIGN_IN_REQUIRED",
     "ChatGPT didn't accept the sign-in. Sign in with ChatGPT again in Models settings.",
   );
 
@@ -54,13 +54,13 @@ function callRefusal(status: number): Error {
   if (status === 401) return signInRefused();
   if (status === 429) {
     return new VoiceAccountError(
-      undefined,
+      "VOICE_TIME_EXHAUSTED",
       "Your ChatGPT plan has no voice time left for now. Try again later, or choose another call model in Voice settings.",
     );
   }
   if (status >= 500) return new VoiceProviderUnavailableError();
   return new VoiceAccountError(
-    undefined,
+    "VOICE_MODEL_REFUSED",
     "ChatGPT refused the call. Your plan may not include GPT Live, or its voice time is used up. Choose another call model in Voice settings.",
   );
 }
@@ -94,7 +94,10 @@ export async function openChatGptLiveSession(
       error instanceof VoiceProviderUnavailableError &&
       !(error instanceof AudioConnectionLostError) &&
       Date.now() - startedAt < QUICK_FAILURE_MS,
-    onRetry: () => getLogger().warn("ChatGPT live call failed to start, trying once more"),
+    onRetry: (error) =>
+      getLogger().warn("ChatGPT live call failed to start, trying once more", {
+        reason: error instanceof Error && error.cause ? "connection" : "service",
+      }),
   });
 }
 

@@ -172,7 +172,7 @@ export async function resolveModelConnectionKey(
   }
   const missing = () =>
     new VoiceAccountError(
-      undefined,
+      "VOICE_ACCOUNT_REQUIRED",
       `Connect ${voiceConnectionName(provider)} in Models settings.`,
     );
   const credential = credentialId

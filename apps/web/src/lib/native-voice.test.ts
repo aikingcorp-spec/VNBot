@@ -147,9 +147,14 @@ it("allows a transient media disconnect to recover within the fixed deadline", a
 });
 it("closes media on an SDP request failure without a second call attempt", async () => {
   const f = fixture();
-  f.hooks.connect.mockRejectedValueOnce(new Error("Authorization rejected"));
+  f.hooks.connect.mockRejectedValueOnce(
+    Object.assign(new Error("Authorization rejected"), {
+      code: "FORBIDDEN",
+      data: { kind: "VOICE_SETTINGS_CHANGED" },
+    }),
+  );
   await f.voice.start();
-  expect(f.hooks.error).toHaveBeenCalledExactlyOnceWith("Authorization rejected");
+  expect(f.hooks.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("new call"));
   expect(track.stop).toHaveBeenCalledOnce();
   expect(f.hooks.connect).toHaveBeenCalledOnce();
 });
