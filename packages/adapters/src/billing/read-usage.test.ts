@@ -80,4 +80,9 @@ it("counts a model once however its calls were paid for", () => {
     { model: "a", modelCalls: 12, totalTokens: 4, costUsd: 0.5, partial: ["costUsd"] },
     { model: "b", modelCalls: 9 },
   ]);
+  const [unknown] = usageByModel([
+    { ...row, billing: "credits", costUsd: 0 },
+    { ...row, billing: "api_key", costUsd: null },
+  ]);
+  expect(unknown?.costUsd).toBeNull();
 });

@@ -93,8 +93,8 @@ export function VoiceSettingsOverlay({
   const queryClient = useQueryClient();
   const account = useQuery(queries.voice.realtime.status.queryOptions());
   const accountVoice = account.data?.enabled;
-  // Not known while it loads, so nothing that depends on it being off shows for a moment.
-  const accountVoiceOff = account.data ? !accountVoice : account.isError;
+  // Unknown while it loads or fails, so nothing that depends on it being off shows.
+  const accountVoiceOff = accountVoice === false;
   const scoped = { input: { scope } };
   // A revisit opens with what this scope showed last time and refreshes it in the background.
   const [cached] = useState(() => {
@@ -524,13 +524,8 @@ export function VoiceSettingsOverlay({
       rpc.voice.setRealtimeModel({ scope, provider: selected.id, realtimeModel }),
       t`Could not save that call model`,
     );
-    if (!saved) return;
     // Whether calls can also control the screen follows from the model.
-    void queryClient
-      .fetchQuery({ ...queries.voice.status.queryOptions(scoped), staleTime: 0 })
-      .then(setStatus, () => undefined);
-    void queryClient.invalidateQueries({ queryKey: queries.voice.status.queryKey() });
-    await showSavedModelVoices(selected.id);
+    if (saved) await refresh(selected.id, { keepForm: true });
   }
 
   async function saveModel(

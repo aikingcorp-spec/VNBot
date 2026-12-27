@@ -51,7 +51,7 @@ export function useReadAloud({
   pendingSendBotId: string | undefined;
   openVoiceSettings: () => void;
   /** The voice calls speak with, which also answers a question spoken in Point and Ask. */
-  voice?: { speaks: boolean; deviceVoice?: SpeechSynthesisVoice };
+  voice?: { speaks: boolean; callsOnly?: boolean; deviceVoice?: SpeechSynthesisVoice };
 }) {
   const openVoiceSettingsRef = useRef<(() => void) | null>(openVoiceSettings);
   useEffect(() => {
@@ -92,7 +92,7 @@ export function useReadAloud({
       Boolean(voice?.speaks) &&
       spokenAsk.answeredBy(lastBot?.runId ?? undefined, pendingSendBotId === active.id);
     // An active call owns the speaker; another chat's replies must not cut into it.
-    if (callBotId !== undefined || (!active.autoSpeak && !spoken)) {
+    if (callBotId !== undefined || voice?.callsOnly || (!active.autoSpeak && !spoken)) {
       autoSpoken.current = lastBot?.id ?? null;
       return;
     }
@@ -117,7 +117,7 @@ export function useReadAloud({
       {
         botId: active.id,
         messageId: lastBot.id,
-        ...(spoken && voice?.deviceVoice ? { deviceVoice: voice.deviceVoice } : {}),
+        ...(voice?.deviceVoice ? { deviceVoice: voice.deviceVoice } : {}),
       },
       openVoiceSettingsRef,
     );
@@ -129,6 +129,7 @@ export function useReadAloud({
     active?.id,
     callBotId,
     voice?.speaks,
+    voice?.callsOnly,
     voice?.deviceVoice,
     pendingSendBotId,
     sentRunIds,
@@ -136,6 +137,8 @@ export function useReadAloud({
 
   const speakingMessageIdRef = useRef(speakingMessageId);
   speakingMessageIdRef.current = speakingMessageId;
+  const deviceVoiceRef = useRef(voice?.deviceVoice);
+  deviceVoiceRef.current = voice?.deviceVoice;
   const callBotIdRef = useRef(callBotId);
   callBotIdRef.current = callBotId;
   const speakMessage = useCallback((message: ThreadMessage) => {
@@ -153,7 +156,12 @@ export function useReadAloud({
       hiddenReplyAwaitingReceipt.current = null;
       autoSpoken.current = message.id;
     }
-    readAloud(text, { botId: id, messageId: message.id }, openVoiceSettingsRef);
+    const deviceVoice = deviceVoiceRef.current;
+    readAloud(
+      text,
+      { botId: id, messageId: message.id, ...(deviceVoice ? { deviceVoice } : {}) },
+      openVoiceSettingsRef,
+    );
   }, []);
 
   return { speakingMessageId, speakMessage, callHoldsSpeaker: callBotId !== undefined };

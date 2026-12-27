@@ -58,6 +58,7 @@ export async function openInAppRealtime(
       );
     }
     const providerId = loaded.cred.provider;
+    const modelProvider = voiceCallModelProvider(providerId, loaded.cred.realtimeModel);
     const screen = request.tools.some((tool) => tool.name === "screen");
     // Account voice goes through its own authorized screen session. A sign-in
     // chosen as a call provider or call model cannot use this route.
@@ -86,9 +87,16 @@ export async function openInAppRealtime(
         );
       }
     } else {
+      // The call model's own service hears the call when it runs on another connection.
       const consents = await Promise.all(
         (["synthesize", "transcribe"] as const).map((operation) =>
-          hasCredentialVoiceConsent(deps.prisma, actor, providerId, loaded.apiKey, operation),
+          hasCredentialVoiceConsent(
+            deps.prisma,
+            actor,
+            modelProvider ?? providerId,
+            modelProvider ? "" : loaded.apiKey,
+            operation,
+          ),
         ),
       );
       if (!consents.every(Boolean)) {
@@ -99,7 +107,6 @@ export async function openInAppRealtime(
       }
     }
     // Without that connection the call is refused: any other one is billed elsewhere.
-    const modelProvider = voiceCallModelProvider(providerId, loaded.cred.realtimeModel);
     // A borrowed voice brings its owner's connection, never the caller's own sign-in.
     const borrowedFrom = "borrowedFrom" in loaded ? loaded.borrowedFrom : undefined;
     const readModelConnection = (provider: string) =>
@@ -126,6 +133,8 @@ export async function openInAppRealtime(
         "id" in loaded.cred ? loaded.cred.id : "",
         loaded.catalogId,
         modelConnection?.credentialId,
+        // Signing in again on the same connection can bring another account.
+        modelConnection?.modelSecretId,
       ]);
     const services = [undefined, ...fallbacks].filter(
       (backup) => expectedAccount === undefined || accountOf(backup) === expectedAccount,

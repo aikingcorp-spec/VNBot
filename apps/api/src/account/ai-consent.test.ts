@@ -664,3 +664,25 @@ it("offers backups only for live calls and allows declining without blocking pri
   });
   expect(declineUpsert).toHaveBeenCalledTimes(1);
 });
+
+it("names the Space Owner's voice a member borrows, and the service its calls run on", async () => {
+  const { deps, actor } = setup();
+  vi.mocked(deps.prisma.userVoicePreference.findFirst).mockImplementation((async ({
+    where,
+  }: {
+    where: { userId: string };
+  }) =>
+    where.userId === "boss"
+      ? {
+          credential: { provider: "openai" },
+          voiceId: "cove",
+          realtimeModel: "gpt-live-chatgpt",
+        }
+      : null) as never);
+  Object.assign(deps.prisma.spaceMember, { findFirst: vi.fn(async () => ({ userId: "boss" })) });
+  const names = async (query: Parameters<typeof aiConsentStatus>[2]) =>
+    (await aiConsentStatus(deps, actor, query)).recipients.map((recipient) => recipient.name);
+  expect(await names({ uses: ["voice"] })).toEqual(["ChatGPT", "OpenAI"]);
+  expect(await names({ uses: ["voice"], voiceOperation: "synthesize" })).toEqual(["OpenAI"]);
+  expect(await names({ uses: ["voice"], settingsScope: "account" })).toEqual([]);
+});

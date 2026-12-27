@@ -321,6 +321,31 @@ describe("live calls on a ChatGPT sign-in", () => {
     expect(resolve.mock.calls.map(([, owner]) => owner.userId)).toEqual(["boss"]);
   });
 
+  it("asks for consent to the service that hears the call, not the saved key's", async () => {
+    const { deps, open } = callDeps([{ ...xaiModelCredential, provider: "openai-codex" }]);
+    const granted = adapters.aiRecipient({ provider: "openai", use: "voice" })!.key;
+    vi.mocked(deps.prisma.aiDataConsent.findFirst).mockImplementation((async ({
+      where,
+    }: {
+      where: { recipientKey: string };
+    }) => (where.recipientKey === granted ? { recipientKey: granted } : null)) as never);
+    await expect(openInAppRealtime(deps, actor, request)).rejects.toThrow(
+      "Allow voice audio sharing",
+    );
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("refuses renewal after another account signs in on the same connection", async () => {
+    const credential = { ...xaiModelCredential, provider: "openai-codex" };
+    const { deps, open } = callDeps([credential]);
+    const { account } = await openInAppRealtime(deps, actor, request);
+    credential.secretId = "other-secret";
+    await expect(openInAppRealtime(deps, actor, request, account)).rejects.toThrow(
+      "voice settings changed",
+    );
+    expect(open).toHaveBeenCalledOnce();
+  });
+
   it("refuses renewal after the preferred subscription changes", async () => {
     const credentials = [{ ...xaiModelCredential, provider: "openai-codex" }];
     const { deps, open } = callDeps(credentials);

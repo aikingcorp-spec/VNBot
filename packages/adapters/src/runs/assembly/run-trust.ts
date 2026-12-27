@@ -42,7 +42,7 @@ export function createRunTrustLoaders(
       sourceMessageId?: string | null;
     };
     runId: string;
-    /** The chat run a helper works for; outside messages it took in count for the helper too. */
+    /** The chat run a helper works for; messages others sent into it count for the helper too. */
     conversationRunId?: string;
     botId: string;
     taskPrompt: string;
@@ -246,13 +246,14 @@ export function createRunTrustLoaders(
     })();
     return earlierOwnerMessagesPromise;
   };
+  const steeredRunIds = [...new Set([runId, conversationRunId])];
   // Channel and webhook text this run took in mid-turn is not the owner's. Rows queued
   // before origins were recorded are recognized by their channel message.
   const receivedOutsideMessage = async () =>
     Boolean(
       await deps.prisma.steeringMessage.findFirst({
         where: {
-          runId,
+          runId: { in: steeredRunIds },
           claimedAt: { not: null },
           OR: [
             { originTrigger: { not: null } },
@@ -270,7 +271,7 @@ export function createRunTrustLoaders(
     Boolean(
       await deps.prisma.steeringMessage.findFirst({
         where: {
-          runId: { in: [...new Set([runId, conversationRunId])] },
+          runId: { in: steeredRunIds },
           claimedAt: { not: null },
           OR: [
             { originTrigger: { not: null }, NOT: { originTrigger: "messaging" } },

@@ -210,7 +210,9 @@ it("offers the call models of a provider and follows the new model's voices", as
   voice.voices.mockReset().mockResolvedValue([{ id: "onyx", label: "Onyx" }]);
   voice.setRealtimeModel.mockReset().mockImplementation(async () => {
     voice.voices.mockResolvedValue([{ id: "halo", label: "Halo" }]);
-    return { ...openai, realtimeModel: "gpt-live", voiceId: "halo" };
+    const saved = { ...openai, realtimeModel: "gpt-live", voiceId: "halo" };
+    voice.credentials.mockResolvedValue([saved]);
+    return saved;
   });
   const container = document.createElement("div");
   document.body.append(container);

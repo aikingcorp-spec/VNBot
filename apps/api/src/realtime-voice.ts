@@ -9,7 +9,6 @@ import {
   refreshExpiredModelCredential,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { resolveWithSpaceOwnerFallback, runWithSystemBypass } from "@rakazo/db";
 import { realtimeVoiceContext } from "./realtime-voice-context.js";
 import type { RouterDeps } from "./router.js";
 
@@ -95,68 +94,48 @@ export async function connectRealtimeVoice(
   input: { botId?: string; offer: string; pointCredentialId?: string; credentialId?: string },
   signal: AbortSignal,
 ) {
-  // Resolve the bot in the shared Space and prefer the caller's own voice connection before Space Owner fallback.
-  const [bot, resolvedConnection] = await Promise.all([
+  // Account voice runs on the caller's own sign-in or not at all, whatever the client sent.
+  const [bot, preference] = await Promise.all([
     input.botId
       ? deps.prisma.bot.findFirst({ where: { id: input.botId, spaceId: actor.spaceId } })
       : null,
-    resolveWithSpaceOwnerFallback(
-      deps.prisma,
-      actor,
-      "resolve Space Owner realtime voice credential",
-      async (scope) => {
-        const preference = await deps.prisma.userRealtimeVoicePreference.findUnique({
-          where: { userId: scope.userId },
-        });
-        if (!preference) return null;
-        const credential = await deps.prisma.userModelCredential.findFirst({
-          where: {
-            id: preference.credentialId,
-            userId: scope.userId,
-            provider: CHATGPT_OAUTH_PROVIDER,
-          },
-        });
-        // A broken selection must not move the call to the Space Owner's plan.
-        return { preference, credential, ownerActor: scope };
-      },
-    ),
+    deps.prisma.userRealtimeVoicePreference.findUnique({ where: { userId: actor.userId } }),
   ]);
-  // Only live control of the caller's own computer speaks without a bot.
-  if ((!bot && (input.botId || !input.pointCredentialId)) || !resolvedConnection.value)
-    throw new ORPCError("NOT_FOUND");
-  const { preference, credential, ownerActor } = resolvedConnection.value;
-  if (!credential) throw new ORPCError("NOT_FOUND");
-  if (input.credentialId && (resolvedConnection.borrowed || credential.id !== input.credentialId))
-    throw new ORPCError("FORBIDDEN", {
+  const changed = () =>
+    new ORPCError("FORBIDDEN", {
       message: "Your voice settings changed. Start a new call to use them.",
     });
+  if (!preference && input.credentialId) throw changed();
+  const credential = preference
+    ? await deps.prisma.userModelCredential.findFirst({
+        where: {
+          id: preference.credentialId,
+          userId: actor.userId,
+          provider: CHATGPT_OAUTH_PROVIDER,
+        },
+      })
+    : null;
+  // Only live control of the caller's own computer speaks without a bot.
+  if ((!bot && (input.botId || !input.pointCredentialId)) || !preference || !credential)
+    throw new ORPCError("NOT_FOUND");
+  if (input.credentialId && credential.id !== input.credentialId) throw changed();
   if (
     input.pointCredentialId &&
-    (resolvedConnection.borrowed ||
-      credential.id !== input.pointCredentialId ||
+    (credential.id !== input.pointCredentialId ||
       (bot && (bot.userId !== actor.userId || bot.conversationMode !== "private")))
   )
     throw new ORPCError("FORBIDDEN");
-  const loadSecret = async () => {
-    await refreshExpiredModelCredential(
-      deps.prisma,
-      deps.secrets,
-      ownerActor,
-      credential.secretId,
-      CHATGPT_OAUTH_PROVIDER,
-      { signal },
-    );
-    return deps.prisma.secret.findFirst({
-      where: { id: credential.secretId, userId: ownerActor.userId, spaceId: null },
-    });
-  };
-  const secret = resolvedConnection.borrowed
-    ? await runWithSystemBypass(
-        deps.prisma,
-        "refresh and read Space Owner realtime voice secret",
-        loadSecret,
-      )
-    : await loadSecret();
+  await refreshExpiredModelCredential(
+    deps.prisma,
+    deps.secrets,
+    actor,
+    credential.secretId,
+    CHATGPT_OAUTH_PROVIDER,
+    { signal },
+  );
+  const secret = await deps.prisma.secret.findFirst({
+    where: { id: credential.secretId, userId: actor.userId, spaceId: null },
+  });
   if (!secret) throw new ORPCError("UNAUTHORIZED");
   const parsed = parseModelSecret(await deps.secrets.load(secret.ciphertext, secret.id));
   if (parsed.kind === "oauth" && parsed.reconnectRequired)

@@ -45,7 +45,11 @@ export function usageByModel(rows: UsageBreakdown["models"]): UsageBreakdown["mo
     const sum = (figure: "totalTokens" | "costUsd") => {
       const [a, b] = [merged[figure], row[figure]];
       if ((a === null) !== (b === null)) partial.add(figure);
-      return a === null ? b : a + (b ?? 0);
+      const total = a === null ? b : a + (b ?? 0);
+      // As in the breakdown: a partial sum of zero says nothing about the rest.
+      if (total || !partial.has(figure)) return total;
+      partial.delete(figure);
+      return null;
     };
     merged.totalTokens = sum("totalTokens");
     merged.costUsd = sum("costUsd");

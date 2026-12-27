@@ -286,6 +286,30 @@ it("reads only the reply to a question spoken in Point and Ask, for a bot that s
   expect(speak).toHaveBeenCalledOnce();
 });
 
+it("stays quiet when the voice only holds calls, and reads on this device when it can", async () => {
+  const props = { active: speaking };
+  const first = message("m1", "first reply");
+  const second = message("m2", "second reply");
+  renderRead({ ...props, voice: { speaks: false, callsOnly: true }, snapshot: snapshot([first]) });
+  rerenderRead({
+    ...props,
+    voice: { speaks: false, callsOnly: true },
+    snapshot: snapshot([first, second]),
+  });
+  expect(speak).not.toHaveBeenCalled();
+  const deviceVoice = {} as SpeechSynthesisVoice;
+  rerenderRead({
+    ...props,
+    voice: { speaks: true, deviceVoice },
+    snapshot: snapshot([first, second]),
+  });
+  act(() => latest.speakMessage(second));
+  expect(speak).toHaveBeenCalledExactlyOnceWith(
+    "second reply",
+    expect.objectContaining({ deviceVoice }),
+  );
+});
+
 it("stays quiet after a spoken question when no voice is ready", () => {
   const props = { active: quiet, voice: { speaks: false } };
   const first = message("m1", "first reply");

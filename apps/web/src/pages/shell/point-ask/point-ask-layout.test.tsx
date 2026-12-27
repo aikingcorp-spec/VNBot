@@ -467,7 +467,7 @@ it("starts Live from the menu only once the voice choice has been read again", a
   const request = vi.fn(() => new Promise<Response>(() => {}));
   vi.stubGlobal("fetch", request);
   const root = createRoot(document.createElement("div"));
-  const show = (liveConfirming: boolean) =>
+  const show = (liveConfirming: boolean, pointCredentialId?: string) =>
     act(async () => {
       const pointAsk = {
         bridge: { layout: vi.fn(async () => {}), shareWindow: vi.fn() },
@@ -483,6 +483,7 @@ it("starts Live from the menu only once the voice choice has been read again", a
         owner: "owner",
         navigate: vi.fn(),
         liveConfirming,
+        pointCredentialId,
       } as unknown as PointAsk;
       root.render(<PointAskLayout pointAsk={pointAsk} transcript={null} composer={null} />);
       await vi.dynamicImportSettled();
@@ -494,6 +495,9 @@ it("starts Live from the menu only once the voice choice has been read again", a
     await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
     await show(true);
     await show(false);
+    expect(request).toHaveBeenCalledOnce();
+    // Another voice replaces the live view; it waits for the person instead of starting again.
+    await show(false, "account");
     expect(request).toHaveBeenCalledOnce();
   } finally {
     await act(async () => root.unmount());

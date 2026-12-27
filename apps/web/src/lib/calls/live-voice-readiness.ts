@@ -67,15 +67,16 @@ export function useLiveVoiceReadiness(
   options: { callsEnabled: boolean | undefined; enabled?: boolean },
   client?: QueryClient,
 ): LiveVoiceReadiness & {
-  /** The account voice is being read again, so nothing should start by itself on the last answer. */
+  /** The voice that applies is being read again, so nothing should start by itself on the last answer. */
   confirming: boolean;
 } {
   const { callsEnabled, enabled } = options;
   const gate = enabled === undefined ? {} : { enabled };
   const status = useQuery({ ...voice.status.queryOptions(), ...gate }, client);
   const account = useQuery({ ...voice.realtime.status.queryOptions(), ...gate }, client);
+  const readiness = liveVoiceReadiness({ callsEnabled, status, account });
   return {
-    ...liveVoiceReadiness({ callsEnabled, status, account }),
-    confirming: account.isFetching,
+    ...readiness,
+    confirming: account.isFetching || (!readiness.credentialId && status.isFetching),
   };
 }

@@ -180,10 +180,14 @@ describe("personal native voice", () => {
     await expect(
       connectRealtimeVoice(f.deps, f.actor, { ...call, credentialId: "earlier-choice" }, signal),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
-    // Turned off meanwhile: the Space Owner's plan must not answer instead.
-    Object.assign(f.prisma, {
-      spaceMember: { findFirst: vi.fn(async () => ({ userId: "boss" })) },
+    // Turned off meanwhile: the Space Owner's plan must not answer instead, for older apps too.
+    const findOwner = vi.fn(async () => ({ userId: "boss" }));
+    Object.assign(f.prisma, { spaceMember: { findFirst: findOwner } });
+    f.prisma.userRealtimeVoicePreference.findUnique.mockResolvedValueOnce(null as never);
+    await expect(connectRealtimeVoice(f.deps, f.actor, call, signal)).rejects.toMatchObject({
+      code: "NOT_FOUND",
     });
+    expect(findOwner).not.toHaveBeenCalled();
     f.prisma.userRealtimeVoicePreference.findUnique.mockResolvedValueOnce(null as never);
     await expect(
       connectRealtimeVoice(f.deps, f.actor, { ...call, credentialId: "owned-connection" }, signal),

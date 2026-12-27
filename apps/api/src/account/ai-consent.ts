@@ -9,6 +9,7 @@ import {
   modelAiRecipient,
   resolveMemberMainModel,
   selectConfiguredModel,
+  voiceCallModelProvider,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -26,6 +27,8 @@ import {
   listModelRoleChoices,
   listVoicePreferences,
   modelRoleTarget,
+  resolveWithSpaceOwnerFallback,
+  runWithSystemBypass,
   voicePreferenceTarget,
 } from "@rakazo/db";
 import { includedVoice, voiceCredentialServer } from "../calls/voice.js";
@@ -34,6 +37,22 @@ import type { RouterDeps } from "../router.js";
 import { deploymentModelAccess } from "../routes/shared.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import { deploymentVoiceRecipients } from "../voice/deployment-consent.js";
+
+/** The voice a call or a read would use, which may be the Space Owner's, so consent names it. */
+async function voiceForConsent(deps: RouterDeps, actor: Actor, scope?: SettingsScope) {
+  const read = (effective: Pick<Actor, "userId" | "spaceId">) =>
+    findDefaultVoiceCredential(deps.prisma, effective, scope);
+  const { value: credential, effectiveUserId: ownerId } =
+    scope !== undefined
+      ? { value: await read(actor), effectiveUserId: actor.userId }
+      : await resolveWithSpaceOwnerFallback(
+          deps.prisma,
+          { userId: actor.userId, spaceId: actor.spaceId },
+          "disclose the Space Owner's voice",
+          read,
+        );
+  return credential ? [{ credential, isDefault: true, ownerId }] : [];
+}
 
 type SelectedModel = ReturnType<typeof selectConfiguredModel>;
 
@@ -134,9 +153,7 @@ export async function aiConsentStatus(
       : [],
     uses.includes("voice")
       ? query.uses || query.voiceOperation
-        ? findDefaultVoiceCredential(deps.prisma, actor, query.settingsScope).then((credential) =>
-            credential ? [{ credential, isDefault: true }] : [],
-          )
+        ? voiceForConsent(deps, actor, query.settingsScope)
         : voicePreferenceTarget(deps.prisma, actor, query.settingsScope).then((target) =>
             listVoicePreferences(deps.prisma, target),
           )
@@ -291,7 +308,22 @@ export async function aiConsentStatus(
   }
   for (const voice of voices) {
     // A self-hosted server is disclosed by its own origin, like a custom model endpoint.
-    const server = await voiceCredentialServer(deps, actor, voice.credential);
+    const { ownerId } = voice as { ownerId?: string };
+    const readServer = () =>
+      voiceCredentialServer(deps, { ...actor, userId: ownerId ?? actor.userId }, voice.credential);
+    const server =
+      ownerId && ownerId !== actor.userId
+        ? await runWithSystemBypass(deps.prisma, "disclose the borrowed voice server", readServer)
+        : await readServer();
+    // The call model's own service hears live calls; asked about only where a call may follow.
+    const callProvider =
+      query.uses && !query.voiceOperation
+        ? voiceCallModelProvider(
+            voice.credential.provider,
+            "realtimeModel" in voice.credential ? voice.credential.realtimeModel : undefined,
+          )
+        : undefined;
+    if (callProvider) add(aiRecipient({ provider: callProvider, use: "voice" }));
     const baseUrl = transcribeOnly ? server?.sttEndpoint || server?.endpoint : server?.endpoint;
     add(
       aiRecipient({

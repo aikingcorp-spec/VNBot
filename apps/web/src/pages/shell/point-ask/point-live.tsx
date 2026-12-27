@@ -14,6 +14,8 @@ import { approvalText } from "./approval-text";
 
 export function PointLive({
   autoStart,
+  autoStarted: startedBefore = false,
+  onAutoStart,
   confirming = false,
   localSpeech,
   app,
@@ -28,6 +30,9 @@ export function PointLive({
   close,
 }: {
   autoStart?: boolean;
+  /** This launch already started by itself once; a new start is the person's to ask for. */
+  autoStarted?: boolean;
+  onAutoStart?: () => void;
   /** The voice choice is being read again; starting by itself waits for it. */
   confirming?: boolean;
   localSpeech?: boolean;
@@ -67,19 +72,21 @@ export function PointLive({
   }
   useEffect(() => stop, []);
   // Starts by itself once, and only on a voice choice that has just been read.
-  const autoStarted = useRef(false);
+  const [waits] = useState(!autoStart || startedBefore);
+  const autoStarted = useRef(waits);
   useEffect(() => {
-    if (!autoStart || confirming || autoStarted.current) return;
+    if (confirming || autoStarted.current) return;
     let mounted = true;
     queueMicrotask(() => {
       if (!mounted) return;
       autoStarted.current = true;
+      onAutoStart?.();
       void start();
     });
     return () => {
       mounted = false;
     };
-  }, [autoStart, confirming]);
+  }, [confirming]);
 
   async function start() {
     if (active.current) return;
@@ -184,7 +191,7 @@ export function PointLive({
     }
   }
 
-  if (phase === "idle" && !autoStart)
+  if (phase === "idle" && waits)
     return (
       <Button
         className="me-2 rounded-full"
