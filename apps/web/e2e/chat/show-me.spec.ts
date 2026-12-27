@@ -17,7 +17,7 @@ for (const width of [390, 1280]) {
     await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
     await page.reload();
     const composer = page.getByTestId("composer-bar").locator("textarea");
-    const guide = page.getByTestId("button-guide-offer");
+    const guide = page.getByTestId("feature-list");
     const topic = (name: string) => guide.locator(`[data-topic="${name}"]`);
     const shot = async (name: string) => {
       for (const theme of ["light", "dark"]) {
@@ -64,26 +64,26 @@ for (const width of [390, 1280]) {
       if (request.url().endsWith("/rpc/threads/send")) sends.push(request.url());
     });
     await openGuide();
-    await shot("basics");
+    await shot("features");
     await topic("message").click();
+    await expect(guide).toHaveCount(0);
     await ring("message");
+    await openGuide();
     await expect(topic("message")).toHaveAttribute("data-seen", "true");
     await topic("bot").click();
     await ring("bot");
     await page.keyboard.press("Escape");
+    await openGuide();
     await expect(topic("bot")).toHaveAttribute("data-seen", "true");
-    await expect(topic("memory")).toBeVisible();
-    await shot("advanced");
     await topic("memory").press("Enter");
     await ring("memory");
     await shot("memory");
     await page.keyboard.press("Escape");
-    await expect(topic("memory")).toHaveAttribute("data-seen", "true");
-    await guide.getByRole("button", { name: "Thoát hướng dẫn" }).click();
-    await expect(guide).toHaveCount(0);
     await openGuide();
     await expect(topic("memory")).toHaveAttribute("data-seen", "true");
-    await guide.getByRole("button", { name: "Thoát hướng dẫn" }).click();
+    await page.keyboard.press("Escape");
+    await expect(guide).toHaveCount(0);
+    await shot("chat");
     expect(sends).toHaveLength(0);
     await composer.fill("Thêm máy chủ MCP mẫu Example giúp mình.");
     await composer.press("Enter");

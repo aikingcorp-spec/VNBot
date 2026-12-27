@@ -92,6 +92,7 @@ export function usePlaces({ me, messaging, canEdit, canGroup, botChat }: PlaceSc
     id: row ? `${item.id}.${row}` : item.id,
     section: item.id,
     row: label,
+    tip: row ? undefined : item.description,
     label:
       label ??
       (item.id === "computer" && !access.hasPhoneAccess ? t`Computer settings` : item.label),

@@ -376,7 +376,7 @@ export function SidebarFooter({
                 }}
               >
                 <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Button guide</Trans>
+                <Trans>What VNBot can do</Trans>
               </Button>
             ) : null}
             {onFeedback ? (

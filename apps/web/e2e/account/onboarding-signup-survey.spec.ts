@@ -136,7 +136,6 @@ for (const width of [390, 1280]) {
           { exact: true },
         ),
       ).toBeVisible();
-      await expect(page.getByTestId("button-guide-offer")).toHaveCount(0);
       await shotBoth("10-next-step");
       const composer = page.getByTestId("composer-bar").locator("textarea");
       if (width === 1280) {
@@ -153,7 +152,6 @@ for (const width of [390, 1280]) {
       }
       await next.getByRole("button", { name: "Để sau" }).click();
       await expect(next).toHaveCount(0);
-      await expect(page.getByTestId("button-guide-offer")).toBeVisible();
       for (const text of ["Giúp mình lên lịch đọc sách.", "Giúp mình sắp xếp ghi chú."]) {
         await composer.fill(text);
         await composer.press("Enter");
@@ -178,9 +176,9 @@ for (const width of [390, 1280]) {
       }
       await page.getByTestId("user-menu-trigger").click();
       await page.getByTestId("button-guide-menu").click();
-      const guide = page.getByTestId("button-guide-offer");
+      const guide = page.getByTestId("feature-list");
       await expect(guide.locator('[data-topic="message"]')).toBeVisible();
-      await expect(guide.getByRole("button", { name: "Nâng cao" })).toBeVisible();
+      await expect(guide.getByRole("heading", { name: "Nâng cao" })).toBeVisible();
       await shot("11-help-guide");
     } finally {
       await page.unrouteAll({ behavior: "ignoreErrors" });

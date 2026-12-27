@@ -110,8 +110,6 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
         el.scrollIntoView?.({ block: "center", inline: "nearest" });
         if (dialog) restore.current = { dialog, focus };
         focus.focus({ preventScroll: true });
-        if (current.place.tip && current.seen)
-          toast(current.place.tip, { id: "button-guide", position: "top-center" });
         current.seen?.();
         cleanup = () => {
           restore.current = null;
@@ -143,7 +141,6 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
       const { place, serverId } = request;
       if (!place.allowed) return;
       const { setPanel, setModelFocusRequest } = routing.rightPanel;
-      toast.dismiss("button-guide");
       if (place.section)
         routing.setOverlay({ kind: "settings", section: place.section, spaceId: null });
       else
@@ -181,7 +178,6 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
             setModelFocusRequest((value) => value + 1);
             break;
           case "install":
-            if (place.tip) toast(place.tip);
             window.open(VNBOT_DOWNLOAD_URL, "_blank", "noopener,noreferrer");
             request.seen?.();
             return;

@@ -24064,19 +24064,19 @@ msgstr "Mời nhiều bot cùng trò chuyện trong một nhóm."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Choose the AI model this bot uses to reply."
-msgstr "Chọn mô hình AI để bot trả lời bạn."
+msgstr "Chọn AI đứng sau câu trả lời của bot."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Connect an app so your bot can work with it."
-msgstr "Kết nối ứng dụng để bot làm việc trong đó."
+msgstr "Để bot làm việc trong Gmail, Google Lịch…"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Connect tools outside the app list through MCP."
-msgstr "Dùng MCP để kết nối công cụ chưa có trong danh sách ứng dụng."
+msgstr "Nối công cụ ngoài danh sách ứng dụng."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Describe the result you want and use + to attach files."
-msgstr "Nói điều bạn muốn bot làm rồi bấm dấu + để đính kèm tệp."
+msgstr "Nhắn điều bạn cần, bấm + để gửi kèm tệp."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Download VNBot to use it on this computer."
@@ -24084,7 +24084,7 @@ msgstr "Tải VNBot về để dùng trên máy tính này."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Give a new bot its own job."
-msgstr "Tạo thêm bot để phụ trách một việc riêng."
+msgstr "Mỗi bot lo một việc riêng."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Give a task and attach files"
@@ -24100,23 +24100,28 @@ msgstr "Xem lại và nhập khóa"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "See what your bot is doing on its computer."
-msgstr "Xem bot đang làm gì trên máy tính của bot."
+msgstr "Xem bot đang làm gì trên máy của nó."
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
+#: apps/web/src/pages/shell/feature-list.tsx
 msgid "Seen"
 msgstr "Đã xem"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Set a time for your bot to repeat a task."
-msgstr "Chọn giờ để bot làm một việc định kỳ."
+msgstr "Để bot tự làm đều mỗi ngày, mỗi tuần."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
-msgstr "Dạy bot một cách làm để dùng lại lần sau."
+msgstr "Dạy bot một cách làm để lần sau dùng lại."
 
-#: apps/web/src/pages/shell/onboarding-guide-card.tsx
-msgid "What would you like to try?"
-msgstr "Bạn muốn thử việc gì?"
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+msgid "What VNBot can do"
+msgstr "VNBot làm được gì"
+
+#: apps/web/src/components/account/OnboardingChecklist.tsx
+msgid "See everything VNBot can do"
+msgstr "Xem tất cả chức năng"
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Which one?"
@@ -24130,3 +24135,7 @@ msgstr "Khóa truy cập (nếu có)"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Uses a little of your own AI."
 msgstr "Dùng một ít lượt trên kết nối AI của bạn."
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Basics"
+msgstr "Cơ bản"

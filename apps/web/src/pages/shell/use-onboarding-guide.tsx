@@ -15,8 +15,8 @@ import { OnboardingNextStep } from "./onboarding-next-step";
 import type { ShellOverlay } from "./shell-overlay-url";
 import { ShowMeContext, useShowMe } from "./show-me";
 
-const GuideCard = lazyComponent(() =>
-  import("./onboarding-guide-card").then((module) => module.GuideCard),
+const FeatureList = lazyComponent(() =>
+  import("./feature-list").then((module) => module.FeatureList),
 );
 
 type GuideStatus = NonNullable<Awaited<ReturnType<RpcClient["onboarding"]["guideStatus"]>>>;
@@ -182,10 +182,6 @@ export function useOnboardingGuide({
   const completed = new Set(
     checklist.data?.steps.filter((step) => step.completed).map((step) => step.id),
   );
-  const stop = () => {
-    setRequested(undefined);
-    if (status) dismiss.run(undefined);
-  };
   const visible =
     ready &&
     !overlay &&
@@ -195,20 +191,17 @@ export function useOnboardingGuide({
     !running &&
     !awaitingAnswer(messages) &&
     !messages.some((message) => message.id.startsWith("progress:"));
-  const guide =
-    visible && userId && botId && nav && (auto || manual) ? (
-      <Suspense fallback={null}>
-        <GuideCard
-          key={`${userId}:${botId}`}
-          nav={nav}
-          completed={completed}
-          stop={stop}
-          pending={dismiss.pending}
-        />
-      </Suspense>
-    ) : null;
   return {
-    wrap: (children: React.ReactNode) => <ShowMeContext value={nav}>{children}</ShowMeContext>,
+    wrap: (children: React.ReactNode) => (
+      <ShowMeContext value={nav}>
+        {children}
+        {manual && ready && nav ? (
+          <Suspense fallback={null}>
+            <FeatureList nav={nav} completed={completed} close={() => setRequested(undefined)} />
+          </Suspense>
+        ) : null}
+      </ShowMeContext>
+    ),
     restart: target
       ? () => {
           setPanel(null);
@@ -218,7 +211,7 @@ export function useOnboardingGuide({
       : undefined,
     /** What the slot above the composer shows, or `otherwise` when the guide has nothing. */
     offer: (otherwise: (paused: boolean) => React.ReactNode) =>
-      visible && auto && !manual && snapshot && userId && botId && status && checklist.data ? (
+      visible && auto && snapshot && userId && botId && status && checklist.data ? (
         <OnboardingNextStep
           key={`${userId}:${botId}`}
           botId={botId}
@@ -230,8 +223,8 @@ export function useOnboardingGuide({
           canConnectApp={!policy.appsLocked}
           canAddBot={!policy.limits.botsLocked}
           canSchedule={canEdit}
-          onStop={stop}
-          fallback={guide ?? otherwise(false)}
+          onStop={() => dismiss.run(undefined)}
+          fallback={otherwise(false)}
           onTeach={(step) => {
             if (step === "app") routing.setOverlay({ kind: "integrations" });
             if (step === "routine") setPanel("routines");
@@ -239,14 +232,13 @@ export function useOnboardingGuide({
           }}
         />
       ) : (
-        (guide ??
         otherwise(
           Boolean(overlay) ||
             computerOpen ||
             mobileOpen ||
             (ready && status === undefined) ||
             (auto && (!checklist.data || policy.isPending)),
-        ))
+        )
       ),
   };
 }
