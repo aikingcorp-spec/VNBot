@@ -49,6 +49,7 @@ export function ComputerMaintenanceActions({
 
   const busy = computerRepairBlocked(computer);
   const action: Action = computerRepairAction(computer);
+  const canRestore = action !== "reset" || computer.canControl !== false;
 
   return (
     <>
@@ -58,16 +59,20 @@ export function ComputerMaintenanceActions({
         onChanged={onRestarted}
         variant="menu"
         disabled={pending}
-        restore={{
-          disabled: busy || pending,
-          onClick: () => {
-            repair.reset();
-            setConfirming(true);
-          },
-        }}
+        restore={
+          !canRestore
+            ? undefined
+            : {
+                disabled: busy || pending,
+                onClick: () => {
+                  repair.reset();
+                  setConfirming(true);
+                },
+              }
+        }
       />
       <ConfirmDialog
-        open={confirming}
+        open={confirming && canRestore}
         onCancel={() => setConfirming(false)}
         title={<Trans>Restore last save?</Trans>}
         description={

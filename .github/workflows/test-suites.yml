@@ -42,6 +42,8 @@ jobs:
           filter: blob:none
           sparse-checkout: .github
       - id: areas
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: bash .github/scripts/changed-areas.sh >> "$GITHUB_OUTPUT"
 
   # A marketing-site or docs change builds only the site.
@@ -114,6 +116,8 @@ jobs:
           fetch-depth: 0
       - id: areas
         if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: bash .github/scripts/changed-areas.sh >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-workspace
         with:
@@ -207,6 +211,8 @@ jobs:
           fetch-depth: 2
       - id: areas
         if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: bash .github/scripts/changed-areas.sh >> "$GITHUB_OUTPUT"
       - id: unit
         env:
@@ -280,6 +286,8 @@ jobs:
           fetch-depth: 2
       - id: areas
         if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
         run: bash .github/scripts/changed-areas.sh >> "$GITHUB_OUTPUT"
       - id: unit
         env:
@@ -334,12 +342,12 @@ jobs:
           test "${{ needs.unit-tests-shard.result }}" = success &&
           test "${{ needs.unit-tests-processes.result }}" = success
 
-  # Main only: pull requests skip these, and every push to main runs them before the deploy, which
+  # Main and release pull requests: others skip these, and every push to main runs them before the deploy, which
   # needs this job. It needs nothing itself, so on main it reaches its lock in push order and an
   # older revision cannot replace a newer waiting one.
   test-integration-shard:
     name: Postgres journeys (${{ matrix.shard }}/4)
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/v')
     runs-on: ${{ inputs.runner }}
     strategy:
       fail-fast: false

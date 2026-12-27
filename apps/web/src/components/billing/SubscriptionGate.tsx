@@ -32,6 +32,7 @@ const BillingContext = createContext<{
   status: BillingStatus | null;
   spaceId?: string | null;
   showPlans: () => void;
+  refresh?: () => void;
 }>({
   status: null,
   showPlans: () => undefined,
@@ -271,6 +272,7 @@ export function SubscriptionGate({
         status: state.status ?? null,
         spaceId: state.spaceId,
         showPlans: () => setPlansOpen(true),
+        refresh: billed ? () => recheck() : undefined,
       }}
     >
       {children}

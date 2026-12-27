@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const workflow = readFileSync(
   path.resolve(import.meta.dirname, "../../../../../.github/workflows/release-desktop.yml"),
@@ -14,6 +15,35 @@ const releaseScript = readFileSync(
 const expression = (inner: string) => `\${{ ${inner} }}`;
 
 describe("desktop release workflow", () => {
+  it("keeps unsigned installers locked down while allowing the unpacked Mac test app to be driven", async () => {
+    const load = createRequire(import.meta.url);
+    const stable = load("../../../package.json").build;
+    const preview = load("../../../electron-builder.staging.json");
+    vi.stubEnv("CSC_IDENTITY_AUTO_DISCOVERY", "false");
+    try {
+      for (const build of [stable, preview]) {
+        const beforePack = load(path.resolve(import.meta.dirname, "../../..", build.beforePack));
+        for (const [platform, targets] of [
+          ["darwin", build.mac.target],
+          ["win32", build.win.target],
+          ["linux", build.linux.target],
+          ["darwin", []],
+        ] as const) {
+          const config = structuredClone(build);
+          await beforePack({ packager: { config }, electronPlatformName: platform, targets });
+          expect(config.electronFuses).toMatchObject({
+            runAsNode: false,
+            enableNodeCliInspectArguments: targets.length === 0,
+            enableEmbeddedAsarIntegrityValidation: true,
+            onlyLoadAppFromAsar: true,
+          });
+        }
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("cannot execute contributor pull-request code with release credentials", () => {
     expect(workflow).not.toMatch(/^\s*pull_request:/m);
     expect(workflow).toContain("permissions:\n  contents: read");

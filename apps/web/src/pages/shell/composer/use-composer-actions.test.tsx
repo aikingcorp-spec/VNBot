@@ -969,6 +969,31 @@ it.each(sendRaces)(
   },
 );
 
+it("shows a pending reply inside the open chain without bringing in unrelated messages", async () => {
+  const reply = deferred<{ runId: string; taskId: string; seq: number }>();
+  rpc.threads.send.mockReturnValue(reply.promise);
+  const parent = { ...replyCandidate("parent"), threadId: "t-1", seq: 0 };
+  activeSnapshot = {
+    botId: "bot-1",
+    threadId: "t-1",
+    messages: [parent, { ...parent, id: "unrelated", seq: 1 }],
+  } as ThreadSnapshot;
+  act(() => root.render(<Harness extras={{ chainReplyId: parent.id, chainMessages: [parent] }} />));
+  let sent!: Promise<boolean>;
+  act(() => {
+    sent = latest.sendMessage("in the thread", [], "chain-reply");
+  });
+  expect(rpc.threads.send).toHaveBeenCalledWith(
+    expect.objectContaining({ replyToMessageId: parent.id }),
+  );
+  expect(latest.transcriptProps.transcript?.messages.map(({ id }) => id)).toEqual([
+    parent.id,
+    "pending:chain-reply",
+  ]);
+  reply.resolve({ runId: "run-1", taskId: "task-1", seq: 2 });
+  await act(async () => void (await sent));
+});
+
 it("keeps every send of a quick run pending", async () => {
   rpc.threads.send
     .mockResolvedValueOnce({ runId: "run-1", taskId: "task-1", seq: 1 })

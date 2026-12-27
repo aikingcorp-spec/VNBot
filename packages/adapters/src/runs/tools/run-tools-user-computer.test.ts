@@ -153,6 +153,20 @@ describe("userComputerShell", () => {
     ]);
   });
 
+  it("keeps a read-only Git command on the owner's computer from starting a configured monitor", async () => {
+    const { ctx, call, requests } = setup(async function* () {
+      yield { type: "exit", code: 0 };
+    });
+    await userComputerShell(ctx, call({ cmd: "git status" }));
+    expect(requests.at(-1)).toMatchObject({
+      method: "execute",
+      command: {
+        argv: ["/bin/zsh", "-lc", "git status"],
+        env: { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.fsmonitor", GIT_CONFIG_VALUE_0: "" },
+      },
+    });
+  });
+
   it("returns a quiet sign-in prompt early and keeps collecting its output", async () => {
     const exited = deferred();
     vi.useFakeTimers();

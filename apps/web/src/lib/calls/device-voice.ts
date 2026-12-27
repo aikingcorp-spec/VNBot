@@ -30,9 +30,14 @@ export function canUseDeviceOutput(status: VoiceStatus, automatic: boolean) {
 }
 
 /** Some browsers populate the voice list only after the first getVoices call. */
-export function useCallVoice(status: VoiceStatus | null | undefined) {
+export function useCallVoice(
+  status: VoiceStatus | null | undefined,
+  account: { enabled: boolean; credentialId: string | null } | null | undefined,
+) {
   const automatic = callAutoLanguage.use();
-  const canListen = callInputAvailable(Boolean(status?.transcribe), automatic);
+  const canListen =
+    Boolean(status?.ready && status.realtime) ||
+    callInputAvailable(Boolean(status?.transcribe), automatic);
   const language =
     status &&
     canUseDeviceOutput(status, automatic) &&
@@ -49,7 +54,19 @@ export function useCallVoice(status: VoiceStatus | null | undefined) {
     if (engine) setVoices(engine.getVoices());
   }, [engine]);
   const deviceVoice = language ? localVoice(voices, language) : undefined;
-  return { deviceVoice, ready: canListen && Boolean(status?.ready || deviceVoice) };
+  // A null account read is still unresolved. Never pick a paid provider in its place.
+  const credentialId = account?.enabled ? account.credentialId : null;
+  return {
+    deviceVoice: credentialId ? undefined : deviceVoice,
+    ready: Boolean(
+      credentialId ||
+        (account !== null && !account?.enabled && canListen && (status?.ready || deviceVoice)),
+    ),
+    transcribe: status ? Boolean(status.transcribe) : undefined,
+    realtime: credentialId ? { credentialId } : Boolean(status?.realtime && !deviceVoice),
+    realtimeOnly: status?.realtimeOnly,
+    liveFallbacks: status?.liveFallbacks,
+  };
 }
 
 export function speakOnDevice(text: string, voice: SpeechSynthesisVoice, signal: AbortSignal) {

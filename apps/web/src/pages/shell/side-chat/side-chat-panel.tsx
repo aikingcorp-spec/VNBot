@@ -9,7 +9,7 @@ import {
   runThreadSubscription,
 } from "@rakazo/core";
 import { Button, Spinner, toast } from "@rakazo/ui-web";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useEffect, useRef, useState } from "react";
 import { endReply } from "../../../lib/platform/reply-timing";
@@ -84,6 +84,8 @@ export function SideChatPanel({
     return () => abort.abort();
   }, [sideThreadId, rpc]);
   const view = useTranscriptView({
+    queries: composerOptions.queries,
+    sideThreadId,
     snapshot,
     inGroup: false,
     groupId: undefined,
@@ -95,6 +97,8 @@ export function SideChatPanel({
   });
   const composer = useComposerActions({
     ...composerOptions,
+    chainReplyId: view.chainReplyId,
+    chainMessages: view.chainMessages,
     sideThreadId,
     pointAsk: null,
     activeSnapshot: snapshot,
@@ -125,10 +129,19 @@ export function SideChatPanel({
     <div className="flex h-full min-h-0 flex-col">
       <PanelHeader>
         <span className="text-body text-muted-foreground">
-          <Trans>Side chat</Trans>
+          {view.back ? <Trans>Thread</Trans> : <Trans>Side chat</Trans>}
         </span>
-        <Button variant="floating" size="icon-lg" aria-label={t`Close side chat`} onClick={onClose}>
-          <X className="size-4.5" />
+        <Button
+          variant="floating"
+          size="icon-lg"
+          aria-label={view.back ? t`Back` : t`Close side chat`}
+          onClick={view.back ?? onClose}
+        >
+          {view.back ? (
+            <ArrowLeft className="size-4.5 rtl:rotate-180" />
+          ) : (
+            <X className="size-4.5" />
+          )}
         </Button>
       </PanelHeader>
       {snapshot ? (
@@ -137,6 +150,7 @@ export function SideChatPanel({
             {...transcriptProps}
             {...view.transcriptProps}
             {...composer.transcriptProps}
+            floatingHeader={false}
             artifactTarget={target}
             sideChats={undefined}
             scrollRef={thread.messageScroll}
@@ -149,10 +163,12 @@ export function SideChatPanel({
             onLoadOlder={() => older()}
             onLoadNewer={undefined}
             onShowLatest={undefined}
+            {...view.chainPaging}
             onReply={composer.replyToMessage}
             onQuote={composer.addQuote}
             onQuoteShortcutChange={undefined}
             onJumpToMessage={async (messageId) => {
+              view.back?.();
               if (!snapshot.messages.some((message) => message.id === messageId))
                 await older(messageId);
               setJump({ messageId, nonce: Date.now() });

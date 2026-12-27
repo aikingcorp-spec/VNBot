@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { i18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
+import type { BillingStatus } from "@rakazo/contracts";
 import { COMPUTER_PROVIDER_UNAVAILABLE_ERROR } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act, createRef } from "react";
@@ -18,11 +19,13 @@ vi.mock("@lingui/react/macro", () => {
 });
 
 vi.mock("../../components/billing/SubscriptionGate", () => ({
-  useBilling: () => ({ status: null, showPlans: () => {} }),
+  useBilling: () => ({ status: billing, showPlans: () => {} }),
 }));
 
-import { ComposerError } from "./composer/composer-error";
+import type { ComposerErrorProps } from "./composer/composer-error";
+import { ComposerError, useComposerCreditsNotice } from "./composer/composer-error";
 
+let billing: BillingStatus | null = null;
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
@@ -49,10 +52,16 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
+  billing = null;
   i18n.activate("en");
 });
 
-function renderError(runError: string) {
+function Notice(props: ComposerErrorProps) {
+  const creditsNotice = useComposerCreditsNotice();
+  return <ComposerError {...props} creditsNotice={creditsNotice} />;
+}
+
+function renderError(runError: string | null) {
   act(() => root?.unmount());
   container?.remove();
   container = document.createElement("div");
@@ -61,23 +70,79 @@ function renderError(runError: string) {
   const onDismissError = vi.fn();
   const onOpenConnections = vi.fn();
   const onOpenModels = vi.fn();
+  const onOpenBilling = vi.fn();
   act(() => {
     root?.render(
-      <ComposerError
+      <Notice
         sendError={null}
         runError={runError}
         runErrorId="failed-run"
         onRunErrorPresented={() => {}}
         onOpenModels={onOpenModels}
         onOpenConnections={onOpenConnections}
-        onOpenBilling={() => {}}
+        onOpenBilling={onOpenBilling}
         onDismissError={onDismissError}
         textareaRef={createRef()}
       />,
     );
   });
-  return { onDismissError, onOpenConnections, onOpenModels };
+  return { onDismissError, onOpenConnections, onOpenModels, onOpenBilling };
 }
+
+const prepaid: BillingStatus = {
+  prepaid: true,
+  access: true,
+  canManage: true,
+  trialAvailable: false,
+  trialDays: 0,
+  state: "active",
+  price: null,
+  seats: 1,
+  trialEndsAt: null,
+  currentPeriodEndsAt: null,
+  cancelAtPeriodEnd: false,
+  hasCustomer: true,
+  funding: "byok",
+  creditPurchasesEnabled: false,
+  computerCredits: { left: 0, total: 200 },
+};
+
+it("uses the prepaid balance and only offers billing when credit purchases are unavailable", () => {
+  billing = prepaid;
+  const { onOpenBilling } = renderError(null);
+  const banner = container!.querySelector('[data-testid="composer-credits-exhausted"]')!;
+  expect(banner.textContent).toContain("Bạn đã dùng hết credits.");
+  const action = banner.querySelector<HTMLButtonElement>(
+    '[data-testid="composer-credits-exhausted-action"]',
+  )!;
+  expect(action.textContent).toBe("Manage billing");
+  act(() => action.click());
+  expect(onOpenBilling).toHaveBeenCalledOnce();
+  const dismiss = banner.querySelector<HTMLButtonElement>(
+    '[data-testid="composer-credits-exhausted-dismiss"]',
+  )!;
+  act(() => dismiss.click());
+  expect(banner.isConnected).toBe(false);
+});
+
+it("keeps the prepaid warning hidden while bought or gifted credits are left", () => {
+  for (const extra of [{ bought: { left: 1 } }, { gift: { left: 1 } }]) {
+    billing = {
+      ...prepaid,
+      computerUsagePercent: 100,
+      computerCredits: { left: 0, total: 200, ...extra },
+    };
+    renderError(null);
+    expect(container!.querySelector('[data-testid="composer-credits-exhausted"]')).toBeNull();
+  }
+});
+
+it("describes the Cloud allowance for prepaid plans without a credits balance", () => {
+  billing = { ...prepaid, computerUsagePercent: 100, computerCredits: undefined };
+  renderError(null);
+  const banner = container!.querySelector('[data-testid="composer-credits-exhausted"]');
+  expect(banner?.textContent).toContain("Bạn đã hết hạn mức máy Cloud.");
+});
 
 function errorDetails() {
   const details = container!.querySelector('[data-slot="disclosure"]')!;

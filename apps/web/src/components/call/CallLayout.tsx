@@ -25,7 +25,11 @@ export function CallLayout() {
     ...queries.voice.status.queryOptions(),
     enabled: callsEnabled,
   }).data;
-  const voice = useCallVoice(callsEnabled ? voiceStatus : null);
+  const account = useQuery({
+    ...queries.voice.realtime.status.queryOptions(),
+    enabled: callsEnabled,
+  }).data;
+  const voice = useCallVoice(callsEnabled ? voiceStatus : null, account ?? null);
   return (
     <div className="flex h-full flex-col">
       <CallReturnBar />
@@ -36,7 +40,6 @@ export function CallLayout() {
       <LazyIncomingCall
         {...voice}
         bots={calls}
-        transcribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
         onAnswered={(botId, answeredSpaceId) => {
           // Stay on this page if another tab switched Spaces, so opening the shell does not reload and drop the call.
           const current = selectedSpaceId();

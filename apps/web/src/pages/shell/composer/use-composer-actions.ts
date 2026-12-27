@@ -88,6 +88,8 @@ type RetryTarget = ({ botId: string; groupId?: never } | { groupId: string; botI
  * answers, reactions, and the errors they leave.
  */
 export function useComposerActions({
+  chainReplyId,
+  chainMessages,
   sideThreadId,
   rpc,
   queries,
@@ -113,6 +115,8 @@ export function useComposerActions({
   clearReadBoundary,
   flushPendingBrowserNotifications,
 }: {
+  chainReplyId?: string;
+  chainMessages?: ThreadMessage[];
   sideThreadId?: string;
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
@@ -190,10 +194,17 @@ export function useComposerActions({
   const meId = bootstrapMe?.userId;
   const pendingTranscript = useMemo(() => {
     if (!pendingSends.length || !activeSnapshot) return null;
-    const { messages, threadId } = activeSnapshot;
-    const shown = withPendingSends(messages, pendingSends, activeThreadKey, threadId, meId);
+    const messages = chainMessages ?? activeSnapshot.messages;
+    const sends = chainMessages
+      ? pendingSends.filter(
+          (send) =>
+            send.replyToMessageId &&
+            chainMessages.some((message) => message.id === send.replyToMessageId),
+        )
+      : pendingSends;
+    const shown = withPendingSends(messages, sends, activeThreadKey, activeSnapshot.threadId, meId);
     return shown === messages ? null : foldPeerReplies(shown, { includePeerReceipts: true });
-  }, [activeSnapshot, activeThreadKey, meId, pendingSends]);
+  }, [activeSnapshot, activeThreadKey, chainMessages, meId, pendingSends]);
   const [sentCount, setSentCount] = useState(0);
   useEffect(() => {
     setComposerUnsavedWork({
@@ -342,6 +353,7 @@ export function useComposerActions({
 
   useEffect(() => () => cancelFocusPrompt(), []);
 
+  const inChain = Boolean(chainReplyId);
   // Switching chats keeps other chats' pending attachments with their previews;
   // only the open chat's files are shown and sent (activePendingAttachments). A bot moving
   // this person between its shared and private chats switches chats too.
@@ -349,7 +361,7 @@ export function useComposerActions({
     clearReply();
     setAttachmentNotice(null);
     setSendError(null);
-  }, [activeId, attachmentKey, clearReply, groupId, inGroup]);
+  }, [activeId, attachmentKey, clearReply, groupId, inChain, inGroup]);
 
   const answerMessage = useCallback(
     async (
@@ -565,7 +577,7 @@ export function useComposerActions({
       }
       // The open page rides only on text this chat sends, never on a group or routine-only send.
       const fromPage =
-        plan.shouldSend && !reroutedToGroup && !sideThreadId
+        plan.shouldSend && !reroutedToGroup && !sideThreadId && !chainReplyId
           ? pageSession.send(plan.trimmed, activeSnapshot?.messages ?? [], replyAtSend?.id)
           : { text: plan.trimmed, replyToMessageId: undefined };
       const trimmed = fromPage.text.trim();
@@ -574,6 +586,7 @@ export function useComposerActions({
         text: trimmed,
         reroutedToGroup,
         pageCardId: replyToMessageId,
+        chainReplyId,
         target: replyAtSend,
         quotes: quotesAtSend,
       });
@@ -613,7 +626,7 @@ export function useComposerActions({
                   other.threadId === (groupTarget ? undefined : expectedThreadId),
               ),
             ),
-            replyToMessageId: replyToMessageId ?? replyAtSend?.id,
+            replyToMessageId: reply.replyToMessageId,
             replyQuote: sentQuotes[0]?.text,
             ...(sentQuotes.length
               ? { replyQuotes: sentQuotes.map(({ text, ...quote }) => ({ ...quote, quote: text })) }
@@ -811,6 +824,7 @@ export function useComposerActions({
       }
     },
     [
+      chainReplyId,
       activeSnapshot?.messages,
       activeSnapshot?.botId,
       activeSnapshot?.threadId,
@@ -899,7 +913,7 @@ export function useComposerActions({
     const runId = displayedRunErrorId;
     const botId = activeBotId.current;
     const groupId = activeGroupId.current;
-    if (!runId || sending || stopping) return;
+    if (!runId || runId !== displayedRunErrorIdRef.current || sending || stopping) return;
     if (groupId) retrySave.run({ groupId, runId });
     else if (botId) retrySave.run({ botId, runId });
   }

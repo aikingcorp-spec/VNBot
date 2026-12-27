@@ -1,5 +1,6 @@
 import type { RealtimeVoiceSession, RealtimeVoiceSessionRequest } from "@rakazo/adapter-kit";
 import type { PhoneCallOwner } from "@rakazo/adapters";
+import { voiceCatalogEntry } from "@rakazo/adapters";
 import { runAsTenant } from "@rakazo/db";
 import type { VoiceDeps } from "../calls/voice.js";
 import {
@@ -24,6 +25,9 @@ export async function openPhoneCallRealtime(
     const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, request.signal);
     if (!loaded || loaded.deployment) throw new Error("No voice connection of the user's own");
     const { provider: providerId } = loaded.cred;
+    if (voiceCatalogEntry(providerId)?.realtimeOnly) {
+      throw new Error("The voice provider only supports calls in the app");
+    }
     const consents = await Promise.all(
       (["synthesize", "transcribe"] as const).map((operation) =>
         hasCredentialVoiceConsent(deps.prisma, actor, providerId, loaded.apiKey, operation),

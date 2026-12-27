@@ -13,7 +13,9 @@ export function LiveVoiceNeeds({ block }: { block: LiveVoiceBlock }) {
     ...useSpaceQueries().voice.catalog.queryOptions(),
     enabled: namesProviders && block !== "callModel",
   }).data;
-  const names = catalog?.filter((entry) => entry.realtime).map((entry) => entry.name);
+  const names = catalog
+    ?.filter((entry) => entry.realtime && !entry.realtimeOnly)
+    .map((entry) => entry.name);
   const providers = names?.join(", ");
   return (
     <>

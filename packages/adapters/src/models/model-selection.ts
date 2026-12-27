@@ -66,6 +66,7 @@ export {
   enabledOpenAiCompatibleModelIds,
   hasHostedModelCredits,
   isCatalogModelChoice,
+  loadModelSecret,
   loadStoredModelSecret,
   ModelConnectionGoneError,
   modelCredentialAuthKindsForSpace,

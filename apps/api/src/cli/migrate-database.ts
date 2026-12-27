@@ -81,3 +81,11 @@ if (process.argv.includes("--desktop-computer-host")) {
     await pool.end();
   }
 }
+
+// The desktop app runs this in an Electron utility process, which never exits on its own.
+await Promise.all(
+  [process.stdout, process.stderr].map(
+    (stream) => new Promise((resolve) => stream.write("", resolve)),
+  ),
+);
+process.exit();

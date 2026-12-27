@@ -14,6 +14,7 @@ import {
   approvalModeFromPreference,
   approvalPreferenceFromMode,
   ClientError,
+  effectiveAwayMode,
   mergeDismissedChangelogIds,
   PRODUCT_CHANGELOG,
   RetryAfterError,
@@ -536,10 +537,13 @@ export function accountRoutes(ctx: RouterContext) {
           deps.prisma,
           context.actor,
         );
+        const pref = preference ?? defaultAutoReviewPreference;
+        const mode = approvalModeFromPreference(pref);
         return {
           target,
           rules: rules.map(approvalRuleDto),
-          mode: approvalModeFromPreference(preference ?? defaultAutoReviewPreference),
+          mode,
+          awayMode: effectiveAwayMode(mode, pref.awayMode),
         };
       }),
       list: authed.approvalRules.list.handler(async ({ context, input }) => {
@@ -594,13 +598,26 @@ export function accountRoutes(ctx: RouterContext) {
         return loadAutoReviewSettings(deps, context.actor, input?.scope);
       }),
       set: authed.autoReview.set.handler(async ({ context, input }) => {
+        const update = {
+          ...(input.mode
+            ? approvalPreferenceFromMode(input.mode)
+            : {
+                ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
+                ...(input.skipApprovals !== undefined
+                  ? { skipApprovals: input.skipApprovals }
+                  : {}),
+              }),
+          ...(input.awayMode !== undefined
+            ? { awayMode: input.awayMode }
+            : input.mode === "ask"
+              ? { awayMode: null }
+              : {}),
+        };
         await deps.prisma.$transaction((tx) =>
           saveAutoReviewPreference(
             tx,
             context.actor,
-            input.mode
-              ? approvalPreferenceFromMode(input.mode)
-              : { enabled: input.enabled, skipApprovals: input.skipApprovals },
+            update,
             defaultAutoReviewPreference,
             input.scope,
             input.expectedTarget,
@@ -803,6 +820,7 @@ export function accountRoutes(ctx: RouterContext) {
         ),
         configure: authed.voice.realtime.configure.handler(async ({ context, input }) => {
           await configureRealtimeVoice(deps, context.actor, input);
+          await preferencesChanged(context.actor.userId);
           return { ok: true as const };
         }),
         connect: authed.voice.realtime.connect.handler(({ context, input }) =>

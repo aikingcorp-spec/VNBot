@@ -1,5 +1,14 @@
 {
   "appId": "run.vnbot.desktop.preview",
+  "beforePack": "./scripts/inspectable-unsigned-build.cjs",
+  "afterSign": "./scripts/verify-fuses.cjs",
+  "electronFuses": {
+    "runAsNode": false,
+    "enableNodeCliInspectArguments": false,
+    "enableEmbeddedAsarIntegrityValidation": true,
+    "onlyLoadAppFromAsar": true,
+    "resetAdHocDarwinSignature": true
+  },
   "directories": {
     "output": "out",
     "buildResources": "assets"

@@ -195,7 +195,8 @@ export function startCall(call: StartCallOptions): void {
   followUpRunId = undefined;
   finishedRunIds.clear();
   ring(call);
-  if (typeof call.realtime === "object" && !call.answered) {
+  if (typeof call.realtime === "object") {
+    if (call.answered) set({ phase: "thinking" });
     const activeCallId = callId;
     const credentialId = call.realtime.credentialId;
     const client = callRpc;
@@ -205,6 +206,9 @@ export function startCall(call: StartCallOptions): void {
         (await client.voice.realtime.connect({ botId: call.botId, offer }, { signal })).answer,
       ready: () => {
         if (isCurrent()) {
+          settleAnswered(true);
+          const opening = call.answered?.opening.trim();
+          if (opening) voice.speak(opening);
           set({ connectedAt: Date.now(), phase: "listening" });
           reactToThread();
         }
@@ -232,41 +236,33 @@ export function startCall(call: StartCallOptions): void {
           },
         }),
       error: (message) => {
-        if (isCurrent()) set({ caption: message, phase: "listening", muted: true });
+        if (!isCurrent()) return;
+        settleAnswered(false);
+        set({ caption: message, phase: "listening", muted: true });
       },
     });
     native = voice;
     const leaseController = new AbortController();
     nativeLeaseController = leaseController;
+    const revoke = (caption: string) => {
+      if (leaseController.signal.aborted || !isCurrent()) return;
+      voice.close();
+      if (nativeLease) clearInterval(nativeLease);
+      nativeLease = null;
+      leaseController.abort();
+      settleAnswered(false);
+      set({ caption, muted: true });
+    };
     nativeLease = setInterval(() => {
       void client.voice.realtime
         .status(undefined, {
           signal: AbortSignal.any([leaseController.signal, AbortSignal.timeout(8_000)]),
         })
         .then((status) => {
-          if ((!status.enabled || status.credentialId !== credentialId) && isCurrent()) {
-            voice.close();
-            if (nativeLease) clearInterval(nativeLease);
-            nativeLease = null;
-            leaseController.abort();
-            set({
-              caption: t`Voice calls were turned off. Hang up to close this call.`,
-              muted: true,
-            });
-          }
+          if (!status.enabled || status.credentialId !== credentialId)
+            revoke(t`Voice calls were turned off. Hang up to close this call.`);
         })
-        .catch(() => {
-          if (!leaseController.signal.aborted && isCurrent()) {
-            voice.close();
-            if (nativeLease) clearInterval(nativeLease);
-            nativeLease = null;
-            leaseController.abort();
-            set({
-              caption: t`The computer connection was lost. Hang up and reconnect.`,
-              muted: true,
-            });
-          }
-        });
+        .catch(() => revoke(t`The computer connection was lost. Hang up and reconnect.`));
     }, 10_000);
     watchThread(call.botId);
     emit();

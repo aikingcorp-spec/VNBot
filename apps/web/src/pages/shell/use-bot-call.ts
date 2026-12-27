@@ -22,18 +22,10 @@ export function useBotCall({
   spaceId: string | null;
 }) {
   const call = useCallSession();
-  const callVoice = useCallVoice(phoneCallsEnabled ? voiceStatus : null);
-  /** How a call talks, whichever side places it. */
-  const voice = {
-    ...callVoice,
-    transcribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
-    realtime: Boolean(voiceStatus?.realtime && !callVoice.deviceVoice),
-    realtimeOnly: voiceStatus?.realtimeOnly,
-    liveFallbacks: voiceStatus?.liveFallbacks,
-  };
+  const voice = useCallVoice(phoneCallsEnabled ? voiceStatus : null, realtimeVoice);
   const credentialId = realtimeVoice?.enabled ? realtimeVoice.credentialId : null;
   const outgoingCallsEnabled = Boolean(phoneCallsEnabled || credentialId);
-  const voiceReady = Boolean(voice.ready || credentialId);
+  const voiceReady = voice.ready;
   const settings = useRef(openVoiceSettings);
   useLayoutEffect(() => {
     settings.current = openVoiceSettings;
@@ -51,7 +43,7 @@ export function useBotCall({
       botAvatarSet: bot.avatarSet,
       deviceVoice: voice.deviceVoice,
       transcribe: Boolean(voice.transcribe),
-      realtime: credentialId ? { credentialId } : voice.realtime,
+      realtime: voice.realtime,
       realtimeOnly: voice.realtimeOnly,
       liveFallbacks: voice.liveFallbacks,
       threadId: bot.threadId,
@@ -60,7 +52,6 @@ export function useBotCall({
   }, [
     bot,
     outgoingCallsEnabled,
-    credentialId,
     voiceReady,
     voice.deviceVoice,
     voice.transcribe,
@@ -71,7 +62,7 @@ export function useBotCall({
   ]);
   const active = call?.botId === bot?.id;
   // Until the status loads, calling cannot tell a voice that is set up from one that is not.
-  const loading = !credentialId && voiceStatus === undefined;
+  const loading = realtimeVoice === null || (!credentialId && voiceStatus === undefined);
   const canCall = Boolean(outgoingCallsEnabled && bot);
   const onCallBack = canCall && !loading ? callBot : undefined;
   const voiceCall = canCall

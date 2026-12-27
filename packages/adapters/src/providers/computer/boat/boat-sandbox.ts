@@ -173,7 +173,13 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
       const inputFile = `${BOAT_COMMAND_ENV}/${randomUUID()}`;
       let removed = false;
       try {
-        await this.writePrivateFile(sandbox, inputFile, input, context.signal);
+        await this.commands.writePrivateFile(
+          sandbox,
+          inputFile,
+          input,
+          commandEnvDirectoryCommand(),
+          context.signal,
+        );
         const result = await this.commands.runCommand(
           sandbox,
           `exec 0< ${shellQuote(inputFile)} || exit 1; rm -f -- ${shellQuote(inputFile)}; ${command}`,
@@ -425,8 +431,11 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
       if (result.exitCode !== 0) {
         const message = `could not prepare Boat workspace (${commandFailure(result)})`;
         const reason = boatResourceFailure(message);
-        if (reason) throw new SandboxUnresponsiveError(message, { reason });
-        throw new Error(message);
+        await this.commands.failSetupCommand(
+          id,
+          result.stderr,
+          reason ? new SandboxUnresponsiveError(message, { reason }) : new Error(message),
+        );
       }
       const runtime = await this.commands.runCommand(
         sandbox,
@@ -439,10 +448,15 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
         throw new SandboxUnresponsiveError("could not prepare computer desktop tools (timed out)", {
           reason: "timeout",
         });
-      if (runtime.exitCode !== 0)
-        throw new Error("could not prepare computer desktop tools", {
-          cause: new Error(commandFailure(runtime)),
-        });
+      if (runtime.exitCode !== 0) {
+        await this.commands.failSetupCommand(
+          id,
+          runtime.stderr,
+          new Error("could not prepare computer desktop tools", {
+            cause: new Error(commandFailure(runtime)),
+          }),
+        );
+      }
       const pageBrowser = await this.commands.runCommand(
         sandbox,
         installPageBrowserCommand(),
@@ -483,7 +497,14 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     const envFile = environment ? `${BOAT_COMMAND_ENV}/${randomUUID()}` : undefined;
     let envFileRemoved = !envFile;
     try {
-      if (envFile) await this.writePrivateFile(sandbox, envFile, environment, context.signal);
+      if (envFile)
+        await this.commands.writePrivateFile(
+          sandbox,
+          envFile,
+          environment,
+          commandEnvDirectoryCommand(),
+          context.signal,
+        );
       const result = await this.commands.runCommand(
         sandbox,
         envFile ? sourceEnvironmentCommand(envFile, argv) : argv,
@@ -906,40 +927,6 @@ export class BoatSandboxProvider extends LinuxDesktopSandbox implements SandboxP
     }
   }
 
-  /** Writes a file only `user` can read, into the command environment directory. */
-  private async writePrivateFile(
-    sandbox: BoatTarget,
-    file: string,
-    content: string,
-    signal: AbortSignal,
-  ): Promise<void> {
-    // Preparation makes the private directory; repeat it for commands that skipped preparation.
-    if (!this.preparations.isReady(sandbox.id)) {
-      const result = await this.commands.runCommand(
-        sandbox,
-        commandEnvDirectoryCommand(),
-        undefined,
-        60_000,
-        signal,
-      );
-      if (result.exitCode !== 0) {
-        throw new Error(`could not prepare Boat command environment (${commandFailure(result)})`);
-      }
-    }
-    await this.lifecycle.whenRunnable(sandbox, signal, () =>
-      this.client.writeFile(
-        {
-          sandboxId: sandbox.id,
-          fileWriteRequest: {
-            path: file,
-            content: Buffer.from(content).toString("base64"),
-            encoding: "base64",
-          },
-        },
-        { signal },
-      ),
-    );
-  }
   private ref(id: string, botId: string, fresh: boolean): ComputerRef {
     return { id, botId, kind: "boat", providerRef: id, fresh };
   }

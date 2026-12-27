@@ -49,6 +49,7 @@ export type TranscriptProps = {
     remember?: false,
     revoke?: true,
   ) => Promise<void>;
+  onViewReplies?: (id: string) => void;
   onReply: (message: ThreadMessage) => void;
   onMarkUnread?: (message: ThreadMessage) => void;
   markedUnreadMessageId?: string;

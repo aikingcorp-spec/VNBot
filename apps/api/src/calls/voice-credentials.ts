@@ -47,8 +47,17 @@ export function voiceCredentialPlaintext(input: {
     return input.provider;
   }
   if (input.provider !== OPENAI_COMPATIBLE_VOICE_PROVIDER_ID) {
+    const entry = voiceCatalogEntry(input.provider);
     const key = input.plaintext.trim();
-    if (!key && voiceCatalogEntry(input.provider)?.modelConnection) {
+    if (entry?.modelConnectionOnly) {
+      if (key) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "Connect this provider using Models settings.",
+        });
+      }
+      return modelConnectionVoiceSecret(input.modelCredentialId);
+    }
+    if (!key && entry?.modelConnection) {
       return modelConnectionVoiceSecret(input.modelCredentialId);
     }
     if (key.length < MIN_VOICE_API_KEY_LENGTH) {

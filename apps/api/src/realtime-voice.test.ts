@@ -149,6 +149,22 @@ describe("personal native voice", () => {
     expect(f.secrets.load).toHaveBeenCalledWith("encrypted", "secret");
     expect(provider.create).not.toHaveBeenCalled();
   });
+  it("does not borrow another plan when the selected account is missing", async () => {
+    const f = fixture();
+    const findOwner = vi.fn();
+    Object.assign(f.prisma, { spaceMember: { findFirst: findOwner } });
+    f.prisma.userModelCredential.findFirst.mockResolvedValueOnce(null as never);
+    await expect(
+      connectRealtimeVoice(
+        f.deps,
+        f.actor,
+        { botId: "owned-bot", offer: "v=0" },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(findOwner).not.toHaveBeenCalled();
+    expect(f.secrets.load).not.toHaveBeenCalled();
+  });
   it("does not replace a failed refresh with another secret", async () => {
     const f = fixture();
     provider.create.mockClear();

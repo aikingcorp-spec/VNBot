@@ -1584,6 +1584,68 @@ describe("the API key stays with the server URL it was typed for", () => {
   });
 });
 
+it("only offers provider call settings after Account voice is turned off", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const provider = "sign-in";
+  voice.catalog.mockResolvedValue([
+    {
+      id: provider,
+      name: "Sign-in",
+      transcribe: false,
+      realtime: true,
+      realtimeOnly: true,
+      modelConnectionOnly: true,
+      realtimeModels: [
+        { id: "first", label: "First" },
+        { id: "second", label: "Second" },
+      ],
+    },
+  ]);
+  voice.credentials.mockResolvedValue([
+    { ...fish, provider, hasKey: false, realtimeModel: "second" },
+  ]);
+  voice.status.mockResolvedValue({ ready: true, provider, realtime: true, realtimeOnly: true });
+  voice.voices.mockResolvedValue([{ id: fish.voiceId, label: "Provider voice" }]);
+  const client = new QueryClient();
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  const account = { enabled: true, credentialId: "account", voiceId: "cove", voices: ["cove"] };
+  voice.realtime.status.mockResolvedValue(account);
+  try {
+    await act(async () =>
+      root.render(
+        withQueries(
+          <VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />,
+          client,
+        ),
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="native-voice-settings"]')).toBeTruthy(),
+    );
+    expect(container.textContent).not.toContain("Second");
+    expect(container.textContent).not.toContain("Provider voice");
+    expect(container.querySelector('[data-testid="live-control-voice"]')).toBeNull();
+    await act(async () => {
+      client.setQueryData(spaceQueries(null, null).voice.realtime.status.queryKey(), {
+        ...account,
+        enabled: false,
+        credentialId: null,
+      });
+    });
+    await vi.waitFor(() => expect(container.textContent).toContain("Second"));
+    expect(container.textContent).toContain("Provider voice");
+    expect(container.querySelector('[data-testid="live-control-voice"]')).toBeTruthy();
+    expect(container.querySelector('input[type="password"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Hear a sample"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 // VNBot: a ChatGPT subscription can voice calls; its choice lives on the account voice pane.
 it("offers the account voice from a subscription connection on the account pane only", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

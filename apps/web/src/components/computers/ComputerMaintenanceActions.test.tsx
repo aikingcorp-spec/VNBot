@@ -9,11 +9,12 @@ import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-s
 import { ComputerMaintenanceActions } from "./ComputerMaintenanceActions";
 
 vi.mock("./ComputerRestartButton", () => ({
-  ComputerRestartButton: ({ restore }: { restore: ComponentProps<"button"> }) => (
-    <button type="button" {...restore}>
-      Restore last save
-    </button>
-  ),
+  ComputerRestartButton: ({ restore }: { restore?: ComponentProps<"button"> }) =>
+    restore ? (
+      <button type="button" {...restore}>
+        Restore last save
+      </button>
+    ) : null,
 }));
 vi.mock("../ConfirmDialog", () => ({
   ConfirmDialog: (props: {
@@ -78,6 +79,15 @@ it("offers Recover for a computer that can update in place", async () => {
 it("offers Reset for a computer that cannot update in place", async () => {
   await render(status("bot-settings", { canUpdate: false }));
   expect(labels()).toEqual(["Restore last save"]);
+});
+
+it("removes the reset action and closes its confirmation when the viewer loses control rights", async () => {
+  await render(status("bot-settings", { canUpdate: false, canControl: true }));
+  await click("Restore last save");
+  expect(labels()).toContain("Confirm");
+  await render(status("bot-settings", { canUpdate: false, canControl: false }));
+  expect(labels()).toEqual([]);
+  expect(computer.reset).not.toHaveBeenCalled();
 });
 
 it("offers nothing while the computer is booting", async () => {

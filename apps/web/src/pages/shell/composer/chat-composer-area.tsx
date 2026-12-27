@@ -25,6 +25,7 @@ import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { chatComposerKeys } from "./chat-composer-key";
 import { Composer } from "./composer";
+import { useComposerCreditsNotice } from "./composer-error";
 import { DiagnoseReply } from "./diagnose-reply";
 import type { useComposerActions } from "./use-composer-actions";
 import { useModelSignInRecovery } from "./use-model-sign-in-recovery";
@@ -112,6 +113,7 @@ export function ChatComposerArea({
 }) {
   const { t } = useLingui();
   const [diagnosing, setDiagnosing] = useState(false);
+  const creditsNotice = useComposerCreditsNotice();
   const lockedModel = useMemberLimits().model;
   const failedRun = activeSnapshot?.run;
   const modelSignIn = useModelSignInRecovery(
@@ -120,6 +122,17 @@ export function ChatComposerArea({
     meId && failedRun?.userId === meId ? composer.displayedRunErrorId : null,
     (provider) => openSettings("models", null, provider),
   );
+  const showModelPicker = Boolean(
+    modelPicker && active && !inGroup && !composer.pointAsk && !lockedModel,
+  );
+  const openComposerModelPicker =
+    showModelPicker && active?.canEdit !== false && !recordingSkill
+      ? () => modelPicker?.onOpenChange?.(true)
+      : undefined;
+  const modelFallback =
+    openComposerModelPicker && active && meId && failedRun?.userId === meId && composer.retryRun
+      ? { bot: active, onBotSaved, onRetryRun: composer.retryRun }
+      : null;
   const point = composer.pointAsk;
   const { chatKey, draftKey } = chatComposerKeys(inGroup, groupId, active, activeSnapshot);
   const acceptsOffers = !point && !composer.sideThreadId;
@@ -172,6 +185,7 @@ export function ChatComposerArea({
       activeSnapshot &&
       !activeSnapshot.messages.some((message) => message.role === "user"),
   );
+  const shownCreditsNotice = !point && !composer.sideThreadId && !diagnosing ? creditsNotice : null;
   const hasTopStrip = showTemplateTask || recordingSkill;
   const composerNode = (
     <Composer
@@ -223,6 +237,9 @@ export function ChatComposerArea({
       runError={composer.displayedRunError}
       runErrorId={composer.displayedRunErrorId}
       modelSignIn={modelSignIn}
+      modelFallback={modelFallback}
+      onSwitchModel={openComposerModelPicker}
+      creditsNotice={shownCreditsNotice}
       onRunErrorPresented={composer.handleRunErrorPresented}
       onDismissError={composer.dismissComposerError}
       onRetryRun={composer.retryRun}
@@ -286,7 +303,11 @@ export function ChatComposerArea({
       }
     >
       <div data-reply-slot="" className="pointer-events-auto bg-background pt-2 empty:hidden">
-        {!diagnosing && !modelSignIn?.expiring && !composer.displayedRunError && !composer.sendError
+        {!diagnosing &&
+        !shownCreditsNotice &&
+        !modelSignIn?.expiring &&
+        !composer.displayedRunError &&
+        !composer.sendError
           ? above
           : null}
       </div>

@@ -42,7 +42,6 @@ export function ChatActionButton({
 export function ChatMenuItems({
   unread,
   pinned,
-  pinOnly,
   notifyOnFinish,
   sectionId,
   sections = [],
@@ -52,11 +51,9 @@ export function ChatMenuItems({
   snoozed,
   onSnooze,
   onReorder,
+  canDelete = true,
 }: ChatMenuProps) {
   const { t, i18n } = useLingui();
-  if (pinOnly) {
-    return <ChatActionButton action={pinned ? "unpin" : "pin"} onAction={onAction} />;
-  }
   const { leading } = inboxRowActions({ unread, pinned });
   const button = (action: InboxRowAction) => (
     <ChatActionButton action={action} leading={leading} onAction={onAction} />
@@ -122,7 +119,7 @@ export function ChatMenuItems({
         </Menu>
       ) : null}
       {button("archive")}
-      {button("delete")}
+      {canDelete ? button("delete") : null}
     </>
   );
 }

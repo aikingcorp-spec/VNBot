@@ -137,15 +137,15 @@ export function useComputerControls({
 
   async function bootComputer({
     botId: targetBotId,
-    takeControl,
+    takeControl: wantsControl,
     force = false,
   }: {
     botId: string;
     takeControl: boolean;
     force?: boolean;
   }) {
-    if (takeControl && controlRequests.current.has(targetBotId)) return;
-    if (takeControl) controlRequests.current.add(targetBotId);
+    if (wantsControl && controlRequests.current.has(targetBotId)) return;
+    if (wantsControl) controlRequests.current.add(targetBotId);
     setScreenUrlLoadedBotId(null);
     screenAwaitsRetry.current = false;
     const boot = { botId: targetBotId };
@@ -162,6 +162,9 @@ export function useComputerControls({
     setComputerErrorFromScreen(false);
     setRefusedBootBotId(null);
     let starting = needsBoot;
+    let known = targetComputer;
+    // Someone who may not drive this computer still opens it to watch.
+    let takeControl = wantsControl && known?.canControl !== false;
     try {
       if (needsBoot) {
         const status = await bootComputerOnce(bootsInFlight.current, targetBotId, () =>
@@ -171,7 +174,9 @@ export function useComputerControls({
         if (status) {
           commitComputer(status);
           cacheComputerFor(targetBotId, { computer: status });
+          known = status;
         }
+        takeControl = wantsControl && known?.canControl !== false;
         if (!takeControl) setBootingBotId(null);
       }
       starting = false;
@@ -217,7 +222,7 @@ export function useComputerControls({
       setComputerErrorFromScreen(false);
       throw error;
     } finally {
-      if (takeControl) controlRequests.current.delete(targetBotId);
+      if (wantsControl) controlRequests.current.delete(targetBotId);
       if (stillThisBoot()) setBootingBotId(null);
     }
   }

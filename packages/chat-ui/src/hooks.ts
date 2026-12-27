@@ -187,3 +187,5 @@ export function useExpiringModelSignIn<
   };
 }
 export { useChatSuggestions } from "./use-chat-suggestions.js";
+
+export { useReplyChain } from "./use-reply-chain.js";

@@ -103,9 +103,11 @@ export class NativeVoice {
     this.append(text.slice(0, 16_000), id);
   }
 
+  speak(text: string) {
+    return this.sendText(text, { type: "session.context.append", channel: "speakable" });
+  }
+
   append(text: string, delegationId?: string) {
-    const channel = this.channel;
-    if (channel?.readyState !== "open" || this.controller.signal.aborted) return false;
     const event = delegationId
       ? {
           type: "delegation.context.append",
@@ -113,6 +115,12 @@ export class NativeVoice {
           channel: "speakable",
         }
       : { type: "session.context.append" };
+    return this.sendText(text, event);
+  }
+
+  private sendText(text: string, event: { type: string; channel?: string }) {
+    const channel = this.channel;
+    if (channel?.readyState !== "open" || this.controller.signal.aborted) return false;
     const encoder = new TextEncoder();
     let chunk = "";
     let bytes = 0;

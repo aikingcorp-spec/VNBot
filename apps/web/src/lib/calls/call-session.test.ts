@@ -58,6 +58,7 @@ vi.mock("../native-voice.js", () => ({
       close = vi.fn();
       mute = vi.fn();
       reply = vi.fn();
+      speak = vi.fn();
     },
   ),
 }));
@@ -2486,6 +2487,22 @@ describe("account voice on the existing call session", () => {
     const feed = vi.mocked(runThreadSubscription).mock.calls.at(-1)![0];
     return { hooks, voice, feed };
   }
+
+  it("opens an answered call and speaks its opening on the selected account", () => {
+    const settle = vi.fn();
+    startCall({
+      botId: "call-bot",
+      botName: "Ada",
+      realtime: { credentialId: "connection-1" },
+      realtimeOnly: true,
+      answered: { callId: "incoming", opening: "Ready?", settle },
+    });
+    const voice = vi.mocked(NativeVoice).mock.instances.at(-1)!;
+    expect(voice.speak).toHaveBeenCalledExactlyOnceWith("Ready?");
+    expect(settle).toHaveBeenCalledExactlyOnceWith(true);
+    expect(startLiveVoiceSession).not.toHaveBeenCalled();
+    expect(speak).not.toHaveBeenCalled();
+  });
 
   it("exchanges SDP through the current account route and releases the media on hang-up", async () => {
     const { hooks, voice } = start();

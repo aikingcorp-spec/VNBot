@@ -31,6 +31,7 @@ const prSmokeSpecs = [
   "chat/mixed-arabic.spec.ts",
   "chat/peer-messages.spec.ts",
   "chat/stop-by-message.spec.ts",
+  "chat/time-separators-replies.spec.ts",
   "chat/unusable-answer-retry.spec.ts",
   "computers/computer-boot-leave.spec.ts",
   ...heavySpecs.map((name) => `pages/${name}.spec.ts`),

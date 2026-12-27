@@ -42,7 +42,11 @@ export function liveVoiceReadiness(input: {
   const credentialId = account.data?.enabled ? account.data.credentialId : null;
   if (credentialId) return { credentialId, space };
   // Never start on a provider's key while it is unknown whether the account voice was chosen.
-  if (!account.data) return { block: account.isError ? "unreachable" : "checking", space };
+  if (!account.data || account.data.enabled || account.isError)
+    return {
+      block: account.isFetching || (!account.isError && !account.data) ? "checking" : "unreachable",
+      space,
+    };
   if (voice?.ready && voice.realtime && !voice.realtimeOnly) return { space };
   // A saved answer may predate the change the person just made in Settings.
   if (status.isFetching || account.isFetching) return { block: "checking", space };

@@ -1,6 +1,11 @@
 import path from "node:path";
 import type { AgentToolExecutionResult, ProcessEvent } from "@rakazo/adapter-kit";
-import { redactSecrets } from "@rakazo/core";
+import {
+  classifyShellCommand,
+  READ_ONLY_GIT_ENVIRONMENT,
+  redactSecrets,
+  shellCommandArg,
+} from "@rakazo/core";
 import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { internalAgentToolResult } from "../../approvals/approval-effect.js";
@@ -243,7 +248,7 @@ export async function userComputerShell(ctx: RunContext, call: ToolCall) {
   const { owner, devices } = connected;
   const { deviceId } = connected.device;
   const { signal } = ctx.context;
-  const command = String(call.args.command ?? "");
+  const command = shellCommandArg(call.args) ?? "";
   try {
     // The device only executes for a provisioned bot; provisioning is idempotent.
     await lastDeviceValue(
@@ -266,6 +271,9 @@ export async function userComputerShell(ctx: RunContext, call: ToolCall) {
           runId,
           command: {
             argv: nativeShellCommandArgv(command, environment),
+            ...(classifyShellCommand(command).tier === "safe"
+              ? { env: READ_ONLY_GIT_ENVIRONMENT }
+              : {}),
             cwd: userComputerCwd(environment, call.args.cwd),
             timeoutMs: sandboxCommandTimeoutMs(),
           },

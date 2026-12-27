@@ -15,6 +15,7 @@ import {
   startCall,
   useCallSession,
 } from "../../lib/calls/call-session";
+import type { StartCallOptions } from "../../lib/calls/call-state";
 import { rpc, selectedSpaceId } from "../../lib/query/rpc";
 import { useBoundSpaceId } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -82,7 +83,7 @@ export function IncomingCall({
   ready: boolean;
   deviceVoice?: SpeechSynthesisVoice;
   transcribe?: boolean;
-  realtime?: boolean;
+  realtime?: StartCallOptions["realtime"];
   realtimeOnly?: boolean;
   liveFallbacks?: boolean;
   onAnswered: (botId: string, spaceId: string | null) => void;

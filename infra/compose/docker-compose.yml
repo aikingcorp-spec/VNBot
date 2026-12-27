@@ -2,13 +2,16 @@
 # only sees what it uses instead of the whole .env. A key with no value is passed through
 # when .env (or the shell) sets it and left unset otherwise. Keep in sync with the code:
 # infra/updater/src/compose-env.test.ts fails when a read is missing here or a key is unused.
-x-app-environment: &app-environment # Runtime
+x-app-environment: &app-environment
+  # Runtime
+  # Not read from .env: .env.example sets development for `pnpm dev`, which would let this
+  # stack start with placeholder secrets and content encryption off.
+  NODE_ENV: production
   RAKAZO_EMBEDDING_MODEL:
   RAKAZO_EMBEDDING_API_KEY:
   RAKAZO_EMBEDDING_BASE_URL:
   RAKAZO_MAX_PARALLEL_SUBAGENTS:
   APNS_VOIP_ADDITIONAL_BUNDLE_IDS:
-  NODE_ENV: ${NODE_ENV:-production}
   # The app's own login, subject to row-level security (docs/self-host-configuration.md#database-roles).
   DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}
   REALTIME_DATABASE_URL:

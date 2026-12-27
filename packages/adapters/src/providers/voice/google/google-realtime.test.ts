@@ -222,6 +222,7 @@ describe("Google Gemini realtime session", () => {
       {
         apiKey: "test",
         instructions: "Guide the caller.",
+        model: "gemini-live-duplex-1",
         tools: [
           { name: "screen", description: "Guide", parameters: { type: "object", properties: {} } },
         ],
@@ -230,6 +231,7 @@ describe("Google Gemini realtime session", () => {
       context,
       { url },
     );
+    expect(received[0]).toMatchObject({ setup: { model: GOOGLE_REALTIME_MODEL } });
     for (const serverContent of [
       { interrupted: true },
       { inputTranscription: { text: "Hello" } },
@@ -426,4 +428,37 @@ describe("Google Gemini realtime session", () => {
     expect(events).toContainEqual({ type: "transcript", speaker: "party", text: "Bye" });
     await session.close();
   });
+
+  it.each(["gemini-4-live", "gemini-3.8-live"] as const)(
+    "opens %s on BidiGenerateContent and sends microphone audio in realtimeInput.audio",
+    async (model) => {
+      const session = await openGoogleRealtimeSession(
+        {
+          apiKey: "test",
+          model,
+          audioFormat: "pcm16_24k",
+          instructions: "Be concise.",
+          tools: [],
+          onEvent: (event) => events.push(event),
+        },
+        context,
+        { url },
+      );
+      expect(received[0]).toMatchObject({ setup: { model: `models/${model}` } });
+      session.appendAudio(Buffer.alloc(12).toString("base64"));
+      while (!received.some((message) => "realtimeInput" in message)) {
+        await once(sockets[0]!, "message");
+      }
+      expect(received[1]).toEqual({
+        realtimeInput: {
+          audio: {
+            mimeType: "audio/pcm;rate=16000",
+            data: expect.any(String),
+          },
+        },
+      });
+      expect(session.liveUsage).toEqual(expect.any(Function));
+      await session.close();
+    },
+  );
 });

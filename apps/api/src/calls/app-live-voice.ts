@@ -33,6 +33,7 @@ import { includedBotVoice } from "./bot-voice.js";
 import type { VoiceDeps } from "./voice.js";
 import {
   loadDefaultVoiceCredential,
+  toVoiceStatus,
   voiceContext,
   voiceProviderFor,
   withVoiceConnection,
@@ -57,6 +58,15 @@ export async function openInAppRealtime(
       );
     }
     const providerId = loaded.cred.provider;
+    const screen = request.tools.some((tool) => tool.name === "screen");
+    // Account voice goes through its own authorized screen session. A sign-in
+    // chosen as a call provider or call model cannot use this route.
+    if (screen && toVoiceStatus(loaded.cred).realtimeOnly) {
+      throw new ClientError(
+        "BAD_REQUEST",
+        "This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice.",
+      );
+    }
     const deploymentPolicy = loaded.deployment ? deps.env?.deploymentVoice : undefined;
     if (deploymentPolicy) {
       if (!deploymentSupportsRealtime(deploymentPolicy)) {
@@ -100,13 +110,13 @@ export async function openInAppRealtime(
           ),
         )
       : undefined;
-    const screen = request.tools.some((tool) => tool.name === "screen");
     const fallbacks = modelProvider || screen ? [] : (deploymentPolicy?.liveFallbacks ?? []);
     const accountOf = (backup?: (typeof fallbacks)[number]) =>
       JSON.stringify([
         backup?.provider ?? providerId,
         backup?.pricing.model ?? loaded.cred.realtimeModel ?? "",
         "id" in loaded.cred ? loaded.cred.id : "",
+        loaded.catalogId,
         modelConnection?.credentialId,
       ]);
     const services = [undefined, ...fallbacks].filter(
@@ -184,8 +194,6 @@ export async function openInAppRealtime(
               ...request,
               apiKey: modelConnection?.apiKey ?? backup?.connection.plaintext ?? loaded.apiKey,
               voiceId,
-              // GPT Live cannot act on the screen. On a key, such a call takes the key's standard
-              // model; on a sign-in it is refused, as that model would be billed elsewhere.
               model:
                 backup?.pricing.model ??
                 realtimeModel ??

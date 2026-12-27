@@ -25,6 +25,7 @@
     "koffi": "3.5.0"
   },
   "devDependencies": {
+    "@electron/fuses": "1.8.0",
     "@playwright/test": "1.66.0",
     "@rakazo/adapters": "workspace:*",
     "@rakazo/auth": "workspace:*",
@@ -41,6 +42,15 @@
   },
   "build": {
     "appId": "run.vnbot.desktop",
+    "beforePack": "./scripts/inspectable-unsigned-build.cjs",
+    "afterSign": "./scripts/verify-fuses.cjs",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "resetAdHocDarwinSignature": true
+    },
     "protocols": [
       {
         "name": "VNBot",

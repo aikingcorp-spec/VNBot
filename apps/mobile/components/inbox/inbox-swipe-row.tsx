@@ -8,8 +8,6 @@ export type InboxSwipeRowProps = {
   rowKey: string;
   unread?: boolean;
   pinned?: boolean;
-  /** Pin/unpin only, for chats on inactive accounts in the unified list. */
-  pinOnly?: boolean;
   /** Bots only; groups have no finish notifications. */
   notifyOnFinish?: boolean;
   sectionId?: string | null;
@@ -24,6 +22,8 @@ export type InboxSwipeRowProps = {
   onSnooze?: (until: string | null) => void;
   /** Enters reorder mode for bots in the inbox. */
   onReorder?: () => void;
+  /** False when the server would refuse to delete this chat for the viewer. */
+  canDelete?: boolean;
   children: ReactElement;
 };
 

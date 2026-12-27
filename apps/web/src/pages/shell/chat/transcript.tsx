@@ -106,6 +106,7 @@ export const Transcript = memo(function Transcript({
   onShowLatest,
   onOpenBot,
   onAnswer,
+  onViewReplies,
   onReply,
   onMarkUnread,
   markedUnreadMessageId,
@@ -883,6 +884,7 @@ export const Transcript = memo(function Transcript({
                         onOpenApprovalSettings={onOpenApprovalSettings}
                         rpc={rpc}
                         showToolActivity={showToolActivity}
+                        onViewReplies={onViewReplies}
                         onReply={onReply}
                         onMarkUnread={onMarkUnread}
                         onReact={onReact}

@@ -6,6 +6,7 @@ import type { DesktopLocalStackState, DesktopPhoneAccessConfig } from "@rakazo/c
 import { t } from "../i18n.js";
 import { desktopMcpEnv } from "../mcp-stdio-defaults.js";
 import { readPrivateFile, writePrivateFile } from "../setup/setup-store.js";
+import { pruneDockerComputerImages } from "./computer-images.js";
 import type { DockerFailureKind, RunDocker, RunDockerResult } from "./docker-cli.js";
 import {
   classifyDockerFailure,
@@ -790,7 +791,7 @@ export class LocalStackController extends StackLifecycle {
     this.currentPhoneAccess = await readPhoneAccessConfig(this.deps.stackDir);
     this.currentLanIp = (this.deps.detectLanIp ?? detectLanIpv4)();
 
-    const imagesCached = await this.hasLocalReleaseImages(binary, signal);
+    const imagesCached = await this.prepareReleaseImages(binary, signal);
     if (signal.aborted) return this.push({ type: "failed", message: startInterrupted() });
     if (!imagesCached) {
       this.push({ type: "pull-start" });
@@ -876,7 +877,7 @@ export class LocalStackController extends StackLifecycle {
     });
   }
 
-  private async hasLocalReleaseImages(binary: string, signal: AbortSignal): Promise<boolean> {
+  private async prepareReleaseImages(binary: string, signal: AbortSignal): Promise<boolean> {
     // Moving tags must still check the registry for newer images.
     if (!this.deps.imageTag.startsWith("v") || !STABLE_VERSION.test(this.deps.imageTag.slice(1)))
       return false;
@@ -889,6 +890,9 @@ export class LocalStackController extends StackLifecycle {
     if (interrupted(signal, config) || config.code !== 0) return false;
     const images = [...new Set(config.stdout.split(/\s+/).filter(Boolean))];
     if (images.length === 0) return false;
+    // Free space for the pull only when Compose resolved VNBot's release image.
+    if (usesLocalDaemon(this.deps.env))
+      await pruneDockerComputerImages(this.deps, binary, images, signal);
     const inspected = await this.docker(
       binary,
       ["image", "inspect", "--format", "{{.Id}}", ...images],

@@ -24,8 +24,7 @@ export function LiveVoiceBlockText({ block }: { block: LiveVoiceBlock }) {
     case "callModel":
       return (
         <Trans>
-          This call model can talk but can’t control apps. To use your ChatGPT plan, choose it under
-          Account voice.
+          This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice.
         </Trans>
       );
     case "serverSetup":

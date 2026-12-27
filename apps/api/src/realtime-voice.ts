@@ -116,7 +116,7 @@ export async function connectRealtimeVoice(
             provider: CHATGPT_OAUTH_PROVIDER,
           },
         });
-        if (!credential) return null;
+        // A broken selection must not move the call to the Space Owner's plan.
         return { preference, credential, ownerActor: scope };
       },
     ),
@@ -125,6 +125,7 @@ export async function connectRealtimeVoice(
   if ((!bot && (input.botId || !input.pointCredentialId)) || !resolvedConnection.value)
     throw new ORPCError("NOT_FOUND");
   const { preference, credential, ownerActor } = resolvedConnection.value;
+  if (!credential) throw new ORPCError("NOT_FOUND");
   if (
     input.pointCredentialId &&
     (resolvedConnection.borrowed ||

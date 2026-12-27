@@ -237,6 +237,17 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   useDesktopMacApps(rpc, shellSpaceId, inGroup ? undefined : active?.id);
   const point = { bots, activeBotId: active?.id, navigate, me: bootstrapMe, busy: Boolean(call) };
   const pointAsk = usePointAsk(point);
+  const view = useTranscriptView({
+    queries,
+    snapshot,
+    inGroup,
+    groupId,
+    active,
+    activeGroup,
+    bots,
+    archivedBots: roster.archivedBots,
+    meId: userId,
+  });
   const read = useChatRead({
     snapshot: searchParams.get("m") ? null : snapshot,
     rpc,
@@ -246,7 +257,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     setBots,
     setGroups: roster.setGroups,
     snoozeNow,
-    hidden: pointAsk !== null && pointAsk.state.phase !== "panel",
+    hidden: !!view.back || (pointAsk !== null && pointAsk.state.phase !== "panel"),
   });
   const {
     refreshThread,
@@ -377,16 +388,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
   useRailSpaceSwitch(openSpaceChat);
-  const view = useTranscriptView({
-    snapshot,
-    inGroup,
-    groupId,
-    active,
-    activeGroup,
-    bots,
-    archivedBots: roster.archivedBots,
-    meId: userId,
-  });
   const { activeSnapshot, transcript, composerRunning } = view;
   const sideChats = useSideChats(rpc, userId, view, setPanel);
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
@@ -414,6 +415,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     ready: shellReady,
   });
   const { scrollRequest, clearScrollRequest, jumpToReplyMessage } = useMessageJump({
+    exitChain: view.back,
     rpc,
     queries,
     thread,
@@ -457,6 +459,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const chatFits = !isMobileSidebar && !recordingSkill;
   const computerChat = useComputerChat(overlayProps?.bot, active, chatFits);
   const composerOptions = {
+    chainReplyId: view.chainReplyId,
+    chainMessages: view.chainMessages,
     rpc,
     queries,
     spaceId: openSpaceId,
@@ -652,6 +656,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const chatCovered = computerChat.covered || (rightPanel.panelCoversChat && !computerChat.beside);
   const offersPaused = Boolean(chatCovered || searchParams.get("m") || call);
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
+    floatingHeader: !pointAsk,
     sideChats: sideChats.receipts,
     meId: userId,
     scrollRef: thread.messageScroll,
@@ -664,6 +669,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     showToolActivity,
     unreadAfterSeq: read.unreadAfterSeq,
     ...paging,
+    ...view.chainPaging,
     userBubble,
     onCallBack,
     onOpenBot: openBot,
@@ -830,6 +836,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <ChatHeader
             meetingsEnabled={bootstrapMe?.meetingsEnabled}
             onTemplateUpdate={(templateId) => setOverlay({ kind: "templates", templateId })}
+            onBack={view.back}
             inGroup={inGroup}
             active={active}
             activeGroup={activeGroup}
@@ -850,11 +857,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <NewBotPrompt onCreate={() => dialogs.setCreateBotOpen(true)} />
         ) : (
           <HelperDetailsContext value={pointAsk ? null : helper.context}>
-            <Transcript
-              key={activeSnapshot?.threadId}
-              {...transcriptProps}
-              floatingHeader={!pointAsk}
-            />
+            <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
           </HelperDetailsContext>
         )}
       </ChatColumn>
