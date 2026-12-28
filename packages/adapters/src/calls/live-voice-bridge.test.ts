@@ -106,7 +106,6 @@ it.each([false, true])(
         const result = { text: JSON.stringify({ completed: 1 }) };
         expect(await next()).toEqual({ type: "phase", phase: "listening" });
         expect(await next()).toEqual({ type: "transcript", speaker: "bot", ...result });
-        expect(await next()).toEqual({ type: "screen_result", ...result, speak: true });
         expect(requests).toEqual(["screenCheck", "screenObserve", "screenAct"]);
         await bridge.close();
         expect(await next()).toMatchObject({ type: "closed", code: "VOICE_RESTARTING" });

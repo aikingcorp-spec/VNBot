@@ -785,7 +785,9 @@ export function liveScreenSession(input: {
         raw.app.length <= 120 &&
         !/[\p{Cc}\p{Cf}]/u.test(raw.app)
       ) {
-        const name = raw.app.trim();
+        const chrome = /^(?:google )?chrome$/i.test(raw.app.trim());
+        const name = chrome ? "Google Chrome" : raw.app.trim();
+        const spokenNames = chrome ? [name, "Chrome"] : [name];
         if (lastDestination === name.toLowerCase()) return;
         // Account voice sessions cannot interrupt the model for a direct action.
         // Even there, only the caller can supply a route, never the model.
@@ -798,8 +800,11 @@ export function liveScreenSession(input: {
           intent !== "confirm" &&
           !switched &&
           (Boolean(maps()) ||
-            asksToOpen(requestText, name) ||
-            (mayNavigate() && mentionsName(requestText, name)));
+            spokenNames.some(
+              (spoken) =>
+                asksToOpen(requestText, spoken) ||
+                (mayNavigate() && mentionsName(requestText, spoken)),
+            ));
         busy = true;
         try {
           // Re-selecting the current grant needs only a fresh observation.

@@ -215,7 +215,9 @@ export function namedAgentTools(
   ordered.unshift(codeModeTool);
   const names = normalizeAgentToolNames(ordered);
   const named = ordered.map((tool, index) => ({ tool, name: names[index]! }));
-  return codeModeRuntime(botId) ? named : named.slice(1);
+  // Live control asks the person about single steps, so a script never takes them together.
+  const scripts = toolDefs.some((tool) => tool.name !== "screen") && codeModeRuntime(botId);
+  return scripts ? named : named.slice(1);
 }
 
 /**

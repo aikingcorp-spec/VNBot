@@ -681,6 +681,8 @@ export class LiveVoiceBridge {
         switch (event.type) {
           case "audio":
             floor.modelSpoke(event.payload);
+            // Live control is watched, not heard. What the model says before a step is often wrong.
+            if (params.screen) return;
             playback.modelSpoke(event.payload, event.pauseMs);
             device.send(
               {
@@ -746,7 +748,8 @@ export class LiveVoiceBridge {
         model = new LiveVoiceModel({
           request: {
             onCaption: (speaker, text) => {
-              if (!closed)
+              // On the screen only a finished line counts: a step can still follow this one.
+              if (!closed && !(params.screen && speaker === "agent"))
                 device.send({
                   type: "caption",
                   speaker: speaker === "party" ? "user" : "bot",

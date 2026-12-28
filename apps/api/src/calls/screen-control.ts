@@ -48,8 +48,7 @@ export function createScreenControl(deps: {
           wrapUpAfterToolCalls: WRAP_UP_AFTER_STEPS,
           model,
           onUsage,
-          emptyResponseText:
-            "The work ended without a report. Check the window before saying it succeeded.",
+          allowSilentEmpty: true,
         },
         { ...scope, operationId: id, traceId: id, signal: work.signal },
       )) {

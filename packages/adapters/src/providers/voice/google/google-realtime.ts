@@ -239,6 +239,8 @@ export function openGoogleRealtimeSession(
           wordsOwed = false;
           called = true;
           flushTranscript("party");
+          // Words before a step guess at its outcome, and can refuse what the step then does.
+          if (screen) agentTranscript = "";
           for (const call of msg.toolCall.functionCalls) {
             if (!call.id || !call.name) continue;
             const controller = screen && call.name === "screen" ? new AbortController() : undefined;

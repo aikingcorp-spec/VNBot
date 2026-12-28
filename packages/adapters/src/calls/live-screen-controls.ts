@@ -87,6 +87,24 @@ export function asksToOpen(request: string, app: string) {
   ].some((verb) => plain === `${verb} ${name}` || request === `${verb} ${name}`);
 }
 
+/** The app a whole request asks to open, when it can only mean an app. */
+export function appToOpen(request: string): string | undefined {
+  const plain = plainRequest(request);
+  const name = plain.match(
+    /^(?:open|switch to|mở(?: app| ứng dụng)?|chuyển (?:sang|qua)) ([\p{L}\p{N}][\p{L}\p{N} .-]{0,59})$/u,
+  )?.[1];
+  if (
+    !name ||
+    name.split(" ").length > 4 ||
+    /(?:^| )(?:and|then|in|with|to|the|tab|page|file|link|website|web|trang|tệp|mục|nút|thư|và|rồi|trong|với|để|từ|đến|này|đó)(?: |$)/u.test(
+      name,
+    )
+  )
+    return;
+  const at = request.toLowerCase().lastIndexOf(name);
+  return at < 0 ? name : request.slice(at, at + name.length);
+}
+
 const CLICK_VERBS =
   /^(?:bấm|nhấn|ấn|nhấp|click|chọn)(?: vào)?(?: (?:nút|tab|mục|thẻ|liên kết|link))? /u;
 

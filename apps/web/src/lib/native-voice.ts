@@ -1,5 +1,8 @@
 import { liveVoiceErrorText } from "@rakazo/i18n/user-error";
 
+/** Longest wait for the end of a sentence whose work was already handed over. */
+const WORDLESS_WAIT_MS = 1_000;
+
 /** Browser media adapter for Codex's native voice. Account tokens never enter this module. */
 export class NativeVoice {
   private readonly controller = new AbortController();
@@ -14,12 +17,19 @@ export class NativeVoice {
   private speaking = false;
   /** What the user said and the model has not handed over yet. */
   private unasked = "";
+  /** The pieces of the sentence being said. */
+  private heard = "";
   private handedOver = false;
+  /** Hand-overs without words, waiting for the caller's sentence to be complete. */
+  private wordless: string[] = [];
+  private wordlessTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly hooks: {
       connect: (offer: string, signal: AbortSignal) => Promise<string>;
-      ready: () => void;
+      ready: (microphone: boolean) => void;
+      /** The caller reads instead of hearing the model. */
+      silent?: boolean;
       listenOnly?: (error: unknown) => void;
       speechStarted?: () => void;
       transcript: (role: "user" | "bot", text: string) => void;
@@ -51,6 +61,7 @@ export class NativeVoice {
       this.pc = pc;
       const audio = new Audio();
       audio.autoplay = true;
+      audio.muted = this.hooks.silent === true;
       this.audio = audio;
       pc.ontrack = (event) => {
         audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
@@ -153,6 +164,7 @@ export class NativeVoice {
     this.controller.abort();
     if (this.handshake) clearTimeout(this.handshake);
     if (this.disconnected) clearTimeout(this.disconnected);
+    if (this.wordlessTimer) clearTimeout(this.wordlessTimer);
     this.channel?.close();
     this.pc?.close();
     for (const track of this.stream?.getTracks() ?? []) track.stop();
@@ -178,6 +190,7 @@ export class NativeVoice {
     if (value.type === "input_transcript.added" && !this.speaking) {
       this.speaking = true;
       this.unasked = "";
+      this.heard = "";
       this.handedOver = false;
       this.hooks.speechStarted?.();
     }
@@ -188,12 +201,14 @@ export class NativeVoice {
       typeof value.item === "object" &&
       "text" in value.item &&
       typeof value.item.text === "string"
-    )
+    ) {
       this.unasked += value.item.text;
+      this.heard += value.item.text;
+    }
     if (value.type === "session.started") {
       if (this.handshake) clearTimeout(this.handshake);
       this.handshake = null;
-      this.hooks.ready();
+      this.hooks.ready(Boolean(this.stream));
     }
     if (
       value.type === "turn.done" &&
@@ -202,27 +217,24 @@ export class NativeVoice {
       typeof value.turn === "object"
     ) {
       const turn = value.turn;
-      if ("role" in turn && turn.role === "user") {
+      const role = "role" in turn ? turn.role : undefined;
+      let transcript =
+        "transcript" in turn && typeof turn.transcript === "string" ? turn.transcript : "";
+      if (role === "user") {
         if (!this.speaking) {
           this.handedOver = false;
+          this.unasked = "";
           this.hooks.speechStarted?.();
         }
         this.speaking = false;
-        this.unasked =
-          !this.handedOver && "transcript" in turn && typeof turn.transcript === "string"
-            ? turn.transcript
-            : "";
+        // The service can leave the words out here and only send them piece by piece.
+        transcript ||= this.heard;
+        this.heard = "";
+        this.unasked = this.handedOver ? "" : transcript;
       }
-      if (
-        "role" in turn &&
-        "transcript" in turn &&
-        typeof turn.transcript === "string" &&
-        (turn.role === "user" || turn.role === "assistant")
-      )
-        this.hooks.transcript(
-          turn.role === "user" ? "user" : "bot",
-          turn.transcript.slice(0, 16_000),
-        );
+      if (transcript && (role === "user" || role === "assistant"))
+        this.hooks.transcript(role === "user" ? "user" : "bot", transcript.slice(0, 16_000));
+      if (role === "user") this.releaseWordless();
     }
     if (value.type === "error") this.fail(liveVoiceErrorText(undefined));
     if (
@@ -262,6 +274,21 @@ export class NativeVoice {
       .join("")
       .slice(0, 16_000);
     this.delegations.add(item.id);
+    if (!words.trim() && this.speaking) {
+      this.wordless.push(item.id);
+      this.wordlessTimer ??= setTimeout(() => this.releaseWordless(), WORDLESS_WAIT_MS);
+      return;
+    }
+    this.handOver(item.id, words);
+  }
+
+  private releaseWordless() {
+    if (this.wordlessTimer) clearTimeout(this.wordlessTimer);
+    this.wordlessTimer = null;
+    for (const id of this.wordless.splice(0)) this.handOver(id, "");
+  }
+
+  private handOver(id: string, words: string) {
     // The service can hand work over without repeating the words that asked for it.
     const text = words.trim() ? words : this.unasked.trim();
     this.unasked = "";
@@ -269,12 +296,11 @@ export class NativeVoice {
     if (!text) {
       this.append(
         "The user said nothing new to hand over. Carry on from the conversation.",
-        item.id,
+        id,
         false,
       );
       return;
     }
-    const id = item.id;
     void this.hooks
       .delegate(id, text)
       .catch(() =>

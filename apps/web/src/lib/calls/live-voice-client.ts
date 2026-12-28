@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
-import type { LiveScreenTarget, ScreenApproval } from "@rakazo/contracts/voice-live";
+import type { LiveScreenTarget, LiveWorkCode, ScreenApproval } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl, VOICE_LIVE_SAMPLE_RATE } from "@rakazo/contracts/voice-live";
 import type { LiveVoiceLinkMessage } from "@rakazo/core";
-import { bytesToBase64, LiveVoiceLink, voiceTiming } from "@rakazo/core";
+import { bytesToBase64, isFarewell, LiveVoiceLink, voiceTiming } from "@rakazo/core";
 import { liveVoiceErrorText } from "@rakazo/i18n/user-error";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { NativeVoice } from "../native-voice.js";
@@ -12,6 +12,8 @@ import { liveUtterance } from "./live-utterance.js";
 import { speechRate } from "./speech-rate-preference.js";
 
 const FAREWELL_DRAIN_MS = 4_000;
+const GOODBYE =
+  /^(?:(?:thôi|ok|rồi|dạ|vâng|cảm ơn)[\s,]+)*(?:chào em|tạm biệt|bye|cúp máy|tắt máy|kết thúc cuộc gọi)(?:[\s,]+(?:em|nhé|nha|đi|bye))*[.!\s]*$/iu;
 const AUDIO_RESUME_TIMEOUT_MS = 500;
 /** Head start of speech after silence, so a chunk that arrives late leaves no gap. */
 const PLAYBACK_LEAD_S = 0.08;
@@ -154,6 +156,28 @@ interface LiveVoiceClientOptions {
   }) => void;
   onMicReady: () => void;
   onMicError: (message: string) => void;
+}
+
+/** What the screen says about a request that was not finished. */
+function workMessage(code: LiveWorkCode, vi = false): string {
+  switch (code) {
+    case "SCREEN_WORK_STOPPED":
+      return vi
+        ? "Đã dừng. Một vài bước có thể đã làm xong."
+        : "Stopped. Some steps may already be done.";
+    case "SCREEN_WORK_TIMEOUT":
+      return vi
+        ? "Việc này lâu quá nên đã dừng. Hãy xem lại cửa sổ rồi yêu cầu từng phần nhỏ hơn."
+        : "This took too long and was stopped. Check the window, then ask for a smaller part.";
+    case "SCREEN_WORK_MODEL":
+      return vi
+        ? "ChatGPT chưa thao tác được. Kiểm tra đăng nhập, hạn mức ChatGPT và model Không gian cho phép trong Cài đặt."
+        : "ChatGPT couldn’t do this. Check its sign-in and limits, and the models your Space allows, in Settings.";
+    case "SCREEN_WORK_FAILED":
+      return vi
+        ? "Chưa làm xong việc này. Hãy xem lại cửa sổ rồi thử lại."
+        : "This wasn’t finished. Check the window and try again.";
+  }
 }
 
 function microphoneMessage(error: unknown, vi = false): string {
@@ -556,8 +580,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
           });
         return;
       case "screen_result":
-        if (msg.id) point?.append(msg.text, msg.id, msg.speak);
-        else if (msg.speak) point?.speak(msg.text);
+        if (msg.id) point?.append(msg.text, msg.id, false);
+        if (msg.code) options.onCaption?.("bot", workMessage(msg.code, options.vietnamese));
         return;
       case "text_accepted":
         // The voice only needs to know of it: the server is already doing it.
@@ -581,18 +605,21 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
           const vi = options.vietnamese;
           point = new NativeVoice({
             connect: options.account.connect,
-            ready: () => {
+            ready: (microphone) => {
               if (closed) return;
               ready = true;
               options.onReady();
+              if (microphone) options.onMicReady();
             },
             listenOnly: (error) => options.onMicError(microphoneMessage(error, vi)),
+            silent: true,
             speechStarted: () => link.send({ type: "speech_started" }),
             transcript: (role, text) => {
-              if (role === "user") {
-                if (stopCommand.test(text.trim())) return teardown({});
-                link.send({ type: "heard", text: text.slice(0, 2000) });
-              } else link.send({ type: "said", text: text.slice(0, 2000) });
+              // The server shows what came of a request; this voice only listens.
+              if (role !== "user") return;
+              if (stopCommand.test(text.trim()) || isFarewell(text) || GOODBYE.test(text.trim()))
+                return teardown({});
+              link.send({ type: "heard", text: text.slice(0, 2000) });
               options.onTranscript(role, text);
             },
             delegate: async (id, text) => link.send({ type: "screen_request", id, text }),

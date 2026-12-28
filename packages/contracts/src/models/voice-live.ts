@@ -82,8 +82,6 @@ export type LiveVoiceClientMessage =
   | { type: "speech_started" }
   /** The caller's finished words, from account voice that the server does not hear itself. */
   | { type: "heard"; text: string }
-  /** The model's finished words, from account voice. */
-  | { type: "said"; text: string }
   /** Account voice handed over the caller's words for work on the screen. */
   | { type: "screen_request"; id: string; text: string }
   /** Playback is ready even when the caller has muted the microphone. */
@@ -113,10 +111,23 @@ export type LiveVoiceClientMessage =
   /** Caller ended the live session cleanly. */
   | { type: "end" };
 
+/** Why live control did not finish a request, besides the voice account errors. */
+export type LiveWorkCode =
+  | "SCREEN_WORK_STOPPED"
+  | "SCREEN_WORK_TIMEOUT"
+  | "SCREEN_WORK_MODEL"
+  | "SCREEN_WORK_FAILED";
+
 /** What the call's screen and speaker get. */
 export type LiveVoiceCallMessage =
-  /** For account voice: about a request it handed over, or without `id` a typed one. */
-  | { type: "screen_result"; id?: string; text: string; speak: boolean }
+  /** The end of a request on account voice; `id` is there when the voice handed it over. */
+  | {
+      type: "screen_result";
+      id?: string;
+      text: string;
+      /** Why the request was not finished, for the screen to say in its own language. */
+      code?: LiveWorkCode;
+    }
   | { type: "active_app"; name: string }
   | { type: "text_accepted"; text: string }
   | { type: "approval"; action?: ScreenApproval }

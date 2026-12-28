@@ -9,9 +9,11 @@ const current = new AsyncLocalStorage<{
   secrets: readonly string[];
 }>();
 
-// A one-time position can recur in later model prompts, answers and tool arguments.
+// A one-time position or a person's window can recur in later model prompts, answers and tool arguments.
 export function omitRunContent(request: { tools?: readonly { name: string }[] }) {
-  return request.tools?.some((tool) => tool.name === "get_current_location") ?? false;
+  return (
+    request.tools?.some(({ name }) => name === "get_current_location" || name === "screen") ?? false
+  );
 }
 
 let exporter: Promise<{ context: TelemetryContext; shutdown(): Promise<void> }> | undefined;

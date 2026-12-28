@@ -203,6 +203,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     let caller = { userId, spaceId } as Actor;
     let allowed = !standalone;
     const bridge = new LiveVoiceBridge({
+      controlScreen: async () => "",
       prisma,
       events,
       jobs,

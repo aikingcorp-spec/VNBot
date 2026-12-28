@@ -7,7 +7,7 @@ import { expect, it, vi } from "vitest";
 import { WebSocket, WebSocketServer } from "ws";
 import { controlRows } from "../computers/screens/control-rows.js";
 import { openGoogleRealtimeSession } from "../providers/voice/google/google-realtime.js";
-import { asksToOpen, requestedControl } from "./live-screen-controls.js";
+import { appToOpen, asksToOpen, requestedControl } from "./live-screen-controls.js";
 import type { ScreenWork } from "./live-screen-work.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 
@@ -99,7 +99,7 @@ async function liveControl(
     id?: string;
     action?: { id: string; control: string };
     text?: string;
-    speak?: boolean;
+    code?: string;
   }[] = [];
   client.on("message", (data) => {
     const message = JSON.parse(data.toString());
@@ -122,6 +122,15 @@ async function liveControl(
     client,
     seen,
     sent,
+    speak: (text: string) =>
+      model!.send(
+        JSON.stringify({
+          serverContent: {
+            outputTranscription: { text },
+            modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm", data: "AAAA" } }] },
+          },
+        }),
+      ),
     say: (text: string) =>
       model!.send(JSON.stringify({ serverContent: { inputTranscription: { text } } })),
     done: () => model!.send(JSON.stringify({ serverContent: { turnComplete: true } })),
@@ -161,7 +170,7 @@ it("opens the app and clicks when Gemini acts before it writes down what was sai
     const first = live.call({ kind: "switch", app: "Chrome", intent: "navigate", revision: 0 });
     live.say("Mở Chrome rồi vào tab Orders giúp anh");
     const view = JSON.parse(await first);
-    expect(live.device).toContainEqual(expect.objectContaining({ switchTo: "Chrome" }));
+    expect(live.device).toContainEqual(expect.objectContaining({ switchTo: "Google Chrome" }));
     await live.call({ kind: "click", element: 2, intent: "navigate", revision: view.revision });
     expect(live.device).toContainEqual(
       expect.objectContaining({ actions: [{ kind: "click", element: 2 }] }),
@@ -175,12 +184,33 @@ it("opens the app and clicks when Gemini acts before it writes down what was sai
   }
 });
 
+it("shows what came of a step instead of the model's spoken guess about it", async () => {
+  const live = await liveControl(true);
+  try {
+    live.say("Mở Chrome");
+    live.speak("Xin lỗi, em không điều khiển được máy tính.");
+    await live.call({ kind: "switch", app: "Chrome", intent: "navigate", revision: 0 });
+    live.speak("Có hai đơn mới.");
+    live.done();
+    await vi.waitFor(() =>
+      expect(live.seen.filter((m) => m.type === "transcript").map((m) => m.text)).toEqual([
+        "Mở Chrome",
+        "Có hai đơn mới.",
+      ]),
+    );
+    expect(live.seen.some((m) => m.type === "audio")).toBe(false);
+    expect(JSON.stringify(live.seen)).not.toContain("Xin lỗi");
+  } finally {
+    await live.close();
+  }
+});
+
 it("asks on screen before each step without hands-free, then does it", async () => {
   const live = await liveControl(false);
   try {
     live.say("Bấm vào nút Green");
     const opening = live.call({ kind: "switch", app: "Chrome", intent: "navigate", revision: 0 });
-    await vi.waitFor(() => expect(live.allow()).toBe("Chrome"));
+    await vi.waitFor(() => expect(live.allow()).toBe("Google Chrome"));
     const view = JSON.parse(await opening);
     const click = live.call({
       kind: "click",
@@ -232,9 +262,9 @@ it("does what the caller said on their ChatGPT account, from the plain words it 
     // The service hands the words over before it says that the turn is done.
     send({ type: "screen_request", id: "open", text: words });
     send({ type: "heard", text: words });
-    expect(await result("open")).toMatchObject({ text: "Em đã mở tab Orders.", speak: true });
+    expect(await result("open")).toMatchObject({ text: "Em đã mở tab Orders." });
     expect(work.mock.calls[0]![0].request).toBe(words);
-    expect(live.device).toContainEqual(expect.objectContaining({ switchTo: "Chrome" }));
+    expect(live.device).toContainEqual(expect.objectContaining({ switchTo: "Google Chrome" }));
     expect(live.device.at(-1)).toMatchObject({ actions: [{ kind: "click", element: 2 }] });
     expect(live.seen.some((m) => m.type === "approval" && m.action)).toBe(false);
     // Turning the account off in Settings ends control at once.
@@ -255,7 +285,7 @@ it("still asks on screen for a step the caller did not say themselves", async ()
     send({ type: "heard", text: "Làm giúp anh việc hôm qua" });
     // The handed-over text is not proof of what was said, so it cannot allow a step.
     send({ type: "screen_request", id: "open", text: "Mở Chrome rồi vào tab Orders" });
-    await vi.waitFor(() => expect(live.allow()).toBe("Chrome"));
+    await vi.waitFor(() => expect(live.allow()).toBe("Google Chrome"));
     await vi.waitFor(() => expect(live.allow()).toBe("Orders"));
     await result("open");
     expect(live.device).toHaveLength(2);
@@ -278,20 +308,88 @@ it("goes on while the caller chats, stops at a stop word, and does a typed reque
     send({ type: "screen_request", id: "long", text: "Xem đơn mới" });
     await vi.waitFor(() => expect(requests).toEqual(["Xem đơn mới"]));
     send({ type: "screen_request", id: "again", text: "Xem đơn mới" });
-    expect(await result("again")).toMatchObject({ speak: false });
+    expect((await result("again")).text).toContain("already being worked on");
     send({ type: "speech_started" });
     send({ type: "heard", text: "Ừ được đó" });
-    send({ type: "said", text: "Dạ." });
+    send({ type: "screen_request", id: "assent", text: "Ừ được đó" });
+    expect((await result("assent")).text).toContain("already being worked on");
     expect(live.seen.some((m) => m.id === "long")).toBe(false);
     send({ type: "speech_started" });
     send({ type: "heard", text: "Dừng lại." });
-    expect((await result("long")).text).toContain("Stopped");
+    expect(await result("long")).toMatchObject({ code: "SCREEN_WORK_STOPPED" });
     send({ type: "text", text: "Mở Chrome rồi vào tab Orders" });
-    expect(await result()).toMatchObject({ text: "Em đã mở tab Orders.", speak: true });
+    await vi.waitFor(() =>
+      expect(live.seen).toContainEqual(
+        expect.objectContaining({ type: "transcript", text: "Em đã mở tab Orders." }),
+      ),
+    );
     expect(live.device.at(-1)).toMatchObject({ actions: [{ kind: "click", element: 2 }] });
   } finally {
     await live.close();
   }
+});
+
+it("opens an app and clicks a named control without waiting for a model", async () => {
+  const work = vi.fn(openOrders);
+  const { live, send, result } = await accountControl(work, { handsFree: false });
+  try {
+    for (const [id, text] of [
+      ["open", "Mở Chrome giúp anh"],
+      ["click", "Bấm vào nút Green"],
+    ]) {
+      send({ type: "speech_started" });
+      send({ type: "heard", text });
+      send({ type: "screen_request", id, text });
+      await result(id);
+    }
+    expect(work).not.toHaveBeenCalled();
+    expect(live.device).toMatchObject([
+      { switchTo: "Google Chrome" },
+      { actions: [{ kind: "click", element: 1 }] },
+    ]);
+    // Handed over again without new words, the same step is no longer allowed by itself.
+    send({ type: "screen_request", id: "again", text: "Bấm vào nút Green" });
+    await vi.waitFor(() => expect(live.allow()).toBe("Green"));
+    await result("again");
+  } finally {
+    await live.close();
+  }
+});
+
+it("does nothing more once the caller declined a step", async () => {
+  const replies: string[] = [];
+  const { live, send, result } = await accountControl(async ({ tool }) => {
+    for (const app of ["Mail", "Notes"])
+      replies.push(await tool({ kind: "switch", app, intent: "navigate", revision: 0 }));
+    return "Dạ em dừng.";
+  });
+  try {
+    send({ type: "speech_started" });
+    send({ type: "screen_request", id: "work", text: "Xem thư giúp anh" });
+    const card = await vi.waitFor(() => {
+      const found = live.seen.findLast((m) => m.type === "approval")?.action;
+      expect(found).toBeDefined();
+      return found!;
+    });
+    send({ type: "decision", id: card.id, allow: false });
+    await result("work");
+    expect(replies).toHaveLength(2);
+    expect(new Set(replies).size).toBe(1);
+    expect(live.device).toEqual([]);
+  } finally {
+    await live.close();
+  }
+});
+
+it.each([
+  ["Mở Zalo giúp anh nhé.", "Zalo"],
+  ["Mở ứng dụng Ghi chú", "Ghi chú"],
+  ["Open Notes", "Notes"],
+  ["Mở tab Orders", undefined],
+  ["Mở Chrome rồi vào Gmail", undefined],
+  ["Mở file báo cáo", undefined],
+])("takes %j as opening %s", (request, app) => {
+  expect(appToOpen(request)).toBe(app);
 });
 
 it("tells the caller why a request failed instead of staying quiet", async () => {
@@ -300,9 +398,9 @@ it("tells the caller why a request failed instead of staying quiet", async () =>
   });
   try {
     send({ type: "speech_started" });
-    send({ type: "screen_request", id: "open", text: "Mở Chrome" });
-    const { text, speak } = await result("open");
-    expect(speak).toBe(true);
+    send({ type: "screen_request", id: "open", text: "Xem đơn mới" });
+    const { text, code } = await result("open");
+    expect(code).toBe("SCREEN_WORK_FAILED");
     expect(text).toContain("failed");
     expect(text).not.toContain("private detail");
   } finally {
