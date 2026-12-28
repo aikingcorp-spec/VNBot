@@ -8,7 +8,7 @@ import type { ThreadEvents } from "@rakazo/db";
 import type { Hono } from "hono";
 import { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { apiLiveVoice } from "../calls/app-live-voice.js";
-import type { ControlScreen } from "../calls/screen-control.js";
+import type { ControlScreen, PlanScreen } from "../calls/screen-control.js";
 import type { VoiceDeps } from "../calls/voice.js";
 import type { AppEnv } from "../env.js";
 import { allowPhoneHandover } from "../http/drain.js";
@@ -60,7 +60,7 @@ export async function apiPhoneCalls(
       devices: { handleUpgrade: UpgradeListener } | undefined,
       authenticate: (request: Request) => Promise<Actor | null>,
       userDevices: UserDeviceGateway | undefined,
-      controlScreen: ControlScreen,
+      screen: { controlScreen: ControlScreen; planScreen: PlanScreen },
     ): { handleUpgrade?: UpgradeListener; handleInboundUpgrade?: UpgradeListener } {
       const liveVoice = apiLiveVoice(
         deps.env.phoneCallsEnabled,
@@ -68,7 +68,7 @@ export async function apiPhoneCalls(
           ...deps,
           authenticate,
           userDevices,
-          controlScreen,
+          ...screen,
           trustedOrigin: (origin) => isTrustedOrigin(origin, deps.env),
         },
         devices,

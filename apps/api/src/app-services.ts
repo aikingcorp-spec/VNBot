@@ -90,7 +90,7 @@ import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool } from "./billing/seat-count.js";
 import { prepareMcpAuthorization } from "./bot-access/public-api-routes.js";
-import { createScreenControl } from "./calls/screen-control.js";
+import { createScreenControl, createScreenPlanner, ownVoiceKey } from "./calls/screen-control.js";
 import { createSpeechSummarizer } from "./calls/speech-summary.js";
 import { startHomeCleanup } from "./computers/home-cleanup.js";
 import { localSignupAdmitter } from "./computers/local-settings.js";
@@ -711,6 +711,16 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     runtime: sideRuntime,
     resolveModel: executor.resolveLiveControlModel,
   });
+  const planScreen = createScreenPlanner({
+    prisma,
+    runtime: sideRuntime,
+    resolveModel: async (actor, credentialId) => {
+      if (credentialId)
+        return executor.resolveLiveControlModel(actor, credentialId, "gpt-6.1-terra");
+      const own = await ownVoiceKey({ prisma, secrets, env }, actor);
+      return own && executor.resolveLiveControlKeyModel(actor, own.provider, own.apiKey);
+    },
+  });
   const routerDeps = {
     phoneCalls: phoneCalls.service,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
@@ -846,6 +856,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     connectors,
     phoneCalls,
     controlScreen,
+    planScreen,
     deviceUpgrade,
     botUserDevices,
     executor,

@@ -15,25 +15,16 @@ import { modelProviderAllowed, modelProviderAllowlist } from "./model-provider-a
 import { modelProviderDefinition } from "./model-provider-registry.js";
 import { parseModelSecret } from "./model-secret.js";
 
-/**
- * The model that uses the screen for a caller on their account voice. It runs on the very
- * sign-in that carries the call, with no backup, so nobody else ever pays for it.
- */
-export async function resolveLiveControlModel(
-  deps: ExecutorDeps,
-  actor: Actor,
-  credentialId: string,
-): Promise<AgentRunModel> {
-  const { prisma, secretStore } = deps;
-  const provider = CHATGPT_OAUTH_PROVIDER;
-  const [{ model: locked }, billingEnabled, settings, credential] = await Promise.all([
+/** Refuses a member, a server or a Space that may not use this provider's models. */
+async function requireLiveControlProvider(deps: ExecutorDeps, actor: Actor, provider: string) {
+  const { prisma } = deps;
+  const [{ model: locked }, billingEnabled, settings] = await Promise.all([
     readSpacePolicy(prisma, actor.spaceId),
     modelCreditBillingEnabled(deps),
     prisma.deploymentSettings.findUnique({
       where: { id: "default" },
       select: { prepaidPlansEnabled: true },
     }),
-    findModelCredentialById(prisma, actor, credentialId, provider),
   ]);
   if (
     (billingEnabled || settings?.prepaidPlansEnabled) &&
@@ -46,8 +37,47 @@ export async function resolveLiveControlModel(
   )
     throw new ClientError(
       "FORBIDDEN",
-      "This Space does not allow ChatGPT models, so live control can't act on this account.",
+      "This Space does not allow the models of the account that carries this call.",
     );
+  return locked;
+}
+
+/** The quick models that read a screen, by the provider whose key also carries the voice. */
+const KEY_MODELS: Record<string, string> = {
+  google: "gemini-3.8-flash",
+  openai: "gpt-6.1-terra",
+};
+
+/** The model that works the screen on the person's own voice key, for providers that have one. */
+export async function resolveLiveControlKeyModel(
+  deps: ExecutorDeps,
+  actor: Actor,
+  provider: string,
+  apiKey: string,
+): Promise<AgentRunModel | undefined> {
+  const id = Object.hasOwn(KEY_MODELS, provider) ? KEY_MODELS[provider] : undefined;
+  if (!id) return;
+  const locked = await requireLiveControlProvider(deps, actor, provider);
+  return { provider, id: locked?.modelId ?? id, apiKey, billing: "api_key", thinkingLevel: "low" };
+}
+
+/**
+ * The model that uses the screen for a caller on their account voice. It runs on the very
+ * sign-in that carries the call, with no backup, so nobody else ever pays for it.
+ */
+export async function resolveLiveControlModel(
+  deps: ExecutorDeps,
+  actor: Actor,
+  credentialId: string,
+  /** Used when the account lists it and the Space has no model of its own choice. */
+  preferred = modelProviderDefinition(CHATGPT_OAUTH_PROVIDER)?.recommendedModel,
+): Promise<AgentRunModel> {
+  const { prisma, secretStore } = deps;
+  const provider = CHATGPT_OAUTH_PROVIDER;
+  const [locked, credential] = await Promise.all([
+    requireLiveControlProvider(deps, actor, provider),
+    findModelCredentialById(prisma, actor, credentialId, provider),
+  ]);
   const stored =
     credential?.userId === actor.userId
       ? await prisma.secret.findFirst({
@@ -69,7 +99,7 @@ export async function resolveLiveControlModel(
       parseModelSecret(
         await readModelCredential(secretStore, stored.ciphertext, stored.id, "selection"),
       ),
-      modelProviderDefinition(provider)?.recommendedModel,
+      preferred,
     ));
   if (!id) throw new ClientError("BAD_REQUEST", "This ChatGPT account lists no usable model.");
   const resolved = await resolveModelKey(

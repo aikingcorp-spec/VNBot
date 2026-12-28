@@ -27,6 +27,7 @@ import {
   SENSITIVE_WINDOW_MESSAGE,
   STALE_WINDOW_MESSAGE,
 } from "../computers/screens/host-screen.js";
+import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
 import {
   DISCONNECTED_MESSAGE,
   UserDeviceOfflineError,
@@ -51,6 +52,8 @@ import {
 import { SCREEN_REPLIES } from "./live-voice.prompt.js";
 
 const MAX_TURN_CALLS = 24;
+/** Up to eight steps with their waits, an app that starts, and a screen that settles. */
+const LIVE_DRIVE_MS = 30_000;
 const WINDOW_TIMEOUT_MESSAGE = "Live window request timed out.";
 
 // The desktop transport serializes errors. Only restore known user-facing refusals.
@@ -126,6 +129,7 @@ export function liveScreenSession(input: {
   let watching: AbortController | undefined;
 
   let handsFree = false;
+  let drives = false;
   let direct = false;
   let finalText = "";
 
@@ -288,15 +292,17 @@ export function liveScreenSession(input: {
     consent = false,
   ) {
     const deadline = requestDeadline(
-      request.method === "screenSession" && request.switchTo
-        ? 9_500 + FOREGROUND_APPROVAL_MS // An app switch can also require consent.
-        : request.method === "screenObserve" && request.query
-          ? 2 * LIVE_SCREEN_SEARCH_MS + 1000
-          : request.method === "screenObserve" && input.onApp
-            ? 2 * LIVE_SCREEN_READ_MS + 1000
-            : request.method === "screenAct"
-              ? LIVE_SCREEN_ACTION_MS + (consent ? FOREGROUND_APPROVAL_MS : 0)
-              : LIVE_SCREEN_READ_MS,
+      request.method === "screenDrive"
+        ? LIVE_DRIVE_MS
+        : request.method === "screenSession" && request.switchTo
+          ? 9_500 + FOREGROUND_APPROVAL_MS // An app switch can also require consent.
+          : request.method === "screenObserve" && request.query
+            ? 2 * LIVE_SCREEN_SEARCH_MS + 1000
+            : request.method === "screenObserve" && input.onApp
+              ? 2 * LIVE_SCREEN_READ_MS + 1000
+              : request.method === "screenAct"
+                ? LIVE_SCREEN_ACTION_MS + (consent ? FOREGROUND_APPROVAL_MS : 0)
+                : LIVE_SCREEN_READ_MS,
       WINDOW_TIMEOUT_MESSAGE,
       signal,
     );
@@ -479,11 +485,13 @@ export function liveScreenSession(input: {
 
   const activeApp = z.object({
     handsFree: z.boolean().optional(),
+    drive: z.boolean().optional(),
     app: z.string().min(1).max(200),
     name: z.string().min(1).max(256),
   });
   const waiting = z.object({
     handsFree: z.boolean().optional(),
+    drive: z.boolean().optional(),
     app: z.literal(""),
     name: z.literal(""),
   });
@@ -492,7 +500,7 @@ export function liveScreenSession(input: {
       { ...requester, method: "screenSession", switchTo },
       signal,
     );
-    const next = (!switchTo && !app ? waiting : activeApp).safeParse(result).data;
+    const next = (!switchTo && !app ? waiting.or(activeApp) : activeApp).safeParse(result).data;
     if (switchTo)
       getLogger().info("live_screen.switch", {
         direct,
@@ -505,7 +513,8 @@ export function liveScreenSession(input: {
   async function checkGrant() {
     if (input.onApp) {
       const active = await desktopApp(input.signal);
-      if (!active || active.app !== app)
+      drives = active?.drive === true;
+      if (!active || (!drives && active.app !== app))
         throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
       handsFree = active.handsFree === true;
       return;
@@ -686,6 +695,18 @@ export function liveScreenSession(input: {
 
   return {
     openAudio,
+    /** The desktop can work the whole screen, so nothing below this is used. */
+    drives: () => drives && input.onApp !== undefined,
+    drive: (request: { steps?: LiveStep[]; look?: boolean }, signal: AbortSignal) =>
+      runAsTenant(actor, async () => {
+        await requireAccess(signal);
+        const result = await requestWindow<LiveDriveResult | null>(
+          { botId, method: "screenDrive", liveGrant: input.target.liveGrant, ...request },
+          signal,
+        );
+        if (!result) throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
+        return result;
+      }),
     prepare,
     preview,
     decide(id: string, allow: boolean) {

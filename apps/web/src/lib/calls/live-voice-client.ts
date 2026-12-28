@@ -175,8 +175,8 @@ function workMessage(code: LiveWorkCode, vi = false): string {
         : "This took too long and was stopped. Check the window, then ask for a smaller part.";
     case "SCREEN_WORK_MODEL":
       return vi
-        ? "ChatGPT chưa thao tác được. Kiểm tra đăng nhập, hạn mức ChatGPT và model Không gian cho phép trong Cài đặt."
-        : "ChatGPT couldn’t do this. Check its sign-in and limits, and the models your Space allows, in Settings.";
+        ? "Tài khoản AI này chưa thao tác được. Kiểm tra đăng nhập, hạn mức và model Không gian cho phép trong Cài đặt."
+        : "This AI account couldn’t do it. Check its sign-in and limits, and the models your Space allows, in Settings.";
     case "SCREEN_WORK_FAILED":
       return vi
         ? "Chưa làm xong việc này. Hãy xem lại cửa sổ rồi thử lại."

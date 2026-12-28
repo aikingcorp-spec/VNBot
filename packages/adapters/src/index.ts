@@ -45,6 +45,11 @@ export {
   loadUserIncomingCalls,
   settleCallRequest,
 } from "./calls/call-request.js";
+export {
+  LIVE_DRIVE_INSTRUCTIONS,
+  liveDriveTurnPrompt,
+} from "./calls/live-drive.prompt.js";
+export type { LiveDriveModelTurn } from "./calls/live-driver.js";
 export type { ScreenWork } from "./calls/live-screen-work.js";
 export {
   liveScreenVoiceInstructions,

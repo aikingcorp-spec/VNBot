@@ -45,6 +45,7 @@ it.each([false, true])(
       trustedOrigin: () => true,
       resolveBotThread: async () => ({ threadId: "thread", botId: "bot" }),
       openRealtime: provider,
+      planScreen: async () => undefined,
       controlScreen: async (_actor: unknown, _credentialId: string, work: ScreenWork) =>
         work.tool({ kind: "click", element: 1, revision: 1 }),
     };

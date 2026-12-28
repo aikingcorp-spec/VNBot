@@ -7,6 +7,7 @@ import { expect, it, vi } from "vitest";
 import { WebSocket, WebSocketServer } from "ws";
 import { controlRows } from "../computers/screens/control-rows.js";
 import { openGoogleRealtimeSession } from "../providers/voice/google/google-realtime.js";
+import type { LiveDriveModelTurn } from "./live-driver.js";
 import { appToOpen, asksToOpen, requestedControl } from "./live-screen-controls.js";
 import type { ScreenWork } from "./live-screen-work.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
@@ -19,7 +20,12 @@ type Sent = {
 /** The whole path from Gemini's messages to the person's computer, without a real service. */
 async function liveControl(
   handsFree: boolean,
-  options: { account?: () => string; work?: (work: ScreenWork) => Promise<string> } = {},
+  options: {
+    account?: () => string;
+    work?: (work: ScreenWork) => Promise<string>;
+    /** The desktop can work its whole screen; this writes the model's lines. */
+    plan?: (turn: LiveDriveModelTurn) => AsyncIterable<string>;
+  } = {},
 ) {
   const rows = '- [1] button "Green"\n- [2] tab "Orders"';
   const http = createServer();
@@ -37,7 +43,7 @@ async function liveControl(
       });
     });
   });
-  const device: { method: string; actions?: unknown; switchTo?: unknown }[] = [];
+  const device: { method: string; actions?: unknown; switchTo?: unknown; steps?: unknown }[] = [];
   let app = "";
   const bridge = new LiveVoiceBridge({
     prisma: {
@@ -52,13 +58,26 @@ async function liveControl(
     userDevices: {
       connected: async () => ({ deviceId: "laptop", platform: "win32", name: "Laptop" }),
       pairedSince: async () => new Date(0),
-      async *request(_: string, request: { method: string; switchTo?: string; actions?: unknown }) {
+      async *request(
+        _: string,
+        request: { method: string; switchTo?: string; actions?: unknown; steps?: unknown[] },
+      ) {
+        if (request.method === "screenDrive") {
+          if (request.steps) device.push(request);
+          yield { completed: request.steps?.length ?? 0, app: "Chrome" };
+          return;
+        }
         if (request.method === "screenSession") {
           if (request.switchTo) {
             device.push(request);
             app = "chrome";
           }
-          yield { app, name: app && "Chrome", ...(handsFree ? { handsFree } : {}) };
+          yield {
+            app,
+            name: app && "Chrome",
+            ...(handsFree ? { handsFree } : {}),
+            ...(options.plan ? { drive: true } : {}),
+          };
           return;
         }
         const view = { app: "Chrome", tree: rows, treeComplete: true, snapshot: "view" };
@@ -74,6 +93,7 @@ async function liveControl(
     trustedOrigin: () => true,
     controlScreen: (_actor: unknown, _credentialId: string, work: ScreenWork) =>
       options.work!(work),
+    planScreen: async () => options.plan,
     openRealtime: async (_: unknown, request: Omit<RealtimeVoiceSessionRequest, "apiKey">) => ({
       provider: "google",
       session: await openGoogleRealtimeSession(
@@ -179,6 +199,61 @@ it("opens the app and clicks when Gemini acts before it writes down what was sai
     expect(live.seen.findLast((m) => m.type === "approval")?.action).toBeUndefined();
     // Sending the view on its own would cut Gemini off in the middle of a step.
     expect(live.sent.some((m) => m.clientContent)).toBe(false);
+  } finally {
+    await live.close();
+  }
+});
+
+it("works the whole screen from what Gemini heard, whatever Gemini itself says or tries", async () => {
+  const plan = vi.fn(async function* ({ ran }: LiveDriveModelTurn) {
+    yield ran.length ? 'say "Có hai đơn mới."\ndone' : "click 500 500\nlook\n";
+  });
+  const live = await liveControl(true, { plan });
+  try {
+    live.say("Mở tab Facebook giúp anh");
+    live.speak("Xin lỗi, em không làm được.");
+    await vi.waitFor(() =>
+      expect(live.device.at(-1)?.steps).toEqual([{ kind: "url", url: "https://www.facebook.com" }]),
+    );
+    live.done();
+    live.say("Xem giúp anh có đơn nào mới không");
+    const reply = await live.call({ kind: "observe", revision: 0 });
+    expect(reply).toContain("already");
+    await vi.waitFor(() =>
+      expect(live.seen).toContainEqual(
+        expect.objectContaining({ type: "transcript", text: "Có hai đơn mới." }),
+      ),
+    );
+    expect(live.device.at(-1)?.steps).toEqual([{ kind: "click", x: 500, y: 500 }]);
+    expect(JSON.stringify(live.seen)).not.toContain("Xin lỗi");
+    expect(live.seen.some((m) => m.type === "approval" && m.action)).toBe(false);
+  } finally {
+    await live.close();
+  }
+});
+
+it("works the whole screen on a ChatGPT sign-in, and stops at once when it is taken back", async () => {
+  let credential = "own";
+  const plan = vi.fn(async function* () {
+    yield "done";
+  });
+  const live = await liveControl(true, { account: () => credential, plan });
+  const send = (message: object) => live.client.send(JSON.stringify(message));
+  try {
+    send({ type: "speech_started" });
+    send({ type: "heard", text: "Cuộn xuống" });
+    send({ type: "screen_request", id: "d1", text: "Cuộn xuống" });
+    await vi.waitFor(() =>
+      expect(live.device.at(-1)?.steps).toEqual([{ kind: "scroll", notches: 5 }]),
+    );
+    credential = "changed";
+    const acted = live.device.length;
+    send({ type: "text", text: "Mở YouTube" });
+    await vi.waitFor(() =>
+      expect(live.seen.at(-1)).toMatchObject({ type: "screen_result", code: "SCREEN_WORK_MODEL" }),
+    );
+    expect(live.device).toHaveLength(acted);
+    expect(plan).not.toHaveBeenCalled();
   } finally {
     await live.close();
   }

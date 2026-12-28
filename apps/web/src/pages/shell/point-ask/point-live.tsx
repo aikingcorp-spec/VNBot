@@ -180,7 +180,8 @@ export function PointLive({
           if (patch.microphoneReady) setMicReady(true);
           if (patch.phase) setActivity(patch.phase);
           if (patch.caption !== undefined) setCaption(patch.caption);
-          else if (patch.heard) setCaption("");
+          // What was heard shows at once, so a wrong word is seen before the wrong thing is done.
+          if (patch.heard) setCaption(`“${patch.heard}”`);
           if (patch.connectedAt) setPhase("live");
         },
         onFallback: fail,

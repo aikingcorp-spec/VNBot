@@ -1,11 +1,6 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import type {
-  JobPublisher,
-  RealtimeFanout,
-  RealtimeVoiceEvent,
-  RealtimeVoiceSessionRequest,
-} from "@rakazo/adapter-kit";
+import type { RealtimeVoiceEvent } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import type {
   LiveVoiceClientMessage,
@@ -15,7 +10,6 @@ import type {
 } from "@rakazo/contracts/voice-live";
 import { LIVE_VOICE_PLAYERS, VOICE_LIVE_WS_PATH } from "@rakazo/contracts/voice-live";
 import { ClientError, callClientNonce, newClientId } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
@@ -24,12 +18,11 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
-import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
+import { LiveDriver } from "./live-driver.js";
 import { liveScreenSession } from "./live-screen.js";
 import { LiveScreenDenied, liveScreenApprovalId } from "./live-screen-approval.js";
 import { selectedScreenTarget } from "./live-screen-controls.js";
-import type { ScreenWork } from "./live-screen-work.js";
 import { LiveScreenWork } from "./live-screen-work.js";
 import {
   LIVE_VOICE_DELEGATION_REPLIES,
@@ -40,10 +33,10 @@ import {
   SCREEN_REPLIES,
 } from "./live-voice.prompt.js";
 import { LIVE_VOICE_TOOLS, liveScreenTool } from "./live-voice.tool-definition.js";
+import type { LiveVoiceBridgeDeps } from "./live-voice-bridge-deps.js";
 import { LiveVoiceDelegations } from "./live-voice-delegations.js";
 import { LiveVoiceDevice } from "./live-voice-device.js";
 import { LiveVoiceFloor } from "./live-voice-floor.js";
-import type { OpenedLiveVoice } from "./live-voice-model.js";
 import { LiveVoiceModel, liveVoiceFailure } from "./live-voice-model.js";
 import { liveVoiceNewsText, repeatsLiveModel, repliesToCaller } from "./live-voice-news.js";
 import { loadLiveVoiceOpening, loadRecentVoiceChat } from "./live-voice-opening.js";
@@ -60,33 +53,6 @@ const RETURN_TIMEOUT_MS = 5_000;
 const CALL_OVER =
   "The call ended while you were disconnected. Anything still being worked on will appear in the chat.";
 const SAFE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-
-interface LiveVoiceBridgeDeps {
-  userDevices?: UserDeviceGateway;
-  prisma: PrismaClient;
-  events: ThreadEvents;
-  jobs: JobPublisher;
-  realtime: Pick<RealtimeFanout, "subscribe">;
-  authenticate: (request: Request) => Promise<Actor | null>;
-  trustedOrigin: (origin: string) => boolean;
-  resolveBotThread: (
-    actor: Actor,
-    botId: string,
-  ) => Promise<{ botId: string; threadId: string } | null>;
-  assertCanSend?: (actor: Actor, botId: string) => Promise<void>;
-  /** Does one request of a caller on their account voice, on that same account. */
-  controlScreen: (
-    actor: Actor,
-    credentialId: string,
-    work: ScreenWork & { bot?: { id: string; name: string; instructions: string } },
-  ) => Promise<string>;
-  openRealtime: (
-    actor: Actor,
-    request: Omit<RealtimeVoiceSessionRequest, "apiKey">,
-    /** Refused unless the user's voice settings still lead to this connection and model. */
-    account?: string,
-  ) => Promise<OpenedLiveVoice>;
-}
 
 /** A call under way that its device can take back. */
 interface LiveVoiceCall {
@@ -307,6 +273,7 @@ export class LiveVoiceBridge {
     let nextTyped = -Infinity;
     let selecting = false;
     let screenWork: LiveScreenWork | undefined;
+    let driver: LiveDriver | undefined;
     let lease: ReturnType<typeof setInterval> | undefined;
     let screenAudio: ((payload?: string) => void) | undefined;
     let screen: ReturnType<typeof liveScreenSession> | undefined;
@@ -677,7 +644,7 @@ export class LiveVoiceBridge {
       };
 
       const onProviderEvent = (event: RealtimeVoiceEvent) => {
-        if (closed) return;
+        if (closed || driver?.takeEvent(event, (id, text) => answer(id, text, false))) return;
         switch (event.type) {
           case "audio":
             floor.modelSpoke(event.payload);
@@ -748,6 +715,7 @@ export class LiveVoiceBridge {
         model = new LiveVoiceModel({
           request: {
             onCaption: (speaker, text) => {
+              if (!closed && speaker === "party") driver?.hearing(text);
               // On the screen only a finished line counts: a step can still follow this one.
               if (!closed && !(params.screen && speaker === "agent"))
                 device.send({
@@ -855,6 +823,22 @@ export class LiveVoiceBridge {
               );
               if (closed) return;
               screen = candidate;
+              const plan =
+                !setup && candidate.drives()
+                  ? await this.deps.planScreen(
+                      actor,
+                      params.accountControl ? parsed.credentialId : undefined,
+                    )
+                  : undefined;
+              if (closed) return;
+              if (plan)
+                driver = new LiveDriver({
+                  drive: candidate.drive,
+                  plan,
+                  send: (message) => device.send(message),
+                  language: params.language,
+                  signal: controller.signal,
+                });
               if (params.accountControl) {
                 lease = setInterval(() => screenAudio?.(), 10_000);
                 const credentialId = parsed.credentialId!;
@@ -887,6 +871,7 @@ export class LiveVoiceBridge {
             screen.decide(parsed.id, parsed.allow);
             return;
           }
+          if (driver?.takeMessage(parsed)) return;
           if (screenWork && parsed.type !== "text") {
             screenWork.take(parsed);
             return;

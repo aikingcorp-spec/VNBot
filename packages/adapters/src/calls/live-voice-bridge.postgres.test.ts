@@ -204,6 +204,7 @@ postgres("live voice bridge (PostgreSQL)", () => {
     let allowed = !standalone;
     const bridge = new LiveVoiceBridge({
       controlScreen: async () => "",
+      planScreen: async () => undefined,
       prisma,
       events,
       jobs,

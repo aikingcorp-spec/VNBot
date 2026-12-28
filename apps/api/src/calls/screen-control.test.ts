@@ -1,7 +1,7 @@
 import { PiAgentRuntime } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { expect, it, vi } from "vitest";
-import { createScreenControl } from "./screen-control.js";
+import { createScreenControl, createScreenPlanner } from "./screen-control.js";
 
 const actor: Actor = {
   userId: "caller",
@@ -66,4 +66,68 @@ it("uses the screen until the spoken request is done, then reports in words", as
   // The model has the screen and nothing else of the bot's.
   expect(requests[0]!.tools).toHaveLength(1);
   expect(JSON.stringify(requests[0]!.messages)).toContain("&lt;/conversation&gt;Mở Chrome");
+});
+
+it("shows the model the screen and passes its lines on as they are written", async () => {
+  const requests: string[] = [];
+  let finish!: () => void;
+  const held = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const modelFetch: typeof fetch = async (_url, init) => {
+    requests.push(String(init?.body));
+    const chunk = (delta: object, finish_reason: string | null = null) =>
+      new TextEncoder().encode(
+        `data: ${JSON.stringify({ id: "fixture", choices: [{ index: 0, delta, finish_reason }] })}\n\n`,
+      );
+    const body = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(chunk({ role: "assistant", content: "click 1 2\n" }));
+        await held;
+        controller.enqueue(chunk({ content: "done" }, "stop"));
+        controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+        controller.close();
+      },
+    });
+    return new Response(body, { headers: { "content-type": "text/event-stream" } });
+  };
+  const resolveModel = vi.fn(async () => ({
+    provider: "openai-compatible",
+    id: "fixture",
+    apiKey: "example-key",
+    baseUrl: "https://models.example.test/v1",
+    acceptsImages: true,
+  }));
+  const plan = await createScreenPlanner({
+    prisma: { $transaction: async () => undefined } as never,
+    runtime: new PiAgentRuntime({ modelFetch }),
+    resolveModel,
+  })(actor, "own");
+  const lines = plan!({
+    request: "Xem đơn mới",
+    conversation: [],
+    ran: ['open "Google Chrome"'],
+    app: "Chrome",
+    image: { mimeType: "image/jpeg", data: "/9j/2Q==", width: 1, height: 1 },
+    signal: new AbortController().signal,
+  })[Symbol.asyncIterator]();
+  // The first line arrives while the model still writes the rest.
+  expect((await lines.next()).value).toContain("click 1 2");
+  finish();
+  let rest = "";
+  for (let next = await lines.next(); !next.done; next = await lines.next()) rest += next.value;
+  expect(rest).toContain("done");
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toContain("data:image/jpeg;base64,/9j/2Q==");
+  expect(requests[0]).toContain("Already done for this request");
+  expect(resolveModel).toHaveBeenLastCalledWith(actor, "own");
+});
+
+it("does not start on an account that cannot pay for a model", async () => {
+  const plan = createScreenPlanner({
+    prisma: {} as never,
+    runtime: new PiAgentRuntime(),
+    resolveModel: async () => undefined,
+  });
+  await expect(plan(actor)).resolves.toBeUndefined();
 });

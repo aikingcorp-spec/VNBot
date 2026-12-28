@@ -1,0 +1,147 @@
+import { expect, it, vi } from "vitest";
+import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
+import { liveDriveLine } from "./live-drive-lines.js";
+import type { LiveDriveModelTurn } from "./live-driver.js";
+import { LiveDriver } from "./live-driver.js";
+
+const image = { mimeType: "image/jpeg" as const, data: "AA==", width: 10, height: 10 };
+
+function fixture(
+  plan: (turn: LiveDriveModelTurn) => AsyncIterable<string>,
+  fail: (step: LiveStep) => LiveDriveResult["error"] = () => undefined,
+) {
+  const steps: LiveStep[] = [];
+  const sent: { type: string; text?: string; code?: string; phase?: string }[] = [];
+  const hangUp = new AbortController();
+  const drive = vi.fn(async (request: { steps?: LiveStep[]; look?: boolean }) => {
+    let completed = 0;
+    for (const step of request.steps ?? []) {
+      const error = fail(step);
+      if (error) return { completed, error };
+      steps.push(step);
+      completed += 1;
+    }
+    return { completed, app: "Chrome", ...(request.look ? { image } : {}) };
+  });
+  const planned = vi.fn(plan);
+  const driver = new LiveDriver({
+    drive,
+    plan: planned,
+    send: (message) => sent.push(message),
+    signal: hangUp.signal,
+  });
+  const settled = () =>
+    vi.waitFor(() => expect(sent.at(-1)).not.toMatchObject({ phase: "thinking" }));
+  return { driver, steps, sent, drive, planned, settled };
+}
+
+it("runs a plain request without a model", async () => {
+  const f = fixture(async function* () {});
+  f.driver.say("Mở tab Facebook giúp anh");
+  await f.settled();
+  expect(f.steps).toEqual([{ kind: "url", url: "https://www.facebook.com" }]);
+  expect(f.planned).not.toHaveBeenCalled();
+});
+
+it("runs each line while the model still writes, and looks again before it is done", async () => {
+  const release: (() => void)[] = [];
+  const f = fixture(async function* ({ ran }) {
+    if (ran.length) {
+      yield 'say "Đã trả lời."\ndone\n';
+      return;
+    }
+    yield "click 500 9";
+    yield "00\ntype ";
+    await new Promise<void>((resolve) => release.push(resolve));
+    yield '"Chiều anh qua"\nkey enter\nlook\nclick 1 1\n';
+  });
+  f.driver.say("Trả lời chị Lan là chiều anh qua");
+  await vi.waitFor(() => expect(f.steps).toEqual([{ kind: "click", x: 500, y: 900 }]));
+  release[0]!();
+  await f.settled();
+  expect(f.steps.slice(1)).toEqual([
+    { kind: "type", text: "Chiều anh qua" },
+    { kind: "press", keys: "enter" },
+  ]);
+  expect(f.planned.mock.calls[1]![0].image).toEqual(image);
+  expect(f.sent).toContainEqual({ type: "transcript", speaker: "bot", text: "Đã trả lời." });
+});
+
+it("lets the model take over when a quick step finds nothing, and tells it what failed", async () => {
+  const f = fixture(
+    async function* () {
+      yield "click 10 20\ndone";
+    },
+    (step) => (step.kind === "clickName" ? "not_found" : undefined),
+  );
+  f.driver.say("bấm nút Đăng bài");
+  await f.settled();
+  expect(f.planned.mock.calls[0]![0].ran[0]).toContain("nothing with that name");
+  expect(f.steps).toEqual([{ kind: "click", x: 10, y: 20 }]);
+});
+
+it("stops at a stop word at once, ignores a mere yes, and takes a correction as part of the work", async () => {
+  const f = fixture(async function* ({ signal, conversation }) {
+    if (conversation.some(({ text }) => text.includes("đơn hàng"))) {
+      yield "click 1 2\ndone";
+      return;
+    }
+    await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  });
+  f.driver.say("Xem đơn hàng của anh");
+  await vi.waitFor(() => expect(f.planned).toHaveBeenCalledOnce());
+  f.driver.say("Ừ");
+  expect(f.planned).toHaveBeenCalledOnce();
+  f.driver.say("Đơn hôm nay thôi nhé, đừng xem đơn cũ");
+  await f.settled();
+  expect(f.steps).toEqual([{ kind: "click", x: 1, y: 2 }]);
+  const g = fixture(async function* ({ signal }) {
+    await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  });
+  g.driver.say("Xem đơn mới");
+  await vi.waitFor(() => expect(g.planned).toHaveBeenCalledOnce());
+  g.driver.say("Dừng lại");
+  expect(g.sent.at(-1)).toMatchObject({ code: "SCREEN_WORK_STOPPED" });
+  expect(g.planned.mock.calls[0]![0].signal.aborted).toBe(true);
+});
+
+it("does a request once when the voice service repeats it after the pause", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* () {});
+    f.driver.hearing("mở");
+    f.driver.hearing("mở Facebook");
+    await vi.advanceTimersByTimeAsync(700);
+    f.driver.say("Mở Facebook.");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(f.steps).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("gives up on a model that repeats itself or writes nothing it can run", async () => {
+  for (const text of ["click 5 5\nlook\n", "I cannot help with that.\n"]) {
+    const f = fixture(async function* () {
+      yield text;
+    });
+    f.driver.say("Xem đơn mới");
+    await f.settled();
+    expect(f.sent.at(-1)).toMatchObject({ code: "SCREEN_WORK_FAILED" });
+    expect(f.planned.mock.calls.length).toBeLessThanOrEqual(3);
+  }
+});
+
+it.each([
+  ["click 12.5 300", { step: { kind: "click", x: 12.5, y: 300 } }],
+  ["scroll -5 500 500", { step: { kind: "scroll", notches: -5, x: 500, y: 500 } }],
+  ["key Control + Return", { step: { kind: "press", keys: "ctrl+enter" } }],
+  ['press "Gửi"', { step: { kind: "clickName", name: "Gửi" } }],
+  ['type "a \\"b\\"\\nc"', { step: { kind: "type", text: 'a "b"\nc' } }],
+  ["url https://zalo.me", { step: { kind: "url", url: "https://zalo.me" } }],
+  ["url file:///C:/secret", undefined],
+  ["click 1200 5", undefined],
+  ["I will click now", undefined],
+])("reads %j", (line, expected) => {
+  expect(liveDriveLine(line)).toEqual(expected);
+});

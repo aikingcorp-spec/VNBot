@@ -1,10 +1,18 @@
 import { randomUUID } from "node:crypto";
 import type { AgentRunModel, AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
-import type { ScreenWork } from "@rakazo/adapters";
-import { liveScreenTool, liveScreenWorkInstructions, liveScreenWorkPrompt } from "@rakazo/adapters";
+import type { LiveDriveModelTurn, ScreenWork } from "@rakazo/adapters";
+import {
+  LIVE_DRIVE_INSTRUCTIONS,
+  liveDriveTurnPrompt,
+  liveScreenTool,
+  liveScreenWorkInstructions,
+  liveScreenWorkPrompt,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant } from "@rakazo/db";
+import type { VoiceDeps } from "./voice.js";
+import { loadDefaultVoiceCredential, toVoiceStatus } from "./voice.js";
 
 const WRAP_UP_AFTER_STEPS = 22;
 
@@ -59,4 +67,74 @@ export function createScreenControl(deps: {
       if (!reply) throw new Error("Live control ended without a reply.");
       return reply;
     });
+}
+
+/** The person's own voice key. A lent or included voice never pays for a model. */
+export async function ownVoiceKey(deps: VoiceDeps, actor: Actor) {
+  const loaded = await loadDefaultVoiceCredential(deps, actor);
+  if (!loaded || loaded.deployment || "borrowedFrom" in loaded) return;
+  if (toVoiceStatus(loaded.cred).realtimeOnly) return;
+  return { provider: loaded.cred.provider, apiKey: loaded.apiKey };
+}
+
+export type PlanScreen = (
+  actor: Actor,
+  credentialId?: string,
+) => Promise<((turn: LiveDriveModelTurn) => AsyncIterable<string>) | undefined>;
+
+/** Streams what a quick model would do next on the screen, on the account that carries the voice. */
+export function createScreenPlanner(deps: {
+  prisma: PrismaClient;
+  runtime: AgentRuntime;
+  resolveModel: (actor: Actor, credentialId?: string) => Promise<AgentRunModel | undefined>;
+}): PlanScreen {
+  return async (actor, credentialId) => {
+    // Asked again for each look: a sign-in can expire or be taken back during a long session.
+    if (!(await runAsTenant(actor, () => deps.resolveModel(actor, credentialId)))) return;
+    return async function* (turn) {
+      const model = await runAsTenant(actor, () => deps.resolveModel(actor, credentialId));
+      if (!model) throw new Error("Live control has no model.");
+      const id = `live-control:${randomUUID()}`;
+      const scope = { userId: actor.userId, spaceId: actor.spaceId };
+      const onUsage: NonNullable<AgentRunRequest["onUsage"]> = (event) =>
+        runAsTenant(actor, async () => {
+          await recordUsage(deps.prisma, event, { ...scope, operationId: id });
+        });
+      const { image } = turn;
+      let streamed = false;
+      for await (const event of deps.runtime.run(
+        {
+          botId: "live-control",
+          threadId: id,
+          runId: id,
+          instructions: LIVE_DRIVE_INSTRUCTIONS,
+          prompt: liveDriveTurnPrompt(turn),
+          history: [],
+          tools: [],
+          ...(image
+            ? {
+                currentTurnImages: [
+                  {
+                    name: "screen.jpg",
+                    mimeType: image.mimeType,
+                    data: Buffer.from(image.data, "base64"),
+                  },
+                ],
+              }
+            : {}),
+          model,
+          onUsage,
+          allowSilentEmpty: true,
+        },
+        { ...scope, operationId: id, traceId: id, signal: turn.signal },
+      )) {
+        if (event.type === "usage" && !event.accounted) await onUsage(event);
+        if (event.type === "text") {
+          streamed = true;
+          yield event.text;
+        }
+        if (event.type === "done" && !streamed && event.text) yield event.text;
+      }
+    };
+  };
 }

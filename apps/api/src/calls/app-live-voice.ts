@@ -29,7 +29,7 @@ import {
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
 import { speechRefused } from "../voice/operator-cost.js";
 import { includedBotVoice } from "./bot-voice.js";
-import type { ControlScreen } from "./screen-control.js";
+import type { ControlScreen, PlanScreen } from "./screen-control.js";
 import type { VoiceDeps } from "./voice.js";
 import {
   loadDefaultVoiceCredential,
@@ -339,6 +339,7 @@ export function apiLiveVoice(
     authenticate: (request: Request) => Promise<Actor | null>;
     trustedOrigin: (origin: string) => boolean;
     controlScreen: ControlScreen;
+    planScreen: PlanScreen;
   },
   fallback?: { handleUpgrade: UpgradeListener },
 ): { upgrade?: { handleUpgrade: UpgradeListener }; close: () => Promise<void> } {
@@ -352,6 +353,7 @@ export function apiLiveVoice(
     authenticate: deps.authenticate,
     trustedOrigin: deps.trustedOrigin,
     controlScreen: deps.controlScreen,
+    planScreen: deps.planScreen,
     resolveBotThread: async (actor, botId) => {
       const target = await resolveThreadTarget(deps.prisma, actor, { botId });
       return target.kind === "bot" ? { botId: target.botId, threadId: target.threadId } : null;
