@@ -91,6 +91,7 @@ export type WindowsLiveBackend = {
   text(text: string, signal: AbortSignal): Promise<LiveReply>;
   openUrl(url: string, signal: AbortSignal): Promise<LiveReply>;
   front(signal: AbortSignal): Promise<CoveredWindow | undefined>;
+  bringForward(windowId: string, signal: AbortSignal): Promise<LiveReply>;
   named(name: string, signal: AbortSignal): Promise<LiveReply<{ frame: Rect; windowId: string }>>;
 };
 
@@ -217,6 +218,7 @@ function windowsLiveBackend(helper: LineHelper, scale: ScreenScale): WindowsLive
     keys: (keys, signal) => input({ op: "keys", keys }, signal),
     text: (text, signal) => input({ op: "text", text }, signal),
     openUrl: (url, signal) => input({ op: "openUrl", url }, signal),
+    bringForward: (windowId, signal) => input({ op: "bringForward", windowId }, signal),
     async front(signal) {
       const reply = await helper.request({ op: "frontInfo" }, signal);
       const window = readWindows({ status: reply.status, windows: [reply.window] })?.[0];
@@ -522,6 +524,7 @@ const WRITES = new Set([
   "keys",
   "text",
   "openUrl",
+  "bringForward",
 ]);
 
 type Pending = {

@@ -4,6 +4,8 @@ import { liveStep } from "../computers/screens/live-drive.js";
 /** One line a model wrote: something to run, or something about the request itself. */
 type LiveDriveLine =
   | { step: LiveStep }
+  /** A command that cannot run as written. */
+  | { invalid: string }
   | { kind: "look" }
   | { kind: "say" | "ask"; text: string }
   | { kind: "done" };
@@ -46,11 +48,13 @@ export function liveDriveLine(line: string): LiveDriveLine | undefined {
   const word = match?.[1];
   const rest = match?.[2] ?? "";
   if (!word) return;
+  // Prose can begin with a command word; a command is followed by a number, a quote or a key.
+  if (/^(?:click|double|right|drag|scroll)$/i.test(word) && !/^[-\d]/.test(rest) && rest) return;
   const numbers = (rest.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
   const [x, y, toX, toY] = numbers;
   const step = (value: unknown): LiveDriveLine | undefined => {
     const parsed = liveStep.safeParse(value);
-    return parsed.success ? { step: parsed.data } : undefined;
+    return parsed.success ? { step: parsed.data } : { invalid: line.trim().slice(0, 120) };
   };
   switch (word.toLowerCase()) {
     case "click":

@@ -20,6 +20,9 @@ export type LivePointer = {
   click?: boolean;
 };
 
+/** Letters go in one by one, as fast as Notepad takes them. Longer texts are pasted. */
+const PASTE_FROM = 120;
+
 type DriveRequest = Parameters<NonNullable<HostScreen["drive"]>>[1];
 type Target = { at: Point; pixel: Point };
 
@@ -70,6 +73,10 @@ function pictureSize(size: ShotSize, longestEdge: number): ShotSize {
 
 export function createLiveDrive(deps: {
   native: WindowsLiveBackend;
+  /** The window the person started Live over; it comes first, whatever VNBot covered. */
+  picked?: string;
+  /** Puts a long text on the clipboard; the result puts back what was there. */
+  clip(text: string): () => void;
   signal: AbortSignal;
   locked(): boolean;
   pointer(): Point;
@@ -86,6 +93,10 @@ export function createLiveDrive(deps: {
   let lastPointer: Point | undefined;
   let motionId = 0;
   let previous = Promise.resolve();
+  let { picked } = deps;
+  /** Something ran since the last picture, so the next one waits for the screen to settle. */
+  let changed = false;
+  let afterOpen = 0;
 
   deps.signal.addEventListener("abort", () => deps.show(null), { once: true });
 
@@ -195,17 +206,35 @@ export function createLiveDrive(deps: {
     return result.error;
   }
 
+  async function type(text: string, signal: AbortSignal): Promise<LiveDriveError | undefined> {
+    if (text.length < PASTE_FROM) return (await native.text(text, signal)).error;
+    const restore = deps.clip(text);
+    try {
+      const { error } = await native.keys("ctrl+v", signal);
+      // The app reads the clipboard a moment after the keys.
+      await abortableDelay(350, signal);
+      return error;
+    } finally {
+      restore();
+    }
+  }
+
   async function run(
     { steps = [], look }: DriveRequest,
     signal: AbortSignal,
   ): Promise<LiveDriveResult> {
     signal.throwIfAborted();
     const result: LiveDriveResult = { completed: 0 };
-    let afterOpen = 0;
+    if (picked) {
+      const windowId = picked;
+      picked = undefined;
+      await native.bringForward(windowId, signal);
+    }
     for (const step of steps) {
       signal.throwIfAborted();
       if (deps.locked()) return { ...result, error: "failed" };
       let error: LiveDriveError | undefined;
+      changed = true;
       try {
         switch (step.kind) {
           case "click":
@@ -218,7 +247,7 @@ export function createLiveDrive(deps: {
             error = (await native.keys(step.keys, signal)).error;
             break;
           case "type":
-            error = (await native.text(step.text, signal)).error;
+            error = await type(step.text, signal);
             break;
           case "open":
             if (await deps.switchApp(step.app, signal)) afterOpen = performance.now() + 120;
@@ -252,7 +281,10 @@ export function createLiveDrive(deps: {
       }
       if (look) {
         const display = displayFor(front?.frame);
-        if (steps.length) await settled(display, afterOpen, signal);
+        if (changed) await settled(display, afterOpen, signal);
+        changed = false;
+        // Until there is a new picture, no point refers to any.
+        lastPicture = undefined;
         const image = await thumbnail(display, 1366, signal);
         if (image) {
           const size = image.getSize();

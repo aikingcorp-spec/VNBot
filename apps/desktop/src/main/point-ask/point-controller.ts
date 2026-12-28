@@ -95,6 +95,8 @@ export type PointHost = {
   panelUrl(win: PanelWindow): string | undefined;
   send(state: RakazoDesktopPointAskState): void;
   shoot(display: PointDisplay, size: ShotSize, signal: AbortSignal): Promise<Shot[]>;
+  /** Holds a text on the clipboard until the returned function puts back what was there. */
+  clip(text: string): () => void;
   icon(file: string): Promise<string | undefined>;
   bot(value: unknown): { id: string; name: string } | undefined;
   reducedMotion(): boolean;
@@ -842,6 +844,7 @@ export function createPointController(host: PointHost) {
           displays: host.displays,
           displayNear: host.displayNear,
           shoot: host.shoot,
+          clip: host.clip,
           makeRoom(path) {
             if (win.isDestroyed() || host.panel() !== win) return false;
             const panel = win.getBounds();

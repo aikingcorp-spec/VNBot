@@ -715,10 +715,14 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     prisma,
     runtime: sideRuntime,
     resolveModel: async (actor, credentialId) => {
-      if (credentialId)
-        return executor.resolveLiveControlModel(actor, credentialId, "gpt-6.1-terra");
+      if (credentialId) {
+        const model = await executor.resolveLiveControlModel(actor, credentialId, "gpt-6.1-terra");
+        return { model, account: credentialId };
+      }
       const own = await ownVoiceKey({ prisma, secrets, env }, actor);
-      return own && executor.resolveLiveControlKeyModel(actor, own.provider, own.apiKey);
+      const model =
+        own && (await executor.resolveLiveControlKeyModel(actor, own.provider, own.apiKey));
+      return model && { model, account: own.id };
     },
   });
   const routerDeps = {

@@ -64,7 +64,11 @@ async function liveControl(
       ) {
         if (request.method === "screenDrive") {
           if (request.steps) device.push(request);
-          yield { completed: request.steps?.length ?? 0, app: "Chrome" };
+          yield {
+            completed: request.steps?.length ?? 0,
+            app: "Chrome",
+            image: { mimeType: "image/jpeg", data: "AA==", width: 1, height: 1 },
+          };
           return;
         }
         if (request.method === "screenSession") {

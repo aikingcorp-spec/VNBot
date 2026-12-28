@@ -10,6 +10,11 @@ it.each([
   ["mở tab mới", "press ctrl+t"],
   ["Mở cho anh một tab mới", "press ctrl+t"],
   ["đóng tab này", "press ctrl+w"],
+  ["mở thêm một tab mới nữa đi", "press ctrl+t"],
+  ["đóng cửa sổ này", "press alt+f4"],
+  ["xuống chút nữa", "scroll 5"],
+  ["lên chút", "scroll -5"],
+  ["bấm phím Enter", "press enter"],
   ["qua tab bên phải", "press ctrl+tab"],
   ["quay lại", "press alt+left"],
   ["tải lại trang", "press f5"],
@@ -35,6 +40,7 @@ it.each([
 
 it.each([
   "bấm vào cái đó",
+  "chuyển sang tab Facebook",
   "chọn bài đầu tiên",
   "mở thư mới nhất của chị Lan",
   "tìm áo thun",

@@ -89,26 +89,30 @@ it("shows the model the screen and passes its lines on as they are written", asy
     });
     return new Response(body, { headers: { "content-type": "text/event-stream" } });
   };
+  let account = "own";
   const resolveModel = vi.fn(async () => ({
-    provider: "openai-compatible",
-    id: "fixture",
-    apiKey: "example-key",
-    baseUrl: "https://models.example.test/v1",
-    acceptsImages: true,
+    account,
+    model: {
+      provider: "openai-compatible",
+      id: "fixture",
+      apiKey: "example-key",
+      baseUrl: "https://models.example.test/v1",
+      acceptsImages: true,
+    },
   }));
   const plan = await createScreenPlanner({
     prisma: { $transaction: async () => undefined } as never,
     runtime: new PiAgentRuntime({ modelFetch }),
     resolveModel,
   })(actor, "own");
-  const lines = plan!({
+  const turn = {
     request: "Xem đơn mới",
-    conversation: [],
     ran: ['open "Google Chrome"'],
     app: "Chrome",
     image: { mimeType: "image/jpeg", data: "/9j/2Q==", width: 1, height: 1 },
     signal: new AbortController().signal,
-  })[Symbol.asyncIterator]();
+  } as const;
+  const lines = plan!({ ...turn, conversation: [], ran: [...turn.ran] })[Symbol.asyncIterator]();
   // The first line arrives while the model still writes the rest.
   expect((await lines.next()).value).toContain("click 1 2");
   held.resolve();
@@ -119,6 +123,11 @@ it("shows the model the screen and passes its lines on as they are written", asy
   expect(requests[0]).toContain("data:image/jpeg;base64,/9j/2Q==");
   expect(requests[0]).toContain("Already done for this request");
   expect(resolveModel).toHaveBeenLastCalledWith(actor, "own");
+  // Another key chosen meanwhile neither pays for this session nor sees its screen.
+  account = "other";
+  const later = plan!({ ...turn, conversation: [], ran: [] })[Symbol.asyncIterator]();
+  await expect(later.next()).rejects.toMatchObject({ code: "VOICE_SETTINGS_CHANGED" });
+  expect(requests).toHaveLength(1);
 });
 
 it("does not start on an account that cannot pay for a model", async () => {

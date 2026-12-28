@@ -96,7 +96,10 @@ const scroll = (notches: number): LiveStep => ({ kind: "scroll", notches });
 
 /** Whole requests that mean one fixed thing in any app. */
 const FIXED: [RegExp, LiveStep[]][] = [
-  [/^(?:mở )?(?:một |1 )?(?:tab|thẻ) mới$|^(?:open )?(?:a )?new tab$/u, [press("ctrl+t")]],
+  [
+    /^(?:mở )?(?:thêm )?(?:một |1 )?(?:tab|thẻ) mới(?: nữa)?$|^(?:open )?(?:a )?new tab$/u,
+    [press("ctrl+t")],
+  ],
   [/^(?:đóng|tắt) (?:tab|thẻ)(?: này)?$|^close (?:this |the )?tab$/u, [press("ctrl+w")]],
   [
     /^(?:mở lại|khôi phục) (?:tab|thẻ)(?: vừa (?:đóng|tắt))?$|^reopen (?:the )?(?:closed )?tab$/u,
@@ -139,9 +142,18 @@ const FIXED: [RegExp, LiveStep[]][] = [
   [/^thu nhỏ(?: trang| chữ)$|^zoom out$/u, [press("ctrl+-")]],
   [/^phóng to(?: cửa sổ)?$|^maximi[sz]e(?: (?:the |this )?window)?$/u, [press("win+up")]],
   [/^(?:thu nhỏ|ẩn)(?: cửa sổ)?$|^minimi[sz]e(?: (?:the |this )?window)?$/u, [press("win+down")]],
+  [
+    /^(?:đóng|tắt) (?:cửa sổ|ứng dụng|app)(?: này)?$|^close (?:this |the )?(?:window|app)$/u,
+    [press("alt+f4")],
+  ],
+  [
+    /^(?:xuống|xuống dưới)(?: tiếp| thêm| nữa| chút| một chút| tí)*$|^(?:page )?down$/u,
+    [scroll(5)],
+  ],
+  [/^(?:lên|lên trên)(?: tiếp| thêm| nữa| chút| một chút| tí)*$|^(?:page )?up$/u, [scroll(-5)]],
   [/^toàn màn hình$|^full ?screen$/u, [press("f11")]],
   [/^(?:chuyển|đổi) (?:cửa sổ|ứng dụng)$|^switch (?:window|app)s?$/u, [press("alt+tab")]],
-  [/^(?:nhấn |bấm |ấn )?enter$|^press enter$/u, [press("enter")]],
+  [/^(?:nhấn |bấm |ấn )?(?:phím )?enter$|^press enter$/u, [press("enter")]],
   [/^(?:nhấn |bấm |ấn )?(?:phím )?(?:esc|escape)$|^press esc(?:ape)?$/u, [press("escape")]],
   [/^(?:chọn|bôi đen) (?:tất cả|hết)$|^select all$/u, [press("ctrl+a")]],
   [/^(?:sao chép|copy)$/u, [press("ctrl+c")]],
@@ -170,6 +182,7 @@ const PAGE_WORD =
   /^(?:(?:một |1 |a |the )?(?:new )?(?:tab|thẻ|trang|trang web|web|website|cửa sổ)(?: mới)?(?: của)? )/u;
 const PAGE_TAIL =
   /(?: (?:trên|ở|trong) (?:trang|tab|trình duyệt|cửa sổ|chrome|web)(?: này| đó)?| (?:mới|website|page|tab|này))+$/u;
+const GO_OVER = /^(?:qua|sang|chuyển|go to|switch to) /u;
 const APP_WORD = /^(?:app|ứng dụng|phần mềm|chương trình) /u;
 /** A name with one of these is a longer task, which needs a look at the screen. */
 const TASK =
@@ -178,6 +191,8 @@ const TASK =
 function open(plain: string): LiveStep[] | undefined {
   const target = plain.match(OPEN)?.[1];
   if (!target) return;
+  // Going over to a tab is about one that is open already, which only a look can find.
+  if (GO_OVER.test(plain) && PAGE_WORD.test(target)) return;
   const site = target.replace(PAGE_WORD, "").replace(PAGE_TAIL, "").trim();
   if (Object.hasOwn(SITES, site)) return [url(SITES[site]!)];
   if (/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/.test(site)) return [url(`https://${site}`)];

@@ -5,7 +5,7 @@ import type {
   LiveVoiceClientMessage,
   LiveWorkCode,
 } from "@rakazo/contracts/voice-live";
-import { ClientError, deadlineSignal } from "@rakazo/core";
+import { abortableDelay, ClientError, deadlineSignal } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
 import { instantSteps } from "./live-commands.js";
@@ -20,7 +20,13 @@ const MAX_WORDS = 2_000;
 const PAUSE_MS = 700;
 /** A picture taken as the person began to speak still shows what they talk about. */
 const PICTURE_FRESH_MS = 6_000;
-const SAME_WORDS_MS = 4_000;
+/** How long steps wait for someone who began to speak during the work: it may be a correction. */
+const HOLD_MS = 3_000;
+/** The words of a handed-over request come by themselves; past this they were lost. */
+const WORDS_LATE_MS = 1_200;
+/** A pause-ended request and the finished sentence it belongs to are at most this far apart. */
+const SENTENCE_MS = 20_000;
+const MAX_STEPS_PER_TURN = 8;
 
 const STOP =
   /^(?:(?:dừng|ngừng|thôi|khoan|hủy|huỷ)(?: (?:lại|đi|đã|nhé|nha|em))*|stop|cancel|wait)[.!\s]*$/iu;
@@ -57,7 +63,10 @@ export class LiveDriver {
   private request = "";
   private readonly conversation: SpokenLine[] = [];
   private pause: ReturnType<typeof setTimeout> | undefined;
-  private taken = { words: "", at: Number.NEGATIVE_INFINITY };
+  /** What a pause already set going from a sentence that is still being heard. */
+  private early: { words: string; at: number } | undefined;
+  private heardAt = Number.NEGATIVE_INFINITY;
+  private holdUntil = 0;
   private picture: { result: Promise<LiveDriveResult | undefined>; at: number } | undefined;
 
   constructor(private readonly host: LiveDriverHost) {
@@ -79,9 +88,9 @@ export class LiveDriver {
         this.say(message.text);
         return true;
       case "screen_request":
-        // The voice hands over words this already has, and only waits for an answer.
         if (typeof message.id === "string")
           this.host.send({ type: "screen_result", id: message.id, text: "The backend has it." });
+        if (typeof message.text === "string") this.handedOver(message.text);
         return true;
       default:
         return message.type !== "audio";
@@ -96,7 +105,10 @@ export class LiveDriver {
         this.speaking();
         return true;
       case "transcript":
-        if (event.speaker === "party") this.say(event.turnText ?? event.text);
+        if (event.speaker !== "party") return true;
+        // The person's app shows it, and ends the session when it says so.
+        this.host.send({ type: "transcript", speaker: "user", text: event.text });
+        this.say(event.turnText ?? event.text);
         return true;
       case "tool_call":
         answer(event.callId, "The backend is already doing what the user said. Stay silent.");
@@ -106,9 +118,13 @@ export class LiveDriver {
     }
   }
 
-  /** The person began to speak: the picture is on its way before they have finished. */
+  /** The person began to speak: steps wait for it, or the first picture is already on its way. */
   speaking(): void {
-    if (this.running || (this.picture && Date.now() - this.picture.at < 1_500)) return;
+    if (this.running) {
+      this.holdUntil = Date.now() + HOLD_MS;
+      return;
+    }
+    if (this.picture && Date.now() - this.picture.at < 1_500) return;
     this.picture = {
       at: Date.now(),
       result: bestEffort("live-drive.look", this.host.drive({ look: true }, this.host.signal)),
@@ -121,19 +137,37 @@ export class LiveDriver {
     this.speaking();
     const words = clean(text);
     if (STOP.test(words)) {
-      this.say(words);
+      this.take(words, false);
       return;
     }
-    this.pause = setTimeout(() => this.say(words), PAUSE_MS);
+    this.pause = setTimeout(() => this.take(words, false), PAUSE_MS);
   }
 
   say(text: string): void {
-    clearTimeout(this.pause);
+    this.take(clean(text), true);
+  }
+
+  /** Words the voice handed over, in case its own transcript of them never comes. */
+  private handedOver(text: string): void {
     const words = clean(text);
-    const now = Date.now();
-    // The finished transcript repeats what the pause already ended.
-    if (!words || (same(words, this.taken.words) && now - this.taken.at < SAME_WORDS_MS)) return;
-    this.taken = { words, at: now };
+    const at = Date.now();
+    setTimeout(() => {
+      const heard = this.heardAt > at - SENTENCE_MS / 4;
+      if (words && !heard && !this.host.signal.aborted) this.say(words);
+    }, WORDS_LATE_MS);
+  }
+
+  private take(sentence: string, finished: boolean): void {
+    clearTimeout(this.pause);
+    this.holdUntil = 0;
+    if (!sentence) return;
+    const { early } = this;
+    this.heardAt = Date.now();
+    this.early = finished ? undefined : { words: sentence, at: Date.now() };
+    // The sentence goes on after what a pause already set going: only the rest is new.
+    const words =
+      early && Date.now() - early.at < SENTENCE_MS ? wordsAfter(sentence, early.words) : sentence;
+    if (!words) return;
     if (STOP.test(words)) {
       this.stop("SCREEN_WORK_STOPPED");
       return;
@@ -228,6 +262,7 @@ export class LiveDriver {
     const { ran } = work;
     const said: string[] = [];
     let idle = 0;
+    let excused = false;
     let view = await this.look(ran.length > 0, signal);
     while (work.turns < MAX_TURNS) {
       work.turns += 1;
@@ -235,6 +270,7 @@ export class LiveDriver {
       const turnSignal = AbortSignal.any([turn.signal, signal]);
       const before = ran.length;
       let ended: "done" | "ask" | undefined;
+      let looks = false;
       try {
         const lines = streamedLines(
           this.host.plan({
@@ -252,7 +288,13 @@ export class LiveDriver {
           signal.throwIfAborted();
           const line = liveDriveLine(written);
           if (!line) continue;
+          // What follows a line that cannot run was meant for what it would have done.
+          if ("invalid" in line) {
+            ran.push(`${line.invalid} did not work: that is no valid line`);
+            break;
+          }
           if ("step" in line) {
+            await this.clear(signal);
             const { error } = await this.host.drive({ steps: [line.step] }, signal);
             work.firstMs ||= performance.now() - work.startedAt;
             ran.push(
@@ -261,10 +303,13 @@ export class LiveDriver {
                 : describe(line.step),
             );
             // The lines after it were written for a screen that did not come about.
-            if (error) break;
+            if (error || ran.length - before >= MAX_STEPS_PER_TURN) break;
             continue;
           }
-          if (line.kind === "look") break;
+          if (line.kind === "look") {
+            looks = true;
+            break;
+          }
           if (line.kind === "done") {
             ended = "done";
             break;
@@ -279,9 +324,15 @@ export class LiveDriver {
       } finally {
         turn.abort();
       }
+      // Giving up before the first try is no answer to a request.
+      if (ended === "done" && !ran.length && !said.length && !excused) {
+        excused = true;
+        ran.push("nothing yet; the request is still to be done");
+        continue;
+      }
       if (ended) return said.length ? { say: said.join("\n") } : {};
       // An answer without anything left to do is the end, whether or not it says so.
-      if (said.length && ran.length === before) return { say: said.join("\n") };
+      if (said.length && ran.length === before && !looks) return { say: said.join("\n") };
       idle = ran.length === before ? idle + 1 : 0;
       const last = ran.slice(-3);
       if (idle >= 2 || (last.length === 3 && new Set(last).size === 1))
@@ -299,7 +350,18 @@ export class LiveDriver {
         ? await picture.result
         : undefined;
     signal.throwIfAborted();
-    return early?.image ? early : this.host.drive({ look: true }, signal);
+    if (early?.image) return early;
+    // Nobody can aim without a picture, so a failed one is taken once more.
+    const first = await this.host.drive({ look: true }, signal);
+    const view = first.image ? first : await this.host.drive({ look: true }, signal);
+    if (!view.image) throw new Error("No picture of the screen.");
+    return view;
+  }
+
+  /** Waits while the person says something that may change what is to be done. */
+  private async clear(signal: AbortSignal): Promise<void> {
+    while (Date.now() < this.holdUntil) await abortableDelay(50, signal);
+    signal.throwIfAborted();
   }
 }
 
@@ -319,11 +381,20 @@ function clean(text: string): string {
   return text.trim().slice(0, MAX_WORDS);
 }
 
-function same(left: string, right: string): boolean {
-  const plain = (text: string) =>
-    text
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, " ")
-      .trim();
-  return plain(left) === plain(right);
+function plainWord(word: string): string {
+  return word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/** What a sentence says after its beginning, or all of it when it begins otherwise. */
+function wordsAfter(sentence: string, beginning: string): string {
+  const words = sentence.split(/\s+/);
+  const first = beginning.split(/\s+/);
+  const equal = first.filter((word, at) => plainWord(word) === plainWord(words[at] ?? "")).length;
+  // A finished transcript can correct a word or two of what was heard before it.
+  if (words.length < first.length || equal < Math.ceil(first.length * 0.7)) return sentence;
+  return words
+    .slice(first.length)
+    .join(" ")
+    .replace(/^(?:(?:rồi|và|xong|sau đó|and|then)\s+)+/iu, "")
+    .trim();
 }

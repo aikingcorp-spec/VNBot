@@ -6,6 +6,7 @@ import { bestEffort } from "@rakazo/logging";
 import {
   app,
   BrowserWindow,
+  clipboard,
   desktopCapturer,
   dialog,
   globalShortcut,
@@ -255,6 +256,20 @@ function registerPointAsk(deps: {
     panelUrl: (win) => appWindowTargets.get(win as BrowserWindow),
     send: (state) =>
       pointAskTarget()?.webContents.send("desktop.pointAsk.state", withLiveDevice(state)),
+    clip(text) {
+      const image = clipboard.readImage();
+      const before = {
+        text: clipboard.readText(),
+        html: clipboard.readHTML(),
+        rtf: clipboard.readRTF(),
+        ...(image.isEmpty() ? {} : { image }),
+      };
+      clipboard.writeText(text);
+      return () => {
+        // Something copied meanwhile is the person's own.
+        if (clipboard.readText() === text) clipboard.write(before);
+      };
+    },
     shoot: async (display, size, signal) =>
       placer
         ? [

@@ -296,6 +296,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
   const transcribe = options.transcribe;
   const stopCommand =
     /^(?:stop live control|stop controlling my computer|(?:dừng|tắt|thoát|ngừng) (?:live|điều khiển(?: trực tiếp| máy tính)?))[.!?]*$/iu;
+  const endsControl = (text: string) =>
+    stopCommand.test(text.trim()) || isFarewell(text) || GOODBYE.test(text.trim());
   const utterance = transcribe ? liveUtterance() : undefined;
   let generation = 0;
   let recognizing = false;
@@ -621,8 +623,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
             transcript: (role, text) => {
               // The server shows what came of a request; this voice only listens.
               if (role !== "user") return;
-              if (stopCommand.test(text.trim()) || isFarewell(text) || GOODBYE.test(text.trim()))
-                return teardown({});
+              if (endsControl(text)) return teardown({});
               link.send({ type: "heard", text: text.slice(0, 2000) });
               options.onTranscript(role, text);
             },
@@ -670,7 +671,7 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
         options.onCaption?.(msg.speaker, msg.text);
         return;
       case "transcript":
-        if (options.screen && msg.speaker === "user" && stopCommand.test(msg.text.trim())) {
+        if (options.screen && msg.speaker === "user" && endsControl(msg.text)) {
           teardown({});
           return;
         }

@@ -15,6 +15,7 @@ const displays: PointDisplay[] = [
 
 function liveFixture(
   answer: (request: Record<string, unknown>) => Record<string, unknown> = () => ({ status: "ok" }),
+  picked?: string,
 ) {
   const requests: Record<string, unknown>[] = [];
   let front = secondary;
@@ -53,6 +54,7 @@ function liveFixture(
   );
 
   const frames: LivePointer[] = [];
+  const clipboard: string[] = [];
   const drive = createLiveDrive({
     native: live!,
     signal,
@@ -63,6 +65,11 @@ function liveFixture(
     displayNear: (rect) => displayAt(displays, rect) ?? displays[0]!,
     switchApp: async () => undefined,
     makeRoom: () => true,
+    clip: (text) => {
+      clipboard.push(text);
+      return () => clipboard.push("restored");
+    },
+    picked,
     show: (frame) => {
       if (frame) frames.push(frame);
     },
@@ -79,6 +86,7 @@ function liveFixture(
   });
   return {
     drive,
+    clipboard,
     frames,
     requests,
     signal,
@@ -133,3 +141,25 @@ it.each(["password", "blocked"] as const)(
     expect(requests.map(({ op }) => op)).toEqual(["text", "frontInfo"]);
   },
 );
+
+it("brings the picked window forward once, and pastes a long text without keeping the clipboard", async () => {
+  vi.useFakeTimers();
+  try {
+    const { drive, clipboard, requests, signal } = liveFixture(undefined, "w-7");
+    const text = "Chào chị, em gửi báo giá. ".repeat(8);
+    const typed = drive({ steps: [{ kind: "type", text }] }, signal);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(clipboard).toEqual([text]);
+    await vi.advanceTimersByTimeAsync(400);
+    await expect(typed).resolves.toMatchObject({ completed: 1 });
+    expect(clipboard).toEqual([text, "restored"]);
+    await drive({ steps: [{ kind: "press", keys: "enter" }] }, signal);
+    expect(requests.map(({ op }) => op).filter((op) => op !== "frontInfo")).toEqual([
+      "bringForward",
+      "keys",
+      "keys",
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

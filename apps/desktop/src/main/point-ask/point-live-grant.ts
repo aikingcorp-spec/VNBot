@@ -59,7 +59,13 @@ export function createPointLiveTarget(deps: {
   };
 
   if (deps.windows && backend?.live)
-    target.drive = createLiveDrive({ ...screen, native: backend.live, signal, switchApp });
+    target.drive = createLiveDrive({
+      ...screen,
+      native: backend.live,
+      signal,
+      switchApp,
+      picked: target.windowId,
+    });
   target.session = async (request, switchTo, botName) => {
     if (screen.locked() || signal.aborted || request.aborted) return;
     if (switchTo && !(await switchApp(switchTo, request, botName))) return;

@@ -9,6 +9,7 @@ import {
   liveScreenWorkPrompt,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { recordUsage, runAsTenant } from "@rakazo/db";
 import type { VoiceDeps } from "./voice.js";
@@ -74,7 +75,8 @@ export async function ownVoiceKey(deps: VoiceDeps, actor: Actor) {
   const loaded = await loadDefaultVoiceCredential(deps, actor);
   if (!loaded || loaded.deployment || "borrowedFrom" in loaded) return;
   if (toVoiceStatus(loaded.cred).realtimeOnly) return;
-  return { provider: loaded.cred.provider, apiKey: loaded.apiKey };
+  const { id, provider } = loaded.cred;
+  return { id: JSON.stringify([id, loaded.catalogId]), provider, apiKey: loaded.apiKey };
 }
 
 export type PlanScreen = (
@@ -86,14 +88,25 @@ export type PlanScreen = (
 export function createScreenPlanner(deps: {
   prisma: PrismaClient;
   runtime: AgentRuntime;
-  resolveModel: (actor: Actor, credentialId?: string) => Promise<AgentRunModel | undefined>;
+  /** `account` says what pays, and stays the same for a whole session. */
+  resolveModel: (
+    actor: Actor,
+    credentialId?: string,
+  ) => Promise<{ model: AgentRunModel; account: string } | undefined>;
 }): PlanScreen {
   return async (actor, credentialId) => {
-    // Asked again for each look: a sign-in can expire or be taken back during a long session.
-    if (!(await runAsTenant(actor, () => deps.resolveModel(actor, credentialId)))) return;
+    const first = await runAsTenant(actor, () => deps.resolveModel(actor, credentialId));
+    if (!first) return;
     return async function* (turn) {
-      const model = await runAsTenant(actor, () => deps.resolveModel(actor, credentialId));
-      if (!model) throw new Error("Live control has no model.");
+      // Asked again for each look: a sign-in can expire, be taken back or be exchanged meanwhile.
+      const now = await runAsTenant(actor, () => deps.resolveModel(actor, credentialId));
+      if (now?.account !== first.account)
+        throw new ClientError(
+          "FORBIDDEN",
+          "Your voice settings changed. Start a new call to use them.",
+          "VOICE_SETTINGS_CHANGED",
+        );
+      const { model } = now;
       const id = `live-control:${randomUUID()}`;
       const scope = { userId: actor.userId, spaceId: actor.spaceId };
       const onUsage: NonNullable<AgentRunRequest["onUsage"]> = (event) =>

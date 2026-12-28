@@ -120,6 +120,83 @@ it("does a request once when the voice service repeats it after the pause", asyn
   }
 });
 
+it("does only the rest of a sentence that went on after a pause, and the same words again when said again", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* () {});
+    f.driver.hearing("Đóng tab này");
+    await vi.advanceTimersByTimeAsync(700);
+    f.driver.say("Đóng tab này rồi mở Facebook.");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(f.steps).toEqual([
+      { kind: "press", keys: "ctrl+w" },
+      { kind: "url", url: "https://www.facebook.com" },
+    ]);
+    f.driver.say("Cuộn xuống");
+    await vi.advanceTimersByTimeAsync(10);
+    f.driver.say("Cuộn xuống");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(f.steps).toHaveLength(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("runs nothing written after a line that cannot run", async () => {
+  const f = fixture(async function* ({ ran }) {
+    yield ran.length ? "done" : 'click 1200 50\ntype "Xin chào"\nkey enter\n';
+  });
+  f.driver.say("Trả lời tin nhắn");
+  await f.settled();
+  expect(f.steps).toEqual([]);
+  expect(f.planned.mock.calls[1]![0].ran[0]).toContain("click 1200 50 did not work");
+});
+
+it("holds the next step while the person speaks, and goes on after a mere yes", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* ({ ran }) {
+      if (ran.length) {
+        yield "done";
+        return;
+      }
+      yield "click 1 1\n";
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      yield "click 2 2\nlook\n";
+    });
+    f.driver.say("Xem đơn mới");
+    await vi.advanceTimersByTimeAsync(50);
+    f.driver.speaking();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(f.steps).toHaveLength(1);
+    f.driver.say("Đúng rồi");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(f.steps).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("asks a model that gives up before trying once more, and does handed-over words nobody heard", async () => {
+  vi.useFakeTimers();
+  try {
+    let turns = 0;
+    const f = fixture(async function* () {
+      turns += 1;
+      yield turns === 1 ? "done" : "click 3 3\ndone";
+    });
+    f.driver.takeMessage({ type: "screen_request", id: "d1", text: "Xem đơn mới" });
+    await vi.advanceTimersByTimeAsync(1_300);
+    expect(f.steps).toEqual([{ kind: "click", x: 3, y: 3 }]);
+    f.driver.takeMessage({ type: "heard", text: "Cuộn xuống" });
+    f.driver.takeMessage({ type: "screen_request", id: "d2", text: "Cuộn xuống" });
+    await vi.advanceTimersByTimeAsync(1_300);
+    expect(f.steps).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("gives up on a model that repeats itself or writes nothing it can run", async () => {
   for (const text of ["click 5 5\nlook\n", "I cannot help with that.\n"]) {
     const f = fixture(async function* () {
@@ -139,8 +216,9 @@ it.each([
   ['press "Gửi"', { step: { kind: "clickName", name: "Gửi" } }],
   ['type "a \\"b\\"\\nc"', { step: { kind: "type", text: 'a "b"\nc' } }],
   ["url https://zalo.me", { step: { kind: "url", url: "https://zalo.me" } }],
-  ["url file:///C:/secret", undefined],
-  ["click 1200 5", undefined],
+  ["url file:///C:/secret", { invalid: "url file:///C:/secret" }],
+  ["click 1200 5", { invalid: "click 1200 5" }],
+  ["Right now I see a page", undefined],
   ["I will click now", undefined],
 ])("reads %j", (line, expected) => {
   expect(liveDriveLine(line)).toEqual(expected);

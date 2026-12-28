@@ -260,6 +260,7 @@ public static class RakazoPoint {
       else if (op == "front") Front(reply, ownPid);
       else if (op == "restore") Restore(reply);
       else if (op == "frontInfo") FrontInfo(reply, ownPid);
+      else if (op == "bringForward") BringForward(reply, Convert.ToString(request["windowId"]), ownPid, stop);
       else if (op == "named") NamedControl(reply, Convert.ToString(request["name"]), ownPid, stop);
       else if (op == "openUrl") OpenUrl(reply, Convert.ToString(request["url"]), ownPid, stop);
       else if (op == "keys" || op == "text") Keyboard(reply, request, op, ownPid, stop);
@@ -669,6 +670,16 @@ public static class RakazoPoint {
     reply["status"] = "ok";
   }
 
+  static void BringForward(Dictionary<string, object> reply, string windowId, int ownPid, CancellationToken stop) {
+    long handle;
+    reply["status"] = "none";
+    if (!windowId.StartsWith("w-", StringComparison.Ordinal) || !long.TryParse(windowId.Substring(2), out handle)) return;
+    var window = new IntPtr(handle);
+    RECT frame;
+    if (!IsWindow(window) || !Shown(window, out frame, false) || Owner(window) == (uint)ownPid || !CanInput(stop)) return;
+    Activate(reply, window);
+  }
+
   static void OpenUrl(Dictionary<string, object> reply, string url, int ownPid, CancellationToken stop) {
     Uri uri;
     if (url.Length > 2048 || !Uri.TryCreate(url, UriKind.Absolute, out uri) ||
@@ -717,6 +728,13 @@ public static class RakazoPoint {
     reply["status"] = "ok";
   }
 
+  // "Save (Ctrl+S)" is Save. "Save as" is not, and neither is "Don't save".
+  static bool Same(string label, string name) {
+    string rest = label.Substring(name.Length).TrimStart();
+    return rest.Length == 0 || "([:.,\u2026".IndexOf(rest[0]) >= 0 ||
+      rest.StartsWith("Ctrl", StringComparison.OrdinalIgnoreCase) || rest.StartsWith("Alt+", StringComparison.OrdinalIgnoreCase);
+  }
+
   static System.Windows.Rect FindNamedControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
     var request = new CacheRequest();
     request.Add(AutomationElement.NameProperty);
@@ -733,14 +751,14 @@ public static class RakazoPoint {
     foreach (AutomationElement control in controls) {
       stop.ThrowIfCancellationRequested();
       string label = (control.Cached.Name ?? "").Trim();
-      if (label.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
+      if (!label.StartsWith(name, StringComparison.OrdinalIgnoreCase)) continue;
       var r = control.Cached.BoundingRectangle;
       if (r.IsEmpty || r.Width <= 0 || r.Height <= 0 || double.IsInfinity(r.Width) || double.IsInfinity(r.Height) ||
           !Contains(frame, (int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2))) continue;
       if (string.Equals(label, name, StringComparison.OrdinalIgnoreCase)) {
         if (!exact.IsEmpty) return System.Windows.Rect.Empty;
         exact = r;
-      } else {
+      } else if (Same(label, name)) {
         partialCount++;
         partial = r;
       }
@@ -904,6 +922,14 @@ public static class RakazoPoint {
     return focus.Current.IsPassword;
   }
 
+  // A plain character, or a paste.
+  static bool EntersText(List<ushort> chord) {
+    ushort key = chord[chord.Count - 1];
+    bool ctrl = chord.Contains(0x11), alt = chord.Contains(0x12), win = chord.Contains(0x5B);
+    if (ctrl && key == 0x56 || chord.Contains(0x10) && key == 0x2D) return true;
+    return !ctrl && !alt && !win && (key >= 0x30 && key <= 0x5A || key >= 0xBA && key <= 0xDE);
+  }
+
   static void Keyboard(Dictionary<string, object> reply, Dictionary<string, object> request, string op, int ownPid, CancellationToken stop) {
     IntPtr front = LiveFront(ownPid);
     if (front == IntPtr.Zero) { reply["status"] = "none"; return; }
@@ -918,6 +944,7 @@ public static class RakazoPoint {
     if (op == "keys") {
       List<ushort> chord;
       if (!Chord(Convert.ToString(request["keys"]), out chord) || chord.Exists(key => Pressed(key))) return;
+      if (EntersText(chord) && PasswordFocused(front)) { reply["status"] = "password"; return; }
       reply["status"] = SendKeys(chord) ? "ok" : "blocked";
       return;
     }
@@ -925,8 +952,8 @@ public static class RakazoPoint {
     if (text.Length == 0 || text.Length > 2000) return;
     for (int i = 0; i < text.Length; i++) {
       if (GetForegroundWindow() != front || !CanInput(stop)) return;
-      if (PasswordFocused(front)) { reply["status"] = "password"; return; }
-      if (GetForegroundWindow() != front || !CanInput(stop)) return;
+      // Asking an app what has the focus is slow, and the focus rarely moves between two letters.
+      if (i % 12 == 0 && PasswordFocused(front)) { reply["status"] = "password"; return; }
       char c = text[i];
       bool newline = c == '\r' || c == '\n';
       var values = new List<ushort> { newline ? (ushort)0x0D : c };
