@@ -45,6 +45,13 @@ export {
   loadUserIncomingCalls,
   settleCallRequest,
 } from "./calls/call-request.js";
+export type { ScreenWork } from "./calls/live-screen-work.js";
+export {
+  liveScreenVoiceInstructions,
+  liveScreenWorkInstructions,
+  liveScreenWorkPrompt,
+} from "./calls/live-voice.prompt.js";
+export { liveScreenTool } from "./calls/live-voice.tool-definition.js";
 export { LiveVoiceBridge } from "./calls/live-voice-bridge.js";
 export type { OpenedLiveVoice } from "./calls/live-voice-model.js";
 export * from "./cli-models/personal-cli-connections.js";

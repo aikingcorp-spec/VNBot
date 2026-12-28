@@ -238,31 +238,65 @@ it("uses the original live text path for a natural request with account voice", 
         id: "delegate",
         type: "delegation",
         target: "client",
-        content: [{ type: "input_text", text: '{"kind":"highlight","label":"Save","revision":1}' }],
+        content: [{ type: "input_text", text: "Chỗ nào để lưu nhỉ?" }],
       },
     });
-    expect(JSON.parse(send.mock.calls.at(-1)![0])).toMatchObject({
-      type: "screen_tool",
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({
+      type: "screen_request",
       id: "delegate",
+      text: "Chỗ nào để lưu nhỉ?",
     });
+    event({ type: "turn.done", turn: { role: "assistant", transcript: "Để em xem." } });
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "said", text: "Để em xem." });
     const text = "Trong cửa sổ này, muốn lưu thành bản khác thì làm thế nào em?";
     client.sendText(text);
     expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "text", text });
     expect(onTextAccepted).not.toHaveBeenCalled();
-    receive({ type: "screen_context", text: "view" });
     receive({ type: "text_accepted", text });
-    expect(channel.send.mock.calls.map(([packet]) => JSON.parse(packet).content[0].text)).toEqual([
-      "view",
-      text,
-    ]);
+    // The server does it; the voice only hears of it, and says nothing yet.
+    expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
+      type: "session.context.append",
+      channel: "commentary",
+      content: [{ text: expect.stringContaining(text) }],
+    });
     expect(onTextAccepted).toHaveBeenCalledWith(text);
-    receive({ type: "screen_result", id: "delegate", text: "result" });
+    receive({ type: "screen_result", id: "delegate", text: "result", speak: true });
     expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
       delegation_item_id: "delegate",
+      channel: "speakable",
       content: [{ text: "result" }],
+    });
+    receive({ type: "screen_result", text: "typed result", speak: true });
+    expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
+      type: "session.context.append",
+      channel: "speakable",
+      content: [{ text: "typed result" }],
     });
   } finally {
     client.close();
   }
   expect(track.stop).toHaveBeenCalledOnce();
+});
+
+it("hands over what the caller said when the service hands work over without the words", async () => {
+  const f = fixture();
+  await f.voice.start();
+  f.receive({ type: "session.started" });
+  const handOver = (id: string) =>
+    f.receive({ type: "delegation.created", item: { id, type: "delegation", target: "client" } });
+  f.receive({ type: "input_transcript.added", item: { text: "Mở " } });
+  f.receive({ type: "input_transcript.added", item: { text: "Chrome" } });
+  handOver("early");
+  expect(f.hooks.delegate).toHaveBeenCalledExactlyOnceWith("early", "Mở Chrome");
+  f.receive({ type: "turn.done", turn: { role: "user", transcript: "Mở Chrome" } });
+  // The same words are done once, and the model is told instead of being left waiting.
+  handOver("repeat");
+  expect(f.hooks.delegate).toHaveBeenCalledOnce();
+  expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
+    delegation_item_id: "repeat",
+    channel: "commentary",
+  });
+  f.receive({ type: "turn.done", turn: { role: "user", transcript: "Vào tab Orders" } });
+  handOver("late");
+  expect(f.hooks.delegate).toHaveBeenLastCalledWith("late", "Vào tab Orders");
 });

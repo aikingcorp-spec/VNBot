@@ -6,6 +6,7 @@ import { createBrowserProvider } from "../../browser/browser-provider-factory.js
 import { createCredentialProxyProvider } from "../../credential-proxy/credential-proxy-factory.js";
 import { createMediaGenerationProvider } from "../../media/media-generation-factory.js";
 import { resolveChatSuggestionModel } from "../../models/chat-suggestion-model.js";
+import { resolveLiveControlModel } from "../../models/live-control-model.js";
 import { createPaidServiceProvider } from "../../payments/paid-services-factory.js";
 import { promptTaskCallback } from "../../tasks/task-callbacks.js";
 import { createWebProvider } from "../../web/web-provider-factory.js";
@@ -81,6 +82,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
     contextStrategy,
     resolveModel: resolveRunModel.bind(undefined, baseDeps),
     resolveChatSuggestionModel: resolveChatSuggestionModel.bind(undefined, baseDeps),
+    resolveLiveControlModel: resolveLiveControlModel.bind(undefined, baseDeps),
     wakeRoutine: wakeRoutine.bind(undefined, baseDeps),
     notifyRoutineRetryAttemptsExhausted: notifyRoutineRetryAttemptsExhausted.bind(
       undefined,

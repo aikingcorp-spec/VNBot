@@ -266,7 +266,8 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
   };
 
   const transcribe = options.transcribe;
-  const stopCommand = /^(?:stop live control|stop controlling my computer)[.!?]*$/i;
+  const stopCommand =
+    /^(?:stop live control|stop controlling my computer|(?:dừng|tắt|thoát|ngừng) (?:live|điều khiển(?: trực tiếp| máy tính)?))[.!?]*$/iu;
   const utterance = transcribe ? liveUtterance() : undefined;
   let generation = 0;
   let recognizing = false;
@@ -554,14 +555,16 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
             credentialId: options.account?.credentialId,
           });
         return;
-      case "screen_context":
-        point?.append(msg.text);
-        return;
       case "screen_result":
-        point?.append(msg.text, msg.id);
+        if (msg.id) point?.append(msg.text, msg.id, msg.speak);
+        else if (msg.speak) point?.speak(msg.text);
         return;
       case "text_accepted":
-        if (!point || point.append(msg.text)) options.onTextAccepted?.(msg.text);
+        // The voice only needs to know of it: the server is already doing it.
+        point?.tell(
+          `The user typed this request and the backend is already doing it. Do not delegate it: ${JSON.stringify(msg.text)}`,
+        );
+        options.onTextAccepted?.(msg.text);
         return;
       case "approval":
         utterance?.reset();
@@ -589,10 +592,10 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
               if (role === "user") {
                 if (stopCommand.test(text.trim())) return teardown({});
                 link.send({ type: "heard", text: text.slice(0, 2000) });
-              }
+              } else link.send({ type: "said", text: text.slice(0, 2000) });
               options.onTranscript(role, text);
             },
-            delegate: async (id, args) => link.send({ type: "screen_tool", id, args }),
+            delegate: async (id, text) => link.send({ type: "screen_request", id, text }),
             error: (error) => teardown({ error }),
           });
           void point.start();

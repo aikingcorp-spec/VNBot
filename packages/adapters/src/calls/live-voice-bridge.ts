@@ -29,6 +29,8 @@ import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { liveScreenSession } from "./live-screen.js";
 import { LiveScreenDenied, liveScreenApprovalId } from "./live-screen-approval.js";
 import { selectedScreenTarget } from "./live-screen-controls.js";
+import type { ScreenWork } from "./live-screen-work.js";
+import { LiveScreenWork } from "./live-screen-work.js";
 import {
   LIVE_VOICE_DELEGATION_REPLIES,
   LIVE_VOICE_TOOL_REPLIES,
@@ -72,6 +74,12 @@ interface LiveVoiceBridgeDeps {
     botId: string,
   ) => Promise<{ botId: string; threadId: string } | null>;
   assertCanSend?: (actor: Actor, botId: string) => Promise<void>;
+  /** Does one request of a caller on their account voice, on that same account. */
+  controlScreen: (
+    actor: Actor,
+    credentialId: string,
+    work: ScreenWork & { bot?: { id: string; name: string; instructions: string } },
+  ) => Promise<string>;
   openRealtime: (
     actor: Actor,
     request: Omit<RealtimeVoiceSessionRequest, "apiKey">,
@@ -298,7 +306,7 @@ export class LiveVoiceBridge {
     let hasUserSpoken = false;
     let nextTyped = -Infinity;
     let selecting = false;
-    const accountCalls = new Set<string>();
+    let screenWork: LiveScreenWork | undefined;
     let lease: ReturnType<typeof setInterval> | undefined;
     let screenAudio: ((payload?: string) => void) | undefined;
     let screen: ReturnType<typeof liveScreenSession> | undefined;
@@ -641,14 +649,6 @@ export class LiveVoiceBridge {
         if (params.screen && name === "screen" && screen && hasUserSpoken) {
           const result = await screen.tool(args, currentResponse, signal);
           if (signal?.aborted || closed) return;
-          if (params.accountControl) {
-            device.send({
-              type: "screen_result",
-              id: toolCallId,
-              text: result ?? SCREEN_REPLIES.stale,
-            });
-            return;
-          }
           answer(toolCallId, result ?? SCREEN_REPLIES.stale, result !== undefined);
           return;
         }
@@ -838,9 +838,7 @@ export class LiveVoiceBridge {
                 approval: (action) => device.send({ type: "approval", action }),
                 image: session?.appendImage?.bind(session),
                 context: (text) => {
-                  const context = SCREEN_REPLIES.context(text);
-                  if (params.accountControl) device.send({ type: "screen_context", text: context });
-                  else session?.appendText?.(context, false);
+                  session?.appendText?.(SCREEN_REPLIES.context(text), false);
                 },
                 refused: (error) =>
                   void cleanup(
@@ -854,7 +852,18 @@ export class LiveVoiceBridge {
               );
               if (closed) return;
               screen = candidate;
-              if (params.accountControl) lease = setInterval(() => screenAudio?.(), 10_000);
+              if (params.accountControl) {
+                lease = setInterval(() => screenAudio?.(), 10_000);
+                const credentialId = parsed.credentialId!;
+                screenWork = new LiveScreenWork({
+                  screen: candidate,
+                  begin: () => onProviderEvent({ type: "speech_started" }),
+                  work: (work) =>
+                    this.deps.controlScreen(actor, credentialId, { ...work, bot: setup?.bot }),
+                  send: (message) => device.send(message),
+                  signal: controller.signal,
+                });
+              }
               device.start(params.callId, provider, true);
             }).catch((error) =>
               cleanup(
@@ -875,45 +884,8 @@ export class LiveVoiceBridge {
             screen.decide(parsed.id, parsed.allow);
             return;
           }
-          if (params.accountControl && screen && parsed.type === "screen_tool") {
-            if (
-              typeof parsed.id !== "string" ||
-              !parsed.id ||
-              parsed.id.length > 256 ||
-              typeof parsed.args !== "string" ||
-              parsed.args.length > 16_000 ||
-              accountCalls.has(parsed.id) ||
-              accountCalls.size >= 100
-            )
-              return;
-            accountCalls.add(parsed.id);
-            if (!hasUserSpoken) {
-              device.send({
-                type: "screen_result",
-                id: parsed.id,
-                text: LIVE_VOICE_TOOL_REPLIES.waitForCaller,
-              });
-              return;
-            }
-            onProviderEvent({
-              type: "tool_call",
-              name: "screen",
-              callId: parsed.id,
-              arguments: parsed.args,
-              currentResponse: true,
-            });
-            return;
-          }
-          if (params.accountControl && screen && parsed.type === "speech_started") {
-            const now = performance.now();
-            if (nextTyped > now + 250) return;
-            nextTyped = Math.max(now, nextTyped) + 250;
-            onProviderEvent({ type: "speech_started" });
-            return;
-          }
-          if (params.accountControl && parsed.type === "heard") {
-            if (typeof parsed.text === "string" && parsed.text.length <= 2000)
-              screen.transcript(parsed.text);
+          if (screenWork && parsed.type !== "text") {
+            screenWork.take(parsed);
             return;
           }
           if (parsed.type === "recognizing" && !setup && typeof parsed.turn === "number") {
@@ -930,14 +902,15 @@ export class LiveVoiceBridge {
             const now = performance.now();
             if (nextTyped > now + 250) return;
             nextTyped = Math.max(now, nextTyped) + 250;
+            if (screenWork) {
+              device.send({ type: "text_accepted", text: parsed.text });
+              screenWork.typed(parsed.text);
+              return;
+            }
             hasUserSpoken = true;
             model?.session?.interrupt?.();
             screen.begin(
               (direct) => {
-                if (params.accountControl) {
-                  device.send({ type: "text_accepted", text: parsed.text });
-                  return;
-                }
                 if (!direct && !model?.session?.appendText?.(parsed.text, true)) return;
                 persistTranscript("user", parsed.text);
                 device.send({ type: "text_accepted", text: parsed.text });

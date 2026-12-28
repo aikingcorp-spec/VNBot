@@ -82,7 +82,10 @@ export type LiveVoiceClientMessage =
   | { type: "speech_started" }
   /** The caller's finished words, from account voice that the server does not hear itself. */
   | { type: "heard"; text: string }
-  | { type: "screen_tool"; id: string; args: string }
+  /** The model's finished words, from account voice. */
+  | { type: "said"; text: string }
+  /** Account voice handed over the caller's words for work on the screen. */
+  | { type: "screen_request"; id: string; text: string }
   /** Playback is ready even when the caller has muted the microphone. */
   | { type: "playback_ready" }
   /**
@@ -112,8 +115,8 @@ export type LiveVoiceClientMessage =
 
 /** What the call's screen and speaker get. */
 export type LiveVoiceCallMessage =
-  | { type: "screen_result"; id: string; text: string }
-  | { type: "screen_context"; text: string }
+  /** For account voice: about a request it handed over, or without `id` a typed one. */
+  | { type: "screen_result"; id?: string; text: string; speak: boolean }
   | { type: "active_app"; name: string }
   | { type: "text_accepted"; text: string }
   | { type: "approval"; action?: ScreenApproval }

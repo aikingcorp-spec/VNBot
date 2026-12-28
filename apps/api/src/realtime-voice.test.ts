@@ -295,7 +295,7 @@ it("pins Point and Ask voice to a personal connection and private bot without lo
   await connect();
   expect(provider.create.mock.calls[0]?.[0]).toMatchObject({
     voice: "cove",
-    instructions: expect.stringContaining('"name":"screen"'),
+    instructions: expect.stringContaining("Delegation policy"),
     context: undefined,
   });
   expect(f.memory.read).not.toHaveBeenCalled();
@@ -312,8 +312,7 @@ it("controls the computer on the caller's own ChatGPT account without a bot", as
     signal,
   );
   const request = provider.create.mock.calls[0]?.[0];
-  // The tool that opens and switches apps is only there when no app was picked first.
-  expect(request?.instructions).toContain('"switch"');
+  expect(request?.instructions).toContain("Delegation policy");
   expect(request?.context).toBeUndefined();
   expect(f.prisma.bot.findFirst).not.toHaveBeenCalled();
   provider.create.mockClear();

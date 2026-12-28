@@ -90,6 +90,7 @@ import { billingStorageLimits } from "./billing/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool } from "./billing/seat-count.js";
 import { prepareMcpAuthorization } from "./bot-access/public-api-routes.js";
+import { createScreenControl } from "./calls/screen-control.js";
 import { createSpeechSummarizer } from "./calls/speech-summary.js";
 import { startHomeCleanup } from "./computers/home-cleanup.js";
 import { localSignupAdmitter } from "./computers/local-settings.js";
@@ -700,6 +701,14 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     pluginMarketplaceRead,
     env.pluginRegistriesEnabled === false ? [] : pluginEnvironment().registryUrl,
   );
+  // Short model calls beside the bot runs: they keep no session of their own.
+  const sideRuntime =
+    runtimeOverride ?? (env.agentRuntime === "scripted" ? baseRuntime : new PiAgentRuntime());
+  const controlScreen = createScreenControl({
+    prisma,
+    runtime: sideRuntime,
+    resolveModel: executor.resolveLiveControlModel,
+  });
   const routerDeps = {
     phoneCalls: phoneCalls.service,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
@@ -711,8 +720,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     chatSuggestions: createChatSuggestions({
       prisma,
       events,
-      runtime:
-        runtimeOverride ?? (env.agentRuntime === "scripted" ? baseRuntime : new PiAgentRuntime()),
+      runtime: sideRuntime,
       resolveModel: executor.resolveChatSuggestionModel,
     }),
     meetings,
@@ -835,6 +843,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     stack,
     connectors,
     phoneCalls,
+    controlScreen,
     deviceUpgrade,
     botUserDevices,
     executor,

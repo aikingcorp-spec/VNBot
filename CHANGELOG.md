@@ -62,6 +62,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 ### Đã sửa
 
 - Quy trình theo thư Gmail và ứng dụng: thư đến dồn dập không làm quy trình đứng lại, một kết nối lỗi không kéo theo kết nối khác, một lần đẩy mã lên GitHub chỉ chạy quy trình một lần. Khi có thể còn sót thư, quy trình ghi rõ khoảng thời gian cần xem lại và có nút **Đã kiểm tra**.
+- **Live bằng gói ChatGPT nay thao tác được trên máy:** trước đây cuộc gọi vẫn nghe và nói nhưng không bấm hay mở gì. Model ChatGPT trên chính tài khoản của bạn nhìn cửa sổ và làm từng bước; bước nhạy cảm vẫn hỏi bạn trên màn hình. Nói **Dừng lại** để ngừng việc đang làm.
 - Trong quy trình, bạn kết nối thêm tài khoản, kết nối lại hoặc ngắt tài khoản cũ được ngay tại chỗ.
 - Trên điện thoại, đổi mức phê duyệt chính không còn làm mất mức **Khi bạn vắng mặt** bạn đã chọn trên web, và bạn thêm được quy tắc đầu tiên trong Cài đặt.
 - Tin nhắn, tệp chờ gửi và bản ghi trên điện thoại không mất khi một phần dữ liệu bị hỏng; phần còn lại vẫn mở được.

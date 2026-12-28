@@ -12,6 +12,9 @@ export class NativeVoice {
   private readonly delegations = new Set<string>();
   private muted = false;
   private speaking = false;
+  /** What the user said and the model has not handed over yet. */
+  private unasked = "";
+  private handedOver = false;
 
   constructor(
     private readonly hooks: {
@@ -107,15 +110,20 @@ export class NativeVoice {
     return this.sendText(text, { type: "session.context.append", channel: "speakable" });
   }
 
-  append(text: string, delegationId?: string) {
+  append(text: string, delegationId?: string, speak = true) {
     const event = delegationId
       ? {
           type: "delegation.context.append",
           delegation_item_id: delegationId,
-          channel: "speakable",
+          channel: speak ? "speakable" : "commentary",
         }
       : { type: "session.context.append" };
     return this.sendText(text, event);
+  }
+
+  /** What the model is to know and not to talk about. */
+  tell(text: string) {
+    return this.sendText(text, { type: "session.context.append", channel: "commentary" });
   }
 
   private sendText(text: string, event: { type: string; channel?: string }) {
@@ -169,8 +177,19 @@ export class NativeVoice {
     if (!value || typeof value !== "object" || !("type" in value)) return;
     if (value.type === "input_transcript.added" && !this.speaking) {
       this.speaking = true;
+      this.unasked = "";
+      this.handedOver = false;
       this.hooks.speechStarted?.();
     }
+    if (
+      value.type === "input_transcript.added" &&
+      "item" in value &&
+      value.item &&
+      typeof value.item === "object" &&
+      "text" in value.item &&
+      typeof value.item.text === "string"
+    )
+      this.unasked += value.item.text;
     if (value.type === "session.started") {
       if (this.handshake) clearTimeout(this.handshake);
       this.handshake = null;
@@ -184,8 +203,15 @@ export class NativeVoice {
     ) {
       const turn = value.turn;
       if ("role" in turn && turn.role === "user") {
-        if (!this.speaking) this.hooks.speechStarted?.();
+        if (!this.speaking) {
+          this.handedOver = false;
+          this.hooks.speechStarted?.();
+        }
         this.speaking = false;
+        this.unasked =
+          !this.handedOver && "transcript" in turn && typeof turn.transcript === "string"
+            ? turn.transcript
+            : "";
       }
       if (
         "role" in turn &&
@@ -213,9 +239,7 @@ export class NativeVoice {
       !("target" in item) ||
       item.target !== "client" ||
       !("id" in item) ||
-      typeof item.id !== "string" ||
-      !("content" in item) ||
-      !Array.isArray(item.content)
+      typeof item.id !== "string"
     )
       return;
     if (this.delegations.has(item.id)) return;
@@ -223,7 +247,8 @@ export class NativeVoice {
       this.fail(liveVoiceErrorText({ code: "VOICE_TASK_LIMIT" }));
       return;
     }
-    const text = item.content
+    const content = "content" in item && Array.isArray(item.content) ? item.content : [];
+    const words = content
       .flatMap((part: unknown) =>
         part &&
         typeof part === "object" &&
@@ -236,8 +261,19 @@ export class NativeVoice {
       )
       .join("")
       .slice(0, 16_000);
-    if (!text.trim()) return;
     this.delegations.add(item.id);
+    // The service can hand work over without repeating the words that asked for it.
+    const text = words.trim() ? words : this.unasked.trim();
+    this.unasked = "";
+    this.handedOver = true;
+    if (!text) {
+      this.append(
+        "The user said nothing new to hand over. Carry on from the conversation.",
+        item.id,
+        false,
+      );
+      return;
+    }
     const id = item.id;
     void this.hooks
       .delegate(id, text)

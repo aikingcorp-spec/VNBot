@@ -8,6 +8,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import { controlRows } from "../computers/screens/control-rows.js";
 import { openGoogleRealtimeSession } from "../providers/voice/google/google-realtime.js";
 import { asksToOpen, requestedControl } from "./live-screen-controls.js";
+import type { ScreenWork } from "./live-screen-work.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 
 type Sent = {
@@ -16,7 +17,10 @@ type Sent = {
 };
 
 /** The whole path from Gemini's messages to the person's computer, without a real service. */
-async function liveControl(handsFree: boolean, options: { account?: () => string } = {}) {
+async function liveControl(
+  handsFree: boolean,
+  options: { account?: () => string; work?: (work: ScreenWork) => Promise<string> } = {},
+) {
   const rows = '- [1] button "Green"\n- [2] tab "Orders"';
   const http = createServer();
   const gemini = new WebSocketServer({ noServer: true });
@@ -68,6 +72,8 @@ async function liveControl(handsFree: boolean, options: { account?: () => string
     realtime: { subscribe: async () => async () => {} },
     authenticate: async () => ({ userId: "owner", spaceId: "space", email: "a@example.test" }),
     trustedOrigin: () => true,
+    controlScreen: (_actor: unknown, _credentialId: string, work: ScreenWork) =>
+      options.work!(work),
     openRealtime: async (_: unknown, request: Omit<RealtimeVoiceSessionRequest, "apiKey">) => ({
       provider: "google",
       session: await openGoogleRealtimeSession(
@@ -88,7 +94,13 @@ async function liveControl(handsFree: boolean, options: { account?: () => string
       accountControl: Boolean(options.account),
     }),
   );
-  const seen: { type: string; action?: { id: string; control: string }; text?: string }[] = [];
+  const seen: {
+    type: string;
+    id?: string;
+    action?: { id: string; control: string };
+    text?: string;
+    speak?: boolean;
+  }[] = [];
   client.on("message", (data) => {
     const message = JSON.parse(data.toString());
     seen.push(message);
@@ -184,27 +196,45 @@ it("asks on screen before each step without hands-free, then does it", async () 
   }
 });
 
-it("opens an app and clicks on the caller's ChatGPT account, with no bot and no provider key", async () => {
-  let credential = "own";
-  const live = await liveControl(true, { account: () => credential });
+/** Live control on a ChatGPT sign-in, where the browser holds the voice and hands over words. */
+async function accountControl(
+  work: (work: ScreenWork) => Promise<string>,
+  options: { handsFree?: boolean; account?: () => string } = {},
+) {
+  const live = await liveControl(options.handsFree ?? true, {
+    account: options.account ?? (() => "own"),
+    work,
+  });
   const send = (message: object) => live.client.send(JSON.stringify(message));
-  const results = () => live.seen.filter((m) => m.type === "screen_result");
+  const result = (id?: string) =>
+    vi.waitFor(() => {
+      const found = live.seen.find((m) => m.type === "screen_result" && m.id === id);
+      expect(found).toBeDefined();
+      return found!;
+    });
+  return { live, send, result };
+}
+
+const openOrders = async ({ tool }: ScreenWork) => {
+  const opening = { kind: "switch", app: "Chrome", intent: "navigate", revision: 0 };
+  const { revision } = JSON.parse(await tool(opening));
+  await tool({ kind: "click", element: 2, intent: "navigate", revision });
+  return "Em đã mở tab Orders.";
+};
+
+it("does what the caller said on their ChatGPT account, from the plain words it hands over", async () => {
+  let credential = "own";
+  const work = vi.fn(openOrders);
+  const { live, send, result } = await accountControl(work, { account: () => credential });
   try {
-    expect(live.seen.some((m) => m.type === "ready")).toBe(true);
+    const words = "Mở Chrome rồi vào tab Orders";
     send({ type: "speech_started" });
-    send({ type: "heard", text: "Mở Chrome rồi vào tab Orders" });
-    const step = async (id: string, args: object) => {
-      const before = results().length;
-      send({ type: "screen_tool", id, args: JSON.stringify(args) });
-      await vi.waitFor(() => expect(results().length).toBeGreaterThan(before));
-      return results().at(-1)!.text!;
-    };
-    const view = JSON.parse(
-      await step("open", { kind: "switch", app: "Chrome", intent: "navigate", revision: 0 }),
-    );
+    // The service hands the words over before it says that the turn is done.
+    send({ type: "screen_request", id: "open", text: words });
+    send({ type: "heard", text: words });
+    expect(await result("open")).toMatchObject({ text: "Em đã mở tab Orders.", speak: true });
+    expect(work.mock.calls[0]![0].request).toBe(words);
     expect(live.device).toContainEqual(expect.objectContaining({ switchTo: "Chrome" }));
-    const click = { kind: "click", element: 2, intent: "navigate", revision: view.revision };
-    await step("click", click);
     expect(live.device.at(-1)).toMatchObject({ actions: [{ kind: "click", element: 2 }] });
     expect(live.seen.some((m) => m.type === "approval" && m.action)).toBe(false);
     // Turning the account off in Settings ends control at once.
@@ -213,6 +243,68 @@ it("opens an app and clicks on the caller's ChatGPT account, with no bot and no 
     send({ type: "speech_started" });
     await vi.waitFor(() => expect(live.seen.at(-1)?.type).toBe("closed"));
     expect(live.device).toHaveLength(acted);
+  } finally {
+    await live.close();
+  }
+});
+
+it("still asks on screen for a step the caller did not say themselves", async () => {
+  const { live, send, result } = await accountControl(openOrders);
+  try {
+    send({ type: "speech_started" });
+    send({ type: "heard", text: "Làm giúp anh việc hôm qua" });
+    // The handed-over text is not proof of what was said, so it cannot allow a step.
+    send({ type: "screen_request", id: "open", text: "Mở Chrome rồi vào tab Orders" });
+    await vi.waitFor(() => expect(live.allow()).toBe("Chrome"));
+    await vi.waitFor(() => expect(live.allow()).toBe("Orders"));
+    await result("open");
+    expect(live.device).toHaveLength(2);
+  } finally {
+    await live.close();
+  }
+});
+
+it("goes on while the caller chats, stops at a stop word, and does a typed request itself", async () => {
+  const requests: string[] = [];
+  const { live, send, result } = await accountControl(async ({ request, signal, ...work }) => {
+    requests.push(request);
+    if (request !== "Xem đơn mới") return openOrders({ request, signal, ...work });
+    await new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+    return "";
+  });
+  try {
+    send({ type: "speech_started" });
+    send({ type: "heard", text: "Xem đơn mới" });
+    send({ type: "screen_request", id: "long", text: "Xem đơn mới" });
+    await vi.waitFor(() => expect(requests).toEqual(["Xem đơn mới"]));
+    send({ type: "screen_request", id: "again", text: "Xem đơn mới" });
+    expect(await result("again")).toMatchObject({ speak: false });
+    send({ type: "speech_started" });
+    send({ type: "heard", text: "Ừ được đó" });
+    send({ type: "said", text: "Dạ." });
+    expect(live.seen.some((m) => m.id === "long")).toBe(false);
+    send({ type: "speech_started" });
+    send({ type: "heard", text: "Dừng lại." });
+    expect((await result("long")).text).toContain("Stopped");
+    send({ type: "text", text: "Mở Chrome rồi vào tab Orders" });
+    expect(await result()).toMatchObject({ text: "Em đã mở tab Orders.", speak: true });
+    expect(live.device.at(-1)).toMatchObject({ actions: [{ kind: "click", element: 2 }] });
+  } finally {
+    await live.close();
+  }
+});
+
+it("tells the caller why a request failed instead of staying quiet", async () => {
+  const { live, send, result } = await accountControl(async () => {
+    throw new Error("private detail");
+  });
+  try {
+    send({ type: "speech_started" });
+    send({ type: "screen_request", id: "open", text: "Mở Chrome" });
+    const { text, speak } = await result("open");
+    expect(speak).toBe(true);
+    expect(text).toContain("failed");
+    expect(text).not.toContain("private detail");
   } finally {
     await live.close();
   }
