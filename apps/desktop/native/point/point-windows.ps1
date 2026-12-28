@@ -260,7 +260,6 @@ public static class RakazoPoint {
       else if (op == "front") Front(reply, ownPid);
       else if (op == "restore") Restore(reply);
       else if (op == "frontInfo") FrontInfo(reply, ownPid);
-      else if (op == "bringForward") BringForward(reply, Convert.ToString(request["windowId"]), ownPid, stop);
       else if (op == "named") NamedControl(reply, Convert.ToString(request["name"]), ownPid, stop);
       else if (op == "openUrl") OpenUrl(reply, Convert.ToString(request["url"]), ownPid, stop);
       else if (op == "keys" || op == "text") Keyboard(reply, request, op, ownPid, stop);
@@ -668,16 +667,6 @@ public static class RakazoPoint {
     if (pid == 0 || pid == (uint)ownPid) return;
     reply["window"] = WindowInfo(front, pid, frame);
     reply["status"] = "ok";
-  }
-
-  static void BringForward(Dictionary<string, object> reply, string windowId, int ownPid, CancellationToken stop) {
-    long handle;
-    reply["status"] = "none";
-    if (!windowId.StartsWith("w-", StringComparison.Ordinal) || !long.TryParse(windowId.Substring(2), out handle)) return;
-    var window = new IntPtr(handle);
-    RECT frame;
-    if (!IsWindow(window) || !Shown(window, out frame, false) || Owner(window) == (uint)ownPid || !CanInput(stop)) return;
-    Activate(reply, window);
   }
 
   static void OpenUrl(Dictionary<string, object> reply, string url, int ownPid, CancellationToken stop) {

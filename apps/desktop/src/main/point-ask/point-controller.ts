@@ -433,6 +433,13 @@ export function createPointController(host: PointHost) {
     pointerAt = wayland ? (at ?? null) : host.pointer();
     lastDisplayId = displayAt(all, pointerAt ?? cursor())?.id ?? all[0]?.id ?? null;
     if (!again) sessionWindow = host.panelFor(url, false);
+    // Live works the whole screen on Windows, so there is no app to choose first.
+    if (launch && platform === "win32") {
+      overlays.open(all, null, true);
+      sendState();
+      session.compose();
+      return;
+    }
     // A Live shortcut performs one hit test. It must never own the mouse or keyboard,
     // even while the helper is loading or when it cannot read the target.
     if (launch === "pointer") {

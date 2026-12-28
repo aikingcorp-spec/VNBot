@@ -73,8 +73,6 @@ function pictureSize(size: ShotSize, longestEdge: number): ShotSize {
 
 export function createLiveDrive(deps: {
   native: WindowsLiveBackend;
-  /** The window the person started Live over; it comes first, whatever VNBot covered. */
-  picked?: string;
   /** Puts a long text on the clipboard; the result puts back what was there. */
   clip(text: string): () => void;
   signal: AbortSignal;
@@ -93,7 +91,6 @@ export function createLiveDrive(deps: {
   let lastPointer: Point | undefined;
   let motionId = 0;
   let previous = Promise.resolve();
-  let { picked } = deps;
   /** Something ran since the last picture, so the next one waits for the screen to settle. */
   let changed = false;
   let afterOpen = 0;
@@ -225,11 +222,6 @@ export function createLiveDrive(deps: {
   ): Promise<LiveDriveResult> {
     signal.throwIfAborted();
     const result: LiveDriveResult = { completed: 0 };
-    if (picked) {
-      const windowId = picked;
-      picked = undefined;
-      await native.bringForward(windowId, signal);
-    }
     for (const step of steps) {
       signal.throwIfAborted();
       if (deps.locked()) return { ...result, error: "failed" };

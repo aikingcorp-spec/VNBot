@@ -64,7 +64,6 @@ export function createPointLiveTarget(deps: {
       native: backend.live,
       signal,
       switchApp,
-      picked: target.windowId,
     });
   target.session = async (request, switchTo, botName) => {
     if (screen.locked() || signal.aborted || request.aborted) return;
