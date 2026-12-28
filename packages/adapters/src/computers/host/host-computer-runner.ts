@@ -113,6 +113,9 @@ export function createHostComputerRunner(options: {
           input.botName,
         )) ?? null;
         break;
+      case "screenDrive":
+        yield (await screen().drive?.(input.liveGrant, input, context.signal)) ?? null;
+        break;
       case "screenCheck":
         yield screen().hasLiveGrant?.(input.liveGrant, input.app) === true;
         break;

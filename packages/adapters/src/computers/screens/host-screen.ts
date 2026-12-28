@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isPrivateSurface, requestDeadline, withAbort } from "@rakazo/core";
 import { z } from "zod";
 import { OMITTED_ROWS } from "./host-screen.prompt.js";
+import type { LiveDriveResult, LiveStep } from "./live-drive.js";
 
 const HOST_SCREEN_MAX_ACTIONS = 24;
 export const LIVE_SCREEN_READ_MS = 1500;
@@ -210,7 +211,19 @@ export interface HostScreen {
     signal: AbortSignal,
     switchTo?: ScreenDestination,
     botName?: string,
-  ): Promise<{ app: string; name: string; handsFree?: boolean } | undefined>;
+  ): Promise<
+    | { app: string; name: string; handsFree?: boolean /** `drive` works here. */; drive?: true }
+    | undefined
+  >;
+  /**
+   * Live control of the whole screen with the pointer and keyboard. The pointer is borrowed for
+   * the moment of each click and put back.
+   */
+  drive?(
+    grant: string,
+    request: { steps?: LiveStep[]; look?: boolean },
+    signal: AbortSignal,
+  ): Promise<LiveDriveResult | undefined>;
   hasLiveGrant?(grant: string, app: string): boolean;
   watch?(scope: HostScreenScope, app: string): AsyncIterable<string>;
   observe(

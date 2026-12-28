@@ -119,6 +119,7 @@ export function withHostComputerScreen(
       }
       if (
         request.method !== "screenSession" &&
+        request.method !== "screenDrive" &&
         request.method !== "screenCheck" &&
         request.method !== "screenObserve" &&
         request.method !== "screenAct" &&

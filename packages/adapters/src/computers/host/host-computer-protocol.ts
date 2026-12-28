@@ -8,6 +8,7 @@ import {
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";
 import { hostScreenMethods, hostWireActions, screenDestination } from "../screens/host-screen.js";
+import { liveDriveMethod } from "../screens/live-drive.js";
 
 export const HOST_COMPUTER_MAX_BYTES = 12 * 1024 * 1024;
 export const HOST_COMPUTER_MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -177,6 +178,7 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
     liveGrant: z.string().min(1).max(64),
     switchTo: screenDestination.optional(),
   }),
+  z.object({ ...base, method: z.literal("screenDrive"), ...liveDriveMethod }),
   z.object({ ...base, method: z.literal("screenObserve"), ...hostScreenMethods.screenObserve }),
   z.object({
     ...base,
