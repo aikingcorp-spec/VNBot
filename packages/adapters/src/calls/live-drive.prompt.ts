@@ -2,7 +2,7 @@ import { escapePromptData } from "@rakazo/core";
 
 /**
  * Instructions for the model behind live control of the whole screen. The line format, one
- * command run as soon as its line is complete, follows Freefall (MIT, see THIRD_PARTY_NOTICES).
+ * command run as soon as its line is complete, follows Freefall (MIT, see NOTICE).
  */
 export const LIVE_DRIVE_INSTRUCTIONS = `You are the hands of a person who controls their Windows computer by voice. You see their screen and act on it with short command lines. Every line runs the moment you finish writing it.
 
