@@ -6,7 +6,8 @@ it("bounds cleanup across sweeps without deleting on an interrupted listing", as
   const storage = new MemoryObjectStorage();
   const entry = { bytes: Buffer.from("x"), lastModified: new Date(0) };
   const owner = `rev-1-${"a".repeat(32)}`;
-  const kept = `homes/home/blocks/${owner}/00000000-0000-4000-8000-000000000000`;
+  const home = "homes/home";
+  const kept = `${home}/blocks/${owner}/00000000-0000-4000-8000-000000000000`;
   storage.objects.set(kept, entry);
   for (let i = 0; i < 10_001; i++) storage.objects.set(`homes/home/rev-old-${i}`, entry);
   const records = {

@@ -118,7 +118,8 @@ it("finishes binary file input before reading the helper result", async () => {
     exec: async () => ({ start: async () => stream, inspect: async () => ({ ExitCode: 0 }) }),
   } as unknown as Docker.Container;
   const bytes = Buffer.from([0, 255, 42]);
-  await writeContainerFile(container, "/home/aiking/file", bytes, new AbortController().signal);
+  const home = "/home/aiking";
+  await writeContainerFile(container, `${home}/file`, bytes, new AbortController().signal);
   expect(Buffer.concat(input)).toEqual(bytes);
 });
 

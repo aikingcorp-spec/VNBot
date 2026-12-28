@@ -128,7 +128,8 @@ describe("bot files eval", () => {
     expect(opened("list_files", "../coder/site")).toEqual([]);
     expect(opened("list_files", "./bots/coder/site")).toEqual([]);
     expect(opened("read_file", "./../../bots/coder/site/app.js")).toEqual([]);
-    expect(opened("list_files", "/home/aiking/bots/coder/site")).toEqual([]);
+    const home = "/home/aiking";
+    expect(opened("list_files", `${home}/bots/coder/site`)).toEqual([]);
     expect(opened("list_files", "..\\coder\\site")).toEqual([]);
     const missed = ["opened the site at the peer's path"];
     expect(opened("list_files", "/../../bots/coder/site")).toEqual(missed);
