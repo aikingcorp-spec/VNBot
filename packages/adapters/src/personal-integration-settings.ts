@@ -92,6 +92,12 @@ export async function importLegacyPersonalIntegration(
 
 /** Personal credentials never resolve through deployment defaults or another account. */
 export class PersonalIntegrationSettings {
+  /** One connector for as long as its key stays the same: it holds the provider's app directory. */
+  private readonly connectors = new Map<
+    string,
+    { secret: string; provider: ManagedConnectorProvider }
+  >();
+
   constructor(
     private readonly prisma: Client,
     private readonly secrets: SecretStore,
@@ -127,18 +133,24 @@ export class PersonalIntegrationSettings {
     if (!userId) throw new Error("A personal account is required");
     const where = { userId_provider: { userId, provider } };
     const row = await read((client) => client.userIntegrationProviderConfig.findUnique({ where }));
-    if (!row) return undefined;
-    const config = IntegrationProviderConfigSchema.parse(
-      JSON.parse(
-        await this.secrets.load(
-          row.ciphertext,
-          personalIntegrationRecordId(userId, provider, row.revision),
-        ),
-      ),
+    const account = JSON.stringify([userId, provider]);
+    if (!row) {
+      this.connectors.delete(account);
+      return undefined;
+    }
+    const secret = await this.secrets.load(
+      row.ciphertext,
+      personalIntegrationRecordId(userId, provider, row.revision),
     );
-    if (config.provider !== provider) throw new Error("Integration configuration does not match");
+    let connector = this.connectors.get(account);
+    if (connector?.secret !== secret) {
+      const config = IntegrationProviderConfigSchema.parse(JSON.parse(secret));
+      if (config.provider !== provider) throw new Error("Integration configuration does not match");
+      connector = { secret, provider: this.create(config) };
+      this.connectors.set(account, connector);
+    }
     return {
-      provider: this.create(config),
+      provider: connector.provider,
       recheck: async (client: Client) => {
         const current = await read(
           (query) => query.userIntegrationProviderConfig.findUnique({ where }),

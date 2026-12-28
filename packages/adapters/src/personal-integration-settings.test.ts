@@ -93,6 +93,27 @@ describe("personal integration credentials", () => {
     expect(await rotated?.recheck(prisma)).toBe(false);
   });
 
+  it("keeps one connector per account until its key changes or is removed", async () => {
+    const f = fixture();
+    const connector = async (user: string) =>
+      (await f.settings.prepare(user, "composio"))?.provider;
+    await f.settings.save({ provider: "composio", apiKey: "fake-first-key" }, context);
+    const first = await connector("alice");
+    expect(await connector("alice")).toBe(first);
+    await f.settings.save(
+      { provider: "composio", apiKey: "fake-first-key" },
+      { ...context, userId: "bob" },
+    );
+    expect(await connector("bob")).not.toBe(first);
+    await f.settings.save({ provider: "composio", apiKey: "fake-second-key" }, context);
+    const second = await connector("alice");
+    expect(second).not.toBe(first);
+    await f.settings.revoke("alice", "composio");
+    expect(await connector("alice")).toBeUndefined();
+    await f.settings.save({ provider: "composio", apiKey: "fake-second-key" }, context);
+    expect(await connector("alice")).not.toBe(second);
+  });
+
   it("authenticates ciphertext against the user and credential revision", async () => {
     const f = fixture();
     await f.settings.save({ provider: "composio", apiKey: "fake-bound-key" }, context);

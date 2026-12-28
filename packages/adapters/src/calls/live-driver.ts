@@ -8,7 +8,7 @@ import type {
 import { abortableDelay, ClientError, deadlineSignal } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
-import { instantSteps } from "./live-commands.js";
+import { instantSteps, mediaRequest } from "./live-commands.js";
 import type { LiveDriveTurn } from "./live-drive.prompt.js";
 import { liveDriveLine, streamedLines } from "./live-drive-lines.js";
 
@@ -212,9 +212,11 @@ export class LiveDriver {
     let outcome: Outcome;
     let instant = false;
     try {
-      const steps = instantSteps(request);
-      instant = !!steps && (await this.instant(steps, work, signal));
-      outcome = instant ? {} : await this.plan(request, work, signal);
+      const media = mediaRequest(request);
+      const steps = media?.steps ?? instantSteps(request);
+      const ran = !!steps && (await this.instant(steps, work, signal));
+      instant = ran && !media;
+      outcome = instant ? {} : await this.plan((ran && media?.next) || request, work, signal);
     } catch (error) {
       if (controller.signal.aborted || this.host.signal.aborted) return;
       outcome = {

@@ -67,6 +67,16 @@ it("runs each line while the model still writes, and looks again before it is do
   expect(f.sent).toContainEqual({ type: "transcript", speaker: "bot", text: "Đã trả lời." });
 });
 
+it("looks for a song by itself and asks the model only to start the first result", async () => {
+  const f = fixture(async function* () {
+    yield "click 350 480\ndone";
+  });
+  f.driver.say("Mở nhạc Trịnh");
+  await f.settled();
+  expect(f.steps.map(({ kind }) => kind)).toEqual(["url", "click"]);
+  expect(f.planned.mock.calls[0]![0].request).not.toContain("Trịnh");
+});
+
 it("lets the model take over when a quick step finds nothing, and tells it what failed", async () => {
   const f = fixture(
     async function* () {

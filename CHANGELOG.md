@@ -34,6 +34,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 - **Khi bạn vắng mặt:** chọn mức phê duyệt riêng, bằng hoặc chặt hơn, cho quy trình tự chạy và tin nhắn từ người khác.
 - **Live điều khiển máy kiểu mới trên Windows: nói là làm.** Câu quen như "mở tab Facebook", "cuộn xuống", "bấm nút Lưu", "gõ…", "tìm áo thun trên Shopee" chạy ngay, không chờ AI. Việc nhiều bước thì AI nhìn cả màn hình rồi dùng chuột và bàn phím làm tới đâu chạy tới đó. Con trỏ VNBot lướt tới chỗ bấm cho bạn thấy; chuột của bạn chỉ được mượn trong chốc lát. Live không nói thành tiếng, chỉ hiện chữ khi có câu trả lời hoặc cần hỏi. Dùng được với gói ChatGPT hoặc Gemini. Nói **Dừng lại** để ngừng. Khi bạn không nhắc tới, VNBot hỏi trước khi gửi, mua hoặc xóa.
+- **Live mở nhạc, phim:** nói "mở nhạc Trịnh" hay "bật bài Nối vòng tay lớn" là VNBot tìm trên YouTube rồi mở kết quả đầu tiên. Nói thêm "trên Spotify" hoặc "trên Zing MP3" để đổi chỗ nghe.
 - **Gọi bằng ChatGPT:** chọn GPT Live 1.2 hoặc 1.1 ngay trong danh sách nhà cung cấp giọng nói, và tự thử lại một lần khi dịch vụ báo lỗi ngay lúc bắt đầu gọi. **Giọng nói tài khoản** vẫn là cách dùng gói ChatGPT để điều khiển màn hình.
 - Thêm Gemini 4 Live và Gemini 3.8 Live cho cuộc gọi.
 - Sửa email ngay trên thẻ duyệt trước khi bot gửi, có Cc, Bcc và nhiều người nhận.
@@ -62,6 +63,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Đã sửa
 
+- Trang Tích hợp mở lại nhanh hơn khi bạn dùng khóa Composio của mình: danh sách ứng dụng không còn phải tải lại từ đầu mỗi lần.
 - Quy trình theo thư Gmail và ứng dụng: thư đến dồn dập không làm quy trình đứng lại, một kết nối lỗi không kéo theo kết nối khác, một lần đẩy mã lên GitHub chỉ chạy quy trình một lần. Khi có thể còn sót thư, quy trình ghi rõ khoảng thời gian cần xem lại và có nút **Đã kiểm tra**.
 - **Mời thành viên vào tổ chức:** máy đang bật truy cập từ xa tạo link mời bằng địa chỉ từ xa của máy, nên người được mời mở được từ nơi khác. Máy có tên miền riêng dùng tên miền đó; máy cá nhân không có cả hai giữ link nội bộ như trước.
 - Trong quy trình, bạn kết nối thêm tài khoản, kết nối lại hoặc ngắt tài khoản cũ được ngay tại chỗ.

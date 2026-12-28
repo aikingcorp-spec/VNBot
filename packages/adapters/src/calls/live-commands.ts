@@ -215,6 +215,40 @@ function search(plain: string): LiveStep[] | undefined {
   return words && site ? [url(`${SEARCH[site]}${encodeURIComponent(words)}`)] : undefined;
 }
 
+const PLAY =
+  /^(?:mở|bật|phát|nghe|xem|chơi|play|put on)(?: cho| thử| một| 1| vài| some| a)* ((?:nhạc|bài hát|bài|ca khúc|video|clip|phim|playlist|podcast|music|song|movie)(?: .+)?)$/u;
+const PLAY_ON =
+  /(?:^| )(?:(?:trên|ở|bằng|qua|on) )?(youtube music|youtube|spotify|zing mp3)(?= |$)/u;
+const PLAYERS: Record<string, string> = {
+  youtube: "https://www.youtube.com/results?search_query=",
+  "youtube music": "https://music.youtube.com/search?q=",
+  spotify: "https://open.spotify.com/search/",
+  "zing mp3": "https://zingmp3.vn/tim-kiem/tat-ca?q=",
+};
+/** Points at something on the screen, or goes on with another task. */
+const NOT_A_TITLE =
+  /(?:^| )(?:này|đó|kia|tiếp|khác|trước|kế|đầu tiên|thứ|rồi|xong|sau đó|this|that|next|previous|another|then)(?: |$)/u;
+
+/**
+ * Something to listen to or watch: where to look for it, and what is left to do there. The search
+ * needs no model, and some models refuse to look for a song by its name.
+ */
+export function mediaRequest(request: string): { steps: LiveStep[]; next: string } | undefined {
+  const plain = plainWords(request);
+  // "Phát nhạc" goes on with what was paused.
+  if (FIXED.some(([pattern]) => pattern.test(plain))) return;
+  const wanted = plain.match(PLAY)?.[1];
+  if (!wanted || NOT_A_TITLE.test(wanted)) return;
+  const player = wanted.match(PLAY_ON)?.[1] ?? "youtube";
+  const words = wanted.replace(PLAY_ON, "").trim();
+  if (!words) return;
+  const query = words === "nhạc" ? "nhạc hay nhất" : words === "music" ? "top hits" : words;
+  return {
+    steps: [url(`${PLAYERS[player]}${encodeURIComponent(query)}`)],
+    next: "Click the first result on this page that is not an ad, so that it opens and plays. If it is there but paused, start it. Then done.",
+  };
+}
+
 const CLICK =
   /^(?:bấm|nhấn|ấn|nhấp|click|chọn|tap|press)(?: vào| on)?(?: (?:cái )?(?:nút|tab|mục|thẻ|liên kết|link|chữ|the))? (.+)$/u;
 /** A name that only points, such as "cái đó", says nothing without a look. */

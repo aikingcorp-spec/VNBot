@@ -905,7 +905,7 @@ describe("connections.begin", () => {
         ),
       ).resolves.toMatchObject({ connectionId: "conn-1" });
     }
-    expect(seenKeys).toEqual(["ak_test_saved_key", "ak_test_saved_key", "ak_test_saved_key"]);
+    expect(new Set(seenKeys)).toEqual(new Set(["ak_test_saved_key"]));
     expect(savedBegin).toHaveBeenCalledTimes(2);
     expect(fallbackBegin).not.toHaveBeenCalled();
 

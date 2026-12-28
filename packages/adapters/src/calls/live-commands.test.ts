@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { instantSteps } from "./live-commands.js";
+import { instantSteps, mediaRequest } from "./live-commands.js";
 
 it.each([
   ["Mở Facebook", "url https://www.facebook.com"],
@@ -60,3 +60,21 @@ it("answers at once however often the same words are repeated", () => {
   for (const words of [" ở tab này", " giúp anh", " một chút", " tab mới", " rồi mở x"])
     expect(instantSteps(`mở x${words.repeat(190)} z`)?.length ?? 0).toBeLessThan(2);
 });
+
+it.each([
+  ["Mở nhạc YouTube cho anh", "https://www.youtube.com/results?search_query=nhạc hay nhất"],
+  ["bật bài Nối vòng tay lớn", "https://www.youtube.com/results?search_query=bài nối vòng tay lớn"],
+  ["mở phim Mai trên YouTube", "https://www.youtube.com/results?search_query=phim mai"],
+  ["Mở nhạc Trịnh trên Spotify đi", "https://open.spotify.com/search/nhạc trịnh"],
+  ["play some music", "https://www.youtube.com/results?search_query=top hits"],
+])("looks for %j without a model", (request, address) => {
+  const [step] = mediaRequest(request)?.steps ?? [];
+  expect(step?.kind === "url" && decodeURIComponent(step.url)).toBe(address);
+});
+
+it.each(["mở bài tiếp theo", "phát nhạc", "mở video này", "mở YouTube", "xem đơn mới"])(
+  "takes %j as something else than a search for music",
+  (request) => {
+    expect(mediaRequest(request)).toBeUndefined();
+  },
+);
