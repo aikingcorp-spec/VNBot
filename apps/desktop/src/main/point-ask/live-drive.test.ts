@@ -80,7 +80,7 @@ function liveFixture(
           isEmpty: () => false,
           getSize: () => size,
           toJPEG: () => Buffer.from("sample"),
-        } as Shot["thumbnail"],
+        } as unknown as Shot["thumbnail"],
       },
     ],
   });
