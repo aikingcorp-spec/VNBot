@@ -55,3 +55,8 @@ it.each([
 ])("leaves %j to a look at the screen", (request) => {
   expect(instantSteps(request)).toBeUndefined();
 });
+
+it("answers at once however often the same words are repeated", () => {
+  for (const words of [" ở tab này", " giúp anh", " một chút", " tab mới", " rồi mở x"])
+    expect(instantSteps(`mở x${words.repeat(190)} z`)).toBeUndefined();
+});

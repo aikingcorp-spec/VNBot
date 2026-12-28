@@ -181,7 +181,7 @@ const OPEN =
 const PAGE_WORD =
   /^(?:(?:một |1 |a |the )?(?:new )?(?:tab|thẻ|trang|trang web|web|website|cửa sổ)(?: mới)?(?: của)? )/u;
 const PAGE_TAIL =
-  /(?: (?:trên|ở|trong) (?:trang|tab|trình duyệt|cửa sổ|chrome|web)(?: này| đó)?| (?:mới|website|page|tab|này))+$/u;
+  /(?: (?:(?:trên|ở|trong) (?:trang|tab|trình duyệt|cửa sổ|chrome|web)|mới|website|page|tab|này|đó))+$/u;
 const GO_OVER = /^(?:qua|sang|chuyển|go to|switch to) /u;
 const APP_WORD = /^(?:app|ứng dụng|phần mềm|chương trình) /u;
 /** A name with one of these is a longer task, which needs a look at the screen. */
