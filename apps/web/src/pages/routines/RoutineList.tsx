@@ -20,6 +20,7 @@ import {
   Mail,
   MessageSquare,
   Play,
+  Plug,
   Plus,
   Repeat,
 } from "lucide-react";
@@ -39,6 +40,8 @@ export function routineTriggerSummary(
     parts.push(words ? t`${label} with ${words}` : label);
   };
   if (routine.watch) event(t`When something changes`, "watch");
+  if (routine.subscriptions?.some((sub) => sub.kind === "app"))
+    parts.push(t`Events from connected apps`);
   if (routine.endsAt) {
     const end = formatRoutineEnd(routine.endsAt, routine.timezone, locale);
     parts.push(t`until ${end}`);
@@ -54,6 +57,7 @@ export function routineTriggerSummary(
 function routineTriggerIcon(routine: Routine): LucideIcon {
   if (routine.crons.length > 0) return Clock;
   if (routine.watch) return Eye;
+  if (routine.subscriptions?.some((sub) => sub.kind === "app")) return Plug;
   if (routine.messageProvider) return MessageSquare;
   if (routine.emailSenders) return Mail;
   if (routine.webhookEnabled) return Globe;
@@ -231,6 +235,15 @@ function RoutineListRow({
               {routineTriggerSummary(routine, scheduleLabels, i18n.locale)}
             </span>
             <OwnerLabel routine={routine} />
+            {routine.active && routine.unavailableAppTriggers?.length ? (
+              <span className="text-warning">
+                <Trans>No events are arriving</Trans>
+              </span>
+            ) : routine.active && routine.appTriggerReviews?.length ? (
+              <span className="text-warning">
+                <Trans>Some messages may be missing</Trans>
+              </span>
+            ) : null}
             {routine.modelProvider && routine.modelId ? (
               <span className="truncate">{routine.modelId}</span>
             ) : null}

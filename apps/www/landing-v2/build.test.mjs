@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const distDir = join(here, "dist");
 const workerPath = join(here, "dist-worker.mjs");
-const publishedVersion = "0.7.1";
+const publishedVersion = "0.7.2";
 
 function runBuild(envOverrides = {}) {
   const env = { ...process.env };

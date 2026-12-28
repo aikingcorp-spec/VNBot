@@ -535,6 +535,8 @@ test("imports a Grok Bot export as a new bot", async ({ page }, testInfo) => {
   );
   // The other bot in the export is still waiting, so its list stays open.
   await expect(grok.getByRole("checkbox", { name: "Wren" })).toBeVisible();
+  await expect(grok.getByLabel("Imported", { exact: true })).toBeVisible();
+  await expect(grok.getByRole("button", { name: "Import 1 Bot" })).toBeVisible();
   await panel.getByRole("button", { name: "Close", exact: true }).click();
   await expect(panel).toHaveCount(0);
   await page.goto("/app");

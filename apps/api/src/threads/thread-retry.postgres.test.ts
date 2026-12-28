@@ -181,11 +181,11 @@ describe.skipIf(!enabled)("threads.retry (PostgreSQL)", () => {
     return group.id;
   };
 
-  it("includes retry eligibility when the chat is opened after the failure", async () => {
+  it("includes retry eligibility and the model pin when the chat opens after a failure", async () => {
     const { run } = await failedReply();
     const response = await call("get", { botId });
     expect(await response.json()).toMatchObject({
-      json: { run: { id: run.id, retryable: true } },
+      json: { run: { id: run.id, retryable: true, modelPinned: true } },
     });
   });
 

@@ -42,7 +42,7 @@ import { EMAIL_CODE_LENGTH, EmailCodeInput } from "../../components/account/Emai
 import { PasskeySignIn, usePasskeySignIn } from "../../components/account/PasskeySignIn";
 import { SocialSignInButtons } from "../../components/account/SocialSignInButtons";
 import { SignupLoading } from "../../components/PageLoading";
-import { cancelAddingAccount } from "../../lib/auth/account-switching";
+import { cancelAddingAccount, finishAddingAccount } from "../../lib/auth/account-switching";
 import { authClient } from "../../lib/auth/auth";
 import type { AuthCapabilities } from "../../lib/auth/auth-capabilities";
 import { fetchAuthCapabilities } from "../../lib/auth/auth-capabilities";
@@ -364,7 +364,7 @@ export function AuthPage({
         setSearchParams({ verify: "email", ...(next ? { next } : {}) });
         return;
       }
-      enterApp();
+      enterApp(result.data?.user?.id);
     } catch {
       if (setupAccountCreated) {
         clearSetupToken();
@@ -416,7 +416,7 @@ export function AuthPage({
         setCode("");
         return;
       }
-      enterApp();
+      enterApp(result.data?.user?.id);
     } catch {
       setCode("");
       setResendIn(0);
@@ -427,7 +427,7 @@ export function AuthPage({
     }
   }
 
-  function enterApp() {
+  function enterApp(userId?: string) {
     clearSpaceSelection();
     // Another account signed in: the one left keeps no drafts here, as switching does.
     if (addingAccount) clearComposerDrafts();
@@ -435,6 +435,7 @@ export function AuthPage({
     // first beats it, so the guards bounce through sign-in and the shell.
     entering.current = true;
     setPending(true);
+    if (userId) finishAddingAccount(userId);
   }
 
   async function resendCode() {

@@ -96,6 +96,8 @@ it.each([
   "labs",
   "updates",
   "general.point-and-ask",
+  "general.short-replies-in-new-chats",
+  "general.suggested-next-messages",
 ])("does not offer %s when the plan, Space or device rules it out", (id) => {
   const places = registry();
   expect(places.find((p) => p.id === id)?.allowed).toBe(false);
@@ -112,6 +114,10 @@ it.each([
   ["đính kèm tệp", "message"],
   ["trí nhớ", "memory"],
   ["múi giờ", "general.timezone"],
+  ["bộ sưu tập", "general.crm-in-sidebar"],
+  ["CRM", "general.crm-in-sidebar"],
+  ["trả lời ngắn", "general.short-replies-in-new-chats"],
+  ["gợi ý câu tiếp theo", "general.suggested-next-messages"],
 ])("uses the local label or English name for %s", (query, id) => {
   expect(matchPlaces(registry(), query).map((p) => p.id)).toEqual([id]);
 });
@@ -130,6 +136,10 @@ it.each([
   ["đổi model trên thanh chat", "general.model-picker-in-chat"],
   ["Đổi múi giờ", "general.timezone"],
   ["múi giờ", "general.timezone"],
+  ["bộ sưu tập", "general.crm-in-sidebar"],
+  ["CRM", "general.crm-in-sidebar"],
+  ["trả lời ngắn", "general.short-replies-in-new-chats"],
+  ["gợi ý câu tiếp theo", "general.suggested-next-messages"],
   ["Tắt gợi ý câu tiếp theo", "general.suggested-next-messages"],
   ["gợi ý câu tiếp theo", "general.suggested-next-messages"],
   ["tắt gợi ý câu hỏi tiếp theo", "general.suggested-next-messages"],

@@ -48,6 +48,8 @@ import {
   readArchive,
   unreadable,
 } from "./account-import-archive.js";
+import { importBoardRecord } from "./account-import-boards.js";
+import { ImportedChatPrivacy } from "./account-import-chat-privacy.js";
 
 const MESSAGE_BATCH_SIZE = 500;
 
@@ -75,18 +77,29 @@ function remapPageLinks(value: unknown, ids: ReadonlyMap<string, string>): unkno
   return value;
 }
 
-/** No run comes across with an archive, so a helper card still working there shows as stopped. */
-function settleRunningHelpers(blocks: unknown[]): unknown[] {
-  return blocks.map((block) =>
-    block &&
-    typeof block === "object" &&
-    "kind" in block &&
-    block.kind === "subagent" &&
-    "status" in block &&
-    block.status === "running"
-      ? { ...block, status: "failed", result: STOPPED_HELPER_RESULT }
-      : block,
-  );
+/** A file record can arrive without its bytes. Only link files the import actually kept. */
+function importedBlocks(
+  blocks: unknown[],
+  ids: ReadonlyMap<string, string>,
+  kept: ReadonlySet<string>,
+) {
+  const restored = blocks.map((block) => {
+    if (!block || typeof block !== "object" || !("kind" in block)) return block;
+    if (
+      (block.kind === "file" || block.kind === "image" || block.kind === "app") &&
+      (!("artifactId" in block) ||
+        typeof block.artifactId !== "string" ||
+        !kept.has(block.artifactId))
+    )
+      return {
+        kind: "text",
+        text: "Bản xuất thiếu tệp đính kèm. Hãy tải tệp từ cuộc trò chuyện gốc.",
+      };
+    if (block.kind === "subagent" && "status" in block && block.status === "running")
+      return { ...block, status: "failed", result: STOPPED_HELPER_RESULT };
+    return block;
+  });
+  return remapPageLinks(remapIds(restored, ids), ids) as Prisma.InputJsonValue;
 }
 
 /** Replaces every string that is exactly a mapped id; ids are random, so text never collides. */
@@ -110,6 +123,7 @@ type PendingArtifact = {
 
 /** One source space being written into a new space owned by the importer. */
 class SpaceImport {
+  board?: { id: string; prefix: string; sourceId: string };
   readonly ids = new Map<string, string>();
   readonly bots = new Map<
     string,
@@ -122,14 +136,12 @@ class SpaceImport {
   readonly seenPageVersions = new Set<string>();
   readonly artifacts = new Map<string, PendingArtifact>();
   readonly parentLinks: Array<{ botId: string; parentBotId: string }> = [];
-  readonly privateBots: string[] = [];
+  readonly chats = new ImportedChatPrivacy();
   /** The exporter's private chats and memory with a bot someone else made, which stay behind. */
   readonly leftOut = new Set<string>();
   readonly homes = new Map<string, string>();
   readonly receivedArtifacts = new Set<string>();
   readonly receivedHomeFiles = new Set<string>();
-  boardId: string | null = null;
-  maxTicketNumber = 0;
   recordsDone = false;
   executablesDone = false;
   messages: WriteStream | null = null;
@@ -339,7 +351,6 @@ class AccountImporter implements ArchiveSink {
     // A page without a version could never open.
     if ([...space.pageVersions.values()].includes(0)) throw missingRecord();
     await this.tenant(async () => {
-      await this.writeMessages(space);
       const { prisma } = this.deps;
       // The page opens on, and its next save follows, the newest version the archive holds.
       for (const [sourceId, currentVersion] of space.pageVersions)
@@ -352,22 +363,12 @@ class AccountImporter implements ArchiveSink {
         if (parentBotId)
           await prisma.bot.update({ where: { id: link.botId }, data: { parentBotId } });
       }
-      // Last, once the history from its shared days is written: a private bot hides that chat.
-      if (space.privateBots.length)
-        await prisma.bot.updateMany({
-          where: { id: { in: space.privateBots } },
-          data: { conversationMode: "private" },
-        });
-      if (space.boardId)
-        await prisma.board.update({
-          where: { id: space.boardId },
-          data: { nextNumber: space.maxTicketNumber + 1 },
-        });
     });
     space.recordsDone = true;
   }
 
   private async importRecord(record: AccountExportRecord) {
+    if (record.type === "browser_sync_connection") return;
     const space = this.current!;
     const { prisma } = this.deps;
     const { spaceId } = space;
@@ -414,6 +415,7 @@ class AccountImporter implements ArchiveSink {
           });
         const thread = await prisma.thread.create({ data: { spaceId, groupId: id, userId } });
         space.groupThreads.set(record.id, thread.id);
+        space.chats.add(record, thread.id);
         return;
       }
       case "thread": {
@@ -653,6 +655,9 @@ class AccountImporter implements ArchiveSink {
             messageProvider: record.messageProvider,
             // The chat trigger and the watch are the only events an import carries, so only their
             // conditions come.
+            subscriptions: record.messageProvider
+              ? [{ kind: "chat", provider: record.messageProvider, ...record.eventFilters.chat }]
+              : [],
             eventFilters: {
               ...(record.messageProvider && record.eventFilters.chat
                 ? { chat: record.eventFilters.chat }
@@ -703,57 +708,12 @@ class AccountImporter implements ArchiveSink {
           },
         });
         return;
+      case "board_collection":
+      case "board_record":
       case "board":
-        if (space.boardId) throw unreadable();
-        space.boardId = newId();
-        await prisma.board.create({
-          data: {
-            id: space.boardId,
-            spaceId,
-            name: record.name,
-            ticketPrefix: record.ticketPrefix,
-          },
-        });
-        return;
-      case "ticket": {
-        if (!space.boardId) throw missingRecord();
-        space.maxTicketNumber = Math.max(space.maxTicketNumber, record.number);
-        await prisma.ticket.create({
-          data: {
-            id: newId(),
-            boardId: space.boardId,
-            spaceId,
-            number: record.number,
-            title: record.title,
-            description: record.description,
-            status: record.status,
-            priority: record.priority,
-            assigneeBotId: space.optional(record.assigneeBotId),
-            createdByBotId: space.optional(record.createdByBotId),
-            createdByUserId: record.createdByExporter ? userId : null,
-            createdAt: new Date(record.createdAt),
-            updatedAt: new Date(record.updatedAt),
-            completedAt: date(record.completedAt),
-            archivedAt: date(record.archivedAt ?? null),
-          },
-        });
-        return;
-      }
-      case "ticket_comment": {
-        const ticketId = space.mapped(record.ticketId);
-        await prisma.ticketComment.create({
-          data: {
-            id: newId(),
-            ticketId,
-            spaceId,
-            authorBotId: space.optional(record.authorBotId),
-            authorUserId: record.authoredByExporter ? userId : null,
-            body: record.body,
-            createdAt: new Date(record.createdAt),
-          },
-        });
-        return;
-      }
+      case "ticket":
+      case "ticket_comment":
+        return importBoardRecord(prisma, space, userId, record, newId);
     }
   }
 
@@ -784,6 +744,8 @@ class AccountImporter implements ArchiveSink {
             memoryScope: record.memoryScope,
             voiceId: record.voiceId,
             autoSpeak: record.autoSpeak,
+            speakInInternalMeetings: record.speakInInternalMeetings ?? false,
+            speakInExternalMeetings: record.speakInExternalMeetings ?? false,
             teamChatAmbientEnabled: record.teamChatAmbientEnabled,
             teamChatRules: record.teamChatRules,
             crossSpaceCommunication: record.crossSpaceCommunication,
@@ -811,10 +773,10 @@ class AccountImporter implements ArchiveSink {
     });
     if (record.parentBotId)
       space.parentLinks.push({ botId: bot.id, parentBotId: record.parentBotId });
-    if (record.conversationMode === "private") space.privateBots.push(bot.id);
+    space.chats.add(record, thread.id, bot.id);
   }
 
-  private async writeMessages(space: SpaceImport) {
+  private async writeMessages(space: SpaceImport, kept: ReadonlySet<string>) {
     const stream = space.messages;
     if (!stream) return;
     space.messages = null;
@@ -844,9 +806,7 @@ class AccountImporter implements ArchiveSink {
         threadId,
         seq: record.seq,
         role: record.role,
-        blocks: settleRunningHelpers(
-          remapPageLinks(remapIds(record.blocks, space.ids), space.ids) as unknown[],
-        ) as Prisma.InputJsonValue,
+        blocks: importedBlocks(record.blocks, space.ids, kept),
         botId: space.optional(record.botId),
         replyToMessageId: space.optional(record.replyToMessageId),
         replyQuote: record.replyQuote,
@@ -951,6 +911,11 @@ class AccountImporter implements ArchiveSink {
           createdAt: new Date(record.createdAt),
         });
       }
+      await this.writeMessages(space, kept);
+      await space.chats.write(this.deps.prisma, {
+        spaceId: space.spaceId,
+        userId: this.actor.userId,
+      });
       if (rows.length) await this.deps.prisma.artifact.createMany({ data: rows });
     });
     for (const [homeKey, staging] of space.homes)

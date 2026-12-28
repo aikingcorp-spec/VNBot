@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { LabFeature } from "@rakazo/contracts";
+import { labCopy } from "@rakazo/i18n/workspace-apps";
 import { SettingsGroup, SettingsSwitchRow } from "../../components/settings/SettingsRows";
 import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
@@ -20,7 +21,7 @@ export function LabsSettingsPanel({
       onLabToggle(next.feature, next.enabled, client),
     failed: t`Couldn't update Labs`,
   });
-  const copy = useLabCopy();
+  const copy = labCopy();
   return (
     <SettingsGroup data-testid="settings-labs">
       {available.map((feature) => (
@@ -36,35 +37,4 @@ export function LabsSettingsPanel({
       ))}
     </SettingsGroup>
   );
-}
-
-export function useLabCopy() {
-  const { t, i18n } = useLingui();
-  const copy: Record<LabFeature, { title: string; description: string }> = {
-    mail: {
-      title: t`Mail`,
-      description: t`Read, reply to, and approve your bots' email conversations`,
-    },
-    calendar: {
-      title: t`Calendar`,
-      description: t`A unified calendar of dated records, routines, and meetings`,
-    },
-    board: {
-      title: t`Tasks`,
-      description:
-        i18n.locale === "vi"
-          ? "Cho phép bot tự động nhận phiếu việc từ Bảng việc. Bạn vẫn có thể dùng Bảng việc khi tắt mục này."
-          : t`Let your bots start work when assigned a task. The board stays available when this is off.`,
-    },
-    collections: {
-      title: t`CRM`,
-      description: t`Track contacts, deals, projects, and custom lists your bots keep up to date`,
-    },
-    brief_updates: {
-      title: t`Short texts`,
-      description: t`A bot setting to reply in a few short messages, like texting, with its working kept out of the chat`,
-    },
-  };
-
-  return copy;
 }

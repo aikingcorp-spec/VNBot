@@ -141,6 +141,51 @@ describe("CreateBotDialog", () => {
     },
   );
 
+  it("preserves an explicitly chosen VNBot colour through a failed create and retry", async () => {
+    const onCreate = vi
+      .fn(async (_input: CreateBotDialogInput) => undefined)
+      .mockRejectedValueOnce(new Error("Try again"));
+    await render(onCreate, "rakazo");
+    await click(button("Color #10B981"));
+    await typeName("Scout");
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: "#10B981::shape_0" });
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: "#10B981::shape_0" });
+  });
+
+  it("holds the submitted look until creation fails and allows a new look on retry", async () => {
+    const request = deferred<undefined>();
+    const onCreate = vi
+      .fn(async (_input: CreateBotDialogInput) => undefined)
+      .mockImplementationOnce(() => request.promise);
+    await render(onCreate, "organic", twoSpaces);
+    await typeName("Scout");
+    await click(button("Sen"));
+    await click(button("Color #10B981"));
+    await click(button("Create"));
+
+    await click(button("Bánh chưng"));
+    await click(button("Color #F97316"));
+    expect(button("Sen").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Color #10B981").getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector('input[placeholder="Name your Bot"]')?.matches(":disabled")).toBe(
+      true,
+    );
+    await click(document.querySelector<HTMLElement>('[data-testid="create-bot-space"]')!);
+    expect(document.querySelector('[role="option"]')).toBeNull();
+
+    await act(async () => request.reject(new Error("Try again")));
+    await click(button("Bánh chưng"));
+    await click(button("Color #F97316"));
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({
+      name: "Scout",
+      color: "#F97316::shape_1",
+      avatarSet: "vnbot",
+    });
+  });
+
   it.each(["Nón", "Bánh chưng", "Áo dài", "Khăn rằn", "Sen", "Sương", "Lồng đèn", "Tre"])(
     "sends the %s mascot and selected colour without an organic family",
     async (label) => {

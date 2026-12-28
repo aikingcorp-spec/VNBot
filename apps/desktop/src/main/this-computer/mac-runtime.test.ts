@@ -12,6 +12,7 @@ import {
   installContainerRuntime,
   installServerBundle,
   nativeStackEligible,
+  pruneComputerImages,
   pruneRuntimes,
   RuntimeTooOldError,
   readServerBundle,
@@ -579,5 +580,57 @@ describe("pruneRuntimes", () => {
     }
     await pruneRuntimes(dir, ["postgres-16.15.0", "server-1.0.0"]);
     expect((await readdir(dir)).sort()).toEqual(["postgres-16.15.0", "server-1.0.0"]);
+  });
+});
+
+describe("pruneComputerImages", () => {
+  const computer = "ghcr.io/aikingcorp-spec/vnbot/computer";
+  const names = [
+    `${computer}:v1.0.0`,
+    `${computer}:v1.1.0`,
+    `${computer}:v1.2.0`,
+    `${computer}:v1.3.0`,
+    `${computer}:v1.10.0`,
+    `${computer}:v1.2.0-test`,
+    `${computer}-other:v1.0.0`,
+    "ghcr.io/elie222/rakazo/computer:v1.0.0",
+    `${computer}:edge`,
+    "docker.io/library/postgres:16",
+    "docker.io/someone/computer:v1.0.0",
+  ];
+  const prune = async (listCode = 0, current = `${computer}:v1.3.0`, missingReference = false) => {
+    const removed: string[][] = [];
+    const { deps } = runtimeDeps(async (_cli, args) => {
+      if (!args.includes("ls")) removed.push(args);
+      const entries =
+        args[0] === "ls"
+          ? [
+              {
+                configuration: {
+                  image: { reference: missingReference ? undefined : `${computer}:v1.1.0` },
+                },
+              },
+            ]
+          : names.map((name) => ({ configuration: { name } }));
+      return { code: args[0] === "ls" ? listCode : 0, stdout: JSON.stringify(entries), stderr: "" };
+    });
+    await pruneComputerImages(deps, "container", current);
+    return removed;
+  };
+
+  it("removes earlier releases no computer uses, and nothing else", async () => {
+    await expect(prune()).resolves.toEqual([
+      ["image", "rm", `${computer}:v1.0.0`, `${computer}:v1.2.0`],
+    ]);
+  });
+
+  it("removes nothing when it cannot tell which images are in use", async () => {
+    await expect(prune(1)).resolves.toEqual([]);
+    await expect(prune(0, undefined, true)).resolves.toEqual([]);
+  });
+
+  it("never treats an overridden repository or a moving tag as a release", async () => {
+    await expect(prune(0, "docker.io/someone/computer:v1.3.0")).resolves.toEqual([]);
+    await expect(prune(0, `${computer}:edge`)).resolves.toEqual([]);
   });
 });

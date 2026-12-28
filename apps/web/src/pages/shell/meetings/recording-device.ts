@@ -136,7 +136,7 @@ export function browserMeetingDevice(
     },
     async transcribe(wav, signal) {
       if (!userId || !spaceId || sessionChangedUnderPage()) throw new Error("Session changed");
-      await ensureVoiceConsent(spaceId, undefined, signal, userId);
+      await ensureVoiceConsent(spaceId, undefined, signal, userId, "transcribe");
       if (sessionChangedUnderPage()) throw new Error("Session changed");
       return transcribeAudio(wav, {
         spaceId,

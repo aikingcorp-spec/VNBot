@@ -74,11 +74,11 @@ import {
   runLeaseFor,
 } from "../assembly/run-messages.js";
 import { textContentArg } from "../turn/tool-text.js";
+import { chatOrComputerFile } from "./pages/run-tools-page-images.js";
 import { listStoppedRunFiles, readStoppedRunFile } from "./run-stopped-file.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
 import { captureBotScreen, recordComputerAction } from "./run-tools-computer.js";
 import { attachFileNotFoundError, attachFileOutsideHomeError } from "./run-tools-files.prompt.js";
-import { chatOrComputerFile } from "./run-tools-page-images.js";
 
 export type AttachmentBlock = Extract<MessageBlock, { kind: "image" | "file" }>;
 

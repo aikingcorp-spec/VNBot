@@ -66,13 +66,16 @@ describe("approval rules", () => {
         : client.userActionAutoReviewPreference;
       const block = { ...rule, matchValue: "delete", effect: "deny" };
       const never = { enabled: true, skipApprovals: true };
-      const ask = { enabled: false, skipApprovals: false };
+      const ask = { enabled: false, skipApprovals: false, awayMode: null };
       preferences.findUnique.mockResolvedValue(never);
       rules.findMany.mockResolvedValue([rule, block]);
       await expect(listApprovalRules(client.prisma, scope)).resolves.toEqual([block]);
       await expect(findAutoReviewPreference(client.prisma, scope)).resolves.toEqual(ask);
       await expect(
         saveAutoReviewPreference(client.prisma, scope, never, ask),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      await expect(
+        saveAutoReviewPreference(client.prisma, scope, { awayMode: "never" }, ask),
       ).rejects.toMatchObject({ kind: "FORBIDDEN" });
       await expect(saveStandingApproval(client.prisma, scope, rule)).rejects.toMatchObject({
         kind: "FORBIDDEN",
@@ -249,6 +252,17 @@ describe("space guests", () => {
     await expect(findAutoReviewPreference(client.prisma, scope)).resolves.toEqual({
       enabled: false,
       skipApprovals: false,
+      awayMode: null,
+    });
+    client.userActionAutoReviewPreference.findUnique.mockResolvedValue({
+      enabled: true,
+      skipApprovals: false,
+      awayMode: "never",
+    });
+    await expect(findAutoReviewPreference(client.prisma, scope)).resolves.toEqual({
+      enabled: true,
+      skipApprovals: false,
+      awayMode: "ask",
     });
     await expect(saveApprovalRule(client.prisma, scope, rule)).rejects.toBeInstanceOf(
       GuestForbiddenError,
@@ -273,6 +287,42 @@ describe("space guests", () => {
 });
 
 describe("auto review", () => {
+  it.each([false, true])(
+    "uses the latest away preference for main edits, including legacy pairs (override: %s)",
+    async (overridden) => {
+      const client = confirmationsClient({ overridden });
+      const table = overridden
+        ? client.actionAutoReviewPreference
+        : client.userActionAutoReviewPreference;
+      const defaults = { enabled: true, skipApprovals: false, awayMode: null };
+      table.findUnique.mockResolvedValue({ ...defaults, awayMode: "ask" });
+
+      for (const patch of [
+        { enabled: false, skipApprovals: true, awayMode: "auto" },
+        { skipApprovals: true, awayMode: "never" },
+        { enabled: false, skipApprovals: true },
+      ] as const) {
+        await saveAutoReviewPreference(client.prisma, scope, patch, defaults);
+        expect(table.upsert).toHaveBeenLastCalledWith(
+          expect.objectContaining({ update: { ...patch, awayMode: "ask" } }),
+        );
+      }
+
+      const locks = vi.mocked(client.prisma.$queryRaw).mock;
+      const lockName = overridden ? "space_members" : "approval-account";
+      const lockIndex = locks.calls.findIndex((call) => JSON.stringify(call[0]).includes(lockName));
+      expect(lockIndex).toBeGreaterThanOrEqual(0);
+      expect(locks.invocationCallOrder[lockIndex]).toBeLessThan(
+        table.findUnique.mock.invocationCallOrder[0]!,
+      );
+
+      await saveAutoReviewPreference(client.prisma, scope, { awayMode: "never" }, defaults);
+      expect(table.upsert).toHaveBeenLastCalledWith(
+        expect.objectContaining({ update: { awayMode: "never" } }),
+      );
+    },
+  );
+
   it("refuses a mode change when the Space no longer uses its own approvals", async () => {
     const client = confirmationsClient();
     await expect(
@@ -299,18 +349,19 @@ describe("auto review", () => {
     await expect(findAutoReviewPreference(client.prisma, scope)).resolves.toEqual({
       enabled: true,
       skipApprovals: false,
+      awayMode: null,
     });
     await saveAutoReviewPreference(
       client.prisma,
       scope,
-      { skipApprovals: true },
-      { enabled: false, skipApprovals: false },
+      { skipApprovals: true, awayMode: "ask" },
+      { enabled: false, skipApprovals: false, awayMode: null },
     );
 
     expect(client.userActionAutoReviewPreference.upsert).toHaveBeenCalledWith({
       where: { userId: "user" },
-      create: { userId: "user", enabled: false, skipApprovals: true },
-      update: { skipApprovals: true },
+      create: { userId: "user", enabled: false, skipApprovals: true, awayMode: "auto" },
+      update: { skipApprovals: true, awayMode: "auto" },
     });
     expect(client.actionAutoReviewPreference.findUnique).not.toHaveBeenCalled();
     expect(client.actionAutoReviewPreference.upsert).not.toHaveBeenCalled();
@@ -349,8 +400,14 @@ describe("auto review", () => {
 
     expect(client.actionAutoReviewPreference.upsert).toHaveBeenCalledWith({
       where: { spaceId_userId: { spaceId: "space", userId: "user" } },
-      create: { spaceId: "space", userId: "user", enabled: true, skipApprovals: false },
-      update: { enabled: true },
+      create: {
+        spaceId: "space",
+        userId: "user",
+        enabled: true,
+        skipApprovals: false,
+        awayMode: null,
+      },
+      update: { enabled: true, awayMode: null },
     });
     expect(client.userActionAutoReviewPreference.upsert).not.toHaveBeenCalled();
   });

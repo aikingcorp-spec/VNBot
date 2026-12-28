@@ -33,6 +33,7 @@ for (const width of [390, 1280]) {
     await page.reload();
     const composer = page.getByTestId("composer-field").locator("textarea");
     await expect(composer).toBeEnabled();
+    const initialBar = (await page.getByTestId("composer-bar").boundingBox())!;
     await composer.fill(
       "Báo cáo ba phương án giao hàng cho cửa hàng, ghi thời gian và điều kiện từng phương án.",
     );
@@ -44,6 +45,7 @@ for (const width of [390, 1280]) {
       .getByText("Nhận tại cửa hàng miễn phí.", { exact: false });
     await expect(reply).toBeVisible();
     const composerBox = (await page.getByTestId("composer-bar").boundingBox())!;
+    expect(composerBox.width).toBeCloseTo(initialBar.width, 0);
     const suggestionBox = (await suggestion.boundingBox())!;
     const gap = composerBox.y - (suggestionBox.y + suggestionBox.height);
     expect(gap).toBeGreaterThanOrEqual(0);

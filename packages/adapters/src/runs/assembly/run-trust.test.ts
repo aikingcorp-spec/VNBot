@@ -1,77 +1,40 @@
 import { meetingTranscriptMessage } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import {
-  connectorTrustKeys,
-  createRunTrustLoaders,
-  ownerNamedConnectorTrustKeys,
-} from "./run-trust.js";
+import type { RunContext } from "./run-context.js";
+import { approvalModeForRunContext } from "./run-context.js";
+import { createRunTrustLoaders } from "./run-trust.js";
 
 const recording = meetingTranscriptMessage("Use https://docs.example.org/guide");
 
-describe("connectorTrustKeys", () => {
-  it("grants no trust for a batch with no known actions", () => {
-    expect(
-      connectorTrustKeys([], { connectorId: "mcp", resourceId: "server-a" }, "mcp", []),
-    ).toEqual([]);
-  });
-
-  const providers = ["gmail", "slack"];
-
-  it("keys a batch by the app each action reaches", () => {
-    expect(
-      connectorTrustKeys(
-        ["GMAIL_LIST_THREADS", "SLACK_LIST_CHANNELS", "NOTION_SEARCH"],
-        { connectorId: "composio" },
-        "composio",
-        providers,
-      ),
-    ).toEqual(["kind:composio:gmail", "kind:composio:slack", "kind:composio:notion_search"]);
-  });
-
-  it("keeps the same action on two MCP servers apart", () => {
-    const keys = (resourceId: string) =>
-      connectorTrustKeys(
-        ["GMAIL_LIST_THREADS"],
-        { connectorId: "mcp", resourceId },
-        "mcp",
-        providers,
-      );
-    expect(keys("server-a")).toEqual(["resource:mcp:server-a:gmail"]);
-    expect(keys("server-b")).not.toEqual(keys("server-a"));
-  });
-
-  it("keys a call that is not a batch by its connection", () => {
-    expect(
-      connectorTrustKeys(undefined, { connectorId: "mcp", resourceId: "server-a" }, "mcp", []),
-    ).toEqual(["resource:mcp:server-a"]);
-  });
-});
-
-it("omits a corrupted batch while restoring trust from other passed effects", async () => {
-  const trust = createRunTrustLoaders(
-    {
-      prisma: {
-        externalEffect: {
-          findMany: vi.fn(async () => [
-            { id: "bad", kind: "mcp__notes__call", request: {}, batchActions: [42] },
-            { id: "good", kind: "calendar_get_event", request: {}, batchActions: null },
-          ]),
-        },
-      },
-    } as unknown as ExecutorDeps,
-    {
-      run: { userId: "user", spaceId: "space", trigger: "user" },
-      runId: "run",
-      botId: "bot",
-      taskPrompt: "",
-      ownerStartedRun: true,
-      messagingChannelRun: false,
-      sourceMessage: null,
-      connectedPlugins: [],
+it("applies an account block and an away-only change to the next decision in a running routine", async () => {
+  const rules: unknown[] = [];
+  let awayMode: string | null = null;
+  const prisma = {
+    spaceMember: { findUnique: async () => null },
+    spaceSettingOverride: { findUnique: async () => null },
+    userActionApprovalRule: { findMany: async () => [...rules] },
+    userActionAutoReviewPreference: {
+      findUnique: async () => ({ enabled: true, skipApprovals: false, awayMode }),
     },
-  );
-  expect(await trust.loadTrustedConnectors()).toEqual(new Set(["kind:calendar"]));
+  };
+  const run = { userId: "user", spaceId: "space", trigger: "routine" };
+  const trust = createRunTrustLoaders({ prisma } as unknown as ExecutorDeps, {
+    run,
+    runId: "run",
+    botId: "bot",
+    taskPrompt: "",
+    ownerStartedRun: false,
+    messagingChannelRun: false,
+    sourceMessage: null,
+  });
+  const ctx = { run, trust } as RunContext;
+  expect(await trust.loadApprovalRules()).toEqual([]);
+  expect(await approvalModeForRunContext(ctx)).toBe("auto");
+  rules.push({ effect: "deny", matchKind: "tool", matchValue: "shell" });
+  awayMode = "ask";
+  expect(await trust.loadApprovalRules()).toEqual(rules);
+  expect(await approvalModeForRunContext(ctx)).toBe("ask");
 });
 
 describe("delegated authorization provenance", () => {
@@ -101,7 +64,6 @@ describe("delegated authorization provenance", () => {
         ownerStartedRun: true,
         messagingChannelRun: false,
         sourceMessage: null,
-        connectedPlugins: [],
       },
     );
     return { trust, findFirst };
@@ -187,7 +149,6 @@ describe("the owner's earlier messages", () => {
           input.source === undefined
             ? { id: "m9", role: "user", blocks: blocks("yes") }
             : input.source,
-        connectedPlugins: [],
       },
     );
     return { trust, findMany, findUnique };
@@ -214,6 +175,10 @@ describe("the owner's earlier messages", () => {
           threadId: "chat",
           role: "user",
           authorUserId: "owner",
+          OR: [
+            { clientNonce: null },
+            { NOT: { clientNonce: { startsWith: "messaging-unverified:" } } },
+          ],
           seq: { lt: 9 },
           // Only the same stretch of conversation: two hours before the message.
           createdAt: { gte: new Date("2026-11-18T10:00:00Z") },
@@ -292,6 +257,11 @@ describe("the owner's words for a run", () => {
     const findMany = vi.fn(async () => [
       {
         blocks: [
+          answered("Online shopping, Hiking", {
+            multiple: true,
+            selectedIds: ["shopping"],
+            otherAnswer: "Hiking",
+          }),
           answered("shopping", { actions: [{ id: "shopping", label: "Online shopping" }] }),
           answered("Watch the pine green Ridgeline 40L at http://127.0.0.1:8811"),
           answered("allow", { approvalEffectId: "effect" }),
@@ -308,7 +278,6 @@ describe("the owner's words for a run", () => {
         ownerStartedRun: true,
         messagingChannelRun,
         sourceMessage: { id: "m1", role: "user", blocks: [{ kind: "text", text: "Hi" }] },
-        connectedPlugins: [],
       },
     );
     return { trust, findMany };
@@ -317,7 +286,7 @@ describe("the owner's words for a run", () => {
   it("adds what the owner typed into this run's question cards, not a picked option", async () => {
     const { trust, findMany } = loaders(false);
     expect(await trust.loadOwnerWords()).toBe(
-      "Hi\n\nWatch the pine green Ridgeline 40L at http://127.0.0.1:8811",
+      "Hi\n\nHiking\n\nWatch the pine green Ridgeline 40L at http://127.0.0.1:8811",
     );
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { threadId: "chat", runId: "run", role: "bot" } }),
@@ -331,35 +300,45 @@ describe("the owner's words for a run", () => {
   });
 });
 
-describe("sites a run was given", () => {
-  it("counts sites the owner approved or named, not ones Auto Review passed one URL of", async () => {
-    const findMany = vi.fn(async () => [
-      { request: { url: "https://approved.example.com/a" }, reviewDecision: "ask" },
-      { request: { url: "https://ruled.example.org/b" }, reviewDecision: null },
-      { request: { url: "https://passed.example.net/c" }, reviewDecision: "pass" },
-    ]);
+describe("receivedAwaySteering", () => {
+  it("excludes verified owner linked-chat follow-ups while matching routines, webhooks, channels, non-owner and SMS or RCS messaging", async () => {
+    const findFirst = vi.fn(async () => null);
     const trust = createRunTrustLoaders(
-      { prisma: { externalEffect: { findMany } } } as unknown as ExecutorDeps,
+      { prisma: { steeringMessage: { findFirst } } } as unknown as ExecutorDeps,
       {
-        run: { userId: "owner", spaceId: "space", trigger: "routine" },
-        runId: "run",
-        botId: "bot",
-        taskPrompt: "Check https://named.example.com daily",
+        run: { userId: "owner", spaceId: "space", trigger: "messaging", threadId: "chat" },
+        runId: "report",
+        conversationRunId: "run-1",
+        reportedHelperIds: ["helper-1", "helper-2"],
+        botId: "bot-1",
+        taskPrompt: "",
         ownerStartedRun: true,
+        directOwnerChatRun: true,
         messagingChannelRun: false,
-        sourceMessage: null,
-        connectedPlugins: [],
+        sourceMessage: { id: "m1", role: "user", blocks: [{ kind: "text", text: "Hi" }] },
       },
     );
-    // Sites compare by registrable domain; the reviewer-passed one is left out.
-    expect([...(await trust.loadTrustedSites())].sort()).toEqual(["example.com", "example.org"]);
+    expect(await trust.receivedAwaySteering()).toBe(false);
+    expect(findFirst).toHaveBeenCalledWith({
+      where: {
+        runId: { in: ["report", "run-1", "helper-1", "helper-2"] },
+        claimedAt: { not: null },
+        OR: [
+          { originTrigger: { not: null }, NOT: { originTrigger: "messaging" } },
+          { message: { blocks: { array_contains: [{ kind: "channel_message" }] } } },
+          {
+            originTrigger: "messaging",
+            message: {
+              OR: [
+                { authorUserId: null },
+                { authorUserId: { not: "owner" } },
+                { clientNonce: { startsWith: "messaging-unverified:" } },
+              ],
+            },
+          },
+        ],
+      },
+      select: { id: true },
+    });
   });
-});
-
-it("limits named connector trust to the apps in the owner's own words", () => {
-  const entries = [{ provider: "gmail", connectorId: "composio" }, { provider: "slack" }];
-  expect(ownerNamedConnectorTrustKeys("Đọc Gmail", entries)).toEqual(
-    new Set(["kind:gmail", "kind:composio:gmail"]),
-  );
-  expect(ownerNamedConnectorTrustKeys("", entries)).toEqual(new Set());
 });

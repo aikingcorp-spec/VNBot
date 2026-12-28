@@ -5,7 +5,7 @@ import {
   MessagingConfigurationDenied,
   MessagingConfigurationRejected,
 } from "@rakazo/adapters";
-import { ClientError, displayName, messagingProviderName } from "@rakazo/core";
+import { ClientError, ClientRefusal, displayName, messagingProviderName } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   canViewBot,
@@ -261,9 +261,11 @@ export function messagingRoutes(ctx: RouterContext) {
             }),
           );
           if (linked) {
-            throw new ORPCError("BAD_REQUEST", {
-              message: "That bot is already linked to a chat app; unlink it first.",
-            });
+            throw new ClientRefusal(
+              "BAD_REQUEST",
+              "That bot is already linked to a chat app; unlink it first.",
+              "CHAT_ALREADY_LINKED",
+            );
           }
           const issued = await issueMessagingLinkCode(
             deps.prisma,
@@ -327,7 +329,11 @@ export function messagingRoutes(ctx: RouterContext) {
           } catch (error) {
             // The target chat is already linked elsewhere.
             if (isUniqueViolation(error)) {
-              throw new ClientError("BAD_REQUEST", "That bot is already linked to a chat app.");
+              throw new ClientRefusal(
+                "BAD_REQUEST",
+                "That bot is already linked to a chat app.",
+                "CHAT_ALREADY_LINKED",
+              );
             }
             throw error;
           }
@@ -589,7 +595,10 @@ export function messagingRoutes(ctx: RouterContext) {
             .map((provider) => {
               const entry = loaded.get(provider);
               const webhookUrl = deploymentWebhookUrl(deps.messagingWebhookOrigin, provider);
-              const descriptor = deploymentMessagingDescriptor(provider);
+              const descriptor = deploymentMessagingDescriptor(
+                provider,
+                entry && entry.state !== "absent" ? entry.summary.details : undefined,
+              );
               if (entry && entry.state !== "absent") {
                 return {
                   provider,
@@ -662,7 +671,7 @@ export function messagingRoutes(ctx: RouterContext) {
           await deps.messaging?.resolveProviders?.();
           return {
             provider: summary.provider,
-            ...deploymentMessagingDescriptor(summary.provider),
+            ...deploymentMessagingDescriptor(summary.provider, summary.details),
             configured: true,
             enabled: summary.enabled,
             source: "database" as const,
@@ -690,7 +699,7 @@ export function messagingRoutes(ctx: RouterContext) {
           await deps.messaging?.resolveProviders?.();
           return {
             provider: summary.provider,
-            ...deploymentMessagingDescriptor(summary.provider),
+            ...deploymentMessagingDescriptor(summary.provider, summary.details),
             configured: true,
             enabled: summary.enabled,
             source: "database" as const,

@@ -113,6 +113,7 @@ export function usePointAsk({
     ...ui,
     liveBlock,
     liveSpaceVoice: readiness.space,
+    liveConfirming: readiness.confirming,
     recheckLive: () => {
       void queryClient.invalidateQueries({ queryKey: voice.status.queryKey() });
       void queryClient.invalidateQueries({ queryKey: voice.realtime.status.queryKey() });

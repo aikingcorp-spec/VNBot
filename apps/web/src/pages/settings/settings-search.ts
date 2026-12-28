@@ -2,10 +2,11 @@ import { useLingui } from "@lingui/react/macro";
 import { useListSearch } from "@rakazo/chat-ui/hooks";
 import type { LabFeature } from "@rakazo/contracts";
 import { LAB_FEATURES } from "@rakazo/contracts";
+import { labCopy } from "@rakazo/i18n/workspace-apps";
 import { useEffect, useRef, useState } from "react";
 import { desktopBridge } from "../../lib/platform/desktop";
+import { useEventListener } from "../../lib/use-event-listener";
 import type { SettingsSection } from "../shell/shell-overlay-url";
-import { useLabCopy } from "./LabsSettingsPanel";
 import { settingRow } from "./places/place-match";
 import type { SettingsNavItem } from "./settings-nav";
 
@@ -27,7 +28,7 @@ export function useSettingsResults(
 ) {
   const { t } = useLingui();
   const desktop = desktopBridge();
-  const copy = useLabCopy();
+  const copy = labCopy();
   const sections: Result[] = items.map((item) => ({ item, keywords: item.keywords }));
   const results = sections.flatMap(({ item, keywords }) => {
     const rows: Result[] = [{ item, keywords }];
@@ -79,6 +80,14 @@ export function useSettingsResults(
           t`Comfortable`,
         );
         add("bot-style", t`Bot style`, "kiểu bot|avatar|ảnh đại diện", true, t`Avatar`);
+        add(
+          "crm-in-sidebar",
+          t`CRM in sidebar`,
+          "collections|bộ sưu tập|crm ở thanh bên",
+          true,
+          t`Collections`,
+          "CRM",
+        );
         add("language", t`Language`, "ngôn ngữ|tiếng việt|tiếng anh|đổi ngôn ngữ");
         add("timezone", t`Timezone`, "múi giờ|time zone");
         add("chat", t`Chat`, "hội thoại");
@@ -87,6 +96,13 @@ export function useSettingsResults(
           "model-picker-in-chat",
           t`Model picker in chat`,
           "model picker|chat model picker|model selector in chat|chọn mô hình trong khung chat|bộ chọn mô hình ở thanh chat|chọn model trong chat|chọn mô hình ở ô nhập|model trên thanh chat|mô hình trên thanh chat|model ở thanh chat|mô hình ở thanh chat|model ở khung chat|model in the chat bar",
+        );
+        add(
+          "short-replies-in-new-chats",
+          t`Short replies in new chats`,
+          "trả lời ngắn|tin nhắn ngắn",
+          true,
+          t`Short texts`,
         );
         add("stream-replies", t`Stream replies`, "hiện dần câu trả lời|trả lời từng chữ");
         add(
@@ -105,7 +121,7 @@ export function useSettingsResults(
           t`Notifications`,
           "thông báo|âm thanh|sound",
           Boolean(desktop),
-          t`Sound for alerts that need attention`,
+          t`Notification sounds`,
         );
         add(
           "security",
@@ -171,13 +187,9 @@ export function useSettingsResults(
             {
               mail: "mail|thư",
               calendar: "calendar|lịch",
-              board: "tasks|bảng việc|kanban",
-              collections: "CRM",
-              brief_updates: "short texts|tin nhắn ngắn",
             }[feature],
             labs.includes(feature),
             copy[feature].description,
-            ...(feature === "board" ? ["Kanban"] : []),
           );
         break;
     }
@@ -205,9 +217,14 @@ export function useSettingsSearch(
   const searchInput = useRef<HTMLInputElement>(null);
   const [jump, setJump] = useState<{ id: SettingsSection; label?: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  useEventListener(jump ? document : null, "focusin", () => setJump(null));
   useEffect(() => {
     const body = scrollRef.current;
     if (!jump || jump.id !== section || !body) return;
+    if (active) {
+      setJump(null);
+      return;
+    }
     body.scrollTop = 0;
     if (!jump.label) {
       setJump(null);
@@ -230,7 +247,7 @@ export function useSettingsSearch(
     });
     observer.observe(body, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [jump, section]);
+  }, [active, jump, section]);
 
   function select(id: SettingsSection, label?: string) {
     setJump(active ? { id, label } : null);

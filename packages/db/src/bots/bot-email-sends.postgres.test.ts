@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
-import { asSystem, runAsTenant } from "../database/row-security.js";
+import { asSystem, runAsSystem, runAsTenant } from "../database/row-security.js";
+import { provisionMessagingIdentity } from "../messaging/messaging.js";
 import { reserveBotEmailSend } from "./bot-email-sends.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -142,9 +143,9 @@ describePostgres("bot email send limits (PostgreSQL)", () => {
   });
 
   it("requires a verified active owner, permits only the owner by default, and supports a pause", async () => {
-    expect(await reserve("bot", "space", ["stranger@example.test"], "stranger@example.test")).toBe(
-      "recipient",
-    );
+    expect(
+      await reserve("bot", "space", ["stranger@example.test"], "stranger@example.test"),
+    ).toEqual({ blocked: ["stranger@example.test"], ownerApprovals: true });
     await asSystem(prisma).user.update({ where: { id: userId }, data: { emailVerified: false } });
     expect(await reserve("bot", "space")).toBe("unverified");
     await asSystem(prisma).user.update({
@@ -166,12 +167,41 @@ describePostgres("bot email send limits (PostgreSQL)", () => {
       data: { botEmailAllowedRecipients: ["reports@example.test"] },
     });
     expect(await reserve("bot", "space", ["reports@example.test"])).toHaveProperty("id");
-    expect(await reserve("bot", "space", ["other@example.test"])).toBe("recipient");
+    expect(await reserve("bot", "space", ["other@example.test"])).toEqual({
+      blocked: ["other@example.test"],
+      ownerApprovals: true,
+    });
     await asSystem(prisma).user.update({
       where: { id: userId },
       data: { botEmailAllowedRecipients: [] },
     });
-    expect(await reserve("bot", "space", ["reports@example.test"])).toBe("recipient");
+    expect(await reserve("bot", "space", ["reports@example.test"])).toEqual({
+      blocked: ["reports@example.test"],
+      ownerApprovals: true,
+    });
+  });
+
+  it("forgets the recipients one owner approved when the bot passes to someone else", async () => {
+    const system = asSystem(prisma);
+    const identity = await runAsSystem("test fixture", () =>
+      provisionMessagingIdentity(prisma, { provider: "test", address: `${userId}-bot` }),
+    );
+    const where = { name: `${userId}-bot` };
+    const allowed = async () =>
+      (await system.botEmailAddress.findUniqueOrThrow({ where })).allowedRecipients;
+    try {
+      await system.botEmailAddress.create({
+        data: { ...where, botId: identity.botId, allowedRecipients: ["friend@example.test"] },
+      });
+      await system.bot.update({ where: { id: identity.botId }, data: { name: "Renamed" } });
+      expect(await allowed()).toEqual(["friend@example.test"]);
+      await system.bot.update({ where: { id: identity.botId }, data: { userId } });
+      expect(await allowed()).toEqual([]);
+    } finally {
+      await system.botEmailAddress.deleteMany({ where });
+      await system.bot.deleteMany({ where: { id: identity.botId } });
+      await system.user.deleteMany({ where: { id: identity.userId } });
+    }
   });
 
   it("uses a rolling window and applies manual increases without clearing previous usage", async () => {

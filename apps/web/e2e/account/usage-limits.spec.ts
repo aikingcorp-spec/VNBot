@@ -316,15 +316,12 @@ test("account menu shows the usage hint and Usage shows allowances and credits o
   await cards.first().getByRole("button", { name: "Refresh Claude allowance" }).click();
   await expect(cards.first().getByTestId("plan-limits-stale")).toBeVisible();
   await expect(settings.getByTestId("credit-balance")).toHaveCount(0);
-  await expect(settings.getByRole("cell", { name: /Claude Sonnet 4.5/ })).toBeVisible();
-  await expect(settings.getByRole("cell", { name: /Claude Sonnet 4.5/ })).toContainText(
-    "Anthropic",
-  );
-  const unlisted = settings.getByRole("cell", { name: "Unlisted model", exact: true });
+  const usageModel = (name: string) =>
+    settings.getByTestId("usage-model").filter({ has: page.getByText(name, { exact: true }) });
+  await expect(usageModel("Claude Sonnet 4.5")).toContainText("Anthropic");
+  const unlisted = settings.getByText("Unlisted model", { exact: true });
   await expect(unlisted).toBeVisible();
-  await expect(settings.getByRole("row").filter({ hasText: "Gemini 2.5 Flash Image" })).toHaveText(
-    /Google: Gemini 2\.5 Flash ImageOpenRouter6—{3}\$0\.24/,
-  );
+  await expect(usageModel("Google: Gemini 2.5 Flash Image")).toContainText("$0.24");
   await expect(settings).not.toContainText("opaque-legacy-id");
   await unlisted.scrollIntoViewIfNeeded();
   await captureScreenshot(page, testInfo, "usage-model-labels");
@@ -366,27 +363,26 @@ test("account menu shows the usage hint and Usage shows allowances and credits o
   await expect
     .poll(() => requests.some((body) => body.includes('"botId":"bot-1"') && body.includes('"7d"')))
     .toBe(true);
-  const totals = settings.getByTestId("usage-settings").locator("dl");
+  const totals = settings.getByTestId("usage-totals");
   // One call in this range reported no token count, so the total is marked as a lower bound.
   await expect(totals).toContainText("330,000+");
   await captureScreenshot(page, testInfo, "usage-tokens-partial");
   await expect(totals).toContainText("$1.40");
-  await expect(settings.getByRole("row").filter({ hasText: "Claude Sonnet 4.5" })).toContainText(
-    "300,000",
-  );
-  await expect(settings.getByRole("button", { name: "Nov 12: 330,000 tokens, $1.40" })).toHaveCount(
-    1,
-  );
+  await usageModel("Claude Sonnet 4.5").getByRole("button").first().click();
+  await expect(usageModel("Claude Sonnet 4.5")).toContainText("300,000");
+  await expect(
+    settings.getByRole("button", { name: "Nov 12: Text processed 330,000, cost $1.40" }),
+  ).toHaveCount(1);
   await captureScreenshot(page, testInfo, "usage-limits-settings-filtered");
-  await settings.getByRole("cell", { name: /Claude Sonnet 4.5/ }).scrollIntoViewIfNeeded();
-  const bar = settings.getByRole("button", { name: "Nov 12: 330,000 tokens, $1.40" });
+  await usageModel("Claude Sonnet 4.5").scrollIntoViewIfNeeded();
+  const bar = settings.getByRole("button", { name: "Nov 12: Text processed 330,000, cost $1.40" });
   await bar.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(bar).toBeFocused();
   const tooltip = page.locator('[data-slot="tooltip-content"]');
   await expect(tooltip).toBeVisible();
-  await expect(tooltip).toContainText("Nov 12: 330,000 tokens, $1.40");
+  await expect(tooltip).toContainText("Nov 12: Text processed 330,000, cost $1.40");
   await page.keyboard.press("Escape");
   await captureScreenshot(page, testInfo, "usage-limits-chart");
 

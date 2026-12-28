@@ -4,6 +4,7 @@ import { desktop } from "../desktop-state.js";
 import { t } from "../i18n.js";
 import { reportDesktopError } from "../system/monitoring.js";
 
+// Allow the worker's save deadline plus time for retrying and stopping the database.
 const NATIVE_SHUTDOWN_TIMEOUT_MS = 7 * 60_000;
 
 async function withNativeShutdownProgress<T>(waiting: Promise<T>, showProgress: boolean) {

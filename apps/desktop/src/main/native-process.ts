@@ -103,12 +103,13 @@ export function createNativeProcess(input: {
   env: NodeJS.ProcessEnv;
   ready(signal: AbortSignal): Promise<void>;
   onMessage?: (value: unknown) => void;
+  workerIpcShutdown?: boolean;
   onUnexpectedExit?: () => void;
   /** Optional rotating redacted log destination for stdout/stderr (MB-05). */
   logFile?: string;
   startupTimeoutMs?: number;
   stopTimeoutMs?: number;
-}): NativeRuntimeService {
+}): NativeRuntimeService & { stopAndSaveComputers(graceMs: number): Promise<void> } {
   let owned:
     | {
         child: ChildProcess;
@@ -116,8 +117,37 @@ export function createNativeProcess(input: {
         done: boolean;
         ready: boolean;
         stopping: boolean;
+        savedComputers: boolean;
+        requestedSave: boolean;
       }
     | undefined;
+  async function finishStop(
+    graceMs: number,
+    send?: (child: ChildProcess) => void | Promise<void>,
+    force = false,
+  ) {
+    const current = owned;
+    if (!current) return;
+    current.stopping = true;
+    try {
+      const sent = !current.done ? send?.(current.child) : undefined;
+      await withAbort(
+        Promise.resolve(sent).then(() => current.exited),
+        AbortSignal.timeout(graceMs),
+      );
+    } catch (error) {
+      if (force || current.requestedSave) throw error;
+      current.child.kill("SIGKILL");
+      await withAbort(current.exited, AbortSignal.timeout(Math.min(graceMs, 5_000)));
+    }
+    if (
+      !force &&
+      current.requestedSave &&
+      (!current.savedComputers || current.child.exitCode !== 0)
+    )
+      throw new Error("The worker did not finish saving computers.");
+    if (owned === current) owned = undefined;
+  }
   return {
     async start(signal) {
       if (owned) throw new Error("Native process already exists.");
@@ -134,11 +164,12 @@ export function createNativeProcess(input: {
         env: input.env,
         shell: false,
         windowsHide: true,
-        stdio: input.onMessage
-          ? [...baseStdio, "ipc"]
-          : output === "ignore"
-            ? "ignore"
-            : [...baseStdio],
+        stdio:
+          input.onMessage || input.workerIpcShutdown
+            ? [...baseStdio, "ipc"]
+            : output === "ignore"
+              ? "ignore"
+              : [...baseStdio],
       });
       if (output !== "ignore" && output !== "pipe-log") closeSync(output[1]);
       if (input.logFile) attachRedactedLogWriter(child, input.logFile);
@@ -147,8 +178,22 @@ export function createNativeProcess(input: {
       const exited = new Promise<void>((resolve) => {
         resolveExit = resolve;
       });
-      const current = { child, exited, done: false, ready: false, stopping: false };
+      const current = {
+        child,
+        exited,
+        done: false,
+        ready: false,
+        stopping: false,
+        savedComputers: false,
+        requestedSave: false,
+      };
       owned = current;
+      if (input.workerIpcShutdown) {
+        child.on("message", (message) => {
+          if (message === "shutdown-with-computers-complete" && current.requestedSave)
+            current.savedComputers = true;
+        });
+      }
       const startup = new AbortController();
       let spawnError: Error | undefined;
       const finish = () => {
@@ -164,7 +209,7 @@ export function createNativeProcess(input: {
         // A failed signal does not prove the process exited.
         if (child.pid === undefined) finish();
       });
-      child.once("exit", finish);
+      child.once(input.workerIpcShutdown ? "close" : "exit", finish);
       const combined = AbortSignal.any([
         signal,
         startup.signal,
@@ -180,30 +225,44 @@ export function createNativeProcess(input: {
         throw new Error("Native process did not become ready.", { cause: spawnError ?? error });
       }
     },
-    async stop(signal: NodeJS.Signals = "SIGTERM") {
-      const current = owned;
-      if (!current) return;
-      current.stopping = true;
-      const timeout = input.stopTimeoutMs ?? 5_000;
-      if (!current.done) {
-        if (input.onMessage && current.child.connected)
-          current.child.send("shutdown", (error) => {
-            if (error && !current.done) current.child.kill(signal);
+    async stop(signal: NodeJS.Signals = "SIGTERM", graceMs = input.stopTimeoutMs ?? 5_000) {
+      await finishStop(graceMs, (child) => {
+        if ((input.onMessage || input.workerIpcShutdown) && child.connected) {
+          child.send("shutdown", (error) => {
+            if (error && child.exitCode === null && child.signalCode === null) child.kill(signal);
           });
-        else current.child.kill(signal);
-        if ((await settleWithTimeout(current.exited, timeout)) === "timeout")
-          current.child.kill("SIGKILL");
-        await withAbort(current.exited, AbortSignal.timeout(timeout));
+        } else child.kill(signal);
+      });
+    },
+    async stopAndSaveComputers(graceMs) {
+      const current = owned;
+      if (!current || (current.done && !current.requestedSave)) return this.stop();
+      if (!current.requestedSave) {
+        if (!current.child.connected)
+          throw new Error("The worker is not accepting shutdown messages.");
+        current.requestedSave = true;
+        await finishStop(
+          graceMs,
+          (child) =>
+            new Promise<void>((resolve, reject) => {
+              child.send("shutdown-with-computers", (error) => {
+                if (error) reject(error);
+                else resolve();
+              });
+            }),
+        );
+      } else {
+        await finishStop(Math.min(graceMs, 5_000));
       }
-      if (owned === current) owned = undefined;
     },
     async forceStop() {
-      const current = owned;
-      if (!current) return;
-      current.stopping = true;
-      if (!current.done) current.child.kill("SIGKILL");
-      await withAbort(current.exited, AbortSignal.timeout(input.stopTimeoutMs ?? 5_000));
-      if (owned === current) owned = undefined;
+      await finishStop(
+        input.stopTimeoutMs ?? 5_000,
+        (child) => {
+          child.kill("SIGKILL");
+        },
+        true,
+      );
     },
   };
 }

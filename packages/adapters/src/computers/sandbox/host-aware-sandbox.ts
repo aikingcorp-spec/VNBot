@@ -14,6 +14,7 @@ import type {
   ProcessEvent,
   SandboxDestroyOptions,
   SandboxProvider,
+  SandboxStopOptions,
   ScreenRequest,
   SecretStore,
   TerminalRequest,
@@ -37,6 +38,7 @@ import {
 import type { RemoteDiskAgentHomeStore } from "../../storage/home-remote-disk.js";
 import { cancelComputerRunWork, providerKeepsHome } from "../computer-idle.js";
 import { computerProviderDescriptor } from "../computer-provider-registry.js";
+import { ComputerRecoveryRequiredError } from "../computer-recovery.js";
 import { manageComputerWorkspaceDirectories } from "../computer-workspace.js";
 import { managedLoopbackHost } from "../host/host-computer-protocol.js";
 import { HostComputerSandbox } from "../host/host-computer-sandbox.js";
@@ -366,18 +368,12 @@ export class HostAwareSandbox implements SandboxProvider {
     return provider.describe().id;
   }
 
-  async provision(
-    request: {
-      botId: string;
-      homePath: string;
-      providerRef?: string;
-      providerKind?: ComputerRef["kind"];
-    },
-    context: AdapterContext,
-  ) {
+  async provision(request: Parameters<SandboxProvider["provision"]>[0], context: AdapterContext) {
     const provider = (await this.hostEnabled(context)) ? this.host : this.isolated;
     await this.checkMode?.(context, "provision");
     const providerKind = provider.describe().id;
+    if (request.resumeOnly && (!request.providerRef || request.providerKind !== providerKind))
+      throw new ComputerRecoveryRequiredError();
     return provider.provision(
       {
         ...request,
@@ -553,11 +549,7 @@ export class HostAwareSandbox implements SandboxProvider {
     );
   }
 
-  async stop(
-    computer: ComputerRef,
-    context: AdapterContext,
-    options?: { discardUnsaved?: boolean },
-  ) {
+  async stop(computer: ComputerRef, context: AdapterContext, options?: SandboxStopOptions) {
     return (await this.open(computer, context)).stop(computer, context, options);
   }
 

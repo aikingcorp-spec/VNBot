@@ -34,13 +34,14 @@ function releasedVersions(changelog) {
   return [...changelog.matchAll(RELEASE_HEADING)].map((match) => match[1]);
 }
 
-function shimProblems(file, text, released) {
+function shimProblems(file, text, released, inherited = []) {
   return text.split("\n").flatMap((line, index) =>
     [...line.matchAll(MARKER)].flatMap(([, version]) => {
       const where = `${file}:${index + 1}`;
-      if (!released.includes(version))
+      const history = released.includes(version) ? released : inherited;
+      if (!history.includes(version))
         return [`${where} names v${version}, which is not a release in CHANGELOG.md`];
-      const newer = released.filter((other) => compareVersions(other, version) > 0);
+      const newer = history.filter((other) => compareVersions(other, version) > 0);
       if (newer.length < RELEASES_UNTIL_DUE) return [];
       return [
         `${where} keeps upgrades from v${version} working, but v${newer[0]} has shipped since: remove the shim`,
@@ -50,8 +51,8 @@ function shimProblems(file, text, released) {
 }
 
 test("compatibility shims are removed once nothing running needs them", () => {
-  // The source distribution retains the original changelog through 0.16.0.
-  // Count subsequent upstream releases too, including both patch and minor releases.
+  // The inherited version numbers are from a different release history.
+  // They cannot expire shims introduced for a VNBot release.
   const inherited = [
     "0.31.0",
     "0.30.0",
@@ -70,18 +71,15 @@ test("compatibility shims are removed once nothing running needs them", () => {
     "0.18.0",
     "0.17.0",
   ];
-  const released = [
-    ...new Set([
-      ...inherited,
-      ...releasedVersions(readFileSync(path.join(root, "CHANGELOG.md"), "utf8")),
-    ]),
-  ].sort((a, b) => compareVersions(b, a));
+  const released = releasedVersions(readFileSync(path.join(root, "CHANGELOG.md"), "utf8")).sort(
+    (a, b) => compareVersions(b, a),
+  );
   assert.ok(released.length > 0, "CHANGELOG.md lists no releases");
   const files = gitGrep("compat-shim(after")
     .split("\0")
     .filter((file) => SCANNED.test(file) && file !== SELF);
   const problems = files.flatMap((file) =>
-    shimProblems(file, readFileSync(path.join(root, file), "utf8"), released),
+    shimProblems(file, readFileSync(path.join(root, file), "utf8"), released, inherited),
   );
   assert.deepEqual(problems, []);
 });
@@ -101,4 +99,9 @@ test("a shim is due once two releases follow the one it names", () => {
     "a.ts:3 keeps upgrades from v0.11.0 working, but v0.12.0 has shipped since: remove the shim",
     "a.ts:4 names v0.9.9, which is not a release in CHANGELOG.md",
   ]);
+});
+
+test("inherited releases cannot expire a VNBot shim", () => {
+  const source = "// compat-shim(after v0.7.1): accepts the previous release's requests";
+  assert.deepEqual(shimProblems("a.ts", source, ["0.7.1"], ["0.31.0", "0.30.0"]), []);
 });

@@ -116,6 +116,7 @@ function setup(options: { enabled?: boolean; wayland?: boolean; mac?: boolean } 
     panelUrl: () => URL,
     send: vi.fn(),
     shoot: () => shot.promise,
+    clip: async () => async () => undefined,
     icon: async () => undefined,
     bot: (value) => value as { id: string; name: string },
     reducedMotion: () => true,

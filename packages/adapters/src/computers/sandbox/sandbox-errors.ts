@@ -1,5 +1,6 @@
 import {
   SandboxProviderAccountError,
+  SandboxSnapshotPendingError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
 } from "@rakazo/adapter-kit";
@@ -10,6 +11,7 @@ import { ClientError } from "@rakazo/core";
  * provider account only the operator can fix.
  */
 export function isUnreachableComputer(error: unknown): boolean {
+  if (error instanceof SandboxSnapshotPendingError) return false;
   return (
     (error instanceof SandboxUnresponsiveError &&
       !(error instanceof SandboxProviderAccountError)) ||

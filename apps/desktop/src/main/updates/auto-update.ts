@@ -11,7 +11,7 @@ export const MIN_CHECK_INTERVAL_MS = 60_000;
 
 export const DEBIAN_DOWNLOAD_URL = DESKTOP_INSTALLERS_PAGE;
 
-export interface UpdaterEnvironment {
+interface UpdaterEnvironment {
   packaged: boolean;
   version: string;
   disabled?: boolean;
@@ -57,7 +57,7 @@ export function initialUpdateState(env: UpdaterEnvironment): DesktopUpdateState 
   };
 }
 
-export type UpdaterFailure =
+type UpdaterFailure =
   | { kind: "no-releases"; message: string }
   | { kind: "offline"; message: null }
   | { kind: "read-only"; message: string }
@@ -262,7 +262,7 @@ export function reduceUpdateState(
   }
 }
 
-export interface ShouldCheckOptions {
+interface ShouldCheckOptions {
   /** Manual checks may retry after a prior empty feed; unpackaged installs stay frozen. */
   userInitiated?: boolean;
   environmentSupportsUpdates?: boolean;
@@ -296,14 +296,14 @@ export interface ElectronAutoUpdater {
   getFeedURL?: () => string | null | undefined;
 }
 
-export interface DownloadedUpdate {
+interface DownloadedUpdate {
   version: string;
   downloadedFile: string;
   feedUrl?: string;
 }
 
 /** Rejects to keep a downloaded update from ever installing. */
-export type DownloadVerifier = (update: DownloadedUpdate) => Promise<void>;
+type DownloadVerifier = (update: DownloadedUpdate) => Promise<void>;
 
 interface UpdateClock {
   now: () => number;

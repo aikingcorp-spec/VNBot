@@ -97,7 +97,7 @@ export type MobileGroup = Pick<
   | "updatedAt"
   | "members"
 > &
-  Partial<Pick<Group, "spaceId" | "snoozedUntil">>;
+  Partial<Pick<Group, "spaceId" | "snoozedUntil" | "canDelete">>;
 export type MobileSpace = Space;
 export type MobileSpaceNavigation = SpaceNavigation;
 /**

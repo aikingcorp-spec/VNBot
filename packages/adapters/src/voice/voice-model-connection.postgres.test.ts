@@ -122,7 +122,10 @@ describePostgres("voice through a Grok sign-in (PostgreSQL contract)", () => {
 
     const failure = await resolve().catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(VoiceAccountError);
-    expect(failure).toMatchObject({ code: undefined, message: "Connect xAI in Models settings." });
+    expect(failure).toMatchObject({
+      code: "VOICE_ACCOUNT_REQUIRED",
+      message: "Connect xAI in Models settings.",
+    });
     // The revoked tokens are gone; Models shows the connection as needing a new sign-in.
     expect(await storedModelSecret()).toMatchObject({ reconnectRequired: true });
   });

@@ -9,13 +9,14 @@ import type {
   MediaVideoJob,
 } from "@rakazo/adapter-kit";
 import { MediaGenerationError } from "@rakazo/adapter-kit";
+import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, chargeMedia, clearThread, createDb, runAsSystem, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createArtifactStore } from "../storage/artifact-store-factory.js";
 import { FakeMediaGenerationProvider } from "./media-generation-provider.js";
 import { generateMediaFromTool } from "./media-generation-tools.js";
-import { queuedMediaMicros } from "./media-queued.js";
+import { queuedMediaHolds } from "./media-queued.js";
 import type { MediaSourceRecord } from "./media-sources.js";
 import { hostedMediaPrice } from "./media-usage.js";
 import {
@@ -122,7 +123,11 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     const queue = { down: false };
     // Each "process" gets fresh dependencies; nothing but the database survives a restart.
     const limits: { maxBotOutputBytes?: number } = {};
+    const storage = { down: false };
     const process = () => {
+      const artifacts = createArtifactStore(dataDir, prisma, {});
+      if (storage.down)
+        vi.spyOn(artifacts, "put").mockRejectedValue(new Error("storage unavailable"));
       const jobs: JobPublisher = {
         enqueue: async (job) => {
           if (queue.down) throw new Error("queue unavailable");
@@ -138,10 +143,10 @@ describePostgres("background video delivery (PostgreSQL)", () => {
         prisma,
         jobs,
         events: { notify: vi.fn(async () => undefined) },
-        artifacts: createArtifactStore(dataDir, prisma, {}),
+        artifacts,
+        ...limits,
         mediaGeneration: media,
         secretStore: { load: async () => "" },
-        ...limits,
       };
     };
     const tenant = { spaceId: user.id, userId: user.id };
@@ -244,6 +249,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
       limits,
       process,
       run,
+      storage,
       recovered,
       submit,
       check,
@@ -255,6 +261,22 @@ describePostgres("background video delivery (PostgreSQL)", () => {
       tenant,
     };
   }
+
+  it("posts a generated video larger than the upload limit", async () => {
+    const h = await setup();
+    const jobId = await h.submit();
+    const bytes = new Uint8Array(ATTACHMENT_MAX_BYTES + 1);
+    vi.spyOn(h.media, "pollVideo").mockImplementation(async (id) => ({
+      id,
+      status: "completed" as const,
+      output: { mimeType: "video/mp4" as const, bytes },
+    }));
+    await h.poll(jobId);
+    expect((await h.job(jobId)).status).toBe("media_completed");
+    expect((await h.messages())[0]?.blocks).toMatchObject([
+      { mimeType: "video/mp4", size: bytes.length },
+    ]);
+  });
 
   it("posts a video finished after a restart to the chat that asked, once", async () => {
     const h = await setup();
@@ -449,21 +471,25 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     expect(await h.wakes()).toHaveLength(1);
   });
 
-  it("reports a finished video that cannot be stored as failed after the deadline", async () => {
-    const h = await setup();
-    const jobId = await h.submit();
-    h.media.remote = "completed";
-    h.limits.maxBotOutputBytes = 1;
-    await h.poll(jobId);
-    // The claim is released, so later checks and the deadline can still settle it.
-    expect((await h.job(jobId)).status).toBe("media_pending");
-    expect(await h.messages()).toHaveLength(0);
-    // Errors get the same grace past the deadline as provider errors.
-    await h.age(jobId, MEDIA_POLL_DEADLINE_MS + 20 * 60_000);
-    await h.poll(jobId);
-    expect((await h.job(jobId)).status).toBe("media_failed");
-    expect(await h.wakes()).toHaveLength(1);
-  });
+  it.each(["limit", "storage"])(
+    "reports a finished video blocked by %s as failed after the deadline",
+    async (reason) => {
+      const h = await setup();
+      const jobId = await h.submit();
+      h.media.remote = "completed";
+      if (reason === "limit") h.limits.maxBotOutputBytes = 1;
+      else h.storage.down = true;
+      await h.poll(jobId);
+      // The claim is released, so later checks and the deadline can still settle it.
+      expect((await h.job(jobId)).status).toBe("media_pending");
+      expect(await h.messages()).toHaveLength(0);
+      // Errors get the same grace past the deadline as provider errors.
+      await h.age(jobId, MEDIA_POLL_DEADLINE_MS + 20 * 60_000);
+      await h.poll(jobId);
+      expect((await h.job(jobId)).status).toBe("media_failed");
+      expect(await h.wakes()).toHaveLength(1);
+    },
+  );
 
   it("leaves a stored image whose post failed to its own turn", async () => {
     const h = await setup();
@@ -510,7 +536,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
         },
       }),
     );
-    expect(await queuedMediaMicros(prisma, h.user.id)).toBe(40_000);
+    expect((await queuedMediaHolds(prisma, h.user.id)).micros).toBe(40_000);
     await prisma.$transaction((tx) =>
       chargeMedia(tx, {
         organizationId: h.user.id,
@@ -519,7 +545,7 @@ describePostgres("background video delivery (PostgreSQL)", () => {
         amountMicros: 40_000,
       }),
     );
-    expect(await queuedMediaMicros(prisma, h.user.id)).toBe(0);
+    expect((await queuedMediaHolds(prisma, h.user.id)).micros).toBe(0);
   });
 
   it("orders submitting video and image holds together", async () => {
@@ -548,8 +574,8 @@ describePostgres("background video delivery (PostgreSQL)", () => {
     await hold(0, new Date(now - 2_000));
     const middle = await hold(1, new Date(now - 1_000));
     await hold(2, new Date(now));
-    expect(await queuedMediaMicros(prisma, h.user.id, middle)).toBe(640_000);
-    expect(await queuedMediaMicros(prisma, h.user.id)).toBe(1_240_000);
+    expect((await queuedMediaHolds(prisma, h.user.id, middle)).micros).toBe(640_000);
+    expect((await queuedMediaHolds(prisma, h.user.id)).micros).toBe(1_240_000);
   });
 
   it("still delivers when the turn that asked was stopped or closed", async () => {

@@ -14,6 +14,7 @@ import { unavailableRemoteAccessProvider } from "@rakazo/core";
 import { LOCAL_SIGNUP_COOKIE, localSignupKey } from "@rakazo/core/node/local-signup";
 import {
   createDb,
+  createOrganizationInvitation,
   createPool,
   createSpaceInvite,
   deployMigrations,
@@ -298,6 +299,46 @@ it.skipIf(!databaseUrl || !migrationUrl).each(["on", "team"] as const)(
       expect(
         (await post(desktop, localOrigin, "/remote-enter", { ticket: await guestTicket() })).status,
       ).toBe(401);
+      // An organization invitation lets in the invited address, with or without an account here.
+      const { organizationId } = await runAsSystem("find the host's organization", () =>
+        local.prisma.space.findUniqueOrThrow({
+          where: { id: ownerSpace.spaceId },
+          select: { organizationId: true },
+        }),
+      );
+      const newcomer = `newcomer-${suffix}@example.test`;
+      const enterAs = async (subject: string, email: string, invitationId: string) =>
+        post(desktop, localOrigin, "/remote-enter", {
+          ticket: await issueRemoteEnterTicket(issuerConfig, {
+            subject,
+            device: ownerDevice,
+            email,
+          }),
+          invite: `org.${invitationId}`,
+        });
+      for (const [subject, email] of [
+        [teamId, teamEmail],
+        ["newcomer", newcomer],
+      ] as const) {
+        const { id } = await runAsSystem("invite to the host's organization", () =>
+          createOrganizationInvitation(local.prisma, {
+            organizationId,
+            userId: localSession.user.id,
+            email,
+            sendsEmail: false,
+            recipientKey: (address) => address,
+          }),
+        );
+        expect((await enterAs("stranger", `stranger-${suffix}@example.test`, id)).status).toBe(401);
+        const entered = await enterAs(subject, email, id);
+        expect(entered.status, await entered.clone().text()).toBe(200);
+        const joined = await runAsSystem("read the new member", () =>
+          local.prisma.member.findFirst({ where: { organizationId, user: { email } } }),
+        );
+        expect(joined?.role).toBe("member");
+        // The Join page opens after a retry too, now for a member.
+        expect((await enterAs(subject, email, id)).status).toBe(200);
+      }
       await runAsSystem("withdraw the test owner's tunnel access", () =>
         removeAllowlistEmail(central.prisma, teamEmail, "team-only"),
       );

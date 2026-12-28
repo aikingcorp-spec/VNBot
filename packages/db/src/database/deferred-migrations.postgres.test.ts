@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,6 +99,43 @@ dbTests("deferred migrations", () => {
     await expect(heldBackMigrations(fresh.toString(), dir, [])).resolves.toEqual([]);
   });
 
+  it("keeps the board drop pending across skipped worker starts until the copy finishes", async () => {
+    const schema = `board_copy_${stamp}`;
+    const url = new URL(databaseUrl!);
+    url.searchParams.set("options", `-c search_path=${schema}`);
+    const scoped = new Client({ connectionString: url.toString() });
+    await client.query(`CREATE SCHEMA "${schema}"`);
+    await scoped.connect();
+    try {
+      await scoped.query(`
+        CREATE TABLE _prisma_migrations (migration_name text, finished_at timestamp, rolled_back_at timestamp);
+        INSERT INTO _prisma_migrations VALUES ('older_release', now(), NULL);
+        CREATE TABLE boards (id text, "updatedAt" timestamp(3));
+        CREATE TABLE tickets (id text, "updatedAt" timestamp(3));
+        CREATE TABLE ticket_comments (id text, "updatedAt" timestamp(3));
+        INSERT INTO tickets VALUES ('uncopied', now());
+      `);
+      const drop = "20270316010000_drop_legacy_boards";
+      const track = "20270316005900_track_board_copy";
+      await expect(heldBackMigrations(url.toString(), dir)).resolves.toContain(drop);
+      await scoped.query(readFileSync(path.join(dir, track, "migration.sql"), "utf8"));
+      await scoped.query("INSERT INTO _prisma_migrations VALUES ($1, now(), NULL)", [track]);
+      await expect(heldBackMigrations(url.toString(), dir)).resolves.toContain(drop);
+      const sql = readFileSync(path.join(dir, drop, "migration.sql"), "utf8");
+      await expect(scoped.query(sql)).rejects.toThrow(/Legacy boards/);
+      await scoped.query("ROLLBACK");
+      await scoped.query(
+        `UPDATE tickets SET "copiedRecordId" = 'done', "copiedVersion" = "updatedAt"`,
+      );
+      await expect(heldBackMigrations(url.toString(), dir)).resolves.not.toContain(drop);
+      await scoped.query(sql);
+      expect((await scoped.query("SELECT to_regclass('tickets') AS name")).rows[0].name).toBeNull();
+    } finally {
+      await scoped.end();
+      await client.query(`DROP SCHEMA "${schema}" CASCADE`);
+    }
+  });
+
   it("applies ordinary migrations at once and a deferred drop on the next run", async () => {
     await deployMigrations({ migrationUrl: databaseUrl!, dbPackageDir, migrationsDir: dir });
     expect(await columns()).toEqual(["gone", "id"]);
@@ -170,7 +207,8 @@ dbTests("deferred migrations", () => {
     await reader.connect();
     await reader.query("BEGIN");
     await reader.query(`LOCK TABLE "${lockTable}" IN ACCESS SHARE MODE`);
-    const released = new Promise((resolve) => setTimeout(resolve, 1_000)).then(async () => {
+    // Long enough for Prisma to start and lose the lock, which ends before the retry.
+    const released = new Promise((resolve) => setTimeout(resolve, 2_500)).then(async () => {
       await reader.query("COMMIT");
       await reader.end();
     });
@@ -179,7 +217,7 @@ dbTests("deferred migrations", () => {
       migrationUrl: databaseUrl!,
       dbPackageDir,
       migrationsDir: dir,
-      lockRetryDelaysMs: [2_000],
+      lockRetryDelaysMs: [3_000],
       lockTimeoutMs: 200,
     });
     await released;
@@ -248,7 +286,7 @@ await client.end();`,
     // Duplicate keys leave an invalid index behind even after the failed migration is resolved.
     await expect(deployMigrations(input)).rejects.toThrow();
     // Until then, Prisma still reports the unresolved failure.
-    await expect(deployMigrations(input)).rejects.toMatchObject({ status: 1 });
+    await expect(deployMigrations(input)).rejects.toThrow("exited with code 1");
     await client.query(
       "UPDATE _prisma_migrations SET rolled_back_at = now() WHERE migration_name = $1",
       [retryIndex],

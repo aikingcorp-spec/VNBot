@@ -19,6 +19,7 @@ const SpaceBotSchema = ListedBotSchema.pick({
   color: true,
   avatarSet: true,
   notifyOnFinish: true,
+  muted: true,
   pinned: true,
   sectionId: true,
   unread: true,
@@ -46,6 +47,8 @@ export const SpaceGroupSchema = GroupSchema.pick({
   preview: true,
   unread: true,
   snoozedUntil: true,
+  muted: true,
+  canDelete: true,
   updatedAt: true,
 });
 export type SpaceGroup = z.infer<typeof SpaceGroupSchema>;
@@ -156,6 +159,7 @@ export const SpaceChangeKind = z.enum([
   "computerUpdates",
   "cloudOperations",
   "browserRouting",
+  "browserSync",
   "capabilities",
   "deploymentModel",
   "botTemplates",

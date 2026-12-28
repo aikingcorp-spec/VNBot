@@ -92,6 +92,8 @@ export function PointAskLayout({
 
   const composing = state.phase !== "panel";
   const contentRef = useRef<HTMLDivElement>(null);
+  // Kept here because a voice change replaces the live view within one launch.
+  const autoStartedSession = useRef<number>(undefined);
   const [closing, setClosing] = useState(false);
   const askingConsent = useSyncExternalStore(
     subscribeVoiceConsent,
@@ -281,6 +283,11 @@ export function PointAskLayout({
                   ])}
                   pointCredentialId={pointAsk.pointCredentialId}
                   autoStart={state.startLive}
+                  autoStarted={autoStartedSession.current === state.session}
+                  onAutoStart={() => {
+                    autoStartedSession.current = state.session;
+                  }}
+                  confirming={pointAsk.liveConfirming}
                   localSpeech={state.localSpeech}
                   alternateApp={state.liveAlternate}
                   shareWindow={(enabled, consent) =>

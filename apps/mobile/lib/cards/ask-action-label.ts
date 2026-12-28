@@ -16,7 +16,7 @@ export function allowsSpace(actions: AskAction[] | undefined): boolean {
 
 export function askActionLabel(
   action: AskAction,
-  { approval, site }: { approval: boolean; site?: string },
+  { approval, site, command }: { approval: boolean; site?: string; command?: boolean },
 ): string {
   if (!approval) return action.label;
   if (action.outcome === "created") return t`Create space`;
@@ -25,7 +25,7 @@ export function askActionLabel(
   // The server's label when approving makes the change itself, as replacing another bot's instructions.
   if (action.id === "allow" && action.label === "Apply now") return t`Apply now`;
   if (action.id === "allow") return t`Allow once`;
-  if (action.id === "always") return alwaysAllowActionLabel(action.label, site);
+  if (action.id === "always") return alwaysAllowActionLabel(action.label, site, command);
   if (action.id === ALLOW_ANY_SITE_ANSWER) return allowEverySiteLabel();
   if (action.id === "deny") return t`Deny`;
   return action.label;

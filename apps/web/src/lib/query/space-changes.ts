@@ -17,6 +17,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["bots", "browserEgress"],
     ["spaceSettings", "browser"],
   ],
+  browserSync: [["browserSync", "status"]],
   deploymentModel: [],
   botShares: [["botShares", "list"]],
   botTemplates: [
@@ -78,10 +79,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   artifacts: [["artifacts", "listSpace"]],
   messagePins: [["threads", "pins"]],
   cart: [["threads", "cart"]],
-  board: [
-    ["tickets", "list"],
-    ["tickets", "comments"],
-  ],
+  board: [],
   vault: [["vault", "list"]],
   pages: [
     ["pages", "chatPins"],
@@ -106,6 +104,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["calendar", "range"],
   ],
   mail: [
+    ["bots", "emailAddress"],
     ["mail", "mailboxes"],
     ["mail", "threads"],
     ["mail", "thread"],
@@ -188,7 +187,9 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
       if (
         kind === "preferences" &&
         (path[2] === "me" ||
-          path.slice(-3).join(".") === "models.organizationConnections.available")
+          ["models.organizationConnections.available", "voice.realtime.status"].includes(
+            path.slice(-3).join("."),
+          ))
       )
         return true;
       // A main-model change reaches every Space that inherits it. Only the applied role reads

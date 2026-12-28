@@ -496,6 +496,7 @@ it("grants the account's voice provider when the grant names the account copy", 
   const { deps, actor, upsert } = setup();
   Object.assign(deps.prisma, {
     spaceVoicePreference: {
+      findFirst: vi.fn(async () => ({ credential: { provider: "elevenlabs" }, voiceId: "space" })),
       findMany: vi.fn(async () => [{ credential: { provider: "elevenlabs" } }]),
     },
   });
@@ -663,4 +664,40 @@ it("offers backups only for live calls and allows declining without blocking pri
     keys: [backup.key],
   });
   expect(declineUpsert).toHaveBeenCalledTimes(1);
+});
+
+it("names the Space Owner's voice a member borrows, and the service its calls run on", async () => {
+  const { deps, actor, upsert } = setup();
+  vi.mocked(deps.prisma.userVoicePreference.findFirst).mockImplementation((async ({
+    where,
+  }: {
+    where: { userId: string };
+  }) =>
+    where.userId === "boss"
+      ? {
+          credential: { provider: "openai" },
+          voiceId: "cove",
+          realtimeModel: "gpt-live-chatgpt",
+        }
+      : null) as never);
+  Object.assign(deps.prisma.spaceMember, { findFirst: vi.fn(async () => ({ userId: "boss" })) });
+  const names = async (query: Parameters<typeof aiConsentStatus>[2]) =>
+    (await aiConsentStatus(deps, actor, query)).recipients.map((recipient) => recipient.name);
+  expect(await names({ uses: ["voice"] })).toEqual(["OpenAI"]);
+  expect(await names({ uses: ["voice"], liveVoice: true })).toEqual(["ChatGPT"]);
+  expect(await names({ uses: ["voice"], voiceOperation: "synthesize" })).toEqual(["OpenAI"]);
+  expect(await names({ uses: ["voice"], settingsScope: "account" })).toEqual([]);
+  // What the prompt names can be granted.
+  for (const liveVoice of [false, true]) {
+    const { scope, version, recipients } = await aiConsentStatus(deps, actor, {
+      uses: ["voice"],
+      liveVoice,
+    });
+    await allowAiConsent(deps, actor, { scope, version, keys: recipients.map(({ key }) => key) });
+  }
+  expect(upsert).toHaveBeenCalledTimes(2);
+  const { scope, version } = await aiConsentStatus(deps, actor, { uses: ["voice"] });
+  await expect(
+    allowAiConsent(deps, actor, { scope, version, keys: ["something-else"] }),
+  ).rejects.toThrow("Review it again");
 });

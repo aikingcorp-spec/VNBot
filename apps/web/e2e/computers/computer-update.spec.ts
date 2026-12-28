@@ -74,7 +74,10 @@ test("computer maintenance shows durable background progress and failure recover
     /Update failed/,
   );
   await expect(dialog.getByRole("button", { name: "Release computer", exact: true })).toBeHidden();
-  await reopen([{ ...updating, status: "failed" }], /Update failed/);
+  await reopen(
+    [{ ...updating, status: "failed", recoverComputerId: "computer-example" }],
+    /Update failed/,
+  );
   await expect(
     dialog.getByRole("button", { name: "Restore last save", exact: true }),
   ).toBeVisible();

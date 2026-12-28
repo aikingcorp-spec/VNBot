@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Collection, CollectionField, CollectionRecord } from "@rakazo/contracts";
 import { defaultCollectionFields } from "@rakazo/contracts";
-import { collectionRecordTitle, formatFieldValue } from "@rakazo/core";
+import { collectionRecordTitleSource, formatFieldValue } from "@rakazo/core";
 import {
   Badge,
   Button,
@@ -392,17 +392,21 @@ export function RecordDetailSheet({
     },
   });
 
-  const title = collectionRecordTitle(collection.fields, record, t`Untitled`);
-  const displayFields = collection.fields.filter((f) => f.type !== "relation");
+  const title = collectionRecordTitleSource(collection.fields, record);
+  const displayFields = collection.fields.filter(
+    (field) => field.type !== "relation" && field.id !== title?.fieldId,
+  );
   const relations = relationsQuery.data ?? [];
   const activities = activitiesQuery.data ?? [];
 
   return (
     <>
       <Sheet open onOpenChange={(open) => !open && onClose()}>
-        <SheetContent className="flex flex-col gap-5 overflow-y-auto p-6">
-          <SheetHeader className="flex flex-row items-center justify-between gap-2 p-0 pr-8">
-            <SheetTitle className="truncate">{title}</SheetTitle>
+        <SheetContent className="flex flex-col gap-5 overflow-y-auto p-6 data-[side=right]:w-full">
+          <SheetHeader className="flex items-start justify-between gap-2 p-0 pr-8 sm:flex-row">
+            <SheetTitle className="min-w-0 wrap-anywhere whitespace-pre-wrap">
+              {title?.title ?? t`Untitled`}
+            </SheetTitle>
             {!editing ? (
               <div className="flex shrink-0 items-center gap-1">
                 <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
@@ -432,10 +436,12 @@ export function RecordDetailSheet({
                   return (
                     <div
                       key={field.id}
-                      className="flex items-baseline justify-between gap-4 px-4 py-3"
+                      className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-baseline gap-4 px-4 py-3"
                     >
-                      <dt className="text-label text-muted-foreground">{field.name}</dt>
-                      <dd className="min-w-0 truncate text-end text-body text-foreground">
+                      <dt className="wrap-anywhere text-label text-muted-foreground">
+                        {field.name}
+                      </dt>
+                      <dd className="wrap-anywhere whitespace-pre-wrap text-body text-foreground">
                         {formatted || <span className="text-muted-foreground">-</span>}
                       </dd>
                     </div>

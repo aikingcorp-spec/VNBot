@@ -138,7 +138,7 @@ export function CreditChoice({
   initialTier = "standard",
   initialInterval,
 }: {
-  openBilling?: (url: string) => void;
+  openBilling?: (url: string, target: "checkout" | "portal") => void;
   status: BillingStatus;
   client: RpcClient;
   dismissible?: boolean;
@@ -197,9 +197,9 @@ export function CreditChoice({
       closed.current = true;
     };
   }, []);
-  function go(url: string) {
+  function go(url: string, target: "checkout" | "portal" = "checkout") {
     if (closed.current) return;
-    if (openBilling) openBilling(url);
+    if (openBilling) openBilling(url, target);
     else window.location.assign(url);
   }
   // Reported once, as first shown, and only when required: opened from the app it is not a
@@ -264,7 +264,7 @@ export function CreditChoice({
   async function openPortal() {
     setPending(true);
     try {
-      go((await client.billing.portal()).url);
+      go((await client.billing.portal()).url, "portal");
     } catch {
       toast.error(t`Could not open billing`);
     } finally {

@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import type { ComputerRef } from "@rakazo/adapter-kit";
 import { COMPUTER_CONCURRENCY_LIMIT } from "@rakazo/adapter-kit";
 import {
   COMPUTER_DAMAGED_ERROR,
+  COMPUTER_OWN_ACCOUNT_ERROR,
   COMPUTER_PLAN_SIZE_UNAVAILABLE,
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
   COMPUTER_RATE_LIMIT_ERROR,
@@ -11,16 +13,36 @@ import {
   isComputerAllowanceUsed,
   TRIAL_COMPUTER_OVERLOADED,
 } from "@rakazo/contracts";
-import { ComputerRecoveryRequiredError } from "../../computers/computer-lifecycle.js";
+import { deadlineSignal } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
+import { hasActiveComputerControl, loadRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
+import { computerIdleSleepEnabled, providerKeepsHome } from "../../computers/computer-idle.js";
+import {
+  ComputerRecoveryRequiredError,
+  toComputerRef,
+} from "../../computers/computer-lifecycle.js";
 import { isSandboxDamagedError } from "../../computers/sandbox/sandbox-errors.js";
+import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
+import { workspaceSaveTimeoutMs } from "../../storage/workspace-save-policy.js";
+import type { RunHold } from "../lifecycle/run-attempt.js";
+import type { RunContext } from "./run-context.js";
+
+/** Bind a resumed save to the original guest without putting its provider reference in the turn. */
+export function workspaceSaveTarget(id: string, ref: ComputerRef) {
+  return createHash("sha256")
+    .update(JSON.stringify([id, ref.kind, ref.providerRef]))
+    .digest("hex");
+}
 
 const COMPUTER_RUN_ERRORS = new Set([
   COMPUTER_CONCURRENCY_LIMIT,
   COMPUTER_RATE_LIMIT_ERROR,
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
   COMPUTER_PLAN_SIZE_UNAVAILABLE,
-  COMPUTER_UNRESPONSIVE_ERROR,
   TRIAL_COMPUTER_OVERLOADED,
+  COMPUTER_OWN_ACCOUNT_ERROR,
+  COMPUTER_UNRESPONSIVE_ERROR,
   COMPUTER_START_FAILED_ERROR,
 ]);
 
@@ -86,4 +108,61 @@ export function lazyRunComputer(start: () => Promise<ComputerRef>, onFailure?: (
       if (failed) throw failure;
     },
   };
+}
+
+/** Resume a pending save without waking the computer or taking a user's screen. */
+export async function runningComputerForSave(prisma: Pick<PrismaClient, "computer">, id: string) {
+  const current = await prisma.computer.findUnique({
+    where: { id },
+    select: {
+      state: true,
+      providerRef: true,
+      kind: true,
+      homeKey: true,
+      controlHolder: true,
+      controlLeaseId: true,
+      controlLeaseExpiresAt: true,
+    },
+  });
+  if (current?.state === "running" && current.providerRef && !hasActiveComputerControl(current))
+    return toComputerRef(current);
+}
+
+export function replySaveTimeout(home: RunContext["deps"]["home"]) {
+  return workspaceSaveTimeoutMs(home.saveLimits?.maxBytes);
+}
+
+export async function handbackSaveTarget(ctx: RunContext) {
+  const ref = ctx.computer.lazy.ready;
+  const checkpoint = ctx.computer.checkpoint;
+  if (!checkpoint.hasLocalChanges()) return checkpoint.pendingTarget();
+  if (
+    ref &&
+    computerIdleSleepEnabled() &&
+    sandboxKindCapabilities(ref.kind).serverHomeMount === "never" &&
+    (await bestEffort("run.check_home_persistence", providerKeepsHome(ctx.deps.sandbox, ref)))
+  )
+    return workspaceSaveTarget(ctx.computer.stored.id, ref);
+  return undefined;
+}
+
+// A worker killed during export cannot write a handback on its way out. Keep the
+// current transcript, if any, until the fenced terminal write retires both.
+export async function recordPendingWorkspaceSave(ctx: RunContext, target?: string) {
+  if (!ctx.state.lease.valid || !ctx.computer.checkpoint.hasLocalChanges()) return;
+  const pendingWorkspaceSave = target ?? (await handbackSaveTarget(ctx));
+  if (!pendingWorkspaceSave) return;
+  const { deps, run, workerId, fence } = ctx;
+  const blob = await loadRunTurnCheckpoint(deps.prisma, run);
+  await saveRunTurnCheckpoint(
+    deps.prisma,
+    run,
+    workerId,
+    fence,
+    blob ? JSON.stringify({ ...JSON.parse(blob), pendingWorkspaceSave }) : { pendingWorkspaceSave },
+  );
+}
+
+export function saveSignal(signal: AbortSignal, hold: RunHold) {
+  return hold.lease.completed ? deadlineSignal(replySaveTimeout(hold.deps.home), signal) : signal;
 }

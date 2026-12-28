@@ -17,16 +17,16 @@ const READ_ALOUD_TOAST = "read-aloud-error";
 function readAloud(
   text: string,
   opts: { botId: string; messageId: string; deviceVoice?: SpeechSynthesisVoice },
-  openVoiceSettings: RefObject<() => void>,
+  openVoiceSettings: RefObject<(() => void) | null>,
 ) {
   void speaker.speak(text, opts).then((error) => {
-    if (!error) return;
+    if (!error || !openVoiceSettings.current) return;
     toast.error(error, {
       id: READ_ALOUD_TOAST,
       // The toast id is shared and an update keeps unset options, so other failures clear the action.
       action:
         error === voiceNotReadyText()
-          ? { label: t`Open Voice settings`, onClick: () => openVoiceSettings.current() }
+          ? { label: t`Open Voice settings`, onClick: () => openVoiceSettings.current?.() }
           : undefined,
     });
   });
@@ -51,13 +51,16 @@ export function useReadAloud({
   pendingSendBotId: string | undefined;
   openVoiceSettings: () => void;
   /** The voice calls speak with, which also answers a question spoken in Point and Ask. */
-  voice?: { ready: boolean; deviceVoice?: SpeechSynthesisVoice };
+  voice?: { speaks: boolean; callsOnly?: boolean; deviceVoice?: SpeechSynthesisVoice };
 }) {
-  const openVoiceSettingsRef = useRef(openVoiceSettings);
-  openVoiceSettingsRef.current = openVoiceSettings;
+  const openVoiceSettingsRef = useRef<(() => void) | null>(openVoiceSettings);
+  useEffect(() => {
+    openVoiceSettingsRef.current = openVoiceSettings;
+  }, [openVoiceSettings]);
   // A space switch remounts the shell, so its toast would act on a shell that is gone.
   useEffect(
     () => () => {
+      openVoiceSettingsRef.current = null;
       toast.dismiss(READ_ALOUD_TOAST);
     },
     [],
@@ -86,10 +89,10 @@ export function useReadAloud({
       return;
     }
     const spoken =
-      Boolean(voice?.ready) &&
+      Boolean(voice?.speaks) &&
       spokenAsk.answeredBy(lastBot?.runId ?? undefined, pendingSendBotId === active.id);
     // An active call owns the speaker; another chat's replies must not cut into it.
-    if (callBotId !== undefined || (!active.autoSpeak && !spoken)) {
+    if (callBotId !== undefined || voice?.callsOnly || (!active.autoSpeak && !spoken)) {
       autoSpoken.current = lastBot?.id ?? null;
       return;
     }
@@ -114,7 +117,7 @@ export function useReadAloud({
       {
         botId: active.id,
         messageId: lastBot.id,
-        ...(spoken && voice?.deviceVoice ? { deviceVoice: voice.deviceVoice } : {}),
+        ...(voice?.deviceVoice ? { deviceVoice: voice.deviceVoice } : {}),
       },
       openVoiceSettingsRef,
     );
@@ -125,7 +128,8 @@ export function useReadAloud({
     active?.autoSpeak,
     active?.id,
     callBotId,
-    voice?.ready,
+    voice?.speaks,
+    voice?.callsOnly,
     voice?.deviceVoice,
     pendingSendBotId,
     sentRunIds,
@@ -133,6 +137,8 @@ export function useReadAloud({
 
   const speakingMessageIdRef = useRef(speakingMessageId);
   speakingMessageIdRef.current = speakingMessageId;
+  const deviceVoiceRef = useRef(voice?.deviceVoice);
+  deviceVoiceRef.current = voice?.deviceVoice;
   const callBotIdRef = useRef(callBotId);
   callBotIdRef.current = callBotId;
   const speakMessage = useCallback((message: ThreadMessage) => {
@@ -144,7 +150,18 @@ export function useReadAloud({
     if (callBotIdRef.current !== undefined) return;
     const text = speechFromBlocks(message.blocks);
     const id = message.botId ?? activeBotId.current;
-    if (text && id) readAloud(text, { botId: id, messageId: message.id }, openVoiceSettingsRef);
+    if (!text || !id) return;
+    // A manual read consumes the pending reply even if stopped before the receipt arrives.
+    if (hiddenReplyAwaitingReceipt.current === message.id) {
+      hiddenReplyAwaitingReceipt.current = null;
+      autoSpoken.current = message.id;
+    }
+    const deviceVoice = deviceVoiceRef.current;
+    readAloud(
+      text,
+      { botId: id, messageId: message.id, ...(deviceVoice ? { deviceVoice } : {}) },
+      openVoiceSettingsRef,
+    );
   }, []);
 
   return { speakingMessageId, speakMessage, callHoldsSpeaker: callBotId !== undefined };

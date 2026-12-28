@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { AdapterContext, JobPublisher } from "@rakazo/adapter-kit";
+import { SandboxUnresponsiveError } from "@rakazo/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   asSystem,
@@ -84,8 +85,8 @@ describePostgres("computer runs (PostgreSQL)", () => {
     };
     // Starts run in the signed-in user's request, so they also prove the tenant policy.
     const start = () => runAsTenant(tenant, () => provisionComputer(deps, computer.id, context));
-    const sleep = (deadline = false) =>
-      runAsSystem("idle job", () => sleepComputerIfIdle(deps, computer.id, deadline));
+    const sleep = (mode?: boolean | "shutdown") =>
+      runAsSystem("idle job", () => sleepComputerIfIdle(deps, computer.id, mode));
     const runs = () =>
       system.computerRun.findMany({
         where: { computerId: computer.id },
@@ -179,6 +180,24 @@ describePostgres("computer runs (PostgreSQL)", () => {
       }
     },
   );
+  it("stops a computer on shutdown despite the lease a killed turn left behind", async () => {
+    const o = await owner();
+    await o.start();
+    await system.computerExecutionLease.create({
+      data: {
+        computerId: o.computer.id,
+        botId: o.id,
+        runId: o.id,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+
+    await o.sleep();
+    expect(await o.runs()).toMatchObject([{ endedAt: null }]);
+
+    await o.sleep("shutdown");
+    expect(await o.runs()).toMatchObject([{ endReason: "stopped" }]);
+  });
 
   it("opens a run when the computer starts and ends it when idle shutdown stops it", async () => {
     const o = await owner();
@@ -347,9 +366,57 @@ describePostgres("computer runs (PostgreSQL)", () => {
     },
   );
 
-  it("ends the run when the provider has already lost the sandbox", async () => {
+  it("requires recovery when the disk disappears after a skipped backup", async () => {
+    const o = await owner();
+    const original = await o.start();
+    await system.computer.update({
+      where: { id: o.id },
+      data: { homeRevision: "earlier", homeRevisionAt: new Date(0) },
+    });
+    o.sandbox.exportWorkspace = async function* () {
+      yield* [];
+      throw new SandboxUnresponsiveError("interrupted");
+    };
+
+    await o.sleep();
+
+    expect(await system.computer.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
+      state: "suspended",
+      homeRevision: "earlier",
+      providerRef: original.providerRef,
+    });
+    vi.spyOn(o.sandbox, "provision").mockResolvedValueOnce({ ...original, fresh: true });
+    await expect(o.start()).rejects.toMatchObject({ name: "ComputerRecoveryRequiredError" });
+  });
+
+  it("ends a lost run but refuses a blank replacement before the first save", async () => {
+    const o = await owner();
+    const original = await o.start();
+    o.sandbox.exportWorkspace = async function* () {
+      yield* [];
+      throw Object.assign(new Error("sandbox removed"), { name: "SandboxNotFoundError" });
+    };
+
+    await o.sleep();
+
+    expect(await system.computer.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
+      state: "stopped",
+      providerRef: original.providerRef,
+    });
+    vi.spyOn(o.sandbox, "provision").mockResolvedValueOnce({ ...original, fresh: true });
+    await expect(o.start()).rejects.toMatchObject({ name: "ComputerRecoveryRequiredError" });
+    expect(await o.runs()).toEqual([
+      expect.objectContaining({ endedAt: expect.any(Date), endReason: "gone" }),
+    ]);
+  });
+
+  it("ends the run and clears a lost sandbox after a confirmed backup", async () => {
     const o = await owner();
     await o.start();
+    await system.computer.update({
+      where: { id: o.id },
+      data: { homeRevision: "saved", homeRevisionAt: new Date(), homeBackupPendingAt: null },
+    });
     o.sandbox.exportWorkspace = async function* () {
       yield* [];
       throw Object.assign(new Error("sandbox removed"), { name: "SandboxNotFoundError" });

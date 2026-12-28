@@ -35,11 +35,11 @@ export async function clearThreadHistory(
             ? { memberBotId: input.botId, memberUserId: input.memberUserId }
             : { botId: input.botId }),
       },
-      // Takes the thread's row lock, as every message writer does; nothing in it changes.
-      data: { nextMessageSeq: { increment: 0 } },
+      // Takes the thread's row lock, as every message writer does and clears its visible cache hint.
+      data: { nextMessageSeq: { increment: 0 }, visibleTurnCacheJson: null },
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
-    await clearThreadReads(tx, input.threadId);
+    await clearThreadReads(tx, input.threadId, thread.nextMessageSeq);
     const { threadIds, activeRuns } = await runsForChatClear(tx, input);
     const now = new Date();
     const runIds = (await cancelRunsInTransaction(tx, activeRuns, now)).map((run) => run.id);

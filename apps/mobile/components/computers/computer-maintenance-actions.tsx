@@ -31,15 +31,18 @@ export function useComputerMaintenanceRows(botId: string | undefined): ReactElem
   );
   const repair = useSave({
     target: spaceId ? { scope: "space", spaceId } : undefined,
-    save: async ({ botId, action }: { botId: string; action: "reset" | "recover" }, send) => {
-      if (action === "reset") await send("computer/reset", { botId });
+    save: async (
+      {
+        action,
+        ...target
+      }: { botId: string; expectedComputerId: string; action: "reset" | "recover" },
+      send,
+    ) => {
+      if (action === "reset") await send("computer/reset", target);
       // Progress is shown for the selected Space only; another Space's repair is sent on its own.
-      else if (spaceId !== (selectedSpaceId() ?? undefined))
-        await send("computer/recover", { botId });
+      else if (spaceId !== (selectedSpaceId() ?? undefined)) await send("computer/recover", target);
       else
-        await computerUpdates.start(botId, action, (id, step) =>
-          send(`computer/${step}`, { botId: id }),
-        );
+        await computerUpdates.start(target.botId, action, () => send("computer/recover", target));
     },
     stale: [statusRead.queryKey],
   });
@@ -53,9 +56,11 @@ export function useComputerMaintenanceRows(botId: string | undefined): ReactElem
   const pending = repair.pending;
 
   const action = computerRepairAction(computer);
+  const expectedComputerId = computer.computerId;
+  if (!expectedComputerId || computer.canControl === false) return [];
 
   function run() {
-    if (botId && !busy) repair.run({ botId, action });
+    if (botId && expectedComputerId && !busy) repair.run({ botId, expectedComputerId, action });
   }
 
   return [

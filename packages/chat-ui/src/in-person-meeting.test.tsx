@@ -119,6 +119,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("retries a failed recording library read and keeps capture available after a partial read", async () => {
+  const f = fixture();
+  const listing = f.storage.list;
+  f.storage.list = vi
+    .fn<typeof listing>()
+    .mockRejectedValueOnce(new Error("Library unavailable"))
+    .mockImplementationOnce(async (onUnreadable) => {
+      onUnreadable?.();
+      return listing();
+    });
+  await f.mount();
+  expect(f.meeting.libraryLoadFailed).toBe(true);
+  await act(async () => f.meeting.retryLibrary());
+  expect(f.meeting.libraryLoadFailed).toBe(false);
+  expect(f.meeting.unreadableRecordings).toBe(true);
+  expect(f.meeting.phase).toBe("ready");
+  await act(() => f.meeting.open());
+  expect(f.meeting.phase).toBe("recording");
+});
+
 it("saves through a stalled request, reopens offline and retries only missing speech", async () => {
   const f = fixture();
   const stalled = deferred<string>();

@@ -5,6 +5,7 @@ const sentry = vi.hoisted(() => ({
   init: vi.fn(),
   captureReactException: vi.fn(),
   captureException: vi.fn(),
+  metrics: { distribution: vi.fn() },
 }));
 vi.mock("@sentry/react", () => sentry);
 const recovery = vi.hoisted(() => ({ reloading: false }));
@@ -152,6 +153,22 @@ describe("browser monitoring", () => {
     const fetchImpl = respond({ dsn: null });
     await fresh.identifyMonitoringUser(true, fetchImpl);
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("records reply timing only after monitoring starts", async () => {
+    vi.resetModules();
+    sentry.metrics.distribution.mockClear();
+    const fresh = await import("./monitoring");
+    fresh.reportReplyTime("chat.send_ack", 20);
+    await fresh.startMonitoring(respond({ dsn: null }));
+    fresh.reportReplyTime("chat.send_ack", 30);
+    expect(sentry.metrics.distribution).not.toHaveBeenCalled();
+
+    await fresh.startMonitoring(respond({ dsn: "https://key@errors.example.com/8" }));
+    fresh.reportReplyTime("chat.send_ack", 40);
+    expect(sentry.metrics.distribution).toHaveBeenCalledExactlyOnceWith("chat.send_ack", 40, {
+      unit: "millisecond",
+    });
   });
 
   beforeEach(() => {

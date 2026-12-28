@@ -42,7 +42,7 @@ function targetNames(targets: BuilderTarget[] | undefined) {
 
 describe("desktop package metadata", () => {
   it("shares the customer-facing name between Electron and electron-builder", () => {
-    expect(packageJson.version).toBe("0.7.1");
+    expect(packageJson.version).toBe("0.7.2");
     expect(packageJson.productName).toBe("VNBot");
     expect(packageJson.scripts?.["build:native"]).toBe("node scripts/build-native.mjs");
     expect(targetNames(packageJson.build?.win?.target)).toEqual(["nsis", "msi"]);
@@ -109,7 +109,7 @@ describe("desktop package metadata", () => {
     });
   });
 
-  it.each(["es", "pl"])("ships a %s version of every macOS permission prompt", (locale) => {
+  it.each(["es", "pl", "vi"])("ships a %s version of every macOS permission prompt", (locale) => {
     const strings = readFileSync(
       path.resolve(import.meta.dirname, `../../assets/${locale}.lproj/InfoPlist.strings`),
       "utf8",
@@ -119,9 +119,11 @@ describe("desktop package metadata", () => {
     );
     expect(prompts.length).toBeGreaterThan(0);
     for (const key of prompts) expect(strings, key).toMatch(new RegExp(`^"${key}" = ".+";$`, "m"));
-    expect(packageJson.build?.mac?.extraResources).toContainEqual({
+    const resource = {
       from: `assets/${locale}.lproj`,
       to: `${locale}.lproj`,
-    });
+    };
+    expect(packageJson.build?.mac?.extraResources).toContainEqual(resource);
+    expect(preview.mac?.extraResources).toContainEqual(resource);
   });
 });

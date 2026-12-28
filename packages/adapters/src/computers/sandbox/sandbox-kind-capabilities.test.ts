@@ -85,8 +85,25 @@ const IN_GUEST_REMOTE_DISK: string[] = [
   "instabox",
   "novita",
 ];
+// Not boat: after a forced stop it can resume an older disk under the same reference.
+const REF_NAMES_LATEST_DISK: string[] = [
+  "boxd",
+  "createos",
+  "daytona",
+  "digitalocean",
+  "e2b",
+  "exe",
+  "incus",
+  "instabox",
+  "local-vm",
+  "novita",
+  "railway",
+];
 const UNAVAILABLE: string[] = ["none"];
+const STREAMED_WORKSPACE_ARCHIVE: string[] = ["boat"];
+const SYSTEMD_ON_RESUME: string[] = ["boat"];
 const DEV_SANDBOXES: string[] = ["boat", "fake"];
+const FORCE_RESTART: string[] = ["boat", "daytona", "docker", "fake"];
 const UNDECLARED: Row = [false, true, false, false, DEFAULT_SCREEN, "never", false, false];
 
 function capabilities([
@@ -112,6 +129,7 @@ function capabilities([
     serverHomeMount,
     serverOwnsStoredTeamHome,
     storedHomeIsBackup,
+    forceRestart: false,
     ...(readStoppedFiles ? { readStoppedFiles } : {}),
     ...(sizedUsage ? { sizedUsage } : {}),
     ...(maxFileBytes ? { maxFileBytes } : {}),
@@ -127,6 +145,7 @@ describe("sandbox kind capabilities", () => {
   it.each(knownSandboxKinds)("%s declares the pinned values", (kind) => {
     expect(sandboxKindCapabilities(kind)).toEqual({
       ...capabilities(EXPECTED[kind]),
+      forceRestart: FORCE_RESTART.includes(kind),
       ...(kind === "instabox" ? { tracksHomeBackup: true, diskSnapshots: true } : {}),
       ...(kind === "boat"
         ? { smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 18_000 } }
@@ -137,12 +156,16 @@ describe("sandbox kind capabilities", () => {
             hourlyCostMicros: { standard: 34_000, large: 68_000, xlarge: 136_000 },
           }
         : {}),
+
       ...(OPTIONAL_BROWSERS.includes(kind)
         ? { browsers: [{ id: "camouwolf", name: "Camouwolf", experimental: true }] }
         : {}),
       ...(OFFERS_HOST_COMPUTER.includes(kind) ? { offersHostComputer: true } : {}),
       ...(IN_GUEST_REMOTE_DISK.includes(kind) ? { remoteDiskMount: "in-guest" as const } : {}),
+      ...(REF_NAMES_LATEST_DISK.includes(kind) ? { refNamesLatestDisk: true } : {}),
       ...(UNAVAILABLE.includes(kind) ? { unavailable: true } : {}),
+      ...(STREAMED_WORKSPACE_ARCHIVE.includes(kind) ? { streamedWorkspaceArchive: true } : {}),
+      ...(SYSTEMD_ON_RESUME.includes(kind) ? { systemdOnResume: true } : {}),
       ...(DEV_SANDBOXES.includes(kind) ? { devSandboxes: true } : {}),
     });
   });
@@ -158,6 +181,7 @@ describe("sandbox kind capabilities", () => {
   });
 
   it("lists the kinds with a capability", () => {
+    expect(sandboxKindsWhere((entry) => entry.forceRestart === true).sort()).toEqual(FORCE_RESTART);
     expect(sandboxKindsWhere((entry) => entry.storedHomeIsBackup).sort()).toEqual([
       "desktop",
       "docker",

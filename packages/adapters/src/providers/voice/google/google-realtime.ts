@@ -17,6 +17,8 @@ const REALTIME_URL =
 const DEFAULT_VOICE = "Aoede";
 const GEMINI_INPUT_RATE = 16_000;
 const GEMINI_OUTPUT_RATE = 24_000;
+// Current Live models ignore deprecated mediaChunks and need the dedicated audio field.
+const DEDICATED_AUDIO_MODELS = new Set(["models/gemini-4-live", "models/gemini-3.8-live"]);
 
 interface GeminiLiveServerMessage {
   usageMetadata?: unknown;
@@ -72,7 +74,12 @@ export function openGoogleRealtimeSession(
   /** Tests point this at a local server. */
   options: { url?: string } = {},
 ): Promise<RealtimeVoiceSession> {
-  const model = normalizeModelName(request.model || GOOGLE_REALTIME_MODEL);
+  // The screen turn tracker relies on BidiGenerateContent function calls and
+  // cancellations. Keep the same connection but use its native audio model.
+  const screen = request.tools.some((tool) => tool.name === "screen");
+  const model = screen
+    ? GOOGLE_REALTIME_MODEL
+    : normalizeModelName(request.model || GOOGLE_REALTIME_MODEL);
   if (model === `models/${DUPLEX_MODEL}`) {
     return openGoogleDuplex(
       request,
@@ -83,7 +90,9 @@ export function openGoogleRealtimeSession(
     );
   }
   const meter =
-    model === GOOGLE_REALTIME_MODEL ? googleLiveMeter(request.model || model) : undefined;
+    model === GOOGLE_REALTIME_MODEL || DEDICATED_AUDIO_MODELS.has(model)
+      ? googleLiveMeter(screen ? model : request.model || model)
+      : undefined;
   const url = new URL(options.url ?? REALTIME_URL);
   const format: RealtimeAudioFormat = request.audioFormat ?? "pcmu_8k";
   const log = getLogger();
@@ -96,7 +105,6 @@ export function openGoogleRealtimeSession(
   let agentTranscript = "";
   let turn = 0;
 
-  const screen = request.tools.some((tool) => tool.name === "screen");
   const emit = (event: RealtimeVoiceEvent) => request.onEvent(event);
   // Input transcription has no order relative to anything else, so a step can arrive before the
   // words that asked for it. A screen turn therefore starts with whichever comes first and lasts
@@ -231,6 +239,8 @@ export function openGoogleRealtimeSession(
           wordsOwed = false;
           called = true;
           flushTranscript("party");
+          // Words before a step guess at its outcome, and can refuse what the step then does.
+          if (screen) agentTranscript = "";
           for (const call of msg.toolCall.functionCalls) {
             if (!call.id || !call.name) continue;
             const controller = screen && call.name === "screen" ? new AbortController() : undefined;
@@ -315,16 +325,13 @@ export function openGoogleRealtimeSession(
       historySeeded: !!request.initialHistory,
       liveUsage: meter?.read,
       appendAudio: (payload, boundedReplay) => {
+        const audio = {
+          mimeType: `audio/pcm;rate=${GEMINI_INPUT_RATE}`,
+          data: encodeInboundForGemini(payload, format),
+        };
         return handle.send(
           {
-            realtimeInput: {
-              mediaChunks: [
-                {
-                  mimeType: `audio/pcm;rate=${GEMINI_INPUT_RATE}`,
-                  data: encodeInboundForGemini(payload, format),
-                },
-              ],
-            },
+            realtimeInput: DEDICATED_AUDIO_MODELS.has(model) ? { audio } : { mediaChunks: [audio] },
           },
           { dropIfBackedUp: !boundedReplay },
         );

@@ -31,6 +31,7 @@ export function BotsSidebarLayout({
   const railWidth = useAppRail() ? (isWideAppRail() ? 72 : 52) : 0;
   const { width, resizing, handleProps } = useSidebarResize({
     railWidth,
+    disabled: computerOpen,
     userId,
     collapsed,
     onCollapsedChange,

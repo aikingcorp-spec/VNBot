@@ -134,7 +134,9 @@ it("decodes split UTF-8 records and flushes a final line without a newline", asy
     createdAt: "2026-03-01T10:00:00.000Z",
   };
   const last = { ...first, id: "s2", name: "Notes" };
-  const bytes = Buffer.from(`${JSON.stringify(first)}\n${JSON.stringify(last)}`);
+  const bytes = Buffer.from(
+    `${JSON.stringify({ ...first, futureSetting: true })}\n${JSON.stringify(last)}`,
+  );
   const records: unknown[] = [];
   const decoder = new RecordDecoder(async (record) => {
     records.push(record);

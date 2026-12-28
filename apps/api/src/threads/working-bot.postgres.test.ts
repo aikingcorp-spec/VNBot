@@ -144,6 +144,7 @@ describe.skipIf(!enabled)("working bot visibility (PostgreSQL)", () => {
         await stopThreadRuns(
           {
             prisma,
+            jobs: { enqueue: vi.fn() },
             sandbox: {} as SandboxProvider,
             events: { notify: vi.fn().mockResolvedValue(undefined) } as unknown as ThreadEvents,
           },
@@ -260,6 +261,7 @@ describe.skipIf(!enabled)("working bot visibility (PostgreSQL)", () => {
         await stopThreadRuns(
           {
             prisma,
+            jobs: { enqueue: vi.fn() },
             sandbox: {} as SandboxProvider,
             events: { notify: vi.fn().mockResolvedValue(undefined) } as unknown as ThreadEvents,
           },

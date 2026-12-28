@@ -2,12 +2,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isPrivateSurface, requestDeadline, withAbort } from "@rakazo/core";
 import { z } from "zod";
 import { OMITTED_ROWS } from "./host-screen.prompt.js";
+import type { LiveDriveResult, LiveStep } from "./live-drive.js";
+
+export type { LiveDriveError, LiveDriveResult, LiveStep } from "./live-drive.js";
 
 const HOST_SCREEN_MAX_ACTIONS = 24;
 export const LIVE_SCREEN_READ_MS = 1500;
 /** Finding one control on a long page. A slower computer needs seconds to walk all of it. */
 export const LIVE_SCREEN_SEARCH_MS = 4000;
 export const LIVE_SCREEN_ACTION_MS = 3000;
+export const FOREGROUND_APPROVAL_MS = 15_000;
 /** Tree text the model reads per window; the driver walks at most this many elements. */
 export const HOST_SCREEN_MAX_TREE_CHARS = 40_000;
 export const HOST_SCREEN_MAX_ELEMENTS = 400;
@@ -16,7 +20,19 @@ export const LIVE_SCREEN_MAX_ELEMENTS = 1200;
 /** Long screenshot edge. Larger images cost model tokens without making text easier to read. */
 export const HOST_SCREEN_MAX_IMAGE_DIMENSION = 1_568;
 
-export const screenDestination = z.string().trim().min(1).max(120);
+const place = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^[\p{L}\p{M}\p{N} .,'’&-]+$/u);
+export const screenDestination = z.union([
+  z.string().trim().min(1).max(120),
+  z.strictObject({
+    kind: z.literal("googleMaps"),
+    route: z.strictObject({ origin: place, destination: place }).optional(),
+  }),
+]);
 export type ScreenDestination = z.infer<typeof screenDestination>;
 
 const app = z.string().trim().min(1).max(200);
@@ -119,11 +135,13 @@ export function windowsScreenActionError(actions: readonly HostScreenAction[]): 
 export const hostScreenMethods = {
   screenObserve: {
     app,
+    botName: z.string().max(256).optional(),
     liveGrant: z.string().min(1).max(64).optional(),
     query: z.string().trim().min(1).max(200).optional(),
   },
   screenAct: {
     app,
+    botName: z.string().max(256).optional(),
     liveGrant: z.string().min(1).max(64).optional(),
     snapshot: z.string().min(1).max(512).optional(),
     actions: z.array(hostScreenAction).min(1).max(HOST_SCREEN_MAX_ACTIONS),
@@ -135,6 +153,8 @@ export interface HostScreenObservation {
   bundleId?: string;
   canWatch?: boolean;
   canPressKey?: boolean;
+  /** When supplied, other actions may need local foreground consent. */
+  backgroundPressElements?: number[];
   canFill?: boolean;
   guideWindow?: string;
   app: string;
@@ -160,6 +180,8 @@ export interface HostScreenActResult {
 
 export type HostScreenScope = {
   botId: string;
+  botName?: string;
+  runId?: string;
   signal: AbortSignal;
   live?: boolean;
   liveGrant?: string;
@@ -190,7 +212,20 @@ export interface HostScreen {
     grant: string,
     signal: AbortSignal,
     switchTo?: ScreenDestination,
-  ): Promise<{ app: string; name: string; handsFree?: boolean } | undefined>;
+    botName?: string,
+  ): Promise<
+    | { app: string; name: string; handsFree?: boolean /** `drive` works here. */; drive?: true }
+    | undefined
+  >;
+  /**
+   * Live control of the whole screen with the pointer and keyboard. The pointer is borrowed for
+   * the moment of each click and put back.
+   */
+  drive?(
+    grant: string,
+    request: { steps?: LiveStep[]; look?: boolean },
+    signal: AbortSignal,
+  ): Promise<LiveDriveResult | undefined>;
   hasLiveGrant?(grant: string, app: string): boolean;
   watch?(scope: HostScreenScope, app: string): AsyncIterable<string>;
   observe(
@@ -218,6 +253,7 @@ export const EXPIRED_LIVE_GRANT_MESSAGE = "Select the app again to start live co
 export const SENSITIVE_WINDOW_MESSAGE =
   "This window may contain a password or key. Hide it before starting live control.";
 export const PRIVATE_WINDOW_MESSAGE = "Private window.";
+export const FOREGROUND_DECLINED_MESSAGE = "Foreground control declined or unavailable.";
 export const STALE_WINDOW_MESSAGE = "The window changed.";
 
 export function checkLiveWindow(appId: string, title?: string) {

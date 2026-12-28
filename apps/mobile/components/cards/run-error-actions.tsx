@@ -4,7 +4,7 @@ import { NativeActionButton } from "../native/native-action-button";
 
 export type RunErrorRecoveryActionsProps = {
   action?: { label: string; onPress: () => void } | null;
-  retry?: { onPress: () => void; busy: boolean } | null;
+  retry?: { label?: string; onPress: () => void; busy: boolean } | null;
 };
 
 export function RunErrorRecoveryActions({ action, retry }: RunErrorRecoveryActionsProps) {
@@ -12,7 +12,7 @@ export function RunErrorRecoveryActions({ action, retry }: RunErrorRecoveryActio
   if (!retry) return action ? <RunErrorAction {...action} /> : null;
   return (
     <>
-      <RunErrorAction label={t`Try again`} {...retry} />
+      <RunErrorAction {...retry} label={retry.label ?? t`Try again`} />
       {action ? <RunErrorTextAction {...action} /> : null}
     </>
   );

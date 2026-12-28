@@ -14,9 +14,10 @@ test("picks a tool for a rule and moves it from Always ask to Blocked", async ({
   await signup(page, `approval-rules-${Date.now()}@rakazo.test`, "password12", "Permissions");
   await completeOnboarding(page);
   const settings = await openUserSettings(page);
+  await page.setViewportSize({ width: 390, height: 844 });
   await settings.getByTestId("settings-nav-confirmations").click();
   await settings.getByRole("button", { name: "Add rule", exact: true }).click();
-  await page.getByRole("combobox", { name: "Search tools" }).fill("write");
+  await page.getByRole("combobox", { name: "Search tools or commands" }).fill("write");
   await page.getByRole("option", { name: "Write file", exact: true }).click();
   const asking = settings.getByTestId("approval-rules-require_approval");
   await expect(asking).toContainText("Write file");

@@ -42,19 +42,12 @@ export async function rollbackProvisionedComputer(
       } else {
         await sandbox.destroy(computer, cleanupContext);
       }
-    } else if (cause instanceof ComputerBusyError) {
-      try {
-        await sandbox.stop(computer, cleanupContext);
-      } catch {
-        signal.throwIfAborted();
-        await sandbox.destroy(computer, cleanupContext);
-      }
     } else {
       // Nothing on a damaged computer can be read, so only the provider's last good copy is left.
       if (isSandboxDamagedError(cause)) {
         await sandbox.stop(computer, cleanupContext, { discardUnsaved: true });
       } else {
-        await sandbox.stop(computer, cleanupContext);
+        await sandbox.stop(computer, cleanupContext, { keepUnsaved: true });
       }
     }
     return undefined;
@@ -201,7 +194,7 @@ export async function recordSizeRefusal(
   ref: ComputerRef,
   context: AdapterContext,
   error: unknown,
-  options: { observedStopped: boolean; reclaimed: boolean },
+  options: { observedStopped: boolean; incomplete: boolean },
 ) {
   if (!(await bootClaim.renew())) return;
   const pauseError = await rollbackProvisionedComputer(
@@ -217,7 +210,7 @@ export async function recordSizeRefusal(
     providerRef: ref.providerRef,
     kind: ref.kind,
     ownConnection: ref.ownConnection === true,
-    restorePending: needsWorkspaceRestore(existing, ref, options.reclaimed),
+    restorePending: options.incomplete || needsWorkspaceRestore(existing, ref),
   };
   const attached = await deps.prisma.$transaction(async (tx) => {
     const { sizing } = computerStretch(

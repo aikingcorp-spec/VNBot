@@ -64,10 +64,12 @@ jobs:
       # Boots beside pnpm install so the harness does not wait on Testcontainers after install.
       - name: Start Postgres
         uses: ./.github/actions/start-postgres
-      - uses: ./.github/actions/setup-workspace
+      - id: setup
+        uses: ./.github/actions/setup-workspace
         with:
           playwright: "true"
       - name: Install Chromium
+        if: steps.setup.outputs.playwright-cache-hit != 'true'
         timeout-minutes: 5
         # Skip --with-deps: GitHub ubuntu-latest already has Chromium's OS libraries,
         # and apt-get against azure.archive.ubuntu.com can stall until the job timeout.
@@ -164,10 +166,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Start Postgres
         uses: ./.github/actions/start-postgres
-      - uses: ./.github/actions/setup-workspace
+      - id: setup
+        uses: ./.github/actions/setup-workspace
         with:
           playwright: "true"
       - name: Install Chromium
+        if: steps.setup.outputs.playwright-cache-hit != 'true'
         timeout-minutes: 5
         run: pnpm --filter @rakazo/web exec playwright install chromium
       - name: Install agent-browser
@@ -204,10 +208,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: ./.github/actions/setup-workspace
+      - id: setup
+        uses: ./.github/actions/setup-workspace
         with:
           playwright: "true"
       - name: Install Chromium
+        if: steps.setup.outputs.playwright-cache-hit != 'true'
         timeout-minutes: 5
         run: pnpm --filter @rakazo/www exec playwright install chromium
       - name: Capture marketing homepage screenshots

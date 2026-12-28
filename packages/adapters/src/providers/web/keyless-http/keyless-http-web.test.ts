@@ -4,7 +4,6 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { deferred } from "@rakazo/core/test-async";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { guideChaptersFromIndexFetch } from "../../../guide-navigation.js";
 import { IMAGE_MODEL_CANNOT_SEE } from "../../../media/tool-result-image.prompt.js";
 import { webWithProviderFallbacks } from "../../../web/web-fetch-fallback.js";
 import {
@@ -462,6 +461,13 @@ describe("keyless HTTP web provider", () => {
     expect(page.title).toBe("Big");
     expect(page.text).toContain("Menu");
     expect(page.text).toContain("Closing paragraph");
+  });
+
+  it("decodes entities in the HTML strip fallback after removing tags", async () => {
+    const html = `<title>Q&amp;A</title>${"<div><span>row</span></div>".repeat(6_000)}<p>Tom&#39;s&nbsp;&lt;b&gt; costs &quot;&#163;5&quot; &amp;lt;</p>`;
+    const page = await extractReadableText(html, "https://example.test/");
+    expect(page.title).toBe("Q&A");
+    expect(page.text.split("\n").at(-1)).toMatch(/Tom's\s<b> costs "£5" &lt;$/);
   });
 
   it("parses HTML search results with a cap", async () => {

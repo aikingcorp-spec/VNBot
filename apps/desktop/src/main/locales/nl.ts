@@ -90,6 +90,11 @@ export const NL_MESSAGES: Record<string, string> = {
     "{provider} ontvangt je audio en kan de apps die je Livebediening laat openen bedienen, de inhoud ervan lezen en afbeeldingen van hun vensters zien. Je kunt deze toestemming intrekken in de instellingen voor Livebediening.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Livebediening begint met {app} en kan tussen apps schakelen. {provider} ontvangt je audio, de tekst in de vensters en afbeeldingen van de appvensters. Dit geldt ook voor toekomstige sessies met Livebediening op dit apparaat. Je kunt deze toestemming intrekken in de instellingen voor Livebediening.",
+  "Allow VNBot to control your screen?": "VNBot toestaan je scherm te bedienen?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot ziet je hele scherm en gebruikt je muis en toetsenbord om uit te voeren wat je zegt, zonder elke stap te bevestigen. Zeg ‘stop’ of druk op de stopknop om de bediening te beëindigen.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} kan je audio en afbeeldingen van je scherm ontvangen.",
   "Allow hands-free Live on this device": "Handsfree livebediening toestaan op dit apparaat",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "Met handsfree livebediening kan VNBot zonder toestemming te vragen van app wisselen, klikken en lege velden invullen. Stemmen in de buurt of misleidende informatie op het scherm kunnen acties activeren.",
@@ -108,6 +113,8 @@ export const NL_MESSAGES: Record<string, string> = {
   "Let a bot browse through this computer?": "Een bot toestaan om via deze computer te surfen?",
   "Approved sites": "Goedgekeurde websites",
   Cancel: "Annuleer",
+  "Allow VNBot to control this app briefly?": "Mag VNBot deze app even bedienen?",
+  "Unnamed bot": "Naamloze bot",
   Allow: "Sta toe",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Bots op {host} kunnen opdrachten uitvoeren, bestanden lezen en wijzigen en apps openen met de rechten van je account. Je kunt de toegang intrekken in Instellingen.",
@@ -348,37 +355,6 @@ export const NL_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
-  "Share calendar names?": "Agendanamen delen?",
-  "Share reminder list names?": "Namen van herinneringenlijsten delen?",
-  "Read calendar events?": "Agenda-afspraken lezen?",
-  "Add calendar event?": "Agenda-afspraak toevoegen?",
-  Add: "Toevoegen",
-  "All day": "Hele dag",
-  "Repeats every {interval} day(s)": "Herhaalt elke {interval} dag(en)",
-  "Repeats every {interval} week(s)": "Herhaalt elke {interval} week/weken",
-  "{count} occurrences": "{count} keer",
-  "Read reminders?": "Herinneringen lezen?",
-  "Add reminder?": "Herinnering toevoegen?",
-  "Complete reminder?": "Herinnering voltooien?",
-  Complete: "Voltooien",
-  "Search notes?": "Notities doorzoeken?",
-  "Read note?": "Notitie lezen?",
-  "Add note?": "Notitie toevoegen?",
-  "Read your messages?": "Je berichten lezen?",
-  "All conversations": "Alle gesprekken",
-  "Send this message?": "Dit bericht versturen?",
-  Send: "Versturen",
-  "Search contacts?": "Contacten doorzoeken?",
-  "Search Mail?": "Zoeken in Mail?",
-  Inbox: "Postvak IN",
-  Sent: "Verzonden",
-  "Read email?": "E-mail lezen?",
-  "To: {addresses}": "Aan: {addresses}",
-  "Cc: {addresses}": "Cc: {addresses}",
-  "Create email draft?": "E-mailconcept maken?",
-  Create: "Maken",
-  "Share your location?": "Je locatie delen?",
-  Share: "Delen",
   "Can't read this part of the screen.": "Dit deel van het scherm kan niet worden gelezen.",
   "Click something to ask about it, or drag to select an area.":
     "Klik op iets om er een vraag over te stellen of sleep om een gebied te selecteren.",
@@ -408,4 +384,33 @@ export const NL_MESSAGES: Record<string, string> = {
     "Google Antigravity CLI zo nodig installeren en op deze computer inloggen?",
   "Bots on this server may use your Google account and quota.":
     "Bots op deze server kunnen je Google-account en quotum gebruiken.",
+  "Let bots on {host} use Calendar?": "Bots op {host} Agenda laten gebruiken?",
+  "They can read your events and add new ones.":
+    "Ze kunnen je activiteiten lezen en nieuwe toevoegen.",
+  "Let bots on {host} use Reminders?": "Bots op {host} Herinneringen laten gebruiken?",
+  "They can read your reminders, add new ones and mark them done.":
+    "Ze kunnen je herinneringen lezen, nieuwe toevoegen en ze als voltooid markeren.",
+  "Let bots on {host} use Notes?": "Bots op {host} Notities laten gebruiken?",
+  "They can read your notes and create new ones.": "Ze kunnen je notities lezen en nieuwe maken.",
+  "Let bots on {host} use Messages?": "Bots op {host} Berichten laten gebruiken?",
+  "They can read your texts. You approve each text before it is sent.":
+    "Ze kunnen je berichten lezen. Je keurt elk bericht goed voordat het wordt verstuurd.",
+  "Let bots on {host} use Contacts?": "Bots op {host} Contacten laten gebruiken?",
+  "They can search your contacts.": "Ze kunnen in je contacten zoeken.",
+  "Let bots on {host} use Mail?": "Bots op {host} Mail laten gebruiken?",
+  "They can search and read your email and save drafts.":
+    "Ze kunnen je e-mail doorzoeken en lezen en concepten bewaren.",
+  "Let bots on {host} see this Mac’s location?":
+    "Bots op {host} de locatie van deze Mac laten zien?",
+  "They can see where this Mac is.": "Ze kunnen zien waar deze Mac is.",
+  "You can revoke access from the app menu.": "Je kunt de toegang intrekken via het appmenu.",
+  "Send this text to {recipient}?": "Dit bericht naar {recipient} sturen?",
+  "From a bot on {host}": "Van een bot op {host}",
+  Send: "Verstuur",
+  "Mac app access is off for this session only.":
+    "De toegang tot Mac-apps is alleen voor deze sessie uit.",
+  "Check write access and retry before restarting VNBot.":
+    "Controleer de schrijftoegang en probeer het opnieuw voordat je VNBot opnieuw start.",
+  "Retry Revoking Mac App Access": "Toegang tot Mac-apps opnieuw intrekken",
+  "Revoke Mac App Access": "Toegang tot Mac-apps intrekken",
 };

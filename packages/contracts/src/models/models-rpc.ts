@@ -19,6 +19,7 @@ import {
   ModelDisconnectPreviewSchema,
   ModelOAuthBeginSchema,
   ModelSettingsSaveSchema,
+  ModelTestResultSchema,
   modelChoiceListSchema,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   OrganizationModelConnectInputSchema,
@@ -145,7 +146,12 @@ export const modelsRpc = {
           apiProtocol: ModelApiProtocolSchema.optional(),
         }),
       )
-      .output(z.object({ models: z.array(z.string()) })),
+      .output(
+        z.object({
+          models: z.array(z.string()),
+          modelLabels: ModelCredentialSchema.shape.modelLabels,
+        }),
+      ),
     probeCatalog: oc
       .input(
         z.object({
@@ -233,6 +239,9 @@ export const modelsRpc = {
       .input(z.object({ credentialId: Id, label: ModelConnectionLabelSchema }))
       .output(z.object({ ok: z.literal(true) })),
     saveModelSettings: oc.input(ModelSettingsSaveSchema).output(z.object({ ok: z.literal(true) })),
+    testCompatibleModel: oc
+      .input(ModelSettingsSaveSchema.pick({ credentialId: true, modelId: true }))
+      .output(ModelTestResultSchema),
     /** What disconnecting this connection takes with it, for the question that asks first. */
     disconnectPreview: oc
       .input(z.object({ provider: z.string().trim().min(1), credentialId: Id }))
@@ -275,6 +284,8 @@ export const modelsRpc = {
               botId: Id.optional(),
               offer: z.string().min(1).max(131072),
               pointCredentialId: Id.optional(),
+              /** The account voice the caller chose; a call never starts on another one. */
+              credentialId: Id.optional(),
             })
             .refine((input) => input.botId || input.pointCredentialId),
         )
@@ -304,6 +315,7 @@ export const modelsRpc = {
             /** Sent only to the transcription server; blank keeps the saved one. */
             sttApiKey: z.string().max(4096).optional(),
             ttsModel: z.string().max(200).optional(),
+            transcriptionEnabled: z.boolean().optional(),
             sttModel: z.string().max(200).optional(),
             /** Omitted keeps the hint for the same server. Blank clears it. */
             transcriptionVocabulary: z
@@ -316,7 +328,23 @@ export const modelsRpc = {
           })
           .superRefine((input, ctx) => {
             // Hosted keys are checked by the server, which knows which providers are keyless.
-            if (input.provider === OPENAI_COMPATIBLE_PROVIDER_ID && !input.baseUrl?.trim()) {
+            if (input.provider !== OPENAI_COMPATIBLE_PROVIDER_ID) return;
+            if (input.modelCredentialId) {
+              if (
+                input.transcriptionEnabled !== false ||
+                input.baseUrl ||
+                input.apiKey ||
+                input.sttBaseUrl ||
+                input.sttApiKey ||
+                input.sttModel ||
+                input.transcriptionVocabulary
+              )
+                ctx.addIssue({
+                  code: "custom",
+                  path: ["modelCredentialId"],
+                  message: "Use a saved connection for speech only.",
+                });
+            } else if (!input.baseUrl?.trim()) {
               ctx.addIssue({ code: "custom", path: ["baseUrl"], message: "Enter a server URL." });
             }
           }),

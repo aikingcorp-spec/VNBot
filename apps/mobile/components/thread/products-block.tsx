@@ -9,8 +9,8 @@ import {
 } from "@rakazo/chat-ui/native";
 import type { ProductItem } from "@rakazo/contracts";
 import {
-  productBuyTarget,
   productLinkHref,
+  productListingTarget,
   productPhotos,
   productRestockCard,
   productStoreName,
@@ -32,8 +32,9 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { offerComposerText } from "../../lib/composer/composer-offer";
+import { ComposerOfferContext } from "../../lib/composer/composer-offer";
 import { useMobileTokens } from "../../lib/native/native";
+import { ThreadColumnLayoutContext } from "../../lib/thread/scroll/thread-column";
 import { useThreadReadOnly } from "../../lib/thread/thread-read-only";
 import { NativeActionButton } from "../native/native-action-button";
 import type { MessageActionProps } from "./message-bubble";
@@ -46,32 +47,31 @@ const CARD_MAX_WIDTH = 280;
 export function ProductsBlockView({
   items,
   actionProps,
-  target,
   cart: { messageId, offset },
 }: {
   items: readonly ProductItem[];
   actionProps: MessageActionProps;
-  /** The chat whose composer an item's purchase or a sold-out item's restock watch is offered to. */
-  target: { botId: string } | { groupId: string };
   cart: { messageId: string; offset: number };
 }) {
   const { t } = useLingui();
-  const readOnly = useThreadReadOnly();
+  const offerText = useContext(ComposerOfferContext);
+  const readOnly = useThreadReadOnly() || !offerText;
   const cartItems = useContext(ThreadCartContext);
   const onBuy = readOnly
     ? undefined
     : (item: ProductItem) => {
         const text = productBuyText(item);
-        if (text) offerComposerText("botId" in target ? target.botId : target.groupId, text);
+        if (text) offerText(text);
       };
   const onNotifyRestock = readOnly
     ? undefined
     : (item: ProductItem) => {
         const text = restockNotifyText(item);
-        if (text) offerComposerText("botId" in target ? target.botId : target.groupId, text);
+        if (text) offerText(text);
       };
   const tokens = useMobileTokens();
   const { width: screenWidth } = useWindowDimensions();
+  const column = useContext(ThreadColumnLayoutContext);
   // The bot writes the photo URL, which can carry chat text to its host, so photos follow the
   // reader's choice about web images.
   const loadRemote = useContext(RemoteImagesContext);
@@ -84,13 +84,16 @@ export function ProductsBlockView({
   );
   const frame = useRef<ViewInstance>(null);
   const [bleed, setBleed] = useState(0);
-  const cardWidth = Math.min(Math.round(screenWidth * 0.6), CARD_MAX_WIDTH);
+  const basisWidth = column?.columnWidth ?? screenWidth;
+  const cardWidth = Math.min(Math.round(basisWidth * 0.6), CARD_MAX_WIDTH);
+  const leftSafeEdge = column?.insets.left ?? 0;
+  const rightSafeEdge = screenWidth - (column?.insets.right ?? 0);
   return (
     <View
       ref={frame}
       onLayout={() =>
         frame.current?.measureInWindow((x, _y, width) =>
-          setBleed(Math.max(0, I18nManager.isRTL ? x : screenWidth - x - width)),
+          setBleed(Math.max(0, I18nManager.isRTL ? x - leftSafeEdge : rightSafeEdge - x - width)),
         )
       }
     >
@@ -173,7 +176,7 @@ function ProductCard({
   const { t } = useLingui();
   const open = useNativeLinkConfirm();
   const order = productLinkHref(item.orderHref);
-  const buy = productBuyTarget(item) ? onBuy : undefined;
+  const buy = productListingTarget(item) ? onBuy : undefined;
   // Swiping between a product's photos would fight the swipe between products, so the card shows
   // the first photo that loads.
   const photo = productPhotos(item).find(loads);
@@ -252,14 +255,18 @@ function ProductCard({
         buy && (
           <View style={styles.actions}>
             <NativeActionButton
-              label={t`Buy`}
-              accessibilityLabel={t`Buy ${ph({ title: item.title })}`}
-              prominence="secondary"
+              label={item.isHotel ? t`Book` : t`Buy`}
+              accessibilityLabel={
+                item.isHotel
+                  ? t`Book ${ph({ title: item.title })}`
+                  : t`Buy ${ph({ title: item.title })}`
+              }
+              prominence={item.isHotel ? "primary" : "secondary"}
               size="compact"
               disabled={buyDisabled}
               onPress={() => buy(item)}
             />
-            {inCart !== undefined && (
+            {inCart !== undefined && !item.isHotel && (
               <NativeActionButton
                 label={inCart ? t`In cart` : t`Add to cart`}
                 accessibilityLabel={

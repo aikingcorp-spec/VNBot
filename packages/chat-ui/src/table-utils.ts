@@ -14,6 +14,24 @@ export interface HastNode {
   children?: HastNode[];
 }
 
+export function preserveSkippedTableText() {
+  return (tree: HastNode) => {
+    const walk = (node: HastNode, inTableCell = false) => {
+      const insideCell = inTableCell || node.tagName === "th" || node.tagName === "td";
+      if (!node.children) return;
+      node.children = node.children.flatMap((child) => {
+        if (insideCell && child.type === "raw") {
+          const value = droppedTableHtmlText(child.value ?? "");
+          return value === null ? child : { type: "text", value };
+        }
+        walk(child, insideCell);
+        return child;
+      });
+    };
+    walk(tree);
+  };
+}
+
 export type TableAlign = "left" | "center" | "right" | null;
 
 export type ExtractedTable = {
@@ -118,6 +136,10 @@ function alignOf(cell: HastNode): TableAlign {
   return align === "left" || align === "center" || align === "right" ? align : null;
 }
 
+// Beyond $, € and £, only signs of currencies written with a decimal point. ₺, ₽ or ₫ amounts
+// often use "1.200" for 1200 and "12,50" for 12.5: text beats reading the wrong number.
+const CURRENCY_PERCENT_SPACE = /[$€£¥￥₹₩₱₪฿₦%\s]/g;
+
 /**
  * Numeric parse tolerant of thousands separators, currency, percent and
  * accounting-style "(123)" negatives. Empty/whitespace is not numeric.
@@ -128,7 +150,7 @@ export function parseNumericText(value: string): number | null {
   const negative = /^\(.*\)$/.test(trimmed);
   const cleaned = trimmed
     .replace(/^\((.*)\)$/, "$1")
-    .replace(/[$€£%\s]/g, "")
+    .replace(CURRENCY_PERCENT_SPACE, "")
     .replace(/\u2212/g, "-");
   if (!/^[+-]?((\d{1,3}(,\d{3})+|\d+)(\.\d+)?|\.\d+)$/.test(cleaned)) return null;
   const n = Number(cleaned.replace(/,/g, ""));

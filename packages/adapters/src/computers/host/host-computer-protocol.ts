@@ -8,6 +8,7 @@ import {
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";
 import { hostScreenMethods, hostWireActions, screenDestination } from "../screens/host-screen.js";
+import { liveDriveMethod } from "../screens/live-drive.js";
 
 export const HOST_COMPUTER_MAX_BYTES = 12 * 1024 * 1024;
 export const HOST_COMPUTER_MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -83,12 +84,27 @@ const browserStep = z.union([
     roots: z.array(z.string()).optional(),
   }),
   z.object({
-    kind: z.enum(["fill", "type"]),
+    kind: z.literal("fill"),
     ref: z.string(),
     text: z.string(),
     origin: z.string().optional(),
     field: z.enum(["username", "password", "card", "code"]).optional(),
   }),
+  z.object({
+    kind: z.literal("type"),
+    ref: z.string().optional(),
+    text: z.string(),
+    origin: z.string().optional(),
+    field: z.enum(["username", "password", "card", "code"]).optional(),
+  }),
+  z.object({
+    kind: z.literal("scroll"),
+    ref: z.string().optional(),
+    direction: z.enum(["up", "down", "left", "right"]).optional(),
+    amount: z.number().optional(),
+  }),
+  z.object({ kind: z.literal("press"), key: z.string() }),
+  z.object({ kind: z.literal("wait"), ms: z.number().optional() }),
   z.object({
     kind: z.literal("fill"),
     ref: z.undefined().optional(),
@@ -158,9 +174,11 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
   z.object({
     ...base,
     method: z.literal("screenSession"),
+    botName: hostScreenMethods.screenObserve.botName,
     liveGrant: z.string().min(1).max(64),
     switchTo: screenDestination.optional(),
   }),
+  z.object({ ...base, method: z.literal("screenDrive"), ...liveDriveMethod }),
   z.object({ ...base, method: z.literal("screenObserve"), ...hostScreenMethods.screenObserve }),
   z.object({
     ...base,

@@ -15,80 +15,55 @@ const actor = {
   isDeploymentOwner: false,
 };
 
-it("requires the caller's private bot, a matching app grant and no block on either screen tool", async () => {
+it("requires the caller's private bot with computer access and no deny rule", async () => {
   const { devices } = fixture();
-  const device = { deviceId: "laptop", name: "Laptop", platform: "win32" };
+  const device = { deviceId: "laptop", name: "Laptop", platform: "darwin" };
   devices.connected = async () => device;
   devices.pairedSince = async (_, id) => (id === device.deviceId ? new Date(0) : null);
   const target = { app: "Notes", deviceId: device.deviceId, liveGrant: "grant" };
   const rules: { effect: string; matchKind: string; matchValue: string }[] = [];
   let owner = "owner";
   let role = "member";
-  let revoked = false;
-  type Filter = { result: { path: string[]; equals: string } };
-  let observedOn = "laptop";
-  let trigger = "user";
-  type History = Filter & { run: { trigger: { in: string[] } } };
-  const matchesDevice = (where: History) =>
-    where.run.trigger.in.includes(trigger) &&
-    where.result.path[0] === "deviceId" &&
-    where.result.equals === observedOn;
-  const findMany = vi.fn(async ({ where }: { where: History & { id?: string } }) =>
-    !matchesDevice(where) || (revoked && where.id === "grant")
-      ? []
-      : [{ id: "grant", request: { app: "Notes" } }],
-  );
+  let disabledBuiltinTools: string[] = [];
   const prisma = {
     bot: {
       findFirst: async ({ where }: { where: { userId: string; conversationMode: string } }) =>
-        where.userId === owner && where.conversationMode === "private" ? { id: "bot" } : null,
+        where.userId === owner && where.conversationMode === "private"
+          ? { id: "bot", disabledBuiltinTools }
+          : null,
+    },
+    space: {
+      findUniqueOrThrow: async () => ({
+        organization: { allowPermanentApprovals: true, allowNeverAsk: true },
+      }),
     },
     spaceMember: { findUnique: async () => ({ role }) },
     spaceSettingOverride: { findUnique: async () => null },
     userActionApprovalRule: { findMany: async () => rules },
-    externalEffect: {
-      findMany,
-      findFirst: async ({ where }: { where: History & { AND: Filter[] } }) =>
-        matchesDevice(where) &&
-        where.AND.some(
-          ({ result }) => result.path[0] === "bundleId" && result.equals === "com.example.Notes",
-        )
-          ? { id: "mac-grant" }
-          : null,
-    },
   } as unknown as PrismaClient;
-  const check = (id?: string) => liveScreenApprovalId(prisma, devices, actor, "bot", target, id);
-  const id = await check();
-  expect(id).toBe("grant");
-  revoked = true;
-  expect(await check(id)).toBeUndefined();
-  expect(findMany).toHaveBeenCalledTimes(2);
-  revoked = false;
-  trigger = "routine";
-  expect(await check()).toBeUndefined();
-  trigger = "follow_up";
+  const check = () => liveScreenApprovalId(prisma, devices, actor, "bot", target);
+  // Bot live sessions work with the desktop liveGrant without needing standing allow rules.
   expect(await check()).toBe("grant");
-  observedOn = "other";
+
+  // Bot with "Use my computer" or a screen tool disabled cannot gain live control.
+  disabledBuiltinTools = ["user_computer_shell"];
   expect(await check()).toBeUndefined();
-  observedOn = "laptop";
-  target.app = "Mail";
+  disabledBuiltinTools = ["user_computer_act"];
   expect(await check()).toBeUndefined();
-  device.platform = "darwin";
-  target.app = "Notes";
-  expect(await check()).toBeUndefined();
-  target.app = "other.Notes";
-  expect(await check()).toBeUndefined();
-  target.app = "com.example.Notes";
-  expect(await check()).toBe("mac-grant");
-  trigger = "routine";
-  expect(await check()).toBeUndefined();
-  trigger = "user";
-  observedOn = "other";
-  expect(await check()).toBeUndefined();
-  observedOn = "laptop";
+  disabledBuiltinTools = [];
+
+  // Non-owner bot is denied.
   owner = "other";
   expect(await check()).toBeUndefined();
   owner = "owner";
+  rules.push({ effect: "deny", matchKind: "tool", matchValue: "user_computer_observe" });
+  role = "guest";
+  expect(await check()).toBeUndefined();
+  rules.pop();
+  role = "member";
+  expect(await check()).toBe("grant");
+
+  // Standalone relies on the desktop liveGrant unless a screen tool is denied.
   expect(await liveScreenApprovalId(prisma, devices, actor, undefined, target)).toBe("grant");
   rules.push({ effect: "deny", matchKind: "tool", matchValue: "user_computer_act" });
   expect(await check()).toBeUndefined();
@@ -118,6 +93,7 @@ function fixture(
     treeComplete: true as boolean | undefined,
     canWatch: shareImages,
     canPressKey: false,
+    backgroundPressElements: undefined as number[] | undefined,
     canFill: false,
     image: { data: "pixels" },
   };
@@ -156,6 +132,7 @@ function fixture(
     actor,
     devices,
     botId: "bot",
+    botName: "Pip",
     target: { app, deviceId: "laptop", liveGrant: "grant", selection },
     image,
     onApp,
@@ -282,7 +259,37 @@ it("waits for the caller to choose an app before reading any windows", async () 
   expect(onApp).toHaveBeenCalledWith("Notes");
 });
 
-it("replaces a pending model guess with the final spoken app name", async () => {
+const destinations = [
+  ["Open Browser.", "Browser"],
+  ["Open Google Maps.", { kind: "googleMaps" }],
+  [
+    "Open Google Maps from A to B.",
+    { kind: "googleMaps", route: { origin: "A", destination: "B" } },
+  ],
+  [
+    "Open Chrome and go to Google Maps from Times Square to Central Park.",
+    {
+      kind: "googleMaps",
+      route: { origin: "Times Square", destination: "Central Park" },
+    },
+  ],
+  [
+    "Open Chrome, then go to Google Maps from Times Square to Central Park.",
+    {
+      kind: "googleMaps",
+      route: { origin: "Times Square", destination: "Central Park" },
+    },
+  ],
+  [
+    "Mở Google Maps từ Hà Nội đến Hải Phòng.",
+    {
+      kind: "googleMaps",
+      route: { origin: "Hà Nội", destination: "Hải Phòng" },
+    },
+  ],
+] as const;
+
+it.each(destinations)("replaces a pending model guess with %s", async (text, switchTo) => {
   const onApp = vi.fn();
   const { session, devices, view, context, requests, approval } = fixture(
     false,
@@ -299,9 +306,10 @@ it("replaces a pending model guess with the final spoken app name", async () => 
   };
   session.begin();
   await context.promise;
-  const guess = session.tool({ kind: "switch", app: "Chrome", revision: 1 }, true);
+  const app = text.startsWith("Open Google Maps") ? "Google Maps" : "Chrome";
+  const guess = session.tool({ kind: "switch", app, revision: 1 }, true);
   expect(approval).toHaveBeenCalledOnce();
-  session.transcript("Open Browser.");
+  session.transcript(text);
   await guess;
   await flush();
   expect(approval).toHaveBeenLastCalledWith();
@@ -309,10 +317,37 @@ it("replaces a pending model guess with the final spoken app name", async () => 
     { method: "screenObserve" },
     {
       method: "screenSession",
-      switchTo: "Browser",
+      switchTo,
     },
   ]);
   expect(onApp).toHaveBeenCalledOnce();
+});
+
+it("uses the spoken route for a pending Maps switch without direct interruption", async () => {
+  const { session, devices, view, context, requests, approval } = fixture(
+    false,
+    undefined,
+    undefined,
+    vi.fn(),
+  );
+  devices.request = async function* <T>(_owner: string, request: HostComputerRequest) {
+    requests.push(request);
+    yield (request.method === "screenSession" ? { app: "browser", name: "Browser" } : view) as T;
+  };
+  session.begin();
+  await context.promise;
+  const opening = session.tool({ kind: "switch", app: "Google Maps", revision: 1 }, true);
+  expect(approval).toHaveBeenCalledOnce();
+  session.transcript("Open Google Maps from East Station to West Park.");
+  expect(JSON.parse((await opening)!)).toMatchObject({ app: "browser" });
+  expect(requests).toMatchObject([
+    { method: "screenObserve" },
+    {
+      method: "screenSession",
+      switchTo: { kind: "googleMaps", route: { origin: "East Station", destination: "West Park" } },
+    },
+    { method: "screenObserve", app: "browser" },
+  ]);
 });
 
 it("leaves ambiguous final clicks to the normal control flow", async () => {
@@ -333,28 +368,32 @@ it("leaves ambiguous final clicks to the normal control flow", async () => {
   expect(requests).toHaveLength(1);
 });
 
-it("opens the requested app without reading the previous window", async () => {
+it.each(destinations)("handles %s without reading the previous window", async (text, switchTo) => {
   const onApp = vi.fn();
   const { session, devices, requests } = fixture(false, undefined, undefined, onApp, vi.fn());
   devices.request = async function* <T>(_owner: string, request: HostComputerRequest) {
     requests.push(request);
     yield { app: "example.browser", name: "Browser" } as T;
   };
-  const text = "Open Browser.";
   session.begin(undefined, text);
   session.transcript(text);
   await flush();
   expect(requests).toMatchObject([
     {
       method: "screenSession",
-      switchTo: "Browser",
+      switchTo,
     },
   ]);
   expect(onApp).toHaveBeenCalledWith("Browser");
+});
+
+it("rejects links and compound app commands", () => {
   expect(
     liveDestination("Open Google Maps in Chrome from A to B?redirect=https://example.org"),
   ).toBeUndefined();
   expect(liveDestination("Open Chrome and send an email")).toBeUndefined();
+  expect(liveDestination(`Open Google Maps from A to ${"B".repeat(121)}`)).toBeUndefined();
+  expect(liveDestination(`Open Google Maps from A to ghp_${"a".repeat(36)}`)).toBeUndefined();
 });
 
 it("refreshes the current Live app without asking to switch or changing the grant", async () => {
@@ -510,11 +549,12 @@ it("prefetches on speech, sends only the tree and dispatches one action per curr
   expect(JSON.parse((await action)!)).toMatchObject({ completed: 1, view: { revision: 2 } });
   await session.tool(click);
   expect(requests).toEqual([
-    { method: "screenObserve", botId: "bot", app: "Notes", liveGrant: "grant" },
+    { method: "screenObserve", botId: "bot", botName: "Pip", app: "Notes", liveGrant: "grant" },
     {
       method: "screenAct",
       liveGrant: "grant",
       botId: "bot",
+      botName: "Pip",
       app: "Notes",
       snapshot: "private-token",
       actions: [{ kind: "click", element: 1 }],
@@ -790,21 +830,31 @@ it.each([
   });
 });
 
-it.each(["Send", "Confirm", "Place order", "Delete message", "Gửi", "Xác nhận", "Thanh toán"])(
-  "asks on screen before pressing %s even when its name is spoken exactly",
-  async (label) => {
-    const { session, view, approval, requests, context } = fixture();
-    view.tree = `- [1] AXButton "${label}"`;
-    session.begin();
-    await context.promise;
-    session.transcript(`Click ${label}`);
-    const pending = session.tool(click);
-    expect(approval.mock.calls[0]?.[0].control).toBe(label);
-    session.decide(approval.mock.calls[0]?.[0].id, false);
-    await pending;
-    expect(requests.some((r) => r.method === "screenAct")).toBe(false);
-  },
-);
+it.each([
+  "Send",
+  "Buy",
+  "Share",
+  "Confirm",
+  "Place order",
+  "Delete message",
+  "Gửi",
+  "Xác nhận",
+  "Thanh toán",
+  "Chia sẻ",
+  "Chia  sẻ",
+  "Gửi",
+])("asks on screen before pressing %s even when its name is spoken exactly", async (label) => {
+  const { session, view, approval, requests, context } = fixture();
+  view.tree = `- [1] AXButton "${label}"`;
+  session.begin();
+  await context.promise;
+  session.transcript(`Click ${label}`);
+  const pending = session.tool(click);
+  expect(approval.mock.calls[0]?.[0].control).toBe(label);
+  session.decide(approval.mock.calls[0]?.[0].id, false);
+  await pending;
+  expect(requests.some((r) => r.method === "screenAct")).toBe(false);
+});
 
 it("requires a one-use decision for an indirect click and revokes it on interruption", async () => {
   const { session, approval, requests, context } = fixture();
@@ -1142,6 +1192,25 @@ it("releases typed input if a desktop ignores cancellation and discards its late
   }
 });
 
+it("allows time for a local foreground decision before completing a live click", async () => {
+  vi.useFakeTimers();
+  const { session, view, context, dispatch, finish } = fixture();
+  view.backgroundPressElements = [];
+  try {
+    session.begin();
+    await context.promise;
+    session.transcript("Click Green");
+    const result = session.tool(click);
+    const signal = await dispatch.promise;
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(signal.aborted).toBe(false);
+    finish.resolve();
+    expect(await result).toContain('"completed":1');
+  } finally {
+    finish.resolve();
+    vi.useRealTimers();
+  }
+});
 it("bounds a stalled action refresh and never repeats the uncertain action", async () => {
   vi.useFakeTimers();
   const { session, context, dispatch, finish, requests } = fixture();
@@ -1275,7 +1344,7 @@ it("abandons an unfinished screen read for the final app, ignoring earlier parti
   await flush();
   expect(requests).toMatchObject([
     { method: "screenObserve" },
-    { method: "screenSession", switchTo: "Notes" },
+    { method: "screenSession", switchTo: "Notes", botName: "Pip" },
   ]);
   expect(onApp).toHaveBeenCalledExactlyOnceWith("Notes");
 });

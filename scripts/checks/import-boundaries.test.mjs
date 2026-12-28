@@ -1,12 +1,12 @@
-// Freezes the package layering by walking the imports of every tracked source file. Violations
+// Freezes the package layering by walking the imports of every source file. Violations
 // that predate a rule are frozen in import-boundaries.allowlist.json; anything new fails.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { repoFiles } from "./ratchets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ALLOWLIST_FILE = "scripts/checks/import-boundaries.allowlist.json";
@@ -455,13 +455,7 @@ function findViolations(sources, workspaces) {
 
 const entry = (violation) => violation.entry ?? `${violation.file} -> ${violation.specifier}`;
 
-const tracked = execFileSync("git", ["ls-files", "-z"], {
-  cwd: root,
-  encoding: "utf8",
-  maxBuffer: 64 << 20,
-})
-  .split("\0")
-  .filter(Boolean);
+const tracked = repoFiles(root).filter((file) => existsSync(path.join(root, file)));
 const sources = tracked
   .filter((file) => SOURCE_FILE.test(file))
   .map((file) => {

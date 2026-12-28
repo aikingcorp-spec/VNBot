@@ -43,8 +43,6 @@ export interface UserDeviceGateway {
   list(userId: string): Promise<UserComputerSummary[]>;
   /** Start of the selected pairing, or the oldest current pairing when the id is omitted. */
   pairedSince(userId: string, deviceId?: string): Promise<Date | null>;
-  /** The only computer whose own approvals count, when no paired computer shares them. */
-  approvalDevice?(userId: string): Promise<string | undefined>;
   /**
    * Streams HostComputerFrame values for one request. Throws when the device is offline,
    * revoked, or disconnects mid-request; a command is never retried after a lost response.

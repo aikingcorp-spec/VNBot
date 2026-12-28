@@ -80,7 +80,7 @@ export function registerSignInBrowserCleanup() {
     ]);
   });
 }
-export function registerMacServices() {
+export function registerMacServices(userDataDir: string, onChange: () => void) {
   if (process.platform === "darwin") {
     const helper = app.isPackaged
       ? path.join(process.resourcesPath, "speech", "vnbot-speech")
@@ -93,7 +93,7 @@ export function registerMacServices() {
     );
     handleIpc("desktop.speech.stop", (event, session) => speech.stop(event, session));
     handleIpc("desktop.speech.abort", (event, session) => speech.abort(event, session));
-    registerMacApps();
+    registerMacApps(userDataDir, onChange);
   }
 }
 export function registerDesktopDiagnostics() {

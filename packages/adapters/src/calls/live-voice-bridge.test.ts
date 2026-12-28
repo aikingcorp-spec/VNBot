@@ -4,6 +4,7 @@ import type { LiveVoiceServerMessage } from "@rakazo/contracts/voice-live";
 import { buildLiveVoiceWsUrl } from "@rakazo/contracts/voice-live";
 import { expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
+import type { ScreenWork } from "./live-screen-work.js";
 import { LiveVoiceBridge } from "./live-voice-bridge.js";
 
 it.each([false, true])(
@@ -21,9 +22,6 @@ it.each([false, true])(
         spaceSettingOverride: { findUnique: async () => null },
         actionApprovalRule: { findMany: async () => [] },
         userActionApprovalRule: { findMany: async () => [] },
-        externalEffect: {
-          findMany: async () => [{ id: "prior-approval", request: { app: "Notes" } }],
-        },
         userRealtimeVoicePreference: { findUnique: async () => ({ credentialId }) },
       },
       userDevices: {
@@ -47,6 +45,9 @@ it.each([false, true])(
       trustedOrigin: () => true,
       resolveBotThread: async () => ({ threadId: "thread", botId: "bot" }),
       openRealtime: provider,
+      planScreen: async () => undefined,
+      controlScreen: async (_actor: unknown, _credentialId: string, work: ScreenWork) =>
+        work.tool({ kind: "click", element: 1, revision: 1 }),
     };
     const bridge = new LiveVoiceBridge(
       deps as unknown as ConstructorParameters<typeof LiveVoiceBridge>[0],
@@ -90,34 +91,25 @@ it.each([false, true])(
       expect(provider).not.toHaveBeenCalled();
       const text = "Em lưu giúp anh tài liệu đang mở nhé";
       client.send(JSON.stringify({ type: "text", text }));
-      expect(await next()).toMatchObject({
-        type: "screen_context",
-        text: expect.stringContaining("Save"),
-      });
       expect(await next()).toEqual({ type: "text_accepted", text });
-      const point = JSON.stringify({
-        type: "screen_tool",
-        id: "invoke",
-        args: '{"kind":"click","element":1,"revision":1}',
-      });
-      client.send(point);
+      expect(await next()).toEqual({ type: "speech_started" });
+      expect(await next()).toEqual({ type: "phase", phase: "thinking" });
       const approval = await next();
       if (approval.type !== "approval" || !approval.action) throw new Error("Missing approval");
       expect(approval.action.control).toBe("Save");
       if (changed) credentialId = "changed";
-      client.send(point);
       client.send(JSON.stringify({ type: "decision", id: approval.action.id, allow: true }));
       expect(await next()).toEqual({ type: "approval" });
       if (changed) {
         expect(await next()).toMatchObject({ type: "closed", error: expect.any(String) });
         expect(requests).toEqual(["screenCheck", "screenObserve"]);
       } else {
-        expect(await next()).toEqual({
-          type: "screen_result",
-          id: "invoke",
-          text: JSON.stringify({ completed: 1 }),
-        });
+        const result = { text: JSON.stringify({ completed: 1 }) };
+        expect(await next()).toEqual({ type: "phase", phase: "listening" });
+        expect(await next()).toEqual({ type: "transcript", speaker: "bot", ...result });
         expect(requests).toEqual(["screenCheck", "screenObserve", "screenAct"]);
+        await bridge.close();
+        expect(await next()).toMatchObject({ type: "closed", code: "VOICE_RESTARTING" });
       }
       expect(provider).not.toHaveBeenCalled();
     } finally {

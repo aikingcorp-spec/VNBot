@@ -44,7 +44,8 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
   cliSignIn: (provider, action, code) =>
     ipcRenderer.invoke("desktop.cliSignIn", provider, action, code),
   diagnostics: (retry) => ipcRenderer.invoke("desktop.diagnostics", retry),
-  nativeWindowFrame: process.platform === "win32",
+  nativeWindowFrame: process.platform !== "darwin",
+  openCheckout: (url) => ipcRenderer.invoke("desktop.checkout.open", url),
   clipboard: {
     writeText: (text) => ipcRenderer.invoke("desktop.clipboard.write", text),
   },
@@ -190,6 +191,7 @@ contextBridge.exposeInMainWorld("rakazoDesktop", {
     check: () => ipcRenderer.invoke("desktop.update.check"),
     download: () => ipcRenderer.invoke("desktop.update.download"),
     install: () => ipcRenderer.invoke("desktop.update.install"),
+    onChange: subscribe("desktop.update.changed"),
   },
   oauth: {
     open: (url) => ipcRenderer.invoke("desktop.oauth.open", url),

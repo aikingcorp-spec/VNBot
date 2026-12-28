@@ -1,94 +1,14 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { formatCron, humanizeToolName } from "@rakazo/core";
+import { builtinToolLabel, builtinToolNames } from "@rakazo/i18n/builtin-tool-labels";
 import { cronLabels, cronUnitLabel } from "@rakazo/i18n/cron";
-import { builtinToolLabel, builtinToolNames } from "./builtin-tool-labels";
+import { workingLabel } from "@rakazo/i18n/working-label";
 import { timeZoneLabel } from "./locale/local-timezone";
 
-// The server writes these status lines in English (describeToolActivity in the adapters); the
-// client shows them in the reader's language. Order matters: a specific prefix comes first.
+export { isToolActivityLine, toolActivityLine } from "@rakazo/i18n/tool-activity";
+
 type Line = readonly [pattern: RegExp, render: (...groups: string[]) => string];
-const LINES: readonly Line[] = [
-  [/^Showing products$/u, () => t`Showing products`],
-  [/^Attaching a screenshot$/u, () => t`Attaching a screenshot`],
-  [/^Checking your pages$/u, () => t`Checking your pages`],
-  [/^Searching memory archive$/u, () => t`Searching memory archive`],
-  [/^Reading memory archive$/u, () => t`Reading memory archive`],
-  [/^Suggesting a team learning$/u, () => t`Suggesting a team learning`],
-  [/^Running on your computer: (.*)$/su, (detail) => t`Running on your computer: ${detail}`],
-  [/^Running: (.*)$/su, (detail) => t`Running: ${detail}`],
-  [/^Rendering a chart$/u, () => t`Rendering a chart`],
-  [/^Connecting MCP server: (.*)$/su, (detail) => t`Connecting MCP server: ${detail}`],
-  [/^Removing MCP server: (.*)$/su, (detail) => t`Removing MCP server: ${detail}`],
-  [/^Finding a tool$/u, () => t`Finding a tool`],
-  [/^Finding a service: (.*)$/su, (detail) => t`Finding a service: ${detail}`],
-  [/^Looking at the screen$/u, () => t`Looking at the screen`],
-  [/^Looking at (.*)$/su, (detail) => t`Looking at ${detail}`],
-  [/^Opening page: (.*)$/su, (detail) => t`Opening page: ${detail}`],
-  [/^Reading the page kit reference$/u, () => t`Reading the page kit reference`],
-  [/^Reading the page$/u, () => t`Reading the page`],
-  [/^Reading page: (.*)$/su, (detail) => t`Reading page: ${detail}`],
-  [/^Reading skill: (.*)$/su, (detail) => t`Reading skill: ${detail}`],
-  [/^Reading (.+) from (.+)$/su, (file, name) => t`Reading ${file} from ${name}`],
-  [/^Reading (.*)$/su, (detail) => t`Reading ${detail}`],
-  [/^Writing the page code$/u, () => t`Writing the page code`],
-  [/^Writing (.*)$/su, (detail) => t`Writing ${detail}`],
-  [/^Listing (.*)$/su, (detail) => t`Listing ${detail}`],
-  [/^Attaching (.*)$/su, (detail) => t`Attaching ${detail}`],
-  [/^Opening (.*)$/su, (detail) => t`Opening ${detail}`],
-  [/^Using the page$/u, () => t`Using the page`],
-  [/^Operating the computer$/u, () => t`Operating the computer`],
-  [/^Delegating to helper: (.*)$/su, (detail) => t`Delegating to helper: ${detail}`],
-  [/^Creating space: (.*)$/su, (detail) => t`Creating space: ${detail}`],
-  [/^Checking your bots$/u, () => t`Checking your bots`],
-  [/^Creating group: (.*)$/su, (detail) => t`Creating group: ${detail}`],
-  [/^Updating group: (.*)$/su, (detail) => t`Updating group: ${detail}`],
-  [/^Organizing the sidebar$/u, () => t`Organizing the sidebar`],
-  [/^Rewriting a bot's instructions$/u, () => t`Rewriting a bot's instructions`],
-  [/^Setting a bot's model$/u, () => t`Setting a bot's model`],
-  [/^Scheduling routine: (.*)$/su, (detail) => t`Scheduling routine: ${detail}`],
-  [/^Saving a note to memory$/u, () => t`Saving a note to memory`],
-  [/^Saving shared memory: (.*)$/su, (detail) => t`Saving shared memory: ${detail}`],
-  [/^Deleting shared memory: (.*)$/su, (detail) => t`Deleting shared memory: ${detail}`],
-  [/^Searching the web: (.*)$/su, (detail) => t`Searching the web: ${detail}`],
-  [/^Creating skill: (.*)$/su, (detail) => t`Creating skill: ${detail}`],
-  [/^Updating skill: (.*)$/su, (detail) => t`Updating skill: ${detail}`],
-  [/^Deleting skill: (.*)$/su, (detail) => t`Deleting skill: ${detail}`],
-  [/^Running tools$/u, () => t`Running tools`],
-  [/^Using service: (.*)$/su, (detail) => t`Using service: ${detail}`],
-  [/^Using ([^:\s]+): (.*)$/su, (server, tool) => t`Using ${server}: ${tool}`],
-  [
-    /^Using (\S+)$/u,
-    (name) => {
-      const tool = builtinToolLabel(name);
-      return t`Using ${tool}`;
-    },
-  ],
-  [/^Using (.+)$/su, (name) => t`Using ${name}`],
-  [/^Using $/u, () => t`Using a tool`],
-];
-
-// The server trims each line, so a call whose detail is still empty arrives as "Reading" or
-// "Searching the web:"; the trailing space it lost is restored before matching.
-function render(line: string): string | undefined {
-  for (const candidate of [line, `${line} `]) {
-    for (const [pattern, render] of LINES) {
-      const match = pattern.exec(candidate);
-      if (match) return render(...match.slice(1)).trim();
-    }
-  }
-  return undefined;
-}
-
-/** Whether the line is one the server writes, so it has a translated form. */
-export function isToolActivityLine(line: string): boolean {
-  return render(line) !== undefined;
-}
-
-/** The live tool status line in the reader's language; unknown text is shown as written. */
-export function toolActivityLine(line: string): string {
-  return render(line) ?? line;
-}
 
 // The approval card text the server writes (approval-ask.ts and fleet/vault/purchase summaries).
 const REVIEW = /^Review before (.+)$/su;
@@ -276,6 +196,7 @@ export function usingKnownTool(toolId: string, activity?: string): string {
     case "post_to_group":
     case "broadcast_team_chat_reply":
     case "message_agent":
+    case "message_group":
     case "message_bot":
     case "cloud_agent_reply":
       return t`Sending a message`;
@@ -295,6 +216,7 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Cancelling a schedule`;
     case "schedule_update":
       return t`Updating a schedule`;
+    case "skill_manage":
     case "skill_update":
     case "skill_create":
     case "set_child_instructions":
@@ -367,6 +289,7 @@ export function usingKnownTool(toolId: string, activity?: string): string {
     case "read_file":
       return t`Reading a file`;
     case "write_file":
+      return t`Writing a file`;
     case "create_note":
     case "save_page":
       if (activity === "Checking your pages") return t`Checking your pages`;
@@ -397,6 +320,7 @@ export function usingKnownTool(toolId: string, activity?: string): string {
         return t`Looking for information online`;
       return t`Searching the web: ${detail}`;
     }
+    case "browser_run":
     case "browser_act":
       return t`Using the page`;
     case "computer_observe":
@@ -477,8 +401,12 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Looking up details`;
     case "read_usage":
       return t`Checking usage details`;
+    case "diagnose":
+      return t`Running diagnostics`;
+    case "emit_event":
+      return t`Sending…`;
     default:
-      return t`Working…`;
+      return workingLabel();
   }
 }
 
@@ -490,7 +418,7 @@ function compactStepTool(label: string): string | undefined {
 
 export function usingRecordedStep(label: string, activity?: string): string {
   const id = builtinToolOfStepLabel(label);
-  return id ? usingKnownTool(id, activity) : t`Working…`;
+  return id ? usingKnownTool(id, activity) : workingLabel();
 }
 
 export function finishedRecordedStep(label: string): string {

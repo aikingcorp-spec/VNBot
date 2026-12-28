@@ -74,6 +74,7 @@ async function startCall(page: Page) {
   });
   await page.reload();
   const callButton = page.getByTestId("call-button");
+  // Until the voice status loads, the button opens Voice settings instead.
   await expect(callButton).toHaveAttribute("data-voice-ready", "");
   await callButton.click();
   const call = page.getByTestId("call-view");

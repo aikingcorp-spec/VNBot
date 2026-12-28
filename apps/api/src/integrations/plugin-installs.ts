@@ -47,7 +47,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { assertNotInOrganization } from "./mcp-servers.js";
 
-export type PluginInstallOAuthInspection = {
+type PluginInstallOAuthInspection = {
   oauthClientRequired: boolean;
   authorizationServer: string | null;
 };

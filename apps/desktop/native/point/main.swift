@@ -146,7 +146,7 @@ func topWindow(at point: CGPoint) -> (pid: pid_t, number:CGWindowID, bounds: CGR
     else { continue }
     let alpha = window[kCGWindowAlpha as String] as? Double ?? 1
     if alpha <= 0.01 { continue }
-    // Only the transparent picker floats at pop-up menu level. Ordinary Rakazo
+    // Only the transparent picker floats at pop-up menu level. Ordinary VNBot
     // windows still occlude whatever is behind them.
     if pid == ownPid && layer == Int(CGWindowLevelForKey(.popUpMenuWindow)) { continue }
     var over: [String: Any]?
@@ -473,6 +473,11 @@ final class LiveWindow: NSObject, SCStreamOutput, SCStreamDelegate {
   }
 }
 
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--control" {
+  guard let pid = pid_t(CommandLine.arguments[2]), let number = CGWindowID(CommandLine.arguments[3]) else { exit(1) }
+  runControl(pid, number)
+}
+
 if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--live-window" {
   guard #available(macOS 13, *), let pid = pid_t(CommandLine.arguments[2]),
     let windowID = CGWindowID(CommandLine.arguments[3]) else { exit(1) }
@@ -488,16 +493,38 @@ if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--live-window"
   withExtendedLifetime(window) { dispatchMain() }
 }
 
-func launch(_ application: URL) -> NSRunningApplication? {
+// Navigation accepts a place pair and always opens Maps in Chrome.
+func openMaps(_ request: [String: Any]) -> NSRunningApplication? {
+  guard !screenLocked(), var parts = URLComponents(string: "https://www.google.com/maps"),
+    let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome")
+  else { return nil }
+  if let route = request["route"] {
+    guard let points = route as? [String: String],
+      let origin = points["origin"], let destination = points["destination"],
+      !origin.isEmpty, !destination.isEmpty, origin.count <= 120, destination.count <= 120
+    else { return nil }
+    parts.path = "/maps/dir/"
+    parts.queryItems = [URLQueryItem(name: "api", value: "1"),
+      URLQueryItem(name: "origin", value: origin), URLQueryItem(name: "destination", value: destination)]
+  }
+  guard let url = parts.url else { return nil }
+  return launch(chrome, opening: url)
+}
+
+func launch(_ application: URL, opening url: URL? = nil) -> NSRunningApplication? {
   guard !screenLocked() else { return nil }
   let config = NSWorkspace.OpenConfiguration()
-  config.activates = true
+  config.activates = false
   var result: NSRunningApplication?
   var done = false
   let completion: (NSRunningApplication?, Error?) -> Void = { app, _ in
     DispatchQueue.main.async { result = app; done = true }
   }
-  NSWorkspace.shared.openApplication(at: application, configuration: config, completionHandler: completion)
+  if let url {
+    NSWorkspace.shared.open([url], withApplicationAt: application, configuration: config, completionHandler: completion)
+  } else {
+    NSWorkspace.shared.openApplication(at: application, configuration: config, completionHandler: completion)
+  }
   // A cold app launch can take several seconds. Return on completion even for warm launches.
   let end = Date().addingTimeInterval(8)
   while !done && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.02)) }
@@ -505,10 +532,31 @@ func launch(_ application: URL) -> NSRunningApplication? {
 }
 
 // Resolve an exact app name locally. Never pass dictated text to a shell or use it as a path.
-func switchApp(_ name: String) -> NSRunningApplication? {
+func switchApp(_ name: String, bot: String) -> NSRunningApplication? {
   guard !screenLocked(), !name.isEmpty, name.count <= 120 else { return nil }
   func matches(_ value: String?) -> Bool {
     value?.localizedCaseInsensitiveCompare(name) == .orderedSame
+  }
+  // Notes is a command in a menu-bar app, not a separate application bundle.
+  if matches("Raycast Notes") {
+    // The deep link toggles Notes. Keep an existing editor in place.
+    if let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.raycast.macos").first {
+      let ax = AXUIElementCreateApplication(running.processIdentifier)
+      AXUIElementSetMessagingTimeout(ax, 0.2)
+      if let notes = elements(ax, kAXWindowsAttribute)?.first(where: {
+        let title: String? = attribute($0, kAXTitleAttribute)
+        return title == "Notes"
+      }) {
+        guard !isProtected(notes) else { return nil }
+        return running
+      }
+    }
+    guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.raycast.macos"),
+      let command = URL(string: "raycast://extensions/raycast/raycast-notes/raycast-notes")
+    else { return nil }
+    _ = NSApplication.shared
+    guard allowForeground(bot: bot, target: name, valid: { !screenLocked() }) else { return nil }
+    return launch(app, opening: command)
   }
   let running = NSWorkspace.shared.runningApplications.filter {
     $0.activationPolicy == .regular && !$0.isTerminated &&
@@ -516,9 +564,9 @@ func switchApp(_ name: String) -> NSRunningApplication? {
   }
   if !running.isEmpty {
     guard running.count == 1, let app = running.first, app.processIdentifier != ownPid,
-      app.bundleIdentifier != nil, let url = app.bundleURL else { return nil }
-    // Reopening restores a minimized or hidden window. Activation alone can leave it offscreen.
-    return launch(url)
+      app.bundleIdentifier != nil, app.bundleURL != nil else { return nil }
+    // Leave the current Space, key window and hidden state alone.
+    return app
   }
   let roots = ["/Applications", "/System/Applications", "/System/Applications/Utilities",
     "/Applications/Utilities", NSHomeDirectory() + "/Applications"]
@@ -528,8 +576,15 @@ func switchApp(_ name: String) -> NSRunningApplication? {
   }.filter { $0.pathExtension == "app" && matches($0.deletingPathExtension().lastPathComponent) }
   guard installed.count == 1, let url = installed.first, !screenLocked(),
     let bundle = Bundle(url: url)?.bundleIdentifier,
+    // The accessory exception below is only for the explicit Notes command.
+    bundle != "com.raycast.macos",
     bundle != NSRunningApplication(processIdentifier: ownPid)?.bundleIdentifier else { return nil }
   return launch(url)
+}
+
+func canSelect(_ app: NSRunningApplication) -> Bool {
+  app.activationPolicy == .regular ||
+    (app.activationPolicy == .accessory && app.bundleIdentifier == "com.raycast.macos")
 }
 
 while let line = readLine(strippingNewline: true) {
@@ -544,11 +599,13 @@ while let line = readLine(strippingNewline: true) {
   // querying it, or a relaunched app can still have its previous process ID.
   CFRunLoopRunInMode(.defaultMode, 0, false)
   switch op {
-  case "switchApp":
-    let selected = (request["name"] as? String).flatMap(switchApp)
+  case "switchApp", "openMaps":
+    let selected = op == "openMaps" ? openMaps(request) : (request["name"] as? String).flatMap {
+      switchApp($0, bot: controlBotLabel(request["bot"] as? String))
+    }
     guard let app = selected, !screenLocked(),
       app.processIdentifier != ownPid, !app.isTerminated,
-      app.activationPolicy == .regular,
+      canSelect(app),
       let bundle = app.bundleIdentifier, let label = app.localizedName else {
         emit(["id": id, "status": "none"]); continue
       }
@@ -557,7 +614,7 @@ while let line = readLine(strippingNewline: true) {
     guard let value = request["pid"] as? Int, let pid = pid_t(exactly: value), pid > 0,
       let app = NSRunningApplication(processIdentifier: pid),
       NSWorkspace.shared.runningApplications.contains(app),
-      !app.isTerminated, app.activationPolicy == .regular,
+      !app.isTerminated, canSelect(app),
       let bundle = app.bundleIdentifier, !bundle.isEmpty, let name = app.localizedName
     else { emit(["id": id, "status": "none"]); continue }
     emit(["id": id, "status": "ok", "pid": Int(app.processIdentifier), "appId": bundle, "app": name])

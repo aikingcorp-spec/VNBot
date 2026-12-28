@@ -1,17 +1,20 @@
 import type {
   BotAvatarSet,
+  CardAnswer,
   ComputerReleaseReason,
   LoginFieldInput,
   MessageReaction,
   ThreadMessage,
 } from "@rakazo/contracts";
-import type { FoldedTranscript } from "@rakazo/core";
+import type { FoldedTranscript, UserMentionTarget } from "@rakazo/core";
 import type { GroupAvatarMember } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
 export type TranscriptProps = {
+  floatingHeader?: boolean;
+  besideComputer?: boolean;
   scrollRef: RefObject<HTMLDivElement | null>;
   scrollRequest: { messageId: string; nonce: number } | null;
   onScrollRequestHandled: () => void;
@@ -40,12 +43,13 @@ export type TranscriptProps = {
   onOpenBot: (botId: string) => void;
   onAnswer: (
     message: ThreadMessage,
-    text: string,
+    text: CardAnswer["answer"],
     fields?: LoginFieldInput[],
     dismiss?: boolean,
     remember?: false,
     revoke?: true,
   ) => Promise<void>;
+  onViewReplies?: (id: string) => void;
   onReply: (message: ThreadMessage) => void;
   onMarkUnread?: (message: ThreadMessage) => void;
   markedUnreadMessageId?: string;
@@ -55,6 +59,7 @@ export type TranscriptProps = {
   sideChats?: ReadonlyMap<string, React.ReactNode[]>;
   onJumpToMessage: (messageId: string) => void;
   onOpenPeerMessages: (peer: { peerBotId: string; peerBotName: string }) => void;
+  mentionTargets?: (text: string) => UserMentionTarget[];
   memberName?: (botId: string | undefined) => string | undefined;
   peerBot: (
     botId: string,

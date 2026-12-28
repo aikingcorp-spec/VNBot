@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BillingStatus } from "./billing.js";
-import { modelCreditsUsd } from "./billing.js";
+import { creditBalances, creditsExhausted, modelCreditsUsd, spendableCredits } from "./billing.js";
 import { PlanLimitsSchema, planUsagePercent, planWindowRemainingPercent } from "./usage.js";
 
 describe("modelCreditsUsd", () => {
@@ -15,6 +15,58 @@ describe("modelCreditsUsd", () => {
   it("shows a credit plan's balance, even when it is spent, and a balance left after switching", () => {
     expect(modelCreditsUsd(status({ funding: "credits", balanceUsd: 0 }))).toBe(0);
     expect(modelCreditsUsd(status({ funding: "byok", balanceUsd: 4.5 }))).toBe(4.5);
+  });
+});
+
+describe("creditsExhausted", () => {
+  const status = (overrides: Partial<BillingStatus>) => overrides as BillingStatus;
+
+  it("reports plan exhaustion only when monthly usage is 100% and no extra credits remain", () => {
+    expect(
+      creditsExhausted(
+        status({
+          planUsage: {
+            usedPercent: 100,
+            resetsAt: "2027-01-01T00:00:00Z",
+            extraUsd: 0,
+          },
+        }),
+      ),
+    ).toBe("plan");
+    expect(
+      creditsExhausted(
+        status({
+          planUsage: {
+            usedPercent: 100,
+            resetsAt: "2027-01-01T00:00:00Z",
+            extraUsd: 5,
+          },
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      creditsExhausted(
+        status({
+          planUsage: {
+            usedPercent: 85,
+            resetsAt: "2027-01-01T00:00:00Z",
+            extraUsd: 0,
+          },
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps quiet while a fraction of the allowance that rounds to 100% can still be spent", () => {
+    const planUsage = { usedPercent: 100, resetsAt: "2027-01-01T00:00:00Z", extraUsd: 0 };
+    expect(creditsExhausted(status({ planUsage, balanceUsd: 0.000099 }))).toBeNull();
+    expect(creditsExhausted(status({ planUsage, balanceUsd: 0 }))).toBe("plan");
+  });
+
+  it("reports credit exhaustion for zero-balance credit plans, not BYOK accounts", () => {
+    expect(creditsExhausted(status({ funding: "credits", balanceUsd: 0 }))).toBe("credits");
+    expect(creditsExhausted(status({ funding: "credits", balanceUsd: 2.5 }))).toBeNull();
+    expect(creditsExhausted(status({ funding: "byok", balanceUsd: 0 }))).toBeNull();
   });
 });
 
@@ -91,4 +143,22 @@ describe("remaining allowance helpers and schema", () => {
       }).success,
     ).toBe(false);
   });
+});
+
+it("counts parts of a credit in several balances together", () => {
+  const credit = 10_000;
+  const wallet = { planMicros: credit, giftMicros: 0, giftExpiresAt: null };
+  const balances = (planLeftMicros: number, boughtMicros: number) =>
+    creditBalances(
+      {
+        limitMicros: 5_000 + planLeftMicros + boughtMicros,
+        usedMicros: 5_000,
+        wallet: { ...wallet, planLeftMicros, boughtMicros },
+      },
+      1,
+    );
+  expect(balances(6_000, 5_000)).toEqual({ left: 0, total: 1, spendable: 1 });
+  expect(spendableCredits(balances(6_000, 5_000))).toBe(1);
+  expect(spendableCredits(balances(4_000, 5_000))).toBe(0);
+  expect(balances(credit, credit)).toEqual({ left: 1, total: 1, bought: { left: 1 } });
 });

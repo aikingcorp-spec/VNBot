@@ -22,7 +22,7 @@ vi.mock("../../lib/computers/computer-updates", () => ({
     getSnapshot: () => store.snapshot,
     watch: () => undefined,
     open: vi.fn(),
-    start,
+    retryRecovery: start,
     dismiss,
   },
 }));
@@ -107,6 +107,7 @@ vi.mock("react-native", () => ({
 const failedRecover: ComputerUpdate = {
   action: "recover",
   id: "update-1",
+  recoverComputerId: "computer-1",
   botId: "bot-1",
   name: "Ada",
   mode: "dedicated",
@@ -183,7 +184,7 @@ describe("computer update progress", () => {
   it("stays silent when Recover succeeds", async () => {
     start.mockResolvedValue(undefined);
     await click("Restore last save");
-    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith("bot-1", "computer-1"));
     expect(announce).not.toHaveBeenCalled();
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });

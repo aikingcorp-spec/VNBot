@@ -8,6 +8,8 @@ import { postRoutineWatchMessage } from "./routine-watch.js";
 
 const ROUTINE_FAILURE_PAUSE_CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   vi: {
+    "I paused the **{name}** routine because your model sign-in expired.\n\nSign in again in Settings → Models, then turn the routine back on.":
+      "Tôi đã tạm dừng tác vụ **{name}** vì phiên đăng nhập mô hình đã hết hạn.\n\nHãy đăng nhập lại trong Cài đặt → Mô hình, rồi bật lại tác vụ.",
     "I paused the **{name}** routine because its last {count} runs failed: {summary}\n\nReply here and I'll help fix it.":
       "Tôi đã tạm dừng tác vụ **{name}** vì {count} lần chạy gần nhất đều thất bại: {summary}\n\nHãy trả lời tại đây để tôi hỗ trợ khắc phục.",
   },
@@ -32,6 +34,7 @@ async function failingStreak(
 ): Promise<{
   name: string;
   error: string;
+  failureCount: number;
   routine: {
     threadId: string | null;
     spaceId: string;
@@ -65,16 +68,23 @@ async function failingStreak(
     select: { status: true, error: true },
   });
   const error = recent[0]?.error;
-  if (!error || isServerRunError(error) || recent.length < ROUTINE_FAILURE_PAUSE_AFTER) {
+  if (!error || isServerRunError(error)) {
     return null;
   }
+  // An expired sign-in is already retired, so retrying cannot succeed until the user signs in again.
+  const threshold = pauseThreshold(error);
+  if (recent.length < threshold) return null;
   // A different failure, such as an internal error the call site never counts, breaks it.
   const cause = failureCause(error);
-  return recent.every(
-    (row) => row.status === "failed" && row.error && failureCause(row.error) === cause,
-  )
-    ? { name: routine.name, error, routine }
+  return recent
+    .slice(0, threshold)
+    .every((row) => row.status === "failed" && row.error && failureCause(row.error) === cause)
+    ? { name: routine.name, error, failureCount: threshold, routine }
     : null;
+}
+
+function pauseThreshold(error: string): number {
+  return normalizeRunError(error).recovery === "signIn" ? 1 : ROUTINE_FAILURE_PAUSE_AFTER;
 }
 
 function failureCause(error: string): string {
@@ -109,13 +119,13 @@ export async function pauseRoutineAfterRepeatedFailures(
     }),
   );
   if (!paused) return;
-  const { kind, summary } = normalizeRunError(paused.error);
+  const { kind, recovery, summary } = normalizeRunError(paused.error);
   getLogger().warn("routine.paused_after_failures", {
     "routine.id": run.routineId,
     "space.id": run.spaceId,
     "bot.id": run.botId,
-    "routine.failure_count": ROUTINE_FAILURE_PAUSE_AFTER,
-    "run.failure_kind": kind ?? "unclassified",
+    "routine.failure_count": paused.failureCount,
+    "run.failure_kind": kind ?? recovery ?? "unclassified",
   });
   await bestEffort(
     "routine failure pause change",
@@ -141,8 +151,10 @@ export async function pauseRoutineAfterRepeatedFailures(
     text: translateServerCopy(
       savedLocale,
       ROUTINE_FAILURE_PAUSE_CATALOGS,
-      "I paused the **{name}** routine because its last {count} runs failed: {summary}\n\nReply here and I'll help fix it.",
-      { name: paused.name, count: ROUTINE_FAILURE_PAUSE_AFTER, summary },
+      recovery === "signIn"
+        ? "I paused the **{name}** routine because your model sign-in expired.\n\nSign in again in Settings → Models, then turn the routine back on."
+        : "I paused the **{name}** routine because its last {count} runs failed: {summary}\n\nReply here and I'll help fix it.",
+      { name: paused.name, count: paused.failureCount, summary },
     ),
   });
 }

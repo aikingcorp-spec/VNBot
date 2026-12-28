@@ -19,9 +19,11 @@ import remarkParse from "remark-parse";
 import type { PluggableList } from "unified";
 import { unified } from "unified";
 import type { HastNode } from "./table-utils";
+import { preserveSkippedTableText } from "./table-utils";
+import type { LinkifiedTextProps, UserPart } from "./user-markdown";
 import "./markdown.web.css";
 import "./markdown-table.css";
-import { droppedTableHtmlText, linkLabel } from "@rakazo/contracts";
+import { linkLabel } from "@rakazo/contracts";
 import { cssVariableName, pageIconBars } from "@rakazo/ui-tokens";
 import {
   AlertDialog,
@@ -59,6 +61,7 @@ import {
   useLinkFavicon,
 } from "./markdown";
 import { useMarkdownCopy } from "./markdown-copy";
+import { InReplyAnchor } from "./markdown-in-reply-link.web";
 import { useMarkdownLinkCopy, useMarkdownLinkTrust } from "./markdown-link-prompt";
 import { chatMathSyntax, rehypeDisplayMath } from "./markdown-math";
 import { MarkdownMath } from "./markdown-math.web";
@@ -67,24 +70,6 @@ import { isMermaidFence, mermaidSvgImage } from "./mermaid";
 import { useMermaidSvg } from "./mermaid.web";
 import { PAGE_ICON } from "./page-icon";
 import { majorityDirection } from "./text-direction";
-
-function preserveSkippedTableText() {
-  return (tree: HastNode) => {
-    const walk = (node: HastNode, inTableCell = false) => {
-      const insideCell = inTableCell || node.tagName === "th" || node.tagName === "td";
-      if (!node.children) return;
-      node.children = node.children.flatMap((child) => {
-        if (insideCell && child.type === "raw") {
-          const value = droppedTableHtmlText(child.value ?? "");
-          return value === null ? child : { type: "text", value };
-        }
-        walk(child, insideCell);
-        return child;
-      });
-    };
-    walk(tree);
-  };
-}
 
 /** Count visible inline content, including emphasis and the shortened labels of bare URLs. */
 function directionText(node: HastNode): string {
@@ -646,6 +631,8 @@ function MarkdownAnchor({
       <WebsiteLink {...props} href={href}>
         {plainLinkLabel(node, href) ?? props.children}
       </WebsiteLink>
+    ) : href.startsWith("#") ? (
+      <InReplyAnchor {...props} href={href} />
     ) : opens ? (
       <ConfirmableAnchor {...props} />
     ) : (
@@ -773,30 +760,39 @@ class PlainTextOnFailure extends Component<{ text: string; children: ReactNode }
   }
 }
 
-export function LinkifiedText({
-  children,
-  onOpenPage,
-}: {
-  children: string;
-  onOpenPage?: (pageId: string) => void;
-}) {
+function userText(part: UserPart, renderText?: (text: string) => ReactNode) {
+  if (part.literal) return part.value;
+  if (part.code) return <code>{part.value}</code>;
+  let content =
+    part.type === "link"
+      ? linkLabel(part.value, part.href)
+      : renderText
+        ? renderText(part.value)
+        : part.value;
+  if (part.bold) content = <strong>{content}</strong>;
+  if (part.italic) content = <em>{content}</em>;
+  if (part.strike) content = <s>{content}</s>;
+  return content;
+}
+
+export function LinkifiedText({ parts, renderText, children, onOpenPage }: LinkifiedTextProps) {
   const { request, dialog } = useExternalLinkConfirm();
   return (
     <ConfirmLinkContext.Provider value={request}>
-      {plainTextLinkParts(children).map((part, index) =>
+      {(parts ?? plainTextLinkParts(children)).map((part, index) =>
         part.type === "text" ? (
-          part.value
+          <Fragment key={index}>{userText(part, renderText)}</Fragment>
         ) : part.type === "page" ? (
           <PageChip key={index} pageId={part.pageId} openPage={onOpenPage}>
-            {part.value}
+            {userText(part)}
           </PageChip>
         ) : linkFaviconOrigin(part.href) ? (
           <WebsiteLink key={index} href={part.href} className="rk-chat-link-in-bubble">
-            {linkLabel(part.value, part.href)}
+            {userText(part)}
           </WebsiteLink>
         ) : (
           <ConfirmableAnchor key={index} href={part.href} className="underline">
-            {part.value}
+            {userText(part)}
           </ConfirmableAnchor>
         ),
       )}

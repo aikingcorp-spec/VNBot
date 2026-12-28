@@ -8,6 +8,12 @@ const TIMEOUT_MS = 5_000;
 /** Commission states that will never be paid out, so there is nothing left to withdraw. */
 const SETTLED_WITHOUT_PAYOUT = new Set(["refunded", "canceled", "duplicate", "fraud"]);
 
+export function partnerProgramFromEnv(env: {
+  dubApiKey: string | undefined;
+}): PartnerProgram | undefined {
+  return env.dubApiKey ? createDubPartnerProgram(env.dubApiKey) : undefined;
+}
+
 /** The affiliate program on Dub; enabled by `DUB_API_KEY`. */
 export function createDubPartnerProgram(
   apiKey: string,

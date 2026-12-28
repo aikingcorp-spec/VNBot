@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
+
+import type { Messages } from "@lingui/core";
+import { i18n } from "@lingui/core";
 import type { DesktopUpdateState, WorkspaceAppDescriptor } from "@rakazo/contracts";
 import { WORKSPACE_APPS } from "@rakazo/contracts";
+import { messages as viMessages } from "@rakazo/i18n/locales/vi/messages.po";
 import { Toaster } from "@rakazo/ui-web";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -20,6 +24,7 @@ afterEach(async () => {
   host.remove();
   delete window.rakazoDesktop;
   vi.restoreAllMocks();
+  i18n.activate("en");
 });
 async function render(
   name = "Demo User",
@@ -63,12 +68,12 @@ async function render(
     ),
   );
 }
-function bridge(phase: DesktopUpdateState["phase"]) {
+function bridge(phase: DesktopUpdateState["phase"], percent: number | null = null) {
   const state: DesktopUpdateState = {
     phase,
     currentVersion: "0.1.0",
     availableVersion: "0.2.0",
-    percent: null,
+    percent,
     message: null,
     checkedAt: null,
   };
@@ -105,17 +110,73 @@ it.each(["unsupported", "idle", "available", "downloading", "checking", "error"]
     expect(document.body.textContent).not.toContain("New update available");
   },
 );
-it("installs the ready update only through the footer button", async () => {
+it("shows determinate download progress in the footer circle", async () => {
+  const install = bridge("downloading", 50);
+  await render("Ada Lovelace");
+  const progress = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Downloading update… 50%"]',
+  )!;
+  expect(progress).not.toBeNull();
+  expect(progress.getAttribute("aria-disabled")).toBe("true");
+  expect(progress.getAttribute("aria-busy")).toBe("true");
+  const arc = progress.querySelectorAll("circle")[1]!;
+  const dashArray = Number(arc.getAttribute("stroke-dasharray"));
+  const dashOffset = Number(arc.getAttribute("stroke-dashoffset"));
+  expect(dashOffset).toBeCloseTo(dashArray / 2, 1);
+  await act(async () => progress.click());
+  expect(install).not.toHaveBeenCalled();
+});
+it("installs the ready update only through the footer button and shows progress", async () => {
   const install = bridge("ready");
+  install.mockResolvedValueOnce({
+    ...(await window.rakazoDesktop!.update.state()),
+    phase: "installing",
+  });
   await render("Ada Lovelace");
   const icon = document.querySelector<HTMLButtonElement>('[aria-label="Install update"]')!;
   expect(icon).not.toBeNull();
   expect(document.body.textContent).not.toContain("New update available");
   await act(async () => icon.click());
   expect(install).toHaveBeenCalledTimes(1);
+  const progress = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Restarting to update…"]',
+  )!;
+  expect(progress).not.toBeNull();
+  expect(progress.getAttribute("aria-disabled")).toBe("true");
+  expect(progress.getAttribute("aria-busy")).toBe("true");
+  await act(async () => progress.click());
+  expect(install).toHaveBeenCalledTimes(1);
   expect(
     [...document.querySelectorAll("button")].some((button) => button.textContent === "Install"),
   ).toBe(false);
+});
+it("shows progress in the footer circle while the desktop shell reports installing", async () => {
+  bridge("installing");
+  await render("Ada Lovelace");
+  const progress = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Restarting to update…"]',
+  )!;
+  expect(progress).not.toBeNull();
+  expect(progress.getAttribute("aria-disabled")).toBe("true");
+  expect(progress.getAttribute("aria-busy")).toBe("true");
+});
+it("keeps the update ready when the user declines the restart", async () => {
+  const install = bridge("ready");
+  await render();
+  const button = () => host.querySelector<HTMLButtonElement>('[aria-label="Install update"]')!;
+  await act(async () => button().click());
+  expect(install).toHaveBeenCalledOnce();
+  expect(button().disabled).toBe(false);
+  expect(host.querySelector('[aria-label="Restarting to update…"]')).toBeNull();
+});
+it.each([
+  ["downloading", "Đang tải bản cập nhật… 50%"],
+  ["installing", "Đang khởi động lại để cập nhật…"],
+] as const)("labels %s progress in Vietnamese", async (phase, label) => {
+  i18n.loadAndActivate({ locale: "vi", messages: viMessages as Messages });
+  bridge(phase, 50);
+  await render();
+  expect(host.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
 });
 it("shows the account image and falls back to the initial after a load error", async () => {
   await render("Ada Lovelace", "https://example.test/avatar.png");
@@ -142,7 +203,6 @@ it("opens integrations and keeps the existing account actions and links", async 
     "Artifacts",
     "Mail",
     "Calendar",
-    "Tasks",
     "CRM",
     "Download VNBot",
     "Docs",
@@ -188,13 +248,6 @@ it("triggers onFeedback when Send feedback is clicked", async () => {
   await act(async () => button.click());
   expect(onFeedback).toHaveBeenCalledOnce();
 });
-it("shows the shared board in the mobile menu without enabling bot automation", async () => {
-  await render("Demo User", undefined, undefined, [
-    { id: "board", webPath: "/app/board", mobilePath: "/board" },
-  ]);
-  expect(document.querySelector('[data-slot="popover-content"]')?.textContent).toContain("Tasks");
-});
-
 it("omits Board when unavailable", async () => {
   await render();
   expect(document.querySelector('[data-slot="popover-content"]')?.textContent).not.toContain(
@@ -259,6 +312,41 @@ it.each(["throw", "state"] as const)(
     await vi.waitFor(() => expect(notice()).toBeNull());
   },
 );
+
+it("reopens the toast when a repeated install retry fails with the same message", async () => {
+  const install = bridge("ready");
+  const failed = {
+    ...(await window.rakazoDesktop!.update.state()),
+    phase: "ready" as const,
+    message: "Update could not be installed",
+  };
+  install.mockResolvedValue(failed);
+  await render();
+  const notice = () => document.querySelector('[aria-label="Desktop update"]');
+  const later = () =>
+    [...notice()!.querySelectorAll("button")].find((button) => button.textContent === "Later")!;
+  await vi.waitFor(() => expect(notice()).not.toBeNull());
+  await act(async () => later().click());
+  await vi.waitFor(() => expect(notice()).toBeNull());
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>('[aria-label="Install update"]')!.click(),
+  );
+  await vi.waitFor(() =>
+    expect(notice()?.querySelector('[role="status"]')?.textContent).toBe(
+      "Update could not be installed",
+    ),
+  );
+  await act(async () => later().click());
+  await vi.waitFor(() => expect(notice()).toBeNull());
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>('[aria-label="Install update"]')!.click(),
+  );
+  await vi.waitFor(() =>
+    expect(notice()?.querySelector('[role="status"]')?.textContent).toBe(
+      "Update could not be installed",
+    ),
+  );
+});
 
 it.each([
   [-20, 0],

@@ -36,6 +36,17 @@ export class ClientError extends Error {
   }
 }
 
+/** A refusal whose standard RPC code still controls access or retries on older clients. */
+export class ClientRefusal extends ClientError {
+  constructor(
+    kind: ClientErrorKind,
+    message: string,
+    readonly reason: string,
+  ) {
+    super(kind, message);
+  }
+}
+
 export class RetryAfterError extends ClientError {
   constructor(
     readonly retryAfterSeconds: number,

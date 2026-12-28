@@ -1,4 +1,3 @@
-import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { BillingOrder, BillingStatus } from "@rakazo/contracts";
 import {
@@ -18,24 +17,7 @@ import {
   verificationLink,
 } from "../helpers/helpers";
 
-const price = { amount: 1200, currency: "usd", interval: "month", intervalCount: 1 } as const;
-
-function billingStatus(overrides: Partial<BillingStatus>): BillingStatus {
-  return {
-    access: false,
-    canManage: true,
-    trialAvailable: true,
-    trialDays: 7,
-    state: "none",
-    price,
-    seats: 1,
-    trialEndsAt: null,
-    currentPeriodEndsAt: null,
-    cancelAtPeriodEnd: false,
-    hasCustomer: false,
-    ...overrides,
-  };
-}
+import { billingStatus, enableBilling, price } from "./billing-fixture";
 
 const tiers: NonNullable<BillingStatus["byokTiers"]> = [
   {
@@ -71,14 +53,6 @@ const tiers: NonNullable<BillingStatus["byokTiers"]> = [
     computerHours: 600,
   },
 ];
-
-async function enableBilling(route: Route, path: "me" | "bootstrap") {
-  const response = await route.fetch();
-  const body = (await response.json()) as { json?: Record<string, unknown> };
-  const me = path === "me" ? body.json : (body.json?.me as Record<string, unknown> | undefined);
-  if (me) Object.assign(me, { billingEnabled: true });
-  await route.fulfill({ response, json: body });
-}
 
 test("choose your own key or monthly credits, then add a one-time top-up", async ({
   page,

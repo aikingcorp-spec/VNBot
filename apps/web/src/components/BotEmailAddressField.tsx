@@ -1,13 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { BotEmailAddress } from "@rakazo/contracts";
 import { parseBotEmailName, suggestedEmailName } from "@rakazo/contracts";
 import { Button, Input } from "@rakazo/ui-web";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
 import { useState } from "react";
 import { useCopyText } from "../lib/copy-text";
-import { useSpaceQueries } from "../lib/query/query";
+import { useSave, useSpaceQueries } from "../lib/query/query";
 import { useSpaceRpc } from "../lib/query/space-rpc";
 import { errorText } from "../lib/query/user-error";
+import { Notice } from "./Notice";
 
 /** A bot's email address with a copy button, or the form that claims it for good. */
 export function BotEmailAddressField(props: {
@@ -74,9 +76,7 @@ function AddressField({
   if (address) {
     return (
       <div className="flex items-center gap-1 rounded-lg bg-muted py-0.5 pr-0.5 pl-2.5">
-        <span className="min-w-0 flex-1 break-all font-mono text-label text-foreground/75">
-          {address}
-        </span>
+        <span className="min-w-0 flex-1 break-all text-label text-foreground/75">{address}</span>
         <Button
           variant="ghost"
           size="icon-xs"
@@ -118,6 +118,113 @@ function AddressField({
         <p role="alert" className="text-body-sm text-destructive">
           {claimError}
         </p>
+      ) : null}
+    </div>
+  );
+}
+
+function BotEmailRecipients({ botId, addresses }: { botId: string; addresses: string[] }) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const emailKey = queries.bots.emailAddress.queryKey({ input: { botId } });
+  const [draft, setDraft] = useState("");
+  const change = useSave({
+    failed: t`Could not update email recipients`,
+    save: (input: { address: string; allow: boolean }, client) =>
+      client.bots.setEmailRecipient({ botId, allow: input.allow, address: input.address.trim() }),
+    write: (allowedRecipients, _, set) =>
+      set<BotEmailAddress>(emailKey, (current) => current && { ...current, allowedRecipients }),
+    stale: [emailKey],
+    onSaved: (_, { address, allow }) => {
+      if (allow) setDraft((current) => (current === address ? "" : current));
+    },
+  });
+  return (
+    <div className="mt-3 space-y-1">
+      <div className="text-label font-medium">
+        <Trans>Allowed recipients</Trans>
+      </div>
+      {addresses.map((address) => (
+        <div className="flex items-center gap-1" key={address}>
+          <span className="min-w-0 flex-1 break-all text-label">{address}</span>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t`Remove ${address}`}
+            disabled={change.pending}
+            onClick={() => change.run({ address, allow: false })}
+          >
+            <X />
+          </Button>
+        </div>
+      ))}
+      <form
+        className="flex gap-1"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!change.pending && draft.trim()) change.run({ address: draft, allow: true });
+        }}
+      >
+        <Input
+          className="text-label md:text-label"
+          type="email"
+          required
+          aria-label={t`Recipient email`}
+          placeholder={t`Recipient email`}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button
+          type="submit"
+          size="sm"
+          variant="outline"
+          disabled={!draft.trim() || change.pending}
+        >
+          <Trans>Allow</Trans>
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+/** A bot's address and approved recipients in its panel, with a retry when they could not be read. */
+export function BotEmailSection({
+  bot,
+  read,
+  claiming,
+}: {
+  bot: { id: string; name: string };
+  read: {
+    data?: BotEmailAddress | null;
+    isError: boolean;
+    isFetching: boolean;
+    refetch: () => Promise<unknown>;
+  };
+  claiming: boolean;
+}) {
+  const { data: email, isError } = read;
+  const shown = email && (email.address || claiming) ? email : null;
+  if (!isError && !shown) return null;
+  return (
+    <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
+      {isError ? (
+        <Notice tone="error" className="mb-2">
+          <Trans>Could not check the bot’s email settings.</Trans>{" "}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={read.isFetching}
+            onClick={() => void read.refetch()}
+          >
+            <Trans>Retry</Trans>
+          </Button>
+        </Notice>
+      ) : null}
+      {shown ? (
+        <BotEmailAddressField bot={bot} domain={shown.domain} address={shown.address} />
+      ) : null}
+      {shown?.address && shown.allowedRecipients ? (
+        <BotEmailRecipients key={bot.id} botId={bot.id} addresses={shown.allowedRecipients} />
       ) : null}
     </div>
   );

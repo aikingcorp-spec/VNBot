@@ -28,7 +28,8 @@ import {
 import { isMermaidFence } from "../mermaid";
 import { CodeFence, MermaidDiagramContext, MermaidFence, ProseFence } from "./code";
 import { RemoteMarkdownImage } from "./images";
-import { reorderRtlTables } from "./rtl-tables";
+import { markBlockDirections } from "./markdown-blocks";
+import { reorderRtlTables, separateTablesFromParagraphs } from "./rtl-tables";
 import type { FenceStyles } from "./styles";
 
 const MONO_FONT = Platform.select({ ios: "Menlo", default: "monospace" });
@@ -131,8 +132,8 @@ function nativeMarkdownStyle(
     table: {
       ...block,
       fontSize: typeScale.secondary.fontSize,
-      cellPaddingHorizontal: 12,
-      cellPaddingVertical: 10,
+      cellPaddingHorizontal: 6,
+      cellPaddingVertical: 8,
       color: palette.foreground,
       headerTextColor: palette.foreground,
       headerBackgroundColor: "transparent",
@@ -142,7 +143,12 @@ function nativeMarkdownStyle(
       borderWidth: 1,
       borderRadius: 0,
     },
-    taskList: { checkedColor: palette.foreground, borderColor: palette.faintForeground },
+    taskList: {
+      checkedColor: palette.foreground,
+      borderColor: palette.faintForeground,
+      checkmarkColor: palette.background,
+      checkedTextColor: palette.mutedForeground,
+    },
     thematicBreak: { color: palette.border },
   };
 }
@@ -190,24 +196,31 @@ export function NativeMarkdown({
     () => nativeMarkdownStyle(palette, mentionColors, Boolean(onOpenPage)),
     [palette, mentionColors, onOpenPage],
   );
+  // A pill label applies to every occurrence of its URL. Preserve the original text
+  // everywhere if even one occurrence has a label of its own.
+  const labels = useMemo(() => {
+    const shortened = new Map<string, string>();
+    const authored = new Set<string>();
+    for (const { url, label } of websiteLinks) {
+      const display = linkLabel(label, url);
+      if (display === label) authored.add(url);
+      else shortened.set(url, display);
+    }
+    for (const url of authored) shortened.delete(url);
+    return shortened;
+  }, [websiteLinks]);
   const pillContent = useMemo(() => {
     const content: Record<string, LinkPillContent> = {};
-    // Content is keyed by address, so a short label is used only when no link to that address
-    // has words of its own.
-    const authored = new Set(
-      websiteLinks
-        .filter((link) => linkLabel(link.label, link.url) === link.label)
-        .map((link) => link.url),
-    );
-    for (const link of websiteLinks) {
-      const icon = favicons.get(link.url);
-      content[link.url] = {
-        ...(authored.has(link.url) ? {} : { label: linkLabel(link.label, link.url) }),
+    for (const { url } of websiteLinks) {
+      const icon = favicons.get(url);
+      const label = labels.get(url);
+      content[url] = {
+        ...(label ? { label } : {}),
         ...(icon ? { iconUri: icon } : {}),
       };
     }
     return content;
-  }, [websiteLinks, favicons]);
+  }, [websiteLinks, labels, favicons]);
 
   const loadRemote = useContext(RemoteImagesContext);
   const Diagram = useContext(MermaidDiagramContext);
@@ -282,8 +295,12 @@ export function NativeMarkdown({
   // iOS lays table columns out left-to-right regardless of app direction; Android follows isRTL.
   const nativeLayoutRtl = Platform.OS !== "ios" && I18nManager.isRTL;
   const renderedMarkdown = useMemo(
-    () => reorderRtlTables(markdown, nativeLayoutRtl),
-    [markdown, nativeLayoutRtl],
+    () =>
+      reorderRtlTables(
+        markBlockDirections(separateTablesFromParagraphs(markdown), labels),
+        nativeLayoutRtl,
+      ),
+    [markdown, labels, nativeLayoutRtl],
   );
 
   return (
@@ -291,6 +308,7 @@ export function NativeMarkdown({
       // A new resolver only applies to a fresh view, so allowing remote images remounts it.
       key={loadRemote ? "remote" : "local"}
       flavor="github"
+      md4cFlags={{ hardSoftBreaks: true }}
       markdown={renderedMarkdown}
       markdownStyle={style}
       linkPillContent={pillContent}

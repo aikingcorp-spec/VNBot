@@ -65,6 +65,7 @@ function copiedLegacy() {
 // the source until the marker records a full copy; a copy that stopped is discarded and redone.
 function moveLegacyOutbox() {
   if (legacyRoot().exists && !legacyDone().exists) {
+    legacyIndex();
     if (root().exists) root().delete();
     legacyRoot().copySync(root());
     if (!copiedLegacy()) throw new Error("OUTBOX_STORAGE_UNAVAILABLE");
@@ -76,18 +77,18 @@ function moveLegacyOutbox() {
 }
 export const OUTBOX_MAX_BYTES = 50 * 1024 * 1024;
 // Copies of the index left by an interrupted save do not count; load removes them.
-function diskBytes(directory: Directory): number {
+function diskBytes(directory: Directory, keep?: Set<string>): number {
   const scratch = [replacement().uri, backup().uri];
   return directory.exists
     ? directory
         .list()
-        .filter((entry) => !scratch.includes(entry.uri))
+        .filter((entry) => !scratch.includes(entry.uri) && (!keep || keep.has(entry.uri)))
         .reduce((sum, entry) => sum + (entry instanceof File ? entry.size : diskBytes(entry)), 0)
     : 0;
 }
 /** A parsed index, or undefined when it is missing or corrupt. Read errors propagate. */
 function readIndex(index: File) {
-  if (!index.exists) return undefined;
+  if (!index.exists || index.size > OUTBOX_MAX_BYTES) return undefined;
   const text = index.textSync();
   try {
     const entries: unknown = JSON.parse(text);
@@ -96,15 +97,27 @@ function readIndex(index: File) {
     return undefined;
   }
 }
-/** The committed index entries, restoring the backup when the index is missing or corrupt. */
-function committedIndex() {
-  const entries = readIndex(file());
+/** Missing is an empty queue. An unreadable index must leave the queue and attachments intact. */
+function readableIndex(index: File, previousIndex: File, restoreBackup = false) {
+  const entries = readIndex(index);
   if (entries) return entries;
+  const previous = readIndex(previousIndex);
+  if (previous) {
+    if (restoreBackup) previousIndex.moveSync(index, { overwrite: true });
+    return previous;
+  }
+  if (index.exists || previousIndex.exists) throw new Error("OUTBOX_STORAGE_UNAVAILABLE");
+}
+function committedIndex() {
   // A save interrupted between its two moves leaves only the previous index, as the backup.
   // Never restore the replacement: its save reported failure.
-  const previous = readIndex(backup());
-  if (previous) backup().moveSync(file(), { overwrite: true });
-  return previous;
+  return readableIndex(file(), backup(), true);
+}
+function legacyIndex() {
+  return readableIndex(
+    new File(legacyRoot(), "sends-v4.json"),
+    new File(legacyRoot(), "sends-v4.json.bak"),
+  );
 }
 /** True when the saved index lists any unsent message, whoever owns it. Read errors propagate. */
 export function hasSavedUnsentSends(): boolean {
@@ -112,12 +125,9 @@ export function hasSavedUnsentSends(): boolean {
   // Until a load marks its move complete, the earlier cache outbox still holds the queue.
   if (!legacyRoot().exists || legacyDone().exists) return false;
   // Like committedIndex, the backup counts only when the index is missing or corrupt.
-  const legacy =
-    readIndex(new File(legacyRoot(), "sends-v4.json")) ??
-    readIndex(new File(legacyRoot(), "sends-v4.json.bak"));
-  return (legacy?.length ?? 0) > 0;
+  return (legacyIndex()?.length ?? 0) > 0;
 }
-function storedEntry({ retry: _retry, ...attempt }: SendAttempt) {
+function storedEntry({ retry: _retry, afterSeq: _afterSeq, ...attempt }: SendAttempt) {
   return {
     ...attempt,
     state: attempt.state === "pending" ? "queued" : attempt.state,
@@ -170,7 +180,7 @@ export const outboxDisk: UnsentDisk = {
       if (diskBytes(root()) - (target.exists ? target.size : 0) + bytes > OUTBOX_MAX_BYTES)
         throw new Error("Outbox full");
       // A failed save can leave a partial index next to the committed backup; never set it aside over that backup.
-      if (backup().exists) committedIndex();
+      committedIndex();
       next.create({ overwrite: true });
       next.writeSync(text);
       // Moving over a file deletes it first, so set the committed index aside until the new one is in place.
@@ -196,7 +206,7 @@ export const outboxDisk: UnsentDisk = {
     moveLegacyOutbox();
     const target = file();
     const entries = committedIndex();
-    if (!entries || diskBytes(root()) > OUTBOX_MAX_BYTES) {
+    if (!entries) {
       outboxDisk.clear();
       return [];
     }
@@ -245,10 +255,14 @@ export const outboxDisk: UnsentDisk = {
         ];
       });
     } catch {
-      outboxDisk.clear();
-      return [];
+      throw new Error("OUTBOX_STORAGE_UNAVAILABLE");
     }
     const keep = new Set([target.uri, ...loaded.map((a) => folder(a.clientNonce).uri)]);
+    // A failed swap can leave the committed index in the backup, outside the admission
+    // budget. Its restoration must not let uncommitted attachments evict the queue.
+    if (diskBytes(root(), keep) > OUTBOX_MAX_BYTES) {
+      throw new Error("OUTBOX_STORAGE_UNAVAILABLE");
+    }
     for (const entry of root().list()) if (!keep.has(entry.uri)) deleteLeftover(entry);
     return loaded;
   },

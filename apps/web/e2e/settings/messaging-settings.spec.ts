@@ -335,7 +335,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menuitem", { name: "Unlink", exact: true })).toHaveCount(0);
   // With several bots, Connect asks which one the chat app talks to.
-  await messagingSettings.getByRole("button", { name: "Connect iMessage" }).click();
+  await messagingSettings.getByRole("button", { name: "Connect iMessage" }).first().click();
   await expect(page.getByRole("menuitem", { name: /^Lead/ })).toContainText("Work");
   await captureScreenshot(page, testInfo, "messaging-connect-bot-menu");
   await page.getByRole("menuitem", { name: /^Lead/ }).click();
@@ -369,7 +369,10 @@ test("messaging settings show linked chat apps, channels, connections, and team 
   ).toBeVisible();
   await expect(messagingSettings.getByRole("button", { name: "허용" })).toHaveCount(2);
 
-  await messagingSettings.getByRole("button", { name: /iMessage/ }).click();
+  await messagingSettings
+    .getByRole("button", { name: /iMessage/ })
+    .first()
+    .click();
   await page.getByRole("menuitem", { name: /^Lead/ }).click();
   await expect(page.getByTestId("messaging-link-code")).toContainText("ABCD-2345");
   await expect(page.getByTestId("messaging-link-code")).toContainText("+15550001111");

@@ -15,7 +15,8 @@ export const computerUpdates = createComputerUpdates({
       throw error;
     }
   },
-  start: (botId, action) => rpc(`computer/${action}`, { botId }),
+  start: (botId, action, expectedComputerId) =>
+    rpc(`computer/${action}`, { botId, expectedComputerId }),
   dismiss: (id) => rpc("computer/dismissUpdate", { id }),
   onSpaceChange: (listener) => subscribeSpaceSelection(listener),
 });

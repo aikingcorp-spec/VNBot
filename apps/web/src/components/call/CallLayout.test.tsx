@@ -8,7 +8,10 @@ import { CallLayout } from "./CallLayout";
 const navigate = vi.fn();
 const useSpaceQueries = vi.fn((_spaceId?: string | null) => ({
   me: { queryOptions: () => ({ queryKey: ["me"] }) },
-  voice: { status: { queryOptions: () => ({ queryKey: ["voice"] }) } },
+  voice: {
+    status: { queryOptions: () => ({ queryKey: ["voice"] }) },
+    realtime: { status: { queryOptions: () => ({ queryKey: ["account-voice"] }) } },
+  },
 }));
 let meData: { phoneCallsEnabled?: boolean; spaceId?: string } | undefined;
 let onAnswered: ((botId: string, spaceId: string | null) => void) | undefined;

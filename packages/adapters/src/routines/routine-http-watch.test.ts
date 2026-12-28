@@ -18,9 +18,18 @@ vi.mock("../computers/computer-lifecycle.js", async (original) => ({
 const publicResolver = async () => [{ address: "203.0.113.10", family: 4 as const }];
 const now = new Date("2026-03-01T12:00:00Z");
 
+const prisma = {
+  spaceMember: { findUnique: async () => null },
+  spaceSettingOverride: { findUnique: async () => null },
+  userActionApprovalRule: { findMany: async () => [] },
+};
+
 function setup(body = "ready", status = 200) {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(body, { status }));
-  const deps = { http: { fetch, resolveHostname: publicResolver } } as unknown as RoutineWatchDeps;
+  const deps = {
+    prisma,
+    http: { fetch, resolveHostname: publicResolver },
+  } as unknown as RoutineWatchDeps;
   const routine: RoutineWatchTarget = {
     id: "routine-1",
     spaceId: "space-1",

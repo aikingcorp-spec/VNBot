@@ -382,6 +382,7 @@ test("an email trigger claims the bot's address and saves who can start it", asy
   expect(await rpc(page, "bots/emailAddress", { botId })).toEqual({
     domain: "bots.rakazo.test",
     address: `triage-${stamp}@bots.rakazo.test`,
+    allowedRecipients: [],
   });
 
   if (!saved) throw new Error("The email routine was not saved");
@@ -620,8 +621,8 @@ test("change-trigger screenshot walkthrough", { tag: "@nightly" }, async ({ page
     "An HTTPS endpoint",
     "A product restock",
     "A command's output",
-    "An integration tool",
-    "An MCP event",
+    "Data checked by a tool",
+    "An event from a connected app",
   ]);
   await captureScreenshot(page, testInfo, "routine-watch-05-kind-menu");
   await page.keyboard.press("Escape");
@@ -639,7 +640,7 @@ test("change-trigger screenshot walkthrough", { tag: "@nightly" }, async ({ page
     .fill("status, updatedAt");
   await captureScreenshot(page, testInfo, "routine-watch-07-command");
 
-  await chooseOption(kind, "An integration tool");
+  await chooseOption(kind, "Data checked by a tool");
   await card.getByRole("textbox", { name: "Tool name", exact: true }).fill("brain_changed");
   await card.getByRole("textbox", { name: "Tool arguments (JSON)" }).fill('{"path":"reports/"}');
   await card

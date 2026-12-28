@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Collection, CollectionViewType } from "@rakazo/contracts";
 import { CALENDAR_COLLECTION_KIND } from "@rakazo/contracts";
 import { followStream } from "@rakazo/core";
@@ -61,6 +62,7 @@ import {
 } from "./collection-dialogs";
 
 const LAST_COLLECTION_STORAGE_PREFIX = "rakazo:collections:last:";
+const SLOW_COLLECTIONS_LOAD_MS = 8_000;
 
 function lastCollectionStorageKey(userId: string | null, spaceId: string): string {
   return `${LAST_COLLECTION_STORAGE_PREFIX}${userId ?? ""}:${spaceId}`;
@@ -101,8 +103,9 @@ export function CollectionsPage() {
   const currentCollectionIdRef = useRef(collectionId);
   currentCollectionIdRef.current = collectionId;
 
+  const listOptions = queries.collections.list.queryOptions({ input: {} });
   const listQuery = useQuery({
-    ...queries.collections.list.queryOptions({ input: {} }),
+    ...listOptions,
     refetchOnWindowFocus: "always",
   });
   const botsQuery = useQuery(queries.bots.list.queryOptions());
@@ -188,7 +191,7 @@ export function CollectionsPage() {
             ? bot.conversationMode === "private"
             : bot.conversationMode !== "private",
         )}
-        prompt={t`Add records to the "${activeCollection.name}" CRM list: `}
+        prompt={t`Add records to the "${activeCollection.name}" list: `}
       />
     </>
   ) : null;
@@ -219,7 +222,7 @@ export function CollectionsPage() {
   }, [activeCollection?.id]);
 
   useEffect(() => {
-    if (recordParam && recordParamApplies) setSelectedRecordId(recordParam);
+    setSelectedRecordId(recordParamApplies ? recordParam : null);
   }, [recordParam, recordParamApplies]);
 
   function clearSelectedRecord() {
@@ -303,7 +306,7 @@ export function CollectionsPage() {
                       variant="ghost"
                       size="sm"
                       className="app-no-drag -ms-2 max-w-full min-w-0 shrink gap-1 px-2 text-body-lg font-medium text-foreground"
-                      aria-label={t`CRM list: ${activeCollection.name}`}
+                      aria-label={t`List: ${activeCollection.name}`}
                     />
                   }
                 >
@@ -338,7 +341,7 @@ export function CollectionsPage() {
             </SectionHeading>
           ) : (
             <SectionHeading as="h2" variant="title" className="truncate">
-              <Trans>CRM</Trans>
+              <Trans>Collections</Trans>
             </SectionHeading>
           )}
         </div>
@@ -436,11 +439,26 @@ export function CollectionsPage() {
 
       <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         {listQuery.error ? (
-          <Notice tone="error">{errorText(listQuery.error)}</Notice>
-        ) : listQuery.isPending ? (
-          <div className="flex justify-center py-12">
-            <Spinner />
+          <div className="space-y-3">
+            <Notice tone="error">
+              {errorText(listQuery.error, t`Could not load collections`)}
+            </Notice>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={listQuery.isFetching}
+              onClick={() => void listQuery.refetch()}
+            >
+              <Trans>Retry</Trans>
+            </Button>
           </div>
+        ) : listQuery.isPending ? (
+          <CollectionsLoading
+            onRetry={async () => {
+              await queryClient.cancelQueries({ queryKey: listOptions.queryKey, exact: true });
+              await listQuery.refetch();
+            }}
+          />
         ) : !activeCollection ? (
           <Empty className="py-16">
             <EmptyHeader>
@@ -448,7 +466,7 @@ export function CollectionsPage() {
                 <Table2 aria-hidden="true" />
               </EmptyMedia>
               <EmptyTitle>
-                <Trans>No CRM lists yet</Trans>
+                <Trans>No lists yet</Trans>
               </EmptyTitle>
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center gap-2">
@@ -456,7 +474,7 @@ export function CollectionsPage() {
                 <Plus data-icon="inline-start" aria-hidden="true" />
                 <Trans>New list</Trans>
               </Button>
-              <AskBotButton bots={bots} prompt={t`Create a CRM list for `} />
+              <AskBotButton bots={bots} prompt={t`Create a list for `} />
             </EmptyContent>
           </Empty>
         ) : (
@@ -547,7 +565,7 @@ export function CollectionsPage() {
           open={confirmDeleteCollection}
           onCancel={() => setConfirmDeleteCollection(false)}
           title={<Trans>Delete list?</Trans>}
-          description={<Trans>This removes the list and its records from CRM.</Trans>}
+          description={<Trans>This removes the list and its records.</Trans>}
           confirmLabel={<Trans>Delete</Trans>}
           busy={deleteCollection.pending}
           onConfirm={() => deleteCollection.run(activeCollection.id)}
@@ -568,10 +586,36 @@ export function CollectionsPage() {
               `/app/collections/${encodeURIComponent(targetCollectionId)}?record=${encodeURIComponent(targetRecordId)}`,
             );
             if (targetCollectionId === activeCollection.id) {
+              if (!records.some((item) => item.id === targetRecordId)) setSearch("");
               setSelectedRecordId(targetRecordId);
             }
           }}
         />
+      ) : null}
+    </div>
+  );
+}
+
+function CollectionsLoading({ onRetry }: { onRetry: () => Promise<void> }) {
+  const [slow, setSlow] = useState(false);
+  useTimeout(() => setSlow(true), slow ? null : SLOW_COLLECTIONS_LOAD_MS);
+  return (
+    <div className="flex flex-col items-center gap-3 py-12 text-center text-body-sm">
+      <p role="status" className="flex items-center gap-2">
+        <Spinner aria-hidden className="size-4" />
+        <Trans>Loading collections…</Trans>
+      </p>
+      {slow ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setSlow(false);
+            void onRetry();
+          }}
+        >
+          <Trans>Retry</Trans>
+        </Button>
       ) : null}
     </div>
   );

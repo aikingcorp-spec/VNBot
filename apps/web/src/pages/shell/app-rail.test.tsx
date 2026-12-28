@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Organization } from "../../lib/spaces/organizations";
-import { AppRailLayout, isWideAppRail } from "./app-rail";
+import { AppRailLayout, isWideAppRail, useSidebarApps } from "./app-rail";
 import { SidebarHeader } from "./sidebar/sidebar-header";
 
 const organizations = vi.hoisted(() => ({
@@ -39,6 +39,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   delete window.rakazoDesktop;
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -62,6 +63,18 @@ const collapsedSidebarHeader = (
   />
 );
 
+function DrawerApps() {
+  return (
+    <>
+      {useSidebarApps().map((app) => (
+        <a key={app.id} href={app.webPath}>
+          {app.id}
+        </a>
+      ))}
+    </>
+  );
+}
+
 async function render(path: string, apps: readonly WorkspaceAppDescriptor[]) {
   await act(async () =>
     root.render(
@@ -71,10 +84,10 @@ async function render(path: string, apps: readonly WorkspaceAppDescriptor[]) {
             <Routes>
               <Route element={<AppRailLayout apps={apps} />}>
                 <Route path="/app" element={<p>chats</p>} />
+                <Route path="/app/drawer" element={<DrawerApps />} />
                 <Route path="/app/collapsed" element={collapsedSidebarHeader} />
                 <Route path="/app/mail" element={<p>mail</p>} />
                 <Route path="/app/calendar" element={<p>calendar</p>} />
-                <Route path="/app/board" element={<p>board</p>} />
                 <Route path="/app/collections" element={<p>collections</p>} />
                 <Route path="/app/collections/:id" element={<p>collection</p>} />
               </Route>
@@ -92,20 +105,30 @@ function current() {
     ?.getAttribute("aria-label");
 }
 
+it("keeps the rail’s Collections choice in the phone drawer", async () => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("matchMedia", () => ({ addEventListener: noop, removeEventListener: noop }));
+  await render("/app/drawer", WORKSPACE_APPS);
+  expect(host.querySelector('[data-testid="app-rail"]')).toBeNull();
+  expect(host.querySelector('a[href="/app/collections"]')).not.toBeNull();
+  await render(
+    "/app/drawer",
+    WORKSPACE_APPS.filter((app) => app.id !== "collections"),
+  );
+  expect(host.querySelector('a[href="/app/collections"]')).toBeNull();
+});
+
 it("marks the section on screen", async () => {
   await render("/app", WORKSPACE_APPS);
   expect(host.textContent).toContain("chats");
   expect(current()).toBe("Chats");
-  await render("/app/board", WORKSPACE_APPS);
-  expect(host.textContent).toContain("board");
-  expect(current()).toBe("Tasks");
-  await render("/app/board/", WORKSPACE_APPS);
-  expect(current()).toBe("Tasks");
   await render("/app/mail", WORKSPACE_APPS);
   expect(host.textContent).toContain("mail");
   expect(current()).toBe("Mail");
   await render("/app/calendar", WORKSPACE_APPS);
   expect(host.textContent).toContain("calendar");
+  expect(current()).toBe("Calendar");
+  await render("/app/calendar/", WORKSPACE_APPS);
   expect(current()).toBe("Calendar");
   await render("/app/collections/col-1", WORKSPACE_APPS);
   expect(host.textContent).toContain("collection");
@@ -197,7 +220,7 @@ it("starts the collapsed bots sidebar level with the rail's first tile below the
 
 it("shows rail tooltips promptly without waiting for the app-wide delay", async () => {
   vi.useFakeTimers();
-  await render("/app/board", WORKSPACE_APPS);
+  await render("/app/collections", WORKSPACE_APPS);
   const calendar = host.querySelector('[data-testid="app-rail"] a[aria-label="Calendar"]')!;
   await act(async () => {
     calendar.dispatchEvent(new MouseEvent("pointerenter", { bubbles: true }));

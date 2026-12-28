@@ -1,3 +1,5 @@
+import { liveVoiceErrorText } from "@rakazo/i18n/user-error";
+
 /** Browser media adapter for Codex's native voice. Account tokens never enter this module. */
 export class NativeVoice {
   private readonly controller = new AbortController();
@@ -10,11 +12,20 @@ export class NativeVoice {
   private readonly delegations = new Set<string>();
   private muted = false;
   private speaking = false;
+  /** What the user said and the model has not handed over yet. */
+  private unasked = "";
+  /** The pieces of the sentence being said. */
+  private heard = "";
+  private handedOver = false;
+  /** Hand-overs without words, waiting for the caller's sentence to be complete. */
+  private wordless: string[] = [];
 
   constructor(
     private readonly hooks: {
       connect: (offer: string, signal: AbortSignal) => Promise<string>;
-      ready: () => void;
+      ready: (microphone: boolean) => void;
+      /** The caller reads instead of hearing the model. */
+      silent?: boolean;
       listenOnly?: (error: unknown) => void;
       speechStarted?: () => void;
       transcript: (role: "user" | "bot", text: string) => void;
@@ -25,10 +36,7 @@ export class NativeVoice {
 
   async start() {
     const signal = this.controller.signal;
-    this.handshake = setTimeout(
-      () => this.fail("Voice connection timed out. Hang up and try again."),
-      45_000,
-    );
+    this.handshake = setTimeout(() => this.fail(liveVoiceErrorText(undefined)), 45_000);
     try {
       let stream: MediaStream | null = null;
       try {
@@ -49,26 +57,22 @@ export class NativeVoice {
       this.pc = pc;
       const audio = new Audio();
       audio.autoplay = true;
+      audio.muted = this.hooks.silent === true;
       this.audio = audio;
       pc.ontrack = (event) => {
         audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
         void audio
           .play()
-          .catch(() =>
-            this.fail("Audio playback was blocked. Allow audio for this site and try again."),
-          );
+          .catch(() => this.fail(liveVoiceErrorText({ code: "VOICE_AUDIO_BLOCKED" })));
       };
       pc.onconnectionstatechange = () => {
         if (signal.aborted) return;
         if (this.disconnected) clearTimeout(this.disconnected);
         this.disconnected = null;
         if (pc.connectionState === "failed" || pc.connectionState === "closed")
-          this.fail("Voice connection closed. Hang up and try again.");
+          this.fail(liveVoiceErrorText(undefined));
         else if (pc.connectionState === "disconnected")
-          this.disconnected = setTimeout(
-            () => this.fail("Voice connection was lost. Hang up and try again."),
-            10_000,
-          );
+          this.disconnected = setTimeout(() => this.fail(liveVoiceErrorText(undefined)), 10_000);
       };
       if (!stream) pc.addTransceiver("audio", { direction: "recvonly" });
       else
@@ -80,7 +84,7 @@ export class NativeVoice {
       this.channel = channel;
       channel.onmessage = (event) => this.receive(event.data);
       channel.onclose = () => {
-        if (!signal.aborted) this.fail("Voice connection closed. Hang up and try again.");
+        if (!signal.aborted) this.fail(liveVoiceErrorText(undefined));
       };
       await pc.setLocalDescription(await pc.createOffer());
       if (signal.aborted) return;
@@ -90,7 +94,13 @@ export class NativeVoice {
       if (!signal.aborted) await pc.setRemoteDescription({ type: "answer", sdp: answer });
     } catch (error) {
       if (!signal.aborted)
-        this.fail(error instanceof Error ? error.message : "Voice connection failed.");
+        this.fail(
+          liveVoiceErrorText(
+            error instanceof Error && error.name === "NotAllowedError"
+              ? { code: "VOICE_MIC_REQUIRED" }
+              : error,
+          ),
+        );
     }
   }
 
@@ -103,16 +113,29 @@ export class NativeVoice {
     this.append(text.slice(0, 16_000), id);
   }
 
-  append(text: string, delegationId?: string) {
-    const channel = this.channel;
-    if (channel?.readyState !== "open" || this.controller.signal.aborted) return false;
+  speak(text: string) {
+    return this.sendText(text, { type: "session.context.append", channel: "speakable" });
+  }
+
+  append(text: string, delegationId?: string, speak = true) {
     const event = delegationId
       ? {
           type: "delegation.context.append",
           delegation_item_id: delegationId,
-          channel: "speakable",
+          channel: speak ? "speakable" : "commentary",
         }
       : { type: "session.context.append" };
+    return this.sendText(text, event);
+  }
+
+  /** What the model is to know and not to talk about. */
+  tell(text: string) {
+    return this.sendText(text, { type: "session.context.append", channel: "commentary" });
+  }
+
+  private sendText(text: string, event: { type: string; channel?: string }) {
+    const channel = this.channel;
+    if (channel?.readyState !== "open" || this.controller.signal.aborted) return false;
     const encoder = new TextEncoder();
     let chunk = "";
     let bytes = 0;
@@ -161,12 +184,26 @@ export class NativeVoice {
     if (!value || typeof value !== "object" || !("type" in value)) return;
     if (value.type === "input_transcript.added" && !this.speaking) {
       this.speaking = true;
+      this.unasked = "";
+      this.heard = "";
+      this.handedOver = false;
       this.hooks.speechStarted?.();
+    }
+    if (
+      value.type === "input_transcript.added" &&
+      "item" in value &&
+      value.item &&
+      typeof value.item === "object" &&
+      "text" in value.item &&
+      typeof value.item.text === "string"
+    ) {
+      this.unasked += value.item.text;
+      this.heard += value.item.text;
     }
     if (value.type === "session.started") {
       if (this.handshake) clearTimeout(this.handshake);
       this.handshake = null;
-      this.hooks.ready();
+      this.hooks.ready(Boolean(this.stream));
     }
     if (
       value.type === "turn.done" &&
@@ -175,23 +212,26 @@ export class NativeVoice {
       typeof value.turn === "object"
     ) {
       const turn = value.turn;
-      if ("role" in turn && turn.role === "user") {
-        if (!this.speaking) this.hooks.speechStarted?.();
+      const role = "role" in turn ? turn.role : undefined;
+      let transcript =
+        "transcript" in turn && typeof turn.transcript === "string" ? turn.transcript : "";
+      if (role === "user") {
+        if (!this.speaking) {
+          this.handedOver = false;
+          this.unasked = "";
+          this.hooks.speechStarted?.();
+        }
         this.speaking = false;
+        // The service can leave the words out here and only send them piece by piece.
+        transcript ||= this.heard;
+        this.heard = "";
+        this.unasked = this.handedOver ? "" : transcript;
       }
-      if (
-        "role" in turn &&
-        "transcript" in turn &&
-        typeof turn.transcript === "string" &&
-        (turn.role === "user" || turn.role === "assistant")
-      )
-        this.hooks.transcript(
-          turn.role === "user" ? "user" : "bot",
-          turn.transcript.slice(0, 16_000),
-        );
+      if (transcript && (role === "user" || role === "assistant"))
+        this.hooks.transcript(role === "user" ? "user" : "bot", transcript.slice(0, 16_000));
+      if (role === "user") this.releaseWordless();
     }
-    if (value.type === "error")
-      this.fail("The voice service reported an error. Hang up and try again.");
+    if (value.type === "error") this.fail(liveVoiceErrorText(undefined));
     if (
       value.type !== "delegation.created" ||
       !("item" in value) ||
@@ -206,17 +246,16 @@ export class NativeVoice {
       !("target" in item) ||
       item.target !== "client" ||
       !("id" in item) ||
-      typeof item.id !== "string" ||
-      !("content" in item) ||
-      !Array.isArray(item.content)
+      typeof item.id !== "string"
     )
       return;
     if (this.delegations.has(item.id)) return;
     if (this.delegations.size >= 100) {
-      this.fail("This call has reached its task limit. Start another call to continue.");
+      this.fail(liveVoiceErrorText({ code: "VOICE_TASK_LIMIT" }));
       return;
     }
-    const text = item.content
+    const content = "content" in item && Array.isArray(item.content) ? item.content : [];
+    const words = content
       .flatMap((part: unknown) =>
         part &&
         typeof part === "object" &&
@@ -229,9 +268,31 @@ export class NativeVoice {
       )
       .join("")
       .slice(0, 16_000);
-    if (!text.trim()) return;
     this.delegations.add(item.id);
-    const id = item.id;
+    if (!words.trim() && this.speaking) {
+      this.wordless.push(item.id);
+      return;
+    }
+    this.handOver(item.id, words);
+  }
+
+  private releaseWordless() {
+    for (const id of this.wordless.splice(0)) this.handOver(id, "");
+  }
+
+  private handOver(id: string, words: string) {
+    // The service can hand work over without repeating the words that asked for it.
+    const text = words.trim() ? words : this.unasked.trim();
+    this.unasked = "";
+    this.handedOver = true;
+    if (!text) {
+      this.append(
+        "The user said nothing new to hand over. Carry on from the conversation.",
+        id,
+        false,
+      );
+      return;
+    }
     void this.hooks
       .delegate(id, text)
       .catch(() =>

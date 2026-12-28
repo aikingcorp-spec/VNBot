@@ -26,7 +26,7 @@ describe("composerSlashOptions", () => {
     expect(
       composerSlashOptions({ start: 0, end: 4, query: "konf" }, skills, () => "Konfiguration")
         .actions,
-    ).toHaveLength(4);
+    ).toHaveLength(5);
   });
 
   it("finds the side chat by /btw and leaves out hidden actions", () => {
@@ -44,7 +44,7 @@ describe("composerSlashOptions", () => {
       composerSlashOptions({ start: 0, end: 1, query: "" }, skills, withoutSideChat).actions.map(
         (a) => a.id,
       ),
-    ).toEqual(["chat-settings", "settings-general", "settings-usage"]);
+    ).toEqual(["chat-settings", "settings-general", "settings-usage", "diagnose"]);
     expect(
       composerSlashOptions({ start: 0, end: 4, query: "btw" }, skills, withoutSideChat).actions,
     ).toEqual([]);

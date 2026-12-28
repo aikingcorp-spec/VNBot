@@ -1,9 +1,11 @@
+import { VoiceProviderRefusedError } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { asSystem, createDb, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { VoiceDeps } from "../calls/voice.js";
 import { effectiveVoiceStatus, synthesizeVoice, transcribeVoice } from "../calls/voice.js";
 import { deploymentVoiceFromEnv } from "./deployment-config.js";
+import { TRANSCRIBE, withSpeechCost } from "./operator-cost.js";
 
 const suite = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 suite("hosted speech dispatch (PostgreSQL, offline adapter)", () => {
@@ -135,6 +137,23 @@ suite("hosted speech dispatch (PostgreSQL, offline adapter)", () => {
       ]);
     },
   );
+  it("frees the allowance a refused request held, and keeps it when the outcome is unknown", async () => {
+    const tenant = { userId: "fake-speech-refused", spaceId: "fake-space-refused" } as Actor;
+    const system = asSystem(db.prisma);
+    await plannedSpace(tenant.spaceId);
+    const target = { deployment: true, cred: { provider: "scripted" } };
+    const fail = (error: Error) =>
+      runAsTenant(tenant, () =>
+        withSpeechCost(deps, tenant, target, TRANSCRIBE, () => Promise.reject(error)),
+      );
+    await expect(fail(new VoiceProviderRefusedError("Voice limit", 429))).rejects.toThrow("limit");
+    await expect(fail(new Error("Connection lost"))).rejects.toThrow("lost");
+    const costs = await system.speechCost.findMany({
+      where: { userId: tenant.userId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(costs.map((cost) => cost.accountedMicros)).toEqual([0n, 1_500_000n]);
+  });
   it("uses the default without member keys, settles counted speech, and retains unknown costs", async () => {
     const system = asSystem(db.prisma);
     await plannedSpace(actor.spaceId);

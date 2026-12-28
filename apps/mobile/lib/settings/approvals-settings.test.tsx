@@ -56,7 +56,9 @@ vi.mock("../api/api", () => ({
 }));
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
+vi.mock("../api/roster-signals", () => ({ useLiveStream: vi.fn() }));
 vi.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => undefined | (() => void)) => useEffect(effect, [effect]),
   useLocalSearchParams: () => ({ spaceId: state.spaceId }),
   useNavigation: () => ({
@@ -80,6 +82,7 @@ vi.mock("react-native", () => ({
   ScrollView: element("div"),
   StyleSheet: { create: <T,>(styles: T) => styles },
   Text: element("p"),
+  useWindowDimensions: () => ({ fontScale: 1, width: 390, height: 844 }),
   View: element("div"),
 }));
 vi.mock("react-native-safe-area-context", () => ({ SafeAreaView: element("div") }));
@@ -301,12 +304,12 @@ it("moves and removes rules, keeping legacy category rules removable only", asyn
 
 it("offers Ask and Block, not Allow, for a tool a person approves every time", async () => {
   state.rules = [
-    rule({ id: "space", effect: "require_approval", matchValue: "set_child_instructions" }),
+    rule({ id: "space", effect: "require_approval", matchValue: "suggest_approval_rule" }),
   ];
   await render();
-  expect(menuButton("Set child instructions", "Always ask")).toBeDefined();
-  expect(menuButton("Set child instructions", "Blocked")).toBeDefined();
-  expect(menuButton("Set child instructions", "Always allow")).toBeUndefined();
+  expect(menuButton("Suggest approval rule", "Always ask")).toBeDefined();
+  expect(menuButton("Suggest approval rule", "Blocked")).toBeDefined();
+  expect(menuButton("Suggest approval rule", "Always allow")).toBeUndefined();
 });
 
 it("dims every rule but blocks in Never ask, where only blocks apply", async () => {
@@ -482,19 +485,31 @@ it.each([
   },
 );
 
-it("drops Never ask dimming when a later mode read fails", async () => {
+it("warns that conditional rules are unconfirmed and retries both reads", async () => {
   state.settings = { ...state.settings, mode: "never" };
-  state.rules = [rule({ id: "allow", matchValue: "send_email" })];
-  await render();
-  expect(container.querySelector("span[data-dimmed]")).not.toBeNull();
+  state.rules = [
+    rule({ id: "ask", effect: "require_approval", matchValue: "send_email" }),
+    rule({ id: "deny", effect: "deny", matchKind: "site", matchValue: "example.com" }),
+  ];
   const fallback = state.rpc.getMockImplementation()!;
+  let offline = true;
   state.rpc.mockImplementation(async (proc: string, ...rest: unknown[]) => {
-    if (proc === "autoReview/get") throw new Error("offline");
+    if (offline && proc === "autoReview/get") throw new Error("offline");
     return fallback(proc, ...(rest as [Record<string, unknown>]));
   });
-  await act(async () => root.render(createElement("div")));
   await render();
-  expect(container.querySelector("span[data-dimmed]")).toBeNull();
+  expect(container.textContent).toContain("Could not confirm which rules apply.");
+  expect(menu("Send email").querySelector("span[data-dimmed]")).not.toBeNull();
+  expect(menu("example.com").querySelector("span[data-dimmed]")).toBeNull();
+
+  offline = false;
+  await press(
+    [...container.querySelectorAll("button")].find((node) => node.textContent === "Retry"),
+  );
+  await act(flush);
+  expect(container.textContent).not.toContain("Could not confirm which rules apply.");
+  expect(menu("Send email").querySelector("span[data-dimmed]")).not.toBeNull();
+  expect(state.rpc.mock.calls.filter(([proc]) => proc === "approvalRules/list")).toHaveLength(2);
 });
 
 it("keeps a saved move when a read that started before it lands later", async () => {

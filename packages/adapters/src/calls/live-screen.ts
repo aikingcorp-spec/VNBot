@@ -8,6 +8,7 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import type { HostComputerRequest } from "../computers/host/host-computer-protocol.js";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
+import { controlRows } from "../computers/screens/control-rows.js";
 import type {
   HostScreenActResult,
   HostScreenObservation,
@@ -15,6 +16,8 @@ import type {
 } from "../computers/screens/host-screen.js";
 import {
   EXPIRED_LIVE_GRANT_MESSAGE,
+  FOREGROUND_APPROVAL_MS,
+  FOREGROUND_DECLINED_MESSAGE,
   HOST_SCREEN_MAX_TREE_CHARS,
   LIVE_SCREEN_ACTION_MS,
   LIVE_SCREEN_READ_MS,
@@ -24,6 +27,7 @@ import {
   SENSITIVE_WINDOW_MESSAGE,
   STALE_WINDOW_MESSAGE,
 } from "../computers/screens/host-screen.js";
+import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
 import {
   DISCONNECTED_MESSAGE,
   UserDeviceOfflineError,
@@ -33,7 +37,6 @@ import { LiveScreenDenied } from "./live-screen-approval.js";
 import {
   asksToOpen,
   canNavigate,
-  controlRows,
   inspectControls,
   liveDestination,
   liveView,
@@ -49,6 +52,8 @@ import {
 import { SCREEN_REPLIES } from "./live-voice.prompt.js";
 
 const MAX_TURN_CALLS = 24;
+/** Up to eight steps with their waits, an app that starts, and a screen that settles. */
+const LIVE_DRIVE_MS = 60_000;
 const WINDOW_TIMEOUT_MESSAGE = "Live window request timed out.";
 
 // The desktop transport serializes errors. Only restore known user-facing refusals.
@@ -58,6 +63,7 @@ function refusal(error: unknown) {
   switch (message) {
     case PRIVATE_WINDOW_MESSAGE:
     case SENSITIVE_WINDOW_MESSAGE:
+      return new ClientError("FORBIDDEN", message, "VOICE_SCREEN_PRIVATE");
     case EXPIRED_LIVE_GRANT_MESSAGE:
       return new ClientError("FORBIDDEN", message);
     case STALE_WINDOW_MESSAGE:
@@ -80,6 +86,7 @@ function failureReason(error: unknown) {
 
 /** Each turn has one consumable view. Speech and app changes invalidate old targets. */
 export function liveScreenSession(input: {
+  botName?: string;
   devices: UserDeviceGateway;
   actor: Actor;
   botId: string;
@@ -95,12 +102,9 @@ export function liveScreenSession(input: {
   approval: (request?: ScreenApproval) => void;
   refused: (error: ClientError) => void;
 }) {
-  const {
-    devices,
-    actor,
-    botId,
-    target: { deviceId },
-  } = input;
+  const { devices, actor, botId } = input;
+  const requester = { botId, botName: input.botName, liveGrant: input.target.liveGrant };
+  const { deviceId } = input.target;
   let app = input.target.app;
   let selection = input.target.selection;
   let current: AbortController | undefined;
@@ -125,6 +129,7 @@ export function liveScreenSession(input: {
   let watching: AbortController | undefined;
 
   let handsFree = false;
+  let drives = false;
   let direct = false;
   let finalText = "";
 
@@ -232,7 +237,7 @@ export function liveScreenSession(input: {
       (readable !== tree && looksLikeCredential(readable)) ||
       (selection && looksLikeCredential(selection))
     ) {
-      throw new ClientError("FORBIDDEN", SENSITIVE_WINDOW_MESSAGE);
+      throw new ClientError("FORBIDDEN", SENSITIVE_WINDOW_MESSAGE, "VOICE_SCREEN_PRIVATE");
     }
     view = observation;
     // Keep a short changed-frame stream warm after each action. Idle sessions
@@ -268,7 +273,7 @@ export function liveScreenSession(input: {
       )
         return;
       if (!(await input.authorize())) {
-        if (!signal.aborted) input.refused(new LiveScreenDenied(!!input.onApp));
+        if (!signal.aborted) input.refused(new LiveScreenDenied());
         return;
       }
       if (!signal.aborted) image(frame);
@@ -277,24 +282,27 @@ export function liveScreenSession(input: {
 
   async function requireAccess(signal: AbortSignal) {
     signal.throwIfAborted();
-    if (!(await input.authorize())) throw new LiveScreenDenied(!!input.onApp);
+    if (!(await input.authorize())) throw new LiveScreenDenied();
     signal.throwIfAborted();
   }
 
-  async function requestWindow<T>(request: HostComputerRequest, signal: AbortSignal) {
-    // An action includes a follow-up read. Never replay it if the desktop fails to respond.
-    // A search can need both a locator and a compact snapshot, plus the device round trip.
-    // Reopened desktop windows may need time to publish the first accessibility tree.
+  async function requestWindow<T>(
+    request: HostComputerRequest,
+    signal: AbortSignal,
+    consent = false,
+  ) {
     const deadline = requestDeadline(
-      request.method === "screenSession" && request.switchTo
-        ? 9_500 // Allow the native eight-second launch deadline plus transport.
-        : request.method === "screenObserve" && request.query
-          ? 2 * LIVE_SCREEN_SEARCH_MS + 1000
-          : request.method === "screenObserve" && input.onApp
-            ? 2 * LIVE_SCREEN_READ_MS + 1000
-            : request.method === "screenAct"
-              ? LIVE_SCREEN_ACTION_MS
-              : LIVE_SCREEN_READ_MS,
+      request.method === "screenDrive"
+        ? LIVE_DRIVE_MS
+        : request.method === "screenSession" && request.switchTo
+          ? 9_500 + FOREGROUND_APPROVAL_MS // An app switch can also require consent.
+          : request.method === "screenObserve" && request.query
+            ? 2 * LIVE_SCREEN_SEARCH_MS + 1000
+            : request.method === "screenObserve" && input.onApp
+              ? 2 * LIVE_SCREEN_READ_MS + 1000
+              : request.method === "screenAct"
+                ? LIVE_SCREEN_ACTION_MS + (consent ? FOREGROUND_APPROVAL_MS : 0)
+                : LIVE_SCREEN_READ_MS,
       WINDOW_TIMEOUT_MESSAGE,
       signal,
     );
@@ -315,9 +323,8 @@ export function liveScreenSession(input: {
     const readStarted = performance.now();
     const observation = await requestWindow<HostScreenObservation>(
       {
-        botId,
+        ...requester,
         app: targetApp,
-        liveGrant: input.target.liveGrant,
         method: "screenObserve",
         ...(query ? { query } : {}),
       },
@@ -386,6 +393,7 @@ export function liveScreenSession(input: {
     }
     if (action.kind !== "observe") {
       const result = await performAction(action, signal);
+      if (result?.declined) return SCREEN_REPLIES.declined;
       return result ? JSON.stringify(result) : SCREEN_REPLIES.unavailable;
     }
     watching?.abort();
@@ -411,12 +419,15 @@ export function liveScreenSession(input: {
       | z.infer<typeof liveFill>,
     signal: AbortSignal,
   ) {
-    const snapshot = view?.snapshot;
-    if (!snapshot) return;
+    if (!view?.snapshot) return;
+    const { snapshot, backgroundPressElements } = view;
+    const consent =
+      backgroundPressElements !== undefined &&
+      action.kind !== "fill" &&
+      !(action.kind === "click" && backgroundPressElements.includes(action.element));
     watching?.abort();
     view = undefined;
     await requireAccess(signal);
-    const request = { botId, app, liveGrant: input.target.liveGrant };
     const first = !acted;
     if (first) {
       acted = true;
@@ -426,8 +437,9 @@ export function liveScreenSession(input: {
     }
     const dispatched = performance.now();
     const result = await requestWindow<HostScreenActResult>(
-      { ...request, method: "screenAct", snapshot, actions: [action] },
+      { ...requester, app, method: "screenAct", snapshot, actions: [action] },
       signal,
+      consent,
     );
     if (first && result.completed > 0)
       getLogger().info("live_screen.first_result", {
@@ -442,8 +454,12 @@ export function liveScreenSession(input: {
         reason: failureReason(result.error),
         completed: result.completed,
       });
+    // The computer asked by itself, and the answer counts as one given in the panel.
+    const declined = result.error === FOREGROUND_DECLINED_MESSAGE;
+    if (declined) remainingCalls = -1;
     if (result.observation?.snapshot) await requireAccess(signal);
     return {
+      ...(declined ? { declined } : {}),
       completed: result.completed,
       error: result.error ? SCREEN_REPLIES.unavailable : undefined,
       view: result.observation?.snapshot ? describe(result.observation, signal) : undefined,
@@ -469,20 +485,22 @@ export function liveScreenSession(input: {
 
   const activeApp = z.object({
     handsFree: z.boolean().optional(),
+    drive: z.boolean().optional(),
     app: z.string().min(1).max(200),
     name: z.string().min(1).max(256),
   });
   const waiting = z.object({
     handsFree: z.boolean().optional(),
+    drive: z.boolean().optional(),
     app: z.literal(""),
     name: z.literal(""),
   });
   async function desktopApp(signal: AbortSignal, switchTo?: ScreenDestination) {
     const result = await requestWindow<unknown>(
-      { botId, method: "screenSession", liveGrant: input.target.liveGrant, switchTo },
+      { ...requester, method: "screenSession", switchTo },
       signal,
     );
-    const next = (!switchTo && !app ? waiting : activeApp).safeParse(result).data;
+    const next = (!switchTo && !app ? waiting.or(activeApp) : activeApp).safeParse(result).data;
     if (switchTo)
       getLogger().info("live_screen.switch", {
         direct,
@@ -495,7 +513,8 @@ export function liveScreenSession(input: {
   async function checkGrant() {
     if (input.onApp) {
       const active = await desktopApp(input.signal);
-      if (!active || active.app !== app)
+      drives = active?.drive === true;
+      if (!active || (!drives && active.app !== app))
         throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
       handsFree = active.handsFree === true;
       return;
@@ -676,6 +695,18 @@ export function liveScreenSession(input: {
 
   return {
     openAudio,
+    /** The desktop can work the whole screen, so nothing below this is used. */
+    drives: () => drives && input.onApp !== undefined,
+    drive: (request: { steps?: LiveStep[]; look?: boolean }, signal: AbortSignal) =>
+      runAsTenant(actor, async () => {
+        await requireAccess(signal);
+        const result = await requestWindow<LiveDriveResult | null>(
+          { botId, method: "screenDrive", liveGrant: input.target.liveGrant, ...request },
+          signal,
+        );
+        if (!result) throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
+        return result;
+      }),
     prepare,
     preview,
     decide(id: string, allow: boolean) {
@@ -688,11 +719,14 @@ export function liveScreenSession(input: {
         .replace(/[.!?]+$/, "")
         .toLowerCase();
       // A spoken app command never needs to wait for the previous app's tree.
-      if (pending && reading && input.onApp && input.onDirect && liveDestination(text)) {
+      const destination = liveDestination(text);
+      if (pending && reading && input.onApp && input.onDirect && destination) {
         reading.abort();
         pending = undefined;
       }
       // A tool call can arrive before the final transcript of the same utterance.
+      // A guessed app name cannot replace the caller's complete Maps route.
+      if (typeof destination === "object" && decision && tryDirect()) return;
       if (decision?.matches?.()) decision.finish(true);
       else tryDirect();
     },
@@ -778,27 +812,42 @@ export function liveScreenSession(input: {
         raw.app.length <= 120 &&
         !/[\p{Cc}\p{Cf}]/u.test(raw.app)
       ) {
-        const name = raw.app.trim();
+        const chrome = /^(?:google )?chrome$/i.test(raw.app.trim());
+        const name = chrome ? "Google Chrome" : raw.app.trim();
+        const spokenNames = chrome ? [name, "Chrome"] : [name];
         if (lastDestination === name.toLowerCase()) return;
+        // Account voice sessions cannot interrupt the model for a direct action.
+        // Even there, only the caller can supply a route, never the model.
+        const maps = () => {
+          if (switched || !/^google maps$/i.test(name)) return;
+          const destination = liveDestination(finalText);
+          if (typeof destination === "object") return destination;
+        };
         const matches = () =>
           intent !== "confirm" &&
           !switched &&
-          (asksToOpen(requestText, name) || (mayNavigate() && mentionsName(requestText, name)));
+          (Boolean(maps()) ||
+            spokenNames.some(
+              (spoken) =>
+                asksToOpen(requestText, spoken) ||
+                (mayNavigate() && mentionsName(requestText, spoken)),
+            ));
         busy = true;
         try {
           // Re-selecting the current grant needs only a fresh observation.
-          if (name.toLowerCase() === app.toLowerCase()) {
+          if (name.toLowerCase() === app.toLowerCase() && !maps()) {
             switched = true;
             lastDestination = name.toLowerCase();
             return await run({ kind: "observe" }, signal);
           }
           if (!matches() && !(await confirm(name, undefined, signal, matches, true)))
             return signal.aborted ? undefined : SCREEN_REPLIES.declined;
+          const destination = maps() ?? name;
           await runAsTenant(actor, () => requireAccess(signal));
           switched = true;
           watching?.abort();
           view = undefined;
-          const next = await desktopApp(signal, name);
+          const next = await desktopApp(signal, destination);
           if (signal.aborted) return;
           if (!next) return SCREEN_REPLIES.switchFailed;
           lastDestination = name.toLowerCase();

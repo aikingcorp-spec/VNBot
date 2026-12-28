@@ -412,3 +412,29 @@ it("drops a paste-back link when its code expires during an unsuccessful submiss
     vi.useRealTimers();
   }
 });
+
+it("ignores a captured code arriving after another sign-in took over", async () => {
+  const register = vi
+    .fn<(listener: (callback: { code: string; state: string }) => void) => () => void>()
+    .mockReturnValue(() => undefined);
+  setDesktop({ open: async () => undefined, onCallback: register });
+  for (const [loginId, state] of [
+    ["first", "s1"],
+    ["second", "s2"],
+  ]) {
+    models.beginOAuth.mockResolvedValueOnce({
+      ...loopbackLogin,
+      loginId,
+      verificationUri: loopbackLogin.verificationUri.replace("state=s1", `state=${state}`),
+    });
+    await act(async () => latest.startSubscriptionSignIn({ provider: "subscription" }));
+  }
+  await act(async () => {
+    register.mock.calls[0]?.[0]({ code: "stale", state: "s1" });
+    register.mock.calls[1]?.[0]({ code: "current", state: "s2" });
+  });
+  expect(models.submitOAuthCode).toHaveBeenCalledExactlyOnceWith(
+    { loginId: "second", code: "current#s2" },
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  );
+});

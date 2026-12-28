@@ -1,0 +1,2 @@
+export const BOT_EMAIL_SEND_RECIPIENTS_MAX = 10;
+export const BOT_EMAIL_SUBJECT_MAX_CHARS = 500;

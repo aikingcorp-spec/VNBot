@@ -1,108 +1,66 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ActionAutoReviewSettings, ApprovalMode } from "@rakazo/contracts";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { effectiveAwayMode } from "@rakazo/core";
+import { useIsFocused } from "expo-router";
 import { Alert } from "react-native";
+import { useLiveStream } from "../api/roster-signals";
 import { errorText } from "../api/user-error";
+import { targetRpcQuery, useSave } from "../query/query";
+import { useScreenQuery } from "../query/screen-query";
 import type { SettingsTarget } from "../query/settings-target";
-import { settingsRpc } from "../query/settings-target";
 
 export type ApprovalSettings = {
   settings: ActionAutoReviewSettings | null;
-  ruleCount: number;
+  ruleCount: number | null;
   loadError: string | null;
   pending: boolean;
-  setMode: (mode: ApprovalMode) => Promise<void>;
+  setMode: (mode: ApprovalMode) => void;
+  setAwayMode: (awayMode: ApprovalMode) => void;
   retry: () => void;
 };
 
-/**
- * The approval mode and the number of saved rules, for the Approvals rows in settings. Reads
- * again whenever the screen regains focus, so the count follows rules removed on the rules list.
- * Without `enabled` (a Space that follows the account) nothing is read.
- */
+type ApprovalEdit = { mode: ApprovalMode } | { awayMode: ApprovalMode };
+
+/** The approval mode and saved rule count follow the preference signal and screen focus. */
 export function useApprovalSettings(target: SettingsTarget, enabled = true): ApprovalSettings {
-  const rpc = useMemo(() => settingsRpc(target), [target]);
-  const scope = target.scope;
   const { t } = useLingui();
-  const [settings, setSettings] = useState<ActionAutoReviewSettings | null>(null);
-  const [ruleCount, setRuleCount] = useState(0);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  // Counts saves, so a read that started before one never shows what it replaced.
-  const saves = useRef(0);
-  // Set before the first await, so a second pick in the same frame can't start another save.
-  const saving = useRef(false);
-  // A read wanted while a save runs could return the mode being replaced, so it waits for the save.
-  const readAfterSave = useRef(false);
-  // Counts the times a Space went back to following the account, so a save from before is dropped.
-  const resets = useRef(0);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!enabled) {
-        resets.current += 1;
-        setSettings(null);
-        setRuleCount(0);
-        setLoadError(null);
-        return;
-      }
-      if (saving.current) {
-        readAfterSave.current = true;
-        return;
-      }
-      let current = true;
-      const savesAtRead = saves.current;
-      void Promise.all([rpc("autoReview/get", { scope }), rpc("approvalRules/list", { scope })])
-        .then(([nextSettings, rules]) => {
-          if (!current) return;
-          // A save doesn't change the rules, so a read it overtook still brings a fresh count.
-          setRuleCount(rules.length);
-          if (saves.current !== savesAtRead) return;
-          setSettings(nextSettings);
-          setLoadError(null);
-        })
-        .catch((err: unknown) => {
-          if (current && saves.current === savesAtRead)
-            setLoadError(errorText(err, t`Something went wrong. Try again.`));
-        });
-      return () => {
-        current = false;
-      };
-    }, [attempt, enabled, rpc, scope, t]),
-  );
-
-  async function setMode(mode: ApprovalMode) {
-    if (!settings || saving.current || mode === settings.mode) return;
-    const previous = settings;
-    const resetsAtSave = resets.current;
-    saves.current += 1;
-    saving.current = true;
-    setPending(true);
-    setSettings({ ...previous, mode });
-    try {
-      const saved = await rpc("autoReview/set", { scope, mode });
-      if (resets.current === resetsAtSave) setSettings(saved);
-    } catch (err) {
-      if (resets.current === resetsAtSave) setSettings(previous);
-      Alert.alert(t`Could not save that preference`, errorText(err, t`Try again.`));
-      // The save may have landed before the reply was lost, so read what is actually stored.
-      readAfterSave.current = true;
-    } finally {
-      saving.current = false;
-      setPending(false);
-      if (readAfterSave.current) {
-        readAfterSave.current = false;
-        setAttempt((count) => count + 1);
-      }
-    }
+  const focused = useIsFocused();
+  useLiveStream(enabled && focused);
+  const { scope } = target;
+  const preferenceRead = targetRpcQuery(target, "autoReview/get", { scope });
+  const preference = useScreenQuery(preferenceRead, { enabled });
+  const rules = useScreenQuery(targetRpcQuery(target, "approvalRules/list", { scope }), {
+    enabled,
+  });
+  const settings = enabled ? (preference.data ?? null) : null;
+  const failure = enabled ? (preference.error ?? rules.error) : null;
+  function retry() {
+    void preference.refetch({ cancelRefetch: false });
+    void rules.refetch({ cancelRefetch: false });
   }
-
-  const retry = () => {
-    setLoadError(null);
-    setAttempt((count) => count + 1);
+  const change = useSave({
+    target,
+    save: (patch: ApprovalEdit, send) => send("autoReview/set", { scope, ...patch }),
+    stale: [preferenceRead.queryKey],
+    onFailed: (error) => {
+      Alert.alert(t`Could not save that preference`, errorText(error, t`Try again.`));
+      // The write may have reached the server even if its response was lost.
+      retry();
+    },
+  });
+  return {
+    settings,
+    ruleCount: enabled && !rules.error ? (rules.data?.length ?? null) : null,
+    loadError:
+      failure && !change.pending ? errorText(failure, t`Something went wrong. Try again.`) : null,
+    pending: change.pending,
+    setMode: (mode) => {
+      if (settings && mode !== settings.mode) change.run({ mode });
+    },
+    setAwayMode: (awayMode) => {
+      if (settings && awayMode !== effectiveAwayMode(settings.mode, settings.awayMode))
+        change.run({ awayMode });
+    },
+    retry,
   };
-
-  return { settings, ruleCount, loadError, pending, setMode, retry };
 }

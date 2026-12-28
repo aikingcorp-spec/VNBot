@@ -63,6 +63,20 @@ it("uses the account voice a person chose, also ahead of a provider's key", () =
   expect(
     liveVoiceReadiness({ callsEnabled: true, status: voice(), account: account("account") }),
   ).toEqual({ credentialId: "account", space: false });
+  expect(
+    liveVoiceReadiness({
+      callsEnabled: true,
+      status: voice({ realtimeOnly: true }),
+      account: account("account"),
+    }),
+  ).toEqual({ credentialId: "account", space: false });
+  expect(
+    liveVoiceReadiness({
+      callsEnabled: true,
+      status: voice(),
+      account: { ...account(null), isError: true },
+    }),
+  ).toEqual({ block: "unreachable", space: false });
   // Its answer is still on the way, so nothing may start on the key yet.
   expect(
     liveVoiceReadiness({

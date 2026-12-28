@@ -1,3 +1,5 @@
+import type { DemoTrigger } from "./components/product-demo-when";
+
 export type DemoCardLine = {
   k: string;
   v: string;
@@ -15,6 +17,7 @@ export type DemoMessage =
 export type DemoRoutine = {
   name: string;
   when: string;
+  triggers?: DemoTrigger[];
   instruction?: string;
   active?: boolean;
   runs?: DemoRoutineRun[];
