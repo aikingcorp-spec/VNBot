@@ -75,6 +75,7 @@ const publicProductFiles = new Set([
   "docs/examples/kubernetes/base/migrate/migrate.yaml",
   "docs/examples/kubernetes/config.env.example",
   "docs/examples/kubernetes/kustomization.yaml",
+  "README.en.md",
   "docs/external-credentials.md",
   "docs/mcp-server.md",
   "docs/response-timing.md",
