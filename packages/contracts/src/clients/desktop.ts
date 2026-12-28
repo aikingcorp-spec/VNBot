@@ -48,6 +48,8 @@ export interface RakazoDesktopUpdate {
   download: () => Promise<DesktopUpdateState>;
   /** Quits and relaunches into the downloaded release; only useful once `phase` is `ready`. */
   install: () => Promise<DesktopUpdateState>;
+  /** Content-free signal fired whenever the updater state changes; absent on older desktop shells. */
+  onChange?: (listener: () => void) => () => void;
 }
 
 export interface RakazoDesktopOAuthCallback {
@@ -188,6 +190,8 @@ export type DesktopCliSignInStatus =
   | "done";
 
 export interface RakazoDesktop {
+  /** Older releases intercept browser navigation without reporting launch failures. */
+  openCheckout?: (url: string) => Promise<boolean>;
   /** Optional for older desktop releases. Returns false when the native write is refused. */
   clipboard?: {
     writeText: (text: string) => Promise<boolean>;

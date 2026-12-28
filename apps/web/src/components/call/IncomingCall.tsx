@@ -15,6 +15,7 @@ import {
   startCall,
   useCallSession,
 } from "../../lib/calls/call-session";
+import type { StartCallOptions } from "../../lib/calls/call-state";
 import { rpc, selectedSpaceId } from "../../lib/query/rpc";
 import { useBoundSpaceId } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -68,6 +69,9 @@ function startRingtone(): () => void {
 export function IncomingCall({
   bots,
   ready,
+  voiceLoading,
+  retryVoice,
+  onVoiceSettings,
   deviceVoice,
   transcribe,
   realtime,
@@ -80,9 +84,12 @@ export function IncomingCall({
     threadId?: string;
   })[];
   ready: boolean;
+  voiceLoading?: boolean;
+  retryVoice?: { run: () => void; busy: boolean };
+  onVoiceSettings?: () => void;
   deviceVoice?: SpeechSynthesisVoice;
   transcribe?: boolean;
-  realtime?: boolean;
+  realtime?: StartCallOptions["realtime"];
   realtimeOnly?: boolean;
   liveFallbacks?: boolean;
   onAnswered: (botId: string, spaceId: string | null) => void;
@@ -275,10 +282,31 @@ export function IncomingCall({
         {call.reason}
       </p>
       {!ready ? (
-        <p
-          role="status"
-          className="text-body text-muted-foreground"
-        >{t`Voice chat isn’t ready on this device.`}</p>
+        <div className="mb-4 flex flex-wrap items-center gap-2 md:mb-0">
+          <p role="status" className="text-body text-muted-foreground">
+            {retryVoice
+              ? t`Couldn’t check your voice settings.`
+              : voiceLoading
+                ? t`Checking voice settings…`
+                : t`Voice isn’t set up for calls on this device.`}
+          </p>
+          {retryVoice ? (
+            <Button variant="outline" size="sm" onClick={retryVoice.run} disabled={retryVoice.busy}>
+              {t`Try again`}
+            </Button>
+          ) : !voiceLoading && onVoiceSettings ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setHandled((current) => new Set(current).add(call.callId));
+                onVoiceSettings();
+              }}
+            >
+              {t`Voice settings`}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {error ? (
         <p role="alert" className="mb-4 text-center text-body text-destructive md:mb-0">

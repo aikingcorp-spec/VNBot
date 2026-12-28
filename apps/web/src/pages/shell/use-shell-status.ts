@@ -28,9 +28,13 @@ export function useShellStatus(queries: SpaceQueries, signedIn: boolean) {
     () => chatConnectionsFrom(messagingStatus, installations),
     [messagingStatus, installations],
   );
-  const voiceStatus: VoiceStatus | null =
-    useQuery(queries.voice.status.queryOptions()).data ?? null;
-  const realtimeVoice = useQuery(queries.voice.realtime.status.queryOptions()).data ?? null;
+  const voice = useQuery(queries.voice.status.queryOptions());
+  /** Undefined while it loads, null when it could not. */
+  const voiceStatus: VoiceStatus | null | undefined =
+    voice.data ?? (voice.isPending ? undefined : null);
+  // An answer that could not be read again may be out of date, and a call must not guess who pays.
+  const account = useQuery(queries.voice.realtime.status.queryOptions());
+  const realtimeVoice = account.isError ? null : (account.data ?? null);
   return {
     agentSkills,
     refreshAgentSkills,
@@ -42,5 +46,8 @@ export function useShellStatus(queries: SpaceQueries, signedIn: boolean) {
     },
     voiceStatus,
     realtimeVoice,
+    retryAccountVoice: account.isError
+      ? { run: () => void account.refetch(), busy: account.isFetching }
+      : undefined,
   };
 }

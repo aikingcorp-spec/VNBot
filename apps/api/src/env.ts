@@ -83,8 +83,6 @@ import { localRemoteOrigin, parseRemoteAccessEnv } from "./remote-access-env.js"
 import type { DeploymentVoice } from "./voice/deployment-config.js";
 import { deploymentVoiceFromEnv } from "./voice/deployment-config.js";
 
-export { resolveCloudAgentProvider, resolveSandboxProvider } from "@rakazo/adapters";
-
 export interface AppEnv extends MessagingEnvironmentValues {
   firstAccountSetup?: boolean;
   deploymentVoice?: DeploymentVoice;
@@ -99,6 +97,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   remoteAccess?: RemoteAccessEnv;
   /** Google and Apple sign-in. Absent when neither provider is configured. */
   social?: SocialAuthConfig;
+  /** SSO by default, except for an existing self-hosted owner without an OIDC login. */
+  socialOwnerFallback?: boolean;
   /** Bearer token the identity provider presents to provision accounts over SCIM. */
   scimBearerToken?: string;
   enrollmentOrganizationId?: string;
@@ -117,6 +117,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   passkeyAppleAppIds: string[];
   /** SHA-256 signing certificate fingerprints of Android apps that may use this domain's passkeys. */
   passkeyAndroidCertFingerprints: string[];
+  /** Application ID of the Android app those certificates sign. */
+  passkeyAndroidPackage: string;
   privacyPolicyUrl?: string;
   apiUrl: string;
   /** The public origin outside services post webhooks to, when an ingress provider publishes one. */
@@ -144,6 +146,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   /** COMPUTER_SETTINGS_ENABLED=true lets Settings choose where computers run. Default off. */
   computerSettingsEnabled: boolean;
   allowAccountWithoutDefault?: boolean;
+  /** BROWSER_SYNC_ENABLED=true enables Chrome session sync for self-hosted/private installs. Default off. */
+  browserSyncEnabled: boolean;
   /** Operator menu links that frame a same-origin page (RAKAZO_NAV_LINKS). */
   navLinks?: NavLink[];
   /** Verified accounts that review plugin submissions, add stdio MCP servers, and grant access
@@ -193,6 +197,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   composioApiKey: string | undefined;
   /** Optional integrations.sh-compatible catalog base URL. */
   integrationsCatalogUrl: string | undefined;
+  /** PLUGIN_REGISTRIES_ENABLED=false stops reading the public plugin registries. Default on. */
+  pluginRegistriesEnabled?: boolean;
   pluginShareCardsUrl: string | undefined;
   pipedreamClientId: string | undefined;
   pipedreamClientSecret: string | undefined;
@@ -270,6 +276,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   gitSha: string | undefined;
   /** True when Compose injected a project name. The name itself is not kept. */
   runningInCompose: boolean;
+  /** RELEASE_CHECK_ENABLED=false stops asking GitHub how far behind this build is. Default on. */
+  releaseCheckEnabled: boolean;
   /** Oldest client build per kind the API still serves (RAKAZO_MIN_CLIENT_BUILD). */
   minimumClientBuilds?: MinimumClientBuilds;
   /** Browser error reporting, served to the web app at runtime. The DSN is public by design. */
@@ -352,6 +360,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
   for (const key of [
     "AUTH_PASSWORD_ENABLED",
+    "AUTH_SOCIAL_ENABLED",
     "AUTH_EMAIL_CODE_ONLY",
     "AUTH_BREACHED_PASSWORD_CHECK_ENABLED",
     "BLOCK_DISPOSABLE_EMAILS",
@@ -371,7 +380,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   // Fail at boot rather than on the first review, which would quietly ask every time.
   autoReviewMinConfidence(source);
   liveModelCatalogEnabled(source);
-  const social = socialAuthFromFields({
+  const configuredSocial = socialAuthFromFields({
     googleClientId: optional(source.GOOGLE_CLIENT_ID),
     googleClientSecret: optional(source.GOOGLE_CLIENT_SECRET),
     appleClientId: optional(source.APPLE_CLIENT_ID),
@@ -389,7 +398,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       !optional(source.EMAIL_FROM) ||
       (optional(source.EMAIL_PROVIDER) ?? "smtp") !== "smtp" ||
       optional(source.RAKAZO_IDENTITY_EXCHANGE) ||
-      social?.providers.length)
+      configuredSocial?.providers.length)
   ) {
     throw new Error(
       "AUTH_EMAIL_CODE_ONLY requires password login off, SMTP delivery and no other sign-in provider",
@@ -400,8 +409,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     if (!mailbox.success || isMessagingEmail(mailbox.data))
       throw new Error("AUTH_EMAIL_CODE_ONLY requires a single owner address in SIGNUP_ALLOWLIST");
   }
-  if (!passwordAuth && !issuer && !emailCodeOnly)
-    throw new Error("AUTH_PASSWORD_ENABLED=false requires OIDC configuration");
+  const social = source.AUTH_SOCIAL_ENABLED === "false" ? undefined : configuredSocial;
+  if (!passwordAuth && !issuer && !emailCodeOnly && !social)
+    throw new Error(
+      "AUTH_PASSWORD_ENABLED=false requires OIDC, social sign-in or email-code-only configuration",
+    );
   const setup = source.VNBOT_FIRST_ACCOUNT_SETUP || source.RAKAZO_FIRST_ACCOUNT_SETUP;
   if (setup && setup !== "true" && setup !== "false")
     throw new Error("VNBOT_FIRST_ACCOUNT_SETUP must be true or false");
@@ -466,6 +478,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       remoteAccess ||
       pluginEnvironment(source).hostedDeployment,
   );
+  if (hostedDeployment && !passwordAuth && !oidc && !emailCodeOnly)
+    throw new Error("Hosted passwordless sign-in requires OIDC");
+  const socialOwnerFallback = Boolean(
+    !hostedDeployment && !passwordAuth && oidc && social && !source.AUTH_SOCIAL_ENABLED,
+  );
   let sandboxOptions: SandboxProviderOptions | undefined;
   return {
     passwordAuth,
@@ -474,6 +491,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     breachedPasswordCheck: source.AUTH_BREACHED_PASSWORD_CHECK_ENABLED === "true",
     oidc,
     social,
+    socialOwnerFallback,
     scimBearerToken,
     enrollmentOrganizationId,
     nodeEnv: source.NODE_ENV ?? "",
@@ -520,6 +538,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     ],
     passkeyAppleAppIds: list(source.PASSKEY_APPLE_APP_IDS),
     passkeyAndroidCertFingerprints: androidCertFingerprints(source.PASSKEY_ANDROID_CERT_SHA256),
+    passkeyAndroidPackage: androidPackage(source.PASSKEY_ANDROID_PACKAGE),
     privacyPolicyUrl: optional(source.PRIVACY_POLICY_URL),
     ...messagingEnvFromProcess(source),
     apiUrl: source.API_URL ?? "http://127.0.0.1:3100",
@@ -544,6 +563,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     userDeviceForwardOrigin: userDeviceForwardOrigin(source.USER_DEVICE_FORWARD_ORIGIN),
     computerSettingsEnabled: source.COMPUTER_SETTINGS_ENABLED === "true",
     allowAccountWithoutDefault: allowAccountWithoutDefault(source),
+    browserSyncEnabled: source.BROWSER_SYNC_ENABLED === "true",
     navLinks: parseNavLinks(source.RAKAZO_NAV_LINKS),
     adminEmails: list(source.RAKAZO_ADMIN_EMAILS).map((email) => email.toLowerCase()),
     creditCodes: parseCreditCodes(source.CREDIT_CODES),
@@ -597,6 +617,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     },
     composioApiKey: source.COMPOSIO_API_KEY,
     integrationsCatalogUrl: optional(source.INTEGRATIONS_CATALOG_URL),
+    pluginRegistriesEnabled: parseEnvFlag(
+      "PLUGIN_REGISTRIES_ENABLED",
+      source.PLUGIN_REGISTRIES_ENABLED,
+      true,
+    ),
     pluginShareCardsUrl: optional(source.PLUGIN_SHARE_CARDS_URL),
     pipedreamClientId: optional(source.PIPEDREAM_CLIENT_ID),
     pipedreamClientSecret: optional(source.PIPEDREAM_CLIENT_SECRET),
@@ -652,6 +677,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     port: Number(source.API_PORT ?? 3100),
     gitSha: optional(source.GIT_SHA) ?? optional(source.RAKAZO_GIT_SHA),
     runningInCompose: Boolean(optional(source.COMPOSE_PROJECT_NAME)),
+    releaseCheckEnabled: parseEnvFlag("RELEASE_CHECK_ENABLED", source.RELEASE_CHECK_ENABLED, true),
     minimumClientBuilds: parseMinimumClientBuilds(source.RAKAZO_MIN_CLIENT_BUILD),
     browserMonitoring: browserMonitoringFromEnv(source),
     crispWebsiteId: parseCrispWebsiteId(source.CRISP_WEBSITE_ID),
@@ -775,6 +801,14 @@ function androidCertFingerprints(value: string | undefined): string[] {
     }
     return hex.toUpperCase().match(/../g)!.join(":");
   });
+}
+
+function androidPackage(value: string | undefined): string {
+  const name = optional(value) ?? "com.rakazo.app";
+  if (!/^[a-z]\w*(\.[a-z]\w*)+$/i.test(name)) {
+    throw new Error("PASSKEY_ANDROID_PACKAGE must be an Android application ID");
+  }
+  return name;
 }
 
 function demoAccountFromEnv(source: NodeJS.ProcessEnv) {

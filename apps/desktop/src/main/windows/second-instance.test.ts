@@ -98,6 +98,47 @@ describe("desktop deep-link events", () => {
     desktop.currentTargetUrl = null;
   });
 
+  it("brings checkout back to the app without navigating the signed-in window", () => {
+    const events = listen();
+    const win = fakeWindow();
+    desktop.mainWindow = win;
+    expect(events.openUrl("vnbot://billing")).toHaveBeenCalled();
+    events.launch("vnbot://billing/");
+    expect(win.focus).toHaveBeenCalledTimes(2);
+    expect(win.webContents.loadURL).not.toHaveBeenCalled();
+  });
+
+  it.each(["openUrl", "launch"] as const)(
+    "returns checkout to its initiating window through %s",
+    async (event) => {
+      const events = listen();
+      const owner = fakeWindow({ isMinimized: () => true });
+      desktop.mainWindow = owner;
+      await expect(
+        events.openCheckout(owner, "https://checkout.example", async () => {}),
+      ).resolves.toBe(true);
+      const focusedLater = fakeWindow();
+      desktop.mainWindow = focusedLater;
+      events[event]("vnbot://billing/");
+      expect(owner.restore).toHaveBeenCalledOnce();
+      expect(owner.focus).toHaveBeenCalledOnce();
+      expect(focusedLater.focus).not.toHaveBeenCalled();
+      expect(owner.webContents.loadURL).not.toHaveBeenCalled();
+    },
+  );
+
+  it("reopens a closed window on checkout return without racing startup or an existing open", () => {
+    const events = listen();
+    events.openUrl("vnbot://billing");
+    expect(events.reopen).not.toHaveBeenCalled();
+    events.finishStartup();
+    events.openUrl("vnbot://billing");
+    expect(events.reopen).toHaveBeenCalledOnce();
+    events.isOpening.mockReturnValue(true);
+    events.openUrl("vnbot://billing/");
+    expect(events.reopen).toHaveBeenCalledOnce();
+  });
+
   it("opens a page only in the server window it belongs to", () => {
     const events = listen();
     events.finishStartup();
@@ -224,7 +265,7 @@ describe("desktop deep-link events", () => {
     desktop.mainWindow = win;
 
     events.launch("--regular-launch");
-    expect(events.openUrl("vnbot://billing")).not.toHaveBeenCalled();
+    expect(events.openUrl("vnbot://billing/unknown")).not.toHaveBeenCalled();
     expect(win.focus).toHaveBeenCalledOnce();
     expect(win.webContents.loadURL).not.toHaveBeenCalled();
   });

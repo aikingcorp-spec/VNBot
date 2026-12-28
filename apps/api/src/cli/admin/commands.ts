@@ -81,7 +81,7 @@ export const ADMIN_USAGE = `Usage: admin.js <command> [--json]\n${ADMIN_COMMANDS
   (command) => `  ${[...command.path, command.usage].filter(Boolean).join(" ")}`,
 ).join("\n")}\n`;
 
-export type AdminInvocation = {
+type AdminInvocation = {
   json: boolean;
   run: (context: AdminContext) => Promise<AdminResult>;
 };

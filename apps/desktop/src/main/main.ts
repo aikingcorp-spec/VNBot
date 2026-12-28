@@ -5,6 +5,7 @@ import type { HostScreen } from "@rakazo/adapters/host-screen";
 import { startUserDeviceClient } from "@rakazo/adapters/user-device-client";
 import { parseNativeIssuerPin } from "@rakazo/auth/identity-exchange-config";
 import type { DesktopLocalStackState, DesktopSetup } from "@rakazo/contracts";
+import { setForkNode } from "@rakazo/core/node/node-process";
 import { bestEffort } from "@rakazo/logging";
 import type { Session } from "electron";
 import {
@@ -24,7 +25,7 @@ import { registerBrowserSignIns } from "./auth/browser-sign-ins.js";
 import { chooseLinuxKeyring, deviceTokenCipher } from "./auth/device-token-cipher.js";
 import { associatedPasskeyRpIds } from "./auth/passkeys.js";
 import { noteDiagnosticError } from "./desktop-diagnostics.js";
-import { appWindowTargets, desktop, permissionTarget, pointAskWindow } from "./desktop-state.js";
+import { desktop, deviceServerOrigin, permissionTarget, pointAskWindow } from "./desktop-state.js";
 import {
   desktopUpdates,
   registerDesktopDiagnostics,
@@ -44,6 +45,7 @@ import {
 import { openFirstRunLocalStack } from "./first-run-open.js";
 import { createLocaleHandler, errorDetail, startDesktopLocale, t, withDetail } from "./i18n.js";
 import { handleIpc } from "./ipc/ipc.js";
+import { revokeHostAccess } from "./mac-apps/mac-apps-ipc.js";
 import { ensureSmokeUserData, runNativeSmoke, smokeLog } from "./native-smoke.js";
 import { registerPageApps } from "./page-apps/page-apps-ipc.js";
 import { registerTrayAndPointAsk } from "./point-ask/point-ask.js";
@@ -75,7 +77,7 @@ import {
 import { createSplash, setSplashProgress } from "./splash.js";
 import { createClipboardHandler } from "./system/clipboard.js";
 import "./system/desktop-push-install.js";
-import { liveWindowFrames } from "./point-ask/point-backend.js";
+import { liveWindowFrames, macControlHelper } from "./point-ask/point-backend.js";
 import { liveWindowTarget } from "./point-ask/point-controller.js";
 import {
   configureDesktopMonitoring,
@@ -86,6 +88,7 @@ import {
   reportDesktopError,
 } from "./system/monitoring.js";
 import { focusDesktopComposer } from "./system/tray-quick-ask.js";
+import { forkUtility, smokeUtilityProcess } from "./system/utility-process.js";
 import { registerCliSignIn, showComputerNotice } from "./this-computer/antigravity-ipc.js";
 import {
   confirmRemoteComputerAccess,
@@ -145,7 +148,6 @@ import {
   loadAppUrl,
   markOnce,
   pendingAppAppearanceSave,
-  remoteServerOrigin,
   resolveSessionForTarget,
   ServerUnavailable,
   sessionLoading,
@@ -176,6 +178,8 @@ process.setSourceMapsEnabled(true);
 installDesktopEarlyErrorReporting();
 ensureSmokeUserData(process.env);
 smokeLog("RAKAZO_DESKTOP_SMOKE stage=main");
+// The packaged binary cannot run as Node, so Node scripts run in utility processes.
+setForkNode(forkUtility);
 const PERFORMANCE_USER_DATA = process.env.RAKAZO_PERFORMANCE_USER_DATA;
 /** Test hook: where the app-managed stack answers. Mode `new` still requires loopback. */
 const LOCAL_WEB_URL = process.env.RAKAZO_LOCAL_WEB_URL?.trim() || DEFAULT_LOCAL_WEB_URL;
@@ -235,8 +239,8 @@ async function saveHostChoice(computerHost: "docker" | "this-mac") {
 }
 const localComputerChoice = createLocalComputerChoice({
   save: saveHostChoice,
-  revoke: () => desktop.hostComputer?.revoke(),
-  settled: () => installApplicationMenu(),
+  revoke: () => revokeHostAccess(new URL(desktop.localStack.webUrl()).origin),
+  settled: syncHostComputerAccess,
 });
 const persistHostChoice = localComputerChoice.persist;
 const revokeLocalComputerAccess = localComputerChoice.revoke;
@@ -425,13 +429,10 @@ function syncHostComputerAccess() {
     return;
   }
   const local =
-    desktop.currentSetup?.mode === "new" &&
-    desktop.mainWindow !== null &&
-    !desktop.mainWindow.isDestroyed() &&
-    appWindowTargets.get(desktop.mainWindow) === desktop.localStack.webUrl();
+    desktop.currentSetup?.mode === "new" && permissionTarget()?.url === desktop.localStack.webUrl();
   if (!local && managedWindowOpen()) desktop.hostComputer?.pause();
   else desktop.hostComputer?.activate(local);
-  desktop.userDevices = windowDevices?.select(remoteServerOrigin());
+  desktop.userDevices = windowDevices?.select(deviceServerOrigin());
   installApplicationMenu();
   refreshTray?.();
 }
@@ -652,6 +653,7 @@ app.whenReady().then(async () => {
   const createScreen = desktopScreenFactory({
     liveTarget: liveWindowTarget,
     watch: liveWindowFrames,
+    control: macControlHelper,
     platform: process.platform,
     dir: path.join(userDataDir, "screen-driver", "bin"),
     fetch: (url) => net.fetch(url),
@@ -768,15 +770,15 @@ app.whenReady().then(async () => {
         });
   const settleLocalStack = async () => undefined;
   if (process.env.RAKAZO_DESKTOP_SMOKE === "1") {
-    const code =
-      desktop.localStack instanceof NativeStackController
-        ? await runNativeSmoke({ stack: desktop.localStack, userDataDir })
-        : 1;
-    if (!(desktop.localStack instanceof NativeStackController)) {
-      console.log("RAKAZO_DESKTOP_SMOKE fail startup");
+    if (!(await bestEffort("test packaged utility process", smokeUtilityProcess(userDataDir)))) {
+      smokeLog("RAKAZO_DESKTOP_SMOKE fail utility");
+      return app.exit(1);
     }
-    app.exit(code);
-    return;
+    if (!(desktop.localStack instanceof NativeStackController)) {
+      smokeLog("RAKAZO_DESKTOP_SMOKE fail startup");
+      return app.exit(1);
+    }
+    return app.exit(await runNativeSmoke({ stack: desktop.localStack, userDataDir }));
   }
   const forceSetup = ["1", "picker"].includes(process.env.RAKAZO_FORCE_SETUP ?? "");
   const target = await savedStartupTarget(userDataDir, {
@@ -802,7 +804,7 @@ app.whenReady().then(async () => {
     createComputerAccessHandler({
       isSwitching: isSetupSaveInProgress,
       persistHostChoice: () => persistHostChoice("this-mac"),
-      installApplicationMenu,
+      syncHostComputerAccess,
       prepareAccess: prepareComputerAccess,
     }),
   );
@@ -824,7 +826,12 @@ app.whenReady().then(async () => {
   );
   const tray = registerTrayAndPointAsk(reopenAppWindow, screenPermissions);
   refreshTray = tray.refreshMenu;
-  registerMacServices();
+  registerMacServices(userDataDir, installApplicationMenu);
+  handleIpc("desktop.checkout.open", (event, url) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window || !deepLinks) return false;
+    return deepLinks.openCheckout(window, url, (target) => shell.openExternal(target));
+  });
   handleIpc(
     "desktop.clipboard.write",
     createClipboardHandler(permissionTarget, (text) => clipboard.writeText(text)),

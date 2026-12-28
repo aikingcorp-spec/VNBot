@@ -27,6 +27,17 @@ import {
 } from "@rakazo/core";
 import { translateRunError } from "@rakazo/i18n/run-error";
 
+/** Refusals the server words in English, by that wording. */
+const SERVER_REFUSALS: Record<string, () => string> = {
+  "You can't erase this computer.": () => t`You can't erase this computer.`,
+  "Anyone can register at this email provider. Use only your exact sender address.": () =>
+    t`Anyone can register at this email provider. Use only your exact sender address.`,
+  "Invalid or expired authorization state.": () =>
+    t`This sign-in link has expired. Connect the account again.`,
+  "This trigger account is being updated. Try again.": () =>
+    t`This account is being updated. Try again.`,
+};
+
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback?: string, source?: "provider"): string {
   const message =
@@ -68,6 +79,8 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
     return t`This call is no longer ringing.`;
   if (typeof message === "string" && message.trim() === COMPUTER_RECOVERY_REQUIRED_ERROR)
     return translateRunError(COMPUTER_RECOVERY_REQUIRED_ERROR);
+  const known = typeof message === "string" ? SERVER_REFUSALS[message.trim()]?.() : undefined;
+  if (known) return known;
   if (errorCode(error) === CONNECTOR_AUTH_UNAVAILABLE)
     return t`This app needs its own sign-in setup to connect.`;
   if (errorCode(error) === MCP_OAUTH_CLIENT_REQUIRED) return t`Needs an OAuth client ID`;
@@ -76,6 +89,49 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
   const data = error && typeof error === "object" && "data" in error ? error.data : undefined;
   const kind =
     code === "BAD_REQUEST" && data && typeof data === "object" && "kind" in data ? data.kind : code;
+  const refusal = data && typeof data === "object" && "kind" in data ? data.kind : code;
+  switch (refusal) {
+    case "GROUP_DELETE_FORBIDDEN":
+      return t`Ask the group creator or a Space owner to delete the group or clear its history.`;
+    case "COMPUTER_OWNER_REQUIRED":
+      return t`Ask the computer owner or a Space owner to do this.`;
+    case "COMPUTER_CHANGED":
+      return t`The computer changed. Refresh its status and try again.`;
+    case "COMPUTER_WAKE_UNAVAILABLE":
+      return t`This computer cannot stay awake on a timer. Check its status or choose another computer.`;
+    case "COMPUTER_ALLOWANCE_EXHAUSTED":
+      return t`Computer time has run out. Ask a Space owner to check usage.`;
+    case "COMPUTER_IN_USE":
+      return t`The computer is in use. Wait for it to finish and try again.`;
+    case "COMPUTER_REPAIR_UNAVAILABLE":
+      return t`This action is unavailable on this computer. Check its status or ask the owner for help.`;
+    case "COMPUTER_NO_VERSIONS":
+      return t`Earlier versions are not kept for this computer.`;
+    case "COMPUTER_NEEDS_RECOVERY":
+      return t`Recover the computer before restarting it.`;
+    case "CHAT_ALREADY_LINKED":
+      return t`This bot already has a linked chat. Unlink it in Settings first.`;
+    case "TRIGGER_UNAVAILABLE":
+      return t`This app is unavailable. Choose another app or ask the administrator to enable it.`;
+    case "TRIGGER_ACCOUNT_MISSING":
+      return t`Reconnect the app account and select it again.`;
+    case "TRIGGER_CREATOR_REQUIRED":
+      return t`Ask the bot creator to add this trigger to the routine.`;
+    case "APPROVAL_RULE_INVALID":
+      return t`Check the command and enter a valid rule.`;
+    case "APPROVAL_EACH_TIME":
+      return t`This action needs approval each time. Choose Ask or Block.`;
+    case "APPROVAL_POLICY":
+      return t`Your organization restricts this setting. Choose Ask or contact an administrator.`;
+    case "APPROVAL_RULES_CHANGED":
+      return t`Approval rules changed. Reload them and try again.`;
+    case "EMAIL_SAVE_DISABLED":
+      return t`Saving recipients is off. Approve this email once instead.`;
+    case "LIST_SHARING_OWNER_REQUIRED":
+      return t`Ask a Space owner to share this list outside the Space.`;
+  }
+  const voice = voiceAccountErrorText(error);
+  if (voice) return voice;
   switch (kind) {
     case "meeting_key_invalid":
       return t`Check your API key.`;
@@ -101,10 +157,7 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
   }
   if (source === "provider") return fallback ?? t`Something went wrong. Try again.`;
   const generic = fallback ?? t`Something went wrong. Try again.`;
-  return (
-    voiceAccountErrorText(error) ??
-    userErrorMessage(error, { fallback: generic, offline: t`Could not reach the server` })
-  );
+  return userErrorMessage(error, { fallback: generic, offline: t`Could not reach the server` });
 }
 
 /** Billing routes report an unavailable deployment by message alone. */
@@ -122,11 +175,63 @@ export function isBillingUnavailable(error: unknown): boolean {
 
 /** Text for an error or `/api/voice` body whose code says the voice account needs attention. */
 export function voiceAccountErrorText(error: unknown): string | undefined {
+  const data = error && typeof error === "object" && "data" in error ? error.data : undefined;
   const code = errorCode(error);
-  if (!isVoiceAccountErrorCode(code)) return undefined;
-  return code === "VOICE_OUT_OF_CREDIT"
-    ? t`Your voice provider is out of credit.`
-    : t`Your voice provider key was rejected.`;
+  const reason =
+    !isVoiceAccountErrorCode(code) && data && typeof data === "object" && "kind" in data
+      ? data.kind
+      : code;
+  switch (reason) {
+    case "VOICE_SETTINGS_CHANGED":
+      return t`Your voice settings changed. Start a new call.`;
+    case "VOICE_SIGN_IN_REQUIRED":
+      return t`Sign in to ChatGPT again in Models settings, then call again.`;
+    case "VOICE_TIME_EXHAUSTED":
+      return t`Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings.`;
+    case "VOICE_MODEL_REFUSED":
+      return t`This call model is unavailable. Choose another model in Voice settings.`;
+    case "VOICE_MODEL_REQUIRED":
+      return t`Choose a call model in Voice settings and try again.`;
+    case "VOICE_CHOICE_REQUIRED":
+      return t`Choose an available voice in Voice settings.`;
+    case "VOICE_ACCOUNT_REQUIRED":
+      return t`Connect an account that supports voice in Models settings.`;
+    case "VOICE_CONTROL_REQUIRES_ACCOUNT":
+      return t`Choose your ChatGPT plan under Account voice to control apps.`;
+    case "VOICE_CONSENT_REQUIRED":
+      return t`Review audio sharing in Voice settings before calling.`;
+    case "VOICE_RATE_LIMITED":
+      return t`Too many calls. Wait a moment and try again.`;
+    case "VOICE_RESTARTING":
+      return t`VNBot is restarting. Wait a moment and call again.`;
+    case "VOICE_UNAVAILABLE":
+      return t`Voice connection failed. Check Voice settings and try again.`;
+    case "VOICE_SCREEN_UNAVAILABLE":
+      return t`Check screen control permissions and share the window again.`;
+    case "VOICE_SCREEN_PRIVATE":
+      return t`Choose a different window without private information and share it again.`;
+    case "VOICE_DURATION_LIMIT":
+      return t`The call reached its time limit. Start a new call.`;
+    case "VOICE_CHECK_CHAT":
+      return t`The call ended. Check the chat before calling again.`;
+    case "VOICE_TASK_LIMIT":
+      return t`The call reached its task limit. Start a new call.`;
+    case "VOICE_AUDIO_BLOCKED":
+      return t`Allow audio for this site and try again.`;
+    case "VOICE_MIC_REQUIRED":
+      return t`Allow microphone access and try again.`;
+    case "VOICE_OUT_OF_CREDIT":
+      return t`Your voice provider account is out of credit. Top it up there or choose another voice in Settings.`;
+    case "VOICE_KEY_REJECTED":
+      return t`Check your voice API key in Settings and try again.`;
+  }
+}
+
+/** A socket or WebRTC failure can contain arbitrary provider or browser text. */
+export function liveVoiceErrorText(error: unknown): string {
+  return (
+    voiceAccountErrorText(error) ?? t`Voice connection failed. Check Voice settings and try again.`
+  );
 }
 
 export function credentialIssueText(field: CredentialField): string {

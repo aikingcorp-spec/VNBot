@@ -9,18 +9,19 @@ import {
   withSavedApprovalRule,
 } from "@rakazo/core";
 import { approvalRuleTitle } from "@rakazo/i18n/approval-action";
-import { useQuery } from "@tanstack/react-query";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo } from "react";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { StyleSheet, Text } from "react-native";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
 import { LoadFailure } from "../../components/ui/load-failure";
+import { useLiveStream } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
 import { useResolvedAppearance, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
 import { queryClient, targetRpcQuery, useSave } from "../../lib/query/query";
+import { useScreenQuery } from "../../lib/query/screen-query";
 import { settingsTarget } from "../../lib/query/settings-target";
 
 type RuleAction = ActionApprovalRule["effect"] | "remove";
@@ -38,26 +39,23 @@ export default function ApprovalRules() {
   const router = useRouter();
   const colorScheme = useResolvedAppearance();
   const styles = useThemedStyles(createStyles);
+  useLiveStream(useIsFocused());
   const rulesRead = targetRpcQuery(target, "approvalRules/list", { scope });
-  const rulesQuery = useQuery(rulesRead, queryClient);
-  const modeQuery = useQuery(targetRpcQuery(target, "autoReview/get", { scope }), queryClient);
+  const rulesQuery = useScreenQuery(rulesRead);
+  const modeQuery = useScreenQuery(targetRpcQuery(target, "autoReview/get", { scope }));
   // Null until the first load lands.
   const rules = rulesQuery.data ?? null;
-  // The approval mode, which decides which rules apply. Dims only once a fresh read confirms it,
-  // so a failed one never leaves stale dimming.
+  // Only a fresh mode can confirm which conditional rules apply.
   const mode = modeQuery.isFetching || modeQuery.isError ? null : (modeQuery.data?.mode ?? null);
+  const awayMode =
+    modeQuery.isFetching || modeQuery.isError ? null : (modeQuery.data?.awayMode ?? null);
   const loadError = rulesQuery.error
     ? errorText(rulesQuery.error, t`Something went wrong. Try again.`)
     : null;
-  const { refetch: refetchRules } = rulesQuery;
-  const { refetch: refetchMode } = modeQuery;
-
-  useFocusEffect(
-    useCallback(() => {
-      void refetchRules();
-      void refetchMode();
-    }, [refetchRules, refetchMode]),
-  );
+  function retryReads() {
+    void rulesQuery.refetch({ cancelRefetch: false });
+    void modeQuery.refetch({ cancelRefetch: false });
+  }
 
   const setRules = (update: (current: ActionApprovalRule[]) => ActionApprovalRule[]) =>
     queryClient.setQueryData(rulesRead.queryKey, (current) => current && update(current));
@@ -124,14 +122,16 @@ export default function ApprovalRules() {
           message={failure}
           onRetry={() => {
             if (change.error) change.reset();
-            void queryClient.resetQueries({ queryKey: rulesRead.queryKey });
-            void refetchMode();
+            retryReads();
           }}
         />
       ) : shownError ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {shownError}
         </Text>
+      ) : null}
+      {rules && modeQuery.isError ? (
+        <LoadFailure message={t`Could not confirm which rules apply.`} onRetry={retryReads} />
       ) : null}
       {groups.map(({ effect, title: groupTitle }) => (
         <SettingsGroup key={effect} label={groupTitle}>
@@ -168,7 +168,12 @@ export default function ApprovalRules() {
                   <SettingsRow
                     accessible
                     accessibilityRole="button"
-                    dimmed={pending || !approvalRuleApplies(mode, effect)}
+                    dimmed={
+                      pending ||
+                      (mode === null
+                        ? effect !== "deny"
+                        : !approvalRuleApplies(mode, effect, awayMode))
+                    }
                     title={title}
                     detail={approvalRulePath(rule)}
                   />

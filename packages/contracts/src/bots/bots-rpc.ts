@@ -32,7 +32,12 @@ import {
   ReorderBotsInput,
   SetBotAccessInput,
 } from "./bot.js";
-import { BotEmailAddressesSchema, BotEmailAddressSchema, BotEmailNameSchema } from "./bot-email.js";
+import {
+  BotEmailAddressesSchema,
+  BotEmailAddressSchema,
+  BotEmailNameSchema,
+  BotEmailRecipientSchema,
+} from "./bot-email.js";
 import {
   MemoryDocumentSchema,
   MemoryPromptBudgetSchema,
@@ -174,6 +179,9 @@ export const botsRpc = {
       ),
     /** Groups this delete removes because fewer than two active bots would remain. */
     removePreview: oc.input(botId).output(z.array(z.object({ id: Id, name: z.string() }))),
+    setEmailRecipient: oc
+      .input(botId.extend({ address: BotEmailRecipientSchema, allow: z.boolean() }))
+      .output(z.array(BotEmailRecipientSchema)),
     emailAddress: oc.input(botId).output(BotEmailAddressSchema),
     emailAddresses: oc.output(BotEmailAddressesSchema),
     claimEmailAddress: oc
@@ -196,8 +204,14 @@ export const botsRpc = {
     ),
     revealWebhookSecret: oc
       .input(botId)
-      // `url` is set when the deployment publishes its webhooks at a public address.
-      .output(z.object({ secret: z.string(), url: z.string().optional() })),
+      // `url` and `githubUrl` are set when the deployment publishes its webhooks at a public address.
+      .output(
+        z.object({
+          secret: z.string(),
+          url: z.string().optional(),
+          githubUrl: z.string().optional(),
+        }),
+      ),
   },
   botShares: {
     exportFile: oc.input(botId).output(BotFileSchema),

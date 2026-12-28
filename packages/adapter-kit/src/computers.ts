@@ -29,6 +29,12 @@ export interface UnreferencedMachine {
 // biome-ignore lint/suspicious/noConfusingVoidType: providers that complete teardown return Promise<void>.
 export type SandboxStopResult = void | "paused";
 
+export type SandboxStopOptions = {
+  discardUnsaved?: boolean;
+  /** The workspace was not saved: a provider that removes stopped computers keeps this one. */
+  keepUnsaved?: boolean;
+};
+
 export type SandboxDestroyOptions = {
   discardUnsaved?: boolean;
   /** Keep the computer's reference if the provider refuses removal. */
@@ -57,6 +63,7 @@ export interface PortableFile {
  * for its next file.
  */
 export interface StreamedPortableFile {
+  size?: number;
   path: string;
   body: AsyncIterable<Uint8Array>;
   executable?: boolean;
@@ -117,7 +124,7 @@ export interface CommandRequest {
 export type ProcessEvent =
   | { type: "stdout"; data: string }
   | { type: "stderr"; data: string }
-  | { type: "exit"; code: number };
+  | { type: "exit"; code: number; stdoutTruncated?: boolean };
 
 export interface ScreenRequest {
   view: "stream" | "snapshot";
@@ -232,10 +239,14 @@ export interface SandboxKindCapabilities {
   browsers?: readonly { id: ComputerBrowser; name: string; experimental?: boolean }[];
   /** The Linux browser helper can read guest VM memory from /proc/meminfo. */
   browserVmMemory?: boolean;
+  systemdOnResume?: boolean;
+  streamedWorkspaceArchive?: boolean;
   /** A person can open a shell on the computer. */
   terminal: boolean;
   /** The computer can be replaced by one on the current image, keeping its files. */
   inPlaceUpdate: boolean;
+  /** Stopping clears guest memory while preserving its disk. */
+  forceRestart: boolean;
   /** Commands run in the host's own shell rather than bash on Linux. */
   nativeShell: boolean;
   /** The computer is the user's own machine, which costs nothing and owns its own lifetime. */
@@ -250,6 +261,11 @@ export interface SandboxKindCapabilities {
   /** Keep the original disk until a successful checkpoint confirms the latest writes are safe. */
   tracksHomeBackup?: boolean;
   diskSnapshots?: boolean;
+  /**
+   * A stored `providerRef` always names the original disk with its latest files: a new machine
+   * gets a new one, and the provider never brings back an older disk under it.
+   */
+  refNamesLatestDisk?: boolean;
   /** The provider can read the disk of a stopped sandbox without starting it. */
   readStoppedFiles?: boolean;
   /** Largest file one transfer can carry, when the provider's transport is tighter than the server's limit. */
@@ -265,6 +281,8 @@ export interface SandboxKindCapabilities {
   /** The provider supports ephemeral dev sandboxes and reusable snapshot templates. */
   devSandboxes?: boolean;
 }
+
+export const DEV_SANDBOX_IDLE_TTL_SECONDS = 15 * 60;
 
 /** Explicit provider account binding for a dev sandbox or template. */
 export interface DevSandboxConnection {

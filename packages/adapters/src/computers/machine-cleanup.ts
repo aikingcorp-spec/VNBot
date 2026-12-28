@@ -11,7 +11,7 @@ import { hasLiveForeignRunLease, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { heldByNobodyElse, isAbandonedLifecycleClaim } from "./computer-execution-lease.js";
 
-export const bootFields = {
+const bootFields = {
   id: true,
   state: true,
   updatedAt: true,
@@ -23,7 +23,7 @@ export const bootFields = {
 } satisfies Prisma.ComputerSelect;
 
 /** Fence out late activation. A stored disk goes through the normal save and pause, never deletion. */
-export async function releaseAbandonedBoot(
+async function releaseAbandonedBoot(
   prisma: Prisma.TransactionClient,
   computer: Prisma.ComputerGetPayload<{ select: typeof bootFields }>,
 ) {

@@ -93,7 +93,7 @@ export {
   readGrokBotArchive,
   resolveGrokBotGroups,
 } from "./grok-bot-archive.js";
-export { bundledSkillNames } from "./hermes.js";
+export { bundledSkillNames, replaceHermesSilentToken } from "./hermes.js";
 export { agentImportSelection, agentImportUncheckedByDefault } from "./selection.js";
 export type { AgentImportReader, SkillFiles } from "./types.js";
 export { agentImportLeftoverMessages, renameSkillMd } from "./types.js";

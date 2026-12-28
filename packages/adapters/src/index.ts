@@ -7,8 +7,6 @@ export {
   AUTO_REVIEW_PASS,
   buildAutoReviewPrompt,
   MAX_OWNER_WORDS_CHARS,
-  MEMORY_WRITE_ASK,
-  MEMORY_WRITE_PASS,
   truncateReviewText,
 } from "./approvals/auto-review.prompt.js";
 export * from "./approvals/auto-review-factory.js";
@@ -28,6 +26,8 @@ export * from "./bots/group-handoff.js";
 export * from "./bots/teaching-session.js";
 export * from "./browser/browser-emulator.js";
 export * from "./browser/browser-provider-factory.js";
+export * from "./browser/browser-sync-hydrate.js";
+export * from "./browser/browser-sync-store.js";
 export * from "./browser/browser-tools.js";
 export * from "./browser/fake-browser.js";
 export * from "./browser/page-browser-session.js";
@@ -45,6 +45,18 @@ export {
   loadUserIncomingCalls,
   settleCallRequest,
 } from "./calls/call-request.js";
+export {
+  LIVE_DRIVE_INSTRUCTIONS,
+  liveDriveTurnPrompt,
+} from "./calls/live-drive.prompt.js";
+export type { LiveDriveModelTurn } from "./calls/live-driver.js";
+export type { ScreenWork } from "./calls/live-screen-work.js";
+export {
+  liveScreenVoiceInstructions,
+  liveScreenWorkInstructions,
+  liveScreenWorkPrompt,
+} from "./calls/live-voice.prompt.js";
+export { liveScreenTool } from "./calls/live-voice.tool-definition.js";
 export { LiveVoiceBridge } from "./calls/live-voice-bridge.js";
 export type { OpenedLiveVoice } from "./calls/live-voice-model.js";
 export * from "./cli-models/personal-cli-connections.js";
@@ -59,6 +71,7 @@ export * from "./codex-realtime-voice.js";
 export * from "./computers/bot-computer-switch.js";
 export * from "./computers/browser-egress-access.js";
 export * from "./computers/computer-disk.js";
+export * from "./computers/computer-execution-lease.js";
 export * from "./computers/computer-idle.js";
 export * from "./computers/computer-lifecycle.js";
 export type {
@@ -67,6 +80,8 @@ export type {
   SettingsComputerProvider,
 } from "./computers/computer-provider-descriptor.js";
 export * from "./computers/computer-provider-registry.js";
+export { needsOriginalDisk } from "./computers/computer-recovery.js";
+export * from "./computers/computer-shutdown.js";
 export * from "./computers/computer-update.js";
 export * from "./computers/computer-wake.js";
 export * from "./computers/computer-workspace.js";
@@ -115,6 +130,7 @@ export * from "./email/email-emulator.js";
 export * from "./email/email-provider.js";
 export * from "./email/inbound-email.js";
 export * from "./email/lifecycle-email.js";
+export * from "./events/space-events.js";
 export * from "./ingress/ingress-factory.js";
 export { isMcpPresetConnected, mcpPresetCatalogItems } from "./integrations/connect-app.js";
 export * from "./integrations/connection-cleanup.js";
@@ -180,6 +196,7 @@ export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-
 export * from "./messaging/deployment-messaging-settings.js";
 export * from "./messaging/deployment-messaging-surface.js";
 export * from "./messaging/installed-messaging-surface.js";
+export * from "./messaging/intake/message-nonce.js";
 export * from "./messaging/intake/settle-inbound.js";
 export * from "./messaging/messaging-composition.js";
 export * from "./messaging/messaging-context.js";
@@ -210,6 +227,7 @@ export { hostedModelCreditObserver } from "./models/credits/model-credit-observe
 export * from "./models/credits/model-credit-reconciler.js";
 export * from "./models/deployment-model.js";
 export { dataRetentionForConnect } from "./models/endpoints/data-retention.js";
+export { daybreakForConnect } from "./models/endpoints/daybreak.js";
 export * from "./models/endpoints/openai-compatible-url.js";
 export * from "./models/endpoints/openrouter-usage.js";
 export * from "./models/model-ai-recipient.js";
@@ -224,6 +242,7 @@ export * from "./models/model-roles.js";
 export * from "./models/model-secret.js";
 export * from "./models/model-selection.js";
 export * from "./models/model-settings.js";
+export * from "./models/model-sign-in-expiry-notice.js";
 export * from "./models/model-vision.js";
 export { MODEL_CANNOT_SEE_MESSAGE } from "./models/model-vision.prompt.js";
 export { dispatcherFetch } from "./network/undici-fetch.js";
@@ -274,6 +293,7 @@ export * from "./providers/computer/none/none-sandbox.js";
 export * from "./providers/computer/novita/novita-sandbox.js";
 export * from "./providers/computer/novita/novita-template.js";
 export * from "./providers/computer/railway/railway-sandbox.js";
+export { vaultProvider } from "./providers/credential/configured.js";
 export * from "./providers/decision/typesafe/jev-auto-review.js";
 export * from "./providers/email/resend/resend-email.js";
 export * from "./providers/email/smtp/smtp-email.js";
@@ -297,6 +317,15 @@ export * from "./providers/phone-verification/zalo-zbs/emulator.js";
 export * from "./providers/phone-verification/zalo-zbs/sender.js";
 export * from "./providers/phone-verification/zalo-zbs/tokens.js";
 export * from "./providers/secret-store/infisical/infisical-secret-store.js";
+export {
+  AppTriggerRegistry,
+  configuredAppTriggerRegistry,
+} from "./providers/triggers/configured.js";
+export {
+  type GmailTriggerConfig,
+  GmailTriggerProvider,
+  gmailTriggerConfigFromEnv,
+} from "./providers/triggers/gmail/gmail-trigger.js";
 export * from "./providers/voice/cartesia/cartesia-voice.js";
 export * from "./providers/voice/elevenlabs/elevenlabs-voice.js";
 export * from "./providers/voice/fish-audio/fish-audio-voice.js";
@@ -340,7 +369,6 @@ export * from "./runs/assembly/run-runtime.js";
 export { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
 export * from "./runs/executor/executor.js";
 export * from "./runs/labs-env.js";
-export { resumeQuotaWait } from "./runs/lifecycle/quota-wait.js";
 export { notifyMemberMessage, notifyMemorySuggestion } from "./runs/lifecycle/run-notifications.js";
 export { loadRunOrigin } from "./runs/lifecycle/run-origin.js";
 export * from "./runs/lifecycle/thread-stop.js";
@@ -424,11 +452,13 @@ export {
   vaultItemsUnderOlderKeys,
 } from "./secrets/vault/vault-values.js";
 export * from "./secrets/wrapped-env.js";
+export * from "./server/cloud-accounts.js";
 export * from "./server/release-freshness.js";
 export * from "./server/server-foundation.js";
 export { backUpArtifactRemoval, removeStoredArtifacts } from "./storage/artifact-cleanup.js";
 export * from "./storage/artifact-store-factory.js";
 export * from "./storage/artifacts.js";
+export { backupKeys, backupObjects, restoreObjects } from "./storage/backup-objects.js";
 export * from "./storage/create-home-store.js";
 export { createObjectStorage } from "./storage/create-object-storage.js";
 export * from "./storage/home.js";
@@ -437,6 +467,7 @@ export { exportLocalHome } from "./storage/home-object.js";
 export * from "./storage/home-object-store.js";
 export { RemoteDiskAgentHomeStore } from "./storage/home-remote-disk.js";
 export * from "./storage/home-sweep.js";
+export { EMPTY_SAVED_HOME } from "./storage/home-versions.js";
 export { ObjectStorageUnavailableError } from "./storage/object-storage-common.js";
 export * from "./storage/storage-migration.js";
 export { deliverStorageWarning } from "./storage/storage-warning.js";
@@ -449,8 +480,6 @@ export * from "./tasks/scratchpad-tools.js";
 export * from "./tasks/task-callbacks.js";
 export * from "./tasks/task-catalog.js";
 export { TASK_CATALOG_GUIDANCE } from "./tasks/task-catalog.prompt.js";
-export * from "./tasks/ticket-changes.js";
-export * from "./tasks/ticket-tools.js";
 export * from "./threads/linked-chat-thread.js";
 export * from "./tools/builtin.tool-definition.js";
 export * from "./tools/builtin-skills.prompt.js";
@@ -459,6 +488,9 @@ export * from "./tools/fleet-tools.js";
 export { isLazyCatalogControlRoute } from "./tools/lazy-tool-catalog.js";
 export * from "./tools/schedule-tools.js";
 export * from "./tools/skill-tools.js";
+export { AppTriggerService } from "./triggers/app-triggers.js";
+export { formatAppTriggerPrompt } from "./triggers/app-triggers.prompt.js";
+export { deliverAppTrigger } from "./triggers/deliver-app-trigger.js";
 export * from "./voice/voice-factory.js";
 export { VoiceProviderRefusedError, VoiceProviderUnavailableError } from "./voice/voice-http.js";
 export * from "./voice/voice-model-connection.js";
@@ -469,6 +501,12 @@ export * from "./web/web-provider-factory.js";
 export * from "./web/web-ssrf.js";
 export * from "./web/web-tools.js";
 export * from "./webhooks/audit-forwarding.js";
+export {
+  deliverWebhookEvent,
+  type InboundTarget,
+  type WebhookEvents,
+} from "./webhooks/deliver-webhook-event.js";
 export * from "./webhooks/destination-emulator.js";
+export * from "./webhooks/github-payload.js";
 export * from "./webhooks/github-webhook-emulator.js";
 export * from "./webhooks/inbound-delivery.js";

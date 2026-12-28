@@ -90,6 +90,7 @@ for (const width of [390, 1280]) {
     const card = page.getByTestId("mcp-approval-card");
     await expect(card).toBeVisible({ timeout: 15000 });
     await expect(card.getByRole("button", { name: "Xem lại và nhập khóa" })).toBeVisible();
+    await expect(page.locator("[data-reply-slot]")).toBeHidden();
     await shot("card");
     await card.getByRole("button", { name: "Xem lại và nhập khóa" }).click();
     const endpoint = await ring("mcp");

@@ -100,6 +100,11 @@ export const JA_MESSAGES: Record<string, string> = {
     "{provider} には音声が送信されます。提供元は、ライブ操作で開くよう指示したアプリの内容を読み取って操作でき、ウィンドウの画像も確認できます。この許可は「ライブ操作」の設定で取り消せます。",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "ライブ操作は {app} から始まり、他のアプリにも切り替えられます。{provider} には音声、ウィンドウ内のテキスト、アプリのウィンドウの画像が送信されます。この許可は、このデバイスで次回以降にライブ操作を使うときにも適用されます。この許可は「ライブ操作」の設定で取り消せます。",
+  "Allow VNBot to control your screen?": "VNBot に画面の操作を許可しますか？",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot は画面全体を見ながら、指示に従ってマウスとキーボードを操作します。操作のたびに確認はしません。「stop」と言うか、停止ボタンを押すと操作を終了できます。",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} に音声や画面の画像が送信されることがあります。",
   "Allow hands-free Live on this device": "このデバイスでハンズフリーのライブ操作を許可",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "ハンズフリーのライブ操作では、確認なしでアプリの切り替え、クリック、空欄への入力ができます。周囲の声や誤解を招く画面表示によって操作が実行されることがあります。",
@@ -111,6 +116,9 @@ export const JA_MESSAGES: Record<string, string> = {
     "ボットがこのコンピュータを経由してウェブを閲覧することを許可しますか？",
   "Approved sites": "許可済みのサイト",
   Cancel: "キャンセル",
+  "Allow VNBot to control this app briefly?":
+    "VNBot がこのアプリを一時的に操作することを許可しますか？",
+  "Unnamed bot": "名前のないボット",
   Allow: "許可",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "{host}のボットは、あなたのアカウントの権限でコマンドを実行し、ファイルを読み書きし、アプリを起動できます。アクセスは設定で取り消せます。",
@@ -347,37 +355,6 @@ export const JA_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
-  "Share calendar names?": "カレンダー名を共有しますか？",
-  "Share reminder list names?": "リマインダーのリスト名を共有しますか？",
-  "Read calendar events?": "カレンダーの予定を読み取りますか？",
-  "Add calendar event?": "カレンダーの予定を追加しますか？",
-  Add: "追加",
-  "All day": "終日",
-  "Repeats every {interval} day(s)": "{interval}日ごとに繰り返し",
-  "Repeats every {interval} week(s)": "{interval}週間ごとに繰り返し",
-  "{count} occurrences": "{count}回",
-  "Read reminders?": "リマインダーを読み取りますか？",
-  "Add reminder?": "リマインダーを追加しますか？",
-  "Complete reminder?": "リマインダーを完了しますか？",
-  Complete: "完了",
-  "Search notes?": "メモを検索しますか？",
-  "Read note?": "メモを読み取りますか？",
-  "Add note?": "メモを追加しますか？",
-  "Read your messages?": "メッセージを読みますか？",
-  "All conversations": "すべての会話",
-  "Send this message?": "このメッセージを送信しますか？",
-  Send: "送信",
-  "Search contacts?": "連絡先を検索しますか？",
-  "Search Mail?": "メールを検索しますか？",
-  Inbox: "受信",
-  Sent: "送信済み",
-  "Read email?": "メールを読みますか？",
-  "To: {addresses}": "宛先：{addresses}",
-  "Cc: {addresses}": "Cc：{addresses}",
-  "Create email draft?": "メールの下書きを作成しますか？",
-  Create: "作成",
-  "Share your location?": "現在地を共有しますか？",
-  Share: "共有",
   "Can't read this part of the screen.": "画面のこの部分は読み取れません。",
   "Click something to ask about it, or drag to select an area.":
     "質問したい項目をクリックするか、ドラッグして範囲を選択してください。",
@@ -406,4 +383,33 @@ export const JA_MESSAGES: Record<string, string> = {
     "必要に応じて Google Antigravity CLI をインストールし、このコンピューターでサインインしますか？",
   "Bots on this server may use your Google account and quota.":
     "このサーバーのボットがあなたの Google アカウントと割り当て量を使用する場合があります。",
+  "Let bots on {host} use Calendar?": "{host} のボットにカレンダーの使用を許可しますか？",
+  "They can read your events and add new ones.":
+    "イベントの読み取りと新しいイベントの追加ができます。",
+  "Let bots on {host} use Reminders?": "{host} のボットにリマインダーの使用を許可しますか？",
+  "They can read your reminders, add new ones and mark them done.":
+    "リマインダーの読み取り、追加、完了済みへの変更ができます。",
+  "Let bots on {host} use Notes?": "{host} のボットにメモの使用を許可しますか？",
+  "They can read your notes and create new ones.": "メモの読み取りと新しいメモの作成ができます。",
+  "Let bots on {host} use Messages?": "{host} のボットにメッセージの使用を許可しますか？",
+  "They can read your texts. You approve each text before it is sent.":
+    "メッセージを読み取れます。送信は毎回あなたが承認します。",
+  "Let bots on {host} use Contacts?": "{host} のボットに連絡先の使用を許可しますか？",
+  "They can search your contacts.": "連絡先を検索できます。",
+  "Let bots on {host} use Mail?": "{host} のボットにメールの使用を許可しますか？",
+  "They can search and read your email and save drafts.":
+    "メールの検索と読み取り、下書きの保存ができます。",
+  "Let bots on {host} see this Mac’s location?":
+    "{host} のボットにこの Mac の位置情報の表示を許可しますか？",
+  "They can see where this Mac is.": "この Mac がどこにあるかを確認できます。",
+  "You can revoke access from the app menu.": "アクセスはアプリメニューから取り消せます。",
+  "Send this text to {recipient}?": "このメッセージを {recipient} に送信しますか？",
+  "From a bot on {host}": "{host} のボットから",
+  Send: "送信",
+  "Mac app access is off for this session only.":
+    "Macアプリへのアクセスは、このセッションの間だけオフです。",
+  "Check write access and retry before restarting VNBot.":
+    "VNBotを再起動する前に、書き込み権限を確認してもう一度お試しください。",
+  "Retry Revoking Mac App Access": "Macアプリへのアクセスの取り消しを再試行",
+  "Revoke Mac App Access": "Mac アプリへのアクセスを取り消す",
 };

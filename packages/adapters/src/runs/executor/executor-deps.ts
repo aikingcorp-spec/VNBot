@@ -39,7 +39,7 @@ import type { MemoryProviderResolver } from "../../memory/memory-provider-factor
 import type { MessagingDelivery } from "../../messaging/messaging-delivery.js";
 import type { PhoneCallService } from "../../phone-calls/phone-call-service.js";
 import type { CodexLiveCatalog } from "../../runtime/pi/models/pi-codex-catalog.js";
-import type { TicketChangeNotifier } from "../../tasks/ticket-changes.js";
+import type { AppTriggerService } from "../../triggers/app-triggers.js";
 export interface ExecutorDeps {
   meetingCalendar?: Pick<MeetingCalendarService, "sync" | "prepareCalendarCleanup">;
   /** The present moment the agent is told; evals move it to a follow-up's due time. */
@@ -88,15 +88,38 @@ export interface ExecutorDeps {
   dataDir?: string;
   notifications?: NotificationProvider;
   jobs: JobPublisher;
-  /** Publishes board-change signals and wakes ticket owners; absent disables both. */
-  onTicketChange?: TicketChangeNotifier;
   /** Labs features this deployment turns on for every account. */
   deploymentLabs?: readonly LabFeature[];
   phoneCallsEnabled?: boolean;
+  browserSyncEnabled?: boolean;
   /** Calls a bot places to phone numbers; absent where telephony is not configured. */
   phoneCalls?: PhoneCallService;
   /** The domain bot email addresses are on; absent when this server receives no email. */
   inboundEmailDomain?: string;
+  /** External app push triggers (direct Gmail, Composio, Pipedream, etc.) for schedule tools. */
+  appTriggers?: {
+    retryWebhook?: AppTriggerService["retryWebhook"];
+    getProvider(id: string): unknown;
+    reconcileForOwner(spaceId: string, userId: string): Promise<void>;
+    listAccounts?(actor: {
+      spaceId: string;
+      userId: string;
+    }): Promise<Array<{ id: string; provider: string; app: string; label: string }>>;
+    discoverTriggers?(
+      actor: { spaceId: string; userId: string },
+      input: { provider?: string; app?: string; event?: string },
+    ): Promise<
+      Array<{
+        provider: string;
+        app: string;
+        event: string;
+        label: string;
+        description?: string;
+        fields?: readonly string[];
+        configSchema?: Record<string, unknown>;
+      }>
+    >;
+  };
   /** Sends a bot's email from its own address; absent when this server sends no email. */
   email?: TransactionalEmailProvider;
   phoneCallCooldownMinutes?: number;
@@ -151,6 +174,7 @@ export interface ExecutorDeps {
   browserEgress?: BrowserEgressRouteIssuer;
   /** Aborts when this process's runs must stop: each hands itself back to start elsewhere. */
   shutdownSignal?: AbortSignal;
+  checkpointShutdownSignal?: AbortSignal;
   /**
    * Aborts when this process begins to stop, for one that lets running turns end before
    * `shutdownSignal` (see `drainRuns`): from then on it claims no run.
@@ -159,5 +183,5 @@ export interface ExecutorDeps {
   /** Tells running attempts their run or computer lease changed; without it they poll as before. */
   realtime?: RealtimeFanout;
   /** Set by withRunLease for one attempt; that run's history writes carry its lease. */
-  runLease?: RunLease & { runId: string; requestThreadId?: string };
+  runLease?: RunLease & { runId: string; requestThreadId?: string; startedHelper?: true };
 }

@@ -84,6 +84,8 @@ services:
       # The owner URL lives only in this command, so neither process environment holds it.
       - DATABASE_MIGRATION_URL=postgres://rakazo:topology-only-password@postgres:5432/rakazo pnpm db:deploy && exec node --enable-source-maps dist/index.js
     environment: &app-environment
+      HOME_STORAGE_COMPRESSION:
+      HOME_STORAGE_INCREMENTAL:
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-10}
       MAX_ATTACHMENTS_PER_MESSAGE:
       MAX_API_KEYS_PER_ACCOUNT:

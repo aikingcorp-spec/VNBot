@@ -94,11 +94,12 @@ test "Account confirms a password before preparing the export download"
   expect tree has "account-export-proof"
   expect tree missing "account-export-download"
   answer fetch "https://rakazo.test/api/auth/confirm-identity" method POST with 200 {}
-  answer fetch "https://rakazo.test/rpc/export/accountToken" with 200 {"json":{"token":"fixture-export-token"}}
+  answer fetch "https://rakazo.test/rpc/export/accountToken" with 200 {"json":{"token":"fixture-export-token","incompleteBoards":["Shop — Orders"]}}
   type "account-export-proof" "correct-password"
   tap "account-export-submit"
   clock data
   expect text "account-export-download" == "Download ZIP"
+  expect text "account-export-incomplete" == "Shop — Orders"
 
 test "Account can still export with a code when resending is refused"
   answer fetch "https://rakazo.test/rpc/export/accountToken" with 403 {"json":{"code":"IDENTITY_CONFIRMATION_REQUIRED","message":"Confirm it's you"}}
@@ -519,7 +520,7 @@ test "the General section saves bot style, language, timezone and chat preferenc
   clock data
   expect text "general-error" == "Couldn't update bot style"
   answer fetch "https://rakazo.test/rpc/preferences/update" with 200 {"json": {"userId": "u1", "name": "Ada", "email": "ada@rakazo.test", "spaceId": "s1", "timezone": "UTC"}}
-  answer fetch "https://rakazo.test/rpc/me" with 200 {"json": {"userId": "u1", "name": "Ada", "email": "ada@rakazo.test", "spaceId": "s1", "botAvatarSet": "rakazo", "locale": "de", "timezone": "UTC", "chatPreferences": {"composerModelPicker": true, "streamReplies": true, "notificationSounds": true}, "labs": [], "labsAvailable": []}}
+  answer fetch "https://rakazo.test/rpc/me" with 200 {"json": {"userId": "u1", "name": "Ada", "email": "ada@rakazo.test", "spaceId": "s1", "botAvatarSet": "rakazo", "locale": "de", "timezone": "UTC", "chatPreferences": {"composerModelPicker": true, "streamReplies": true, "shortReplies": true, "notificationSounds": true}, "labs": [], "labsAvailable": []}}
   expect tree has "timezone-use-device"
   tap "timezone-use-device"
   clock data
@@ -528,6 +529,9 @@ test "the General section saves bot style, language, timezone and chat preferenc
   expect tree has "notification-sounds"
   type "locale" "fr"
   clock data
+  tap "chat-short-replies"
+  clock data
+  expect tree missing "general-error"
   tap "chat-model-picker"
   clock data
   expect tree missing "general-error"
@@ -659,7 +663,7 @@ test "the Approvals section switches the mode and edits, removes and adds rules"
   answer fetch "https://rakazo.test/rpc/autoReview/get" with 200 {"json": {"mode": "never", "enabled": false, "checkerAvailable": false, "skipApprovals": true}}
   tap "approval-mode-never"
   clock data
-  expect text "approval-mode-detail" == "Asks only before purchases and the first use of your computer. Only Block rules apply."
+  expect text "approval-mode-detail" == "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
   answer fetch "https://rakazo.test/rpc/approvalRules/set" with 200 {"json": {"id": "r1", "effect": "deny", "matchKind": "tool", "matchValue": "web_search", "createdAt": "2026-01-01T08:00:00.000Z"}}
   answer fetch "https://rakazo.test/rpc/approvalRules/list" with 200 {"json": [{"id": "r1", "effect": "deny", "matchKind": "tool", "matchValue": "web_search", "createdAt": "2026-01-01T08:00:00.000Z"}, {"id": "r2", "effect": "deny", "matchKind": "category", "matchValue": "payments", "createdAt": "2026-01-01T08:00:00.000Z"}]}
   type "approval-rule-effect-r1" "deny"

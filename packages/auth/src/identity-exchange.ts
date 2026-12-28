@@ -149,6 +149,8 @@ export interface RemoteDeviceEnrollment {
     email?: string;
     inviteToken?: string;
     createUser: (email: string) => Promise<string | null>;
+    /** Called when the invite was an organization invitation and is now accepted. */
+    joined?: () => void;
   }) => Promise<string | null>;
   /**
    * The host carried this account over from an earlier release that had no identity binding,
@@ -512,6 +514,7 @@ export function identityExchange(
         const accountId = hash(JSON.stringify([local.issuer, identity.subject]));
         const inviteToken = optionalField(ctx.body, "invite");
         let userId: string | null = null;
+        let joined = false;
         if (hooks?.resolveRemoteEnter) {
           try {
             userId = await hooks.resolveRemoteEnter({
@@ -519,6 +522,9 @@ export function identityExchange(
               subject: identity.subject,
               email: identity.email,
               inviteToken,
+              joined: () => {
+                joined = true;
+              },
               createUser: async (email) => {
                 if (await ctx.context.internalAdapter.findUserByEmail(email)) return null;
                 const created = await ctx.context.internalAdapter.createOAuthUser(
@@ -553,7 +559,7 @@ export function identityExchange(
         if (!session) throw denied();
         await setSessionCookie(ctx, { session, user });
         ctx.setHeader("cache-control", "no-store");
-        return ctx.json({ ok: true });
+        return ctx.json({ ok: true, ...(joined ? { joined } : {}) });
       }),
     },
   };

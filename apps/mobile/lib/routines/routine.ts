@@ -52,6 +52,9 @@ export function routineTriggerNames(routine: Routine): string[] {
     ...named(["webhookEnabled", "githubEnabled", "messageProvider"]),
     ...(routine.emailSenders ? [narrowed(t`When an email arrives`, "email")] : []),
     ...named(["watch"]),
+    ...(routine.subscriptions?.some((sub) => sub.kind === "app")
+      ? [t`Events from connected apps`]
+      : []),
   ];
 }
 
@@ -88,7 +91,13 @@ export function routineTriggerRows(routine: Routine, deviceTimeZone: string | un
  * and its owner's name only when it is another member's.
  */
 export function routineRowDetail(routine: Routine, deviceTimeZone: string | undefined): string {
+  const appWarning = routine.unavailableAppTriggers?.length
+    ? t`No events are arriving`
+    : routine.appTriggerReviews?.length
+      ? t`Some messages may be missing`
+      : "";
   return [
+    routine.active ? appWarning : "",
     routineSchedule(routine, routine.timezone === deviceTimeZone ? undefined : routine.timezone),
     routine.active ? (routine.scheduleDelayed ? t`Schedule delayed` : "") : t`Paused`,
     routine.runsAs && !routine.runsAs.isViewer ? routine.runsAs.name : "",

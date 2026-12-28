@@ -1,6 +1,11 @@
-import type { SandboxProvider } from "@rakazo/adapter-kit";
+import type { JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER, parseMessagingCommand, runStatusSources } from "@rakazo/core";
+import {
+  BACKGROUND_HELPER_TRIGGER,
+  PENDING_HELPER_REPORT,
+  parseMessagingCommand,
+  runStatusSources,
+} from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
@@ -16,7 +21,7 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { screenLeaseIdForRun } from "../../computers/computer-execution-lease.js";
 import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";
-import { returnHelperOutcome } from "../../tasks/background-helpers.js";
+import { returnHelperOutcome, SUPPRESSED_HELPER_REPORT } from "../../tasks/background-helpers.js";
 
 type StopTarget =
   | { kind: "bot"; botId: string; threadId: string }
@@ -57,12 +62,15 @@ const stopRunSelect = {
   routine: { select: { name: true } },
 } as const;
 
+type StopDeps = {
+  prisma: PrismaClient;
+  sandbox: SandboxProvider;
+  events: Pick<ThreadEvents, "notify" | "publishSpaceChange">;
+  jobs: Pick<JobPublisher, "enqueue">;
+};
+
 export async function stopThreadRuns(
-  deps: {
-    prisma: PrismaClient;
-    sandbox: SandboxProvider;
-    events: ThreadEvents;
-  },
+  deps: StopDeps,
   actor: Actor,
   target: StopTarget,
   scope?: StopScope,
@@ -121,6 +129,22 @@ export function cancelThreadRuns(
     const ids = cancelled.map((run) => run.id);
     if (!routineRun) await clearEndedRunState(tx, ids);
     if (!scope) {
+      // A finished helper can still be waiting to speak. Drop its report under
+      // the same chat lock, before settling stopped siblings can release it.
+      await tx.run.updateMany({
+        where: { ...helpers, helperReport: PENDING_HELPER_REPORT },
+        data: { helperReport: null },
+      });
+      // A worker commits terminal status before it takes this lock to return
+      // the card. It must still settle that card, even after a crash.
+      await tx.run.updateMany({
+        where: {
+          ...helpers,
+          botOutcomeReturnedAt: null,
+          status: { in: ["completed", "failed", "cancelled"] },
+        },
+        data: { helperReport: SUPPRESSED_HELPER_REPORT },
+      });
       await tx.steeringMessage.deleteMany({
         where: {
           botId: { in: target.kind === "bot" ? [target.botId] : target.memberBotIds },
@@ -217,11 +241,7 @@ export function cancelThreadRuns(
 
 /** Stop's after-commit half: wakes subscribers, settles stopped helpers' cards, and tears down the cancelled runs' computer work. */
 export async function finishThreadStop(
-  deps: {
-    prisma: PrismaClient;
-    sandbox: SandboxProvider;
-    events: Pick<ThreadEvents, "notify" | "publishSpaceChange">;
-  },
+  deps: StopDeps,
   actor: Pick<Actor, "spaceId" | "userId">,
   target: { threadId: string },
   {

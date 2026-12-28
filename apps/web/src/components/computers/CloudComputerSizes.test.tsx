@@ -227,6 +227,9 @@ it("shows the measured backup size on the affected computer in settings", async 
   });
   await render();
   expect(host.textContent).toContain("Team");
+  expect(host.querySelector('[data-slot="disclosure"] button')?.textContent).toContain(
+    "Backup skipped. Move at least",
+  );
   expect(host.textContent).toContain("Máy bot chưa được sao lưu (6,2 GiB / giới hạn 5 GiB).");
 });
 

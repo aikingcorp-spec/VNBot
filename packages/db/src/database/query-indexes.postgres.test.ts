@@ -55,6 +55,12 @@ const hotQueries = [
       ORDER BY "updatedAt", id LIMIT 100`,
   },
   {
+    name: "a live call's helpers and result turns",
+    index: "runs_helper_parent_idx",
+    sql: `SELECT id FROM runs WHERE "delegatedFromRunId" = ANY(ARRAY[$1])
+      AND trigger IN ('helper', 'helper_result')`,
+  },
+  {
     name: "a bot thread's latest run",
     index: "runs_threadId_createdAt_id_idx",
     sql: `SELECT id FROM runs WHERE "threadId" = $1 AND trigger NOT IN ('bot_message', 'tickets')

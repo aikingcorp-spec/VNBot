@@ -293,7 +293,7 @@ it("shows the fetch failure with saved-messages context and retry when a refresh
     createElement(ThreadFetchErrorNotice, {
       error: "Could not reach the server",
       showingSaved: true,
-      retry: { onPress: vi.fn(), busy: false },
+      retry: { run: vi.fn(), pending: false },
     }),
   );
   expect(node.textContent).toContain("Could not reach the server");

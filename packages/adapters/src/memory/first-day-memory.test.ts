@@ -1,21 +1,31 @@
 import { expect, it, vi } from "vitest";
-import { conversationRetentionMessages } from "../runs/lifecycle/run-complete.js";
 import { retainRunConversation } from "./conversation-memory.js";
+import { prepareConversationRetention } from "./conversation-submission.js";
 
 it("never queues an unconfirmed research report for conversation memory", async () => {
   const findMany = vi.fn(async () => []);
+  const enqueueIn = vi.fn();
   const ctx = {
+    runId: "run",
     run: { trigger: "user", sourceMessageId: "request", botId: "bot" },
     task: { firstDay: true },
     thread: { botId: "bot", groupId: null },
     source: { messagingChannelRun: false },
-    memory: { semantic: { retainConversation: vi.fn() } },
-    deps: { prisma: { steeringMessage: { findMany } } },
+    memory: {
+      scope: "bot",
+      semantic: { connectionIdentity: "connection", retainConversation: vi.fn() },
+    },
+    deps: { jobs: { enqueueIn }, prisma: { steeringMessage: { findMany } } },
   };
-  expect(await conversationRetentionMessages(ctx as never)).toBeUndefined();
+  expect(await prepareConversationRetention(ctx as never)).toBeUndefined();
   expect(findMany).not.toHaveBeenCalled();
   ctx.task.firstDay = false;
-  expect(await conversationRetentionMessages(ctx as never)).toEqual([]);
+  const retention = await prepareConversationRetention(ctx as never);
+  await retention?.enqueue({} as never);
+  expect(enqueueIn).toHaveBeenCalledWith(
+    {},
+    expect.objectContaining({ payload: expect.objectContaining({ messageIds: [] }) }),
+  );
 });
 
 it("also skips a previously queued report before loading chat or memory", async () => {

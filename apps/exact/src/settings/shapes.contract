@@ -118,6 +118,7 @@ shape KeyCreation
 
 shape AccountExport
   url: string
+  incompleteBoards: string
   confirm: AccountConfirmation
   error: string
 
@@ -147,6 +148,8 @@ shape Preferences
   zones: LabeledChoice[]
   chatSaved: bool
   modelPicker: bool
+  shortRepliesOffered: bool
+  shortReplies: bool
   streamReplies: bool
   soundsOffered: bool
   sounds: bool

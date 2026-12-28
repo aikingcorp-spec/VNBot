@@ -4,13 +4,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { Platform } from "react-native";
 import { openFromSettingsSheet } from "./settings-sheet";
 
-const SETTINGS_RETURN_PATHS = [
-  "/artifacts",
-  "/board",
-  "/mail",
-  "/calendar",
-  "/collections",
-] as const;
+const SETTINGS_RETURN_PATHS = ["/artifacts", "/mail", "/calendar", "/collections"] as const;
 
 type SettingsReturnPath = (typeof SETTINGS_RETURN_PATHS)[number];
 

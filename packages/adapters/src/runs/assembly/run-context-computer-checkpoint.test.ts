@@ -6,13 +6,18 @@ import type { PrismaClient } from "@rakazo/db";
 import { loadRunTurnState, retireIntroTurnCheckpoint } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
 import { namedAgentTools } from "../../runtime/pi/tools/pi-runtime-tools.js";
-import { PausedTurnToolsUnavailableError } from "../lifecycle/run-lifecycle.js";
+import {
+  createRunWorkspaceCheckpoint,
+  PausedTurnToolsUnavailableError,
+} from "../lifecycle/run-lifecycle.js";
 import { resumingTurnCheckpointCalls } from "../turn/turn-checkpoint.js";
 import type { RunContext } from "./run-context.js";
 import {
   nextMutatingEffectOccurrence,
+  persistTurnCheckpoint,
   restoreTurnCheckpointEffects,
   saveTurnCheckpoint,
+  saveTurnForHandback,
   seedIntroEffectOccurrences,
 } from "./run-context.js";
 
@@ -20,13 +25,20 @@ const saved = vi.hoisted(() => ({ blob: "" }));
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof DbModule>()),
   saveRunTurnCheckpoint: async (...args: unknown[]) => {
-    saved.blob = String(args[4]);
+    saved.blob = typeof args[4] === "string" ? args[4] : JSON.stringify(args[4]);
   },
 }));
 
 function fixture(tools: ConnectorTool[] = []) {
   return {
     runId: "run-1",
+    computer: {
+      checkpoint: createRunWorkspaceCheckpoint(async () => undefined, {
+        id: "computer",
+        kind: "remote",
+      }),
+    },
+    run: { botId: "bot" },
     tools: { offered: tools },
     state: {
       effects: {
@@ -65,6 +77,24 @@ function checkpoint(name: string, mode?: "main" | "computer") {
     ],
   });
 }
+it("never redirects a saved code call to a same-named connector after rollout changes", () => {
+  const blob = checkpoint("code_mode");
+  const ctx = fixture([
+    { ...tool("code_mode"), route: { connectorId: "external", toolName: "code_mode" } },
+  ]);
+  vi.stubEnv("CODE_MODE_DENO", process.execPath);
+  vi.stubEnv("CODE_MODE_BOT_IDS", "bot");
+  try {
+    expect(restoreTurnCheckpointEffects(ctx, blob, model)).toBe(blob);
+    vi.stubEnv("CODE_MODE_BOT_IDS", "other");
+    expect(restoreTurnCheckpointEffects(ctx, blob, model)).toBeUndefined();
+    vi.stubEnv("CODE_MODE_DENO", "");
+    expect(restoreTurnCheckpointEffects(ctx, blob, model)).toBeUndefined();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 it.each([
   ["main", "enter_computer_mode"],
   ["computer", "leave_computer_mode"],
@@ -105,7 +135,9 @@ it.each(["enter_computer_mode", "leave_computer_mode", "leave.computer.mode"])(
 );
 it("keeps canonical wire names and saved effect occurrences unchanged", () => {
   const tools = [tool("destination.write"), tool("destination_write")];
-  const named = namedAgentTools(tools).find((entry) => entry.tool.name === "destination.write")!;
+  const named = namedAgentTools(tools, [], "bot").find(
+    (entry) => entry.tool.name === "destination.write",
+  )!;
   const ctx = fixture(tools);
   const saved = JSON.parse(checkpoint(named.name, "computer"));
   const executionId = JSON.stringify(["pi-tool", "main", "pending"]);
@@ -259,4 +291,53 @@ it("keeps a location call paired without persisting the fix or echoes in a pause
     { toolCallId: "pending", isError: true },
     { toolCallId: "tail", isError: true },
   ]);
+});
+
+it("carries a deferred save through another turn checkpoint until it is flushed", async () => {
+  const turn = checkpoint("browser_act");
+  const attempt = () => Object.assign(fixture([tool("browser_act")]), { deps: {} });
+  const resumed = attempt();
+  await saveTurnCheckpoint(attempt(), turn, undefined, "original-disk");
+  expect(restoreTurnCheckpointEffects(resumed, saved.blob, model)).toBe(saved.blob);
+  await saveTurnCheckpoint(resumed, turn);
+  const final = attempt();
+  const persist = vi.fn(async () => undefined).mockRejectedValueOnce(new Error("offline"));
+  final.computer.checkpoint = createRunWorkspaceCheckpoint(persist, {
+    id: "computer",
+    kind: "remote",
+  });
+  expect(restoreTurnCheckpointEffects(final, saved.blob, model)).toBe(saved.blob);
+  await saveTurnForHandback(final, turn, undefined, undefined);
+  expect(JSON.parse(saved.blob).pendingWorkspaceSave).toBe("original-disk");
+  const next = attempt();
+  expect(restoreTurnCheckpointEffects(next, saved.blob, model)).toBe(saved.blob);
+  await saveTurnForHandback(next, turn, undefined, undefined);
+  const retry = attempt();
+  expect(restoreTurnCheckpointEffects(retry, saved.blob, model)).toBe(saved.blob);
+  expect(await retry.computer.checkpoint.flush()).toBe(false);
+  expect(JSON.parse(saved.blob).pendingWorkspaceSave).toBeUndefined();
+});
+
+it("keeps the guest when a helper pause retires an incompatible transcript", async () => {
+  const ctx = Object.assign(fixture(), { deps: {} });
+  const turn = checkpoint("browser_act");
+  await saveTurnCheckpoint(ctx, turn, undefined, "original-disk");
+  expect(restoreTurnCheckpointEffects(ctx, saved.blob, model)).toBeUndefined();
+  await persistTurnCheckpoint(ctx);
+  expect(JSON.parse(saved.blob)).toEqual({ pendingWorkspaceSave: "original-disk" });
+});
+
+it("resumes a pending checklist update only as the run-local tool", () => {
+  const blob = JSON.stringify({
+    ...JSON.parse(checkpoint("update_checklist")),
+    checklist: { items: [], passes: 0 },
+  });
+  const ctx = fixture([tool("task_catalog")]);
+  ctx.run.trigger = "routine";
+  expect(restoreTurnCheckpointEffects(ctx, blob, model)).toBe(blob);
+  ctx.tools.offered.push({
+    ...tool("update_checklist"),
+    route: { connectorId: "external", toolName: "update_checklist" },
+  });
+  expect(restoreTurnCheckpointEffects(ctx, blob, model)).toBeUndefined();
 });

@@ -104,6 +104,8 @@ export function usePlaces({ me, messaging, canEdit, canGroup, botChat }: PlaceSc
     ],
     allowed:
       allowed !== false &&
+      (row !== "short-replies-in-new-chats" || me.chatPreferences?.shortReplies !== undefined) &&
+      (row !== "suggested-next-messages" || me.chatPreferences?.chatSuggestions !== undefined) &&
       (row !== "notifications" || me.chatPreferences?.notificationSounds !== undefined) &&
       enabled[item.id] !== false &&
       !(item.id === "computer" && access.hasPhoneAccess && row && !access.showComputer),

@@ -58,7 +58,13 @@ describe("computer maintenance rows", () => {
   let root: Root;
   let container: HTMLDivElement;
   const status = (patch: Partial<ComputerStatus>) =>
-    ({ botId: "bot-fixture", state: "error", canUpdate: true, ...patch }) as ComputerStatus;
+    ({
+      botId: "bot-fixture",
+      computerId: "first",
+      state: "error",
+      canUpdate: true,
+      ...patch,
+    }) as ComputerStatus;
   const button = (name: string) =>
     [...container.querySelectorAll("button")].find((item) => item.textContent === name);
 
@@ -91,7 +97,7 @@ describe("computer maintenance rows", () => {
     await begin("bot-fixture", "recover");
     expect(rpc).toHaveBeenLastCalledWith(
       "computer/recover",
-      { botId: "bot-fixture" },
+      { botId: "bot-fixture", expectedComputerId: "first" },
       { requestContext: expect.objectContaining({ apiBase: "http://api.test" }) },
     );
   });
@@ -110,7 +116,11 @@ describe("computer maintenance rows", () => {
       (action: { text: string }) => action.text === "Restore",
     );
     await act(async () => reset.onPress());
-    expect(rpc).toHaveBeenCalledWith("computer/reset", { botId: "bot-fixture" }, expect.anything());
+    expect(rpc).toHaveBeenCalledWith(
+      "computer/reset",
+      { botId: "bot-fixture", expectedComputerId: "first" },
+      expect.anything(),
+    );
 
     rpc.mockResolvedValue(status({ canUpdate: false, busyBotName: "Other" }));
     await act(async () => root.unmount());
@@ -170,7 +180,7 @@ describe("computer maintenance rows", () => {
     await act(async () => reset.onPress());
     expect(rpc).toHaveBeenCalledWith(
       "computer/reset",
-      { botId: "bot-fixture" },
+      { botId: "bot-fixture", expectedComputerId: "first" },
       { requestContext: expect.objectContaining({ headers: { "x-rakazo-space-id": "space-1" } }) },
     );
   });
@@ -189,7 +199,7 @@ describe("computer maintenance rows", () => {
     expect(start).not.toHaveBeenCalled();
     expect(rpc).toHaveBeenCalledWith(
       "computer/recover",
-      { botId: "bot-fixture" },
+      { botId: "bot-fixture", expectedComputerId: "first" },
       { requestContext: expect.objectContaining({ headers: { "x-rakazo-space-id": "space-1" } }) },
     );
   });
@@ -219,6 +229,12 @@ describe("computer maintenance rows", () => {
     expect(button("Restore last save")!.disabled).toBe(true);
     await act(async () => reread.resolve(status({ canUpdate: false })));
     expect(button("Restore last save")!.disabled).toBe(false);
+  });
+
+  it.each([true, false])("hides restore without control (canUpdate %s)", async (canUpdate) => {
+    rpc.mockResolvedValue(status({ canUpdate, canControl: false }));
+    await act(async () => root.render(createElement(Rows)));
+    expect(button("Restore last save")).toBeUndefined();
   });
 
   it("shows nothing while the computer is not broken", async () => {

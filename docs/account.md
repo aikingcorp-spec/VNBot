@@ -53,7 +53,9 @@ in a bot chat and choose **Settings: Usage**.
 
 In **Settings → General**:
 
-- **Export data** downloads a zip of your account: every space's chats, files and bot workspaces.
+- **Export data** downloads a ZIP with chats, files and bot workspaces. Side chats and private
+  chat attachments stay on the original server. Large workspace files and unreadable files may
+  also be missing. Save these separately before deleting the originals.
 - **Import data** loads an export, for example to move between two VNBot servers.
 - **Import an agent** brings in an OpenClaw, Hermes or ChatGPT assistant. See
   [Import an agent](./import-an-agent.md).

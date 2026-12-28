@@ -2,6 +2,7 @@ import { Alert, Platform } from "react-native";
 
 import { isComposeViewAvailable } from "../native/compose-available";
 import { showIOSActionSheet } from "../native/ios-action-sheet";
+import type { MessageAction } from "./message-action-sheet-store";
 import { showMessageActionSheet } from "./message-action-sheet-store";
 
 export function isMessageActionSheetAvailable() {
@@ -18,8 +19,6 @@ export function isMessageActionSheetAvailable() {
     ].every(isComposeViewAvailable)
   );
 }
-
-type MessageAction = { text: string; onPress: () => void };
 
 export function presentMessageActionSheet({
   actions,
@@ -38,10 +37,12 @@ export function presentMessageActionSheet({
   colorScheme: "light" | "dark";
 }): void {
   if (Platform.OS === "ios") {
+    const destructive = actions.flatMap((action, index) => (action.destructive ? [index] : []));
     showIOSActionSheet(
       {
         options: [...actions.map((action) => action.text), cancel],
         cancelButtonIndex: actions.length,
+        ...(destructive.length ? { destructiveButtonIndex: destructive } : {}),
         title,
         userInterfaceStyle: colorScheme,
       },

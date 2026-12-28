@@ -78,6 +78,9 @@ export const VI_MESSAGES: Record<string, string> = {
   "Let a bot browse through this computer?": "Cho phép bot duyệt web qua máy của bạn?",
   "Approved sites": "Trang web được phép",
   Cancel: "Hủy",
+  "Allow VNBot to control this app briefly?":
+    "Cho phép VNBot điều khiển ứng dụng này trong giây lát?",
+  "Unnamed bot": "Bot chưa đặt tên",
   Allow: "Cho phép",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Bot trên {host} có thể chạy lệnh, đọc và sửa file, mở ứng dụng bằng quyền tài khoản của bạn. Có thể thu hồi trong Cài đặt.",
@@ -308,37 +311,6 @@ export const VI_MESSAGES: Record<string, string> = {
     "Bot vẫn đang làm việc. Khởi động lại ngay có thể gián đoạn tác vụ.",
   "VNBot could not check whether bots are still working. Restarting may interrupt tasks.":
     "VNBot chưa kiểm tra được bot có đang làm việc không. Khởi động lại có thể gián đoạn tác vụ.",
-  "Share calendar names?": "Chia sẻ tên lịch?",
-  "Share reminder list names?": "Chia sẻ tên danh sách lời nhắc?",
-  "Read calendar events?": "Đọc sự kiện lịch?",
-  "Add calendar event?": "Thêm sự kiện lịch?",
-  Add: "Thêm",
-  "All day": "Cả ngày",
-  "Repeats every {interval} day(s)": "Lặp lại mỗi {interval} ngày",
-  "Repeats every {interval} week(s)": "Lặp lại mỗi {interval} tuần",
-  "{count} occurrences": "{count} lần xuất hiện",
-  "Read reminders?": "Đọc lời nhắc?",
-  "Add reminder?": "Thêm lời nhắc?",
-  "Complete reminder?": "Hoàn tất lời nhắc?",
-  Complete: "Hoàn tất",
-  "Search notes?": "Tìm trong ghi chú?",
-  "Read note?": "Đọc ghi chú?",
-  "Add note?": "Thêm ghi chú?",
-  "Read your messages?": "Đọc tin nhắn của bạn?",
-  "All conversations": "Tất cả cuộc trò chuyện",
-  "Send this message?": "Gửi tin nhắn này?",
-  Send: "Gửi",
-  "Search contacts?": "Tìm trong danh bạ?",
-  "Search Mail?": "Tìm trong Mail?",
-  Inbox: "Hộp thư đến",
-  Sent: "Đã gửi",
-  "Read email?": "Đọc email?",
-  "To: {addresses}": "Đến: {addresses}",
-  "Cc: {addresses}": "Cc: {addresses}",
-  "Create email draft?": "Tạo bản nháp email?",
-  Create: "Tạo",
-  "Share your location?": "Chia sẻ vị trí của bạn?",
-  Share: "Chia sẻ",
   "Can't read this part of the screen.": "Không thể đọc phần này của màn hình.",
   "Click something to ask about it, or drag to select an area.":
     "Nhấp vào một mục để hỏi về mục đó hoặc kéo để chọn một vùng.",
@@ -386,9 +358,45 @@ export const VI_MESSAGES: Record<string, string> = {
     "{provider} sẽ nhận âm thanh của bạn, có thể đọc nội dung và điều khiển các ứng dụng bạn yêu cầu Điều khiển trực tiếp mở cũng như xem hình ảnh cửa sổ của các ứng dụng đó. Bạn có thể thu hồi quyền này trong phần cài đặt Điều khiển trực tiếp.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Điều khiển trực tiếp bắt đầu từ {app} và có thể chuyển sang các ứng dụng khác. {provider} sẽ nhận âm thanh của bạn, văn bản trong cửa sổ và hình ảnh cửa sổ ứng dụng. Quyền này cũng áp dụng cho các phiên Điều khiển trực tiếp sau này trên thiết bị này. Bạn có thể thu hồi quyền này trong phần cài đặt Điều khiển trực tiếp.",
+  "Allow VNBot to control your screen?": "Cho phép VNBot điều khiển màn hình của bạn?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot nhìn thấy toàn bộ màn hình và dùng chuột, bàn phím để làm theo lời bạn mà không hỏi lại ở từng bước. Để kết thúc, bạn có thể nói “dừng lại” hoặc bấm Dừng.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} có thể nhận âm thanh và hình ảnh màn hình của bạn.",
   "Allow hands-free Live on this device":
     "Cho phép Điều khiển trực tiếp rảnh tay trên thiết bị này",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "Ở chế độ rảnh tay, Điều khiển trực tiếp có thể chuyển ứng dụng, nhấp và điền các trường trống mà không cần hỏi trước. Giọng nói gần đó hoặc nội dung gây hiểu lầm trên màn hình có thể kích hoạt thao tác.",
   "Allow and start Live": "Cho phép và bắt đầu Điều khiển trực tiếp",
+  "Let bots on {host} use Calendar?": "Cho phép bot trên {host} dùng Lịch?",
+  "They can read your events and add new ones.":
+    "Bot có thể đọc sự kiện của bạn và thêm sự kiện mới.",
+  "Let bots on {host} use Reminders?": "Cho phép bot trên {host} dùng Lời nhắc?",
+  "They can read your reminders, add new ones and mark them done.":
+    "Bot có thể đọc lời nhắc của bạn, thêm lời nhắc mới và đánh dấu đã xong.",
+  "Let bots on {host} use Notes?": "Cho phép bot trên {host} dùng Ghi chú?",
+  "They can read your notes and create new ones.":
+    "Bot có thể đọc ghi chú của bạn và tạo ghi chú mới.",
+  "Let bots on {host} use Messages?": "Cho phép bot trên {host} dùng Tin nhắn?",
+  "They can read your texts. You approve each text before it is sent.":
+    "Bot có thể đọc tin nhắn của bạn. Bạn duyệt từng tin nhắn trước khi gửi.",
+  "Let bots on {host} use Contacts?": "Cho phép bot trên {host} dùng Danh bạ?",
+  "They can search your contacts.": "Bot có thể tìm trong danh bạ của bạn.",
+  "Let bots on {host} use Mail?": "Cho phép bot trên {host} dùng Mail?",
+  "They can search and read your email and save drafts.":
+    "Bot có thể tìm và đọc email của bạn và lưu bản nháp.",
+  "Let bots on {host} see this Mac’s location?":
+    "Cho phép bot trên {host} xem vị trí của máy Mac này?",
+  "They can see where this Mac is.": "Bot có thể thấy máy Mac này đang ở đâu.",
+  "You can revoke access from the app menu.":
+    "Bạn có thể thu hồi quyền truy cập trong menu ứng dụng.",
+  "Send this text to {recipient}?": "Gửi tin nhắn này đến {recipient}?",
+  "From a bot on {host}": "Từ một bot trên {host}",
+  Send: "Gửi",
+  "Mac app access is off for this session only.":
+    "Quyền truy cập ứng dụng Mac chỉ tạm ngừng trong phiên này.",
+  "Check write access and retry before restarting VNBot.":
+    "Kiểm tra quyền ghi tệp rồi thử lại trước khi mở lại VNBot.",
+  "Retry Revoking Mac App Access": "Thử thu hồi quyền truy cập ứng dụng Mac lần nữa",
+  "Revoke Mac App Access": "Thu hồi quyền truy cập ứng dụng Mac",
 };

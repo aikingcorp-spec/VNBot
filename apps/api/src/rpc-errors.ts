@@ -5,6 +5,7 @@ import {
   SandboxAllowanceUsedError,
   SandboxDamagedError,
   SandboxDiskTooLargeError,
+  SandboxProviderAccountError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
@@ -12,7 +13,7 @@ import {
 } from "@rakazo/adapter-kit";
 import { ComputerRecoveryRequiredError } from "@rakazo/adapters";
 import { ConnectionSetupError, PHONE_CODE_INVALID } from "@rakazo/contracts";
-import { ClientError, RetryAfterError } from "@rakazo/core";
+import { ClientError, ClientRefusal, RetryAfterError } from "@rakazo/core";
 import { databaseOutage, IsolationError, ProviderTransactionBusyError } from "@rakazo/db";
 import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
@@ -94,6 +95,7 @@ export function handleRpcError(
       ...((error.code === "TRIAL_START_LIMIT" || error.code === PHONE_CODE_INVALID) && {
         data: error.details,
       }),
+      ...(error instanceof ClientRefusal && { data: { kind: error.reason } }),
       ...(error instanceof RetryAfterError && {
         data: { ...error.details, retryAfterSeconds: error.retryAfterSeconds },
       }),
@@ -130,6 +132,11 @@ export function handleRpcError(
       message: error.message,
       cause: error,
     });
+  }
+  // The computer provider account the person connected refused to start it: theirs to fix.
+  if (error instanceof SandboxProviderAccountError && error.ownAccount) {
+    getLogger().warn(`rpc ${path.join("/")} own computer account refused the request`);
+    throw new ORPCError("CONFLICT", { message: error.message, cause: error });
   }
   // The computer provider did not start the computer in time, or could not be reached: an outage
   // on its side the user can retry, not a server failure.

@@ -98,6 +98,11 @@ export const KO_MESSAGES: Record<string, string> = {
     "{provider}에 음성이 전송됩니다. 제공업체는 실시간 제어에서 열어 달라고 요청한 앱의 내용을 읽고 앱을 제어할 수 있으며 앱 창의 이미지도 볼 수 있습니다. 실시간 제어 설정에서 이 권한을 취소할 수 있습니다.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "실시간 제어는 {app}에서 시작하며 다른 앱으로 전환할 수 있습니다. {provider}에 음성, 창의 텍스트, 앱 창의 이미지가 전송됩니다. 이 권한은 이 기기에서 앞으로 시작하는 실시간 제어 세션에도 적용됩니다. 실시간 제어 설정에서 이 권한을 취소할 수 있습니다.",
+  "Allow VNBot to control your screen?": "VNBot이 화면을 제어하도록 허용할까요?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot은 화면 전체를 보며, 단계마다 허락을 구하지 않고 마우스와 키보드를 사용해 말한 대로 작업합니다. 제어를 끝내려면 “stop”이라고 말하거나 중지 버튼을 누르세요.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider}에 음성과 화면 이미지가 전송될 수 있습니다.",
   "Allow hands-free Live on this device": "이 기기에서 핸즈프리 실시간 제어 허용",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "핸즈프리 실시간 제어는 확인 없이 앱을 전환하고 클릭하고 빈 입력란을 채울 수 있습니다. 주변의 목소리나 오해를 유발하는 화면 내용으로 인해 동작이 실행될 수 있습니다.",
@@ -108,6 +113,8 @@ export const KO_MESSAGES: Record<string, string> = {
   "Let a bot browse through this computer?": "봇이 이 컴퓨터를 통해 웹을 탐색하도록 허용할까요?",
   "Approved sites": "승인된 사이트",
   Cancel: "취소",
+  "Allow VNBot to control this app briefly?": "VNBot이 잠시 이 앱을 제어하도록 허용할까요?",
+  "Unnamed bot": "이름 없는 봇",
   Allow: "허용",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "{host}의 봇이 계정 권한으로 명령을 실행하고, 파일을 읽고 변경하고, 앱을 실행할 수 있습니다. 설정에서 접근을 취소할 수 있습니다.",
@@ -337,37 +344,6 @@ export const KO_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
-  "Share calendar names?": "캘린더 이름을 공유할까요?",
-  "Share reminder list names?": "미리 알림 목록 이름을 공유할까요?",
-  "Read calendar events?": "캘린더 일정을 읽을까요?",
-  "Add calendar event?": "캘린더 일정을 추가할까요?",
-  Add: "추가",
-  "All day": "종일",
-  "Repeats every {interval} day(s)": "{interval}일마다 반복",
-  "Repeats every {interval} week(s)": "{interval}주마다 반복",
-  "{count} occurrences": "{count}회",
-  "Read reminders?": "미리 알림을 읽을까요?",
-  "Add reminder?": "미리 알림을 추가할까요?",
-  "Complete reminder?": "미리 알림을 완료할까요?",
-  Complete: "완료",
-  "Search notes?": "메모를 검색할까요?",
-  "Read note?": "메모를 읽을까요?",
-  "Add note?": "메모를 추가할까요?",
-  "Read your messages?": "메시지를 읽을까요?",
-  "All conversations": "모든 대화",
-  "Send this message?": "이 메시지를 보낼까요?",
-  Send: "보내기",
-  "Search contacts?": "연락처를 검색할까요?",
-  "Search Mail?": "Mail을 검색할까요?",
-  Inbox: "받은 편지함",
-  Sent: "보낸 편지함",
-  "Read email?": "이메일을 읽을까요?",
-  "To: {addresses}": "받는 사람: {addresses}",
-  "Cc: {addresses}": "참조: {addresses}",
-  "Create email draft?": "이메일 초안을 만들까요?",
-  Create: "만들기",
-  "Share your location?": "위치를 공유하시겠습니까?",
-  Share: "공유",
   "Can't read this part of the screen.": "화면의 이 부분을 읽을 수 없습니다.",
   "Click something to ask about it, or drag to select an area.":
     "궁금한 항목을 클릭하거나 드래그하여 영역을 선택하세요.",
@@ -395,4 +371,31 @@ export const KO_MESSAGES: Record<string, string> = {
     "필요하면 Google Antigravity CLI를 설치하고 이 컴퓨터에서 로그인할까요?",
   "Bots on this server may use your Google account and quota.":
     "이 서버의 봇이 내 Google 계정과 할당량을 사용할 수 있습니다.",
+  "Let bots on {host} use Calendar?": "{host}의 봇이 캘린더를 사용하도록 허용하겠습니까?",
+  "They can read your events and add new ones.": "이벤트를 읽고 새 이벤트를 추가할 수 있습니다.",
+  "Let bots on {host} use Reminders?": "{host}의 봇이 미리 알림을 사용하도록 허용하겠습니까?",
+  "They can read your reminders, add new ones and mark them done.":
+    "미리 알림을 읽고, 새로 추가하고, 완료로 표시할 수 있습니다.",
+  "Let bots on {host} use Notes?": "{host}의 봇이 메모를 사용하도록 허용하겠습니까?",
+  "They can read your notes and create new ones.": "메모를 읽고 새 메모를 만들 수 있습니다.",
+  "Let bots on {host} use Messages?": "{host}의 봇이 메시지를 사용하도록 허용하겠습니까?",
+  "They can read your texts. You approve each text before it is sent.":
+    "메시지를 읽을 수 있습니다. 보내기 전에 매번 직접 승인합니다.",
+  "Let bots on {host} use Contacts?": "{host}의 봇이 연락처를 사용하도록 허용하겠습니까?",
+  "They can search your contacts.": "연락처를 검색할 수 있습니다.",
+  "Let bots on {host} use Mail?": "{host}의 봇이 Mail을 사용하도록 허용하겠습니까?",
+  "They can search and read your email and save drafts.":
+    "이메일을 검색하고 읽고 임시 저장할 수 있습니다.",
+  "Let bots on {host} see this Mac’s location?":
+    "{host}의 봇이 이 Mac의 위치를 보도록 허용하겠습니까?",
+  "They can see where this Mac is.": "이 Mac이 어디에 있는지 볼 수 있습니다.",
+  "You can revoke access from the app menu.": "앱 메뉴에서 접근 권한을 취소할 수 있습니다.",
+  "Send this text to {recipient}?": "이 메시지를 {recipient}에게 보내겠습니까?",
+  "From a bot on {host}": "{host}의 봇이 보냄",
+  Send: "보내기",
+  "Mac app access is off for this session only.": "Mac 앱 접근은 이 세션에서만 꺼져 있습니다.",
+  "Check write access and retry before restarting VNBot.":
+    "VNBot을 다시 시작하기 전에 쓰기 권한을 확인하고 다시 시도하세요.",
+  "Retry Revoking Mac App Access": "Mac 앱 접근 취소 다시 시도",
+  "Revoke Mac App Access": "Mac 앱 접근 권한 취소",
 };

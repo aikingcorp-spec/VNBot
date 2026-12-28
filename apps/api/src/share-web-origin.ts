@@ -1,3 +1,4 @@
+import { isLoopbackHost } from "@rakazo/contracts/network-host";
 import { bestEffort } from "@rakazo/logging";
 import type { RouterContext } from "./routes/context.js";
 
@@ -24,4 +25,15 @@ export async function resolveShareWebOrigin(
     return deps.env.webOrigin;
   }
   return `https://${device.logicalHost}.${zone}`;
+}
+
+/**
+ * Where an organization invitation opens: the server's own domain when its owner set one, else the
+ * computer's remote address while that is on. A personal computer with neither keeps its local one.
+ */
+export async function resolveInvitationOrigin(
+  deps: Parameters<typeof resolveShareWebOrigin>[0],
+): Promise<string> {
+  const { webOrigin } = deps.env;
+  return isLoopbackHost(new URL(webOrigin).hostname) ? resolveShareWebOrigin(deps) : webOrigin;
 }

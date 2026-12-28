@@ -50,12 +50,21 @@ for (const width of [390, 1280]) {
       },
       width === 390 ? "dark" : "light",
     );
-    await page.route("**/rpc/me", async (route) => {
-      const response = await route.fetch();
-      const body = (await response.json()) as { json: Record<string, unknown> };
-      if (body.json.needsGuidedOnboarding) body.json.needsModel = !connected;
-      await route.fulfill({ response, json: body });
-    });
+    for (const path of ["me", "bootstrap"] as const) {
+      await page.route(`**/rpc/${path}`, async (route) => {
+        try {
+          const response = await route.fetch();
+          type Account = { needsGuidedOnboarding?: boolean; needsModel?: boolean };
+          const body = (await response.json()) as { json?: Account & { me?: Account } };
+          const me = path === "me" ? body.json : body.json?.me;
+          if (me?.needsGuidedOnboarding) me.needsModel = !connected;
+          await route.fulfill({ response, json: body });
+        } catch {
+          // A page change drops the read it had in flight; the next page asks again.
+          await route.abort().catch(() => {});
+        }
+      });
+    }
     await page.route("**/rpc/models/connect", async (route) => {
       attempted += 1;
       connected = true;

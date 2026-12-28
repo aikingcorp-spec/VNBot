@@ -31,7 +31,6 @@ describe("notifications.subscribe space change signals", () => {
     const followSpaceChanges = vi.fn(async function* (scope: string) {
       if (scope !== actor.spaceId) return;
       yield "computerUpdates" as const;
-      yield "pages" as const;
       yield "runs" as const;
       yield "routines" as const;
     });
@@ -45,7 +44,6 @@ describe("notifications.subscribe space change signals", () => {
     try {
       const iterator = (await client.notifications.subscribe({}))[Symbol.asyncIterator]();
       expect((await iterator.next()).value).toEqual({ type: "computerUpdates" });
-      expect((await iterator.next()).value).toEqual({ type: "pages" });
       expect((await iterator.next()).value).toEqual({ type: "runs" });
       expect((await iterator.next()).value).toEqual({ type: "routines" });
       expect(followSpaceChanges).toHaveBeenCalledWith(actor.spaceId, expect.any(AbortSignal));
@@ -110,9 +108,6 @@ describe("notifications.subscribe space change signals", () => {
   ] as const)(
     "delivers opening %s signals on the signed-in account's topic",
     async (kind, scopeForUser) => {
-      // Vault signals come only from credential providers, so only people with one follow them.
-      if (kind === "vault")
-        vi.stubEnv("RAKAZO_CREDENTIAL_PROVIDER_ORIGINS", "https://gateway.example.test");
       const controller = new AbortController();
       const followSpaceChanges = vi.fn(async function* (scope: string) {
         if ((kind !== "pages" && scope === actor.spaceId) || scope === scopeForUser(actor.userId)) {
@@ -135,7 +130,6 @@ describe("notifications.subscribe space change signals", () => {
         );
       } finally {
         controller.abort();
-        vi.unstubAllEnvs();
       }
     },
   );

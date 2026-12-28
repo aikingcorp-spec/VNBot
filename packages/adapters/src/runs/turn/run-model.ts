@@ -6,12 +6,13 @@ import type {
   ModelCredentialFailedState,
   ModelCredentialRetireReason,
 } from "@rakazo/adapter-kit";
+import { isModelCredentialRejected } from "@rakazo/adapter-kit";
 import {
   canonicalPiProviderId,
   creditOfferingFromConnectionId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
-import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
+import { isTimeoutError, MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
 import { readSpacePolicy, runWithSystemBypass } from "@rakazo/db";
 import {
   approvedModelCreditOffering,
@@ -37,6 +38,7 @@ import {
   cloudflareModelConfigMessage,
   cloudflareProviderEnv,
 } from "../../models/endpoints/cloudflare-ai-gateway.js";
+import { resolveCodexCyberAccessProgram } from "../../models/endpoints/codex-model-fields.js";
 import { assertAllowedOpenAiCompatibleUrl } from "../../models/endpoints/openai-compatible-url.js";
 import { readModelCredential } from "../../models/model-credential-read.js";
 import {
@@ -97,6 +99,25 @@ export function isTerminalModelSetupError(error: unknown): boolean {
       (error.message === CLOUDFLARE_AI_GATEWAY_CONFIG_MESSAGE ||
         error.message === cloudflareModelConfigMessage(CLOUDFLARE_WORKERS_AI_PROVIDER_ID)))
   );
+}
+
+/** Bounded failure reason for model setup/fallback logs, without leaking raw error text. */
+export function modelSetupFailureReason(error: unknown): string {
+  if (error instanceof HostedModelCreditsRequiredError) return "credits_required";
+  if (error instanceof ModelCreditConnectionUnavailableError)
+    return "credit_connection_unavailable";
+  if (isRetiredModelCredentialError(error)) return "credential_retired";
+  if (isModelCredentialRejected(error)) return "credential_rejected";
+  if (error instanceof ModelConnectionGoneError) return "connection_gone";
+  if (error instanceof UnavailableModelForAuthError) return "model_unavailable_for_auth";
+  if (
+    error instanceof Error &&
+    (error.message === CLOUDFLARE_AI_GATEWAY_CONFIG_MESSAGE ||
+      error.message === cloudflareModelConfigMessage(CLOUDFLARE_WORKERS_AI_PROVIDER_ID))
+  )
+    return "gateway_config_error";
+  if (isTimeoutError(error)) return "timeout";
+  return "setup_error";
 }
 
 export async function fleetPrepareDeps(
@@ -222,7 +243,9 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     !args[7]?.creditOfferingId
   )
     throw new UnavailableModelForAuthError("Selected personal connection is unavailable");
+  const creditOfferingId = args[7]?.creditOfferingId;
   if (
+    !creditOfferingId &&
     !args[3] &&
     !selectedConnection &&
     billingEnabled &&
@@ -232,7 +255,6 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     // Funded managed backups use deployment credentials just like the primary.
     args[7] = { ...args[7], requireStoredSecret: false };
   }
-  const creditOfferingId = args[7]?.creditOfferingId;
   if (creditOfferingId) {
     if (
       args[3] ||
@@ -371,7 +393,7 @@ function storedModelRunFields(
   return {
     baseUrl,
     headers: endpoint?.headers,
-    apiProtocol: endpoint?.apiProtocol,
+    apiProtocol: settings.apiProtocol,
     allowPrivateEndpoint,
     accountId: apiKeySecret?.accountId,
     gatewayId: apiKeySecret?.gatewayId,
@@ -384,6 +406,7 @@ function storedModelRunFields(
     contextWindow: settings.contextWindow,
     maxTokens: settings.maxTokens,
     reasoning: settings.reasoning,
+    thinkingLevels: endpoint?.listedModels?.[modelId]?.thinkingLevels,
     thinkingLevel: settings.thinkingLevel,
   };
 }
@@ -425,6 +448,7 @@ async function resolveModelKeyMaterial(
   projectId?: string;
   region?: string;
   zeroDataRetention?: boolean;
+  cyberAccessProgram?: AgentRunRequest["model"]["cyberAccessProgram"];
   baseUrl?: string;
   apiProtocol?: AgentRunRequest["model"]["apiProtocol"];
   headers?: Record<string, string>;
@@ -433,6 +457,7 @@ async function resolveModelKeyMaterial(
   contextWindow?: number;
   cost?: AgentRunRequest["model"]["cost"];
   reasoning?: boolean;
+  thinkingLevels?: AgentRunRequest["model"]["thinkingLevels"];
   /** The level for runs that pick none: the model's own, else its connection's for that model. */
   thinkingLevel?: string | null;
   maxTokens?: number;
@@ -538,7 +563,7 @@ async function resolveModelKeyMaterial(
             credentialUserId,
             resolved.secret,
             modelId,
-            { waitMs: CODEX_LIVE_RUN_WAIT_MS },
+            { waitMs: resolved.secret.daybreak === true ? CODEX_LIVE_RUN_WAIT_MS : 0 },
           );
         }
         assertCompatibleModelEnabled(credential, resolved.secret, modelId);
@@ -565,6 +590,13 @@ async function resolveModelKeyMaterial(
         return {
           ...fields,
           apiKey: resolved.apiKey,
+          cyberAccessProgram:
+            provider === CHATGPT_OAUTH_PROVIDER && resolved.secret.kind === "oauth"
+              ? resolveCodexCyberAccessProgram(
+                  liveCodex?.cyberAccessPrograms,
+                  resolved.secret.daybreak === true,
+                )
+              : undefined,
           contextWindow: fields.contextWindow ?? liveCodex?.contextWindow,
           reasoning: liveCodex?.reasoningEfforts.length ? true : fields.reasoning,
           thinkingLevel: savedThinkingLevel(
@@ -639,6 +671,7 @@ export function resolvedModelRunFields(
     ...(resolved.projectId ? { projectId: resolved.projectId } : {}),
     ...(resolved.region ? { region: resolved.region } : {}),
     ...(resolved.zeroDataRetention ? { zeroDataRetention: true } : {}),
+    ...(resolved.cyberAccessProgram ? { cyberAccessProgram: resolved.cyberAccessProgram } : {}),
     baseUrl: resolved.baseUrl,
     apiProtocol: resolved.apiProtocol,
     headers: resolved.headers,
@@ -647,6 +680,7 @@ export function resolvedModelRunFields(
     contextWindow: resolved.contextWindow,
     ...(resolved.cost ? { cost: resolved.cost } : {}),
     reasoning: resolved.reasoning,
+    thinkingLevels: resolved.thinkingLevels,
     maxTokens: resolved.maxTokens,
     acceptsImages: resolved.acceptsImages,
     maxImagesPerPrompt: resolved.maxImagesPerPrompt,

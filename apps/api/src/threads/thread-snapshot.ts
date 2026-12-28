@@ -1,4 +1,4 @@
-import { sandboxKindCapabilities } from "@rakazo/adapters";
+import { recoverAbandonedBoot, sandboxKindCapabilities } from "@rakazo/adapters";
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
@@ -8,7 +8,7 @@ import {
   projectMessages,
   runFailureError,
 } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   botRunStatuses,
   isPrivateBot,
@@ -53,7 +53,7 @@ function loadLiveEvents(tx: Prisma.TransactionClient, threadId: string, runs: { 
 }
 
 export async function threadSnapshot(
-  deps: { prisma: PrismaClient },
+  deps: { prisma: PrismaClient; events?: ThreadEvents },
   target: ThreadTarget,
   viewerId?: string,
 ): Promise<ThreadSnapshot> {
@@ -142,9 +142,15 @@ export async function threadSnapshot(
             botId: target.botId,
             botName: target.bot.name,
           }));
-        const currentRun =
-          pickPrimaryPrivateActiveRun(activeRuns) ??
-          (newestTerminal?.status === "failed" ? newestTerminal : null);
+        const primary = pickPrimaryPrivateActiveRun(activeRuns);
+        const failure = newestTerminal?.status === "failed" ? newestTerminal : null;
+        // A question left unanswered can wait for days; it must not hide a later reply's failure.
+        // Its run may be older than the question, so compare with when it began to wait.
+        const failedSince =
+          primary?.status === "waiting_input" &&
+          failure &&
+          (failure.completedAt ?? failure.createdAt) > primary.updatedAt;
+        const currentRun = failedSince ? failure : (primary ?? failure);
         const liveRuns = activeRuns.filter((run) => run.trigger !== "bot_message");
         const [liveEvents, helperQuestionRuns] = await Promise.all([
           loadLiveEvents(tx, target.threadId, liveRuns),
@@ -163,6 +169,10 @@ export async function threadSnapshot(
       },
       { timeout: 15_000, maxWait: 5_000 },
     );
+    let computer = core.computer;
+    if (await recoverAbandonedBoot({ prisma: deps.prisma, events: deps.events }, computer)) {
+      computer = await deps.prisma.computer.findUnique({ where: { id: computer!.id } });
+    }
     return {
       botId: target.botId,
       threadId: target.threadId,
@@ -172,7 +182,7 @@ export async function threadSnapshot(
       run: core.run,
       activeRuns: core.activeRuns.map(mapRun),
       computer: {
-        ...toComputerStatus(target.botId, core.computer, core.work, core.shared, viewerId),
+        ...toComputerStatus(target.botId, computer, core.work, core.shared, viewerId),
         ...(privateChatOff ? { privateChatOff: true } : {}),
       },
     };
@@ -217,14 +227,14 @@ export async function threadSnapshot(
         // lack a completion timestamp, so rank them by creation time in the same query.
         tx.$queryRaw<Array<Parameters<typeof mapRunWithRetryEligibility>[1]>>`
           SELECT id, "userId", "botId", "threadId", "taskId", status, trigger, "routineId",
-                 "modelProvider", "modelId", error, "startedAt", "completedAt", "createdAt", "sourceMessageId"
+                 "modelProvider", "modelId", "modelPinned", error, "startedAt", "completedAt", "createdAt", "sourceMessageId"
           FROM runs
           WHERE "threadId" = ${target.threadId}
             AND trigger NOT IN (${hiddenTriggerSql})
             AND status IN ('failed', 'completed', 'cancelled')
           ORDER BY COALESCE("completedAt", "createdAt") DESC, "createdAt" DESC, id DESC
           LIMIT 1`,
-        botRunStatuses(tx, target.memberBotIds),
+        botRunStatuses(tx, target.memberBotIds, viewerId),
       ]);
       const [liveEvents, helperQuestionRuns] = await Promise.all([
         loadLiveEvents(tx, target.threadId, activeRuns),
@@ -345,12 +355,12 @@ function messagesWithLiveEvents(
 
 async function mapRunWithRetryEligibility(
   tx: Prisma.TransactionClient,
-  run: Parameters<typeof mapRun>[0] & { sourceMessageId: string | null },
+  run: Parameters<typeof mapRun>[0] & { sourceMessageId: string | null; modelPinned: boolean },
   viewerId: string | undefined,
 ) {
   const mapped = mapRun(run);
   if (await findRetryableReplySource(tx, run, viewerId)) {
-    return { ...mapped, retryable: true };
+    return { ...mapped, retryable: true, ...(run.modelPinned ? { modelPinned: true } : {}) };
   }
   return mapped;
 }

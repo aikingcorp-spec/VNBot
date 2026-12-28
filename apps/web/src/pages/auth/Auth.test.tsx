@@ -412,7 +412,10 @@ it.each([true, false])(
       data: { success: true },
       error: null,
     } as never);
-    vi.mocked(authClient.signIn.emailOtp).mockResolvedValue({ data: {}, error: null } as never);
+    vi.mocked(authClient.signIn.emailOtp).mockResolvedValue({
+      data: { user: { id: "user-1" } },
+      error: null,
+    } as never);
     await render();
     await enter(host.querySelector('input[name="email"]'), " person@example.com ");
     expect(host.querySelector('button[type="submit"]')!.textContent).toBe("Send code");
@@ -484,7 +487,7 @@ it("creates an account from the email and keeps it when going back from the code
       data: null,
       error: { code: "INVALID_OTP", message: "Invalid OTP", status: 400, statusText: "" },
     } as never)
-    .mockResolvedValueOnce({ data: {}, error: null } as never);
+    .mockResolvedValueOnce({ data: { user: { id: "user-1" } }, error: null } as never);
   await render("up");
   expect(host.querySelector('input[name="name"]')).toBeNull();
   await enter(host.querySelector('input[name="email"]'), "ada@example.com");

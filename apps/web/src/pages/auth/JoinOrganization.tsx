@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/client";
 import type { OrganizationInvitationPreview } from "@rakazo/contracts";
 import { Button, cn } from "@rakazo/ui-web";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useSave } from "../../lib/query/query";
 import { clearSpaceSelection, rpc, selectSpace } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -26,8 +26,7 @@ function refusal(error: unknown): { message: string | null } | null {
   return { message: error.status === 404 ? null : errorText(error) };
 }
 
-export function JoinOrganizationPage() {
-  const { invitationId = "" } = useParams();
+export function JoinOrganizationPage({ invitationId }: { invitationId: string }) {
   const navigate = useNavigate();
   const [state, setState] = useState<JoinState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);

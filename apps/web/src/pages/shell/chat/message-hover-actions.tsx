@@ -6,6 +6,7 @@ import {
   canPinMessage,
   copyableMessageText,
   formatTimeSeparator,
+  isPendingSendMessage,
   replyPageBlocks,
   skippableMessageImages,
 } from "@rakazo/core";
@@ -24,6 +25,7 @@ import {
 } from "@rakazo/ui-web";
 import {
   Check,
+  Code,
   Copy,
   FilePlus2,
   Hash,
@@ -40,13 +42,13 @@ import {
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
-import { isPendingSendMessage } from "../../../lib/composer/pending-send";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { useOpenPage } from "../../../lib/pages/pages";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useMessagePins } from "./message-pins";
 
 type MessageHoverActionsProps = {
+  markdown?: { original: boolean; toggle: () => void };
   message: ThreadMessage;
   side: "start" | "end";
   /** Names whose message this is, when the chat names speakers. */
@@ -137,6 +139,7 @@ function ReplyPageDialog({
 }
 
 function MessageActions({
+  markdown,
   pageTarget,
   message,
   side,
@@ -293,6 +296,12 @@ function MessageActions({
                   <DropdownMenuItem onClick={() => setSharing(true)}>
                     <FilePlus2 size={14} strokeWidth={1.7} />
                     {t`Share as page`}
+                  </DropdownMenuItem>
+                ) : null}
+                {markdown ? (
+                  <DropdownMenuItem onClick={markdown.toggle}>
+                    <Code size={14} strokeWidth={1.7} />
+                    {markdown.original ? t`Show formatted` : t`Show original`}
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem onClick={copyMessage}>

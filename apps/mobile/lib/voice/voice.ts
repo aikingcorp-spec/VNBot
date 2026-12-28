@@ -12,6 +12,8 @@ import {
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
 } from "@rakazo/core";
+import type { VoiceSharingPurpose } from "@rakazo/i18n/voice";
+import { voiceSharingQuery } from "@rakazo/i18n/voice";
 import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import type * as ExpoSpeech from "expo-speech";
@@ -373,7 +375,7 @@ async function speakPrepared(text: string, opts: SpeechOptions, epoch: number): 
     }
     const requestContext = opts.requestContext ?? (await captureApiRequestContext());
     if (!isCurrentSpeech(epoch)) return false;
-    await ensureVoiceConsent(requestContext, opts.scope);
+    await ensureVoiceConsent(requestContext, opts.scope, undefined, "synthesize");
     if (!isCurrentSpeech(epoch)) return false;
     const prepared = await rpc(
       "voice/prepare",
@@ -683,7 +685,7 @@ export async function speakUtterance(
   opts: SpeechOptions & { requestContext?: ApiRequestContext } = {},
 ): Promise<Uint8Array> {
   const requestContext = opts.requestContext ?? (await captureApiRequestContext());
-  await ensureVoiceConsent(requestContext, opts.scope);
+  await ensureVoiceConsent(requestContext, opts.scope, undefined, "synthesize");
   return renderUtterance(text, opts, requestContext);
 }
 
@@ -694,7 +696,8 @@ export async function ensureVoiceConsent(
   requestContext: ApiRequestContext,
   scope?: SettingsScope,
   signal?: AbortSignal,
-  prompt: boolean | "live" = true,
+  purpose: VoiceSharingPurpose = "call",
+  prompt = true,
 ): Promise<void> {
   signal?.throwIfAborted();
   await ensureAiDataConsent({
@@ -704,7 +707,7 @@ export async function ensureVoiceConsent(
         "aiConsent/status",
         {
           uses: ["voice"],
-          ...(prompt === "live" ? { liveVoice: true } : {}),
+          ...voiceSharingQuery(purpose),
           ...(scope ? { settingsScope: scope } : {}),
         },
         { requestContext, signal },
@@ -713,7 +716,7 @@ export async function ensureVoiceConsent(
       signal?.throwIfAborted();
       // Automatic meeting batches can expire in the background. Native alerts cannot be withdrawn.
       if (!prompt) return Promise.resolve(false);
-      return withAbort(promptAiConsent(recipient), signal);
+      return withAbort(promptAiConsent(recipient, purpose), signal);
     },
     allow: (input) => {
       signal?.throwIfAborted();
@@ -728,8 +731,8 @@ export async function ensureVoiceConsent(
       return rpc("aiConsent/decline", input, { requestContext, signal });
     },
     coalesceKey: signal
-      ? JSON.stringify([aiConsentCoalesceKey(requestContext), ++consentRequest])
-      : aiConsentCoalesceKey(requestContext),
+      ? JSON.stringify([aiConsentCoalesceKey(requestContext), purpose, ++consentRequest])
+      : JSON.stringify([aiConsentCoalesceKey(requestContext), purpose]),
   });
 }
 

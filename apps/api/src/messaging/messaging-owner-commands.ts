@@ -7,10 +7,12 @@ import {
   STOPPED_BY_MESSAGE_NOTE,
 } from "@rakazo/adapters";
 import type { MessagingCommand } from "@rakazo/core";
+import { parseMessagingCommand } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   accountPreferencesChangesScope,
   crossSpaceCommunicationAllowed,
+  heldMessagingLinkCode,
   normalizeMessagingLinkCode,
   redeemMessagingLinkCode,
   sharedBotMessagingIdentity,
@@ -20,21 +22,38 @@ import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 import { senderName } from "./messaging-routine-wakes.js";
 
 /**
- * Returns true when the message was exactly a link code that redeemed:
- * the address is now bound to the issuer's chosen bot and a confirmation
- * DM is on its way. An invalid or expired code falls through silently —
- * for linked senders it reads as a normal message, for strangers nothing
- * happens (no oracle, no reply spam).
+ * Returns true when the message was a link attempt: exactly a link code, or an unlinked sender's
+ * YES to the code held for them. A new address's code only asks the person there to confirm the
+ * account it names, as anyone can send someone a deep link carrying their own code; the YES binds.
+ * Otherwise the address is now bound to the issuer's chosen bot and a confirmation DM is on its
+ * way. An invalid or expired code falls through silently — for linked senders it reads as a
+ * normal message, for strangers nothing happens (no oracle, no reply spam).
  */
 export async function tryRedeemLinkCode(
   deps: MessagingInboundDeps,
   event: MessagingInboundMessage,
+  unlinked = false,
 ): Promise<boolean> {
-  const code = normalizeMessagingLinkCode(event.content);
-  if (!code) return false;
+  // Carrier SMS/RCS senders can be forged, so never bind an address or confirm a held code from one.
+  if (event.senderUnverified) return false;
+  const typed = normalizeMessagingLinkCode(event.content);
   const inboundAt = event.sentAt
     ? new Date(Math.min(event.sentAt.getTime(), Date.now()))
     : new Date();
+  const held =
+    !typed && unlinked && parseMessagingCommand(event.content) === "approve"
+      ? await heldMessagingLinkCode(deps.prisma, {
+          provider: event.provider,
+          address: event.from,
+          sentAt: inboundAt,
+        })
+      : null;
+  // A YES sent before the held code's prompt went out links nothing, and is no signup either.
+  if (held && !held.code) return true;
+  const confirmed = held?.code ?? null;
+  const code = typed ?? confirmed;
+  if (!code) return false;
+  const promptLane = { identityId: null, threadId: event.threadId } as const;
   const redeemed = await redeemMessagingLinkCode(
     deps.prisma,
     {
@@ -47,6 +66,7 @@ export async function tryRedeemLinkCode(
       spaceId: event.installationSpaceId,
       installationId: event.installationId,
       userId: event.installationUserId,
+      confirmed: Boolean(confirmed),
     },
     async (tx, linked) => {
       const bot = await tx.bot.findUnique({
@@ -58,13 +78,53 @@ export async function tryRedeemLinkCode(
         tx,
         { id: linked.identityId },
         linked.confirmationKey,
-        `Linked. Messages here now reach "${bot?.name ?? "your agent"}".`,
+        `Đã liên kết. Từ giờ, tin nhắn ở đây sẽ được gửi đến ${linkedBotName(bot)}.`,
+      );
+    },
+    async (tx, held) => {
+      const user = await tx.user.findUniqueOrThrow({
+        where: { id: held.userId },
+        select: { email: true },
+      });
+      const bot = await tx.bot.findUnique({ where: { id: held.botId }, select: { name: true } });
+      // Nothing is linked yet, so the prompt answers in the chat the code came from.
+      await deps.delivery.recordIn(
+        tx,
+        promptLane,
+        [
+          {
+            idempotencyKey: held.promptKey,
+            kind: "link",
+            threadId: event.threadId,
+            body: `Bạn có muốn liên kết cuộc trò chuyện này với tài khoản VNBot ${maskEmail(user.email)} và ${linkedBotName(bot)} không? Trả lời YES để liên kết.`,
+          },
+        ],
+        { replace: true },
       );
     },
   );
   if (!redeemed) return false;
   // A real code that could not link now: a link attempt still, never an ordinary message.
-  if (redeemed === "refused") return true;
+  if (redeemed === "refused") {
+    if (held?.code) {
+      await deps.prisma.$transaction((tx) =>
+        deps.delivery.recordIn(tx, promptLane, [
+          {
+            idempotencyKey: `link-refused:${held.codeId}`,
+            kind: "link",
+            threadId: event.threadId,
+            body: "Chưa liên kết được. Hãy kiểm tra liên kết hiện có trong Cài đặt VNBot rồi xin mã mới.",
+          },
+        ]),
+      );
+      await deps.delivery.send([promptLane]);
+    }
+    return true;
+  }
+  if (redeemed === "held") {
+    await deps.delivery.send([promptLane]);
+    return true;
+  }
   await Promise.all([
     deps.delivery.send([{ identityId: redeemed.identityId }]),
     deps.events.publishSpaceChange?.(
@@ -73,6 +133,21 @@ export async function tryRedeemLinkCode(
     ),
   ]);
   return true;
+}
+
+function linkedBotName(bot: { name: string } | null) {
+  return bot?.name ? `bot “${bot.name}”` : "bot của bạn";
+}
+
+/**
+ * Enough of an email for its owner to recognise it, and for anyone else to see it is not theirs:
+ * `el•r@example.com`.
+ */
+function maskEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  const local = email.slice(0, at);
+  const shown = local.length > 3 ? `${local.slice(0, 2)}•${local.slice(-1)}` : `${local[0] ?? ""}•`;
+  return `${shown}${email.slice(at)}`;
 }
 
 /**
@@ -118,6 +193,8 @@ export function latestPrompt(deps: MessagingInboundDeps, identity: IdentityRow) 
 
 type LatestPrompt = Awaited<ReturnType<typeof latestPrompt>>;
 
+export const UNVERIFIED_ANSWER_REPLY = "Để đảm bảo an toàn, hãy xác nhận trong ứng dụng VNBot.";
+
 /** How long a channel invite or connection request can be answered by text. */
 const TEXT_ANSWER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -157,12 +234,31 @@ async function answeredRequest(
   return null;
 }
 
+async function replyUnverifiedCommand(
+  deps: MessagingInboundDeps,
+  identity: IdentityRow,
+  idempotencyKey: string,
+): Promise<void> {
+  await deps.prisma.$transaction((tx) =>
+    deps.delivery.recordIn(tx, { identityId: identity.id }, [
+      {
+        idempotencyKey,
+        kind: "dm",
+        identityId: identity.id,
+        body: UNVERIFIED_ANSWER_REPLY,
+      },
+    ]),
+  );
+  await deps.delivery.send([{ identityId: identity.id }]);
+}
+
 /** Returns true when the command matched a pending item and was handled. */
 export async function applyOwnerCommand(
   deps: MessagingInboundDeps,
   identity: IdentityRow,
   command: Exclude<MessagingCommand, "stop">,
   prompt: LatestPrompt,
+  senderUnverified = false,
 ): Promise<boolean> {
   if (command === "leave") {
     const membership = await deps.prisma.messagingChannelMember.findFirst({
@@ -170,6 +266,10 @@ export async function applyOwnerCommand(
       orderBy: { updatedAt: "desc" },
     });
     if (!membership) return false;
+    if (senderUnverified) {
+      await replyUnverifiedCommand(deps, identity, `command:unverified:leave:${membership.id}`);
+      return true;
+    }
     // One transaction, so a failed confirmation leaves the membership as it
     // was and a redelivered LEAVE cannot move on to the next group.
     const claimed = await deps.prisma.$transaction(async (tx) => {
@@ -196,6 +296,13 @@ export async function applyOwnerCommand(
 
   const target = await answeredRequest(deps, identity, prompt);
   if (!target) return false;
+  // Anyone can text from a forged number over SMS or RCS, so only the app answers the request.
+  if (senderUnverified) {
+    // Once per request as sent: a later invitation to the same group gets its own reply.
+    const id = `${target.kind === "channel" ? target.membership.id : target.connection.id}:${prompt?.providerHandle}`;
+    await replyUnverifiedCommand(deps, identity, `command:unverified:${id}`);
+    return true;
+  }
   const approved = command === "approve";
 
   if (target.kind === "channel") {

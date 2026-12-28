@@ -1,0 +1,57 @@
+import { expect, it } from "vitest";
+import { instantSteps } from "./live-commands.js";
+
+it.each([
+  ["Mở Facebook", "url https://www.facebook.com"],
+  ["mở một tab Facebook trên trang này đi", "url https://www.facebook.com"],
+  ["Mở tab Facebook giúp anh nhé.", "url https://www.facebook.com"],
+  ["em ơi vào trang Shopee", "url https://shopee.vn"],
+  ["mở vnexpress.net", "url https://vnexpress.net"],
+  ["mở tab mới", "press ctrl+t"],
+  ["Mở cho anh một tab mới", "press ctrl+t"],
+  ["đóng tab này", "press ctrl+w"],
+  ["mở thêm một tab mới nữa đi", "press ctrl+t"],
+  ["đóng cửa sổ này", "press alt+f4"],
+  ["xuống chút nữa", "scroll 5"],
+  ["lên chút", "scroll -5"],
+  ["bấm phím Enter", "press enter"],
+  ["qua tab bên phải", "press ctrl+tab"],
+  ["quay lại", "press alt+left"],
+  ["tải lại trang", "press f5"],
+  ["cuộn xuống", "scroll 5"],
+  ["lướt xuống tiếp đi", "scroll 5"],
+  ["cuộn lên", "scroll -5"],
+  ["xuống cuối trang", "press ctrl+end"],
+  ["cuộn xuống ba lần", "scroll 21"],
+  ["mở Zalo", "open zalo"],
+  ["mở Zalo lên cho anh", "open zalo"],
+  ["Mở ứng dụng Chrome", "open Google Chrome"],
+  ["bấm nút Đăng nhập", "clickName đăng nhập"],
+  ["gõ Xin chào Khoa", "type Xin chào Khoa"],
+  ["viết chữ Cảm ơn chị", "type Cảm ơn chị"],
+  ["tìm áo thun trên Shopee", "url https://shopee.vn/search?keyword=%C3%A1o%20thun"],
+  ["Mở Chrome rồi vào Facebook", "open Google Chrome | url https://www.facebook.com"],
+  ["Open YouTube", "url https://www.youtube.com"],
+])("does %j without a model", (request, steps) => {
+  const said = instantSteps(request)?.map(({ kind, ...step }) =>
+    [kind, ...Object.values(step)].join(" "),
+  );
+  expect(said?.join(" | ")).toBe(steps);
+});
+
+it.each([
+  "bấm vào cái đó",
+  "chuyển sang tab Facebook",
+  "chọn bài đầu tiên",
+  "mở thư mới nhất của chị Lan",
+  "tìm áo thun",
+  "mở Chrome rồi đăng bài mới",
+  "mở tab đơn hàng",
+  "trả lời tin nhắn này là chiều anh qua",
+  "đừng mở Facebook",
+  "sao nó không mở Facebook",
+  "viết thêm một đoạn cảm ơn",
+  "nhập tên khách là chị Lan",
+])("leaves %j to a look at the screen", (request) => {
+  expect(instantSteps(request)).toBeUndefined();
+});

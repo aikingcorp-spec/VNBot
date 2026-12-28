@@ -1,0 +1,10 @@
+"NSMicrophoneUsageDescription" = "VNBot dùng micrô để bạn đọc cho bot ghi lại và gọi thoại với bot.";
+"NSSpeechRecognitionUsageDescription" = "VNBot chuyển lời bạn nói thành văn bản khi bạn đọc cho bot ghi lại hoặc gọi thoại với bot.";
+"NSCalendarsFullAccessUsageDescription" = "Cho phép VNBot đọc và thêm sự kiện vào những lịch bạn chọn cho bot.";
+"NSCalendarsUsageDescription" = "Cho phép VNBot đọc và thêm sự kiện vào những lịch bạn chọn cho bot.";
+"NSRemindersFullAccessUsageDescription" = "Cho phép VNBot đọc, thêm và đánh dấu hoàn thành lời nhắc trong những danh sách bạn chọn cho bot.";
+"NSRemindersUsageDescription" = "Cho phép VNBot đọc, thêm và đánh dấu hoàn thành lời nhắc trong những danh sách bạn chọn cho bot.";
+"NSContactsUsageDescription" = "Cho phép VNBot tìm người trong danh bạ để giúp bot làm việc.";
+"NSAppleEventsUsageDescription" = "Cho phép VNBot dùng các ứng dụng trên máy Mac để giúp bot làm việc sau khi bạn xác nhận từng yêu cầu.";
+"NSLocationUsageDescription" = "Cho phép VNBot chia sẻ vị trí của bạn với bot khi bạn đồng ý.";
+"NSLocationWhenInUseUsageDescription" = "Cho phép VNBot chia sẻ vị trí của bạn với bot khi bạn đồng ý.";

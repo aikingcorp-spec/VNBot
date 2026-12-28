@@ -24,6 +24,13 @@ export async function connectorReads(
   const toolDiscoveryRead =
     catalogControlRead ||
     (connectorTool?.toolDiscovery === true && declaredReadOnly !== false && !batch);
+  // A batch tool declared as a write makes each of its actions one.
+  const declaredReadOnlyFor = (toolName: string) =>
+    approvalScope
+      ? false
+      : toolName === approvalName || toolName === name || declaredReadOnly === false
+        ? declaredReadOnly
+        : ctx.tools.connector.get(toolName)?.readOnly;
   // A read only a provider that vets its tools' effects declared skips approval; a server's own
   // hint never does (see connectorToolRequiresApproval). A failed lookup leaves the call asking.
   const batchReads =
@@ -33,13 +40,6 @@ export async function connectorReads(
           deps.connector.declaredReads(connectorCall, batch.actions, context),
         )
       : undefined;
-  // A batch tool declared as a write makes each of its actions one.
-  const declaredReadOnlyFor = (toolName: string) =>
-    approvalScope || (connectorTool?.batch?.requiresDeclaredRead && !batchReads?.has(toolName))
-      ? false
-      : toolName === approvalName || toolName === name || declaredReadOnly === false
-        ? declaredReadOnly
-        : ctx.tools.connector.get(toolName)?.readOnly;
   // A batch action is vetted only by the batch's own provider, never by a same-named tool elsewhere.
   const vettedReadFor = (toolName: string) =>
     !batch && (toolName === approvalName || toolName === name)

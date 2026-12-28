@@ -8,12 +8,13 @@ import {
   translateServerCopy,
 } from "@rakazo/core";
 import { RunHistoryWriteError, recordUsage, runLeaseTopic } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { withRuntimeCleanup } from "../../runtime/runtime-stream.js";
 import { snapshotReply } from "../assembly/reply-snapshot.js";
+import { handbackSaveTarget, workspaceSaveTarget } from "../assembly/run-computer.js";
 import type { RunContext } from "../assembly/run-context.js";
-import { saveTurnCheckpoint } from "../assembly/run-context.js";
+import { saveTurnCheckpoint, saveTurnForHandback } from "../assembly/run-context.js";
 import { publishMessage } from "../assembly/run-messages.js";
 import { isExactNoResponse } from "../assembly/silent-reply.js";
 import { requeueComputerRun, requeueInterruptedRun } from "../lifecycle/run-lifecycle.js";
@@ -158,7 +159,7 @@ export async function consumeRunEvents(
       )
     : undefined;
   try {
-    for await (const event of withRuntimeCleanup(events, ctx.abortController)) {
+    for await (const event of withRuntimeCleanup(events, ctx.toolAbortController)) {
       if (ctx.state.approval.pausePending) return true;
       if (!ctx.state.lease.valid) return true;
 
@@ -224,6 +225,9 @@ export async function consumeRunEvents(
         settleHeldTurn(ctx, heldTurn, true);
         if (await onToolCalled(ctx, event)) return true;
         resetHeldTurn(reply, heldTurn);
+      } else if (event.type === "checkpoint" && event.resume) {
+        await bestEffort("run.step_checkpoint", saveCompletedStep(ctx, event.blob));
+        event.resume();
       } else if (event.type === "yielded") {
         const ended = await handBackBetweenSteps(ctx, event.checkpoint, event.retryAt);
         event.answer(ended);
@@ -518,6 +522,20 @@ async function onSteered(ctx: RunContext, event: RuntimeEvent<"steered">) {
   reply.narrationStatus = undefined;
 }
 
+async function saveCompletedStep(ctx: RunContext, checkpoint: string) {
+  const { lazy, stored, checkpoint: workspace } = ctx.computer;
+  // A failed computer start has its own checkpoint, before the call that must retry.
+  if (lazy.failed) return;
+  // A step doesn't flush the workspace. A replacement must save the same guest even
+  // when idle sleep is off and the rest of the turn never touches the computer.
+  let target: string | undefined;
+  if (workspace.hasLocalChanges()) {
+    if (!lazy.ready) return;
+    target = workspaceSaveTarget(stored.id, lazy.ready);
+  }
+  await saveTurnCheckpoint(ctx, checkpoint, snapshotReply(ctx.state.reply), target);
+}
+
 /**
  * The process is stopping and the turn finished a step: keep its narration, save the turn and
  * queue the run, so another process resumes with the next model call instead of repeating one.
@@ -534,10 +552,13 @@ async function handBackBetweenSteps(
     "run.hand_back",
     (async () => {
       if (!retryAt) await publishMidTurnNarration(ctx);
-      // Saved before the flush, so a shutdown that cuts the flush short still resumes after
-      // this step.
-      await saveTurnCheckpoint(ctx, checkpoint, snapshotReply(ctx.state.reply));
-      await ctx.computer.checkpoint.flush();
+      // A draining worker may have only seconds left. Hand off the save with the
+      // transcript when the disk survives and idle sleep can still back it up.
+      const ref = ctx.computer.lazy.ready;
+      const draining = !retryAt && deps.stoppingSignal?.aborted;
+      const inherited = draining ? ctx.computer.checkpoint.pendingTarget() : undefined;
+      const target = draining ? await handbackSaveTarget(ctx) : undefined;
+      await saveTurnForHandback(ctx, checkpoint, snapshotReply(ctx.state.reply), target);
       ctx.state.lease.handedBack = await requeueInterruptedRun(
         deps,
         runId,
@@ -545,7 +566,14 @@ async function handBackBetweenSteps(
         fence,
         retryAt ? new Date(retryAt) : undefined,
         retryAt ? { threadId: ctx.thread.id, bot: ctx.bot } : undefined,
+        ctx.computer.heldForTakeover,
       );
+      if (target && ctx.state.lease.handedBack)
+        getLogger().info("computer.checkpoint_handed_off", {
+          provider: ref?.kind ?? ctx.computer.stored.kind,
+          inherited: Boolean(inherited),
+          "computer.id": ctx.computer.stored.id,
+        });
       return ctx.state.lease.handedBack;
     })(),
   );

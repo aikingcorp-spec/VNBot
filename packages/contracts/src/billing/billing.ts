@@ -81,7 +81,9 @@ export function spendableCredits(credits: {
   left: number;
   gift?: { left: number };
   bought?: { left: number };
+  spendable?: number;
 }) {
+  if (credits.spendable !== undefined) return credits.spendable;
   return credits.left + (credits.gift?.left ?? 0) + (credits.bought?.left ?? 0);
 }
 
@@ -104,13 +106,16 @@ export function creditBalances(
   total: number;
   gift?: { left: number; expiresAt?: string };
   bought?: { left: number };
+  spendable?: number;
 } {
   const { wallet } = allowance;
   if (!wallet) return creditBalance(allowance, creditCents);
   const gift = wholeCredits(wallet.giftMicros, creditCents);
   const bought = wholeCredits(wallet.boughtMicros, creditCents);
+  const left = wholeCredits(wallet.planLeftMicros, creditCents);
+  const spendable = wholeCredits(allowance.limitMicros - allowance.usedMicros, creditCents);
   return {
-    left: wholeCredits(wallet.planLeftMicros, creditCents),
+    left,
     total: wholeCredits(wallet.planMicros, creditCents),
     ...(gift > 0 && {
       gift: {
@@ -119,6 +124,7 @@ export function creditBalances(
       },
     }),
     ...(bought > 0 && { bought: { left: bought } }),
+    ...(spendable > left + gift + bought && { spendable }),
   };
 }
 
@@ -394,6 +400,11 @@ export const BillingStatusSchema = z.object({
     .object({
       left: z.number().int().nonnegative(),
       total: z.number().int().nonnegative(),
+      /**
+       * Whole credits across every balance together, set when parts of a credit in several
+       * balances add up to more than the balances show on their own.
+       */
+      spendable: z.number().int().nonnegative().optional(),
       /** When the next credits arrive without the customer doing anything more. */
       arrivesAt: z.iso.datetime().optional(),
       /** Credits from invites, spent after the plan's; the date is when the next ones end. */
@@ -628,6 +639,24 @@ export function modelCreditsUsd(status: BillingStatus | null | undefined): numbe
   if (!status) return null;
   const balance = status.balanceUsd ?? 0;
   return status.funding === "credits" || balance > 0 ? balance : null;
+}
+
+/**
+ * Whether model credits or the monthly included AI allowance have run out.
+ * Returns null for BYOK accounts with no credit balance, or while balance/allowance remains.
+ */
+export function creditsExhausted(
+  status: BillingStatus | null | undefined,
+): "plan" | "credits" | null {
+  if (!status) return null;
+  if (status.planUsage) {
+    const extraUsd = status.planUsage.extraUsd ?? 0;
+    // The percent is rounded, so a last fraction of the allowance can show as 100.
+    const left = Math.max(extraUsd, status.balanceUsd ?? 0);
+    return status.planUsage.usedPercent >= 100 && left <= 0 ? "plan" : null;
+  }
+  const balance = modelCreditsUsd(status);
+  return balance !== null && balance <= 0 ? "credits" : null;
 }
 
 /** A subscription that stopped for want of a payment: it resumes from the billing portal. */

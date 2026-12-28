@@ -181,7 +181,7 @@ test "A Space can customize its approvals without showing account spending"
   answer fetch "https://rakazo.test/rpc/approvalRules/effective" with 200 {"json": {"target": {"scope": "space", "spaceId": "s2"}, "mode": "never", "rules": [{"id": "space-rule", "effect": "deny", "matchKind": "tool", "matchValue": "web_search"}]}}
   tap "approval-mode-never"
   clock data
-  expect text "approval-mode-detail" == "Asks only before purchases and the first use of your computer. Only Block rules apply."
+  expect text "approval-mode-detail" == "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it."
 
 test "The editor follows the effective approval target when a Space stops customizing"
   size 390x844

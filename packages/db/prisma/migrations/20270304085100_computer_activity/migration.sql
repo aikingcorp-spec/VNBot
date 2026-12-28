@@ -1,0 +1,3 @@
+ALTER TABLE "computers"
+  ADD COLUMN IF NOT EXISTS "lastForegroundAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "awakeUntil" TIMESTAMP(3);

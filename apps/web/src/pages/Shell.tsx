@@ -36,6 +36,7 @@ import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
 import { ChatReplySlot } from "./shell/chat/chat-reply-slot";
+import { HelperDetailsContext, useHelperDetails } from "./shell/chat/helper-details";
 import { Transcript } from "./shell/chat/transcript";
 import { useChatRead } from "./shell/chat/use-chat-read";
 import { useMessageActions } from "./shell/chat/use-message-actions";
@@ -50,6 +51,7 @@ import { useComposerMentions } from "./shell/composer/use-composer-mentions";
 import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-shortcuts";
 import { ShellComputerPanel } from "./shell/computers/shell-computer-panel";
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
+import { useComputerChat, usePanelBehindComputer } from "./shell/computers/use-computer-chat";
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { usePointAsk } from "./shell/point-ask/use-point-ask";
 import { chatSettingsOpener } from "./shell/right-panel-state";
@@ -58,11 +60,10 @@ import { AppOverlays, ComputerOverlay, SettingsOverlays } from "./shell/shell-ov
 import { isApplePlatform } from "./shell/shell-shortcuts";
 import { useSideChats } from "./shell/side-chat/use-side-chats";
 import { ShellSidePanel } from "./shell/side-panel";
-import { ArchivedChats } from "./shell/sidebar/archived-chats";
+import { PutAwayChats } from "./shell/sidebar/put-away-chats";
 import { ShellSidebar } from "./shell/sidebar/shell-sidebar";
 import { BotsSidebarLayout } from "./shell/sidebar/sidebar-layout";
 import { SidebarRoster } from "./shell/sidebar/sidebar-roster";
-import { SnoozedChats } from "./shell/sidebar/snoozed-chats";
 import { useRosterSnooze } from "./shell/sidebar/use-chat-snooze";
 import { useMobileSidebar } from "./shell/sidebar/use-mobile-sidebar";
 import { useSidebarExpansion } from "./shell/sidebar/use-sidebar-expansion";
@@ -98,7 +99,6 @@ export function ShellPage() {
   const inbox = useInboxNavigation();
   return <SpaceShell key={spaceEpoch} inbox={inbox} />;
 }
-
 function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> }) {
   const { botId, groupId } = useParams();
   const [shellSpaceId] = useState(selectedSpaceId);
@@ -121,31 +121,14 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     setOverlay,
   } = useShellNavigation();
   const roster = useSpaceRoster({ rpc: landingRpc, seed, navigate, redirectKeepingOverlay });
-  const {
-    groups,
-    setGroups,
-    groupsRef,
-    bots,
-    setBots,
-    botsRef,
-    botSections,
-    spaces,
-    setSpaces,
-    archivedBots,
-    archivedGroups,
-    initialBotsLoaded,
-    initialLoadFailed,
-    bootstrapMe,
-    setBootstrapMe,
-    refreshBots,
-  } = roster;
+  const { groups, bots, botsRef, spaces, initialBotsLoaded, bootstrapMe, refreshBots } = roster;
+  const { setBots, setBootstrapMe } = roster;
   // Resuming a paused default must not redirect actions away from the visible chat.
   const openSpaceId = shellSpaceId ?? bootstrapMe?.spaceId ?? null;
   const rpc = openSpaceId ? rpcForSpace(openSpaceId) : landingRpc;
   const queries = spaceQueries(userId ?? null, openSpaceId);
   const { snoozeNow, snooze } = useRosterSnooze(rpc, roster);
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  const search = useSidebarSearch({ rpc, navigate });
   const { data: me } = useQuery({
     ...chatPreferencesQuery(queries, userId),
     placeholderData: bootstrapMe && bootstrapMe.userId === userId ? bootstrapMe : undefined,
@@ -161,7 +144,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const { snapshot } = thread;
   const botsSidebarDensity = botsSidebarDensityPreference.use();
   const rightPanel = useRightPanel({ searchParams, setSearchParams });
-  const { panel, setPanel, modelFocusRequest, setModelFocusRequest } = rightPanel;
+  const { panel, modelFocusRequest, setModelFocusRequest } = rightPanel;
   const [peerConversation, setPeerConversation] = usePreloadRecoveryState<{
     peerBotId: string;
     peerBotName: string;
@@ -173,15 +156,16 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     routineMessaging,
     voiceStatus,
     realtimeVoice,
+    retryAccountVoice,
   } = useShellStatus(queries, Boolean(session.data?.user));
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
+  const search = useSidebarSearch({ rpc, navigate, setMobileSidebarOpen });
   const isMobileSidebar = useIsMobile();
-  const [panelCoversChat, setPanelCoversChat] = useState(false);
-  const [panelOverlays, setPanelOverlays] = useState(false);
   const pages = usePagesForChat();
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
   const sidebar = useSidebarView({
     filter: inbox.filter,
+    roster,
     setFilter: inbox.setFilter,
     userId,
     isMobile: isMobileSidebar,
@@ -189,19 +173,20 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     spaces,
     bots,
     groups,
-    botSections,
+    botSections: roster.botSections,
     searchQuery: search.query,
     now: snoozeNow,
     openSpaceChat: openSpaceChatRef,
   });
   const { inGroup, routeChat, active, activeGroup, activeBotId, activeGroupId, userBubble } =
-    useActiveChat({ botId, groupId, startChat, bots, groups, now: snoozeNow });
-  const { call, onCallBack, voiceCall, voice, voiceReady } = useBotCall({
+    useActiveChat({ botId, groupId, startChat, bots, groups, now: snoozeNow, openSpaceId });
+  const { call, onCallBack, voiceCall, voice } = useBotCall({
     bot: inGroup ? undefined : active,
     phoneCallsEnabled: Boolean(bootstrapMe?.phoneCallsEnabled),
     voiceStatus,
     realtimeVoice,
-    openVoiceSettings: () => openSettings("voice"),
+    retryAccountVoice,
+    openVoiceSettings: () => openAppliedVoiceSettings(),
     spaceId: openSpaceId,
   });
   const selectBot = useCallback(
@@ -213,6 +198,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   );
   const computerState = useComputerState({ rpc, panel, activeId: active?.id, activeBotId });
   const { computerOpen, commitComputer } = computerState;
+  const { topPanel, setPanel } = usePanelBehindComputer(rightPanel, computerState);
   useReportedUiLocale(rpc, bootstrapMe?.locale);
   const dialogs = useShellDialogs();
   const rosterSignals = useSpaceBootstrap({
@@ -245,13 +231,24 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         else navigate(chatAlertRoute(chat));
       },
       meId: userId,
-      groupsRef,
+      groupsRef: roster.groupsRef,
       roster: rosterSignals,
     },
   );
   useDesktopMacApps(rpc, shellSpaceId, inGroup ? undefined : active?.id);
   const point = { bots, activeBotId: active?.id, navigate, me: bootstrapMe, busy: Boolean(call) };
   const pointAsk = usePointAsk(point);
+  const view = useTranscriptView({
+    queries,
+    snapshot,
+    inGroup,
+    groupId,
+    active,
+    activeGroup,
+    bots,
+    archivedBots: roster.archivedBots,
+    meId: userId,
+  });
   const read = useChatRead({
     snapshot: searchParams.get("m") ? null : snapshot,
     rpc,
@@ -259,9 +256,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     groupId,
     activeGroup,
     setBots,
-    setGroups,
+    setGroups: roster.setGroups,
     snoozeNow,
-    hidden: pointAsk !== null && pointAsk.state.phase !== "panel",
+    hidden: !!view.back || (pointAsk !== null && pointAsk.state.phase !== "panel"),
   });
   const {
     refreshThread,
@@ -310,6 +307,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
     ...routineMessaging,
+    onConnectApps: () => setOverlay({ kind: "integrations" }),
   });
   // Until this visit's read lands, a bot shows the skills it had last time.
   const activeTaughtSkills = !active
@@ -339,16 +337,16 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     active,
     activeGroup,
     bots,
-    botSections,
+    botSections: roster.botSections,
     snoozeNow,
     navigate,
     selectBot,
     setCommandPaletteOpen: dialogs.setCommandPaletteOpen,
     setCreateMenuOpen,
     setOverlay,
-    panel,
+    panel: topPanel,
     setPanel,
-    panelOverlays,
+    panelOverlays: rightPanel.panelOverlays,
     computerOpen,
     isMobileSidebar,
     mobileSidebarOpen,
@@ -365,6 +363,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openSettings,
     openSpaceSettings,
     openApprovalSettings,
+    openAppliedVoiceSettings,
     openImportSetup,
     openAgentImport,
   } = useShellSettings({
@@ -375,7 +374,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     setSearchParams,
     spaces,
     currentSpaceId: selectedSpaceId() ?? bootstrapMe?.spaceId ?? null,
-    initialBotsLoaded,
+    rosterRefreshed: roster.rosterRefreshed,
     refreshActiveThread,
   });
   const openSpaceChat = useOpenSpaceChat({
@@ -391,19 +390,10 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openSpaceChatRef.current = openSpaceChat;
   }, [openSpaceChat]);
   useRailSpaceSwitch(openSpaceChat);
-  const view = useTranscriptView({
-    snapshot,
-    inGroup,
-    groupId,
-    active,
-    activeGroup,
-    bots,
-    archivedBots,
-    meId: userId,
-  });
   const { activeSnapshot, transcript, composerRunning } = view;
   const sideChats = useSideChats(rpc, userId, view, setPanel);
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
+    activeBot: active ?? undefined,
     spaceId: openSpaceId,
     userId,
     rpc,
@@ -427,6 +417,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     ready: shellReady,
   });
   const { scrollRequest, clearScrollRequest, jumpToReplyMessage } = useMessageJump({
+    exitChain: view.back,
     rpc,
     queries,
     thread,
@@ -444,6 +435,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     editRoutine,
     resetRoutineTarget,
   });
+  const helper = useHelperDetails(activeSnapshot?.messages, topPanel, setPanel, jumpToReplyMessage);
   const computerControls = useComputerControls({
     rpc,
     state: computerState,
@@ -465,7 +457,15 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     onUpgrade: () => openSettings("billing"),
     onSendError: (message) => composer.setSendError(message),
   });
+  const { overlayProps } = computerControls;
+  const computerChat = useComputerChat(
+    overlayProps?.bot,
+    inGroup ? undefined : active,
+    !isMobileSidebar,
+    Boolean(recordingSkill),
+  );
   const composerOptions = {
+    ...view.chainComposer,
     rpc,
     queries,
     spaceId: openSpaceId,
@@ -491,7 +491,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     flushPendingBrowserNotifications,
   };
   const composer = useComposerActions(composerOptions);
-  const { stopping, sendError, stopRun } = composer;
   const { speakingMessageId, speakMessage, callHoldsSpeaker } = useReadAloud({
     active,
     snapshot,
@@ -512,7 +511,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     refreshThread,
     startRoutine,
     runFromList,
-    stopRun,
+    stopRun: composer.stopRun,
     setSendError: composer.setSendError,
   });
   const spaceId = bootstrapMe?.spaceId;
@@ -549,11 +548,12 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     replyToMessage: composer.replyToMessage,
     addQuote: composer.addQuote,
     focusComposer,
-    quoteBlocked: computerOpen || mobileSidebarOpen || Boolean(isMobileSidebar && panel),
+    quoteBlocked: computerChat.covered || mobileSidebarOpen || Boolean(isMobileSidebar && panel),
     markBotUnread: read.markBotUnread,
     markGroupUnreadFrom: read.markGroupUnreadFrom,
   });
   const { teachBusy, stopTeaching, refreshActiveTeaching } = useTeaching({
+    activeId: active?.id,
     rpc,
     queries,
     thread,
@@ -574,7 +574,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   });
   const { renameSpace, removeSpace, leftSpace } = useSpaceActions({
     alive,
-    setSpaces,
+    setSpaces: roster.setSpaces,
     refreshBots,
     bootstrapMe,
     closePanel: () => setPanel(null),
@@ -602,9 +602,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     groups,
     spaces,
     rpc,
-    sections: botSections,
+    sections: roster.botSections,
     spaceId: bootstrapMe?.spaceId,
-    setSpaces,
+    setSpaces: roster.setSpaces,
     refreshBots,
     read,
     snooze,
@@ -612,6 +612,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openChatSettings,
     openSpaceChat,
   });
+  const guidePanel = { setPanel, setModelFocusRequest };
   const guide = useOnboardingGuide({
     botId,
     target: (!inGroup && active ? active : bots[0])?.id,
@@ -620,15 +621,17 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: { navigate, overlay, setOverlay, rightPanel, dialogs },
+    routing: { navigate, overlay, setOverlay, rightPanel: guidePanel, dialogs },
     shell: { isMobileSidebar, mobileSidebarOpen, messagingSurfaceEnabled, active, bots },
     computerOpen,
     running: composerRunning,
   });
-  if (!initialBotsLoaded && !initialLoadFailed) return <PageLoading />;
+  if (!initialBotsLoaded && !roster.initialLoadFailed) return <PageLoading />;
   const composerProps: React.ComponentProps<typeof ChatComposerArea> = {
     focusComposer,
     startSideChat: sideChats.start,
+    chainTargetPending: view.chainComposer.chainTargetPending,
+    historyFailure: view.back ? view.chainFailure : sideChats.failure,
     composer,
     inGroup,
     groupId,
@@ -654,13 +657,20 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openSettings,
     openChatSettings,
     setPanel,
+    onDismissPanel: () => rightPanel.dismissPanel(computerOpen, Boolean(helper.panel)),
     setModelFocusRequest,
   };
-  const offersPaused = Boolean(panelCoversChat || searchParams.get("m") || call);
+  const narrowComputerChat = computerChat.overlayProps.hiddenForChat;
+  const chatCovered =
+    computerChat.covered ||
+    (rightPanel.panelCoversChat && !computerChat.beside && !narrowComputerChat);
+  const offersPaused = Boolean(chatCovered || searchParams.get("m") || call);
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
+    floatingHeader: !pointAsk,
     sideChats: sideChats.receipts,
     meId: userId,
     scrollRef: thread.messageScroll,
+    besideComputer: computerChat.beside,
     scrollRequest,
     onScrollRequestHandled: clearScrollRequest,
     ...view.transcriptProps,
@@ -669,6 +679,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     showToolActivity,
     unreadAfterSeq: read.unreadAfterSeq,
     ...paging,
+    ...view.chainPaging,
     userBubble,
     onCallBack,
     onOpenBot: openBot,
@@ -681,7 +692,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     onRefresh: refreshActiveThread,
     onBotChanged: refreshBots,
     onAddRoutine: addSkillRoutine,
-    voiceReady,
+    voiceReady: voice.speaks,
     speakingMessageId,
     callHoldsSpeaker,
     onSpeak: speakMessage,
@@ -759,7 +770,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             sidebarGroups={sidebar.sidebarGroups}
             collapsedSidebarSections={collapsedSidebarSections}
             bootstrapMe={bootstrapMe}
-            botSections={botSections}
+            botSections={roster.botSections}
             spaces={spaces}
             rosterDropKey={rosterDrop.rosterDropKey}
             setRosterDropKey={rosterDrop.setRosterDropKey}
@@ -784,29 +795,13 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           />
         }
         archived={
-          <>
-            {initialBotsLoaded && bots.length <= 1 && !sidebar.mini && (
-              <Button variant="ghost" size="sm" onClick={() => setOverlay({ kind: "templates" })}>
-                <Trans>Thêm nhân viên từ Kho bot</Trans>
-              </Button>
-            )}
-            <SnoozedChats
-              snoozed={sidebar.snoozed}
-              showSpaceSearch={search.showSpaceSearch}
-              now={snoozeNow}
-              snooze={snooze}
-              openSpaceChat={openSpaceChat}
-            />
-            <ArchivedChats
-              archivedBots={archivedBots}
-              archivedGroups={archivedGroups}
-              showSpaceSearch={search.showSpaceSearch}
-              rpc={rpc}
-              refreshBots={refreshBots}
-              setDeleteTarget={dialogs.setDeleteTarget}
-              setDeleteGroupTarget={dialogs.setDeleteGroupTarget}
-            />
-          </>
+          <PutAwayChats
+            offerTemplates={initialBotsLoaded && bots.length <= 1 && !sidebar.mini}
+            openTemplates={() => setOverlay({ kind: "templates" })}
+            snoozed={{ snoozed: sidebar.snoozed, now: snoozeNow, snooze, openSpaceChat }}
+            archived={{ ...roster, ...dialogs, rpc, refreshBots }}
+            showSpaceSearch={search.showSpaceSearch}
+          />
         }
         footerLogos={footerLogos}
         user={session.data?.user}
@@ -825,7 +820,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         cartThreadId={view.shownThreadId}
         onJumpToMessage={jumpToReplyMessage}
         drawerOpen={mobileSidebarOpen}
-        covered={panelCoversChat}
+        covered={chatCovered}
+        besideComputer={computerChat.beside}
+        computerChatActive={narrowComputerChat}
         findOpen={findOpen}
         findInputRef={findInputRef}
         onCloseFind={closeFind}
@@ -834,11 +831,13 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           <ChatHeader
             meetingsEnabled={bootstrapMe?.meetingsEnabled}
             onTemplateUpdate={(templateId) => setOverlay({ kind: "templates", templateId })}
+            onBack={view.back}
+            onShowComputer={computerChat.onShowComputer}
             inGroup={inGroup}
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
-            panelOpen={chatPanelOpen}
+            panelOpen={!narrowComputerChat && chatPanelOpen}
             onOpenNavigation={() => setMobileSidebarOpen(true)}
             onTogglePanel={toggleChatPanel}
           />
@@ -853,7 +852,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         {showNewBotPrompt ? (
           <NewBotPrompt onCreate={() => dialogs.setCreateBotOpen(true)} />
         ) : (
-          <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
+          <HelperDetailsContext value={pointAsk ? null : helper.context}>
+            <Transcript key={activeSnapshot?.threadId} {...transcriptProps} />
+          </HelperDetailsContext>
         )}
       </ChatColumn>
       <PageViewHost />
@@ -864,22 +865,23 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         onAnswered={(botId) => navigate(`/app/${botId}`)}
       />
       <ShellSidePanel
+        helperPanel={helper.panel}
         sideChat={sideChats.panel({ composerOptions, composerProps, transcriptProps })}
         rpc={rpc}
-        panel={panel}
+        panel={narrowComputerChat ? null : panel}
         setPanel={setPanel}
         active={active}
         activeGroup={activeGroup}
         bots={bots}
         groups={groups}
         setBots={setBots}
-        setGroups={setGroups}
+        setGroups={roster.setGroups}
         navigate={navigate}
         refreshBots={refreshBots}
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
-        onCoversChat={setPanelCoversChat}
-        onOverlays={setPanelOverlays}
+        onCoversChat={rightPanel.setPanelCoversChat}
+        onOverlays={rightPanel.setPanelOverlays}
         computerOpen={computerOpen}
         computerPanel={
           <ShellComputerPanel
@@ -924,7 +926,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         <AppOverlays
           overlay={overlay}
           setOverlay={setOverlay}
-          activeBotId={activeBotId.current}
+          activeBotId={active?.id}
           activeBot={active}
           activeGroupId={inGroup ? groupId : undefined}
           activeThreadId={shownBotThreadId(active?.id, activeSnapshot, active?.threadId)}
@@ -934,7 +936,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           onOpenBot={openAndRefreshBot}
         />
       </Suspense>
-
       <Suspense fallback={null}>
         <SettingsOverlays
           rpc={rpc}
@@ -962,7 +963,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           onOpenBot={openAndRefreshBot}
         />
       </Suspense>
-
       <KeyboardShortcuts
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
@@ -970,17 +970,17 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         dictation={Boolean(bootstrapMe?.phoneCallsEnabled)}
         modelPicker={chatPreferences.composerModelPicker}
       />
-
-      {computerControls.overlayProps ? (
+      {overlayProps ? (
         <ComputerOverlay
-          {...computerControls.overlayProps}
+          {...overlayProps}
+          {...computerChat.overlayProps}
           recordingSkill={recordingSkill}
           teachBusy={teachBusy}
           composerRunning={composerRunning}
-          stopping={stopping}
-          sendError={sendError}
+          stopping={composer.stopping}
+          sendError={composer.sendError}
           onStopTeaching={stopTeaching}
-          onStopRun={() => void stopRun()}
+          onStopRun={() => void composer.stopRun()}
           onRefreshTeaching={refreshActiveTeaching}
         />
       ) : null}

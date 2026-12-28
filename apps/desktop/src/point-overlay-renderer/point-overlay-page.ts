@@ -15,6 +15,8 @@ export const pointOverlayHtml = `<!doctype html>
     <div id="highlight" class="highlight" hidden></div>
     <div id="chip" class="chip" role="status" aria-live="polite" hidden></div>
     <div id="region" class="region" hidden></div>
+    <div id="live-outline" class="live-outline" aria-hidden="true" hidden></div>
+    <div id="live-ripple" class="live-ripple" aria-hidden="true" hidden></div>
     <div id="pointer" class="pointer" aria-hidden="true" hidden>
       <svg viewBox="0 0 18 22" width="18" height="22">
         <path d="M2 1.5 L2 17.5 L6.2 13.6 L9.1 20.2 L11.9 19 L9.1 12.6 L14.8 12.6 Z" />

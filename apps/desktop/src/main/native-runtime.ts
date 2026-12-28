@@ -7,7 +7,7 @@ export interface NativeRuntimeService {
   /** Resolves only after readiness, rejects on failure or cancellation. */
   start(signal: AbortSignal): Promise<void>;
   /** Stops owned processes and waits for exit. Must also clean up a failed start. */
-  stop(signal?: NodeJS.Signals): Promise<void>;
+  stop(signal?: NodeJS.Signals, graceMs?: number): Promise<void>;
   forceStop?(): Promise<void>;
 }
 

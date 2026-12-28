@@ -14,6 +14,9 @@ import { approvalText } from "./approval-text";
 
 export function PointLive({
   autoStart,
+  autoStarted: startedBefore = false,
+  onAutoStart,
+  confirming = false,
   localSpeech,
   app,
   pointCredentialId: credentialId,
@@ -27,6 +30,11 @@ export function PointLive({
   close,
 }: {
   autoStart?: boolean;
+  /** This launch already started by itself once; a new start is the person's to ask for. */
+  autoStarted?: boolean;
+  onAutoStart?: () => void;
+  /** The voice choice is being read again; starting by itself waits for it. */
+  confirming?: boolean;
   localSpeech?: boolean;
   app: string;
   pointCredentialId?: string;
@@ -62,17 +70,23 @@ export function PointLive({
     client.current?.close();
     client.current = null;
   }
+  useEffect(() => stop, []);
+  // Starts by itself once, and only on a voice choice that has just been read.
+  const [waits] = useState(!autoStart || startedBefore);
+  const autoStarted = useRef(waits);
   useEffect(() => {
+    if (confirming || autoStarted.current) return;
     let mounted = true;
-    if (autoStart)
-      queueMicrotask(() => {
-        if (mounted) void start();
-      });
+    queueMicrotask(() => {
+      if (!mounted) return;
+      autoStarted.current = true;
+      onAutoStart?.();
+      void start();
+    });
     return () => {
       mounted = false;
-      stop();
     };
-  }, []);
+  }, [confirming]);
 
   async function start() {
     if (active.current) return;
@@ -166,7 +180,8 @@ export function PointLive({
           if (patch.microphoneReady) setMicReady(true);
           if (patch.phase) setActivity(patch.phase);
           if (patch.caption !== undefined) setCaption(patch.caption);
-          else if (patch.heard) setCaption("");
+          // What was heard shows at once, so a wrong word is seen before the wrong thing is done.
+          if (patch.heard) setCaption(`“${patch.heard}”`);
           if (patch.connectedAt) setPhase("live");
         },
         onFallback: fail,
@@ -177,7 +192,7 @@ export function PointLive({
     }
   }
 
-  if (phase === "idle" && !autoStart)
+  if (phase === "idle" && waits)
     return (
       <Button
         className="me-2 rounded-full"

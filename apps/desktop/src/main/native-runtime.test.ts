@@ -205,6 +205,89 @@ describe("native lifecycle contract", () => {
     expect(runtime.hasProcesses()).toBe(false);
   });
 
+  it("waits for the worker's save acknowledgement and exit before stopping its dependencies", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "vnbot-worker-save-"));
+    const ack = path.join(dir, "saved");
+    const exit = path.join(dir, "exit");
+    const events: string[] = [];
+    const worker = createNativeProcess({
+      executable: process.execPath,
+      args: [
+        "-e",
+        `
+        const fs = require("node:fs");
+        process.on("message", (message) => {
+          if (message !== "shutdown-with-computers") return;
+          process.send("shutdown-with-computers-complete", () => {
+            fs.writeFileSync("saved", "yes");
+            const timer = setInterval(() => {
+              if (fs.existsSync("exit")) {
+                clearInterval(timer);
+                process.exit(0);
+              }
+            }, 20);
+          });
+        });
+        fs.writeFileSync("ready", "yes");
+      `,
+      ],
+      cwd: dir,
+      env: {},
+      workerIpcShutdown: true,
+      ready: async () => {
+        await vi.waitFor(async () =>
+          expect(await readFile(path.join(dir, "ready"), "utf8")).toBe("yes"),
+        );
+      },
+    });
+    const service = (name: string) => ({
+      start: async () => {},
+      stop: async () => {
+        events.push(name);
+      },
+    });
+    const runtime = new NativeRuntime({
+      postgres: service("postgres"),
+      supervisor: service("supervisor"),
+      api: service("api"),
+      worker: { ...worker, stop: () => worker.stopAndSaveComputers(2_000) },
+      migrate: async () => {},
+      origin: "http://127.0.0.1:45678",
+    });
+    try {
+      await runtime.start();
+      const stopped = runtime.stop();
+      try {
+        await vi.waitFor(async () => expect(await readFile(ack, "utf8")).toBe("yes"));
+        expect(events).toEqual([]);
+      } finally {
+        await writeFile(exit, "");
+        await stopped;
+      }
+      expect(events).toEqual(["api", "supervisor", "postgres"]);
+    } finally {
+      await runtime.stop(true);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a failed save when the worker exits cleanly without acknowledging the request", async () => {
+    const worker = createNativeProcess({
+      executable: process.execPath,
+      args: ["-e", 'process.on("message", () => process.exit(0))'],
+      cwd: tmpdir(),
+      env: {},
+      workerIpcShutdown: true,
+      ready: async () => {},
+    });
+    try {
+      await worker.start(new AbortController().signal);
+      await expect(worker.stopAndSaveComputers(2_000)).rejects.toThrow("did not finish saving");
+    } finally {
+      await worker.forceStop?.();
+    }
+  });
+
   it("stops a migration's descendant before allowing PostgreSQL to stop", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "vnbot-migration-"));
     const portFile = path.join(dir, "port");

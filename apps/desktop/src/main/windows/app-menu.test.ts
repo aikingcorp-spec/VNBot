@@ -15,6 +15,7 @@ import { openClosedPageServer, switchToListedServer } from "./server-switch.js";
 
 const mocks = vi.hoisted(() => ({
   readSetup: vi.fn(),
+  getAllWindows: vi.fn((): BrowserWindow[] => []),
   template: [] as MenuItemConstructorOptions[],
   showMessageBox: vi.fn(),
   leftBehindStopSettled: vi.fn<() => Promise<unknown> | null>(),
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("electron", () => ({
   app: { name: "VNBot", getPath: () => "unused" },
+  BrowserWindow: { getAllWindows: mocks.getAllWindows },
   dialog: { showMessageBox: mocks.showMessageBox },
   Menu: {
     buildFromTemplate: (template: MenuItemConstructorOptions[]) => {
@@ -46,7 +48,6 @@ vi.mock("../this-computer/stop-local-stack.js", () => ({
   quitAndStopBotsItem: () => ({ visible: false }),
 }));
 vi.mock("../updates/auto-update.js", () => ({ updaterSupport: () => ({ supported: true }) }));
-vi.mock("./app-window.js", () => ({ remoteServerOrigin: () => null }));
 
 function item(label: string, items = mocks.template): MenuItemConstructorOptions | undefined {
   for (const entry of items) {
@@ -80,6 +81,7 @@ afterEach(() => {
   mocks.leftBehindStopSettled.mockReset();
   mocks.showMessageBox.mockReset();
   mocks.switchToSavedServer.mockReset();
+  mocks.getAllWindows.mockReset();
 });
 
 describe("the server menu", () => {
@@ -336,7 +338,7 @@ it("shows a slow Windows shutdown and reports a timed-out stack stop to the upda
   vi.spyOn(stack, "hasProcesses").mockReturnValue(true);
   vi.spyOn(stack, "stop").mockReturnValue(stopped.promise);
   const deadline = new AbortController();
-  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
   mocks.showMessageBox.mockResolvedValue({ response: 0 });
   desktop.localStack = stack;
   try {
@@ -348,14 +350,13 @@ it("shows a slow Windows shutdown and reports a timed-out stack stop to the upda
     await expect(preparing).resolves.toContain("The update is ready to try again.");
     expect(progress?.signal?.aborted).toBe(true);
   } finally {
-    timeout.mockRestore();
     stopped.resolve(stack.state());
     desktop.localStack = savedStack;
     vi.useRealTimers();
   }
 });
 
-it("clears the download progress from a window that stops being the app window", () => {
+it("signals update progress and clears it from a window that stops being the app window", () => {
   let publish = (_state: { phase: string; percent: number | null }) => {};
   desktop.desktopUpdater = {
     state: () => ({ phase: "idle" }),
@@ -364,9 +365,14 @@ it("clears the download progress from a window that stops being the app window",
       return () => {};
     },
   } as unknown as typeof desktop.desktopUpdater;
-  const progressWindow = () => ({ isDestroyed: () => false, setProgressBar: vi.fn() });
+  const progressWindow = () => ({
+    isDestroyed: () => false,
+    setProgressBar: vi.fn(),
+    webContents: { isDestroyed: () => false, send: vi.fn() },
+  });
   const first = progressWindow();
   const second = progressWindow();
+  mocks.getAllWindows.mockReturnValue([first, second] as unknown as BrowserWindow[]);
   followUpdateState(() => {});
   desktop.mainWindow = first as unknown as BrowserWindow;
   publish({ phase: "downloading", percent: 40 });
@@ -374,4 +380,8 @@ it("clears the download progress from a window that stops being the app window",
   publish({ phase: "downloading", percent: 60 });
   expect(first.setProgressBar).toHaveBeenLastCalledWith(-1);
   expect(second.setProgressBar).toHaveBeenLastCalledWith(0.6);
+  publish({ phase: "installing", percent: 100 });
+  expect(second.setProgressBar).toHaveBeenLastCalledWith(2);
+  expect(first.webContents.send).toHaveBeenLastCalledWith("desktop.update.changed");
+  expect(second.webContents.send).toHaveBeenLastCalledWith("desktop.update.changed");
 });

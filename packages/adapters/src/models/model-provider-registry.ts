@@ -40,6 +40,10 @@ import {
 } from "../providers/media/openai-codex/openai-codex-media.js";
 import { OpenRouterMediaGenerationProvider } from "../providers/media/openrouter/openrouter-media.js";
 import { openRouterMediaModels } from "../providers/media/openrouter/openrouter-media-models.js";
+import {
+  DIGITALOCEAN_MODEL_PROVIDER_ID,
+  DIGITALOCEAN_TOKEN_ENV,
+} from "../providers/model/digitalocean/digitalocean-model-provider.js";
 import { groqRequestContextWindow } from "../providers/model/groq/request-budget.js";
 import { OpenRouterUsageLookup } from "./endpoints/openrouter-usage.js";
 
@@ -59,6 +63,8 @@ export interface ModelProviderDefinition {
   recommendedModel?: string;
   /** A small, cheap model that checks actions in Auto when nobody chose an approval model. */
   reviewModel?: string;
+  /** How the provider's keys start, shown in an empty key field. */
+  keyPlaceholder?: string;
   /** What a new subscription sign-in runs, where the plan covers a stronger model than a key. */
   subscriptionModel?: { id: string; thinkingLevel: ThinkingLevel };
   /** Bundled or live-listed ids the provider refuses agent runs for every new account. */
@@ -104,6 +110,10 @@ export interface ModelProviderDefinition {
     billing: string;
     /** A setting the account must turn on first, or the provider refuses the sign-in. */
     setup?: ModelCatalogEntry["signInSetup"];
+    /** Fixed lifetime of a subscription sign-in before the user must sign in again. */
+    lifetimeMs?: number;
+    /** How far ahead of expiry to warn the user and offer to sign in again. */
+    warnBeforeMs?: number;
   };
   /** Trustworthy provider-reported subscription allowance reader for OAuth connections. */
   planLimits?: PlanLimitsProvider;
@@ -112,20 +122,32 @@ export interface ModelProviderDefinition {
   /** A connection can ask that requests only reach endpoints that keep no prompts or replies. */
   dataRetentionControl?: true;
   /** A connection can also generate media, which bots then use instead of the hosted provider. */
-  media?: {
-    images?: MediaModelList;
-    video?: MediaModelList;
-    /** True when this main chat model itself generates images (e.g. via a built-in tool). */
-    supportsMainModel?: (modelId: string) => boolean;
-    /** A model left out is the list's default. */
-    create(connection: {
-      apiKey: string;
-      accountId?: string;
-      zeroDataRetention?: boolean;
-      imageModel?: string;
-      videoModel?: string;
-    }): MediaGenerationProvider;
-  };
+  media?:
+    | {
+        images: "manual";
+        video?: never;
+        supportsMainModel?: never;
+        create(connection: {
+          apiKey: string;
+          imageModel: string;
+          baseUrl: string;
+          gatewayFetch: typeof fetch;
+        }): MediaGenerationProvider;
+      }
+    | {
+        images?: MediaModelList;
+        video?: MediaModelList;
+        /** True when this main chat model itself generates images (e.g. via a built-in tool). */
+        supportsMainModel?: (modelId: string) => boolean;
+        /** A model left out is the list's default. */
+        create(connection: {
+          apiKey: string;
+          accountId?: string;
+          zeroDataRetention?: boolean;
+          imageModel?: string;
+          videoModel?: string;
+        }): MediaGenerationProvider;
+      };
 }
 
 const bearer = (apiKey: string) => ({ Authorization: `Bearer ${apiKey}` });
@@ -156,7 +178,13 @@ const subscriptionNames = {
 
 export const modelProviders = {
   local: { requiresHostConfiguration: true },
-  "openai-compatible": { preserveModelOrder: true },
+  "openai-compatible": {
+    preserveModelOrder: true,
+    media: {
+      images: "manual",
+      create: (connection) => new OpenAIMediaGenerationProvider(connection),
+    },
+  },
   "openai-codex": {
     displayName: "OpenAI Codex",
     subscriptionName: subscriptionNames.codex.message,
@@ -231,16 +259,19 @@ export const modelProviders = {
   anthropic: {
     recommendedModel: "claude-haiku-5-5",
     reviewModel: "claude-haiku-5-5",
-    subscriptionModel: { id: "claude-opus-5-5", thinkingLevel: "low" },
+    subscriptionModel: { id: "claude-opus-5-6", thinkingLevel: "low" },
     subscriptionName: subscriptionNames.anthropic.message,
     subscriptionNameId: subscriptionNames.anthropic.id,
-    deployment: { keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-5-5" },
+    deployment: { keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-5-6" },
     signIn: {
       mode: "auth-url",
       loginLabel: "Sign in with Claude",
       hint: "Claude Pro/Max / key",
       // Button + "Or paste an API key" already explain the choices; no extra paragraph.
       billing: "",
+      // Claude subscription sign-ins expire after ~4 weeks regardless of use.
+      lifetimeMs: 28 * 24 * 60 * 60 * 1000,
+      warnBeforeMs: 4 * 24 * 60 * 60 * 1000,
     },
     planLimits: claudePlanLimitsProvider,
   },
@@ -248,6 +279,7 @@ export const modelProviders = {
     inlineMedia: (id, api) =>
       api === "google-generative-ai" &&
       [
+        "gemini-helium",
         "gemini-4-hydrogen",
         "gemini-3.8-flash",
         "gemini-3.7-flash",
@@ -326,6 +358,17 @@ export const modelProviders = {
     keyCheck: { url: "https://api.deepseek.com/models", headers: bearer, rejection: unauthorized },
     deployment: { keyEnv: "DEEPSEEK_API_KEY", defaultModel: "deepseek-flash" },
     reviewModel: "deepseek-flash",
+  },
+  [DIGITALOCEAN_MODEL_PROVIDER_ID]: {
+    recommendedModel: "kimi-k2.6",
+    reviewModel: "glm-5.3-flash",
+    keyPlaceholder: "dop_v1_…",
+    keyCheck: {
+      url: "https://inference.do-ai.run/v1/models",
+      headers: bearer,
+      rejection: unauthorized,
+    },
+    deployment: { keyEnv: DIGITALOCEAN_TOKEN_ENV, defaultModel: "kimi-k2.6" },
   },
   "cloudflare-workers-ai": { recommendedModel: "@cf/openai/gpt-oss-20b" },
   azure: { displayName: "Azure OpenAI", recommendedModel: "gpt-6-luna" },

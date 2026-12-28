@@ -1,5 +1,8 @@
 import type { VoiceUsage } from "@rakazo/adapter-kit";
+import { VoiceAccountError } from "@rakazo/adapter-kit";
+import { VoiceProviderRefusedError } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import { admitSpeech, settleSpeech } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { VoiceDeps } from "../calls/voice.js";
@@ -11,6 +14,15 @@ type SpeechRequest =
   | { operation: "transcribe" };
 
 export const TRANSCRIBE: SpeechRequest = { operation: "transcribe" };
+
+/** The service turned the request down, so nothing was made and nothing is owed. */
+export function speechRefused(error: unknown): boolean {
+  return (
+    error instanceof VoiceAccountError ||
+    error instanceof VoiceProviderRefusedError ||
+    (error instanceof ClientError && error.code === "VOICE_RATE_LIMITED")
+  );
+}
 
 export async function withSpeechCost<T extends { usage?: VoiceUsage; providerRequestId?: string }>(
   deps: Pick<VoiceDeps, "prisma" | "env">,
@@ -33,7 +45,16 @@ export async function withSpeechCost<T extends { usage?: VoiceUsage; providerReq
   );
   // If the request fails or is interrupted, pending evidence and its reservation survive.
   // Retrying audio automatically could charge twice, so recovery requires provider evidence.
-  const result = await work();
+  // A refusal is that evidence: holding its reservation would use up the allowance unheard.
+  const result = await work().catch(async (error: unknown) => {
+    const { model, unit } = policy.pricing[operation];
+    if (speechRefused(error))
+      await bestEffort(
+        "Release refused operator speech",
+        settleSpeech(deps.prisma, id, { model, unit, units: 0 }),
+      );
+    throw error;
+  });
   // Intent is already durable. Losing the result would invite another paid request.
   const settled = await bestEffort(
     "Settle completed operator speech",

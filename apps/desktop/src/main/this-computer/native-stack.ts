@@ -1,15 +1,5 @@
 import { randomBytes } from "node:crypto";
-import {
-  access,
-  lstat,
-  mkdir,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  stat,
-} from "node:fs/promises";
+import { access, lstat, mkdir, readdir, readFile, realpath, rename, stat } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { managedLoopbackHost } from "@rakazo/adapters/host-computer-server";
@@ -52,6 +42,7 @@ import { allocateLoopbackPort, portFreeOnLoopback } from "./local-stack.js";
 import { nativeDatabaseMigration, runNativeCommand } from "./native-command.js";
 import { childEnvironment, nativeEnvironment, workerEnvironment } from "./native-environment.js";
 import { readNativeActiveRuns, workerHeartbeatIsFresh } from "./native-health.js";
+import { nativeStackServices } from "./native-stack-services.js";
 import { startManagedSupervisor } from "./native-supervisor.js";
 import { verifyNativeStackOrigin } from "./stack-identity-request.js";
 
@@ -100,12 +91,18 @@ export function nativeHostComputerEnv(hostComputer: { url: string; token: string
   SANDBOX_HOST_URL: string;
   SANDBOX_HOST_TOKEN: string;
 } {
-  const managed = managedLoopbackHost(hostComputer);
+  const managed = loopbackHostComputer(hostComputer);
   return {
     SANDBOX_PROVIDER: "none",
     SANDBOX_HOST_URL: managed?.url ?? "",
     SANDBOX_HOST_TOKEN: managed?.token ?? "",
   };
+}
+
+function loopbackHostComputer(
+  hostComputer: { url: string; token: string } | undefined,
+): { url: string; token: string } | undefined {
+  return managedLoopbackHost(hostComputer);
 }
 
 async function exists(file: string) {
@@ -495,6 +492,7 @@ export class NativeStackController {
   private stage: BootStage = "profile";
   private systemCode?: string;
   private runtime: NativeRuntime | undefined;
+  private stopComputers = false;
   private pending: Promise<DesktopLocalStackState> | undefined;
   private cancellation: AbortController | undefined;
   private url = "http://127.0.0.1:8080";
@@ -682,13 +680,16 @@ export class NativeStackController {
   }
 
   stop(force = false): Promise<DesktopLocalStackState> {
-    this.stopping ??= this.stopNative(force).finally(() => {
+    if (this.stopping) return this.stopping;
+    const stopping = this.stopNative(force).finally(() => {
       this.stopping = undefined;
     });
-    return this.stopping;
+    this.stopping = stopping;
+    return stopping;
   }
 
   private async stopNative(force: boolean) {
+    this.stopComputers = true;
     this.abort();
     await this.pending;
     try {
@@ -705,6 +706,7 @@ export class NativeStackController {
     if (await this.matchesDesiredStack()) return this.current;
     this.stage = "cleanup";
     await this.runtime?.stop();
+    this.stopComputers = false;
     this.stage = "profile";
     this.update("preparing");
     await archiveLegacy039Profile(this.input.profile);
@@ -851,6 +853,7 @@ export class NativeStackController {
         env: name === "worker" ? workerEnvironment(serviceEnv) : serviceEnv,
         ready,
         onUnexpectedExit,
+        workerIpcShutdown: name === "worker" && process.platform === "win32",
         logFile: path.join(logsDir, `${name}.log`),
         startupTimeoutMs: FIRST_START_TIMEOUT_MS,
       });
@@ -956,29 +959,17 @@ export class NativeStackController {
           openDockerDesktop = true;
         },
       }),
-      api: {
-        async start(readySignal) {
-          await api.start(readySignal);
-          await web.start(readySignal);
-        },
-        async stop() {
-          await web.stop();
-          await api.stop();
-        },
-        async forceStop() {
-          await web.stop();
-          if (api.forceStop) await api.forceStop();
-          else await api.stop();
-        },
-      },
-      worker: {
-        async start(readySignal) {
-          await rm(health, { force: true });
-          await worker.start(readySignal);
-        },
-        stop: () => worker.stop(),
-        forceStop: worker.forceStop,
-      },
+      ...nativeStackServices({
+        api,
+        web,
+        worker,
+        health,
+        saveComputers: () => this.stopComputers,
+        stopWorkerAndSave:
+          process.platform === "win32"
+            ? (graceMs) => worker.stopAndSaveComputers(graceMs)
+            : undefined,
+      }),
     });
     this.runtime = runtime;
     this.update("starting");

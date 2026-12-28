@@ -88,6 +88,9 @@ export const ES_MESSAGES: Record<string, string> = {
     "¿Permitir que un bot navegue por internet a través de esta computadora?",
   "Approved sites": "Sitios aprobados",
   Cancel: "Cancelar",
+  "Allow VNBot to control this app briefly?":
+    "¿Permitir que VNBot controle esta app por un momento?",
+  "Unnamed bot": "Bot sin nombre",
   Allow: "Permitir",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Los bots de {host} pueden ejecutar comandos, leer y cambiar archivos y abrir apps con los permisos de tu cuenta. Puedes revocar el acceso en Configuración.",
@@ -323,37 +326,6 @@ export const ES_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
-  "Share calendar names?": "¿Compartir nombres de calendarios?",
-  "Share reminder list names?": "¿Compartir nombres de listas de recordatorios?",
-  "Read calendar events?": "¿Leer eventos del calendario?",
-  "Add calendar event?": "¿Agregar evento al calendario?",
-  Add: "Agregar",
-  "All day": "Todo el día",
-  "Repeats every {interval} day(s)": "Se repite cada {interval} día(s)",
-  "Repeats every {interval} week(s)": "Se repite cada {interval} semana(s)",
-  "{count} occurrences": "{count} repeticiones",
-  "Read reminders?": "¿Leer recordatorios?",
-  "Add reminder?": "¿Agregar recordatorio?",
-  "Complete reminder?": "¿Completar recordatorio?",
-  Complete: "Completar",
-  "Search notes?": "¿Buscar en notas?",
-  "Read note?": "¿Leer nota?",
-  "Add note?": "¿Agregar nota?",
-  "Read your messages?": "¿Leer tus mensajes?",
-  "All conversations": "Todas las conversaciones",
-  "Send this message?": "¿Enviar este mensaje?",
-  Send: "Enviar",
-  "Search contacts?": "¿Buscar en los contactos?",
-  "Search Mail?": "¿Buscar en Mail?",
-  Inbox: "Bandeja de entrada",
-  Sent: "Enviados",
-  "Read email?": "¿Leer correo?",
-  "To: {addresses}": "Para: {addresses}",
-  "Cc: {addresses}": "Cc: {addresses}",
-  "Create email draft?": "¿Crear borrador de correo?",
-  Create: "Crear",
-  "Share your location?": "¿Compartir tu ubicación?",
-  Share: "Compartir",
   "Can't read this part of the screen.": "No se puede leer esta parte de la pantalla.",
   "Click something to ask about it, or drag to select an area.":
     "Haz clic en algo para preguntar sobre ello o arrastra para seleccionar un área.",
@@ -397,6 +369,11 @@ export const ES_MESSAGES: Record<string, string> = {
     "{provider} recibe tu audio y puede leer el contenido de las aplicaciones que le pidas al control en vivo que abra, controlarlas y ver imágenes de sus ventanas. Puedes revocar este permiso en la configuración de Control en vivo.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "El control en vivo empieza en {app} y puede cambiar de aplicación. {provider} recibe tu audio, el texto de las ventanas e imágenes de las ventanas de las aplicaciones. Esto también se aplica a las futuras sesiones de control en vivo en este dispositivo. Puedes revocar este permiso en la configuración de Control en vivo.",
+  "Allow VNBot to control your screen?": "¿Permitir que VNBot controle tu pantalla?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot ve toda tu pantalla y usa el ratón y el teclado para hacer lo que le digas sin pedir permiso en cada paso. Di «stop» o pulsa el botón de detener para finalizar el control.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} puede recibir tu audio e imágenes de tu pantalla.",
   "Allow hands-free Live on this device":
     "Permitir el control en vivo sin manos en este dispositivo",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
@@ -407,4 +384,32 @@ export const ES_MESSAGES: Record<string, string> = {
   "Live control": "Control en vivo",
   "Click the app you want to control by voice.":
     "Haz clic en la aplicación que quieras controlar con la voz.",
+  "Let bots on {host} use Calendar?": "¿Permitir que los bots de {host} usen Calendario?",
+  "They can read your events and add new ones.": "Pueden leer tus eventos y añadir otros nuevos.",
+  "Let bots on {host} use Reminders?": "¿Permitir que los bots de {host} usen Recordatorios?",
+  "They can read your reminders, add new ones and mark them done.":
+    "Pueden leer tus recordatorios, añadir otros nuevos y marcarlos como completados.",
+  "Let bots on {host} use Notes?": "¿Permitir que los bots de {host} usen Notas?",
+  "They can read your notes and create new ones.": "Pueden leer tus notas y crear otras nuevas.",
+  "Let bots on {host} use Messages?": "¿Permitir que los bots de {host} usen Mensajes?",
+  "They can read your texts. You approve each text before it is sent.":
+    "Pueden leer tus mensajes. Tú apruebas cada mensaje antes de que se envíe.",
+  "Let bots on {host} use Contacts?": "¿Permitir que los bots de {host} usen Contactos?",
+  "They can search your contacts.": "Pueden buscar en tus contactos.",
+  "Let bots on {host} use Mail?": "¿Permitir que los bots de {host} usen Mail?",
+  "They can search and read your email and save drafts.":
+    "Pueden buscar y leer tu correo y guardar borradores.",
+  "Let bots on {host} see this Mac’s location?":
+    "¿Permitir que los bots de {host} vean la ubicación de este Mac?",
+  "They can see where this Mac is.": "Pueden ver dónde está este Mac.",
+  "You can revoke access from the app menu.": "Puedes revocar el acceso desde el menú de la app.",
+  "Send this text to {recipient}?": "¿Enviar este mensaje a {recipient}?",
+  "From a bot on {host}": "De un bot de {host}",
+  Send: "Enviar",
+  "Mac app access is off for this session only.":
+    "El acceso a las apps del Mac está desactivado solo en esta sesión.",
+  "Check write access and retry before restarting VNBot.":
+    "Comprueba el permiso de escritura y vuelve a intentarlo antes de reiniciar VNBot.",
+  "Retry Revoking Mac App Access": "Volver a intentar revocar el acceso a las apps del Mac",
+  "Revoke Mac App Access": "Revocar acceso a apps del Mac",
 };

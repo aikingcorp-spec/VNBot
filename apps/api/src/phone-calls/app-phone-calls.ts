@@ -8,6 +8,7 @@ import type { ThreadEvents } from "@rakazo/db";
 import type { Hono } from "hono";
 import { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { apiLiveVoice } from "../calls/app-live-voice.js";
+import type { ControlScreen, PlanScreen } from "../calls/screen-control.js";
 import type { VoiceDeps } from "../calls/voice.js";
 import type { AppEnv } from "../env.js";
 import { allowPhoneHandover } from "../http/drain.js";
@@ -57,21 +58,21 @@ export async function apiPhoneCalls(
     serve(
       app: Hono,
       devices: { handleUpgrade: UpgradeListener } | undefined,
-      authenticate?: (request: Request) => Promise<Actor | null>,
-      userDevices?: UserDeviceGateway,
+      authenticate: (request: Request) => Promise<Actor | null>,
+      userDevices: UserDeviceGateway | undefined,
+      screen: { controlScreen: ControlScreen; planScreen: PlanScreen },
     ): { handleUpgrade?: UpgradeListener; handleInboundUpgrade?: UpgradeListener } {
-      const liveVoice = authenticate
-        ? apiLiveVoice(
-            deps.env.phoneCallsEnabled,
-            {
-              ...deps,
-              authenticate,
-              userDevices,
-              trustedOrigin: (origin) => isTrustedOrigin(origin, deps.env),
-            },
-            devices,
-          )
-        : { upgrade: devices, close: async () => undefined };
+      const liveVoice = apiLiveVoice(
+        deps.env.phoneCallsEnabled,
+        {
+          ...deps,
+          authenticate,
+          userDevices,
+          ...screen,
+          trustedOrigin: (origin) => isTrustedOrigin(origin, deps.env),
+        },
+        devices,
+      );
       closeLiveVoice = liveVoice.close;
       if (!service || !bridge) return { handleUpgrade: liveVoice.upgrade?.handleUpgrade };
       mountPhoneCallWebhooks(app, service);

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { PageSectionAnchor, PageVisibility } from "@rakazo/contracts";
+import type { PageAccessLevel, PageSectionAnchor, PageVisibility } from "@rakazo/contracts";
 import { pageOffersRoutine, pageReviewPath } from "@rakazo/contracts";
 import type { PageSelection } from "@rakazo/core";
 import { pageReviewContent } from "@rakazo/core";
@@ -24,6 +24,7 @@ import {
   resolvePageShareUrl,
   useMedia,
   usePageDocument,
+  usePageLists,
   usePageSourceReader,
   useReviewedPageContent,
 } from "../../lib/pages/pages";
@@ -64,8 +65,15 @@ export default function OpenPage({
     ...queries.pages.get.queryOptions({ input: { pageId: shownId } }),
     enabled: pageId !== null,
   });
-  const savedState = pageId === null ? undefined : page.data?.readerState;
-  const content = useReviewedPageContent(shownId, page.data);
+  // A page that is gone or not yours says so, even over a copy read earlier. A read that only failed
+  // for now keeps the open page and what the reader is doing on it.
+  const code = errorCode(page.error);
+  const gone = page.isError && (code === "NOT_FOUND" || code === "FORBIDDEN");
+  const data = gone ? undefined : page.data;
+  const failed = page.isError && data === undefined;
+  const current = pageId === null ? undefined : data;
+  const savedState = current?.readerState;
+  const content = useReviewedPageContent(shownId, data);
   const rpc = useSpaceRpc();
   // Questions still waiting end when the page closes, which happens before it animates out.
   const asking = useRef<AbortController | null>(null);
@@ -73,17 +81,15 @@ export default function OpenPage({
     const controller = new AbortController();
     asking.current = controller;
     return () => controller.abort();
-  }, [pageId]);
-  const askChat =
-    pageId !== null &&
-    page.data?.abilities.includes("ask") === true &&
-    pageAskChat(page.data) !== null;
-  const readSource = usePageSourceReader(rpc, pageId === null ? undefined : page.data);
+  }, [pageId, failed]);
+  const askChat = current?.abilities.includes("ask") === true && pageAskChat(current) !== null;
+  const readSource = usePageSourceReader(rpc, current);
+  const lists = usePageLists(rpc, current);
   // Keep the iframe document unchanged while it animates out after browser Back.
   // Loading a new srcdoc during Back can consume the Forward history entry.
-  const canRunRoutine = !!page.data && pageOffersRoutine(page.data);
-  const routineVersion = canRunRoutine ? page.data?.version : undefined;
-  const routineAction = usePageRoutineAction(rpc, pageId, routineVersion);
+  const canRunRoutine = !!data && pageOffersRoutine(data);
+  const routineVersion = canRunRoutine ? data.version : undefined;
+  const routineAction = usePageRoutineAction(rpc, failed ? null : pageId, routineVersion);
   const [reviewAnchor, setReviewAnchor] = useState<PageSectionAnchor>();
   const viewer = usePageDocument(
     content,
@@ -97,6 +103,7 @@ export default function OpenPage({
     true,
     canRunRoutine,
     routineVersion,
+    true,
   );
   const [shareOpen, setShareOpen] = useState(false);
   const [comments, setCommentsOpen] = useState<boolean | (PageSelection & { version: number })>(
@@ -110,11 +117,11 @@ export default function OpenPage({
   }>();
   const link = useQuery({
     ...queries.pages.get.queryOptions({ input: { pageId: shownId, link: true } }),
-    enabled: pageId !== null && shareOpen,
+    enabled: !!current && shareOpen,
   });
   const review = useQuery({
     ...queries.pageReviews.get.queryOptions({ input: { pageId: shownId } }),
-    enabled: pageId !== null && commentsOpen,
+    enabled: !!current && commentsOpen,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
@@ -130,11 +137,6 @@ export default function OpenPage({
       return next;
     });
   }
-
-  // A page that is gone or not yours says so, rather than closing under the user.
-  const failed = page.isError && page.data === undefined;
-  const code = errorCode(page.error);
-  const gone = failed && (code === "NOT_FOUND" || code === "FORBIDDEN");
 
   // This partial key matches all reads for the page, including the share popover’s link input.
   const reads = [
@@ -161,18 +163,18 @@ export default function OpenPage({
     queries.pages.get.queryKey({ input: { pageId: shownId } }),
   );
   const visibility = useSave({
-    save: (visibility: PageVisibility, rpc) =>
-      rpc.pages.setVisibility({ pageId: shownId, visibility }),
+    save: (input: { visibility: PageVisibility; spaceAccess?: PageAccessLevel }, rpc) =>
+      rpc.pages.setVisibility({ pageId: shownId, ...input }),
     stale: [...reads, queries.pageReviews.grants.key(), queries.pageReviews.spaceAccess.key()],
     onFailed: reconcile,
   });
   // A failed change may have been saved with only its answer lost: until the page is read again,
   // who can view it is unknown, and either choice is sent, so the link can always be turned off.
   const shownVisibility =
-    visibility.error && (page.isError || page.isFetching) ? null : (page.data?.visibility ?? null);
+    visibility.error && (page.isError || page.isFetching) ? null : (current?.visibility ?? null);
 
   // Share asked for with this page opens once it has loaded; any other request is dropped.
-  const loaded = page.data !== undefined;
+  const loaded = current !== undefined;
   useEffect(() => {
     if (loaded && pageId && session.takeShare(pageId)) setShareOpen(true);
   }, [loaded, pageId, session]);
@@ -180,9 +182,8 @@ export default function OpenPage({
     (node: HTMLDivElement | null) => session.dock.set({ node }),
     [session],
   );
-  const data = page.data;
   const open = pageId !== null && (data !== undefined || failed || page.isPending);
-  const dockPage = pageId !== null && data ? { id: data.id, title: data.title } : null;
+  const dockPage = current ? { id: current.id, title: current.title } : null;
   useEffect(() => {
     session.dock.set({ page: dockPage });
     return () => session.dock.set({ page: null });
@@ -231,44 +232,49 @@ export default function OpenPage({
             : null
       }
       onRename={
-        rename.pending || !data
+        rename.pending || !current
           ? undefined
           : (title) => {
               if (pageId) rename.run(title);
             }
       }
       composer={
-        <>
-          <div ref={setDockNode} />
-          {routineAction.dialog}
-        </>
+        failed ? undefined : (
+          <>
+            <div ref={setDockNode} />
+            {routineAction.dialog}
+          </>
+        )
       }
       onReply={session.offerReply}
       onAsk={
-        data && askChat ? (text) => askPageBot(rpc, data, text, asking.current?.signal) : undefined
+        current && askChat
+          ? (text) => askPageBot(rpc, current, text, asking.current?.signal)
+          : undefined
       }
-      onRunRoutine={pageId && canRunRoutine ? routineAction.prepare : undefined}
+      onRunRoutine={current && canRunRoutine ? routineAction.prepare : undefined}
       routineVersion={routineVersion}
       onSource={readSource}
+      lists={lists}
       onComment={
-        data && pageId
+        current
           ? (selection) => {
               if (!session.offerCitation(selection))
-                setCommentsOpen({ ...selection, version: data.version });
+                setCommentsOpen({ ...selection, version: current.version });
             }
           : undefined
       }
       onSections={
-        data
+        current
           ? (next) =>
-              setAnchors({ document: viewer.document, version: data.version, sections: next })
+              setAnchors({ document: viewer.document, version: current.version, sections: next })
           : undefined
       }
       onSaveState={savedState ? readerState.save : undefined}
       share={
-        data ? (
+        current ? (
           <>
-            <PageAppButton page={data} />
+            <PageAppButton page={current} />
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={t`Pin page`}
@@ -277,9 +283,9 @@ export default function OpenPage({
                 <Pin className={pinned ? "size-4 fill-current" : "size-4"} strokeWidth={1.75} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" sideOffset={8} className="w-48">
-                {data.botId || data.groupId ? (
+                {current.botId || current.groupId ? (
                   <DropdownMenuCheckboxItem
-                    checked={Boolean(data.chatPinned)}
+                    checked={Boolean(current.chatPinned)}
                     disabled={!pageId || pin.pending}
                     closeOnClick={false}
                     onCheckedChange={(checked) => pin.run({ destination: "chat", pinned: checked })}
@@ -288,7 +294,7 @@ export default function OpenPage({
                   </DropdownMenuCheckboxItem>
                 ) : null}
                 <DropdownMenuCheckboxItem
-                  checked={data.pinned}
+                  checked={current.pinned}
                   disabled={!pageId || pin.pending}
                   closeOnClick={false}
                   onCheckedChange={(checked) =>
@@ -301,9 +307,10 @@ export default function OpenPage({
             </DropdownMenu>
             <SharePopover
               compact={compact}
-              title={data.title}
-              owner={data.owner}
+              title={current.title}
+              owner={current.owner}
               visibility={shownVisibility}
+              sharing={link.isError ? undefined : link.data?.sharing}
               shareUrl={
                 !link.isError && link.data?.visibility === shownVisibility
                   ? resolvePageShareUrl(link.data?.shareUrl)
@@ -315,6 +322,7 @@ export default function OpenPage({
                 shareOpen ? (
                   <PagePeople
                     pageId={shownId}
+                    editable={link.data?.sharing?.editable === true}
                     url={
                       link.data?.visibility === "people" && !link.isError
                         ? link.data.shareUrl
@@ -327,10 +335,9 @@ export default function OpenPage({
               error={
                 visibility.error ? t`Could not change who can view this page. Try again.` : null
               }
-              onVisibilityChange={(next) => {
-                if (pageId && next !== shownVisibility && !visibility.pending) {
-                  visibility.run(next);
-                }
+              onVisibilityChange={(next, spaceAccess) => {
+                if (pageId && !visibility.pending)
+                  visibility.run({ visibility: next, spaceAccess });
               }}
             />
             <PageCommentsPopover
@@ -346,7 +353,7 @@ export default function OpenPage({
               sections={sections}
               onRevision={(version, anchor) => {
                 setCommentsOpen(false);
-                if (version === data.version) {
+                if (version === current.version) {
                   setReviewAnchor({ ...anchor });
                   return;
                 }

@@ -67,3 +67,29 @@ it("finds the originating Space for an external browser and reports an unapplied
     await act(async () => root.unmount());
   }
 });
+
+it("offers a manual return button when redirecting back to a native app", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const replace = vi.fn();
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, replace, assign });
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/mcp/oauth/callback?code=code-3&state=mobile-session-3"]}>
+          <McpOAuthCallbackPage />
+        </MemoryRouter>,
+      ),
+    );
+    expect(replace).toHaveBeenCalledWith("vnbot://mcp-oauth?code=code-3&state=mobile-session-3");
+    const button = host.querySelector("button");
+    expect(button?.textContent).toBe("Return to VNBot");
+    await act(async () => button?.click());
+    expect(assign).toHaveBeenCalledWith("vnbot://mcp-oauth?code=code-3&state=mobile-session-3");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

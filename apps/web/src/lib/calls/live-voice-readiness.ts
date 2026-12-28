@@ -42,7 +42,11 @@ export function liveVoiceReadiness(input: {
   const credentialId = account.data?.enabled ? account.data.credentialId : null;
   if (credentialId) return { credentialId, space };
   // Never start on a provider's key while it is unknown whether the account voice was chosen.
-  if (!account.data) return { block: account.isError ? "unreachable" : "checking", space };
+  if (!account.data || account.data.enabled || account.isError)
+    return {
+      block: account.isFetching || (!account.isError && !account.data) ? "checking" : "unreachable",
+      space,
+    };
   if (voice?.ready && voice.realtime && !voice.realtimeOnly) return { space };
   // A saved answer may predate the change the person just made in Settings.
   if (status.isFetching || account.isFetching) return { block: "checking", space };
@@ -62,10 +66,17 @@ export function useLiveVoiceReadiness(
   voice: SpaceQueries["voice"],
   options: { callsEnabled: boolean | undefined; enabled?: boolean },
   client?: QueryClient,
-): LiveVoiceReadiness {
+): LiveVoiceReadiness & {
+  /** The voice that applies is being read again, so nothing should start by itself on the last answer. */
+  confirming: boolean;
+} {
   const { callsEnabled, enabled } = options;
   const gate = enabled === undefined ? {} : { enabled };
   const status = useQuery({ ...voice.status.queryOptions(), ...gate }, client);
   const account = useQuery({ ...voice.realtime.status.queryOptions(), ...gate }, client);
-  return liveVoiceReadiness({ callsEnabled, status, account });
+  const readiness = liveVoiceReadiness({ callsEnabled, status, account });
+  return {
+    ...readiness,
+    confirming: account.isFetching || (!readiness.credentialId && status.isFetching),
+  };
 }

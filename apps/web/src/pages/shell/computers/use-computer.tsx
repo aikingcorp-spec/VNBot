@@ -126,7 +126,9 @@ export function useComputerState({
       screenLoadError || (computerError && !computerErrorFromScreen),
     );
   });
+  const inputLease = useRef<string | undefined>(undefined);
   const screenFrameReported = useRef(false);
+  const replacingScreen = useRef(false);
   // A screen that drops after connecting loads again by itself now and then, through the proxy's
   // full check, by remounting its frame.
   // Each bot's screen has its own allowance.
@@ -230,6 +232,10 @@ export function useComputerState({
     const stopped = new AbortController();
     const onMessage = (event: MessageEvent) => {
       if (event.source !== screenFrame.contentWindow) return;
+      if (event.data?.rakazoScreen === "input") {
+        inputLease.current = computerRef.current?.controlLeaseId;
+        return;
+      }
       const message = screenFrameMessage(event.data);
       if (!message) return;
       if (message.rakazoScreen !== "loading" && message.rakazoScreen !== "connecting") {
@@ -379,10 +385,12 @@ export function useComputerState({
   }, [screenFrame, screenUrl]);
   useEffect(() => {
     // Each single-use frame is keyed by its URL, so it loads exactly one sign-in.
+    replacingScreen.current = false;
     const { url: frameUrl, singleUseSignIn } = screenRef.current;
     if (!screenFrame || !frameUrl || !singleUseSignIn) return;
     liveSingleUseUrl.current = frameUrl;
     return () => {
+      if (replacingScreen.current) return;
       if (liveSingleUseUrl.current === frameUrl) liveSingleUseUrl.current = null;
       // A frame replaced by a fresh sign-in leaves that one alone.
       if (screenRef.current.url !== frameUrl) return;
@@ -576,9 +584,24 @@ export function useComputerState({
     screenReconnects.current.for(computerBotIdRef.current ?? "").reset();
   }
 
+  function restartComputerScreen(botId: string) {
+    cacheComputerFor(botId, { screenUrl: null });
+    if (computerBotIdRef.current !== botId) return;
+    if (computerRef.current && computerRef.current.botId !== botId) return;
+    if (screenRef.current.botId && screenRef.current.botId !== botId) return;
+    screenRequest.current += 1;
+    liveSingleUseUrl.current = null;
+    replacingScreen.current = true;
+    setHeldScreen(null);
+    setShownScreen({ botId, url: null });
+    setScreenFrameKey((key) => key + 1);
+    setScreenUrl(null, botId);
+  }
+
   return {
     computer,
     computerRef,
+    inputLease,
     commitComputer,
     computerCacheRef,
     cacheComputerFor,
@@ -612,6 +635,7 @@ export function useComputerState({
     setScreenLoadError,
     screenAwaitsRetry,
     resetScreenReconnect,
+    restartComputerScreen,
     computerVisible,
     refreshComputerScreen,
     ownControlLease,

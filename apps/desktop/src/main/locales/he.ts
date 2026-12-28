@@ -83,6 +83,11 @@ export const HE_MESSAGES: Record<string, string> = {
     "לאפשר לספק השירות הקולי לקרוא את התוכן של {app} ולשלוט ביישום במהלך השיחה?",
   "It will receive your audio and window text, and may see images of the whole app window.":
     "הספק יקבל את השמע שלך ואת הטקסט שבחלון, וייתכן שיוכל לראות תמונות של חלון היישום כולו.",
+  "Allow VNBot to control your screen?": "לאפשר ל־VNBot לשלוט במסך שלך?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot רואה את כל המסך שלך ומשתמש בעכבר ובמקלדת כדי לבצע את מה שנאמר, בלי לבקש רשות בכל שלב. כדי לסיים את השליטה, אפשר לומר ״stop״ או ללחוץ על כפתור העצירה.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} עשוי לקבל את השמע שלך ותמונות של המסך שלך.",
   "Allow hands-free Live on this device": "לאפשר שימוש ב-Live ללא ידיים במכשיר הזה",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "במצב ללא ידיים, Live יכול לעבור בין אפליקציות, ללחוץ ולמלא שדות ריקים בלי לבקש אישור. קולות בסביבה או תוכן מטעה על המסך עלולים להפעיל פעולות.",
@@ -106,6 +111,8 @@ export const HE_MESSAGES: Record<string, string> = {
   "Let a bot browse through this computer?": "לאפשר לבוט לגלוש באינטרנט דרך המחשב הזה?",
   "Approved sites": "אתרים מורשים",
   Cancel: "ביטול",
+  "Allow VNBot to control this app briefly?": "לאפשר ל-VNBot לשלוט לרגע ביישום הזה?",
+  "Unnamed bot": "בוט ללא שם",
   Allow: "אישור",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "בוטים ב-{host} יכולים להריץ פקודות, לקרוא ולשנות קבצים ולפתוח אפליקציות עם ההרשאות של החשבון שלך. אפשר לבטל את הגישה בהגדרות.",
@@ -334,37 +341,6 @@ export const HE_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
-  "Share calendar names?": "לשתף את שמות לוחות השנה?",
-  "Share reminder list names?": "לשתף את שמות רשימות התזכורות?",
-  "Read calendar events?": "לקרוא אירועים מהיומן?",
-  "Add calendar event?": "להוסיף אירוע ליומן?",
-  Add: "הוספה",
-  "All day": "כל היום",
-  "Repeats every {interval} day(s)": "חוזר כל {interval} ימים",
-  "Repeats every {interval} week(s)": "חוזר כל {interval} שבועות",
-  "{count} occurrences": "{count} מופעים",
-  "Read reminders?": "לקרוא תזכורות?",
-  "Add reminder?": "להוסיף תזכורת?",
-  "Complete reminder?": "לסמן תזכורת כהושלמה?",
-  Complete: "סימון כהושלם",
-  "Search notes?": "לחפש בפתקים?",
-  "Read note?": "לקרוא את הפתק?",
-  "Add note?": "להוסיף פתק?",
-  "Read your messages?": "לקרוא את ההודעות שלך?",
-  "All conversations": "כל השיחות",
-  "Send this message?": "לשלוח את ההודעה הזו?",
-  Send: "שליחה",
-  "Search contacts?": "לחפש באנשי הקשר?",
-  "Search Mail?": "לחפש ב-Mail?",
-  Inbox: "דואר נכנס",
-  Sent: "דואר שנשלח",
-  "Read email?": "לקרוא דוא״ל?",
-  "To: {addresses}": "אל: {addresses}",
-  "Cc: {addresses}": "עותק: {addresses}",
-  "Create email draft?": "ליצור טיוטת דוא״ל?",
-  Create: "יצירה",
-  "Share your location?": "לשתף את המיקום שלך?",
-  Share: "שיתוף",
   "Can't read this part of the screen.": "לא ניתן לקרוא את החלק הזה של המסך.",
   "Click something to ask about it, or drag to select an area.":
     "אפשר ללחוץ על פריט כדי לשאול עליו או לגרור כדי לבחור אזור.",
@@ -392,4 +368,31 @@ export const HE_MESSAGES: Record<string, string> = {
     "להתקין את Google Antigravity CLI במידת הצורך ולהתחבר במחשב הזה?",
   "Bots on this server may use your Google account and quota.":
     "בוטים בשרת הזה עשויים להשתמש בחשבון Google ובמכסה שלך.",
+  "Let bots on {host} use Calendar?": "לאפשר לבוטים ב-{host} להשתמש בלוח השנה?",
+  "They can read your events and add new ones.": "הם יוכלו לקרוא את האירועים שלך ולהוסיף חדשים.",
+  "Let bots on {host} use Reminders?": "לאפשר לבוטים ב-{host} להשתמש בתזכורות?",
+  "They can read your reminders, add new ones and mark them done.":
+    "הם יוכלו לקרוא את התזכורות שלך, להוסיף חדשות ולסמן אותן כבוצעו.",
+  "Let bots on {host} use Notes?": "לאפשר לבוטים ב-{host} להשתמש בפתקים?",
+  "They can read your notes and create new ones.": "הם יוכלו לקרוא את הפתקים שלך וליצור חדשים.",
+  "Let bots on {host} use Messages?": "לאפשר לבוטים ב-{host} להשתמש בהודעות?",
+  "They can read your texts. You approve each text before it is sent.":
+    "הם יוכלו לקרוא את ההודעות שלך. כל הודעה נשלחת רק אחרי אישור שלך.",
+  "Let bots on {host} use Contacts?": "לאפשר לבוטים ב-{host} להשתמש באנשי הקשר?",
+  "They can search your contacts.": "הם יוכלו לחפש באנשי הקשר שלך.",
+  "Let bots on {host} use Mail?": "לאפשר לבוטים ב-{host} להשתמש בדואר?",
+  "They can search and read your email and save drafts.":
+    "הם יוכלו לחפש ולקרוא את הדוא״ל שלך ולשמור טיוטות.",
+  "Let bots on {host} see this Mac’s location?":
+    "לאפשר לבוטים ב-{host} לראות את המיקום של ה-Mac הזה?",
+  "They can see where this Mac is.": "הם יוכלו לראות איפה ה-Mac הזה נמצא.",
+  "You can revoke access from the app menu.": "אפשר לבטל את הגישה מתפריט האפליקציה.",
+  "Send this text to {recipient}?": "לשלוח את ההודעה הזו אל {recipient}?",
+  "From a bot on {host}": "מבוט ב-{host}",
+  Send: "שליחה",
+  "Mac app access is off for this session only.": "הגישה ליישומי Mac כבויה להפעלה הזו בלבד.",
+  "Check write access and retry before restarting VNBot.":
+    "בדקו את הרשאת הכתיבה ונסו שוב לפני הפעלה מחדש של VNBot.",
+  "Retry Revoking Mac App Access": "ניסיון נוסף לביטול הגישה ליישומי Mac",
+  "Revoke Mac App Access": "ביטול הגישה ליישומי Mac",
 };

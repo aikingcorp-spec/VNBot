@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { BackupWarning } from "../../../components/computers/BackupWarning";
 import { useThisComputer } from "../../../components/computers/ComputerDeviceSettings";
+import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { ComputersUnavailableHint } from "../../../components/computers/ComputersUnavailableHint";
 import {
   computersAreUnavailable,
@@ -38,6 +39,7 @@ type ComputerPanelProps = {
   onRecoveryDismissed: () => void;
   onOpenComputerSettings: () => void;
   onOpen: () => void;
+  onComputerRestarted?: () => Promise<void>;
   cleaningUpDisk?: boolean;
   onCleanUpDisk?: () => void;
   onDismissDiskWarning?: () => void;
@@ -49,7 +51,7 @@ export function ComputerPanel({
   onDismissDiskWarning,
   ...props
 }: ComputerPanelProps) {
-  const backup = props.computer?.backupWarning;
+  const backup = props.computer?.backupLimit ?? props.computer?.backupWarning;
   const percent = props.computer?.diskFullPercent;
   const warn = percent !== undefined && onCleanUpDisk && onDismissDiskWarning;
   // The preview keeps its place either way, so the warning never remounts the live screen.
@@ -102,6 +104,7 @@ function ComputerPreview({
   onRecoveryDismissed,
   onOpenComputerSettings,
   onOpen,
+  onComputerRestarted,
 }: Omit<ComputerPanelProps, "cleaningUpDisk" | "onCleanUpDisk" | "onDismissDiskWarning">) {
   // A clickable preview invites a boot that costs money, so an idle computer only wakes from its button.
   const idle =
@@ -117,7 +120,7 @@ function ComputerPreview({
       <div
         data-testid="computer-preview"
         data-state="idle"
-        className="flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-xl bg-muted/50 px-6"
+        className="relative flex aspect-[16/10] flex-col items-center justify-center gap-3 rounded-xl bg-muted/50 px-6"
       >
         <span aria-hidden className="relative">
           <BotAvatar
@@ -137,6 +140,18 @@ function ComputerPreview({
         <Button variant="secondary" size="sm" data-testid="computer-preview-open" onClick={onOpen}>
           <Trans>Wake</Trans>
         </Button>
+        {onComputerRestarted && computer?.canErase ? (
+          <div className="absolute end-2 top-2 z-10">
+            <ComputerRestartButton
+              botId={bot.id}
+              computer={computer}
+              onChanged={onComputerRestarted}
+              variant="menu"
+              allowRestart={false}
+              className="bg-background/90 text-muted-foreground shadow-md ring-1 ring-foreground/10 hover:bg-background"
+            />
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -144,9 +159,10 @@ function ComputerPreview({
     computer?.state === "running" && Boolean(embeddedScreenUrl) && !computerScreenError;
   const canOpen = !computerScreenError && !showingRecoveryHint;
   // The Open pill replaces the status text on hover; fade it so they never overlap.
-  const hideOnHover = canOpen
-    ? "transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
-    : "";
+  const hideOnHover =
+    canOpen && !computerBooting
+      ? "transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
+      : "";
   return (
     <div>
       <div
@@ -207,7 +223,11 @@ function ComputerPreview({
           <button
             type="button"
             data-testid="computer-preview-open"
-            className="absolute inset-0 flex cursor-pointer items-center justify-center bg-overlay/40 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            className={
+              computerBooting
+                ? "absolute end-2 top-2 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                : "absolute inset-0 flex cursor-pointer items-center justify-center bg-overlay/40 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+            }
             aria-label={t`Open`}
             onClick={onOpen}
           >
@@ -216,6 +236,22 @@ function ComputerPreview({
               <Trans>Open</Trans>
             </span>
           </button>
+        ) : null}
+        {onComputerRestarted &&
+        !computerScreenError &&
+        !computerOpen &&
+        !computerBooting &&
+        computer?.state === "running" ? (
+          <div className="absolute end-2 top-2 z-10">
+            <ComputerRestartButton
+              botId={bot.id}
+              computer={computer}
+              onChanged={onComputerRestarted}
+              variant="menu"
+              allowKeepAwake={bot.canEdit !== false}
+              className="bg-background/90 text-muted-foreground shadow-md ring-1 ring-foreground/10 hover:bg-background"
+            />
+          </div>
         ) : null}
       </div>
     </div>

@@ -211,6 +211,23 @@ jobs:
           done < "$RUNNER_TEMP/builder-args"
           pnpm --filter @rakazo/desktop exec electron-builder "${args[@]}"
 
+      - name: Verify unsigned Electron fuses
+        shell: bash
+        run: |
+          set -euo pipefail
+          product=VNBot
+          executable=vnbot
+          if [[ "$VNBOT_CHANNEL" == staging ]]; then
+            product="VNBot Preview"
+            executable=vnbot-preview
+          fi
+          case "$RUNNER_OS" in
+            macOS) binary="mac-universal/$product.app" ;;
+            Windows) binary="win-unpacked/$product.exe" ;;
+            Linux) binary="linux-unpacked/$executable" ;;
+          esac
+          node apps/desktop/scripts/verify-fuses.cjs "apps/desktop/out/$binary"
+
       - name: Check installers and write checksums
         shell: bash
         run: |

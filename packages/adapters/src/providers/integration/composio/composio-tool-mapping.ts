@@ -41,11 +41,6 @@ function composioToolReadOnly(name: string, raw: Record<string, unknown>): boole
   return undefined;
 }
 
-function nativeBatch(name: string): ConnectorTool["batch"] {
-  const batch = composioSessionToolBatch(name);
-  return batch && { ...batch, requiresDeclaredRead: true };
-}
-
 function mapOneTool(item: unknown, onFileFields?: RecordFileFields): ConnectorTool | undefined {
   if (!item || typeof item !== "object") return undefined;
   const raw = item as Record<string, unknown>;
@@ -58,7 +53,7 @@ function mapOneTool(item: unknown, onFileFields?: RecordFileFields): ConnectorTo
       description: String(fn.description ?? name),
       inputSchema: inputSchema(fn.parameters, name, onFileFields),
       readOnly: composioToolReadOnly(name, raw),
-      batch: nativeBatch(name),
+      batch: composioSessionToolBatch(name),
       outgoingDraft: composioOutgoingDraft(name),
       ...(returnsToolSchemas(name) ? { toolDiscovery: true } : {}),
       ...composioToolLabel(name),
@@ -79,7 +74,7 @@ function mapOneTool(item: unknown, onFileFields?: RecordFileFields): ConnectorTo
       name,
       onFileFields,
     ),
-    batch: nativeBatch(name),
+    batch: composioSessionToolBatch(name),
     outgoingDraft: composioOutgoingDraft(name),
     ...(returnsToolSchemas(name) ? { toolDiscovery: true } : {}),
     readOnly: composioToolReadOnly(name, raw),

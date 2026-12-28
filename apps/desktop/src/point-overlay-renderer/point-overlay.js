@@ -13,14 +13,20 @@ const chip = $("chip");
 const region = $("region");
 const marks = $("marks");
 const notice = $("notice");
+const liveOutline = $("live-outline");
+const liveRipple = $("live-ripple");
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const light = matchMedia("(prefers-color-scheme: light)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let pending = null;
 let frameRequested = false;
 let press = null;
 let moved = false;
 let held = false;
+let liveId = null;
+let gliding = null;
+let rippled = false;
 
 function theme() {
   document.documentElement.dataset.theme = light.matches ? "light" : "dark";
@@ -89,8 +95,59 @@ function flush() {
   void bridge.pointer(x, y);
 }
 
+function translation({ x, y }) {
+  return `translate(${x}px, ${y}px)`;
+}
+
 function movePointer(x, y) {
-  pointer.style.transform = `translate(${x}px, ${y}px)`;
+  pointer.style.transform = translation({ x, y });
+}
+
+function flash(element) {
+  element.hidden = true;
+  void element.offsetWidth;
+  element.hidden = false;
+}
+
+function livePointer(live) {
+  pointer.classList.toggle("live", !!live);
+  if (!live) {
+    liveId = null;
+    gliding?.cancel();
+    gliding = null;
+    liveOutline.hidden = true;
+    liveRipple.hidden = true;
+    return;
+  }
+  pointer.hidden = false;
+  const { from, to, duration, outline, click, id } = live;
+  if (id !== liveId) {
+    liveId = id;
+    rippled = false;
+    gliding?.cancel();
+    movePointer(to.x, to.y);
+    gliding =
+      duration && !reducedMotion.matches
+        ? pointer.animate([{ transform: translation(from) }, { transform: translation(to) }], {
+            duration,
+            easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          })
+        : null;
+    liveOutline.hidden = !outline;
+    if (outline) {
+      place(liveOutline, outline);
+      flash(liveOutline);
+    }
+    liveRipple.hidden = true;
+  }
+  pointer.classList.toggle("badge-left", to.x > window.innerWidth - 65);
+  pointer.classList.toggle("badge-above", to.y > window.innerHeight - 42);
+  if (click && !rippled) {
+    rippled = true;
+    liveRipple.style.left = `${to.x}px`;
+    liveRipple.style.top = `${to.y}px`;
+    flash(liveRipple);
+  }
 }
 
 window.addEventListener("mousemove", (event) => {
@@ -172,14 +229,17 @@ bridge.onFrame((frame) => {
     pointer.hidden = true;
   }
   held = frame.held;
-  if (held) pointer.hidden = !frame.cursor;
-  if (frame.cursor && (!moved || held)) {
-    pointer.hidden = false;
-    movePointer(frame.cursor.x, frame.cursor.y);
+  livePointer(frame.live);
+  if (!frame.live) {
+    if (held) pointer.hidden = !frame.cursor;
+    if (frame.cursor && (!moved || held)) {
+      pointer.hidden = false;
+      movePointer(frame.cursor.x, frame.cursor.y);
+    }
   }
   const color = frame.bot && HEX.test(frame.bot.color) ? frame.bot.color : "";
   document.documentElement.style.setProperty("--bot", color || "var(--ring)");
-  badge.textContent = frame.bot ? frame.bot.name : "";
+  badge.textContent = frame.live ? "VNBot" : frame.bot ? frame.bot.name : "";
 
   const hover = frame.hover;
   const marked = [];

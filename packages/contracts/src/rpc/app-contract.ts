@@ -9,6 +9,7 @@ import { billingRpc } from "../billing/billing-rpc.js";
 import { cloudOperationsRpc } from "../billing/cloud-operations-rpc.js";
 import { botsRpc } from "../bots/bots-rpc.js";
 import { serverRpc } from "../clients/server-rpc.js";
+import { browserSyncRpc } from "../computers/browser-sync-rpc.js";
 import { computersRpc } from "../computers/computers-rpc.js";
 import { devicesRpc } from "../devices/devices-rpc.js";
 import { integrationsRpc } from "../integrations/integrations-rpc.js";
@@ -29,6 +30,7 @@ export type AppContract = typeof accountRpc &
   typeof cloudOperationsRpc &
   typeof spacesRpc &
   typeof serverRpc &
+  typeof browserSyncRpc &
   typeof computersRpc &
   typeof devicesRpc &
   typeof modelsRpc &
@@ -50,6 +52,7 @@ export const appContract: AppContract = {
   ...cloudOperationsRpc,
   ...spacesRpc,
   ...serverRpc,
+  ...browserSyncRpc,
   ...computersRpc,
   ...devicesRpc,
   ...modelsRpc,

@@ -308,6 +308,20 @@ async function appOnScreen(expiresAt: string): Promise<void> {
   });
 }
 
+export class IncomingCallVoiceSetupError extends Error {}
+
+/** Whether voice settings opened from a call belong to its Space rather than to the account. */
+export async function spaceHasOwnVoice(spaceId: string | undefined): Promise<boolean> {
+  if (!spaceId) return false;
+  const overrides = await bestEffort(
+    "read call Space settings",
+    captureApiRequestContext(spaceId).then((requestContext) =>
+      rpc("spaceSettings/overrides", undefined, { requestContext }),
+    ),
+  );
+  return Boolean(overrides?.includes("voice"));
+}
+
 /** An answer or decline tapped in the app: a fresh try, even after one from the lock screen failed. */
 export function respondInApp(call: IncomingBotCall, action: "answer" | "decline") {
   if (!responding) nativeEnded.delete(call.incomingCall.callId);
@@ -342,9 +356,11 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
           loadDeviceVoiceEnabled().catch(() => true),
         ]),
       );
-      if (autoLanguage && !voice.transcribe) throw new Error(autoLanguageNeedsTranscription());
-      if (!voice.ready && !deviceVoice) throw new Error(t`Add a voice provider in Voice settings.`);
       const realtime = !deviceVoice && voice.realtime === true;
+      if (autoLanguage && !voice.transcribe && !realtime)
+        throw new IncomingCallVoiceSetupError(autoLanguageNeedsTranscription());
+      if (!voice.ready && !deviceVoice)
+        throw new IncomingCallVoiceSetupError(t`Voice isn’t set up for calls on this device.`);
       if (!realtime) await appOnScreen(call.incomingCall.expiresAt);
       if (generation !== currentSessionGeneration())
         throw new Error(t`Something went wrong. Try again.`);
@@ -568,7 +584,11 @@ export function startIncomingCalls() {
       buttonTitle: t`Decline`,
       options: { opensAppToForeground: true, isDestructive: true },
     },
-    { identifier: "answer", buttonTitle: t`Answer`, options: { opensAppToForeground: true } },
+    {
+      identifier: "answer",
+      buttonTitle: t({ message: "Answer", context: "incoming call" }),
+      options: { opensAppToForeground: true },
+    },
   ]).catch(() => undefined);
   const refresh = () => {
     const generation = currentSessionGeneration();

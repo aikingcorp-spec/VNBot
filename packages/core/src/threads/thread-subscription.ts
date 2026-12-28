@@ -33,6 +33,7 @@ export async function runThreadSubscription(options: {
   beforeEvent?: (event: ProductEvent) => void;
   applyEvent: (event: ProductEvent) => void;
   onEvent: (event: ProductEvent, initial: ThreadHead) => void;
+  onRefused?: (error: unknown) => void;
   random?: () => number;
 }): Promise<void> {
   const { signal, random = Math.random } = options;
@@ -73,9 +74,10 @@ export async function runThreadSubscription(options: {
       if (paused) return paused.then(() => null);
       // Keep whichever failure asked for the longer wait (a 429's Retry-After).
       if (retryDelayMs(error, 0) >= retryDelayMs(lastFailure, 0)) lastFailure = error;
-      if (!isRetryableError(error)) {
+      if (!isStopped() && !isRetryableError(error)) {
         refused = true;
         onAbort();
+        options.onRefused?.(error);
       }
       return null;
     };

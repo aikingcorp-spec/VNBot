@@ -14,7 +14,8 @@
       "nativeModulesDir": "./modules",
       "android": {
         "buildFromSource": [
-          "expo-notifications"
+          "expo-notifications",
+          "expo-speech"
         ]
       }
     }

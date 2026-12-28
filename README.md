@@ -11,7 +11,7 @@
 [![Version](https://img.shields.io/github/v/release/aikingcorp-spec/VNBot?label=version&color=brightgreen)](https://github.com/aikingcorp-spec/VNBot/releases/latest)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
 
-[Tải về](https://vnbot.run) · [Hướng dẫn](https://vnbot.run/help) · [Kho bot](https://vnbot.run/kho-bot) · [Có gì mới](https://vnbot.run/co-gi-moi/) · [Báo lỗi](https://github.com/aikingcorp-spec/VNBot/issues) · [English](#english)
+[Tải về](https://vnbot.run) · [Hướng dẫn](https://vnbot.run/help) · [Kho bot](https://vnbot.run/kho-bot) · [Có gì mới](https://vnbot.run/co-gi-moi/) · [Báo lỗi](https://github.com/aikingcorp-spec/VNBot/issues) · [English](README.en.md)
 
 </div>
 
@@ -137,15 +137,3 @@ VNBot được xây dựng trên [Rakazo](https://github.com/elie222/rakazo), d�
 VNBot phát hành theo [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Nói gọn: bạn được dùng, sửa và phân phối lại; nếu phân phối bản đã sửa, hoặc cho người khác dùng bản đã sửa qua mạng, bạn phải công khai mã nguồn của bản đó theo cùng giấy phép.
 
 Phần mã lấy từ Rakazo vẫn giữ giấy phép Apache 2.0 gốc ([LICENSE-APACHE](LICENSE-APACHE)). Chi tiết ghi công ở [NOTICE](NOTICE).
-
----
-
-## English
-
-**VNBot** gives small businesses and solo workers AI teammates that do real work: answer customers, read email, build reports, message on Telegram, and use a computer on your behalf. Vietnamese-first UI, with English available.
-
-- **Install the app** for Windows, macOS or Linux from [vnbot.run](https://vnbot.run), or **self-host** with Docker using the steps above.
-- **Bring your own model**: ChatGPT, Claude, Gemini, local models and other compatible providers.
-- **Develop**: Node.js 24 (24.24.0 or later) and pnpm 12, then `pnpm install && pnpm dev`. Conventions are in [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-
-VNBot is built on [Rakazo](https://github.com/elie222/rakazo) (Apache-2.0, see [LICENSE-APACHE](LICENSE-APACHE)). VNBot itself is released under the [GNU AGPL-3.0](LICENSE): if you distribute a modified version, or let others use one over a network, you must publish its source under the same license.

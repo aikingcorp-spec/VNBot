@@ -1,7 +1,8 @@
 import { ph, t } from "@lingui/core/macro";
 import type { AiDataUse, AiRecipient } from "@rakazo/contracts";
 import { pageRevisionDataDisclosure } from "@rakazo/i18n/page-review";
-import { liveBackupDisclosure } from "@rakazo/i18n/voice";
+import type { VoiceSharingPurpose } from "@rakazo/i18n/voice";
+import { liveBackupDisclosure, voiceSharingDescription } from "@rakazo/i18n/voice";
 import { Alert } from "react-native";
 
 /** What a provider receives for one use of AI data, in full, for the settings screen. */
@@ -22,20 +23,25 @@ function consentSummary(use: AiDataUse): string {
     case "model":
       return t`Messages, files, bot instructions, memories and connected-app content are sent to run your bots.`;
     case "voice":
-      return t`Your recordings and the text you play are sent for transcription and speech.`;
+      return t`Your recordings are converted to text and the content you ask to hear is read aloud.`;
     case "memory":
       return t`Conversations, names and searches are sent to store and recall context.`;
   }
 }
 
-export function promptAiConsent(recipient: AiRecipient): Promise<boolean> {
+export function promptAiConsent(
+  recipient: AiRecipient,
+  purpose?: VoiceSharingPurpose,
+): Promise<boolean> {
   return promptDataSharing(
     recipient.name,
     recipient.optional && recipient.use === "voice"
       ? liveBackupDisclosure()
       : recipient.optional
         ? t`Messages, files, bot instructions, memories and connected-app content are sent when a helper or backup model uses it. Not now: bots in this Space won't use it.`
-        : consentSummary(recipient.use),
+        : recipient.use === "voice" && purpose
+          ? voiceSharingDescription(recipient.name, purpose)
+          : consentSummary(recipient.use),
   );
 }
 

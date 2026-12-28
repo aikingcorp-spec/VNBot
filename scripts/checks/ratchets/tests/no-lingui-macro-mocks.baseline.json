@@ -19,6 +19,5 @@
   "apps/web/src/pages/shell/bot-capability-map.test.tsx": 1,
   "apps/web/src/pages/shell/composer-error.test.tsx": 1,
   "apps/web/src/pages/shell/vnbot-linux-docker-ui-scenarios.test.tsx": 1,
-  "apps/web/src/pages/space/Board.test.tsx": 1,
   "apps/web/src/vnbot-user-scenarios.test.tsx": 1
 }

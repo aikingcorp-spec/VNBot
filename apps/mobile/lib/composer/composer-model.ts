@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { memberLimits } from "@rakazo/contracts";
 import type { ModelMark } from "@rakazo/core";
-import { botModelKey, botModelState } from "@rakazo/core";
+import { botModelKey, botModelState, fallbackModelOffer } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { useRouter } from "expo-router";
@@ -20,6 +20,7 @@ export type ComposerModel = {
   mark?: ModelMark;
   thinking?: string;
   onPress: () => void;
+  backup?: NonNullable<ReturnType<typeof fallbackModelOffer>>;
 };
 
 type BotModel = {
@@ -33,6 +34,7 @@ type BotModel = {
 export function useComposerModel(
   botId: string | undefined,
   me: MobileMe | undefined,
+  offerBackup = false,
 ): ComposerModel | undefined {
   const router = useRouter();
   const deviceModelPicker = useSyncExternalStore(
@@ -49,12 +51,36 @@ export function useComposerModel(
   const catalog = useScreenQuery(rpcQuery("models/list"), catalogRead).data;
   const credentials = useScreenQuery(rpcQuery("models/credentials"), catalogRead).data;
   // A model the Space locks is not the chat's to change.
-  const locked = memberLimits(useScreenQuery(rpcQuery("spacePolicy/get"), catalogRead).data).model;
-  if (locked || !enabled || !botId || !bot || !me || !catalog || !credentials) return undefined;
+  const policy = useScreenQuery(rpcQuery("spacePolicy/get"), catalogRead).data;
+  const backups = useScreenQuery(rpcQuery("models/backups"), {
+    enabled:
+      enabled && offerBackup && bot?.canEdit !== false && !!policy && !memberLimits(policy).model,
+  }).data;
+  if (
+    !policy ||
+    memberLimits(policy).model ||
+    !enabled ||
+    !botId ||
+    !bot ||
+    !me ||
+    !catalog ||
+    !credentials
+  )
+    return undefined;
   const chip = composerModelChip(bot, me, catalog, credentials);
   if (!chip) return undefined;
   return {
     ...chip,
+    backup:
+      offerBackup && bot.canEdit !== false && backups
+        ? (fallbackModelOffer({
+            backups,
+            credentials,
+            catalog: catalog.map(localizeModelEntry),
+            me,
+            modelKey: botModelKey(bot),
+          }) ?? undefined)
+        : undefined,
     onPress: () => router.push({ pathname: "/chat-model", params: { botId } }),
   };
 }

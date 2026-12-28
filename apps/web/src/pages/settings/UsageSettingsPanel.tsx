@@ -1,6 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { UsageBreakdownBot, UsageDateRange } from "@rakazo/contracts";
+import type { UsageBreakdown, UsageBreakdownBot, UsageDateRange } from "@rakazo/contracts";
+import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 import {
+  customUsageNames,
   usageBotLabel,
   usageFormatters,
   usageHistoryBars,
@@ -8,7 +10,9 @@ import {
   usageModelKey,
   usageModelLabels,
 } from "@rakazo/core/usage-model-labels";
+import { customUsageNote, usageBillingLabel } from "@rakazo/i18n/billing";
 import {
+  Disclosure,
   Field,
   FieldLabel,
   OptionSelect,
@@ -66,6 +70,11 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
     staleTime: 30_000,
   });
 
+  const { data: credentials } = useQuery({
+    ...queries.models.credentials.queryOptions(),
+    enabled:
+      data?.modelOptions.some((row) => row.provider === OPENAI_COMPATIBLE_PROVIDER_ID) ?? false,
+  });
   const catalogQuery = useQuery(queries.models.list.queryOptions());
   const { data: media } = useQuery(queries.models.media.queryOptions({ input: {} }));
   const catalog = useMemo(
@@ -96,10 +105,26 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
   const fresh = isPlaceholderData || isError ? undefined : data;
   const bots = data?.bots ?? (selectedBot ? [selectedBot] : []);
   const models = fresh?.models ?? [];
+  const byModel = new Map<string, UsageBreakdown["models"]>();
+  for (const row of models) {
+    const key = usageModelKey(row);
+    const group = byModel.get(key);
+    if (group) group.push(row);
+    else byModel.set(key, [row]);
+  }
   const routines = fresh?.routines?.some((row) => row.id) ? fresh.routines : [];
   const overTime = fresh?.overTime ?? [];
   const totals = fresh?.totals;
-  const modelLabels = usageModelLabels(data?.modelOptions ?? [], catalog, fallbackLabel);
+  const allModelsLabel = t`All models`;
+  const customNames = useMemo(() => customUsageNames(credentials), [credentials]);
+  const usageNote = customUsageNote(models, customNames);
+  const modelLabels = usageModelLabels(
+    data?.modelOptions ?? [],
+    catalog,
+    fallbackLabel,
+    customNames,
+    allModelsLabel,
+  );
   const modelOptions = data ? modelLabels.options : selectedModel ? [selectedModel] : [];
 
   // A new date range can drop the selected bot or model from the lists: go back to all.
@@ -170,7 +195,7 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
             aria-label={t`Model`}
             className="w-fit"
             options={[
-              { value: "all", label: t`All models` },
+              { value: "all", label: allModelsLabel },
               ...modelOptions.map((m) => ({ value: m.key, label: m.label })),
             ]}
           />
@@ -198,13 +223,13 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
         </Field>
       </div>
 
-      <dl className="grid grid-cols-3 gap-3">
+      <dl data-testid="usage-totals" className="grid grid-cols-3 gap-3">
         {[
-          { label: t`Runs`, value: number(totals?.runs) },
-          { label: t`Tokens`, value: figure(totals, "totalTokens") },
           { label: t`Model cost`, value: figure(totals, "costUsd") },
+          { label: t`Runs`, value: number(totals?.runs) },
+          { label: t`Text processed`, value: figure(totals, "totalTokens") },
         ].map((stat) => (
-          <SettingsCard key={stat.label} className="py-3">
+          <SettingsCard key={stat.label} className="px-2 py-3 sm:px-4">
             <dt className="text-body-sm text-muted-foreground">{stat.label}</dt>
             <dd className="mt-1 text-heading3 font-medium tabular-nums text-foreground">
               {stat.value}
@@ -215,7 +240,7 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
 
       {[totals, ...models].some((row) => row?.partial?.length) ? (
         <p className="text-caption text-muted-foreground">
-          <Trans>+ means some calls did not report this figure.</Trans>
+          <Trans>+ means some model requests did not report this figure.</Trans>
         </p>
       ) : null}
 
@@ -226,7 +251,10 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
           </SectionHeading>
           <div data-testid="usage-bars" className="flex h-24 items-end gap-1">
             {usageHistoryBars(overTime).map((point) => {
-              const label = t`${dayLabel(point.date)}: ${figure(point, "totalTokens")} tokens, ${figure(point, "costUsd")}`;
+              const day = dayLabel(point.date);
+              const text = figure(point, "totalTokens");
+              const cost = figure(point, "costUsd");
+              const label = t`${day}: Text processed ${text}, cost ${cost}`;
               return (
                 <Tooltip key={point.date}>
                   <TooltipTrigger
@@ -234,7 +262,7 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
                     className="flex h-full min-w-0 flex-1 items-end rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     <span
-                      className={`w-full rounded-sm ${point.unknownTokens ? "bg-muted" : "bg-foreground/70"}`}
+                      className={`w-full rounded-sm ${point.unknownTokens ? "bg-muted" : "bg-link"}`}
                       style={{ height: `${point.barHeight}%` }}
                     />
                   </TooltipTrigger>
@@ -265,64 +293,60 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
       ) : null}
 
       {models.length > 0 ? (
-        <SettingsCard className="px-2 py-0">
-          <Table className="text-body">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="text-muted-foreground">
-                  <Trans>Model</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Calls</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Input</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Cached</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Output</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Cost</Trans>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {models.map((row) => {
-                const display = modelLabels.byKey.get(usageModelKey(row));
-                const { modelLabel, providerLabel } = modelLabels.labelsFor(row);
-                return (
-                  <TableRow key={`${row.provider}:${row.model}`} className="hover:bg-transparent">
-                    <TableCell>
-                      <div className="text-foreground">{display?.label ?? modelLabel}</div>
-                      {(display ? display.providerLabel : providerLabel) && (
-                        <div className="text-label text-muted-foreground">
-                          {display ? display.providerLabel : providerLabel}
+        <SettingsCard className="divide-y divide-border py-0">
+          {usageNote ? (
+            <p className="py-3 text-body-sm text-muted-foreground">{usageNote}</p>
+          ) : null}
+          {[...byModel].map(([key, rows]) => {
+            const display = modelLabels.byKey.get(key);
+            const { modelLabel, providerLabel } = modelLabels.labelsFor(rows[0]!);
+            const providerName = display ? display.providerLabel : providerLabel;
+            return (
+              <section key={key} data-testid="usage-model" className="space-y-1 py-3">
+                <header>
+                  <SectionHeading variant="label" className="wrap-anywhere">
+                    {display?.label ?? modelLabel}
+                  </SectionHeading>
+                  {providerName ? (
+                    <p className="text-label text-muted-foreground">{providerName}</p>
+                  ) : null}
+                </header>
+                {rows.map((row) => (
+                  <Disclosure
+                    key={row.billing ?? ""}
+                    summaryClassName="min-h-10 w-full gap-2 text-body"
+                    summary={
+                      <>
+                        <span className="flex-1">
+                          {usageBillingLabel(row.billing) ?? t`Payment source unknown`}
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          <span className="sr-only">
+                            <Trans>Cost</Trans>{" "}
+                          </span>
+                          {figure(row, "costUsd")}
+                        </span>
+                      </>
+                    }
+                  >
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-muted px-3 py-2 text-body-sm lg:grid-cols-4">
+                      {[
+                        { label: t`Model requests`, value: number(row.modelCalls) },
+                        { label: t`Input volume`, value: figure(row, "inputTokens") },
+                        { label: t`Reused input`, value: figure(row, "cachedTokens") },
+                        { label: t`Output volume`, value: figure(row, "outputTokens") },
+                      ].map(({ label, value }) => (
+                        <div key={label}>
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className="tabular-nums">{value}</dd>
                         </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {number(row.modelCalls)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {figure(row, "inputTokens")}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {figure(row, "cachedTokens")}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {figure(row, "outputTokens")}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {figure(row, "costUsd")}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      ))}
+                    </dl>
+                  </Disclosure>
+                ))}
+              </section>
+            );
+          })}
         </SettingsCard>
       ) : isError ? (
         <Notice tone="error">
@@ -345,13 +369,13 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
                   <Trans>Routine</Trans>
                 </TableHead>
                 <TableHead className="text-right text-muted-foreground">
+                  <Trans>Cost</Trans>
+                </TableHead>
+                <TableHead className="text-right text-muted-foreground">
                   <Trans>Runs</Trans>
                 </TableHead>
                 <TableHead className="text-right text-muted-foreground">
-                  <Trans>Tokens</Trans>
-                </TableHead>
-                <TableHead className="text-right text-muted-foreground">
-                  <Trans>Cost</Trans>
+                  <Trans>Text processed</Trans>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -366,12 +390,12 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
                       <div className="text-label text-muted-foreground">{row.botName}</div>
                     ) : null}
                   </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {figure(row, "costUsd")}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">{number(row.runs)}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     {figure(row, "totalTokens")}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {figure(row, "costUsd")}
                   </TableCell>
                 </TableRow>
               ))}

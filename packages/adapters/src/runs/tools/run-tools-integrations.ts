@@ -1,11 +1,9 @@
 import path from "node:path";
 import type { ConnectorApp, ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
 import { isBackgroundRunTrigger, productLinkHref, redactSecrets } from "@rakazo/core";
-import { normalizedHttpUrl } from "@rakazo/core/egress";
 import { getLogger } from "@rakazo/logging";
 import { executeCloudAgentTool } from "../../cloud-agents/cloud-agent-service.js";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
-import { guideChaptersFromIndexFetch } from "../../guide-navigation.js";
 import { connectApp } from "../../integrations/connect-app.js";
 import { withAllowedConnections } from "../../integrations/connection-context.js";
 import {
@@ -229,10 +227,7 @@ export const integrationTools: ToolHandlers = {
     const { context } = ctx;
     const { args } = call;
     const found = await webSearchFromTool(ctx.providers.web, context, args);
-    // A result's exact URL was chosen by the search index, not by text in this run.
     for (const hit of ("results" in found && found.results) || []) {
-      const url = normalizedHttpUrl(hit.url);
-      if (url) ctx.trust.searchResultUrls.add(url);
       const listing = productLinkHref(hit.url);
       if (listing) ctx.trust.productListingUrls.add(new URL(listing).href);
     }
@@ -241,21 +236,9 @@ export const integrationTools: ToolHandlers = {
   async web_fetch(ctx, call) {
     const { context } = ctx;
     const { args } = call;
-    const found = await webFetchFromTool(
-      ctx.providers.web,
-      context,
-      args,
-      ctx.computer.modelSeesImages,
+    return call.finish(
+      await webFetchFromTool(ctx.providers.web, context, args, ctx.computer.modelSeesImages),
     );
-    // The gate already fetches an exact URL in searchResultUrls without a new site prompt.
-    // Only a chapter URL taken from this run's official index response is added here.
-    for (const url of guideChaptersFromIndexFetch({
-      requestedUrl: String(args.url ?? ""),
-      result: found,
-    })) {
-      ctx.trust.searchResultUrls.add(url);
-    }
-    return call.finish(found);
   },
   async service_call(ctx, call) {
     if (!paidServicesOffered(ctx)) return call.finish({ error: "Paid services are unavailable." });

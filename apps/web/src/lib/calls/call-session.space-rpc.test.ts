@@ -5,7 +5,14 @@ import { runThreadSubscription } from "@rakazo/core";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NativeVoice } from "../native-voice.js";
-import { endCall, forgetSignedInUser, startCall } from "./call-session";
+import {
+  answerCallApproval,
+  endCall,
+  forgetSignedInUser,
+  getSnapshot,
+  startCall,
+  syncCallIdentity,
+} from "./call-session";
 import { callDictation } from "./dictation.js";
 import { startLiveVoiceSession } from "./live-voice-client.js";
 import { speaker } from "./tts.js";
@@ -241,6 +248,42 @@ it.each([
     "Hello there.",
     expect.objectContaining({ spaceId: expected }),
   );
+});
+
+it("answers an approval card in the call's Space after another tab switches", async () => {
+  syncCallIdentity("user-1");
+  currentSnapshot = {
+    ...baseSnapshot,
+    run: { id: "run-1", status: "waiting_input", userId: "user-1" },
+    messages: [
+      {
+        id: "msg-1",
+        role: "bot",
+        runId: "run-1",
+        createdAt: "2026-12-19T00:00:00.000Z",
+        blocks: [
+          {
+            kind: "ask",
+            text: "Request example.test?",
+            approvalEffectId: "effect-1",
+            status: "pending",
+            actions: [
+              { id: "allow", label: "Allow once" },
+              { id: "deny", label: "Deny" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  startCall({ botId: "bot", botName: "Ada", transcribe: false, spaceId: "space-x" });
+  await flush();
+  localStorage.setItem("rakazo:space-id", "space-y");
+  await vi.mocked(runThreadSubscription).mock.calls.at(-1)![0].loadInitial();
+  const approval = getSnapshot()?.approval;
+  expect(approval).toBeDefined();
+  await answerCallApproval(approval!, "deny");
+  expect(sent).toContainEqual(["threads/answer", "space-x"]);
 });
 
 it("keeps native voice and its delegated chat turns in the same Space", async () => {

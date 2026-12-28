@@ -27,6 +27,15 @@ test("Android's recent-runs page size matches the API's", () => {
   );
 });
 
+test("the iOS and watch player knows the longest pause the server gives", () => {
+  const player = "apps/mobile/modules/rakazo-live-audio/ios/LiveSpeechPlayer.swift";
+  const server = "packages/contracts/src/models/voice-live.ts";
+  assert.equal(
+    Number(capture(player, /longestPause: TimeInterval = (\d+)/)) * 1_000,
+    Number(capture(server, /LONGEST_PAUSE_MS = ([\d_]+)/).replace("_", "")),
+  );
+});
+
 test("iOS file drop finds the composer by its test id", () => {
   assert.equal(
     capture(
@@ -83,6 +92,29 @@ test("Depot's pull request test workflow is the one GitHub runs on main", () => 
     "copy .github/workflows/test-suites.yml to .depot/workflows/test-suites.yml",
   );
 });
+
+for (const image of ["computer", "desktop"]) {
+  test(`remote computers install the same uv release as the Docker ${image} image`, () => {
+    const dockerfile = `infra/sandboxes/${image}/Dockerfile`;
+    const desktop = "packages/adapters/src/computers/screens/linux-desktop.ts";
+    assert.equal(
+      capture(desktop, /const UV_VERSION = "([^"]+)";/),
+      capture(dockerfile, /ARG UV_VERSION=(\S+)/),
+    );
+    for (const [arch, dockerArch] of [
+      ["x86_64", "amd64"],
+      ["aarch64", "arm64"],
+    ]) {
+      assert.equal(
+        capture(desktop, new RegExp(`  ${arch}: "([0-9a-f]{64})"`)),
+        capture(
+          dockerfile,
+          new RegExp(`${dockerArch}\\) uv_arch=${arch}; uv_sha256=([0-9a-f]{64})`),
+        ),
+      );
+    }
+  });
+}
 
 test("Native bundle computer context matches the supervisor's COMPUTER_IMAGE_CONTEXT_FILES", () => {
   const list = (body) => [...body.matchAll(/"([^"]+)"/g)].map((match) => match[1]);

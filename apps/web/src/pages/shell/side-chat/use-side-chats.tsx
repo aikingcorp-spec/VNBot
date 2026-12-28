@@ -2,7 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { isDurableMessage } from "@rakazo/core";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { trackSend } from "../../../lib/platform/reply-timing";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
 import type { useTranscriptView } from "../chat/use-transcript-view";
@@ -25,13 +26,25 @@ export function useSideChats(
   const { botId, threadId } = view.activeSnapshot?.groupId ? {} : (view.activeSnapshot ?? {});
   const messageId = view.transcript.messages.findLast(isDurableMessage)?.id;
   const [selection, select] = useState<SideChatSelection>();
-  const { data: receipts, refetch } = useQuery({
+  const {
+    data: receipts,
+    refetch,
+    isError,
+    isFetching,
+  } = useQuery({
     queryKey: ["side-chats", userId, botId, threadId],
     enabled: Boolean(botId && threadId),
     queryFn: () => rpc.threads.sideChats({ botId: botId! }),
   });
+  const pending = useRef<object | null>(null);
+  useLayoutEffect(() => {
+    return () => {
+      pending.current = null;
+    };
+  }, [botId, threadId]);
   const show = useCallback(
     (next: SideChatSelection) => {
+      pending.current = null;
       select(next);
       setPanel("side-chat");
     },
@@ -62,6 +75,7 @@ export function useSideChats(
   }, [threadId, botId, receipts, show]);
   return {
     receipts: receiptsByMessage,
+    failure: threadId && botId && isError ? { busy: isFetching, retry: refetch } : undefined,
     panel: (
       options: Pick<SideChatProps, "composerOptions" | "composerProps" | "transcriptProps">,
     ) =>
@@ -71,17 +85,21 @@ export function useSideChats(
     start:
       botId && threadId && messageId
         ? async (question: string, clientNonce?: string) => {
+            const sendStarted = performance.now();
             try {
+              const request = {};
+              pending.current = request;
               const { id } = await rpc.threads.startSideChat({ botId, messageId, clientNonce });
-              show({ threadId, sideThreadId: id });
+              if (pending.current === request) show({ threadId, sideThreadId: id });
               if (question) {
-                await rpc.threads.send({
+                const sent = await rpc.threads.send({
                   botId,
                   sideThreadId: id,
                   expectedThreadId: id,
                   text: question,
                   clientNonce,
                 });
+                if (sent?.runId) trackSend(sent.runId, sendStarted);
                 void refetch();
               }
               return true;

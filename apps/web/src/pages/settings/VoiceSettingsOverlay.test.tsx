@@ -48,7 +48,7 @@ vi.mock("../../lib/query/rpc", () => ({
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@rakazo/ui-web", async (importOriginal) => {
-  const { Disclosure, FormActions, Label, OptionSelect, Switch, useCopyText } =
+  const { Checkbox, Disclosure, FormActions, Label, OptionSelect, Switch, useCopyText } =
     await importOriginal<typeof UiWeb>();
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
@@ -63,6 +63,7 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     DialogClose: Container,
     DialogContent: Container,
     DialogTitle: Container,
+    Checkbox,
     Disclosure,
     FormActions,
     Field: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -126,6 +127,43 @@ function speechModelInput(container: HTMLElement): HTMLInputElement | undefined 
     return label?.textContent === "Speech model";
   });
 }
+
+it("distinguishes an OpenAI key from a connected ChatGPT subscription in the voice picker", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  voice.catalog.mockResolvedValue([
+    { id: "openai", name: "OpenAI", transcribe: true, connectionLabel: "api_key" },
+    {
+      id: "openai-codex",
+      name: "ChatGPT",
+      transcribe: false,
+      connectionLabel: "subscription",
+      modelConnectionOnly: true,
+    },
+  ]);
+  voice.credentials.mockResolvedValue([{ ...fish, provider: "openai-codex" }]);
+  voice.voices.mockResolvedValue([]);
+  voice.status.mockResolvedValue(null);
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        withQueries(<VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />),
+      ),
+    );
+    await vi.waitFor(() => expect(selects(container)[0]).toBeDefined());
+    await act(async () => selects(container)[0]!.click());
+    await vi.waitFor(() =>
+      expect(
+        [...document.querySelectorAll('[role="option"]')].map((entry) => entry.textContent),
+      ).toEqual(expect.arrayContaining(["OpenAI (API key)", "ChatGPT (subscription) (Connected)"])),
+    );
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
 
 it("selects an available provider when the saved self-hosted provider is hidden", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -442,6 +480,7 @@ it("keeps self-hosted edits typed while a reconnect is in flight", async () => {
     ...fish,
     provider: "openai-compatible",
     voiceId: "",
+    transcribe: false,
     endpoint: "http://127.0.0.1:8000/v1",
     ttsModel: "saved-speech",
     sttModel: "saved-transcription",
@@ -452,6 +491,7 @@ it("keeps self-hosted edits typed while a reconnect is in flight", async () => {
       name: "Self-hosted",
       description: "",
       transcribe: true,
+      optionalTranscription: true,
       freeformVoice: true,
     },
   ]);
@@ -491,6 +531,7 @@ it("keeps self-hosted edits typed while a reconnect is in flight", async () => {
       reconnect.click();
     });
     // Typed while the connect is in flight; the request carries the values from the click.
+    await act(async () => container.querySelector<HTMLElement>('[role="checkbox"]')!.click());
     await type(labelledInput(container, "Server URL"), "http://127.0.0.1:7000/v1");
     await type(labelledInput(container, "Speech model"), "typed-speech");
     await type(labelledInput(container, "API key"), "replacement-typed-key");
@@ -499,7 +540,12 @@ it("keeps self-hosted edits typed while a reconnect is in flight", async () => {
     });
 
     expect(voice.connect).toHaveBeenCalledWith(
-      expect.objectContaining({ baseUrl: saved.endpoint, ttsModel: saved.ttsModel, apiKey: "" }),
+      expect.objectContaining({
+        baseUrl: saved.endpoint,
+        ttsModel: saved.ttsModel,
+        apiKey: "",
+        transcriptionEnabled: false,
+      }),
     );
     // The refresh that lands with the answer keeps what was typed after it started.
     await vi.waitFor(() => expect(voice.credentials).toHaveBeenCalledTimes(2));
@@ -1573,6 +1619,68 @@ describe("the API key stays with the server URL it was typed for", () => {
       vi.unstubAllGlobals();
     }
   });
+});
+
+it("only offers provider call settings after Account voice is turned off", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const provider = "sign-in";
+  voice.catalog.mockResolvedValue([
+    {
+      id: provider,
+      name: "Sign-in",
+      transcribe: false,
+      realtime: true,
+      realtimeOnly: true,
+      modelConnectionOnly: true,
+      realtimeModels: [
+        { id: "first", label: "First" },
+        { id: "second", label: "Second" },
+      ],
+    },
+  ]);
+  voice.credentials.mockResolvedValue([
+    { ...fish, provider, hasKey: false, realtimeModel: "second" },
+  ]);
+  voice.status.mockResolvedValue({ ready: true, provider, realtime: true, realtimeOnly: true });
+  voice.voices.mockResolvedValue([{ id: fish.voiceId, label: "Provider voice" }]);
+  const client = new QueryClient();
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  const account = { enabled: true, credentialId: "account", voiceId: "cove", voices: ["cove"] };
+  voice.realtime.status.mockResolvedValue(account);
+  try {
+    await act(async () =>
+      root.render(
+        withQueries(
+          <VoiceSettingsOverlay embedded scope="account" onClose={() => undefined} />,
+          client,
+        ),
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="native-voice-settings"]')).toBeTruthy(),
+    );
+    expect(container.textContent).not.toContain("Second");
+    expect(container.textContent).not.toContain("Provider voice");
+    expect(container.querySelector('[data-testid="live-control-voice"]')).toBeNull();
+    await act(async () => {
+      client.setQueryData(spaceQueries(null, null).voice.realtime.status.queryKey(), {
+        ...account,
+        enabled: false,
+        credentialId: null,
+      });
+    });
+    await vi.waitFor(() => expect(container.textContent).toContain("Second"));
+    expect(container.textContent).toContain("Provider voice");
+    expect(container.querySelector('[data-testid="live-control-voice"]')).toBeTruthy();
+    expect(container.querySelector('input[type="password"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Hear a sample"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    container.remove();
+    vi.unstubAllGlobals();
+  }
 });
 
 // VNBot: a ChatGPT subscription can voice calls; its choice lives on the account voice pane.
