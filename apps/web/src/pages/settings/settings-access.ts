@@ -46,7 +46,8 @@ export function useSettingsAccess({
     devices.isError ||
     thisComputer !== null ||
     plainHttp;
-  const showUpdates = isMachineOwner;
+  // The hosted service is updated for everyone; this page is for installations people run themselves.
+  const showUpdates = isMachineOwner && !billingEnabled;
   const { phoneAccess } = useDesktopPhoneAccess();
   const hasPhoneAccess = Boolean(phoneAccess);
 

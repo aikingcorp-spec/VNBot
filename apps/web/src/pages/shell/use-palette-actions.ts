@@ -58,7 +58,7 @@ export function usePaletteActions({
     wallet: Boolean(me?.paymentWalletProvider),
     computer: me?.computerSettingsEnabled === true && computersAreUnavailable(me?.sandboxProvider),
     billing: me?.billingEnabled === true,
-    updates: me?.isMachineOwner === true,
+    updates: me?.isMachineOwner === true && me.billingEnabled !== true,
     labs: Boolean(me?.labsAvailable.length),
   });
   // The sidebar disables the same choice where only the Space's owner can create bots.

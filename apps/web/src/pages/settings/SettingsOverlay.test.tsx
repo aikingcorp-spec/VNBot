@@ -443,7 +443,7 @@ function NavProbe({ updates }: { updates: boolean }) {
   return <div>{items.map((item) => item.id).join(" ")}</div>;
 }
 
-it("keeps Updates in the menu when the caller has no desktop bridge", async () => {
+it("leaves Updates out of the menu where it is not offered", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   document.body.append(container);
@@ -452,7 +452,7 @@ it("keeps Updates in the menu when the caller has no desktop bridge", async () =
     await act(async () => {
       root.render(<NavProbe updates={false} />);
     });
-    expect(container.textContent).toContain("updates");
+    expect(container.textContent).not.toContain("updates");
     expect(container.textContent).toContain("messaging");
     expect(container.textContent).not.toContain("billing");
     expect(container.textContent).not.toContain("organization");
@@ -490,6 +490,22 @@ it("shows Updates in the desktop app", async () => {
     expect(
       container.querySelector("[data-settings-section]")?.getAttribute("data-settings-section"),
     ).toBe("updates");
+  } finally {
+    await cleanup();
+  }
+});
+
+it("leaves Updates out of the hosted service, even for its admins", async () => {
+  const { container, cleanup } = await render({
+    section: "updates",
+    billingEnabled: true,
+    isMachineOwner: true,
+  });
+  try {
+    expect(updatesNav(container)).toBeNull();
+    expect(
+      container.querySelector("[data-settings-section]")?.getAttribute("data-settings-section"),
+    ).toBe("general");
   } finally {
     await cleanup();
   }
@@ -767,7 +783,6 @@ it("groups visible sections and omits empty groups", async () => {
       "Benefits",
       "Usage",
       "Wallet",
-      "Updates",
       "Labs",
     ]);
     expect(

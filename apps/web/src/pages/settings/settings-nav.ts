@@ -151,7 +151,7 @@ export function useSettingsNavItems(available: {
           },
         ]
       : []),
-    ...(isOwner
+    ...(available.updates
       ? [{ id: "updates" as const, group: t`Advanced`, label: t`Updates`, icon: CloudDownload }]
       : []),
     ...(available.labs
