@@ -1,7 +1,7 @@
 import { loadRemoteEntry } from "./load-remote-entry";
 
 const DEVICE = /^[A-Za-z0-9_-]{1,256}$/;
-const LOCAL_PAGE = /^\/(?:app(?:\/|$)|(?:invite|join)\/|onboarding(?:\/|$))/;
+const LOCAL_PAGE = /^\/(?:app(?:\/|$)|invite\/|onboarding(?:\/|$))/;
 
 /** Let React discard an effect before it issues or redeems a single-use ticket.
  * Ignore late responses after the account, device or route has changed. */

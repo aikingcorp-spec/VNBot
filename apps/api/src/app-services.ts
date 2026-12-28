@@ -113,6 +113,7 @@ import { serverUpdateProbeFromConfiguration } from "./product-update.js";
 import { admitRemoteVisitor } from "./remote-visitor.js";
 import type { RouterDeps } from "./router.js";
 import { routerEnv } from "./router.js";
+import { organizationJoined } from "./spaces/organization-joined.js";
 import { organizationLoginBrowser } from "./spaces/organization-login-browser.js";
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
 import { createChatSuggestions } from "./threads/chat-suggestions.js";
@@ -434,6 +435,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
             admitRemoteVisitor(prisma, {
               ...input,
               onAdmit: recordRemoteHostMember,
+              onJoin: (joined) => organizationJoined({ billing, events }, joined),
             })
         : undefined,
     legacyAccountsClaimable:

@@ -32,6 +32,7 @@ import { deleteOrganization } from "../account/account-deletion.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
 import { resolveInvitationOrigin } from "../share-web-origin.js";
 import { signalOrganizationCapabilities } from "../spaces/organization-capabilities.js";
+import { organizationJoined } from "../spaces/organization-joined.js";
 import { afterSpaceDeparture } from "../spaces/space-departure.js";
 import type { RouterContext } from "./context.js";
 import { organizationVaultRoutes } from "./organization-vault.js";
@@ -370,21 +371,11 @@ export function organizationsRoutes(ctx: RouterContext) {
               userId: context.actor.userId,
               requireVerifiedEmail: Boolean(deps.email),
             });
-            await recordAuditEvent({
-              action: "organization.member.joined",
-              actor: { type: "user", id: context.actor.userId },
-              organizationId: joined.organizationId,
-              target: { type: "invitation", id: input.invitationId },
+            await organizationJoined(deps, {
+              ...joined,
+              userId: context.actor.userId,
+              invitationId: input.invitationId,
             });
-            void bestEffort(
-              "seat count after a join",
-              deps.billing?.syncSeats(joined.organizationId),
-            );
-            void deps.events?.publishRosterChange?.({
-              spaceIds: joined.enrolledSpaceIds,
-              userIds: [context.actor.userId],
-            });
-            void deps.events?.publishOrganizationChange?.(joined.organizationId);
             return { spaceId: joined.spaceId };
           }),
         ),

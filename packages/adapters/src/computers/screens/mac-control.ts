@@ -1,7 +1,12 @@
 import { deadlineSignal, withAbort } from "@rakazo/core";
 import { controlRows } from "./control-rows.js";
 import type { HostScreenAction, HostScreenScope } from "./host-screen.js";
-import { FOREGROUND_APPROVAL_MS, HostScreenError, LIVE_SCREEN_ACTION_MS } from "./host-screen.js";
+import {
+  FOREGROUND_APPROVAL_MS,
+  FOREGROUND_DECLINED_MESSAGE,
+  HostScreenError,
+  LIVE_SCREEN_ACTION_MS,
+} from "./host-screen.js";
 
 type ControlHelper = {
   lifetime: AbortSignal;
@@ -55,9 +60,7 @@ export function macControl(start: (pid: number, windowId: number) => ControlHelp
       if (reply.status === "element_outside_target_window") throw new HostScreenError(reply.status);
       if (reply.status === "uncertain") throw new HostScreenError(uncertain);
       if (reply.status !== "ok")
-        throw new HostScreenError(
-          step === "approve" ? "Foreground control declined or unavailable." : stale,
-        );
+        throw new HostScreenError(step === "approve" ? FOREGROUND_DECLINED_MESSAGE : stale);
     }
     function bind(tree: string, snapshot: string) {
       // Keep only the action labels. Field values stay out of the input monitor.

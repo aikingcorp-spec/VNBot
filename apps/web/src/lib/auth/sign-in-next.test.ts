@@ -51,7 +51,7 @@ it("starts a new account in onboarding unless it came for an invite, invitation 
 
 it("opens a remote invite in the app and drops a token that is not a local invite", () => {
   expect(remoteEnterDestination("abc_DEF-123")).toBe("/invite/abc_DEF-123");
-  expect(remoteEnterDestination("org.abc123")).toBe("/join/abc123?entered");
+  expect(remoteEnterDestination("org.abc123")).toBe("/invite/org.abc123");
   expect(remoteEnterDestination("org.../app")).toBe("/app");
   expect(remoteEnterDestination(undefined)).toBe("/app");
   expect(remoteEnterDestination("")).toBe("/app");

@@ -252,9 +252,11 @@ function RemoteEnterPage() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ ticket, ...(invite ? { invite } : {}) }),
         }),
-      (response) => {
-        if (response.ok) window.location.assign(destination);
-        else setFailed(true);
+      async (response) => {
+        if (!response.ok) return setFailed(true);
+        // A new person joined the organization on the way in, so there is nothing left to accept.
+        const { joined } = await response.json().catch(() => ({}));
+        window.location.assign(joined ? "/app" : destination);
       },
       () => setFailed(true),
     );
@@ -333,6 +335,20 @@ function RemoteJoinPage() {
 
 /** The address a computer has for people elsewhere; they sign in through the central portal. */
 const REMOTE_COMPUTER_HOST = /^h[a-f0-9]{32}\./;
+
+function SignedInJoin() {
+  const { invitationId = "" } = useParams();
+  return <JoinOrganizationPage invitationId={invitationId} />;
+}
+
+function SignedInInvite() {
+  const { token = "" } = useParams();
+  return token.startsWith(ORGANIZATION_INVITE) ? (
+    <JoinOrganizationPage invitationId={token.slice(ORGANIZATION_INVITE.length)} />
+  ) : (
+    <InvitePage />
+  );
+}
 
 function UnsignedJoin() {
   const { invitationId = "" } = useParams();
@@ -842,7 +858,7 @@ function SessionApp() {
               />
               <Route
                 path="/invite/:token"
-                element={user ? <InvitePage /> : <UnsignedSpaceInvite />}
+                element={user ? <SignedInInvite /> : <UnsignedSpaceInvite />}
               />
               <Route
                 path="/share/bot/:token"
@@ -868,7 +884,7 @@ function SessionApp() {
               />
               <Route
                 path="/join/:invitationId"
-                element={user ? <JoinOrganizationPage /> : <UnsignedJoin />}
+                element={user ? <SignedInJoin /> : <UnsignedJoin />}
               />
               <Route
                 path="/m/:deviceId/*"

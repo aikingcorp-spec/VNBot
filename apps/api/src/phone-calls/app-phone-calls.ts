@@ -62,19 +62,17 @@ export async function apiPhoneCalls(
       userDevices: UserDeviceGateway | undefined,
       controlScreen: ControlScreen,
     ): { handleUpgrade?: UpgradeListener; handleInboundUpgrade?: UpgradeListener } {
-      const liveVoice = authenticate
-        ? apiLiveVoice(
-            deps.env.phoneCallsEnabled,
-            {
-              ...deps,
-              authenticate,
-              userDevices,
-              controlScreen,
-              trustedOrigin: (origin) => isTrustedOrigin(origin, deps.env),
-            },
-            devices,
-          )
-        : { upgrade: devices, close: async () => undefined };
+      const liveVoice = apiLiveVoice(
+        deps.env.phoneCallsEnabled,
+        {
+          ...deps,
+          authenticate,
+          userDevices,
+          controlScreen,
+          trustedOrigin: (origin) => isTrustedOrigin(origin, deps.env),
+        },
+        devices,
+      );
       closeLiveVoice = liveVoice.close;
       if (!service || !bridge) return { handleUpgrade: liveVoice.upgrade?.handleUpgrade };
       mountPhoneCallWebhooks(app, service);

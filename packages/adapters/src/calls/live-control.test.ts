@@ -433,5 +433,7 @@ it("knows a Vietnamese click by the exact control name, never a sensitive one", 
   const rows = controlRows('- [1] button "Green"\n- [2] button "Gửi"');
   expect(requestedControl("bấm vào nút green giúp anh", rows)?.element).toBe(1);
   expect(requestedControl("bấm nút gửi", rows)).toBeUndefined();
+  // What an OK agrees to is only known from the window around it.
+  expect(requestedControl("bấm nút ok", controlRows('- [1] button "OK"'))).toBeUndefined();
   expect(requestedControl("green", rows)).toBeUndefined();
 });

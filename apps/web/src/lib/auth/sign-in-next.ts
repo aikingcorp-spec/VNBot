@@ -130,11 +130,10 @@ export function newAccountDestination(next: string | null): string {
 
 /** Page opened after the host accepts a remote ticket. Anything else stays in the app. */
 export function remoteEnterDestination(invite: string | undefined): string {
-  // Someone new to the computer joined on the way in, so the Join page may find nothing left to do.
-  const invitation = invite?.startsWith(ORGANIZATION_INVITE)
-    ? `/join/${invite.slice(ORGANIZATION_INVITE.length)}`
-    : undefined;
-  if (invitation) return INVITE_PATH.test(invitation) ? `${invitation}?entered` : "/app";
-  if (!invite || !INVITE_PATH.test(`/invite/${invite}`)) return "/app";
+  // The portal shows a computer's page only at addresses it knows, and an older one lacks /join.
+  const token = invite?.startsWith(ORGANIZATION_INVITE)
+    ? invite.slice(ORGANIZATION_INVITE.length)
+    : invite;
+  if (!token || !INVITE_PATH.test(`/invite/${token}`)) return "/app";
   return `/invite/${invite}`;
 }

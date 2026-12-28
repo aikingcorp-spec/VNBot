@@ -1,8 +1,5 @@
 import { liveVoiceErrorText } from "@rakazo/i18n/user-error";
 
-/** Longest wait for the end of a sentence whose work was already handed over. */
-const WORDLESS_WAIT_MS = 1_000;
-
 /** Browser media adapter for Codex's native voice. Account tokens never enter this module. */
 export class NativeVoice {
   private readonly controller = new AbortController();
@@ -22,7 +19,6 @@ export class NativeVoice {
   private handedOver = false;
   /** Hand-overs without words, waiting for the caller's sentence to be complete. */
   private wordless: string[] = [];
-  private wordlessTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly hooks: {
@@ -164,7 +160,6 @@ export class NativeVoice {
     this.controller.abort();
     if (this.handshake) clearTimeout(this.handshake);
     if (this.disconnected) clearTimeout(this.disconnected);
-    if (this.wordlessTimer) clearTimeout(this.wordlessTimer);
     this.channel?.close();
     this.pc?.close();
     for (const track of this.stream?.getTracks() ?? []) track.stop();
@@ -276,15 +271,12 @@ export class NativeVoice {
     this.delegations.add(item.id);
     if (!words.trim() && this.speaking) {
       this.wordless.push(item.id);
-      this.wordlessTimer ??= setTimeout(() => this.releaseWordless(), WORDLESS_WAIT_MS);
       return;
     }
     this.handOver(item.id, words);
   }
 
   private releaseWordless() {
-    if (this.wordlessTimer) clearTimeout(this.wordlessTimer);
-    this.wordlessTimer = null;
     for (const id of this.wordless.splice(0)) this.handOver(id, "");
   }
 

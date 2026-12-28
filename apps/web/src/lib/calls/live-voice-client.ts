@@ -165,6 +165,10 @@ function workMessage(code: LiveWorkCode, vi = false): string {
       return vi
         ? "Đã dừng. Một vài bước có thể đã làm xong."
         : "Stopped. Some steps may already be done.";
+    case "SCREEN_WORK_DECLINED":
+      return vi
+        ? "Bước này chưa được bạn cho phép nên đã dừng. Muốn làm tiếp thì nói lại."
+        : "This step wasn’t allowed, so it was stopped. Ask again to continue.";
     case "SCREEN_WORK_TIMEOUT":
       return vi
         ? "Việc này lâu quá nên đã dừng. Hãy xem lại cửa sổ rồi yêu cầu từng phần nhỏ hơn."

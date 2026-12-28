@@ -138,3 +138,29 @@ it.each([
     expect(createUser).toHaveBeenCalledTimes(n);
   },
 );
+
+it("does not accept an invitation for an address the account no longer has", async () => {
+  const accepted = vi.fn();
+  const db = {
+    account: { findFirst: async () => ({ id: "account", userId: "former", scope: "subject" }) },
+    spaceMember: { findFirst: async () => null },
+    user: { findUnique: async () => ({ email: "old@example.test", emailVerified: true }) },
+    invitation: {
+      findFirst: async ({ where }: { where: { email?: string } }) =>
+        where.email === undefined || where.email === "old@example.test"
+          ? { organization: { allowedDomains: [] } }
+          : null,
+      updateMany: accepted,
+    },
+    $transaction: accepted,
+  } as unknown as PrismaClient;
+  await expect(
+    admitRemoteVisitor(db, {
+      accountId: "account",
+      email: "new@example.test",
+      inviteToken: "org.invitation",
+      createUser: async () => null,
+    }),
+  ).resolves.toBeNull();
+  expect(accepted).not.toHaveBeenCalled();
+});

@@ -188,6 +188,7 @@ export class LiveScreenWork {
       if ("done" in first) {
         quick = true;
         result = first.done;
+        if (declined) code = "SCREEN_WORK_DECLINED";
       } else {
         const conversation = [...this.conversation];
         const work = this.host.work({ request, conversation, view: first.view, tool, signal });

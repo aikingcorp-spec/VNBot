@@ -114,6 +114,7 @@ export type LiveVoiceClientMessage =
 /** Why live control did not finish a request, besides the voice account errors. */
 export type LiveWorkCode =
   | "SCREEN_WORK_STOPPED"
+  | "SCREEN_WORK_DECLINED"
   | "SCREEN_WORK_TIMEOUT"
   | "SCREEN_WORK_MODEL"
   | "SCREEN_WORK_FAILED";

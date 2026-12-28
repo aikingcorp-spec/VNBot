@@ -17,6 +17,7 @@ import type {
 import {
   EXPIRED_LIVE_GRANT_MESSAGE,
   FOREGROUND_APPROVAL_MS,
+  FOREGROUND_DECLINED_MESSAGE,
   HOST_SCREEN_MAX_TREE_CHARS,
   LIVE_SCREEN_ACTION_MS,
   LIVE_SCREEN_READ_MS,
@@ -386,6 +387,7 @@ export function liveScreenSession(input: {
     }
     if (action.kind !== "observe") {
       const result = await performAction(action, signal);
+      if (result?.declined) return SCREEN_REPLIES.declined;
       return result ? JSON.stringify(result) : SCREEN_REPLIES.unavailable;
     }
     watching?.abort();
@@ -446,8 +448,12 @@ export function liveScreenSession(input: {
         reason: failureReason(result.error),
         completed: result.completed,
       });
+    // The computer asked by itself, and the answer counts as one given in the panel.
+    const declined = result.error === FOREGROUND_DECLINED_MESSAGE;
+    if (declined) remainingCalls = -1;
     if (result.observation?.snapshot) await requireAccess(signal);
     return {
+      ...(declined ? { declined } : {}),
       completed: result.completed,
       error: result.error ? SCREEN_REPLIES.unavailable : undefined,
       view: result.observation?.snapshot ? describe(result.observation, signal) : undefined,

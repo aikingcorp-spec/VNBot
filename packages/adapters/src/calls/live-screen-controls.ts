@@ -162,8 +162,12 @@ export function onlyMatch(
 const SENSITIVE_CONTROL =
   /(?:^|[^\p{L}\p{N}])(?:send|buy|purchase|pay|checkout|order|transfer|confirm|delete|remove|erase|share|publish|post|submit|password|passcode|pin|gửi|mua|đặt hàng|thanh toán|chuyển khoản|chuyển tiền|xác nhận|xóa|xoá|chia sẻ|đăng bài|đăng tin|mật khẩu)(?![\p{L}\p{N}])/iu;
 
+// Alone, these agree to whatever the window asks, which can be a deletion or a payment.
+const AGREES = /^(?:ok|okay|yes|accept|agree|allow|có|đồng ý|chấp nhận|cho phép)[.!]?$/iu;
+
 export function needsConfirmation(label: string) {
-  return SENSITIVE_CONTROL.test(label.normalize("NFKC").replace(/\s+/gu, " "));
+  const name = label.normalize("NFKC").replace(/\s+/gu, " ").trim();
+  return AGREES.test(name) || SENSITIVE_CONTROL.test(name);
 }
 
 export function requestedControl(requestText: string, rows: ReturnType<typeof controlRows>) {
