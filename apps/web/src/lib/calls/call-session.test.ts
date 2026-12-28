@@ -59,7 +59,7 @@ vi.mock("../native-voice.js", () => ({
   NativeVoice: vi.fn(
     class {
       constructor(private readonly hooks: ConstructorParameters<typeof NativeVoice>[0]) {}
-      start = vi.fn(async () => this.hooks.ready());
+      start = vi.fn(async () => this.hooks.ready(true));
       close = vi.fn();
       mute = vi.fn();
       reply = vi.fn();
