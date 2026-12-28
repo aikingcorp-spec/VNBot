@@ -30,7 +30,6 @@ import {
   Routes,
   useLocation,
   useNavigate,
-  useParams,
   useSearchParams,
 } from "react-router-dom";
 import { SubscriptionGate, useCloudOffer } from "./components/billing/SubscriptionGate";
@@ -57,7 +56,6 @@ import {
 import {
   MCP_OAUTH_CALLBACK_PATH,
   newAccountDestination,
-  ORGANIZATION_INVITE,
   PAGE_APP_SPACE_ID,
   planDestination,
   remoteEnterDestination,
@@ -69,7 +67,6 @@ import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
 import { syncCallIdentity } from "./lib/calls/call-session";
-import { loadRemoteEntry } from "./lib/load-remote-entry";
 import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
@@ -89,6 +86,12 @@ import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/remote-fra
 import { useRemotePortal } from "./lib/remote-portal-capability";
 import { useWorkspaceApps } from "./lib/use-lab";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
+import {
+  SignedInInvite,
+  SignedInJoin,
+  UnsignedJoin,
+  UnsignedSpaceInvite,
+} from "./pages/auth/InviteRoutes";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { AppRailLayout } from "./pages/shell/app-rail";
 import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
@@ -195,12 +198,6 @@ const NavLinkPage = lazyComponent(() =>
 );
 const RedeemPage = lazyComponent(() =>
   import("./pages/auth/Redeem").then((module) => module.RedeemPage),
-);
-const InvitePage = lazyComponent(() =>
-  import("./pages/auth/Invite").then((module) => module.InvitePage),
-);
-const JoinOrganizationPage = lazyComponent(() =>
-  import("./pages/auth/JoinOrganization").then((module) => module.JoinOrganizationPage),
 );
 const BotSharePage = lazyComponent(() =>
   import("./pages/bot-share/BotSharePage").then((module) => module.BotSharePage),
@@ -331,76 +328,6 @@ function RemoteJoinPage() {
   ) : (
     <PageLoading />
   );
-}
-
-/** The address a computer has for people elsewhere; they sign in through the central portal. */
-const REMOTE_COMPUTER_HOST = /^h[a-f0-9]{32}\./;
-
-function SignedInJoin() {
-  const { invitationId = "" } = useParams();
-  return <JoinOrganizationPage invitationId={invitationId} />;
-}
-
-function SignedInInvite() {
-  const { token = "" } = useParams();
-  return token.startsWith(ORGANIZATION_INVITE) ? (
-    <JoinOrganizationPage invitationId={token.slice(ORGANIZATION_INVITE.length)} />
-  ) : (
-    <InvitePage />
-  );
-}
-
-function UnsignedJoin() {
-  const { invitationId = "" } = useParams();
-  const page = `/join/${invitationId}`;
-  return REMOTE_COMPUTER_HOST.test(window.location.hostname) ? (
-    <UnsignedInvite token={`${ORGANIZATION_INVITE}${invitationId}`} page={page} />
-  ) : (
-    <Navigate to={`/sign-in?next=${encodeURIComponent(page)}`} replace />
-  );
-}
-
-function UnsignedSpaceInvite() {
-  const { token = "" } = useParams();
-  return <UnsignedInvite token={token} page={`/invite/${token}`} />;
-}
-
-function UnsignedInvite({ token, page }: { token: string; page: string }) {
-  const [stay, setStay] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void loadRemoteEntry()
-      .then((body) => {
-        const deviceId =
-          body && typeof body === "object" && "deviceId" in body
-            ? Reflect.get(body, "deviceId")
-            : "";
-        const portalOrigin =
-          body && typeof body === "object" && "portalOrigin" in body
-            ? Reflect.get(body, "portalOrigin")
-            : "";
-        if (
-          !deviceId ||
-          !portalOrigin ||
-          typeof deviceId !== "string" ||
-          typeof portalOrigin !== "string" ||
-          !token
-        ) {
-          if (active) setStay(true);
-          return;
-        }
-        const hash = new URLSearchParams({ device: deviceId, invite: token }).toString();
-        window.location.assign(`${portalOrigin}/remote-join#${hash}`);
-      })
-      .catch(() => {
-        if (active) setStay(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [token]);
-  if (!stay) return null;
-  return <Navigate to={`/sign-in?next=${encodeURIComponent(page)}`} replace />;
 }
 
 // Link icons come from our API, which fetches and caches them; the browser never asks the site.
