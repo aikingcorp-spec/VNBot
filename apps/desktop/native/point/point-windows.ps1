@@ -437,10 +437,9 @@ public static class RakazoPoint {
       uint pid;
       GetWindowThreadProcessId(pair.Key, out pid);
       if (pid == 0) continue;
-      if (pid == selected) {
-        if (IsIconic(target) && !IsIconic(pair.Key)) target = pair.Key;
-        continue;
-      }
+      // Front to back: the first open window wins, whichever copy of the app it belongs to.
+      if (selected != 0 && (!IsIconic(target) || IsIconic(pair.Key))) continue;
+      if (pid == selected) { target = pair.Key; continue; }
       Dictionary<string, object> info;
       try { info = WindowInfo(pair.Key, pid, pair.Value); }
       catch (ArgumentException) { continue; }
@@ -450,7 +449,6 @@ public static class RakazoPoint {
             if (!string.Equals(process.MainModule.FileName, path, StringComparison.OrdinalIgnoreCase)) continue;
         } catch { continue; }
       } else if (!Named((string)info["app"], name) && !Named((string)info["appId"], name)) continue;
-      if (selected != 0) return;
       selected = pid;
       target = pair.Key;
       reply["appId"] = info["appId"];
