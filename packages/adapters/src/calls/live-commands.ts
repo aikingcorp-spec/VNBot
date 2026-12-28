@@ -220,7 +220,8 @@ const CLICK =
 /** A name that only points, such as "cái đó", says nothing without a look. */
 const POINTING =
   /(?:^| )(?:này|đó|kia|đây|đầu tiên|cuối cùng|thứ|cái|bên|phía|góc|màu|hình|this|that|first|last|second|it)(?: |$)/u;
-const TYPE = /^(?:gõ|nhập|đánh chữ|viết|type)(?: chữ| vào)? (.+)$/iu;
+/** "Viết thư cảm ơn" asks for a letter and "nhập tên khách" names a field; "gõ" gives the words. */
+const TYPE = /^(?:(?:gõ|type)(?: chữ| vào)?|(?:đánh|viết|nhập) chữ) (.+)$/iu;
 const SCROLL_MORE =
   /^(?:cuộn|kéo|lướt)(?: trang)? (xuống|lên) (\d|một|hai|ba|bốn|năm|sáu|bảy|tám) (?:lần|trang)$/u;
 

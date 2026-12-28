@@ -28,6 +28,7 @@ it.each([
   ["Mở ứng dụng Chrome", "open Google Chrome"],
   ["bấm nút Đăng nhập", "clickName đăng nhập"],
   ["gõ Xin chào Khoa", "type Xin chào Khoa"],
+  ["viết chữ Cảm ơn chị", "type Cảm ơn chị"],
   ["tìm áo thun trên Shopee", "url https://shopee.vn/search?keyword=%C3%A1o%20thun"],
   ["Mở Chrome rồi vào Facebook", "open Google Chrome | url https://www.facebook.com"],
   ["Open YouTube", "url https://www.youtube.com"],
@@ -49,6 +50,8 @@ it.each([
   "trả lời tin nhắn này là chiều anh qua",
   "đừng mở Facebook",
   "sao nó không mở Facebook",
+  "viết thêm một đoạn cảm ơn",
+  "nhập tên khách là chị Lan",
 ])("leaves %j to a look at the screen", (request) => {
   expect(instantSteps(request)).toBeUndefined();
 });
