@@ -53,7 +53,7 @@ import { SCREEN_REPLIES } from "./live-voice.prompt.js";
 
 const MAX_TURN_CALLS = 24;
 /** Up to eight steps with their waits, an app that starts, and a screen that settles. */
-const LIVE_DRIVE_MS = 30_000;
+const LIVE_DRIVE_MS = 60_000;
 const WINDOW_TIMEOUT_MESSAGE = "Live window request timed out.";
 
 // The desktop transport serializes errors. Only restore known user-facing refusals.
