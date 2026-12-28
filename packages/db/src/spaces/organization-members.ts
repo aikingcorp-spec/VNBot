@@ -656,6 +656,27 @@ async function findInvitation(
   return invitation;
 }
 
+/** Whether this address may still join with the invitation, before it has an account here. */
+export async function organizationInvitationIsOpen(
+  prisma: PrismaClient,
+  invitationId: string,
+  email: string,
+): Promise<boolean> {
+  const invitation = await prisma.invitation.findFirst({
+    where: {
+      id: invitationId,
+      email: normalizeEmail(email),
+      status: PENDING,
+      expiresAt: { gt: new Date() },
+      organization: LIVE_ORGANIZATION,
+    },
+    select: { organization: { select: { allowedDomains: true } } },
+  });
+  return Boolean(
+    invitation && emailMatchesAllowedDomains(email, invitation.organization.allowedDomains),
+  );
+}
+
 export async function previewOrganizationInvitation(
   prisma: PrismaClient,
   input: InviteeInput,

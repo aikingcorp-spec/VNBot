@@ -30,14 +30,14 @@ import {
 import { bestEffort } from "@rakazo/logging";
 import { deleteOrganization } from "../account/account-deletion.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
-import type { RouterDeps } from "../router.js";
+import { resolveInvitationOrigin } from "../share-web-origin.js";
 import { signalOrganizationCapabilities } from "../spaces/organization-capabilities.js";
 import { afterSpaceDeparture } from "../spaces/space-departure.js";
 import type { RouterContext } from "./context.js";
 import { organizationVaultRoutes } from "./organization-vault.js";
 
-function invitationUrl(deps: RouterDeps, invitationId: string): string {
-  return new URL(`/join/${invitationId}`, deps.env.webOrigin).toString();
+function invitationUrl(origin: string, invitationId: string): string {
+  return new URL(`/join/${invitationId}`, origin).toString();
 }
 
 export function organizationsRoutes(ctx: RouterContext) {
@@ -62,7 +62,7 @@ export function organizationsRoutes(ctx: RouterContext) {
         });
         void deps.events?.publishOrganizationChange?.(input.organizationId);
       }
-      const url = invitationUrl(deps, invitation.id);
+      const url = invitationUrl(await resolveInvitationOrigin(deps), invitation.id);
       const emailed =
         invitation.send &&
         (await sendInvitationEmail(deps, userId, invitation.email, (locale) =>
@@ -188,13 +188,16 @@ export function organizationsRoutes(ctx: RouterContext) {
                       : member,
                   )
                 : listed.members;
+            const origin = listed.invitations.length
+              ? await resolveInvitationOrigin(deps)
+              : deps.env.webOrigin;
             return {
               ...listed,
               members,
               invitations: listed.invitations.map((invitation) => ({
                 id: invitation.id,
                 email: invitation.email,
-                url: invitationUrl(deps, invitation.id),
+                url: invitationUrl(origin, invitation.id),
                 expiresAt: invitation.expiresAt.toISOString(),
               })),
             };

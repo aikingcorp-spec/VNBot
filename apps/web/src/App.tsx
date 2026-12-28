@@ -57,6 +57,7 @@ import {
 import {
   MCP_OAUTH_CALLBACK_PATH,
   newAccountDestination,
+  ORGANIZATION_INVITE,
   PAGE_APP_SPACE_ID,
   planDestination,
   remoteEnterDestination,
@@ -330,8 +331,25 @@ function RemoteJoinPage() {
   );
 }
 
-function UnsignedInvite() {
+/** The address a computer has for people elsewhere; they sign in through the central portal. */
+const REMOTE_COMPUTER_HOST = /^h[a-f0-9]{32}\./;
+
+function UnsignedJoin() {
+  const { invitationId = "" } = useParams();
+  const page = `/join/${invitationId}`;
+  return REMOTE_COMPUTER_HOST.test(window.location.hostname) ? (
+    <UnsignedInvite token={`${ORGANIZATION_INVITE}${invitationId}`} page={page} />
+  ) : (
+    <Navigate to={`/sign-in?next=${encodeURIComponent(page)}`} replace />
+  );
+}
+
+function UnsignedSpaceInvite() {
   const { token = "" } = useParams();
+  return <UnsignedInvite token={token} page={`/invite/${token}`} />;
+}
+
+function UnsignedInvite({ token, page }: { token: string; page: string }) {
   const [stay, setStay] = useState(false);
   useEffect(() => {
     let active = true;
@@ -366,7 +384,7 @@ function UnsignedInvite() {
     };
   }, [token]);
   if (!stay) return null;
-  return <Navigate to={`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`} replace />;
+  return <Navigate to={`/sign-in?next=${encodeURIComponent(page)}`} replace />;
 }
 
 // Link icons come from our API, which fetches and caches them; the browser never asks the site.
@@ -822,7 +840,10 @@ function SessionApp() {
                   )
                 }
               />
-              <Route path="/invite/:token" element={user ? <InvitePage /> : <UnsignedInvite />} />
+              <Route
+                path="/invite/:token"
+                element={user ? <InvitePage /> : <UnsignedSpaceInvite />}
+              />
               <Route
                 path="/share/bot/:token"
                 element={
@@ -847,13 +868,7 @@ function SessionApp() {
               />
               <Route
                 path="/join/:invitationId"
-                element={
-                  user ? (
-                    <JoinOrganizationPage />
-                  ) : (
-                    <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
-                  )
-                }
+                element={user ? <JoinOrganizationPage /> : <UnsignedJoin />}
               />
               <Route
                 path="/m/:deviceId/*"

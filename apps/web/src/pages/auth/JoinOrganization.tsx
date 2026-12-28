@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/client";
 import type { OrganizationInvitationPreview } from "@rakazo/contracts";
 import { Button, cn } from "@rakazo/ui-web";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useSave } from "../../lib/query/query";
 import { clearSpaceSelection, rpc, selectSpace } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -29,6 +29,8 @@ function refusal(error: unknown): { message: string | null } | null {
 export function JoinOrganizationPage() {
   const { invitationId = "" } = useParams();
   const navigate = useNavigate();
+  // Coming in from elsewhere, a new person has already joined by the time this page opens.
+  const entered = useSearchParams()[0].has("entered");
   const [state, setState] = useState<JoinState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -43,6 +45,10 @@ export function JoinOrganizationPage() {
       .catch((err: unknown) => {
         if (!active) return;
         const refused = refusal(err);
+        if (entered && refused?.message === null) {
+          navigate("/app", { replace: true });
+          return;
+        }
         setState(
           refused ? { kind: "refused", ...refused } : { kind: "error", message: errorText(err) },
         );

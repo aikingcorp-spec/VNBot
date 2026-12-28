@@ -242,11 +242,12 @@ async function simpleStep(
   }
   const view = await tool({ kind: "observe" });
   const seen = parseView(view);
+  if (!seen) return { view };
   const spoken = request
     .trim()
     .replace(/[.!?]+$/, "")
     .toLowerCase();
-  const control = seen && requestedControl(spoken, controlRows(seen.tree));
+  const control = requestedControl(spoken, controlRows(seen.tree));
   if (!control?.label) return { view };
   const { element, label } = control;
   const clicked = await tool({

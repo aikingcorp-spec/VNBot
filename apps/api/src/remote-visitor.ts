@@ -1,11 +1,34 @@
 import type { PrismaClient } from "@rakazo/db";
-import { acceptSpaceInvite, machineOwnerUserId, runAsSystem, spaceInviteIsOpen } from "@rakazo/db";
+import {
+  acceptOrganizationInvitation,
+  acceptSpaceInvite,
+  machineOwnerUserId,
+  organizationInvitationIsOpen,
+  runAsSystem,
+  spaceInviteIsOpen,
+} from "@rakazo/db";
+
+/** Marks an organization invitation where a Space invite token would be; no token has a dot. */
+const ORGANIZATION_INVITE = "org.";
+
+function organizationInvitationId(invite: string): string | undefined {
+  return invite.startsWith(ORGANIZATION_INVITE)
+    ? invite.slice(ORGANIZATION_INVITE.length)
+    : undefined;
+}
+
+function acceptInvite(db: PrismaClient, invite: string, userId: string) {
+  const invitationId = organizationInvitationId(invite);
+  return invitationId === undefined
+    ? acceptSpaceInvite(db, { token: invite, userId, requireVerifiedEmail: true })
+    : acceptOrganizationInvitation(db, { invitationId, userId, requireVerifiedEmail: true });
+}
 
 /**
  * A central subject gets a host session only as themselves.
  * An existing space member, including the computer's owner, is admitted.
- * Someone with no membership is admitted only after the existing invite link
- * adds them as a guest. A ticket alone does not create a user or an owner.
+ * Someone with no membership is admitted only after their open invite link adds
+ * them as a guest of its Space or a member of its organization. A ticket alone does not create a user or an owner.
  */
 export async function admitRemoteVisitor(
   db: PrismaClient,
@@ -47,12 +70,12 @@ export async function admitRemoteVisitor(
       select: { id: true },
     });
     if (member) return account.userId;
-    if (!input.inviteToken || !(await spaceInviteIsOpen(db, input.inviteToken))) return null;
-    await acceptSpaceInvite(db, {
-      token: input.inviteToken,
-      userId: account.userId,
-      requireVerifiedEmail: true,
-    });
+    const invite = input.inviteToken;
+    if (!invite) return null;
+    // An organization invitation checks the account's own address as it is accepted.
+    if (organizationInvitationId(invite) === undefined && !(await spaceInviteIsOpen(db, invite)))
+      return null;
+    await acceptInvite(db, invite, account.userId);
     return account.userId;
   });
   if (existing) {
@@ -61,20 +84,17 @@ export async function admitRemoteVisitor(
   }
   const { inviteToken, email } = input;
   if (!inviteToken || !email) return null;
+  const invitationId = organizationInvitationId(inviteToken);
   const open = await runAsSystem("check a remote invite", () =>
-    spaceInviteIsOpen(db, inviteToken, email),
+    invitationId === undefined
+      ? spaceInviteIsOpen(db, inviteToken, email)
+      : organizationInvitationIsOpen(db, invitationId, email),
   );
   if (!open) return null;
   const userId = await input.createUser(email);
   if (!userId) return null;
   try {
-    await runAsSystem("accept a remote invite", () =>
-      acceptSpaceInvite(db, {
-        token: inviteToken,
-        userId,
-        requireVerifiedEmail: true,
-      }),
-    );
+    await runAsSystem("accept a remote invite", () => acceptInvite(db, inviteToken, userId));
   } catch {
     return null;
   }

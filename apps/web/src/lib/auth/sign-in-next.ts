@@ -28,6 +28,9 @@ const CONVERSATION_ASKS_PATH = /^\/app\/c\/[A-Za-z0-9_-]{1,200}(?:\?space=[A-Za-
 const INVITE_PATH =
   /^\/(?:(?:invite|join)\/[A-Za-z0-9_-]{1,200}|redeem(?:\/[A-Za-z0-9_-]{1,64})?\/?)$/;
 
+/** Marks an organization invitation where the remote entrance carries a Space invite token. */
+export const ORGANIZATION_INVITE = "org.";
+
 const REMOTE_JOIN_PATH = "/remote-join";
 const BOT_CHAT_PREFIX = "/app/";
 
@@ -127,6 +130,11 @@ export function newAccountDestination(next: string | null): string {
 
 /** Page opened after the host accepts a remote ticket. Anything else stays in the app. */
 export function remoteEnterDestination(invite: string | undefined): string {
+  // Someone new to the computer joined on the way in, so the Join page may find nothing left to do.
+  const invitation = invite?.startsWith(ORGANIZATION_INVITE)
+    ? `/join/${invite.slice(ORGANIZATION_INVITE.length)}`
+    : undefined;
+  if (invitation) return INVITE_PATH.test(invitation) ? `${invitation}?entered` : "/app";
   if (!invite || !INVITE_PATH.test(`/invite/${invite}`)) return "/app";
   return `/invite/${invite}`;
 }
