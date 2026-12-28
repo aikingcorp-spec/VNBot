@@ -23,15 +23,15 @@ VNBot is open source under the GNU AGPL-3.0. Use the ready-made app, run it on y
 
 ## Features
 
-|                              |                                                                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🖥️ **A computer per bot**    | Search the web, read and write files, open a browser and run commands on the bot's own computer. Watch its screen and take control at any time.                       |
-| 🔌 **Connect your apps**     | Gmail, Google Sheets, Notion, Slack and more under Integrations, or add plugins. The machine's owner adds one key; everyone connects their own accounts.              |
-| 🗣️ **Voice**                 | Dictate, listen to replies, or call a bot and hand it work during the call.                                                                                            |
-| ⏰ **Work that runs itself** | On a schedule, or when something changes.                                                                                                                             |
-| 👥 **Spaces and people**     | Invite colleagues to the right Space. Everyone uses their own accounts.                                                                                               |
-| 🌐 **Remote access**         | Open the app on your computer from a phone or another machine. One switch in Settings, off by default.                                                                |
-| 🔐 **Your data**             | Runs on your computer or your server. Choose the AI yourself: ChatGPT, Claude, Gemini, local models and more.                                                         |
+|                              |                                                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🖥️ **A computer per bot**    | Search the web, read and write files, open a browser and run commands on the bot's own computer. Watch its screen and take control at any time.          |
+| 🔌 **Connect your apps**     | Gmail, Google Sheets, Notion, Slack and more under Integrations, or add plugins. The machine's owner adds one key; everyone connects their own accounts. |
+| 🗣️ **Voice**                 | Dictate, listen to replies, or call a bot and hand it work during the call.                                                                              |
+| ⏰ **Work that runs itself** | On a schedule, or when something changes.                                                                                                                |
+| 👥 **Spaces and people**     | Invite colleagues to the right Space. Everyone uses their own accounts.                                                                                  |
+| 🌐 **Remote access**         | Open the app on your computer from a phone or another machine. One switch in Settings, off by default.                                                   |
+| 🔐 **Your data**             | Runs on your computer or your server. Choose the AI yourself: ChatGPT, Claude, Gemini, local models and more.                                            |
 
 ## Get started
 
@@ -107,16 +107,16 @@ pnpm checks     # repository conventions
 pnpm format     # format with Biome
 ```
 
-| Folder         | What is in it                                                                                               |
-| -------------- | ----------------------------------------------------------------------------------------------------------- |
-| `apps/api`     | API server (Hono, oRPC, Better Auth)                                                                        |
-| `apps/worker`  | Runs bots, schedules and background work (Graphile Worker)                                                  |
-| `apps/web`     | Web interface, also used by the desktop app (React, Vite)                                                   |
-| `apps/desktop` | Desktop app for Windows, macOS and Linux (Electron)                                                         |
-| `apps/mobile`  | Phone app (Expo)                                                                                            |
-| `apps/www`     | The vnbot.run website                                                                                       |
+| Folder         | What is in it                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `apps/api`     | API server (Hono, oRPC, Better Auth)                                                                         |
+| `apps/worker`  | Runs bots, schedules and background work (Graphile Worker)                                                   |
+| `apps/web`     | Web interface, also used by the desktop app (React, Vite)                                                    |
+| `apps/desktop` | Desktop app for Windows, macOS and Linux (Electron)                                                          |
+| `apps/mobile`  | Phone app (Expo)                                                                                             |
+| `apps/www`     | The vnbot.run website                                                                                        |
 | `packages/*`   | Shared parts: API contracts, database (Prisma, PostgreSQL), sign-in, adapters for models, computers and apps |
-| `infra/`       | Docker Compose, bot computer images, self-hosting configuration                                             |
+| `infra/`       | Docker Compose, bot computer images, self-hosting configuration                                              |
 
 Conventions are in [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
