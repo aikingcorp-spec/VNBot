@@ -4,7 +4,7 @@ import { z } from "zod";
 const grid = z.number().min(0).max(1000);
 const KEY =
   "(?:[a-z0-9,./=\\-\\[\\];'`\\\\]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown|f(?:[1-9]|1[0-2])|playpause|volumeup|volumedown|mute)";
-export const LIVE_CHORD = new RegExp(`^(?:(?:ctrl|alt|shift|win)\\+){0,3}(?:${KEY}|win)$`);
+const LIVE_CHORD = new RegExp(`^(?:(?:ctrl|alt|shift|win)\\+){0,3}(?:${KEY}|win)$`);
 
 export const liveStep = z.discriminatedUnion("kind", [
   z.strictObject({

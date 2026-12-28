@@ -28,7 +28,7 @@ const centre = ({ x, y, width, height }: Rect): Point => ({
   y: y + height / 2,
 });
 
-export function drivePoint(
+function drivePoint(
   display: PointDisplay,
   scale: ScreenScale,
   grid: Partial<Point>,

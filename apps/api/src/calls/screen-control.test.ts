@@ -1,5 +1,6 @@
 import { PiAgentRuntime } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import { expect, it, vi } from "vitest";
 import { createScreenControl, createScreenPlanner } from "./screen-control.js";
 
@@ -70,10 +71,7 @@ it("uses the screen until the spoken request is done, then reports in words", as
 
 it("shows the model the screen and passes its lines on as they are written", async () => {
   const requests: string[] = [];
-  let finish!: () => void;
-  const held = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
+  const held = deferred();
   const modelFetch: typeof fetch = async (_url, init) => {
     requests.push(String(init?.body));
     const chunk = (delta: object, finish_reason: string | null = null) =>
@@ -83,7 +81,7 @@ it("shows the model the screen and passes its lines on as they are written", asy
     const body = new ReadableStream({
       async start(controller) {
         controller.enqueue(chunk({ role: "assistant", content: "click 1 2\n" }));
-        await held;
+        await held.promise;
         controller.enqueue(chunk({ content: "done" }, "stop"));
         controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
         controller.close();
@@ -113,7 +111,7 @@ it("shows the model the screen and passes its lines on as they are written", asy
   })[Symbol.asyncIterator]();
   // The first line arrives while the model still writes the rest.
   expect((await lines.next()).value).toContain("click 1 2");
-  finish();
+  held.resolve();
   let rest = "";
   for (let next = await lines.next(); !next.done; next = await lines.next()) rest += next.value;
   expect(rest).toContain("done");

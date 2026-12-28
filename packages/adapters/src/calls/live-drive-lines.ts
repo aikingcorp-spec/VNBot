@@ -2,7 +2,7 @@ import type { LiveStep } from "../computers/screens/live-drive.js";
 import { liveStep } from "../computers/screens/live-drive.js";
 
 /** One line a model wrote: something to run, or something about the request itself. */
-export type LiveDriveLine =
+type LiveDriveLine =
   | { step: LiveStep }
   | { kind: "look" }
   | { kind: "say" | "ask"; text: string }
@@ -43,8 +43,9 @@ export function liveDriveLine(line: string): LiveDriveLine | undefined {
     .trim()
     .replace(/^(?:[-*]|\d+[.)])\s+/, "")
     .match(/^([a-z]+)\b[:\s]*(.*)$/i);
-  if (!match) return;
-  const [, word, rest] = match as unknown as [string, string, string];
+  const word = match?.[1];
+  const rest = match?.[2] ?? "";
+  if (!word) return;
   const numbers = (rest.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
   const [x, y, toX, toY] = numbers;
   const step = (value: unknown): LiveDriveLine | undefined => {
