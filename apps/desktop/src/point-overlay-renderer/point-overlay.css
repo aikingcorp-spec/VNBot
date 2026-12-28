@@ -136,7 +136,14 @@ body {
   display: none;
 }
 
+.live svg {
+  transform: scale(1.5);
+  transform-origin: 2px 1.5px;
+}
+
 .live .badge {
+  left: 20px;
+  top: 28px;
   background: var(--popover);
   color: var(--popover-foreground);
 }

@@ -34,6 +34,7 @@ import {
   PANEL_SIZE,
   PROMPT_BAR_SIZE,
   placeBeneath,
+  placeBottomCentre,
   placeTopCentre,
   sameFrame,
   union,
@@ -95,8 +96,7 @@ export type PointHost = {
   panelUrl(win: PanelWindow): string | undefined;
   send(state: RakazoDesktopPointAskState): void;
   shoot(display: PointDisplay, size: ShotSize, signal: AbortSignal): Promise<Shot[]>;
-  /** Holds a text on the clipboard until the returned function puts back what was there. */
-  clip(text: string): () => void;
+  clip: Parameters<typeof createPointLiveTarget>[0]["screen"]["clip"];
   icon(file: string): Promise<string | undefined>;
   bot(value: unknown): { id: string; name: string } | undefined;
   reducedMotion(): boolean;
@@ -487,6 +487,12 @@ export function createPointController(host: PointHost) {
     return displayAt(all, center) ?? all.find((display) => display.id === lastDisplayId) ?? null;
   }
 
+  // Live on Windows works in whole windows, whose tabs and menus are at the top.
+  function placeBar(size: ShotSize, area: Rect) {
+    const place = liveLaunch && platform === "win32" ? placeBottomCentre : placeTopCentre;
+    return place(size, area);
+  }
+
   function openComposer() {
     phase = resumed ? "panel" : "composing";
     hover = null;
@@ -505,7 +511,7 @@ export function createPointController(host: PointHost) {
         : union(picks.flatMap((pick) => clipTo(pick.rect, display.bounds) ?? []));
       anchor = picked ? { rect: picked, display } : null;
       const size = liveLaunch ? LIVE_BAR_SIZE : picked ? COMPOSER_SIZE : PROMPT_BAR_SIZE;
-      const at = picked ? placeBeneath(picked, size, area) : placeTopCentre(size, area);
+      const at = picked ? placeBeneath(picked, size, area) : placeBar(size, area);
       composerAbove = picked !== null && at.y < picked.y + picked.height;
       card = { ...at, ...size };
       win.setBounds(frameOf(card));
@@ -820,11 +826,7 @@ export function createPointController(host: PointHost) {
       composerAbove = false;
       showSelection = false;
       render();
-      placeWindow(
-        sessionWindow,
-        { ...size, ...placeTopCentre(size, cardOf(display.workArea)) },
-        false,
-      );
+      placeWindow(sessionWindow, { ...size, ...placeBar(size, cardOf(display.workArea)) }, false);
       const controller = new AbortController();
       activeApp = pick?.source.app ?? "";
       const win = sessionWindow;

@@ -64,9 +64,11 @@ function liveFixture(
     displayNear: (rect) => displayAt(displays, rect) ?? displays[0]!,
     switchApp: async () => undefined,
     makeRoom: () => true,
-    clip: (text) => {
+    clip: async (text) => {
       clipboard.push(text);
-      return () => clipboard.push("restored");
+      return async () => {
+        clipboard.push("restored");
+      };
     },
     show: (frame) => {
       if (frame) frames.push(frame);

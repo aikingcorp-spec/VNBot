@@ -724,7 +724,21 @@ public static class RakazoPoint {
       rest.StartsWith("Ctrl", StringComparison.OrdinalIgnoreCase) || rest.StartsWith("Alt+", StringComparison.OrdinalIgnoreCase);
   }
 
+  static readonly HashSet<IntPtr> readBefore = new HashSet<IntPtr>();
+
+  // A browser builds the names of a page only once somebody asks for them, so the first look at
+  // a window goes on for a moment before the name counts as missing.
   static System.Windows.Rect FindNamedControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
+    var timer = Stopwatch.StartNew();
+    bool first = readBefore.Add(window);
+    while (true) {
+      var found = LookForControl(window, frame, name, stop);
+      if (!found.IsEmpty || !first || timer.ElapsedMilliseconds > 700) return found;
+      Pause(100, stop);
+    }
+  }
+
+  static System.Windows.Rect LookForControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
     var request = new CacheRequest();
     request.Add(AutomationElement.NameProperty);
     request.Add(AutomationElement.BoundingRectangleProperty);

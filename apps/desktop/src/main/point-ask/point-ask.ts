@@ -6,7 +6,6 @@ import { bestEffort } from "@rakazo/logging";
 import {
   app,
   BrowserWindow,
-  clipboard,
   desktopCapturer,
   dialog,
   globalShortcut,
@@ -25,6 +24,7 @@ import { navigateWindowToDeepLink } from "../windows/deep-link.js";
 import { revealSecondInstanceWindow } from "../windows/second-instance.js";
 import { hyprctl, linuxDesktop } from "./linux.js";
 import { createLinuxPlacer, grim } from "./linux-placer.js";
+import { clipText } from "./live-clipboard.js";
 import { transcribeLive } from "./local-speech.js";
 import type { PointAskPrefs } from "./point-ask-settings.js";
 import {
@@ -256,20 +256,7 @@ function registerPointAsk(deps: {
     panelUrl: (win) => appWindowTargets.get(win as BrowserWindow),
     send: (state) =>
       pointAskTarget()?.webContents.send("desktop.pointAsk.state", withLiveDevice(state)),
-    clip(text) {
-      const image = clipboard.readImage();
-      const before = {
-        text: clipboard.readText(),
-        html: clipboard.readHTML(),
-        rtf: clipboard.readRTF(),
-        ...(image.isEmpty() ? {} : { image }),
-      };
-      clipboard.writeText(text);
-      return () => {
-        // Something copied meanwhile is the person's own.
-        if (clipboard.readText() === text) clipboard.write(before);
-      };
-    },
+    clip: clipText,
     shoot: async (display, size, signal) =>
       placer
         ? [

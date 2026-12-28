@@ -5,6 +5,7 @@ import type {
   LiveStep,
 } from "@rakazo/adapters/host-screen";
 import { abortableDelay, requestDeadline, withAbort } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging";
 import type { LiveWindowTarget } from "../this-computer/host-screen.js";
 import type { PointBackend, ScreenScale, WindowsLiveBackend } from "./point-backend.js";
 import type { Shot, ShotSize } from "./point-capture.js";
@@ -74,7 +75,7 @@ function pictureSize(size: ShotSize, longestEdge: number): ShotSize {
 export function createLiveDrive(deps: {
   native: WindowsLiveBackend;
   /** Puts a long text on the clipboard; the result puts back what was there. */
-  clip(text: string): () => void;
+  clip(text: string): Promise<() => Promise<void>>;
   signal: AbortSignal;
   locked(): boolean;
   pointer(): Point;
@@ -205,14 +206,14 @@ export function createLiveDrive(deps: {
 
   async function type(text: string, signal: AbortSignal): Promise<LiveDriveError | undefined> {
     if (text.length < PASTE_FROM) return (await native.text(text, signal)).error;
-    const restore = deps.clip(text);
+    const restore = await deps.clip(text);
     try {
       const { error } = await native.keys("ctrl+v", signal);
       // The app reads the clipboard a moment after the keys.
       await abortableDelay(350, signal);
       return error;
     } finally {
-      restore();
+      await bestEffort("live-drive.clipboard.restore", restore());
     }
   }
 

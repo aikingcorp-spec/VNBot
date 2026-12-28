@@ -263,6 +263,7 @@ export class LiveDriver {
     const said: string[] = [];
     let idle = 0;
     let excused = false;
+    let acted = ran.some((line) => !line.includes(" did not work: "));
     let view = await this.look(ran.length > 0, signal);
     while (work.turns < MAX_TURNS) {
       work.turns += 1;
@@ -297,6 +298,7 @@ export class LiveDriver {
             await this.clear(signal);
             const { error } = await this.host.drive({ steps: [line.step] }, signal);
             work.firstMs ||= performance.now() - work.startedAt;
+            acted ||= !error;
             ran.push(
               error
                 ? `${describe(line.step)} did not work: ${REASONS[error]}`
@@ -325,9 +327,9 @@ export class LiveDriver {
         turn.abort();
       }
       // Giving up before the first try is no answer to a request.
-      if (ended === "done" && !ran.length && !said.length && !excused) {
+      if (ended === "done" && !acted && !said.length && !excused) {
         excused = true;
-        ran.push("nothing yet; the request is still to be done");
+        ran.push("nothing that worked yet; the request is still to be done");
         continue;
       }
       if (ended) return said.length ? { say: said.join("\n") } : {};

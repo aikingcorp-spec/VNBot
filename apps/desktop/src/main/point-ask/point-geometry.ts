@@ -113,6 +113,11 @@ export function placeTopCentre(size: { width: number; height: number }, workArea
   };
 }
 
+export function placeBottomCentre(size: { width: number; height: number }, workArea: Rect): Point {
+  const { x } = placeTopCentre(size, workArea);
+  return { x, y: workArea.y + Math.max(0, workArea.height - size.height) };
+}
+
 export const PLACED_SLACK = 2;
 
 export function sameFrame(actual: Rect, expected: Rect, slack: number): boolean {
