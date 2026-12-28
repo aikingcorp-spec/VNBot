@@ -8,6 +8,19 @@ export const viNews = {
   releases: [
     {
       tag: desktopRelease.version,
+      title: "VNBot 0.7.2: nói là làm trên Windows, phê duyệt gọn hơn và quy trình theo sự kiện",
+      items: [
+        "Điều khiển trực tiếp trên Windows làm lại từ đầu: nói là máy làm, có con trỏ VNBot cho bạn thấy và nói Dừng lại là ngừng. Dùng được với gói ChatGPT hoặc Gemini.",
+        "Phê duyệt gọn lại còn ba chế độ Hỏi, Tự động, Không hỏi, và một mức riêng khi bạn vắng mặt.",
+        "Quy trình tự chạy khi có thư Gmail mới, mã đẩy lên GitHub hoặc sự kiện của ứng dụng đã kết nối.",
+        "Sửa email ngay trên thẻ duyệt trước khi bot gửi, có Cc, Bcc và nhiều người nhận.",
+        "Khi model hết hạn mức hoặc lỗi, bạn đổi sang model dự phòng và chạy lại bằng một nút.",
+        "Bảng công việc chuyển sang Bộ sưu tập, thẻ và bình luận được chép sang tự động.",
+        "Hãy sao lưu trước khi nâng cấp: sau khi chạy 0.7.2, muốn về bản cũ phải khôi phục từ bản sao lưu.",
+      ],
+    },
+    {
+      tag: "0.7.1",
       title: "VNBot 0.7.1: điều khiển trực tiếp bằng giọng nói, gợi ý nhắn tiếp và hướng dẫn trong app",
       items: [
         "Điều khiển trực tiếp trên Windows và Mac: nói để bot mở ứng dụng và bấm giúp bạn. Dùng được với Gemini hoặc gói ChatGPT.",
@@ -52,6 +65,19 @@ export const enNews = {
   releases: [
     {
       tag: desktopRelease.version,
+      title: "VNBot 0.7.2: say it and it is done on Windows, simpler approvals and event routines",
+      items: [
+        "Live control on Windows is rebuilt: say it and your computer does it, with a VNBot pointer you can follow. Say stop and it stops. Works with your ChatGPT plan or Gemini.",
+        "Approvals come down to three modes, Ask, Auto and Never ask, plus a level of their own for when you are away.",
+        "Routines can start on a new Gmail message, a GitHub push or an event from a connected app.",
+        "Edit an email on its approval card before the bot sends it, with Cc, Bcc and several recipients.",
+        "When a model hits its limit or fails, switch to the backup model and run again with one button.",
+        "The task board moves to Collections, and its cards and comments come along by themselves.",
+        "Back up before you upgrade: once 0.7.2 has run, going back means restoring that backup.",
+      ],
+    },
+    {
+      tag: "0.7.1",
       title: "VNBot 0.7.1: live control by voice, suggested replies and in-app guides",
       items: [
         "Live control on Windows and Mac: speak, and the bot opens apps and clicks for you. Works with Gemini or your ChatGPT plan.",
