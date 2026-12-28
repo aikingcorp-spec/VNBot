@@ -5,7 +5,7 @@ import type {
   LiveStep,
 } from "@rakazo/adapters/host-screen";
 import { abortableDelay, requestDeadline, withAbort } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import type { LiveWindowTarget } from "../this-computer/host-screen.js";
 import type { PointBackend, ScreenScale, WindowsLiveBackend } from "./point-backend.js";
 import type { Shot, ShotSize } from "./point-capture.js";
@@ -74,8 +74,8 @@ function pictureSize(size: ShotSize, longestEdge: number): ShotSize {
 
 export function createLiveDrive(deps: {
   native: WindowsLiveBackend;
-  /** Puts a long text on the clipboard; the result puts back what was there. */
-  clip(text: string): Promise<() => Promise<void>>;
+  /** Puts a long text on the clipboard; the result, if it could, puts back what was there. */
+  clip(text: string): Promise<(() => Promise<void>) | undefined>;
   signal: AbortSignal;
   locked(): boolean;
   pointer(): Point;
@@ -205,8 +205,8 @@ export function createLiveDrive(deps: {
   }
 
   async function type(text: string, signal: AbortSignal): Promise<LiveDriveError | undefined> {
-    if (text.length < PASTE_FROM) return (await native.text(text, signal)).error;
-    const restore = await deps.clip(text);
+    const restore = text.length < PASTE_FROM ? undefined : await deps.clip(text);
+    if (!restore) return (await native.text(text, signal)).error;
     try {
       const { error } = await native.keys("ctrl+v", signal);
       // The app reads the clipboard a moment after the keys.
@@ -295,9 +295,12 @@ export function createLiveDrive(deps: {
           }
         }
       }
-    } catch {
+    } catch (error) {
       signal.throwIfAborted();
       // A refresh failure must preserve the count of steps already performed.
+      getLogger().warn("live-drive.refresh_failed", {
+        kind: error instanceof Error ? error.name : "unknown",
+      });
     }
     if (deps.locked()) return { completed: result.completed, error: result.error ?? "failed" };
     return result;

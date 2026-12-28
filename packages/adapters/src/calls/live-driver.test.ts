@@ -197,6 +197,42 @@ it("asks a model that gives up before trying once more, and does handed-over wor
   }
 });
 
+it("takes a stop that is heard in two parts as one stop, and what follows it as a request", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* ({ signal }) {
+      await new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason)),
+      );
+    });
+    f.driver.say("Xem đơn mới");
+    await vi.advanceTimersByTimeAsync(10);
+    f.driver.hearing("Dừng");
+    f.driver.say("Dừng lại.");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(f.planned).toHaveBeenCalledOnce();
+    expect(f.sent.at(-1)).toMatchObject({ code: "SCREEN_WORK_STOPPED" });
+    f.driver.hearing("Dừng");
+    f.driver.say("Dừng lại, mở Facebook");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(f.steps).toEqual([{ kind: "url", url: "https://www.facebook.com" }]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("says that it failed when the last thing tried did not work and nothing makes up for it", async () => {
+  const f = fixture(
+    async function* ({ ran }) {
+      yield ran.length ? "done" : "wait 10\nclick 5 5\n";
+    },
+    (step) => (step.kind === "click" ? "failed" : undefined),
+  );
+  f.driver.say("Xem đơn mới");
+  await f.settled();
+  expect(f.sent.at(-1)).toMatchObject({ code: "SCREEN_WORK_FAILED" });
+});
+
 it("gives up on a model that repeats itself or writes nothing it can run", async () => {
   for (const text of ["click 5 5\nlook\n", "I cannot help with that.\n"]) {
     const f = fixture(async function* () {

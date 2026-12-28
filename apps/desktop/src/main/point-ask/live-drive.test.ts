@@ -54,6 +54,7 @@ function liveFixture(
 
   const frames: LivePointer[] = [];
   const clipboard: string[] = [];
+  const kept = { fails: false };
   const drive = createLiveDrive({
     native: live!,
     signal,
@@ -65,6 +66,7 @@ function liveFixture(
     switchApp: async () => undefined,
     makeRoom: () => true,
     clip: async (text) => {
+      if (kept.fails) return;
       clipboard.push(text);
       return async () => {
         clipboard.push("restored");
@@ -87,6 +89,7 @@ function liveFixture(
   return {
     drive,
     clipboard,
+    kept,
     frames,
     requests,
     signal,
@@ -157,4 +160,15 @@ it("pastes a long text without keeping the clipboard", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("types a long text when what is on the clipboard cannot be kept", async () => {
+  const { drive, clipboard, kept, requests, signal } = liveFixture();
+  kept.fails = true;
+  const text = "Chào chị, em gửi báo giá. ".repeat(8);
+  await expect(drive({ steps: [{ kind: "type", text }] }, signal)).resolves.toMatchObject({
+    completed: 1,
+  });
+  expect(clipboard).toEqual([]);
+  expect(requests[0]).toMatchObject({ op: "text", text });
 });

@@ -28,8 +28,10 @@ const WORDS_LATE_MS = 1_200;
 const SENTENCE_MS = 20_000;
 const MAX_STEPS_PER_TURN = 8;
 
-const STOP =
-  /^(?:(?:dừng|ngừng|thôi|khoan|hủy|huỷ)(?: (?:lại|đi|đã|nhé|nha|em))*|stop|cancel|wait)[.!\s]*$/iu;
+const STOP_WORDS =
+  "(?:(?:dừng|ngừng|thôi|khoan|hủy|huỷ)(?: (?:lại|đi|đã|nhé|nha|em)(?![\\p{L}\\p{N}]))*|stop|cancel|wait)";
+const STOP = new RegExp(`^${STOP_WORDS}[.!\\s]*$`, "iu");
+const STOP_FIRST = new RegExp(`^${STOP_WORDS}[.,!\\s]+`, "iu");
 /** Said along while the work goes on, and no request of its own. */
 const ASSENT =
   /^(?:(?:ừ|ừm|ờ|à|ok|oke|okay|được|dạ|vâng|rồi|đúng|tốt|hay|cảm ơn|yes|yeah|yep|good|great|thanks|thank you|em|nhé|nha|đó|đấy|bạn)[\s,.!]*)+$/iu;
@@ -166,7 +168,11 @@ export class LiveDriver {
     this.early = finished ? undefined : { words: sentence, at: Date.now() };
     // The sentence goes on after what a pause already set going: only the rest is new.
     const words =
-      early && Date.now() - early.at < SENTENCE_MS ? wordsAfter(sentence, early.words) : sentence;
+      !early || Date.now() - early.at >= SENTENCE_MS || STOP.test(sentence)
+        ? sentence
+        : STOP.test(early.words)
+          ? sentence.replace(STOP_FIRST, "")
+          : wordsAfter(sentence, early.words);
     if (!words) return;
     if (STOP.test(words)) {
       this.stop("SCREEN_WORK_STOPPED");
@@ -263,7 +269,8 @@ export class LiveDriver {
     const said: string[] = [];
     let idle = 0;
     let excused = false;
-    let acted = ran.some((line) => !line.includes(" did not work: "));
+    /** Whether the last thing tried on the screen worked. */
+    let acted = ran.length > 0 && !ran.at(-1)?.includes(" did not work: ");
     let view = await this.look(ran.length > 0, signal);
     while (work.turns < MAX_TURNS) {
       work.turns += 1;
@@ -298,7 +305,8 @@ export class LiveDriver {
             await this.clear(signal);
             const { error } = await this.host.drive({ steps: [line.step] }, signal);
             work.firstMs ||= performance.now() - work.startedAt;
-            acted ||= !error;
+            if (error) acted = false;
+            else if (line.step.kind !== "wait") acted = true;
             ran.push(
               error
                 ? `${describe(line.step)} did not work: ${REASONS[error]}`
@@ -327,9 +335,11 @@ export class LiveDriver {
         turn.abort();
       }
       // Giving up before the first try is no answer to a request.
-      if (ended === "done" && !acted && !said.length && !excused) {
+      if (ended === "done" && !acted && !said.length) {
+        if (excused) return { code: "SCREEN_WORK_FAILED" };
         excused = true;
-        ran.push("nothing that worked yet; the request is still to be done");
+        ran.push("the request is still to be done; if it cannot be, say why");
+        view = await this.look(true, signal);
         continue;
       }
       if (ended) return said.length ? { say: said.join("\n") } : {};

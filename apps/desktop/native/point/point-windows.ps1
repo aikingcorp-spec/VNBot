@@ -438,7 +438,8 @@ public static class RakazoPoint {
       GetWindowThreadProcessId(pair.Key, out pid);
       if (pid == 0) continue;
       // Front to back: the first open window wins, whichever copy of the app it belongs to.
-      if (selected != 0 && (!IsIconic(target) || IsIconic(pair.Key))) continue;
+      // A page that was just opened may be in any copy, so a path has to mean one process.
+      if (selected != 0 && (path == null || pid == selected) && (!IsIconic(target) || IsIconic(pair.Key))) continue;
       if (pid == selected) { target = pair.Key; continue; }
       Dictionary<string, object> info;
       try { info = WindowInfo(pair.Key, pid, pair.Value); }
@@ -449,6 +450,7 @@ public static class RakazoPoint {
             if (!string.Equals(process.MainModule.FileName, path, StringComparison.OrdinalIgnoreCase)) continue;
         } catch { continue; }
       } else if (!Named((string)info["app"], name) && !Named((string)info["appId"], name)) continue;
+      if (selected != 0 && path != null) return;
       selected = pid;
       target = pair.Key;
       reply["appId"] = info["appId"];
@@ -600,7 +602,8 @@ public static class RakazoPoint {
   static readonly HashSet<string> Browsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
     "chrome", "msedge", "brave", "browser", "firefox", "opera", "vivaldi"
   };
-  static Task<System.Windows.Rect> namedSearch;
+  static Task<AutomationElement> namedSearch;
+  static AutomationElement namedControl;
 
   static void Pause(int ms, CancellationToken stop) {
     if (stop.WaitHandle.WaitOne(ms)) stop.ThrowIfCancellationRequested();
@@ -708,8 +711,9 @@ public static class RakazoPoint {
     if (!Shown(front, out frame, false)) return;
     namedSearch = Task.Run(() => FindNamedControl(front, frame, name, stop));
     if (!namedSearch.Wait(950, stop) || LiveFront(ownPid) != front || !CanInput(stop)) return;
-    var r = namedSearch.Result;
-    if (r.IsEmpty) { reply["status"] = "none"; return; }
+    namedControl = namedSearch.Result;
+    if (namedControl == null) { reply["status"] = "none"; return; }
+    var r = namedControl.Cached.BoundingRectangle;
     reply["frame"] = new Dictionary<string, object> { { "x", r.X }, { "y", r.Y }, { "width", r.Width }, { "height", r.Height } };
     reply["windowId"] = "w-" + front.ToInt64();
     reply["status"] = "ok";
@@ -726,17 +730,17 @@ public static class RakazoPoint {
 
   // A browser builds the names of a page only once somebody asks for them, so the first look at
   // a window goes on for a moment before the name counts as missing.
-  static System.Windows.Rect FindNamedControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
+  static AutomationElement FindNamedControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
     var timer = Stopwatch.StartNew();
     bool first = readBefore.Add(window);
     while (true) {
       var found = LookForControl(window, frame, name, stop);
-      if (!found.IsEmpty || !first || timer.ElapsedMilliseconds > 700) return found;
+      if (found != null || !first || timer.ElapsedMilliseconds > 700) return found;
       Pause(100, stop);
     }
   }
 
-  static System.Windows.Rect LookForControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
+  static AutomationElement LookForControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
     var request = new CacheRequest();
     request.Add(AutomationElement.NameProperty);
     request.Add(AutomationElement.BoundingRectangleProperty);
@@ -746,8 +750,7 @@ public static class RakazoPoint {
       new PropertyCondition(AutomationElement.IsOffscreenProperty, false));
     AutomationElementCollection controls;
     using (request.Activate()) controls = AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants, visible);
-    var exact = System.Windows.Rect.Empty;
-    var partial = System.Windows.Rect.Empty;
+    AutomationElement exact = null, partial = null;
     int partialCount = 0;
     foreach (AutomationElement control in controls) {
       stop.ThrowIfCancellationRequested();
@@ -757,14 +760,26 @@ public static class RakazoPoint {
       if (r.IsEmpty || r.Width <= 0 || r.Height <= 0 || double.IsInfinity(r.Width) || double.IsInfinity(r.Height) ||
           !Contains(frame, (int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2))) continue;
       if (string.Equals(label, name, StringComparison.OrdinalIgnoreCase)) {
-        if (!exact.IsEmpty) return System.Windows.Rect.Empty;
-        exact = r;
+        if (exact != null) return null;
+        exact = control;
       } else if (Same(label, name)) {
         partialCount++;
-        partial = r;
+        partial = control;
       }
     }
-    return !exact.IsEmpty ? exact : partialCount == 1 ? partial : System.Windows.Rect.Empty;
+    return exact ?? (partialCount == 1 ? partial : null);
+  }
+
+  // A page can move while the pointer glides: the control has to be where it was found.
+  static bool StillAt(AutomationElement control, POINT at, CancellationToken stop) {
+    if (control == null) return false;
+    var look = Task.Run(() => {
+      try {
+        var now = control.Current;
+        return !now.IsOffscreen && now.IsEnabled && now.Name == control.Cached.Name && now.BoundingRectangle.Contains(at.X, at.Y);
+      } catch (Exception) { return false; }
+    });
+    return look.Wait(400, stop) && look.Result;
   }
 
   static bool Pressed(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
@@ -808,6 +823,7 @@ public static class RakazoPoint {
       reply["status"] = "none";
       return;
     }
+    if (expected != null && !StillAt(namedControl, at, stop)) { reply["status"] = "none"; return; }
     if (!CanSend(target)) { reply["status"] = "blocked"; return; }
     POINT home;
     if (!GetCursorPos(out home) || !SetCursorPos(at.X, at.Y)) return;
