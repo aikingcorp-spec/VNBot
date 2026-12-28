@@ -92,6 +92,11 @@ export const FR_MESSAGES: Record<string, string> = {
     "{provider} reçoit votre audio et peut lire le contenu des applications que vous demandez au contrôle en direct d’ouvrir, les contrôler et voir des images de leurs fenêtres. Vous pouvez révoquer cette autorisation dans les paramètres du contrôle en direct.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Le contrôle en direct démarre dans {app} et peut passer d’une application à une autre. {provider} reçoit votre audio, le texte des fenêtres et des images des fenêtres des applications. Cette autorisation s’applique aussi aux futures sessions de contrôle en direct sur cet appareil. Vous pouvez révoquer cette autorisation dans les paramètres du contrôle en direct.",
+  "Allow VNBot to control your screen?": "Autoriser VNBot à contrôler votre écran ?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot voit tout votre écran et utilise la souris et le clavier pour exécuter vos demandes sans vous demander de confirmation à chaque étape. Dites « stop » ou cliquez sur le bouton d’arrêt pour mettre fin au contrôle.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} peut recevoir votre audio et des images de votre écran.",
   "Allow hands-free Live on this device":
     "Autoriser le contrôle en direct mains libres sur cet appareil",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":

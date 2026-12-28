@@ -3,8 +3,12 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import type { HostScreenScope, ScreenDestination } from "@rakazo/adapters/host-screen";
-import { deadlineSignal, isPrivateSurface, sliceWellFormed } from "@rakazo/core";
+import type {
+  HostScreenScope,
+  LiveDriveError,
+  ScreenDestination,
+} from "@rakazo/adapters/host-screen";
+import { deadlineSignal, isPrivateSurface, sliceWellFormed, withAbort } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { app, screen } from "electron";
 import { t } from "../i18n.js";
@@ -37,6 +41,7 @@ export type CoveredWindow = {
 
 export type PointBackend = {
   available?: boolean;
+  live?: WindowsLiveBackend;
   switchApp?(
     name: ScreenDestination,
     signal: AbortSignal,
@@ -67,6 +72,26 @@ export type ScreenScale = {
   toDevice(point: Point): Point;
   toDeviceRect(rect: Rect): Rect;
   fromDeviceRect(rect: Rect, at?: Point): Rect;
+};
+
+type LiveReply<T = undefined> = { value: T; error?: never } | { error: LiveDriveError };
+
+export type WindowsLiveBackend = {
+  scale: ScreenScale;
+  click(
+    point: Point,
+    button: "left" | "right",
+    count: 1 | 2,
+    signal: AbortSignal,
+    windowId?: string,
+  ): Promise<LiveReply>;
+  drag(from: Point, to: Point, signal: AbortSignal): Promise<LiveReply>;
+  wheel(point: Point, notches: number, signal: AbortSignal): Promise<LiveReply>;
+  keys(keys: string, signal: AbortSignal): Promise<LiveReply>;
+  text(text: string, signal: AbortSignal): Promise<LiveReply>;
+  openUrl(url: string, signal: AbortSignal): Promise<LiveReply>;
+  front(signal: AbortSignal): Promise<CoveredWindow | undefined>;
+  named(name: string, signal: AbortSignal): Promise<LiveReply<{ frame: Rect; windowId: string }>>;
 };
 
 const STATUSES = new Set([
@@ -166,10 +191,53 @@ function readWindows(reply: Record<string, unknown>): CoveredWindow[] | null {
   return windows;
 }
 
+function readLiveReply(reply: Record<string, unknown>): LiveReply {
+  switch (reply.status) {
+    case "ok":
+      return { value: undefined };
+    case "none":
+      return { error: "not_found" };
+    case "password":
+    case "blocked":
+      return { error: reply.status };
+    default:
+      return { error: "failed" };
+  }
+}
+
+function windowsLiveBackend(helper: LineHelper, scale: ScreenScale): WindowsLiveBackend {
+  const input = async (message: Record<string, unknown>, signal: AbortSignal) =>
+    readLiveReply(await helper.request(message, signal));
+  return {
+    scale,
+    click: (point, button, count, signal, windowId) =>
+      input({ op: "click", ...point, button, count, windowId }, signal),
+    drag: (from, to, signal) => input({ op: "drag", ...from, toX: to.x, toY: to.y }, signal),
+    wheel: (point, notches, signal) => input({ op: "wheel", ...point, notches }, signal),
+    keys: (keys, signal) => input({ op: "keys", keys }, signal),
+    text: (text, signal) => input({ op: "text", text }, signal),
+    openUrl: (url, signal) => input({ op: "openUrl", url }, signal),
+    async front(signal) {
+      const reply = await helper.request({ op: "frontInfo" }, signal);
+      const window = readWindows({ status: reply.status, windows: [reply.window] })?.[0];
+      if (window) return { ...window, frame: scale.fromDeviceRect(window.frame) };
+    },
+    async named(name, signal) {
+      const reply = await helper.request({ op: "named", name }, signal);
+      const status = readLiveReply(reply);
+      if (status.error) return status;
+      const frame = readRect(reply.frame);
+      const windowId = text(reply.windowId, 32);
+      return frame && windowId ? { value: { frame, windowId } } : { error: "failed" };
+    },
+  };
+}
+
 export function helperBackend(helper: LineHelper, scale: ScreenScale | null): PointBackend {
   const toDevice = (point: Point) => (scale ? scale.toDevice(point) : point);
   const place = (rect: Rect) => (scale ? scale.fromDeviceRect(rect) : rect);
   return {
+    ...(scale ? { live: windowsLiveBackend(helper, scale) } : {}),
     async switchApp(name, signal, botName) {
       const reply = await helper.request(
         typeof name === "string"
@@ -443,6 +511,18 @@ const MAX_REPLY = 256 * 1024;
 const STUCK_MS = 400;
 /** Windows compiles its helper on every start, which can take a busy computer this long. */
 export const WINDOWS_START_MS = 45_000;
+const WRITES = new Set([
+  "fill",
+  "control",
+  "switchApp",
+  "openMaps",
+  "click",
+  "drag",
+  "wheel",
+  "keys",
+  "text",
+  "openUrl",
+]);
 
 type Pending = {
   resolve: (reply: Record<string, unknown>) => void;
@@ -453,6 +533,7 @@ type Pending = {
 export function createLineHelper(
   start: () => ChildProcessWithoutNullStreams,
   startMsOrOnStop: number | (() => void) = 0,
+  cooperativeStop = false,
 ) {
   const startMs = typeof startMsOrOnStop === "number" ? startMsOrOnStop : 0;
   const onStop = typeof startMsOrOnStop === "function" ? startMsOrOnStop : undefined;
@@ -533,16 +614,21 @@ export function createLineHelper(
         const id = nextId++;
         const line = JSON.stringify({ ...message, id });
         const onAbort = () => {
-          if (!pending.has(id)) return;
+          const request = pending.get(id);
+          if (!request) return;
           // Dropping a late reply is enough for reads. A queued write must
           // not run after Stop or a switch to another app.
-          if (
-            message.op === "fill" ||
-            message.op === "control" ||
-            message.op === "switchApp" ||
-            message.op === "openMaps"
-          )
-            return stop();
+          if (typeof message.op === "string" && WRITES.has(message.op)) {
+            if (!cooperativeStop) return stop();
+            const stuck = setTimeout(stop, Math.max(STUCK_MS, (startsBy ?? 0) - Date.now()));
+            const cleanup = request.cleanup;
+            request.cleanup = () => {
+              clearTimeout(stuck);
+              cleanup();
+            };
+            process.stdin.write(`${JSON.stringify({ cancel: id })}\n`);
+            return;
+          }
           reject(new Error("aborted"));
           const stuck = setTimeout(
             () => {
@@ -566,6 +652,34 @@ export function createLineHelper(
   };
 }
 export type LineHelper = ReturnType<typeof createLineHelper>;
+
+export function windowsLineHelper(start: () => ChildProcessWithoutNullStreams): LineHelper {
+  const helper = createLineHelper(start, WINDOWS_START_MS, true);
+  let previous = Promise.resolve();
+  let stopped = new AbortController();
+  return {
+    starting: helper.starting,
+    request(message, signal) {
+      const active = AbortSignal.any([signal, stopped.signal]);
+      // Keep unsent commands in this process so Stop can discard them even when PowerShell
+      // is still starting. Wait for an in-flight command to finish cleaning up before the next.
+      const pending = previous.then(() => {
+        active.throwIfAborted();
+        return helper.request(message, active);
+      });
+      previous = pending.then(
+        () => undefined,
+        () => undefined,
+      );
+      return withAbort(pending, active);
+    },
+    stop() {
+      stopped.abort();
+      stopped = new AbortController();
+      helper.stop();
+    },
+  };
+}
 
 function pointHelperPath(file: string): string {
   return app.isPackaged
@@ -679,18 +793,16 @@ export function createPointBackend(deps: {
       "v1.0",
       "powershell.exe",
     );
-    const helper = createLineHelper(
-      () =>
-        quiet(powershell, [
-          "-NoProfile",
-          "-NonInteractive",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          script,
-          String(process.pid),
-        ]),
-      WINDOWS_START_MS,
+    const helper = windowsLineHelper(() =>
+      quiet(powershell, [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        script,
+        String(process.pid),
+      ]),
     );
     return helperBackend(helper, {
       toDevice: (point) => screen.dipToScreenPoint(point),

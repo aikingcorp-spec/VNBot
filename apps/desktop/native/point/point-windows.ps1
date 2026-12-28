@@ -16,13 +16,16 @@ $references = @(
   [System.Web.Script.Serialization.JavaScriptSerializer].Assembly.Location
   [System.Diagnostics.Process].Assembly.Location
 )
-Add-Type -ReferencedAssemblies $references -TypeDefinition @"
+Add-Type -ReferencedAssemblies $references -TypeDefinition @'
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Automation;
 using System.Web.Script.Serialization;
 
@@ -51,9 +54,11 @@ public static class RakazoPoint {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetUserObjectInformation(IntPtr obj, int index, StringBuilder info, int length, out int needed);
   [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
   [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hWnd);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint attach, uint to, bool on);
+  [DllImport("user32.dll")] static extern bool PeekMessage(out MSG message, IntPtr window, uint min, uint max, uint remove);
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
   [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32First(IntPtr snapshot, ref PROCESSENTRY32 entry);
@@ -239,22 +244,26 @@ public static class RakazoPoint {
     return best ?? element;
   }
 
-  public static string Handle(string line, int ownPid) {
-    var request = Json.DeserializeObject(line) as Dictionary<string, object>;
-    if (request == null || !request.ContainsKey("id") || !request.ContainsKey("op")) return null;
+  static string Handle(Dictionary<string, object> request, int ownPid, CancellationToken stop) {
     var id = Convert.ToInt32(request["id"]);
-    var reply = new Dictionary<string, object> { { "id", id } };
+    var reply = new Dictionary<string, object> { { "id", id }, { "status", "error" } };
     try {
       if (SetThreadDpiAwarenessContext(new IntPtr(-4)) == IntPtr.Zero) throw new InvalidOperationException();
       if (Locked()) { reply["status"] = "locked"; return Json.Serialize(reply); }
+      stop.ThrowIfCancellationRequested();
       string op = Convert.ToString(request["op"]);
       if (op == "hit") Hit(reply, Convert.ToInt32(request["x"]), Convert.ToInt32(request["y"]), ownPid);
       else if (op == "highlight") Highlight(reply, Convert.ToInt32(request["pid"]), Convert.ToString(request["label"]), Convert.ToString(request["window"]), Convert.ToString(request["windowId"]), ownPid);
       else if (op == "windows") ListWindows(reply, request, ownPid);
-      else if (op == "openMaps") OpenMaps(reply, request, ownPid);
-      else if (op == "switchApp") SwitchApp(reply, Convert.ToString(request["name"]), ownPid);
+      else if (op == "openMaps") OpenMaps(reply, request, ownPid, stop);
+      else if (op == "switchApp") SwitchApp(reply, Convert.ToString(request["name"]), ownPid, stop);
       else if (op == "front") Front(reply, ownPid);
       else if (op == "restore") Restore(reply);
+      else if (op == "frontInfo") FrontInfo(reply, ownPid);
+      else if (op == "named") NamedControl(reply, Convert.ToString(request["name"]), ownPid, stop);
+      else if (op == "openUrl") OpenUrl(reply, Convert.ToString(request["url"]), ownPid, stop);
+      else if (op == "keys" || op == "text") Keyboard(reply, request, op, ownPid, stop);
+      else if (op == "click" || op == "drag" || op == "wheel") Mouse(reply, request, op, ownPid, stop);
       else reply["status"] = "unsupported";
     } catch (Exception) { reply["status"] = "error"; }
     return Json.Serialize(reply);
@@ -349,7 +358,7 @@ public static class RakazoPoint {
   }
 
   // Opens an installed app by its Start menu name, never a path or a command line.
-  static bool Launch(string name, int ownPid, out IntPtr target, out uint pid) {
+  static bool Launch(string name, int ownPid, CancellationToken stop, out IntPtr target, out uint pid) {
     target = IntPtr.Zero;
     pid = 0;
     var before = new HashSet<IntPtr>();
@@ -360,6 +369,7 @@ public static class RakazoPoint {
     bool several = false;
     int count = Convert.ToInt32(Call(items, "Count"));
     for (int i = 0; i < count; i++) {
+      stop.ThrowIfCancellationRequested();
       object item = Call(items, "Item", i);
       string label = Convert.ToString(Call(item, "Name"));
       if (string.Equals(label, name, StringComparison.OrdinalIgnoreCase)) { exact = item; break; }
@@ -369,10 +379,11 @@ public static class RakazoPoint {
     }
     object chosen = exact ?? (several ? null : close);
     if (chosen == null) return false;
+    if (!CanInput(stop)) return false;
     Call(chosen, "InvokeVerb");
     var timer = Stopwatch.StartNew();
     while (timer.ElapsedMilliseconds < 7000) {
-      System.Threading.Thread.Sleep(100);
+      Pause(100, stop);
       foreach (var window in Windows(ownPid)) {
         if (before.Contains(window.Key)) continue;
         int ex = GetWindowLong(window.Key, GWL_EXSTYLE);
@@ -386,7 +397,7 @@ public static class RakazoPoint {
     return false;
   }
 
-  static void OpenMaps(Dictionary<string, object> reply, Dictionary<string, object> request, int ownPid) {
+  static void OpenMaps(Dictionary<string, object> reply, Dictionary<string, object> request, int ownPid, CancellationToken stop) {
     reply["status"] = "none";
     string url = "https://www.google.com/maps";
     object route;
@@ -405,21 +416,20 @@ public static class RakazoPoint {
       if (string.IsNullOrEmpty(root)) continue;
       string chrome = System.IO.Path.Combine(root, @"Google\Chrome\Application\chrome.exe");
       if (!System.IO.File.Exists(chrome)) continue;
-      if (Locked()) return;
+      if (!CanInput(stop)) return;
       using (Process.Start(new ProcessStartInfo(chrome, url) { UseShellExecute = false })) {
         var timer = Stopwatch.StartNew();
         do {
-          if (Locked()) return;
-          SwitchApp(reply, "chrome", ownPid, chrome);
+          SwitchApp(reply, "chrome", ownPid, stop, chrome);
           if (Convert.ToString(reply["status"]) == "ok") return;
-          System.Threading.Thread.Sleep(50);
+          Pause(50, stop);
         } while (timer.ElapsedMilliseconds < 2000);
       }
       return;
     }
   }
 
-  static void SwitchApp(Dictionary<string, object> reply, string name, int ownPid, string path = null) {
+  static void SwitchApp(Dictionary<string, object> reply, string name, int ownPid, CancellationToken stop, string path = null) {
     reply["status"] = "none";
     IntPtr target = IntPtr.Zero;
     uint selected = 0;
@@ -447,9 +457,9 @@ public static class RakazoPoint {
       reply["app"] = info["app"];
       reply["pid"] = info["pid"];
     }
-    if (Locked()) return;
+    if (!CanInput(stop)) return;
     if (selected == 0) {
-      if (path != null || !Launch(name, ownPid, out target, out selected)) return;
+      if (path != null || !Launch(name, ownPid, stop, out target, out selected)) return;
       RECT frame;
       if (!GetWindowRect(target, out frame)) return;
       var opened = WindowInfo(target, selected, frame);
@@ -457,16 +467,18 @@ public static class RakazoPoint {
       reply["app"] = opened["app"];
       reply["pid"] = opened["pid"];
     }
-    if (IsIconic(target)) {
+    if (IsIconic(target) && CanInput(stop)) {
       if (!ShowWindowAsync(target, SW_RESTORE)) return;
       var timer = Stopwatch.StartNew();
-      while (IsIconic(target) && timer.ElapsedMilliseconds < 500) System.Threading.Thread.Sleep(10);
+      while (IsIconic(target) && timer.ElapsedMilliseconds < 500) Pause(10, stop);
     }
     uint owner;
     GetWindowThreadProcessId(target, out owner);
-    if (owner == selected && !IsIconic(target) && !Locked()) {
+    if (owner == selected && !IsIconic(target) && CanInput(stop)) {
       reply["windowId"] = "w-" + target.ToInt64();
       Activate(reply, target);
+      for (int i = 0; i < 10 && GetForegroundWindow() != target; i++) Pause(15, stop);
+      if (GetForegroundWindow() != target) reply["status"] = "error";
     }
   }
 
@@ -489,6 +501,8 @@ public static class RakazoPoint {
     uint pid;
     uint front = GetWindowThreadProcessId(GetForegroundWindow(), out pid);
     uint own = GetCurrentThreadId();
+    MSG ignored;
+    PeekMessage(out ignored, IntPtr.Zero, 0, 0, 0);
     bool attached = front != 0 && front != own && AttachThreadInput(own, front, true);
     try { reply["status"] = SetForegroundWindow(target) ? "ok" : "error"; }
     finally { if (attached) AttachThreadInput(own, front, false); }
@@ -524,11 +538,449 @@ public static class RakazoPoint {
     reply["windows"] = found;
     reply["status"] = "ok";
   }
-}
-"@
+  [StructLayout(LayoutKind.Sequential)] struct POINT {
+    public int X, Y;
+    public POINT(int x, int y) { X = x; Y = y; }
+  }
+  [StructLayout(LayoutKind.Sequential)] struct MOUSEINPUT {
+    public int x, y, data;
+    public uint flags, time;
+    public IntPtr extra;
+  }
+  [StructLayout(LayoutKind.Sequential)] struct KEYBDINPUT {
+    public ushort key, scan;
+    public uint flags, time;
+    public IntPtr extra;
+  }
+  [StructLayout(LayoutKind.Explicit)] struct InputData {
+    [FieldOffset(0)] public MOUSEINPUT mouse;
+    [FieldOffset(0)] public KEYBDINPUT keyboard;
+  }
+  [StructLayout(LayoutKind.Sequential)] struct INPUT { public uint type; public InputData data; }
+  [StructLayout(LayoutKind.Sequential)] struct GUITHREADINFO {
+    public uint size, flags;
+    public IntPtr active, focus, capture, menu, moveSize, caret;
+    public RECT caretRect;
+  }
+  [StructLayout(LayoutKind.Sequential)] struct MSG {
+    public IntPtr window;
+    public uint message;
+    public IntPtr wParam, lParam;
+    public uint time;
+    public POINT at;
+    public uint reserved;
+  }
 
-while ($null -ne ($line = [Console]::In.ReadLine())) {
-  if ($line.Length -gt 4096) { continue }
-  $reply = [RakazoPoint]::Handle($line, $OwnPid)
-  if ($null -ne $reply) { [Console]::Out.WriteLine($reply); [Console]::Out.Flush() }
+  [DllImport("user32.dll")] static extern uint SendInput(uint count, INPUT[] input, int size);
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT point);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern int GetSystemMetrics(int metric);
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT point);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, uint flags);
+  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int size);
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+  [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+  [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr token, int kind, IntPtr data, int size, out int needed);
+  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthorityCount(IntPtr sid);
+  [DllImport("advapi32.dll")] static extern IntPtr GetSidSubAuthority(IntPtr sid, uint index);
+
+  static readonly int InputSize = Marshal.SizeOf(typeof(INPUT));
+  static readonly int Integrity = IntegrityOf((uint)Process.GetCurrentProcess().Id);
+  static readonly int[] MouseButtons = { 1, 2, 4, 5, 6 };
+  static readonly Dictionary<string, ushort> Keys = new Dictionary<string, ushort> {
+    { "ctrl", 0x11 }, { "alt", 0x12 }, { "shift", 0x10 }, { "win", 0x5B },
+    { "space", 0x20 }, { "enter", 0x0D }, { "tab", 0x09 }, { "escape", 0x1B },
+    { "backspace", 0x08 }, { "delete", 0x2E }, { "home", 0x24 }, { "end", 0x23 },
+    { "left", 0x25 }, { "right", 0x27 }, { "up", 0x26 }, { "down", 0x28 },
+    { "pageup", 0x21 }, { "pagedown", 0x22 }, { "playpause", 0xB3 },
+    { "volumeup", 0xAF }, { "volumedown", 0xAE }, { "mute", 0xAD },
+    { ",", 0xBC }, { ".", 0xBE }, { "/", 0xBF }, { "=", 0xBB }, { "-", 0xBD },
+    { "[", 0xDB }, { "]", 0xDD }, { ";", 0xBA }, { "'", 0xDE }, { "`", 0xC0 }, { @"\", 0xDC }
+  };
+  static readonly HashSet<string> Browsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+    "chrome", "msedge", "brave", "browser", "firefox", "opera", "vivaldi"
+  };
+  static Task<System.Windows.Rect> namedSearch;
+
+  static void Pause(int ms, CancellationToken stop) {
+    if (stop.WaitHandle.WaitOne(ms)) stop.ThrowIfCancellationRequested();
+  }
+
+  static bool CanInput(CancellationToken stop) {
+    stop.ThrowIfCancellationRequested();
+    return !Locked();
+  }
+
+  static uint Owner(IntPtr window) {
+    uint pid;
+    GetWindowThreadProcessId(window, out pid);
+    return pid;
+  }
+
+  static int IntegrityOf(uint pid) {
+    IntPtr process = OpenProcess(0x1000, false, pid);
+    if (process == IntPtr.Zero) return -1;
+    try {
+      IntPtr token;
+      if (!OpenProcessToken(process, 8, out token)) return -1;
+      try {
+        int needed;
+        GetTokenInformation(token, 25, IntPtr.Zero, 0, out needed);
+        if (needed <= 0) return -1;
+        IntPtr data = Marshal.AllocHGlobal(needed);
+        try {
+          if (!GetTokenInformation(token, 25, data, needed, out needed)) return -1;
+          IntPtr sid = Marshal.ReadIntPtr(data);
+          uint last = (uint)(Marshal.ReadByte(GetSidSubAuthorityCount(sid)) - 1);
+          return Marshal.ReadInt32(GetSidSubAuthority(sid, last));
+        } finally { Marshal.FreeHGlobal(data); }
+      } finally { CloseHandle(token); }
+    } finally { CloseHandle(process); }
+  }
+
+  static bool CanSend(IntPtr window) {
+    int level = IntegrityOf(Owner(window));
+    return level >= 0 && level <= Integrity;
+  }
+
+  static IntPtr LiveFront(int ownPid) {
+    IntPtr front = GetForegroundWindow();
+    IntPtr desktop = GetShellWindow();
+    if (front == IntPtr.Zero || front == desktop) return IntPtr.Zero;
+    RECT frame;
+    if (Owner(front) != (uint)ownPid) return Shown(front, out frame, false) ? front : IntPtr.Zero;
+    foreach (var pair in Windows(ownPid))
+      if (pair.Key != desktop && (GetWindowLong(pair.Key, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) == 0 &&
+          GetWindowTextLength(pair.Key) > 0) return pair.Key;
+    return IntPtr.Zero;
+  }
+
+  static void FrontInfo(Dictionary<string, object> reply, int ownPid) {
+    reply.Remove("window");
+    IntPtr front = LiveFront(ownPid);
+    RECT frame;
+    reply["status"] = "none";
+    if (front == IntPtr.Zero || !Shown(front, out frame, false)) return;
+    uint pid = Owner(front);
+    if (pid == 0 || pid == (uint)ownPid) return;
+    reply["window"] = WindowInfo(front, pid, frame);
+    reply["status"] = "ok";
+  }
+
+  static void OpenUrl(Dictionary<string, object> reply, string url, int ownPid, CancellationToken stop) {
+    Uri uri;
+    if (url.Length > 2048 || !Uri.TryCreate(url, UriKind.Absolute, out uri) ||
+        (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+        uri.Host.Length == 0 || uri.UserInfo.Length != 0) return;
+    var before = new Dictionary<string, object>();
+    FrontInfo(before, ownPid);
+    string browser = null;
+    var window = before.ContainsKey("window") ? (Dictionary<string, object>)before["window"] : null;
+    if (window != null && Browsers.Contains((string)window["appId"])) browser = (string)window["path"];
+    if (!CanInput(stop)) return;
+    var address = uri.AbsoluteUri.Replace("\"", "%22").Replace("\\", "%5C");
+    var start = string.IsNullOrEmpty(browser)
+      ? new ProcessStartInfo(address) { UseShellExecute = true }
+      : new ProcessStartInfo(browser, "\"" + address + "\"") { UseShellExecute = false };
+    using (Process.Start(start)) {
+      var timer = Stopwatch.StartNew();
+      do {
+        Pause(80, stop);
+        if (!CanInput(stop)) return;
+        FrontInfo(reply, ownPid);
+        var after = reply.ContainsKey("window") ? (Dictionary<string, object>)reply["window"] : null;
+        if (after != null && (window == null || !object.Equals(after["windowId"], window["windowId"]) ||
+            !object.Equals(after["title"], window["title"]))) break;
+      } while (timer.ElapsedMilliseconds < 640);
+      reply["status"] = "ok";
+    }
+  }
+
+  static void NamedControl(Dictionary<string, object> reply, string name, int ownPid, CancellationToken stop) {
+    name = name.Trim();
+    if (name.Length == 0 || name.Length > 160) return;
+    IntPtr front = LiveFront(ownPid);
+    if (front == IntPtr.Zero) { reply["status"] = "none"; return; }
+    if (!CanSend(front)) { reply["status"] = "blocked"; return; }
+    // A stalled accessibility provider must neither hold up input nor accumulate search threads.
+    if (namedSearch != null && !namedSearch.IsCompleted) return;
+    RECT frame;
+    if (!Shown(front, out frame, false)) return;
+    namedSearch = Task.Run(() => FindNamedControl(front, frame, name, stop));
+    if (!namedSearch.Wait(950, stop) || LiveFront(ownPid) != front || !CanInput(stop)) return;
+    var r = namedSearch.Result;
+    if (r.IsEmpty) { reply["status"] = "none"; return; }
+    reply["frame"] = new Dictionary<string, object> { { "x", r.X }, { "y", r.Y }, { "width", r.Width }, { "height", r.Height } };
+    reply["windowId"] = "w-" + front.ToInt64();
+    reply["status"] = "ok";
+  }
+
+  static System.Windows.Rect FindNamedControl(IntPtr window, RECT frame, string name, CancellationToken stop) {
+    var request = new CacheRequest();
+    request.Add(AutomationElement.NameProperty);
+    request.Add(AutomationElement.BoundingRectangleProperty);
+    var visible = new AndCondition(
+      Automation.ControlViewCondition,
+      new PropertyCondition(AutomationElement.IsEnabledProperty, true),
+      new PropertyCondition(AutomationElement.IsOffscreenProperty, false));
+    AutomationElementCollection controls;
+    using (request.Activate()) controls = AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants, visible);
+    var exact = System.Windows.Rect.Empty;
+    var partial = System.Windows.Rect.Empty;
+    int partialCount = 0;
+    foreach (AutomationElement control in controls) {
+      stop.ThrowIfCancellationRequested();
+      string label = (control.Cached.Name ?? "").Trim();
+      if (label.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
+      var r = control.Cached.BoundingRectangle;
+      if (r.IsEmpty || r.Width <= 0 || r.Height <= 0 || double.IsInfinity(r.Width) || double.IsInfinity(r.Height) ||
+          !Contains(frame, (int)(r.X + r.Width / 2), (int)(r.Y + r.Height / 2))) continue;
+      if (string.Equals(label, name, StringComparison.OrdinalIgnoreCase)) {
+        if (!exact.IsEmpty) return System.Windows.Rect.Empty;
+        exact = r;
+      } else {
+        partialCount++;
+        partial = r;
+      }
+    }
+    return !exact.IsEmpty ? exact : partialCount == 1 ? partial : System.Windows.Rect.Empty;
+  }
+
+  static bool Pressed(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+  static bool MouseHeld() { return Array.Exists(MouseButtons, Pressed); }
+
+  static IntPtr MouseTarget(POINT point) {
+    IntPtr target = GetAncestor(WindowFromPoint(point), 2);
+    if (target != IntPtr.Zero && !ClickThrough(target)) return target;
+    foreach (var pair in Windows(0))
+      if (Contains(pair.Value, point.X, point.Y) && !ClickThrough(pair.Key)) return pair.Key;
+    return IntPtr.Zero;
+  }
+
+  static INPUT MouseEvent(uint flags, int data = 0, POINT at = default(POINT)) {
+    return new INPUT { data = new InputData { mouse = new MOUSEINPUT { flags = flags, data = data, x = at.X, y = at.Y } } };
+  }
+
+  // Absolute mouse input uses the entire virtual desktop, including monitors left of the primary.
+  static INPUT Move(POINT at) {
+    int left = GetSystemMetrics(76), top = GetSystemMetrics(77);
+    int width = GetSystemMetrics(78), height = GetSystemMetrics(79);
+    var normalized = new POINT(
+      (int)(((long)(at.X - left) * 65536 + 32768) / width),
+      (int)(((long)(at.Y - top) * 65536 + 32768) / height));
+    return MouseEvent(0xE001, 0, normalized);
+  }
+
+  static bool Send(INPUT[] sequence) {
+    return SendInput((uint)sequence.Length, sequence, InputSize) == (uint)sequence.Length;
+  }
+
+  static void Mouse(Dictionary<string, object> reply, Dictionary<string, object> request, string op, int ownPid, CancellationToken stop) {
+    var at = new POINT(Convert.ToInt32(request["x"]), Convert.ToInt32(request["y"]));
+    var timer = Stopwatch.StartNew();
+    while (MouseHeld() && timer.ElapsedMilliseconds < 5000) Pause(25, stop);
+    if (MouseHeld() || !CanInput(stop)) return;
+    IntPtr target = MouseTarget(at);
+    if (target == IntPtr.Zero || Owner(target) == (uint)ownPid) return;
+    object expected;
+    if (request.TryGetValue("windowId", out expected) && expected != null && !object.Equals(expected, "w-" + target.ToInt64())) {
+      reply["status"] = "none";
+      return;
+    }
+    if (!CanSend(target)) { reply["status"] = "blocked"; return; }
+    POINT home;
+    if (!GetCursorPos(out home) || !SetCursorPos(at.X, at.Y)) return;
+    POINT last = at, hand = new POINT();
+    try {
+      Pause(op == "wheel" ? 100 : 15, stop);
+      if (MouseHeld() || !CanInput(stop) || MouseTarget(at) != target) return;
+      var events = new List<INPUT> { Move(at) };
+      POINT end = at;
+      uint up = 0;
+      if (op == "wheel") {
+        int notches = Convert.ToInt32(request["notches"]);
+        if (notches < -60 || notches > 60) return;
+        if (notches != 0) events.Add(MouseEvent(0x0800, -120 * notches));
+      } else if (op == "drag") {
+        end = new POINT(Convert.ToInt32(request["toX"]), Convert.ToInt32(request["toY"]));
+        IntPtr destination = MouseTarget(end);
+        if (destination == IntPtr.Zero || Owner(destination) == (uint)ownPid) return;
+        if (!CanSend(destination)) { reply["status"] = "blocked"; return; }
+        events.Add(MouseEvent(2));
+        events.Add(Move(new POINT(at.X + (end.X - at.X) / 2, at.Y + (end.Y - at.Y) / 2)));
+        events.Add(Move(end));
+        up = 4;
+        events.Add(MouseEvent(up));
+      } else {
+        var button = Convert.ToString(request["button"]);
+        int count = Convert.ToInt32(request["count"]);
+        if ((button != "left" && button != "right") || count < 1 || count > 2) return;
+        up = button == "right" ? 16u : 4u;
+        for (int i = 0; i < count; i++) {
+          events.Add(MouseEvent(up / 2));
+          events.Add(MouseEvent(up));
+        }
+      }
+      if (GetCursorPos(out hand)) { hand.X -= at.X; hand.Y -= at.Y; }
+      if (!CanInput(stop) || MouseHeld()) { hand = new POINT(); return; }
+      if (!Send(events.ToArray())) {
+        if (up != 0) Send(new[] { MouseEvent(up) });
+        hand = new POINT();
+        reply["status"] = "blocked";
+        return;
+      }
+      last = end;
+      reply["status"] = "ok";
+      Pause(30, stop);
+    } finally {
+      POINT now;
+      if (!Locked() && GetCursorPos(out now)) SetCursorPos(home.X + now.X - last.X + hand.X, home.Y + now.Y - last.Y + hand.Y);
+    }
+  }
+
+  static INPUT KeyEvent(ushort value, bool up, bool unicode = false) {
+    uint flags = up ? 2u : 0;
+    if (unicode) flags |= 4;
+    else if ((value >= 0x21 && value <= 0x28) || value == 0x2E || value == 0x5B || value >= 0xAD && value <= 0xB3) flags |= 1;
+    return new INPUT { type = 1, data = new InputData { keyboard = new KEYBDINPUT {
+      key = unicode ? (ushort)0 : value, scan = unicode ? value : (ushort)0, flags = flags
+    } } };
+  }
+
+  static bool Chord(string keys, out List<ushort> chord) {
+    chord = new List<ushort>();
+    string[] parts = keys.Split('+');
+    if (parts.Length > 4) return false;
+    for (int i = 0; i < parts.Length; i++) {
+      string part = parts[i];
+      bool modifier = part == "ctrl" || part == "alt" || part == "shift" || part == "win";
+      if (i < parts.Length - 1 ? !modifier : modifier && part != "win") return false;
+      ushort value;
+      int fn;
+      if (Keys.TryGetValue(part, out value)) { }
+      else if (part.Length == 1 && (part[0] >= 'a' && part[0] <= 'z' || part[0] >= '0' && part[0] <= '9'))
+        value = char.ToUpperInvariant(part[0]);
+      else if (part.StartsWith("f", StringComparison.Ordinal) && int.TryParse(part.Substring(1), out fn) && fn >= 1 && fn <= 12)
+        value = (ushort)(0x6F + fn);
+      else return false;
+      if (!chord.Contains(value)) chord.Add(value);
+    }
+    return true;
+  }
+
+  static bool SendKeys(List<ushort> values, bool unicode = false) {
+    var events = new List<INPUT>();
+    var release = new List<INPUT>();
+    foreach (ushort value in values) {
+      events.Add(KeyEvent(value, false, unicode));
+      var up = KeyEvent(value, true, unicode);
+      if (unicode) events.Add(up);
+      else release.Insert(0, up);
+    }
+    events.AddRange(release);
+    uint count = SendInput((uint)events.Count, events.ToArray(), InputSize);
+    if (count == (uint)events.Count) return true;
+    // A short write may have inserted downs whose corresponding ups were lost.
+    if (unicode && (count & 1) != 0) Send(new[] { events[(int)count] });
+    int pressed = Math.Min((int)count, values.Count);
+    if (!unicode && pressed > 0) Send(release.GetRange(release.Count - pressed, pressed).ToArray());
+    return false;
+  }
+
+  static bool PasswordFocused(IntPtr front) {
+    uint pid;
+    uint thread = GetWindowThreadProcessId(front, out pid);
+    var info = new GUITHREADINFO { size = (uint)Marshal.SizeOf(typeof(GUITHREADINFO)) };
+    if (GetGUIThreadInfo(thread, ref info) && info.focus != IntPtr.Zero) {
+      var name = new StringBuilder(64);
+      GetClassName(info.focus, name, name.Capacity);
+      if (name.ToString().IndexOf("Edit", StringComparison.OrdinalIgnoreCase) >= 0 &&
+          (GetWindowLong(info.focus, -16) & 0x20) != 0) return true;
+    }
+    var focus = AutomationElement.FocusedElement;
+    if (focus == null) throw new InvalidOperationException();
+    return focus.Current.IsPassword;
+  }
+
+  static void Keyboard(Dictionary<string, object> reply, Dictionary<string, object> request, string op, int ownPid, CancellationToken stop) {
+    IntPtr front = LiveFront(ownPid);
+    if (front == IntPtr.Zero) { reply["status"] = "none"; return; }
+    if (!CanSend(front)) { reply["status"] = "blocked"; return; }
+    if (GetForegroundWindow() != front) {
+      if (Owner(GetForegroundWindow()) != (uint)ownPid || !CanInput(stop)) return;
+      Activate(reply, front);
+      for (int i = 0; i < 10 && GetForegroundWindow() != front; i++) Pause(15, stop);
+    }
+    reply["status"] = "error";
+    if (GetForegroundWindow() != front || !CanInput(stop)) return;
+    if (op == "keys") {
+      List<ushort> chord;
+      if (!Chord(Convert.ToString(request["keys"]), out chord) || chord.Exists(key => Pressed(key))) return;
+      reply["status"] = SendKeys(chord) ? "ok" : "blocked";
+      return;
+    }
+    string text = Convert.ToString(request["text"]);
+    if (text.Length == 0 || text.Length > 2000) return;
+    for (int i = 0; i < text.Length; i++) {
+      if (GetForegroundWindow() != front || !CanInput(stop)) return;
+      if (PasswordFocused(front)) { reply["status"] = "password"; return; }
+      if (GetForegroundWindow() != front || !CanInput(stop)) return;
+      char c = text[i];
+      bool newline = c == '\r' || c == '\n';
+      var values = new List<ushort> { newline ? (ushort)0x0D : c };
+      if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+      else if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) values.Add(text[++i]);
+      if (!SendKeys(values, !newline)) { reply["status"] = "blocked"; return; }
+      // Notepad can lose Unicode packet input when it is sent in one burst.
+      if (i + 1 < text.Length) Pause(15, stop);
+    }
+    reply["status"] = "ok";
+  }
+
+  public static void Run(int ownPid) {
+    var queue = new BlockingCollection<Action>();
+    var pending = new Dictionary<int, CancellationTokenSource>();
+    var worker = new Thread(() => {
+      foreach (var work in queue.GetConsumingEnumerable()) work();
+    });
+    worker.SetApartmentState(ApartmentState.STA);
+    worker.Start();
+    var reader = new JavaScriptSerializer();
+    string line;
+    while ((line = Console.ReadLine()) != null) {
+      if (line.Length > 16384) continue;
+      Dictionary<string, object> request;
+      try { request = reader.DeserializeObject(line) as Dictionary<string, object>; }
+      catch (ArgumentException) { continue; }
+      if (request == null) continue;
+      object cancellation, id;
+      if (request.TryGetValue("cancel", out cancellation) && cancellation is int) {
+        lock (pending) {
+          CancellationTokenSource running;
+          if (pending.TryGetValue((int)cancellation, out running)) running.Cancel();
+        }
+      } else if (request.TryGetValue("id", out id) && id is int && request.ContainsKey("op")) {
+        int key = (int)id;
+        var stop = new CancellationTokenSource();
+        lock (pending) pending.Add(key, stop);
+        queue.Add(() => {
+          try {
+            Console.WriteLine(Handle(request, ownPid, stop.Token));
+            Console.Out.Flush();
+          } finally {
+            lock (pending) pending.Remove(key);
+            stop.Dispose();
+          }
+        });
+      }
+    }
+    lock (pending) foreach (var stop in pending.Values) stop.Cancel();
+    queue.CompleteAdding();
+    worker.Join();
+  }
 }
+'@
+
+[RakazoPoint]::Run($OwnPid)

@@ -4,6 +4,7 @@ import { bestEffort } from "@rakazo/logging";
 import type { BrowserWindow, WebContents } from "electron";
 import type { IpcCaller } from "../ipc/ipc.js";
 import type { LinuxPlacer } from "./linux-placer.js";
+import type { LivePointer } from "./live-drive.js";
 import { floatingWindow } from "./point-ask-window.js";
 import type { Point, PointDisplay, Rect } from "./point-geometry.js";
 import { overlayInPlace, sameFrame } from "./point-geometry.js";
@@ -28,6 +29,7 @@ export type OverlayFrame = {
   cursor: Point | null;
   held: boolean;
   idle?: boolean;
+  live?: LivePointer;
 };
 
 const overlays = new Map<WebContents, string>();

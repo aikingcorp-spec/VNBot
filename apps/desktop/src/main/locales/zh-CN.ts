@@ -93,6 +93,11 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
     "{provider} 会收到你的音频，可以读取你要求实时控制打开的应用的内容、控制这些应用并查看其窗口图像。你可以在“实时控制”设置中撤销此授权。",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "实时控制从 {app} 开始，并可切换到其他应用。{provider} 会收到你的音频、窗口中的文本和应用窗口的图像。此授权也适用于这台设备上以后的实时控制会话。你可以在“实时控制”设置中撤销此授权。",
+  "Allow VNBot to control your screen?": "允许 VNBot 控制你的屏幕吗？",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot 会看到整个屏幕，并使用鼠标和键盘按你的指令操作，无需逐步确认。说“stop”或点击停止按钮即可结束控制。",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} 可能会收到你的音频和屏幕图像。",
   "Allow hands-free Live on this device": "允许在此设备上免提使用实时控制",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "在免提模式下，实时控制无需询问即可切换应用、点击和填写空白字段。附近的说话声或屏幕上的误导性内容可能会触发操作。",

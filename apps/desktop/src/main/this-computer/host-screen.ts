@@ -188,7 +188,11 @@ export type LiveWindowTarget = {
     signal: AbortSignal,
     switchTo?: ScreenDestination,
     botName?: string,
-  ) => Promise<{ app: string; name: string; handsFree?: boolean } | undefined>;
+  ) => ReturnType<NonNullable<HostScreen["liveSession"]>>;
+  drive?: (
+    request: Parameters<NonNullable<HostScreen["drive"]>>[1],
+    signal: AbortSignal,
+  ) => ReturnType<NonNullable<HostScreen["drive"]>>;
   application?: HostScreenScope["application"];
   fill?: HostScreenScope["fill"];
 };
@@ -260,6 +264,12 @@ export function createDesktopHostScreen(options: {
       },
     };
   }
+  const drive: NonNullable<HostScreen["drive"]> = async (grant, request, signal) => {
+    unlocked();
+    const target = options.liveTarget?.(grant);
+    if (!target?.drive || target.signal.aborted) return;
+    return target.drive(request, signal);
+  };
   return {
     async liveSession(grant, signal, switchTo, botName) {
       unlocked();
@@ -267,6 +277,7 @@ export function createDesktopHostScreen(options: {
       if (!target?.session || target.signal.aborted) return;
       return target.session(signal, switchTo, botName);
     },
+    ...(options.platform === "win32" ? { drive } : {}),
     hasLiveGrant(grant, app) {
       return !options.locked() && !!liveTarget(grant, app);
     },

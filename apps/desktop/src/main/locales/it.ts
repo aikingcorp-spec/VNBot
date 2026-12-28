@@ -370,6 +370,11 @@ export const IT_MESSAGES: Record<string, string> = {
     "{provider} riceve il tuo audio e può leggere i contenuti delle app che chiedi al controllo in tempo reale di aprire, controllarle e vedere immagini delle loro finestre. Puoi revocare questa autorizzazione nelle impostazioni del controllo in tempo reale.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Il controllo in tempo reale si avvia con {app} e può passare da un’app all’altra. {provider} riceve il tuo audio, il testo delle finestre e immagini delle finestre delle app. Questo vale anche per le future sessioni di controllo in tempo reale su questo dispositivo. Puoi revocare questa autorizzazione nelle impostazioni del controllo in tempo reale.",
+  "Allow VNBot to control your screen?": "Consentire a VNBot di controllare lo schermo?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot vede l’intero schermo e usa mouse e tastiera per fare ciò che gli dici senza chiedere conferma a ogni passaggio. Di’ «stop» o premi il pulsante di arresto per terminare il controllo.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} potrebbe ricevere il tuo audio e immagini dello schermo.",
   "Allow hands-free Live on this device":
     "Consenti il controllo in tempo reale a mani libere su questo dispositivo",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":

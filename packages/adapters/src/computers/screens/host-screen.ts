@@ -4,6 +4,8 @@ import { z } from "zod";
 import { OMITTED_ROWS } from "./host-screen.prompt.js";
 import type { LiveDriveResult, LiveStep } from "./live-drive.js";
 
+export type { LiveDriveError, LiveDriveResult, LiveStep } from "./live-drive.js";
+
 const HOST_SCREEN_MAX_ACTIONS = 24;
 export const LIVE_SCREEN_READ_MS = 1500;
 /** Finding one control on a long page. A slower computer needs seconds to walk all of it. */

@@ -367,6 +367,11 @@ export const PL_MESSAGES: Record<string, string> = {
     "{provider} otrzymuje dźwięk z mikrofonu i może odczytywać treść aplikacji otwieranych na Twoje polecenie w trybie sterowania na żywo, sterować nimi i przeglądać obrazy ich okien. Możesz cofnąć tę zgodę w ustawieniach sterowania na żywo.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Sterowanie na żywo rozpoczyna się w aplikacji {app} i umożliwia przełączanie się między aplikacjami. {provider} otrzymuje dźwięk z mikrofonu, tekst z okien i obrazy okien aplikacji. Dotyczy to też przyszłych sesji sterowania na żywo na tym urządzeniu. Możesz cofnąć tę zgodę w ustawieniach sterowania na żywo.",
+  "Allow VNBot to control your screen?": "Pozwolić VNBot sterować ekranem?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot widzi cały ekran i używa myszy oraz klawiatury, aby wykonywać Twoje polecenia bez pytania o zgodę przy każdym kroku. Powiedz „stop” lub naciśnij przycisk zatrzymania, aby zakończyć sterowanie.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} może otrzymać Twój dźwięk i obrazy ekranu.",
   "Allow hands-free Live on this device":
     "Zezwól na sterowanie na żywo bez użycia rąk na tym urządzeniu",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":

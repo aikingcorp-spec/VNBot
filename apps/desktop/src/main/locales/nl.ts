@@ -90,6 +90,11 @@ export const NL_MESSAGES: Record<string, string> = {
     "{provider} ontvangt je audio en kan de apps die je Livebediening laat openen bedienen, de inhoud ervan lezen en afbeeldingen van hun vensters zien. Je kunt deze toestemming intrekken in de instellingen voor Livebediening.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Livebediening begint met {app} en kan tussen apps schakelen. {provider} ontvangt je audio, de tekst in de vensters en afbeeldingen van de appvensters. Dit geldt ook voor toekomstige sessies met Livebediening op dit apparaat. Je kunt deze toestemming intrekken in de instellingen voor Livebediening.",
+  "Allow VNBot to control your screen?": "VNBot toestaan je scherm te bedienen?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot ziet je hele scherm en gebruikt je muis en toetsenbord om uit te voeren wat je zegt, zonder elke stap te bevestigen. Zeg ‘stop’ of druk op de stopknop om de bediening te beëindigen.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} kan je audio en afbeeldingen van je scherm ontvangen.",
   "Allow hands-free Live on this device": "Handsfree livebediening toestaan op dit apparaat",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "Met handsfree livebediening kan VNBot zonder toestemming te vragen van app wisselen, klikken en lege velden invullen. Stemmen in de buurt of misleidende informatie op het scherm kunnen acties activeren.",

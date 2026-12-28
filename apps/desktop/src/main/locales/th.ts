@@ -94,6 +94,11 @@ export const TH_MESSAGES: Record<string, string> = {
     "{provider} จะได้รับเสียงของคุณ และสามารถอ่านเนื้อหาและควบคุมแอปที่คุณขอให้เปิดผ่านการควบคุมแบบเรียลไทม์ รวมถึงดูภาพหน้าต่างแอปเหล่านั้นได้ คุณเพิกถอนสิทธิ์นี้ได้ในการตั้งค่าการควบคุมแบบเรียลไทม์",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "การควบคุมแบบเรียลไทม์จะเริ่มที่ {app} และสามารถสลับไปยังแอปอื่นได้ {provider} จะได้รับเสียงของคุณ ข้อความในหน้าต่าง และภาพหน้าต่างแอป การอนุญาตนี้จะมีผลกับเซสชันการควบคุมแบบเรียลไทม์ในครั้งต่อไปบนอุปกรณ์นี้ด้วย คุณเพิกถอนสิทธิ์นี้ได้ในการตั้งค่าการควบคุมแบบเรียลไทม์",
+  "Allow VNBot to control your screen?": "อนุญาตให้ VNBot ควบคุมหน้าจอของคุณไหม",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot เห็นหน้าจอทั้งหมดและใช้เมาส์กับแป้นพิมพ์ทำตามที่คุณบอกโดยไม่ขออนุญาตทุกขั้นตอน หากต้องการจบการควบคุม ให้พูดว่า “stop” หรือกดปุ่มหยุด",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} อาจได้รับเสียงและภาพหน้าจอของคุณ",
   "Allow hands-free Live on this device": "อนุญาตให้ควบคุมแบบเรียลไทม์โดยไม่ต้องใช้มือบนอุปกรณ์นี้",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "ในโหมดแฮนด์ฟรี ระบบควบคุมแบบเรียลไทม์สามารถสลับแอป คลิก และกรอกช่องว่างได้โดยไม่ต้องขออนุญาต เสียงพูดที่อยู่ใกล้หรือเนื้อหาบนหน้าจอที่ทำให้เข้าใจผิดอาจทำให้ระบบดำเนินการได้",

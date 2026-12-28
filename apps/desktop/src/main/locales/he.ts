@@ -83,6 +83,11 @@ export const HE_MESSAGES: Record<string, string> = {
     "לאפשר לספק השירות הקולי לקרוא את התוכן של {app} ולשלוט ביישום במהלך השיחה?",
   "It will receive your audio and window text, and may see images of the whole app window.":
     "הספק יקבל את השמע שלך ואת הטקסט שבחלון, וייתכן שיוכל לראות תמונות של חלון היישום כולו.",
+  "Allow VNBot to control your screen?": "לאפשר ל־VNBot לשלוט במסך שלך?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot רואה את כל המסך שלך ומשתמש בעכבר ובמקלדת כדי לבצע את מה שנאמר, בלי לבקש רשות בכל שלב. כדי לסיים את השליטה, אפשר לומר ״stop״ או ללחוץ על כפתור העצירה.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} עשוי לקבל את השמע שלך ותמונות של המסך שלך.",
   "Allow hands-free Live on this device": "לאפשר שימוש ב-Live ללא ידיים במכשיר הזה",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "במצב ללא ידיים, Live יכול לעבור בין אפליקציות, ללחוץ ולמלא שדות ריקים בלי לבקש אישור. קולות בסביבה או תוכן מטעה על המסך עלולים להפעיל פעולות.",

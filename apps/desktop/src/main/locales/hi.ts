@@ -84,6 +84,11 @@ export const HI_MESSAGES: Record<string, string> = {
     "क्या बोलते समय अपनी वॉइस सेवा के प्रदाता को {app} का कॉन्टेंट पढ़ने और ऐप को नियंत्रित करने की अनुमति दें?",
   "It will receive your audio and window text, and may see images of the whole app window.":
     "प्रदाता को आपका ऑडियो और विंडो का टेक्स्ट मिलेगा। वह ऐप की पूरी विंडो की तस्वीरें भी देख सकता है।",
+  "Allow VNBot to control your screen?": "क्या VNBot को आपकी स्क्रीन नियंत्रित करने दें?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot आपकी पूरी स्क्रीन देखता है और आपके कहे अनुसार काम करने के लिए माउस और कीबोर्ड का इस्तेमाल करता है। वह हर कदम पर अनुमति नहीं माँगता। नियंत्रण बंद करने के लिए “stop” कहें या रोकने वाला बटन दबाएँ।",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} को आपकी आवाज़ और स्क्रीन की तस्वीरें मिल सकती हैं।",
   "Allow hands-free Live on this device": "इस डिवाइस पर हैंड्स-फ़्री Live की अनुमति दें",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "हैंड्स-फ़्री Live बिना पूछे ऐप बदल सकता है, क्लिक कर सकता है और खाली फ़ील्ड भर सकता है। आस-पास की आवाज़ों या स्क्रीन पर भ्रामक सामग्री से भी कार्रवाइयाँ शुरू हो सकती हैं।",

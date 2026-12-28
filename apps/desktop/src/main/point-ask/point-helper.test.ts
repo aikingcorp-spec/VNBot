@@ -9,6 +9,7 @@ import {
   linuxBackend,
   scaled,
   WINDOWS_START_MS,
+  windowsLineHelper,
 } from "./point-backend.js";
 
 function fakeHelper(
@@ -87,6 +88,26 @@ describe("native helper line protocol", () => {
     cancellation.abort();
     await expect(pending).rejects.toThrow();
     expect(started[0]?.killed).toBe(true);
+  });
+
+  it("cancels active Windows input and discards queued input on Stop", async () => {
+    const child = new FakeChild(({ op }) => (op === "frontInfo" ? { status: "ok" } : null));
+    const helper = windowsLineHelper(() => child as unknown as ChildProcessWithoutNullStreams);
+    const grant = new AbortController();
+    const drag = helper.request({ op: "drag" }, grant.signal);
+    const click = helper.request({ op: "click" }, grant.signal);
+    const stopped = Promise.allSettled([drag, click]);
+    await Promise.resolve();
+    grant.abort();
+    expect((await stopped).map(({ status }) => status)).toEqual(["rejected", "rejected"]);
+    expect(child.requests).toEqual([{ id: 1, op: "drag" }, { cancel: 1 }]);
+    expect(child.killed).toBe(false);
+
+    const next = helper.request({ op: "frontInfo" }, new AbortController().signal);
+    child.stdout.write('{"id":1,"status":"error"}\n');
+    await expect(next).resolves.toMatchObject({ status: "ok" });
+    expect(child.requests).toHaveLength(3);
+    helper.stop();
   });
 
   it("signals takeover even after the last control reply was delivered", async () => {

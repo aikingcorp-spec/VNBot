@@ -86,6 +86,11 @@ export const TR_MESSAGES: Record<string, string> = {
     "Siz konuşurken ses hizmeti sağlayıcınızın {app} uygulamasının içeriğini okumasına ve uygulamayı kontrol etmesine izin verilsin mi?",
   "It will receive your audio and window text, and may see images of the whole app window.":
     "Sağlayıcı sesinizi ve penceredeki metni alır. Ayrıca uygulama penceresinin tamamının görüntülerini görebilir.",
+  "Allow VNBot to control your screen?": "VNBot'un ekranınızı kontrol etmesine izin verilsin mi?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot ekranınızın tamamını görür ve söylediklerinizi yapmak için her adımda izin istemeden farenizi ve klavyenizi kullanır. Kontrolü sonlandırmak için “stop” deyin veya durdurma düğmesine basın.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} sesinizi ve ekranınızın görüntülerini alabilir.",
   "Allow hands-free Live on this device": "Bu cihazda eller serbest Live kullanımına izin ver",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "Eller serbest modunda Live, onay istemeden uygulamalar arasında geçiş yapabilir, tıklayabilir ve boş alanları doldurabilir. Yakındaki sesler veya ekrandaki yanıltıcı içerikler işlemleri tetikleyebilir.",

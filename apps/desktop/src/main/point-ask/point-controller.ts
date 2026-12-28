@@ -11,6 +11,8 @@ import type { BrowserWindow } from "electron";
 import { t } from "../i18n.js";
 import type { LiveWindowTarget, ScreenPermissionApi } from "../this-computer/host-screen.js";
 import type { LinuxPlacer } from "./linux-placer.js";
+import type { LivePointer } from "./live-drive.js";
+import { livePanelPosition } from "./live-drive.js";
 import type { PointBackend } from "./point-backend.js";
 import { WINDOWS_START_MS } from "./point-backend.js";
 import type { Shot, ShotSize } from "./point-capture.js";
@@ -36,6 +38,7 @@ import {
   sameFrame,
   union,
 } from "./point-geometry.js";
+import { createPointLiveTarget } from "./point-live-grant.js";
 import type { OverlayFrame, PointOverlays } from "./point-overlays.js";
 import { createPointSession } from "./point-session.js";
 import type { HitOutcome, PickTarget, Refusal } from "./point-target.js";
@@ -137,6 +140,7 @@ export function createPointController(host: PointHost) {
   let confirming = false;
   let shareRequest = 0;
   let activeApp = "";
+  let livePointer: LivePointer | null = null;
   let guide: { rect: Rect; app: string; label: string } | undefined;
   let guideTimer: NodeJS.Timeout | undefined;
   let lookup: AbortController | undefined;
@@ -209,6 +213,14 @@ export function createPointController(host: PointHost) {
             ? { x: at.x - display.bounds.x, y: at.y - display.bounds.y }
             : null,
         held: !picking,
+        live: livePointer
+          ? {
+              ...livePointer,
+              from: globalToOverlay(display, { ...livePointer.from, width: 0, height: 0 }),
+              to: globalToOverlay(display, { ...livePointer.to, width: 0, height: 0 }),
+              outline: livePointer.outline ? (local(livePointer.outline) ?? undefined) : undefined,
+            }
+          : undefined,
       };
     });
   }
@@ -806,48 +818,45 @@ export function createPointController(host: PointHost) {
       );
       const controller = new AbortController();
       activeApp = pick?.source.app ?? "";
-      let currentWindow = new AbortController();
-      const target: LiveWindowTarget = {
+      const win = sessionWindow;
+      const target = createPointLiveTarget({
         appId: pick?.windowKey.split(":")[1] ?? "",
         pid,
         windowId,
-        signal: AbortSignal.any([controller.signal, currentWindow.signal]),
-        application: backend?.application,
-        fill: backend?.fill,
-      };
-      if (liveLaunch) {
-        target.session = async (signal, switchTo, botName) => {
-          if (host.locked() || controller.signal.aborted || signal.aborted) return;
-          if (switchTo) {
-            const previous = currentWindow;
-            const next = await backend?.switchApp?.(
-              switchTo,
-              AbortSignal.any([signal, target.signal]),
-              botName,
-            );
-            if (
-              !next ||
-              ownPids.has(next.pid) ||
-              (platform === "win32" && !/^w-[0-9]+$/.test(next.windowId ?? "")) ||
-              signal.aborted ||
-              controller.signal.aborted ||
-              previous !== currentWindow ||
-              host.locked()
-            )
-              return;
-            previous.abort();
-            clearGuide();
+        name: activeApp,
+        signal: controller.signal,
+        standalone: liveLaunch,
+        handsFree,
+        windows: platform === "win32",
+        backend,
+        ownPids,
+        onApp(name) {
+          activeApp = name;
+          clearGuide();
+          render();
+        },
+        screen: {
+          locked: host.locked,
+          pointer: host.pointer,
+          motion: () => !host.reducedMotion(),
+          displays: host.displays,
+          displayNear: host.displayNear,
+          shoot: host.shoot,
+          makeRoom(path) {
+            if (win.isDestroyed() || host.panel() !== win) return false;
+            const panel = win.getBounds();
+            if (!clipTo(panel, path)) return true;
+            const moved = livePanelPosition(panel, path, host.displays());
+            if (!moved) return false;
+            placeWindow(win, cardOf(moved), false);
+            return !clipTo(win.getBounds(), path);
+          },
+          show(pointer) {
+            livePointer = pointer;
             render();
-            currentWindow = new AbortController();
-            target.signal = AbortSignal.any([controller.signal, currentWindow.signal]);
-            target.pid = next.pid;
-            target.windowId = next.windowId;
-            target.appId = next.appId;
-            activeApp = next.name;
-          }
-          return { app: target.appId, name: activeApp, ...(handsFree ? { handsFree: true } : {}) };
-        };
-      }
+          },
+        },
+      });
       sharing = { target, grant: randomUUID(), controller };
       return sharing.grant;
     },

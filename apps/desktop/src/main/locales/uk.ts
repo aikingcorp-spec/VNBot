@@ -86,6 +86,11 @@ export const UK_MESSAGES: Record<string, string> = {
     "Дозволити постачальнику голосових послуг читати вміст застосунку {app} і керувати ним під час розмови?",
   "It will receive your audio and window text, and may see images of the whole app window.":
     "Постачальник отримає ваше аудіо й текст із вікна та зможе бачити зображення всього вікна застосунку.",
+  "Allow VNBot to control your screen?": "Дозволити VNBot керувати екраном?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot бачить увесь екран і використовує мишу та клавіатуру, щоб виконувати ваші команди без підтвердження кожного кроку. Щоб завершити керування, скажіть «stop» або натисніть кнопку зупинки.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} може отримувати ваш звук і знімки екрана.",
   "Allow hands-free Live on this device": "Дозволити керування Live без рук на цьому пристрої",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "У режимі без рук Live може перемикати програми, натискати елементи й заповнювати порожні поля без підтвердження. Голоси поблизу або оманливий вміст на екрані можуть спричинити небажані дії.",

@@ -86,6 +86,11 @@ export const RU_MESSAGES: Record<string, string> = {
     "Разрешить поставщику голосовых услуг читать содержимое приложения {app} и управлять им во время разговора?",
   "It will receive your audio and window text, and may see images of the whole app window.":
     "Поставщик получит аудио и текст из окна и может увидеть снимки всего окна приложения.",
+  "Allow VNBot to control your screen?": "Разрешить VNBot управлять экраном?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot видит весь экран и использует мышь и клавиатуру для выполнения ваших команд, не спрашивая разрешения на каждом шаге. Чтобы прекратить управление, скажите «stop» или нажмите кнопку остановки.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} может получать ваше аудио и снимки экрана.",
   "Allow hands-free Live on this device":
     "Разрешить управление Live без помощи рук на этом устройстве",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":

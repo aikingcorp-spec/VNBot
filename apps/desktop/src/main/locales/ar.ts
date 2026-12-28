@@ -337,6 +337,11 @@ export const AR_MESSAGES: Record<string, string> = {
     "هل تريد تثبيت Google Antigravity CLI عند الحاجة وتسجيل الدخول على هذا الكمبيوتر؟",
   "Bots on this server may use your Google account and quota.":
     "قد تستخدم البوتات على هذا الخادم حسابك على Google وحصتك.",
+  "Allow VNBot to control your screen?": "هل تسمح لـ VNBot بالتحكم في شاشتك؟",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "يرى VNBot شاشتك بالكامل ويستخدم الماوس ولوحة المفاتيح لتنفيذ ما تقوله دون طلب الإذن في كل خطوة. قل «stop» أو اضغط على زر الإيقاف لإنهاء التحكم.",
+  "{provider} may receive your audio and images of your screen.":
+    "قد يتلقى {provider} صوتك وصورًا لشاشتك.",
   "Allow hands-free Live on this device": "السماح باستخدام Live دون استخدام اليدين على هذا الجهاز",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "يمكن لوضع Live دون استخدام اليدين التبديل بين التطبيقات والنقر وملء الحقول الفارغة دون طلب إذنك. قد تؤدي أصوات قريبة أو معلومات مضللة على الشاشة إلى تنفيذ إجراءات.",
