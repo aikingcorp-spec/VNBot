@@ -78,3 +78,8 @@ it.each(["mở bài tiếp theo", "phát nhạc", "mở video này", "mở YouTu
     expect(mediaRequest(request)).toBeUndefined();
   },
 );
+
+it("answers at once however often the same words are repeated", () => {
+  for (const words of [" ở tab này", " giúp anh", " một chút", " tab mới", " rồi mở x"])
+    expect(instantSteps(`mở x${words.repeat(190)} z`)?.length ?? 0).toBeLessThan(2);
+});
