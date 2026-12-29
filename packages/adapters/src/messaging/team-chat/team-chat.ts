@@ -71,6 +71,7 @@ export interface TeamChatDeps {
 type Conversation = {
   id: string;
   provider: string;
+  workspaceId: string;
   conversationId: string;
   displayName: string | null;
   spaceId: string;
