@@ -562,14 +562,9 @@ export const areas = [
       {
         id: "board",
         name: "Board",
-<<<<<<< HEAD
         web: [],
         mobile: [],
-=======
-        web: ["/app/board", "/board"],
-        mobile: [],
         mobileGap: "Moved to Collections.",
->>>>>>> feat/080-code-map
         exact: ["route:board", "route:archivedTickets", "route:ticket", "route:newTicket"],
         status: "done",
       },
