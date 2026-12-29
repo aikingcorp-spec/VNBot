@@ -17,6 +17,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["bots", "browserEgress"],
     ["spaceSettings", "browser"],
   ],
+  browserSync: [["browserSync", "status"]],
   deploymentModel: [],
   botShares: [["botShares", "list"]],
   botTemplates: [
@@ -78,10 +79,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   artifacts: [["artifacts", "listSpace"]],
   messagePins: [["threads", "pins"]],
   cart: [["threads", "cart"]],
-  board: [
-    ["tickets", "list"],
-    ["tickets", "comments"],
-  ],
+  board: [],
   vault: [["vault", "list"]],
   pages: [
     ["pages", "chatPins"],
@@ -106,6 +104,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["calendar", "range"],
   ],
   mail: [
+    ["bots", "emailAddress"],
     ["mail", "mailboxes"],
     ["mail", "threads"],
     ["mail", "thread"],
@@ -147,6 +146,20 @@ export async function refreshOnboardingChecklist(client = queryClient): Promise<
   await refreshQueriesAfterInFlight(client, filters);
 }
 
+/**
+ * Reads again whether to offer the button guide. Null is final, as for an existing account, so most
+ * people are asked about once; an earlier read finishes first.
+ */
+function refreshGuideStatus(client: typeof queryClient): Promise<void> {
+  const filters: QueryFilters = {
+    predicate: ({ queryKey: [path], state }) =>
+      Array.isArray(path) &&
+      path.slice(-2).join(".") === "onboarding.guideStatus" &&
+      state.data !== null,
+  };
+  return refreshQueriesAfterInFlight(client, filters);
+}
+
 const hasScopeInput = (options: unknown) => {
   const input =
     options && typeof options === "object" && "input" in options ? options.input : undefined;
@@ -174,7 +187,9 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
       if (
         kind === "preferences" &&
         (path[2] === "me" ||
-          path.slice(-3).join(".") === "models.organizationConnections.available")
+          ["models.organizationConnections.available", "voice.realtime.status"].includes(
+            path.slice(-3).join("."),
+          ))
       )
         return true;
       // A main-model change reaches every Space that inherits it. Only the applied role reads
@@ -200,9 +215,11 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
   const checklistRefresh = ONBOARDING_CHECKLIST_CHANGE_KINDS.has(kind)
     ? refreshOnboardingChecklist(client)
     : undefined;
+  const guideRefresh =
+    kind === "runs" || kind === "preferences" ? refreshGuideStatus(client) : undefined;
   // Every open chat reads the Space's limits, so a capabilities change lets a read in flight finish.
   if (kind === "capabilities") await refreshQueriesAfterInFlight(client, filters);
   else await refreshQueriesAfterSignal(client, filters);
-  await checklistRefresh;
+  await Promise.all([checklistRefresh, guideRefresh]);
   if (kind === "preferences") preferencesChanges.dispatchEvent(new Event("change"));
 }

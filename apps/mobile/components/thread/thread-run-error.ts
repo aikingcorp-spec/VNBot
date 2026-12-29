@@ -1,28 +1,48 @@
+import { useLingui } from "@lingui/react/macro";
 import { computerHoursOut } from "@rakazo/contracts";
-import { canRetryRun, runErrorOffersRetry } from "@rakazo/core";
+import {
+  botModelPick,
+  canRetryRun,
+  runErrorOffersModelFallback,
+  runErrorOffersRetry,
+} from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MobileSnapshot } from "../../lib/api/mobile-types";
 import { errorText } from "../../lib/api/user-error";
 import { usePurchasesAllowed } from "../../lib/billing/store-billing";
 import { computerHoursOutCopy, runErrorActionLabel } from "../../lib/cards/run-error-presentation";
+import type { ComposerModel } from "../../lib/composer/composer-model";
 import { openModelSettings } from "../../lib/models/model-settings";
+import { useModelSignIn } from "../../lib/models/model-sign-in";
+import { showAlert } from "../../lib/native/system";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
 import { useRunError } from "../cards/run-error-sheet";
+
+type RetryInput = {
+  botId?: string;
+  sideThreadId?: string;
+  groupId?: string;
+  runId: string;
+  backup?: ComposerModel["backup"];
+};
 
 /** The chat's failed run: its error, the recovery action, retry, and whether its details are open. */
 export function useThreadRunError(
   run: MobileSnapshot["run"] | undefined,
   thread: {
     botId?: string;
+    sideThreadId?: string;
     groupId?: string;
     userId: string;
     isCurrentTarget: (botId?: string, groupId?: string) => boolean;
+    allowBackup: boolean;
+    backup?: ComposerModel["backup"];
   },
 ) {
-  const { botId } = thread;
+  const { botId, sideThreadId, groupId } = thread;
+  const { t } = useLingui();
   const router = useRouter();
   const purchasesAllowed = usePurchasesAllowed();
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -31,8 +51,17 @@ export function useThreadRunError(
   const runError = run?.status === "failed" && retriedRunId !== run.id ? (run.error ?? null) : null;
   const classified = useRunError(runError, false);
   const failedRunId = runError ? run?.id : null;
-  const failedRunIdRef = useRef(failedRunId);
-  failedRunIdRef.current = failedRunId;
+  const currentFailure = useRef<((input: RetryInput) => boolean) | null>(null);
+  useLayoutEffect(() => {
+    currentFailure.current = (input) =>
+      thread.isCurrentTarget(input.botId, input.groupId) &&
+      input.sideThreadId === sideThreadId &&
+      failedRunId === input.runId &&
+      (!input.backup || thread.allowBackup);
+    return () => {
+      currentFailure.current = null;
+    };
+  }, [thread, sideThreadId, failedRunId]);
   useEffect(() => setDetailsOpen(false), [failedRunId]);
   const needsPlan = classified?.recovery === "plan";
   const asksBilling = needsPlan && Boolean(failedRunId);
@@ -47,13 +76,17 @@ export function useThreadRunError(
   }, [asksBilling, failedRunId, refetch]);
   const billing = billingQuery.data ?? null;
   const hoursOut = needsPlan && billing ? computerHoursOutCopy(computerHoursOut(billing)) : null;
-  const normalizedRunError =
-    classified && hoursOut ? { ...classified, summary: hoursOut.summary } : classified;
+  const signIn = useModelSignIn(
+    // Only the run's owner can renew the sign-in it used.
+    classified?.recovery === "signIn" && run?.userId === thread.userId ? run.id : null,
+  );
+  const summary = signIn.summary ?? hoursOut?.summary;
+  const normalizedRunError = classified && summary ? { ...classified, summary } : classified;
   const label = needsPlan
     ? billing?.canManage && purchasesAllowed
       ? (hoursOut?.action ?? null)
       : null
-    : normalizedRunError
+    : normalizedRunError && !signIn.renewed
       ? runErrorActionLabel(normalizedRunError)
       : null;
   const runBotId = run?.botId ?? botId;
@@ -63,6 +96,7 @@ export function useThreadRunError(
         onPress: () => {
           setDetailsOpen(false);
           if (needsPlan) router.push("/billing");
+          else if (signIn.open) signIn.open();
           else if (normalizedRunError?.recovery === "model" && runBotId)
             router.push({ pathname: "/bot-settings", params: { botId: runBotId, focus: "model" } });
           // Without a bot to change, the model settings pick the default model instead.
@@ -71,35 +105,74 @@ export function useThreadRunError(
       }
     : null;
   const retrySave = useSave({
-    save: (input: { botId?: string; groupId?: string; runId: string }, send) =>
-      send("threads/retry", {
-        ...(input.groupId ? { groupId: input.groupId } : { botId: input.botId! }),
-        runId: input.runId,
-      }),
-    onSaved: (_, input) => setRetriedRunId(input.runId),
-    onFailed: (error, input) => {
-      if (
-        thread.isCurrentTarget(input.botId, input.groupId) &&
-        failedRunIdRef.current === input.runId
-      ) {
-        Alert.alert(errorText(error));
+    save: async (input: RetryInput, send) => {
+      if (!currentFailure.current?.(input)) return false;
+      const target = input.groupId
+        ? { groupId: input.groupId }
+        : { botId: input.botId!, sideThreadId: input.sideThreadId };
+      const botRead =
+        input.botId && input.backup ? rpcQuery("bots/get", { botId: input.botId }) : null;
+      try {
+        if (input.botId && input.backup) {
+          try {
+            await send("bots/update", { botId: input.botId, ...botModelPick(input.backup.key) });
+          } catch (error) {
+            if (currentFailure.current?.(input))
+              showAlert(errorText(error, t`Could not switch model`));
+            return false;
+          }
+        }
+        if (!currentFailure.current?.(input)) return false;
+        await send("threads/retry", { ...target, runId: input.runId });
+        return true;
+      } finally {
+        // Refresh even if the model saved but this failure stopped being current.
+        if (botRead) await queryClient.invalidateQueries({ queryKey: botRead.queryKey });
       }
     },
+    onSaved: (retried, input) => {
+      if (retried) setRetriedRunId(input.runId);
+    },
+    onFailed: (error, input) => {
+      if (currentFailure.current?.(input)) showAlert(errorText(error));
+    },
   });
-  const { groupId } = thread;
   const retryingOther = retrySave.pending && retrySave.input?.runId !== run?.id;
+  const backup =
+    retrySave.pending && retrySave.input?.runId === run?.id
+      ? retrySave.input?.backup
+      : thread.allowBackup &&
+          botId &&
+          run?.botId === botId &&
+          !run.modelPinned &&
+          !groupId &&
+          normalizedRunError &&
+          runErrorOffersModelFallback(normalizedRunError)
+        ? thread.backup
+        : undefined;
+  const model = backup?.label;
   const retry =
     runError &&
     run &&
     !retryingOther &&
     normalizedRunError &&
-    runErrorOffersRetry(normalizedRunError) &&
+    (backup || signIn.renewed || runErrorOffersRetry(normalizedRunError)) &&
     canRetryRun(run, thread.userId) &&
     (botId || groupId)
       ? {
+          label: backup ? t`Switch to ${model} and retry` : undefined,
           busy: retrySave.pending && retrySave.input?.runId === run.id,
-          onPress: () => retrySave.run({ botId, groupId, runId: run.id }),
+          onPress: () => retrySave.run({ botId, sideThreadId, groupId, runId: run.id, backup }),
         }
       : null;
-  return { runError, normalizedRunError, runErrorAction, retry, detailsOpen, setDetailsOpen };
+  const expiringSignIn = !normalizedRunError ? signIn.expiring : null;
+  return {
+    runError,
+    normalizedRunError,
+    runErrorAction,
+    expiringSignIn,
+    retry,
+    detailsOpen,
+    setDetailsOpen,
+  };
 }

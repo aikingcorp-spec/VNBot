@@ -87,7 +87,13 @@ function server(event: Record<string, unknown>) {
 }
 
 function open(
-  overrides: { apiKey?: string; voiceId?: string; connects?: (connect: () => void) => void } = {},
+  overrides: {
+    apiKey?: string;
+    model?: string;
+    voiceId?: string;
+    initialHistory?: string;
+    connects?: (connect: () => void) => void;
+  } = {},
 ) {
   const { connects = (connect) => connect(), ...request } = overrides;
   const heardEvents = events;
@@ -148,7 +154,7 @@ it("starts the call as Rakazo on the ChatGPT account, over WebRTC and a socket b
   expect(call!.body).toEqual({
     sdp: "offer-sdp",
     session: {
-      model: "gpt-live-1.1-codex",
+      model: "gpt-live-1.2-codex",
       instructions: "Hand work over.",
       audio: { output: { voice: "maple" } },
       delegation: { type: "client" },
@@ -171,6 +177,26 @@ it("starts the call as Rakazo on the ChatGPT account, over WebRTC and a socket b
       originator: "rakazo",
       "user-agent": "rakazo",
     });
+  }
+});
+
+it("forwards an explicit ChatGPT live model id when chosen", async () => {
+  await open({ model: "gpt-live-1.3-codex", voiceId: "cove" });
+  expect(call!.body).toMatchObject({ session: { model: "gpt-live-1.3-codex" } });
+});
+
+it("gives the earlier chat silently, once, when the caller first speaks", async () => {
+  const history = "Earlier chat: zażółć gęślą jaźń. ".repeat(30);
+  const session = await open({ initialHistory: history });
+  const given = () => sent("session.context.append").slice(1);
+  await deliver(said("Hello."), heard("[noise]"));
+  expect(given()).toEqual([]);
+  await deliver(heard("Hi"), heard(" there."));
+  await session.close();
+  expect(given().map(textOf).join("")).toBe(history);
+  for (const message of given()) {
+    expect(message.channel).toBe("commentary");
+    expect(Buffer.byteLength(textOf(message))).toBeLessThanOrEqual(500);
   }
 });
 
@@ -281,18 +307,22 @@ const textOf = (message: Record<string, unknown>) =>
   (message.content as { text: string }[])[0]!.text;
 
 it.each([
-  [401, "Sign in with ChatGPT again"],
-  [403, "may not include GPT Live"],
-  [429, "no voice time left"],
-])("says what to do when ChatGPT refuses the call with %i", async (status, message) => {
-  callReply = { status, body: "{}" };
-  const refusal = open();
-  await expect(refusal).rejects.toBeInstanceOf(VoiceAccountError);
-  await expect(refusal).rejects.toThrow(message);
-  expect(calls).toBe(1);
-  expect(audio.close).toHaveBeenCalled();
-  expect(service).toBeUndefined();
-});
+  [401, "Sign in with ChatGPT again", "VOICE_SIGN_IN_REQUIRED"],
+  [403, "may not include GPT Live", "VOICE_MODEL_REFUSED"],
+  [429, "no voice time left", "VOICE_TIME_EXHAUSTED"],
+] as const)(
+  "says what to do when ChatGPT refuses the call with %i",
+  async (status, message, code) => {
+    callReply = { status, body: "{}" };
+    const refusal = open();
+    await expect(refusal).rejects.toBeInstanceOf(VoiceAccountError);
+    await expect(refusal).rejects.toThrow(message);
+    await expect(refusal).rejects.toMatchObject({ code });
+    expect(calls).toBe(1);
+    expect(audio.close).toHaveBeenCalled();
+    expect(service).toBeUndefined();
+  },
+);
 
 it("reports a ChatGPT outage as one to wait out", async () => {
   callReply = { status: 503, body: "" };

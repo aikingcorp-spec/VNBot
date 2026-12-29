@@ -12,6 +12,7 @@ import {
 } from "@rakazo/contracts";
 import { analyticsScreen } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
+import { useQuery } from "@tanstack/react-query";
 import {
   Suspense,
   useEffect,
@@ -29,7 +30,6 @@ import {
   Routes,
   useLocation,
   useNavigate,
-  useParams,
   useSearchParams,
 } from "react-router-dom";
 import { SubscriptionGate, useCloudOffer } from "./components/billing/SubscriptionGate";
@@ -67,13 +67,18 @@ import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
 import { syncCallIdentity } from "./lib/calls/call-session";
-import { loadRemoteEntry } from "./lib/load-remote-entry";
 import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { lazyComponent } from "./lib/platform/preload-recovery";
+import { collectionsRailPreference } from "./lib/preferences/collections-rail-pref";
 import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
-import { QueryUserProvider, setQueryUser, useQueryUserId } from "./lib/query/query";
+import {
+  QueryUserProvider,
+  setQueryUser,
+  useQueryUserId,
+  useSpaceQueries,
+} from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
 import { errorCode } from "./lib/query/user-error";
 import { readRememberedCloud, rememberCloud } from "./lib/remembered-computer";
@@ -81,6 +86,12 @@ import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/remote-fra
 import { useRemotePortal } from "./lib/remote-portal-capability";
 import { useWorkspaceApps } from "./lib/use-lab";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
+import {
+  SignedInInvite,
+  SignedInJoin,
+  UnsignedJoin,
+  UnsignedSpaceInvite,
+} from "./pages/auth/InviteRoutes";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { AppRailLayout } from "./pages/shell/app-rail";
 import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
@@ -151,9 +162,6 @@ const NotFoundPage = lazyComponent(() =>
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
 );
-const BoardPage = lazyComponent(() =>
-  import("./pages/space/Board").then((module) => module.BoardPage),
-);
 const CalendarPage = lazyComponent(() =>
   import("./pages/space/Calendar").then((module) => module.CalendarPage),
 );
@@ -190,12 +198,6 @@ const NavLinkPage = lazyComponent(() =>
 );
 const RedeemPage = lazyComponent(() =>
   import("./pages/auth/Redeem").then((module) => module.RedeemPage),
-);
-const InvitePage = lazyComponent(() =>
-  import("./pages/auth/Invite").then((module) => module.InvitePage),
-);
-const JoinOrganizationPage = lazyComponent(() =>
-  import("./pages/auth/JoinOrganization").then((module) => module.JoinOrganizationPage),
 );
 const BotSharePage = lazyComponent(() =>
   import("./pages/bot-share/BotSharePage").then((module) => module.BotSharePage),
@@ -247,9 +249,11 @@ function RemoteEnterPage() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ ticket, ...(invite ? { invite } : {}) }),
         }),
-      (response) => {
-        if (response.ok) window.location.assign(destination);
-        else setFailed(true);
+      async (response) => {
+        if (!response.ok) return setFailed(true);
+        // A new person joined the organization on the way in, so there is nothing left to accept.
+        const { joined } = await response.json().catch(() => ({}));
+        window.location.assign(joined ? "/app" : destination);
       },
       () => setFailed(true),
     );
@@ -324,45 +328,6 @@ function RemoteJoinPage() {
   ) : (
     <PageLoading />
   );
-}
-
-function UnsignedInvite() {
-  const { token = "" } = useParams();
-  const [stay, setStay] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void loadRemoteEntry()
-      .then((body) => {
-        const deviceId =
-          body && typeof body === "object" && "deviceId" in body
-            ? Reflect.get(body, "deviceId")
-            : "";
-        const portalOrigin =
-          body && typeof body === "object" && "portalOrigin" in body
-            ? Reflect.get(body, "portalOrigin")
-            : "";
-        if (
-          !deviceId ||
-          !portalOrigin ||
-          typeof deviceId !== "string" ||
-          typeof portalOrigin !== "string" ||
-          !token
-        ) {
-          if (active) setStay(true);
-          return;
-        }
-        const hash = new URLSearchParams({ device: deviceId, invite: token }).toString();
-        window.location.assign(`${portalOrigin}/remote-join#${hash}`);
-      })
-      .catch(() => {
-        if (active) setStay(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [token]);
-  if (!stay) return null;
-  return <Navigate to={`/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`} replace />;
 }
 
 // Link icons come from our API, which fetches and caches them; the browser never asks the site.
@@ -507,14 +472,31 @@ export function allowsRefusedWebUserRoute(pathname: string): boolean {
   return DESKTOP_ONLY_BYPASS_PATHS.some((pattern) => matchPath(pattern, pathname) !== null);
 }
 
+function WorkspaceAppRailLayout() {
+  const { pathname } = useLocation();
+  const place = useAppPlace();
+  const collectionsRail = collectionsRailPreference.use();
+  const spaceQueries = useSpaceQueries();
+  const collectionsQuery = useQuery({
+    ...spaceQueries.collections.list.queryOptions({ input: {} }),
+    enabled: collectionsRail === "auto" && (!place?.portal || place.inCloud),
+  });
+  const showCollectionsInRail =
+    collectionsRail === "show" ||
+    (collectionsRail === "auto" &&
+      (collectionsQuery.isError ||
+        (collectionsQuery.data?.length ?? 0) > 0 ||
+        pathname.startsWith("/app/collections")));
+  const workspaceApps = useWorkspaceApps(showCollectionsInRail);
+  return <AppRailLayout apps={workspaceApps} />;
+}
+
 function SessionApp() {
   const [searchParams] = useSearchParams();
   const next = signInNext(searchParams.get("next"));
   const workspaceApps = useWorkspaceApps();
   const mailEnabled = workspaceApps.some((app) => app.id === "mail");
   const calendarEnabled = workspaceApps.some((app) => app.id === "calendar");
-  const boardEnabled = workspaceApps.some((app) => app.id === "board");
-  const collectionsEnabled = workspaceApps.some((app) => app.id === "collections");
   const webAppIsRefused = useSyncExternalStore(subscribeWebAppRefusal, webAppRefused, () => false);
   const session = authClient.useSession();
   const { pathname, search } = useLocation();
@@ -801,7 +783,10 @@ function SessionApp() {
                   )
                 }
               />
-              <Route path="/invite/:token" element={user ? <InvitePage /> : <UnsignedInvite />} />
+              <Route
+                path="/invite/:token"
+                element={user ? <SignedInInvite /> : <UnsignedSpaceInvite />}
+              />
               <Route
                 path="/share/bot/:token"
                 element={
@@ -826,13 +811,7 @@ function SessionApp() {
               />
               <Route
                 path="/join/:invitationId"
-                element={
-                  user ? (
-                    <JoinOrganizationPage />
-                  ) : (
-                    <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
-                  )
-                }
+                element={user ? <SignedInJoin /> : <UnsignedJoin />}
               />
               <Route
                 path="/m/:deviceId/*"
@@ -897,7 +876,7 @@ function SessionApp() {
                   )
                 }
               >
-                <Route element={<AppRailLayout apps={workspaceApps} />}>
+                <Route element={<WorkspaceAppRailLayout />}>
                   <Route path="/app" element={<ShellOrPortal />} />
                   <Route path="/app/g/:groupId" element={<ShellOrPortal />} />
                   <Route path="/app/:botId" element={<ShellOrPortal />} />
@@ -911,17 +890,11 @@ function SessionApp() {
                       <Route path="/app/calendar" element={<CalendarPage />} />
                     </Route>
                   ) : null}
-                  {boardEnabled ? (
-                    <Route element={<CallLayout />}>
-                      <Route path="/app/board" element={<BoardPage />} />
-                    </Route>
-                  ) : null}
-                  {collectionsEnabled ? (
-                    <Route element={<CallLayout />}>
-                      <Route path="/app/collections" element={<CollectionsPage />} />
-                      <Route path="/app/collections/:collectionId" element={<CollectionsPage />} />
-                    </Route>
-                  ) : null}
+                  <Route path="/app/board" element={<Navigate to="/app/collections" replace />} />
+                  <Route element={<CallLayout />}>
+                    <Route path="/app/collections" element={<CollectionsPage />} />
+                    <Route path="/app/collections/:collectionId" element={<CollectionsPage />} />
+                  </Route>
                 </Route>
                 <Route element={<CallLayout />}>
                   <Route path="/onboarding/:step?" element={<OnboardingPage />} />
@@ -931,6 +904,7 @@ function SessionApp() {
                   <Route path="/app/c/:conversationId" element={<ConversationAsksPage />} />
                 </Route>
               </Route>
+              <Route path="/board" element={<Navigate to="/app/collections" replace />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

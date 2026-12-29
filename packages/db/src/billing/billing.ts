@@ -1,5 +1,5 @@
 import type { BillingSubscriptionSnapshot } from "@rakazo/adapter-kit";
-import type { ByokTier, EXPERIMENTS } from "@rakazo/contracts";
+import type { ByokTier } from "@rakazo/contracts";
 import { BYOK_TIERS, ByokTierSchema } from "@rakazo/contracts";
 import type { BillingAccount, PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -298,6 +298,53 @@ export async function spaceHasModelAccess(prisma: PrismaClient, spaceId: string)
   return space ? organizationModelAccess(space.organization) : false;
 }
 
+/** Read the payer before the balance so guest-only visitors use their host's account. */
+export async function memberBillingSummary(
+  prisma: PrismaClient,
+  scope: { spaceId: string; userId: string },
+) {
+  const payer = await organizationForMember(prisma, scope);
+  if (!payer) return null;
+  const credits = await prisma.modelCreditAccount.findUnique({
+    where: { organizationId: payer.organizationId },
+    select: { mode: true, balanceMicros: true, grantSpentAt: true },
+  });
+  return {
+    ...payer,
+    hasCreditAccount: Boolean(credits),
+    creditMode: credits?.mode ?? null,
+    balanceMicros: credits?.balanceMicros ?? 0n,
+    grantSpentAt: credits?.grantSpentAt ?? null,
+  };
+}
+
+/** Whether this member's paying organization has a credit account in credits mode or with balance. */
+export async function memberModelCredits(
+  prisma: PrismaClient,
+  scope: { spaceId: string; userId: string },
+): Promise<{ mode: string | null; balanceMicros: bigint } | null> {
+  if (!prisma?.space?.findFirst) return null;
+  const space = await prisma.space.findFirst({
+    where: {
+      id: scope.spaceId,
+      organization: { members: { some: { userId: scope.userId, role: { not: GUEST_ROLE } } } },
+    },
+    select: {
+      organization: { select: { modelCredits: { select: { mode: true, balanceMicros: true } } } },
+    },
+  });
+  // A guest in someone's shared Space is paid for by their own organization.
+  const guestPayer = space ? null : await organizationForMember(prisma, scope);
+  return space
+    ? space.organization.modelCredits
+    : guestPayer
+      ? await prisma.modelCreditAccount.findUnique({
+          where: { organizationId: guestPayer.organizationId },
+          select: { mode: true, balanceMicros: true },
+        })
+      : null;
+}
+
 /** Access for one person's run: their own organization's plan when they are a guest. */
 export async function memberHasModelAccess(
   prisma: PrismaClient,
@@ -420,7 +467,6 @@ export async function syncBillingSnapshot(
   customerId: string,
   load: () => Promise<BillingSubscriptionSnapshot | null>,
   store?: { accountId: string; token: string; replaces: string | null },
-  trialPicker?: (userId: string) => (typeof EXPERIMENTS)["trial-model-picker"][number],
 ) {
   // The database clock, so API instances with skewed clocks still order correctly.
   const [{ startedAt }] = await prisma.$queryRaw<[{ startedAt: Date }]>(
@@ -492,24 +538,6 @@ export async function syncBillingSnapshot(
         syncedAt: startedAt,
       },
     });
-    // Assign under the snapshot lock, before either client can see trial access. A later
-    // refresh of an existing trial must never change the owner's picker.
-    let enrolledOwner: string | undefined;
-    if (
-      trialPicker &&
-      written.count > 0 &&
-      snapshot?.status === "trialing" &&
-      (previous.subscriptionId !== snapshot.subscriptionId || previous.status === "incomplete")
-    ) {
-      const owner = await organizationOwnerId(tx, previous.organizationId);
-      if (owner) {
-        const enrolled = await tx.user.updateMany({
-          where: { id: owner, trialModelPicker: null },
-          data: { trialModelPicker: trialPicker(owner) },
-        });
-        if (enrolled.count) enrolledOwner = owner;
-      }
-    }
     // Record use before releasing the owner locks. Pending and abandoned payments do not count.
     if (snapshot && (!store || (written.count > 0 && hasBillingAccess(snapshot.status)))) {
       await tx.billingAccount.updateMany({
@@ -518,7 +546,7 @@ export async function syncBillingSnapshot(
       });
       await markOwnersTrialUsed(tx, { id: previous.organizationId });
     }
-    return { previous, snapshot, applied: written.count > 0, enrolledOwner };
+    return { previous, snapshot, applied: written.count > 0 };
   });
   if (!result) return null;
   if (snapshot?.paidAt) {

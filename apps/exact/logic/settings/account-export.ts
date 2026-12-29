@@ -12,17 +12,24 @@ import {
 export const accountExportSources: Pick<Sources, "prepareAccountExport"> = {
   prepareAccountExport: async ([method, proof, accountId], store) => {
     let url = "";
+    let incompleteBoards = "";
     let confirm = NO_ACCOUNT_CONFIRMATION;
     const { error } = await reply(async () => {
       const request = accountScope(store);
       if (method) await confirmAccountIdentity(store, request, accountId, method, proof);
       try {
-        const { token } = await rpc(store, "export/accountToken", undefined, request);
+        const { token, incompleteBoards: boards } = await rpc(
+          store,
+          "export/accountToken",
+          undefined,
+          request,
+        );
         checkSession(store, request);
         if (!token) throw new Refusal("Could not prepare the account export.");
         const address = new URL("/api/account/export", request.base);
         address.searchParams.set("token", token);
         url = address.href;
+        incompleteBoards = boards?.join("\n") ?? "";
       } catch (error) {
         if (!isIdentityConfirmationRequired(error)) throw error;
         const [security, account] = await Promise.all([
@@ -36,6 +43,6 @@ export const accountExportSources: Pick<Sources, "prepareAccountExport"> = {
           throw new Refusal("Could not confirm your identity.");
       }
     });
-    return { url, confirm, error };
+    return { url, incompleteBoards, confirm, error };
   },
 };

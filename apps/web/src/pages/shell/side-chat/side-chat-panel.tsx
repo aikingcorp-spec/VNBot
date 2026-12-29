@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
 import {
+  isRunTerminalEvent,
   isThreadSnapshotEvent,
   needsThreadSnapshotAfterEvent,
   reconcileRefreshedThread,
@@ -8,9 +9,10 @@ import {
   runThreadSubscription,
 } from "@rakazo/core";
 import { Button, Spinner, toast } from "@rakazo/ui-web";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useEffect, useRef, useState } from "react";
+import { endReply } from "../../../lib/platform/reply-timing";
 import { prependThreadMessagePage } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
 import { Transcript } from "../chat/transcript";
@@ -42,6 +44,7 @@ export function SideChatPanel({
   const thread = useThreadState(true);
   const { snapshot, snapshotRef, commitSnapshot } = thread;
   const target = { botId: bot.id, sideThreadId };
+  const [unavailable, setUnavailable] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [jump, setJump] = useState<{ messageId: string; nonce: number } | null>(null);
   const refresh = async () => {
@@ -56,6 +59,7 @@ export function SideChatPanel({
     void runThreadSubscription({
       signal: abort.signal,
       loadInitial: refresh,
+      onRefused: () => setUnavailable(true),
       loadHead: () => rpc.threads.head(target, { signal: abort.signal }),
       refresh,
       currentSnapshot: () => snapshotRef.current,
@@ -68,17 +72,22 @@ export function SideChatPanel({
           );
       },
       onEvent: (event) => {
+        if (event.runId && isRunTerminalEvent(event)) {
+          endReply(event.runId, event.type === "run.completed");
+        }
         if (needsThreadSnapshotAfterEvent(event))
           void refresh().catch((error) =>
             toast.error(errorText(error, t`Couldn’t load the side chat.`)),
           );
       },
-    }).catch((error) => {
-      if (!abort.signal.aborted) toast.error(errorText(error, t`Couldn’t load the side chat.`));
+    }).catch(() => {
+      if (!abort.signal.aborted) setUnavailable(true);
     });
     return () => abort.abort();
   }, [sideThreadId, rpc]);
   const view = useTranscriptView({
+    queries: composerOptions.queries,
+    sideThreadId,
     snapshot,
     inGroup: false,
     groupId: undefined,
@@ -90,6 +99,7 @@ export function SideChatPanel({
   });
   const composer = useComposerActions({
     ...composerOptions,
+    ...view.chainComposer,
     sideThreadId,
     pointAsk: null,
     activeSnapshot: snapshot,
@@ -120,18 +130,43 @@ export function SideChatPanel({
     <div className="flex h-full min-h-0 flex-col">
       <PanelHeader>
         <span className="text-body text-muted-foreground">
-          <Trans>Side chat</Trans>
+          {view.back ? <Trans>Thread</Trans> : <Trans>Side chat</Trans>}
         </span>
-        <Button variant="floating" size="icon-lg" aria-label={t`Close side chat`} onClick={onClose}>
-          <X className="size-4.5" />
+        <Button
+          variant="floating"
+          size="icon-lg"
+          aria-label={view.back ? t`Back` : t`Close side chat`}
+          onClick={view.back ?? onClose}
+        >
+          {view.back ? (
+            <ArrowLeft className="size-4.5 rtl:rotate-180" />
+          ) : (
+            <X className="size-4.5" />
+          )}
         </Button>
       </PanelHeader>
-      {snapshot ? (
+      {unavailable ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
+          <p role="alert">{t`Couldn’t open this side chat.`}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" size="sm" onClick={onClose}>{t`Close`}</Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                onSaved();
+                onClose();
+              }}
+            >{t`Refresh side chats`}</Button>
+          </div>
+        </div>
+      ) : snapshot ? (
         <>
           <Transcript
             {...transcriptProps}
             {...view.transcriptProps}
             {...composer.transcriptProps}
+            floatingHeader={false}
             artifactTarget={target}
             sideChats={undefined}
             scrollRef={thread.messageScroll}
@@ -144,10 +179,12 @@ export function SideChatPanel({
             onLoadOlder={() => older()}
             onLoadNewer={undefined}
             onShowLatest={undefined}
+            {...view.chainPaging}
             onReply={composer.replyToMessage}
             onQuote={composer.addQuote}
             onQuoteShortcutChange={undefined}
             onJumpToMessage={async (messageId) => {
+              view.back?.();
               if (!snapshot.messages.some((message) => message.id === messageId))
                 await older(messageId);
               setJump({ messageId, nonce: Date.now() });
@@ -158,6 +195,9 @@ export function SideChatPanel({
           />
           <ChatComposerArea
             {...composerProps}
+            mentionTargets={composerProps.mentionTargets?.filter(
+              (target) => target.kind !== "person",
+            )}
             startSideChat={undefined}
             composer={{
               ...composer,
@@ -168,6 +208,8 @@ export function SideChatPanel({
               },
             }}
             activeSnapshot={snapshot}
+            chainTargetPending={view.chainComposer.chainTargetPending}
+            historyFailure={view.chainFailure}
             running={view.composerRunning}
             phoneCallsEnabled={false}
             voiceCall={undefined}

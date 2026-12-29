@@ -3,8 +3,8 @@ import { fileURLToPath } from "node:url";
 import { formatter } from "@lingui/format-po";
 import { BUILTIN_TOOL_NAMES } from "@rakazo/contracts";
 import { humanizeToolName } from "@rakazo/core";
+import { builtinToolLabel } from "@rakazo/i18n/builtin-tool-labels";
 import { expect, it } from "vitest";
-import { builtinToolLabel } from "./builtin-tool-labels";
 
 it("labels every built-in tool without exposing its id", () => {
   for (const name of BUILTIN_TOOL_NAMES) expect(builtinToolLabel(name)).not.toContain("_");

@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import { sandboxKindCapabilities } from "@rakazo/adapters";
 import { spaceInvitationEmail } from "@rakazo/auth";
 import type { Actor, SpaceNavigation } from "@rakazo/contracts";
@@ -790,6 +789,7 @@ async function memberSpaceNavigation(
           sectionId: bot.sectionId,
           unread: bot.unread,
           snoozedUntil: bot.snoozedUntil,
+          muted: bot.muted,
           preview: bot.preview,
           status: bot.status,
           threadStatus: bot.threadStatus,
@@ -809,6 +809,8 @@ async function memberSpaceNavigation(
           preview: group.preview,
           unread: group.unread,
           snoozedUntil: group.snoozedUntil,
+          muted: group.muted,
+          canDelete: group.canDelete,
           updatedAt: group.updatedAt,
         })),
         externalConversations: externalConversations.filter(

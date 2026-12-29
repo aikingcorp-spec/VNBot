@@ -3,7 +3,7 @@ import { VoiceAccountError } from "@rakazo/adapter-kit";
 import { NoVoiceConfigured, VoiceProviderRefusedError } from "@rakazo/adapters";
 import type { VoiceAccountErrorCode } from "@rakazo/contracts";
 import { ConnectionSetupError } from "@rakazo/contracts";
-import { ClientError, isAbortError, isTimeoutError } from "@rakazo/core";
+import { ClientError, ClientRefusal, isAbortError, isTimeoutError } from "@rakazo/core";
 import { IsolationError } from "@rakazo/db";
 import { getLogContext, getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
@@ -48,7 +48,15 @@ export function voiceHttpError(c: Context, error: unknown) {
       });
     }
     return c.json(
-      { error: error.message, ...(error.code !== error.kind ? { code: error.code } : {}) },
+      {
+        error: error.message,
+        code:
+          error instanceof ClientRefusal
+            ? error.reason
+            : error.code !== error.kind
+              ? error.code
+              : undefined,
+      },
       status,
     );
   }
@@ -66,6 +74,8 @@ export function voiceHttpError(c: Context, error: unknown) {
     return c.json({ error: error.message, code: error.code }, voiceAccountErrorStatus(error.code));
   }
   const message = "Voice request failed. Try again.";
+  // The client stopped listening, such as by ending playback, so no one gets this answer.
+  if (c.req.raw.signal.aborted) return c.json({ error: message }, 502);
   // Log only the error kind; provider response text can contain credentials.
   getLogger().warn("voice request failed", {
     route: c.req.path,

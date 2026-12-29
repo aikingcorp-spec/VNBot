@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
-import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { monthlyAnniversary } from "./monthly-anniversary.js";
@@ -17,6 +16,7 @@ type PlanPeriod = {
 type CreditUse = { from: Date; until: Date; rate: number };
 
 type Lot = {
+  orderId: string | null;
   kind: string;
   amountMicros: number;
   createdAt: Date;
@@ -30,6 +30,7 @@ interface CreditBalances {
   planLeftMicros: number;
   giftMicros: number;
   boughtMicros: number;
+  boughtByOrder: Map<string, number>;
   /** When the next gifted credits end. */
   giftExpiresAt: Date | null;
 }
@@ -64,12 +65,14 @@ function replayCredits(input: {
   extras: readonly { amountMicros: number; createdAt: Date }[];
   use: readonly CreditUse[];
   now: Date;
+  balanceAt: Date;
 }): CreditBalances {
   const now = +input.now;
   const lots = input.lots
     .map((lot) => {
       const ends = lot.expiresAt ? +lot.expiresAt : Infinity;
       return {
+        orderId: lot.orderId,
         gift: lot.kind === "gift",
         left: lot.amountMicros,
         from: +lot.createdAt,
@@ -122,7 +125,12 @@ function replayCredits(input: {
     }
     planLeft = plan.reduce((sum, { left }) => sum + left, 0);
   }
-  const live = lots.filter((lot) => Math.round(lot.left) > 0 && lot.from <= now && lot.until > now);
+  // Computer use stops at plan expiry, purchases and refunds can still arrive later.
+  const at = +input.balanceAt;
+  const live = lots.filter((lot) => Math.round(lot.left) > 0 && lot.from <= at && lot.until > at);
+  const boughtByOrder = new Map<string, number>();
+  for (const lot of live)
+    if (!lot.gift && lot.orderId) boughtByOrder.set(lot.orderId, Math.round(lot.left));
   const sum = (gift: boolean) =>
     live.reduce((total, lot) => total + (lot.gift === gift ? lot.left : 0), 0);
   const ending = live.find((lot) => lot.gift)?.ends;
@@ -131,6 +139,7 @@ function replayCredits(input: {
     planLeftMicros: Math.round(planLeft),
     giftMicros: Math.round(sum(true)),
     boughtMicros: Math.round(sum(false)),
+    boughtByOrder,
     giftExpiresAt: ending !== undefined && ending < Infinity ? new Date(ending) : null,
   };
 }
@@ -208,12 +217,13 @@ const covers = (now: Date) => (period: PlanPeriod) => period.since <= now && per
  * `record` the periods are kept.
  */
 export async function computerCreditWallet(
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     organizationId: string;
     plan: PlanPeriod;
     use: (since: Date) => Promise<CreditUse[]>;
     record?: boolean;
+    balanceAt?: Date;
     now?: Date;
   },
 ): Promise<CreditBalances | null> {
@@ -222,7 +232,10 @@ export async function computerCreditWallet(
   return runAsSystem("read an organization's credits", async () => {
     if (record) await fixPaidAllowances(prisma, organizationId);
     const [lots, extras, paid] = await Promise.all([
-      prisma.computerCreditLot.findMany({ where: { organizationId } }),
+      prisma.computerCreditLot.findMany({
+        where: { organizationId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
       prisma.computerAllowanceGrant.findMany({ where: { organizationId } }),
       paidPeriods(prisma, organizationId, now),
     ]);
@@ -271,6 +284,7 @@ export async function computerCreditWallet(
         createdAt,
       })),
       use: await input.use(first),
+      balanceAt: input.balanceAt ?? now,
       now,
     });
   });

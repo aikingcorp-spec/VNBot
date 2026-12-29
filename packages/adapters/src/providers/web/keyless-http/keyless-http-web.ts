@@ -8,6 +8,7 @@ import type {
   WebSearchRequest,
 } from "@rakazo/adapter-kit";
 import { WebProviderBusyError } from "@rakazo/adapter-kit";
+import { decodeHtmlEntities } from "@rakazo/contracts";
 import { productLinkHref } from "@rakazo/core";
 import { isToolImage } from "../../../media/tool-result-image.js";
 import {
@@ -17,7 +18,12 @@ import {
   pageWindow,
 } from "../../../web/web-limits.js";
 import type { ResolveHostname } from "../../../web/web-ssrf.js";
-import { decodeWebText, fetchSafeWebBytes, fetchSafeWebText } from "../../../web/web-ssrf.js";
+import {
+  decodeWebText,
+  fetchSafeWebBytes,
+  fetchSafeWebText,
+  sameSiteRedirects,
+} from "../../../web/web-ssrf.js";
 
 export {
   clampMaxChars,
@@ -117,13 +123,26 @@ export class KeylessHttpWebProvider implements WebProvider {
   async fetch(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult> {
     const maxChars = clampMaxChars(request.maxChars);
     const offset = clampOffset(request.offset);
+    const withinSite = sameSiteRedirects(request.url);
+    let elsewhere: string | undefined;
     const response = await fetchSafeWebBytes(request.url, {
+      allowRedirect: (next) => {
+        if (withinSite(next)) return true;
+        elsewhere = next.href;
+        return false;
+      },
       fetch: this.fetchImpl,
       resolveHostname: this.resolveHostname,
       timeoutMs: this.fetchTimeoutMs,
       maxBytes: this.maxBufferBytes,
       userAgent: this.userAgent,
       signal: request.signal ?? context.signal,
+    }).catch((error: unknown) => {
+      if (!elsewhere) throw error;
+      // A short link or a moved site: opening the new address is a request of its own.
+      throw new Error(
+        `This page is now at another site. Fetch that address to read it: ${elsewhere.slice(0, 2000)}`,
+      );
     });
     const { url, contentType } = response;
     // The bytes decide, not the label: servers often send pictures as octet-stream.
@@ -318,9 +337,11 @@ function stripHtmlFallback(html: string): { title: string; text: string } {
   const titleEnd = titleOpen === -1 ? -1 : html.indexOf(">", titleOpen);
   const titleClose = titleEnd === -1 ? -1 : forwardSearch(html, "</title>")(titleEnd + 1);
   const title = titleClose === -1 ? "" : html.slice(titleEnd + 1, titleClose);
+  const text = stripTags(removeElements(removeElements(html, "script"), "style"));
+  // Entities decode after the tags are gone, so an escaped "&lt;b&gt;" stays text.
   return {
-    title: normalizeWhitespace(title) || "Untitled",
-    text: normalizeArticleText(stripTags(removeElements(removeElements(html, "script"), "style"))),
+    title: normalizeWhitespace(decodeHtmlEntities(title)) || "Untitled",
+    text: normalizeArticleText(decodeHtmlEntities(text)),
   };
 }
 

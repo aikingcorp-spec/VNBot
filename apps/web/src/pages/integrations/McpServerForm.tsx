@@ -211,6 +211,7 @@ export function McpServerForm({
   draft,
   setDraft,
   editing,
+  reviewKey = false,
   spacePicker,
   canGoBack,
   saving,
@@ -227,6 +228,7 @@ export function McpServerForm({
   setDraft: Dispatch<SetStateAction<McpServerDraft>>;
   /** The server being edited, or null while adding one. */
   editing: McpServer | null;
+  reviewKey?: boolean;
   spacePicker?: React.ReactNode;
   canGoBack: boolean;
   saving: boolean;
@@ -248,7 +250,9 @@ export function McpServerForm({
   const tokenField = (
     <Field>
       <FieldLabel htmlFor="mcp-secret">
-        {!editing && draft.transport !== "stdio" ? (
+        {reviewKey ? (
+          <Trans>Access key (optional)</Trans>
+        ) : !editing && draft.transport !== "stdio" ? (
           <Trans>Bearer token</Trans>
         ) : (
           <Trans>Access token (optional)</Trans>
@@ -278,7 +282,7 @@ export function McpServerForm({
   }
 
   return (
-    <div className="space-y-5">
+    <div data-mcp-edit={editing?.id} className="space-y-5">
       <div className="flex items-center gap-2">
         {canGoBack ? (
           <Button
@@ -325,7 +329,7 @@ export function McpServerForm({
             />
           </Field>
         ) : null}
-        {account ? null : (
+        {account || reviewKey ? null : (
           <Tabs
             value={draft.transport}
             onValueChange={(value) =>
@@ -381,7 +385,7 @@ export function McpServerForm({
               type="url"
               autoComplete="off"
               value={draft.endpoint}
-              readOnly={account}
+              readOnly={account || reviewKey}
               aria-describedby={account ? "mcp-endpoint-source" : undefined}
               className={
                 account
@@ -391,7 +395,7 @@ export function McpServerForm({
               onChange={(e) => update({ endpoint: e.target.value })}
               placeholder="https://api.mobbin.com/mcp"
             />
-            {draft.catalogNote !== undefined ? (
+            {reviewKey || draft.catalogNote !== undefined ? (
               <FieldDescription>
                 <Trans>Not reviewed by VNBot. Only add it if you trust this address.</Trans>{" "}
                 {draft.catalogNote}
@@ -438,6 +442,7 @@ export function McpServerForm({
         {!editing && draft.transport !== "stdio" && draft.auth === "header" ? (
           <McpHeaderFields draft={draft} update={update} />
         ) : null}
+        {reviewKey ? tokenField : null}
         <Disclosure
           open={draft.advancedOpen}
           onOpenChange={(advancedOpen) => update({ advancedOpen })}
@@ -446,7 +451,7 @@ export function McpServerForm({
           summaryClassName="w-full flex items-center justify-between px-3 py-2.5 text-body text-foreground"
         >
           <div className="space-y-4 border-t border-border p-3">
-            {editing || draft.transport === "stdio" ? tokenField : null}
+            {!reviewKey && (editing || draft.transport === "stdio") ? tokenField : null}
             {draft.transport === "stdio" ? (
               <Field>
                 <FieldTitle>
@@ -573,7 +578,7 @@ export function McpServerForm({
           </div>
         </Disclosure>
       </FieldGroup>
-      {draft.organization || editing?.organization ? null : (
+      {reviewKey || draft.organization || editing?.organization ? null : (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 empty:hidden">
           {spacePicker}
           <AgentAccessControl

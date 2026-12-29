@@ -3,14 +3,16 @@ import type { RakazoDesktopPointAskPrefs } from "@rakazo/contracts";
 import { POINT_ASK_EVENT, POINT_ASK_PID, pointAskChord } from "@rakazo/contracts";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-
 import { CopyButton } from "../../components/CopyButton";
+import { fixedInVoiceSettings } from "../../components/call/LiveVoiceBlockText";
+import { LiveVoiceNeeds } from "../../components/call/LiveVoiceNeeds";
 import { useThisComputer } from "../../components/computers/ComputerDeviceSettings";
 import {
   SettingsGroup,
   SettingsRow,
   SettingsSwitchRow,
 } from "../../components/settings/SettingsRows";
+import { useLiveVoiceReadiness } from "../../lib/calls/live-voice-readiness";
 import type { RakazoDesktop } from "../../lib/platform/desktop";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -38,7 +40,7 @@ export function bindLines(accelerator: string, command: string) {
 }
 
 type SetupProps = {
-  onSectionChange?: (section: "voice" | "computer") => void;
+  onSectionChange?: (section: "voice" | "computer" | "space") => void;
   callsEnabled?: boolean;
 };
 
@@ -57,34 +59,39 @@ export function PointAskSettings(props: SetupProps) {
 }
 
 function LiveSetup({ open }: { open: NonNullable<SetupProps["onSectionChange"]> }) {
+  const { t } = useLingui();
   const { thisComputer } = useThisComputer();
+  const queryClient = useQueryClient();
   const queries = useSpaceQueries().voice;
-  const voice = useQuery(queries.status.queryOptions()).data;
-  const account = useQuery(queries.realtime.status.queryOptions()).data;
-  const accountReady = account?.enabled && Boolean(account.credentialId);
-  if (!thisComputer || (thisComputer.allowed && !accountReady && !voice)) return null;
+  const { block, space } = useLiveVoiceReadiness(queries, { callsEnabled: true });
+  if (!thisComputer) return null;
   const needsComputer = !thisComputer.allowed;
-  const needsVoice = !accountReady && (!voice?.ready || !voice.realtime);
+  const action = needsComputer
+    ? { label: t`Computer settings`, run: () => open("computer") }
+    : block === "unreachable"
+      ? {
+          label: t`Try again`,
+          run: () => void queryClient.invalidateQueries({ queryKey: queries.key() }),
+        }
+      : block && fixedInVoiceSettings(block)
+        ? { label: t`Voice settings`, run: () => open(space ? "space" : "voice") }
+        : null;
   return (
     <SettingsRow
       label={<Trans>Live control</Trans>}
       description={
         needsComputer ? (
           <Trans>To control an app by voice, let bots use this computer.</Trans>
-        ) : needsVoice ? (
-          <Trans>Choose a voice provider that supports live calls.</Trans>
+        ) : block ? (
+          <LiveVoiceNeeds block={block} />
         ) : (
           <Trans>Start Live from the VNBot menu or use your shortcut.</Trans>
         )
       }
       control={
-        needsComputer || needsVoice ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => open(needsComputer ? "computer" : "voice")}
-          >
-            {needsComputer ? <Trans>Computer settings</Trans> : <Trans>Voice settings</Trans>}
+        action ? (
+          <Button size="sm" variant="outline" onClick={action.run}>
+            {action.label}
           </Button>
         ) : null
       }

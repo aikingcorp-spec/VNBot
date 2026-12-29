@@ -23,11 +23,17 @@ import {
   unresolvedTurnCheckpointCalls,
   withoutSavedToolEvidence,
 } from "../../runs/turn/turn-checkpoint.js";
+import { deferredToolsNameIndex } from "../../tools/builtin-tool-bridge.js";
 import { neutralizeSpeakerLabels } from "../context/history-speakers.js";
-import { fallbackSystemPrompt, withInitialSteering } from "../runtime.prompt.js";
+import {
+  deferredToolsSection,
+  fallbackSystemPrompt,
+  withInitialSteering,
+} from "../runtime.prompt.js";
 import { sanitizeError } from "./pi-runtime-errors.js";
 import {
   HISTORY_ASSISTANT,
+  isEmptySystemNotice,
   isHistoryReply,
   isTurnInterim,
   NO_USAGE,
@@ -39,6 +45,7 @@ import {
 import { thinkingLevelFor } from "./pi-runtime-models.js";
 import type { TurnOutput } from "./pi-runtime-output.js";
 import type { PiSessionHandle, PiSessionRecorder } from "./pi-session.js";
+import { checklistInstruction } from "./tools/checklist.tool-definition.js";
 import { savedScriptFailure } from "./tools/code-mode/code-mode.tool-definition.js";
 import type { ToolHost } from "./tools/pi-runtime-tools.js";
 import { agentToolDefinitions } from "./tools/pi-runtime-tools.js";
@@ -48,10 +55,12 @@ export async function preparePiTurn(
   host: ToolHost,
   allTools: AgentTool[],
   sessionRecorder?: PiSessionRecorder,
+  toolsByAgentName = agentToolDefinitions(host.request.tools, host.request.botId),
+  initialSteeringPromise?: Promise<AgentSteeringMessage[]>,
 ) {
   const { request, signal, context } = host;
   const toolDefs = request.tools;
-  const toolsByAgentName = agentToolDefinitions(toolDefs);
+
   // Replayed calls to tools the model no longer has say so in their results.
   const offeredToolNames = new Set(allTools.map((tool) => tool.name));
   // Tools the run can call but does not list are reached through use_tool, and replay so.
@@ -59,7 +68,14 @@ export async function preparePiTurn(
     [...toolsByAgentName.keys()].filter((name) => !offeredToolNames.has(name)),
   );
   const seenSteeringIds: string[] = [];
-  const initialSteering = request.claimSteering ? await request.claimSteering([]) : [];
+  let initialSteering: AgentSteeringMessage[];
+  if (initialSteeringPromise) {
+    initialSteering = await initialSteeringPromise;
+  } else {
+    request.onResponseStage?.("steering_start");
+    initialSteering = request.claimSteering ? await request.claimSteering([]) : [];
+    request.onResponseStage?.("steering_done");
+  }
   let hasCurrentImages = Boolean(
     request.currentRunRequiresImageInput ||
       (request.currentTurnImages?.length && !request.currentTurnImageFileFallback) ||
@@ -91,6 +107,8 @@ export async function preparePiTurn(
       request.sourceMessageId,
       offeredToolNames,
       deferredToolNames,
+      request.visibleTurnCache,
+      Boolean(request.onVisibleTurnCache || request.visibleTurnCache),
     );
   const representedHistoryIds = new Set(
     restored
@@ -118,12 +136,27 @@ export async function preparePiTurn(
     prompt = request.prompt,
   ) => withInitialSteering(prompt, initialSteering.map(text));
   const initialPrompt = promptWithSteering((item) => item.text);
-  const systemPrompt =
+  const deferredIndex =
+    !restored && deferredToolNames.size > 0
+      ? deferredToolsNameIndex(
+          [...toolsByAgentName.values()].filter((tool) => deferredToolNames.has(tool.name)),
+        )
+      : "";
+  const basePrompt =
     restored?.systemPrompt ??
     withBotIdentity(
       request.instructions ||
         fallbackSystemPrompt(toolDefs.some((tool) => tool.name === "computer_observe")),
     );
+  const systemPrompt = restored
+    ? basePrompt
+    : [
+        basePrompt,
+        deferredToolsSection(deferredIndex),
+        host.checklist ? checklistInstruction : undefined,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
   let piSession: PiSessionHandle | undefined;
   // Never write an unscoped transcript. Production requests carry userId;
   // callers without an authenticated context simply skip optional recording.
@@ -160,6 +193,7 @@ export async function preparePiTurn(
     if (!request.claimSteering) return;
     const steering = await request.claimSteering([...seenSteeringIds]);
     if (steering.length === 0) return;
+    if (steering.some((item) => item.origin === "user")) host.checklist?.clear();
     seenSteeringIds.push(...steering.map((item) => item.id));
     for (const item of steering) {
       representedHistoryIds.add(item.messageId);
@@ -208,7 +242,15 @@ export async function preparePiTurn(
             : midTaskMessageFromPrompt(steeringText(item), item.origin),
         request.promptSpeaker ? speakerText(request.promptSpeaker, request.prompt) : request.prompt,
       );
-      if (initialSteering.length || images?.length) request.routineScript = undefined;
+      if (request.routineScript) {
+        const interrupted = Boolean(initialSteering.length || images?.length);
+        getLogger().info("routine.script_offer", {
+          available: offeredToolNames.has("code_mode"),
+          interrupted,
+          cached: Boolean(request.routineScript.code),
+        });
+        if (interrupted) request.routineScript = undefined;
+      }
       const script = request.routineScript;
       const tool = script?.code && getTools().find((t) => t.name === "code_mode");
       if (!tool || !script?.code) {
@@ -217,8 +259,16 @@ export async function preparePiTurn(
         return;
       }
       const args = { code: script.code, save: true };
+      const savedConnectors = script.connectorTools;
       // Consume before dispatch. A model retry must never repeat a partially executed script.
       script.code = undefined;
+      script.connectorTools = undefined;
+      if (savedConnectors) {
+        host.foundConnectorTools ??= new Map();
+        for (const [name, connectorId] of Object.entries(savedConnectors)) {
+          host.foundConnectorTools.set(name, connectorId);
+        }
+      }
       const id = `routine_${request.runId}`;
       toolCallIds.used.add(id);
       // Keep connector data in a tool result, separate from the owner's instructions.
@@ -227,7 +277,7 @@ export async function preparePiTurn(
         { role: "user", content: prompt, timestamp },
         {
           role: "assistant",
-          content: [{ type: "toolCall", id, name: tool.name, arguments: args }],
+          content: [{ type: "toolCall", id, name: tool.name, arguments: { saved: true } }],
           ...HISTORY_ASSISTANT,
           usage: NO_USAGE,
           stopReason: "toolUse",
@@ -377,12 +427,16 @@ export async function preparePiTurn(
 
     if (host.pausePending || replayTerminated) return;
     const addedHistory = withoutSteeringMessages(request.history, initialSteering).filter(
-      (message) => message.id && !representedHistoryIds.has(message.id),
+      (message) =>
+        message.id && !representedHistoryIds.has(message.id) && !isEmptySystemNotice(message),
     );
     // Interleaved history belongs to other turns. Never claim it or save just the suffix
     // after it, even if the run checkpoints again.
     const interleaved = addedHistory.some((message) => !isTurnInterim(message, request.runId));
-    if (interleaved) turnMessageIds = undefined;
+    if (interleaved && turnMessageIds) {
+      getLogger().info("model.turn_transcript_skipped", { reason: "interleaved" });
+      turnMessageIds = undefined;
+    }
     // Our own updates travel with the final reply. Inserting them before steering
     // would mark the preceding tool calls as history and cut them out of the saved turn.
     const replayed = interleaved
@@ -411,6 +465,7 @@ export async function preparePiTurn(
       // Messages this run took up mid-turn stay its steering until it ends, and the
       // saved turn may already hold them.
       if (representedHistoryIds.has(item.messageId)) continue;
+      if (item.origin === "user") host.checklist?.clear();
       representedHistoryIds.add(item.messageId);
       const images = toPiImages(item.images);
       agent.state.messages.push({
@@ -472,6 +527,10 @@ export async function preparePiTurn(
     history,
     representedHistoryIds,
     systemPrompt,
+    staticInstructionsLength:
+      !request.turnCheckpoint && request.staticInstructionsLength
+        ? withBotIdentity("").length + request.staticInstructionsLength
+        : undefined,
     piSession,
     toolCallIds,
     get restoringCalls() {

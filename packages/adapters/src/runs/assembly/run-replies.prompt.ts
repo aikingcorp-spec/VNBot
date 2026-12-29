@@ -11,13 +11,19 @@ export function longWorkProgressGuidance(maxLength = messageUserMaxLength()): st
   return `Send progress updates only when the work will take minutes, such as long computer tasks or multi-step jobs, never for quick replies or to announce that you are starting. Once you are working in a browser or on a desktop on a task that will take a few minutes, tell the person right away with message_user that it will take a while. Send at most a few brief updates, not one per tool call. message_user is cut off at ${maxLength} characters: put the complete final answer in your normal reply, never in message_user, and never assume an update already delivered it.`;
 }
 
+const CHAT_OPENING_LINE_GUIDANCE =
+  "Before work that needs tools, say in one short sentence what you are about to do, in the same response as the first tool call.";
+
 const LONG_AS_PAGE =
   "Something long they asked for, such as a trip plan or a comparison, goes on a page with save_page, and you text what it holds; a short draft or list goes in a message whole.";
 const LONG_AS_MESSAGES =
   "Something long they asked for, such as a draft or a plan, may be longer; send its parts, such as each day of a plan, as separate messages.";
 
+const TEAMMATE_PROGRESS_GUIDANCE =
+  "Send progress updates only when the work will take minutes, never to announce that you are starting.";
+
 export function messagesModeReplyGuidance(): string {
-  return `Reply like a text message: one to three short sentences, with no headings or bold labels. Leave out what they didn't ask for and offer more instead of writing it. ${LONG_AS_PAGE} To send more than one message, call message_user for each but the last, which is your final text after your last tool call. Never repeat a message. They see only those messages; text you write while working is private. Answer quick questions directly. For a single quick lookup, just do it. For multiple lookups or longer work, make message_user your first tool call. Send one specific sentence about what you’ll check, then include the first independent lookup in that same response. Skip generic acknowledgements.`;
+  return `Reply like a text message: one to three short sentences, with no headings or bold labels. Leave out what they didn't ask for and offer more instead of writing it. ${LONG_AS_PAGE} To send more than one message, call message_user for each but the last, which is your final text after your last tool call. Never repeat a message. They see only those messages; text you write while working is private. Answer quick questions directly. For a single quick lookup, just do it. For multiple lookups or longer work, make message_user your first tool call. Send one specific sentence about what you’ll check, then stop. Call no other tools until that message has been delivered. Skip generic acknowledgements.`;
 }
 
 export const ROUTINE_SILENT_REPLY_GUIDANCE = `If this routine's prompt, or the instructions it points to, says to stay silent when there is nothing to report, or makes reporting depend on a condition that does not hold, the entire final assistant reply must be exactly ${NO_RESPONSE} — no surrounding prose, no variants, no progress updates, no all-clear, and no meta note that you are staying silent. An instruction to leave the reply empty or write nothing means the same: reply ${NO_RESPONSE}. Do not call message_user unless you have something to report. Carry the owner’s latest answers into the requested work, including partial answers to earlier questions. Ask only for input or action still needed. If ask_user pauses a requested deliverable, include the completed portion in its detail. If that work exceeds the 4,000-character detail limit, do not call ask_user: send the full deliverable and the outstanding question together in your final reply.`;
@@ -52,7 +58,7 @@ export function runPromotesMidTurnNarration(trigger: string): boolean {
 }
 
 export const TICKET_SILENT_REPLY_GUIDANCE =
-  "Ticket work is reported on the board, not in chat. Put updates and results in ticket_comment and keep the ticket status current with ticket_update. Use the existing ask or approval mechanism when user input is needed. Leave the final reply empty.";
+  "This background run has no chat recipient. Leave the final reply empty.";
 
 /**
  * Messages mode only where a person waits on the reply and the bot can message them; every
@@ -77,6 +83,9 @@ export function runReplyMode(
 export function runReplyGuidance(trigger: string, replyMode: ReplyMode = "chat"): string {
   if (replyMode === "messages") return messagesModeReplyGuidance();
   if (trigger === "reaction") return REACTION_SILENT_REPLY_GUIDANCE;
+  // The message that woke the bot says where its words go.
+  if (trigger === "bot_message") return TEAMMATE_PROGRESS_GUIDANCE;
+  if (trigger === "user") return CHAT_OPENING_LINE_GUIDANCE;
   if (isBackgroundRunTrigger(trigger)) return TICKET_SILENT_REPLY_GUIDANCE;
   return runAllowsSilentEmpty(trigger) ? ROUTINE_SILENT_REPLY_GUIDANCE : longWorkProgressGuidance();
 }
@@ -87,6 +96,7 @@ export function replyGuidanceForOfferedTools(
 ): string | undefined {
   if (disabled?.has("save_page")) guidance = guidance.replace(LONG_AS_PAGE, LONG_AS_MESSAGES);
   if (!disabled?.has("message_user")) return guidance;
+  if (guidance === CHAT_OPENING_LINE_GUIDANCE) return guidance;
   if (guidance === longWorkProgressGuidance()) {
     return "Always put the complete final answer in your normal reply.";
   }

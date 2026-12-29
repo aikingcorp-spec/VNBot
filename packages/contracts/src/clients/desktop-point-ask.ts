@@ -120,4 +120,6 @@ export interface RakazoDesktopPointAsk {
   sent: (session: number) => Promise<void>;
   close: () => Promise<void>;
   openInApp: (botId: string) => Promise<void>;
+  /** Closes the picker and opens Settings in the app. Absent on older desktop releases. */
+  openSettings?: (section: "voice" | "computer") => Promise<void>;
 }

@@ -16,6 +16,7 @@ import {
   readUsageBreakdown,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { prepareAccountBoards } from "../account/account-export.js";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import { exportBotManifest } from "../bots/bot-export.js";
 import { markUpArtifact } from "../content/artifact-markup.js";
@@ -301,7 +302,15 @@ export function contentRoutes(ctx: RouterContext) {
       })),
       accountToken: authed.export.accountToken.handler(async ({ context }) => {
         await requireIdentityConfirmation(deps.auth, context);
-        return { token: await deps.auth.issueAccountExportToken(context.actor.userId) };
+        const { delay, incompleteBoards } = await prepareAccountBoards(
+          deps.prisma,
+          context.actor.userId,
+        );
+        if (delay) throw new ClientError("CONFLICT", delay);
+        return {
+          token: await deps.auth.issueAccountExportToken(context.actor.userId),
+          ...(incompleteBoards.length ? { incompleteBoards } : {}),
+        };
       }),
     },
     search: {

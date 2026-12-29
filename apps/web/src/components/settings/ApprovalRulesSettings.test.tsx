@@ -148,11 +148,51 @@ const group = (effect: string) => `[data-testid="approval-rules-${effect}"]`;
 const pickerItems = (container: HTMLElement) =>
   [...container.querySelectorAll("[data-picker-item]")].map((item) => item.textContent);
 
+it("explains a saved away Auto choice when the approval model is no longer available", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rpcMock.approvalRules.list.mockResolvedValue([]);
+  rpcMock.autoReview.get.mockResolvedValue({
+    ...settings,
+    checkerAvailable: false,
+    mode: "never",
+    awayMode: "auto",
+    skipApprovals: true,
+  });
+  const { container, root } = await render();
+  try {
+    const away = '[data-testid="approval-away-mode"]';
+    await vi.waitFor(() =>
+      expect(button(container, "Auto", away)?.getAttribute("aria-pressed")).toBe("true"),
+    );
+    expect(button(container, "Auto", '[data-testid="approval-mode"]')).toBeUndefined();
+    const row = container.querySelector(away)?.closest('[data-slot="settings-row"]');
+    expect(row?.textContent).toContain("connected apps");
+    expect(row?.textContent).toContain("stricter one");
+    expect(row?.textContent).toContain("Add a model in Settings to use Auto.");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
 it("sets the mode, says what it does, and lists Auto only when an approval model is there", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   rpcMock.approvalRules.list.mockResolvedValue([]);
   rpcMock.autoReview.get.mockResolvedValue({ ...settings, checkerAvailable: false });
-  rpcMock.autoReview.set.mockResolvedValue({ ...settings, mode: "never", skipApprovals: true });
+  rpcMock.autoReview.set.mockResolvedValueOnce({
+    ...settings,
+    checkerAvailable: false,
+    mode: "never",
+    awayMode: "ask",
+    skipApprovals: true,
+  });
+  rpcMock.autoReview.set.mockResolvedValueOnce({
+    ...settings,
+    checkerAvailable: false,
+    mode: "never",
+    awayMode: "never",
+    skipApprovals: true,
+  });
   const { container, root } = await render();
   try {
     await vi.waitFor(() =>
@@ -162,13 +202,39 @@ it("sets the mode, says what it does, and lists Auto only when an approval model
       "Asks before sending, spending or changing anything in your apps.",
     );
     expect(button(container, "Auto")).toBeUndefined();
-    await act(async () => button(container, "Never ask")?.click());
-    expect(rpcMock.autoReview.set).toHaveBeenLastCalledWith({ scope: "account", mode: "never" });
+    // Ask mode hides the second row (progressive disclosure).
+    expect(container.querySelector('[data-testid="approval-away-mode"]')).toBeNull();
+    await act(async () => button(container, "Never ask", '[data-testid="approval-mode"]')?.click());
+    expect(rpcMock.autoReview.set).toHaveBeenLastCalledWith({
+      scope: "account",
+      mode: "never",
+    });
     await vi.waitFor(() =>
-      expect(button(container, "Never ask")?.getAttribute("aria-pressed")).toBe("true"),
+      expect(
+        button(container, "Never ask", '[data-testid="approval-mode"]')?.getAttribute(
+          "aria-pressed",
+        ),
+      ).toBe("true"),
     );
+    expect(container.querySelector('[data-testid="approval-away-mode"]')).not.toBeNull();
+    expect(
+      button(container, "Ask", '[data-testid="approval-away-mode"]')?.getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(container.textContent).toContain(
-      "Asks only before purchases and the first use of your computer. Only Block rules apply.",
+      "In your chats, runs everything without asking, purchases included.",
+    );
+    // Flipping When you're away to Never ask saves only awayMode.
+    await act(async () =>
+      button(container, "Never ask", '[data-testid="approval-away-mode"]')?.click(),
+    );
+    expect(rpcMock.autoReview.set).toHaveBeenLastCalledWith({
+      scope: "account",
+      awayMode: "never",
+    });
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(
+        "Runs everything without asking, purchases included. Only Block rules and your spending limit stop it.",
+      ),
     );
     // No rules yet, so no rule groups.
     expect(container.querySelector('[data-testid^="approval-rules-"]')).toBeNull();
@@ -242,7 +308,7 @@ it("grays out allow and ask rules in Never ask, where only blocks apply", async 
       true,
       false,
     ]);
-    expect(container.textContent).toContain("Only Block rules apply.");
+    expect(container.textContent).toContain("Only Block rules and your spending limit");
     await act(async () => root.unmount());
   } finally {
     container.remove();
@@ -257,7 +323,7 @@ it("offers Ask and Block, not Allow, for a tool a person approves every time", a
       id: "s",
       effect: "require_approval",
       matchKind: "tool",
-      matchValue: "set_child_instructions",
+      matchValue: "suggest_approval_rule",
     },
   ]);
   rpcMock.autoReview.get.mockResolvedValue(settings);
@@ -378,7 +444,10 @@ it("reads and writes a Space's own approvals apart from the account's", async ()
     await vi.waitFor(() => expect(button(container, "Remove Send email")).toBeDefined());
     expect(rpcMock.autoReview.get).toHaveBeenCalledWith({ scope: "space" }, expect.anything());
     await act(async () => button(container, "Auto")?.click());
-    expect(rpcMock.autoReview.set).toHaveBeenLastCalledWith({ scope: "space", mode: "auto" });
+    expect(rpcMock.autoReview.set).toHaveBeenLastCalledWith({
+      scope: "space",
+      mode: "auto",
+    });
     await act(async () => button(container, "Remove Send email")?.click());
     expect(rpcMock.approvalRules.remove).toHaveBeenLastCalledWith({
       scope: "space",
@@ -416,7 +485,9 @@ it("adds a tool from the searchable picker, which leaves out tools that have a r
   try {
     await vi.waitFor(() => expect(button(container, "Add rule")!.disabled).toBe(false));
     expect(pickerItems(container)).not.toContain("Write file");
-    const search = container.querySelector<HTMLInputElement>('input[aria-label="Search tools"]')!;
+    const search = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Search tools or commands"]',
+    )!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
         search,

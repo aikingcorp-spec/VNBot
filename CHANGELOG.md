@@ -6,19 +6,98 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
-## [0.7.1] - 2026-12-24
+## [0.7.2] - 2026-12-28
+
+### Trước khi nâng cấp bản tự cài đặt
+
+- Máy chủ chạy bằng `infra/compose/docker-compose.yml` giờ luôn ở chế độ chính thức, kể cả khi `.env` ghi `NODE_ENV=development`. Nếu `BETTER_AUTH_SECRET`, `SANDBOX_SUPERVISOR_TOKEN` hoặc `SCREEN_PROXY_SECRET` còn là giá trị mẫu, hãy đổi mỗi khóa sang một chuỗi ngẫu nhiên khác nhau (`openssl rand -hex 32`) trước khi khởi động lại, nếu không máy chủ sẽ không chạy. Đổi `BETTER_AUTH_SECRET` thì mọi người phải đăng nhập lại. Giữ nguyên `ENCRYPTION_KEY` đang dùng: đổi khóa này thì dữ liệu đã mã hóa không đọc lại được.
+- Nếu bạn đang để **Không hỏi**, quy trình tự chạy và tin nhắn từ người khác cũng theo mức này, kể cả khi bot vừa đọc nội dung từ bên ngoài. Muốn chặt hơn, vào **Cài đặt → Phê duyệt**, chọn mức riêng ở **Khi bạn vắng mặt**.
+- Quy trình có chạy lệnh trên máy của bot: ở mức **Hỏi** hoặc **Tự động**, lệnh làm thay đổi có thể chờ bạn duyệt, và yêu cầu không ai trả lời sẽ hết hạn. Lệnh nào cần tự chạy thì đặt quy tắc **Luôn cho phép**; các lệnh chạy được mọi thứ như `bash`, `python3`, `docker run` không đặt được quy tắc này.
+- Bot gửi email cho người bạn chưa duyệt sẽ hỏi bạn trước, trừ khi bạn đã tự tắt mục này.
+- Sao lưu trước khi nâng cấp. Sau khi chạy 0.7.2, muốn quay về bản cũ thì khôi phục từ bản sao lưu, đừng chỉ cài lại ứng dụng bản cũ.
+
+### Bảo mật
+
+- Bot chạy lệnh trên máy tính thì VNBot xét từng lệnh: lệnh chỉ đọc chạy luôn trừ khi bạn đặt quy tắc khác, lệnh gây hỏng máy luôn bị chặn, còn lại theo mức phê duyệt bạn chọn. Kịch bản trong trình duyệt cũng được xét trước khi chạy. Nhiều lệnh nối nhau được xét từng lệnh. Máy dùng tạm (công cụ sandbox) nằm ngoài quy tắc theo lệnh; muốn chặn thì đặt quy tắc cho cả công cụ.
+- Liên kết ứng dụng nhắn tin từ một cuộc trò chuyện chưa liên kết phải trả lời xác nhận ngay trong cuộc trò chuyện đó.
+- Trên máy tính dùng chung của đội, chỉ chủ Không gian được điều khiển màn hình, đặt lại máy hoặc khôi phục bản cũ. Thành viên vẫn xem được.
+- Chỉ người tạo nhóm hoặc chủ Không gian được xóa nhóm hay lịch sử của nhóm.
+- Trang do người đã rời Không gian chia sẻ sẽ ngừng mở với người khác.
+- VNBot Desktop không nhận lệnh gỡ lỗi từ bên ngoài và tự kiểm tra phần cài đặt trước khi chạy.
+- Người nhắn trong kênh chung (Slack, nhóm chat) mà không phải chủ bot chỉ dùng được một nhóm công cụ an toàn; không chạm tới máy tính, ứng dụng đã kết nối hay trang riêng của chủ bot.
+- Chat Telegram Business chỉ người nhận được thấy, và không chạy trên máy dùng chung với thành viên khác.
+- Đăng nhập, đăng ký, đặt lại mật khẩu và mã gửi qua email bị giới hạn số lần theo từng địa chỉ email.
+- Nội dung trò chuyện riêng không thể được bot gửi sang bot hoặc chat dùng chung khác.
+- Khi chủ bot đổi người, danh sách người nhận email đã duyệt của chủ cũ bị xóa.
+
+### Mới
+
+- **Khi bạn vắng mặt:** chọn mức phê duyệt riêng, bằng hoặc chặt hơn, cho quy trình tự chạy và tin nhắn từ người khác.
+- **Live điều khiển máy kiểu mới trên Windows: nói là làm.** Câu quen như "mở tab Facebook", "cuộn xuống", "bấm nút Lưu", "gõ…", "tìm áo thun trên Shopee" chạy ngay, không chờ AI. Việc nhiều bước thì AI nhìn cả màn hình rồi dùng chuột và bàn phím làm tới đâu chạy tới đó. Con trỏ VNBot lướt tới chỗ bấm cho bạn thấy; chuột của bạn chỉ được mượn trong chốc lát. Live không nói thành tiếng, chỉ hiện chữ khi có câu trả lời hoặc cần hỏi. Dùng được với gói ChatGPT hoặc Gemini. Nói **Dừng lại** để ngừng. Khi bạn không nhắc tới, VNBot hỏi trước khi gửi, mua hoặc xóa.
+- **Gọi bằng ChatGPT:** chọn GPT Live 1.2 hoặc 1.1 ngay trong danh sách nhà cung cấp giọng nói, và tự thử lại một lần khi dịch vụ báo lỗi ngay lúc bắt đầu gọi. **Giọng nói tài khoản** vẫn là cách dùng gói ChatGPT để điều khiển màn hình.
+- Thêm Gemini 4 Live và Gemini 3.8 Live cho cuộc gọi.
+- Sửa email ngay trên thẻ duyệt trước khi bot gửi, có Cc, Bcc và nhiều người nhận.
+- Mở một câu trả lời để đọc và nhắn tiếp trong luồng riêng của nó.
+- Trong chat riêng có nút chọn model, khi một lượt trả lời lỗi vì model (hết hạn mức, quá tải...), bạn đổi bot sang model dự phòng và chạy lại bằng một nút ngay trên ô nhập tin, nếu bot có model dự phòng dùng được. Bot dùng model đó từ lúc này, kể cả cho việc đang chờ hạn mức.
+- Trên web, mục Sử dụng tách phần dùng của mỗi model theo nguồn trả tiền: gói đăng ký, credits hay khóa API.
+- **Phê duyệt gọn hơn:** ba chế độ Hỏi, Tự động, Không hỏi, cùng quy tắc Chặn, Hỏi, Luôn cho phép. Thanh toán vẫn luôn hỏi ở Hỏi và Tự động. **Ở Không hỏi, bot mua hàng và dùng máy tính đã ghép đôi mà không hỏi lại**; quy tắc Chặn và hạn mức chi tiêu vẫn có hiệu lực, lệnh gây hỏng máy vẫn bị chặn.
+- **Bảng công việc chuyển sang Bộ sưu tập:** thẻ việc, bình luận và trạng thái đã lưu trữ được chép sang tự động; bảng riêng vẫn riêng. Đổi người nhận việc trên thẻ không còn tự gọi bot làm; hãy nhắn bot hoặc tạo quy trình.
+- **Quy trình theo sự kiện ứng dụng:** chạy quy trình khi có thư Gmail mới, mã đẩy lên GitHub và sự kiện của các ứng dụng đã kết nối.
+- **Xóa sạch máy của bot** trong menu máy tính, giữ nguyên bot và các cuộc trò chuyện.
+- **Hiện trò chuyện** bên cạnh màn hình máy của bot khi mở toàn màn hình.
+- Giữ máy của bot thức trong 1, 4, 8 hoặc 24 giờ khi đang làm việc cùng.
+- Dòng trạng thái khi bot làm việc hiện bằng tiếng Việt cho các công cụ có sẵn của VNBot.
+- Sau khi bạn duyệt, trả lời hoặc trả lại màn hình, bot làm tiếp đúng bước đang dở, không chạy lại công cụ đã xong.
+- Trên điện thoại: xem tệp CSV, TSV dạng bảng; ghi âm cuộc họp trực tiếp.
+
+### Thay đổi
+
+- Khi bot giao việc cho nhiều trợ lý phụ, bot chờ đủ kết quả rồi trả lời một tin, thay vì báo lại sau mỗi trợ lý. Trợ lý đang chờ bạn duyệt không giữ chân các kết quả khác.
+- Trong chat riêng có nút chọn model, bot không còn tự chuyển sang model dự phòng khi trả lời tin của bạn bị lỗi; bạn bấm nút để chuyển.
+- Tin nhắn SMS và RCS, kể cả từ số của bạn, theo mức phê duyệt **Khi bạn vắng mặt**, và không dùng để trả lời lời mời hay rời nhóm. Hãy làm việc đó trong ứng dụng hoặc kênh đã xác minh.
+- Ở chế độ tự động, mục Bộ sưu tập trên thanh ứng dụng bên trái chỉ hiện khi không gian đã có Bộ sưu tập.
+- Bot hỏi lại theo cách rõ hơn khi muốn chạy lệnh hoặc dùng ứng dụng trên máy của bạn.
+- Sao lưu máy của bot nhanh hơn và báo rõ cần dọn bao nhiêu khi đầy.
+- Thoát hoặc cập nhật ứng dụng máy tính chỉ xong khi máy chủ, cơ sở dữ liệu và bot chạy trong ứng dụng đã dừng. Bản chạy bằng Docker vẫn chạy tiếp.
+
+### Đã sửa
+
+- Quy trình theo thư Gmail và ứng dụng: thư đến dồn dập không làm quy trình đứng lại, một kết nối lỗi không kéo theo kết nối khác, một lần đẩy mã lên GitHub chỉ chạy quy trình một lần. Khi có thể còn sót thư, quy trình ghi rõ khoảng thời gian cần xem lại và có nút **Đã kiểm tra**.
+- **Mời thành viên vào tổ chức:** máy đang bật truy cập từ xa tạo link mời bằng địa chỉ từ xa của máy, nên người được mời mở được từ nơi khác. Máy có tên miền riêng dùng tên miền đó; máy cá nhân không có cả hai giữ link nội bộ như trước.
+- Trong quy trình, bạn kết nối thêm tài khoản, kết nối lại hoặc ngắt tài khoản cũ được ngay tại chỗ.
+- Trên điện thoại, đổi mức phê duyệt chính không còn làm mất mức **Khi bạn vắng mặt** bạn đã chọn trên web, và bạn thêm được quy tắc đầu tiên trong Cài đặt.
+- Tin nhắn, tệp chờ gửi và bản ghi trên điện thoại không mất khi một phần dữ liệu bị hỏng; phần còn lại vẫn mở được.
+- Cuộc gọi, máy tính, phê duyệt và tiện ích đồng bộ trình duyệt báo lỗi bằng tiếng Việt và chỉ bước làm tiếp.
+- Khi không đọc được cookie của một trang, tiện ích đồng bộ trình duyệt giữ nguyên lần đăng nhập đã lưu.
+- Trước khi gửi âm thanh đi, VNBot nói rõ dịch vụ nào nhận và dùng để làm gì.
+- Khi dịch vụ giọng nói đi kèm từ chối một lượt đọc hoặc ghi âm, lượt đó không còn giữ chỗ trong hạn mức của Không gian.
+- Địa chỉ email sai trong thẻ duyệt được chỉ ra ngay tại ô đó.
+- Thu hồi quyền dùng ứng dụng Mac vẫn có hiệu lực sau khi mở lại VNBot.
+- Trên điện thoại, trang Mức sử dụng, bản ghi trong Bộ sưu tập, chat cạnh máy của bot và tên việc của trợ lý phụ hiện đầy đủ, không bị cắt.
+- Sửa bảng cũ trong lúc nâng cấp không làm mất nội dung ở Bộ sưu tập; chỗ hai bên khác nhau được giữ lại trong bình luận. Bản xuất tài khoản nêu tên bảng nào còn thiếu dữ liệu.
+
+## [0.7.1] - 2026-12-27
 
 ### Bảo mật
 
 - VNBot không gửi khóa giọng nói sang địa chỉ khác khi máy chủ chuyển hướng, và chỉ nhận địa chỉ WhatsApp dùng HTTPS.
 - Bước tìm địa chỉ đăng nhập không đi theo chuyển hướng sang máy chủ khác.
 - Cập nhật các thư viện có lỗ hổng đã công bố.
+- Bot không còn nhận khóa hay mật khẩu của máy chủ MCP qua cuộc trò chuyện. Bạn tự nhập khóa trong biểu mẫu mà bot mở sẵn.
+- Khi vào Space của người khác với tư cách khách, bạn luôn được hỏi trước các việc cần duyệt, kể cả những việc đã cho phép sẵn trong tài khoản riêng.
+- Khi bot chuyển sang chỉ dành cho một số người, ứng dụng nhắn tin mà người khác đã liên kết với bot cũng ngừng hoạt động.
+- Xóa trang, cuộc trò chuyện, bot, Space hoặc tài khoản thì tệp kèm theo cũng được xóa.
 
 ### Mới
 
+- **Ngày đầu với bot:** trả lời ba câu hỏi ngắn, có thể bỏ qua. Nếu bạn đồng ý, bot tìm hiểu thông tin công khai về cửa hàng hoặc công ty của bạn một lần rồi gửi báo cáo có nguồn. Bot không đăng nhập hay nhắn tin cho ai.
+- **Hướng dẫn theo chủ đề:** từ cơ bản đến nâng cao, chọn mục nào xem mục đó, mở lại được từ menu tài khoản.
+- **Gợi ý nhắn tiếp:** hai hoặc ba câu ngắn phía trên ô nhập tin, soạn bằng tài khoản AI của bạn. Tắt được trong phần **Chung** của Cài đặt.
+- **Chỉ đúng chỗ trong Cài đặt:** khi câu trả lời nhắc tới một cài đặt, bot kèm nút mở thẳng tới mục đó.
 - **Hội thoại phụ:** gõ `/btw` để hỏi riêng bot một câu mà không làm gián đoạn cuộc trò chuyện chính. Chỉ người hỏi xem được.
 - **Tiếp tục câu trả lời dở:** khi model hết hạn mức và có báo giờ dùng lại, bot tự làm tiếp đúng lúc đó. Trong trò chuyện riêng, bạn có thể đổi model để làm tiếp ngay.
-- **Điều khiển trực tiếp (Live) trên Windows và Mac:** mở từ menu VNBot hoặc bằng phím tắt. Có thể cho phép điều khiển rảnh tay; gửi tin, mua hàng, xóa và nhập mật khẩu vẫn được bảo vệ.
+- **Điều khiển trực tiếp (Live) trên Windows và Mac:** mở từ menu VNBot hoặc bằng phím tắt. Có thể cho phép điều khiển rảnh tay; gửi tin, mua hàng, xóa và nhập mật khẩu vẫn được bảo vệ. Dùng được với Gemini hoặc gói ChatGPT; nếu chưa mở được, VNBot nói rõ lý do và kèm nút mở đúng cài đặt.
+- **Chỉ và hỏi bằng giọng nói:** nói câu hỏi rồi thả ra là gửi, và nghe bot đọc câu trả lời. Dùng được với mọi nhà cung cấp giọng nói hỗ trợ cả nghe lẫn đọc.
 - Nhắn thẳng cho trợ lý phụ đang làm việc để chỉnh yêu cầu giữa chừng.
 - Bot nghe và xem được tệp âm thanh, video trong trò chuyện riêng nếu model hỗ trợ.
 - Chia sẻ một câu trả lời hoặc biểu đồ thành trang riêng, không cần mở cả cuộc trò chuyện cho người khác.
@@ -34,6 +113,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Thay đổi
 
+- Bot trả lời một câu ngay trước khi bắt tay vào việc, để bạn biết bot đã nhận yêu cầu.
+- Dung lượng lưu trữ chỉ tính tệp, không tính phần dữ liệu máy tính của bot tự lưu.
 - Liên kết trong cuộc trò chuyện mở thẳng, không hỏi trước. Muốn được hỏi thì tắt **Mở liên kết mà không hỏi** trong Cài đặt. Liên kết có chữ ghi một nơi nhưng dẫn đến nơi khác vẫn được hỏi.
 - Quy trình mới tự gửi thêm câu trả lời tới ứng dụng nhắn tin đã liên kết. Quy trình cũ giữ nguyên; có thể tắt trong phần Nâng cao.
 - Trên điện thoại, Cài đặt mở toàn màn hình theo danh sách, và nút của tin nhắn chỉ hiện khi chạm vào tin đó.
@@ -43,6 +124,15 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Đã sửa
 
+- Thoát hoặc cập nhật VNBot Desktop thì cơ sở dữ liệu, máy chủ và bot đều dừng hẳn trước. Nếu có phần chưa dừng được, VNBot mở lại và giữ bản cập nhật để bạn thử lại.
+- **Chỉ và hỏi** đọc được màn hình trên các máy Windows trước đây báo không đọc được.
+- Điều khiển trực tiếp tìm và bấm nút trên trang dài ổn định hơn.
+- VNBot không còn hỏi đổi sang giờ Bangkok khi tài khoản đang đặt giờ Việt Nam.
+- Khi không gửi được mã đăng nhập, VNBot nói rõ là chưa gửi được.
+- Câu hỏi nhanh từ biểu tượng VNBot tự đóng Cài đặt để bạn gõ được ngay.
+- Trên điện thoại, nút đóng luôn hiện khi đang xem máy tính của bot.
+- VNBot Cloud: đổi gói vẫn giữ thời gian đã trả chưa dùng, chuyển khoản đang chờ kiểm tra hiện rõ trạng thái, và lần bật máy tính không thành công thì không trừ credits.
+- VNBot Cloud: người mua xóa được thông tin hóa đơn đã lưu.
 - Máy tắt ngang lúc VNBot đang cập nhật dữ liệu thì lần mở sau VNBot tự khôi phục và cập nhật lại.
 - Nội dung đang nhập không còn bị mất khi chuyển trang hoặc khi hai lần lưu trùng nhau.
 - Tin nhắn vẫn hiện khi mất mạng rồi kết nối lại, và bot không trả lời lặp một tin.

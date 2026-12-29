@@ -17,6 +17,8 @@ const REALTIME_URL =
 const DEFAULT_VOICE = "Aoede";
 const GEMINI_INPUT_RATE = 16_000;
 const GEMINI_OUTPUT_RATE = 24_000;
+// Current Live models ignore deprecated mediaChunks and need the dedicated audio field.
+const DEDICATED_AUDIO_MODELS = new Set(["models/gemini-4-live", "models/gemini-3.8-live"]);
 
 interface GeminiLiveServerMessage {
   usageMetadata?: unknown;
@@ -72,7 +74,12 @@ export function openGoogleRealtimeSession(
   /** Tests point this at a local server. */
   options: { url?: string } = {},
 ): Promise<RealtimeVoiceSession> {
-  const model = normalizeModelName(request.model || GOOGLE_REALTIME_MODEL);
+  // The screen turn tracker relies on BidiGenerateContent function calls and
+  // cancellations. Keep the same connection but use its native audio model.
+  const screen = request.tools.some((tool) => tool.name === "screen");
+  const model = screen
+    ? GOOGLE_REALTIME_MODEL
+    : normalizeModelName(request.model || GOOGLE_REALTIME_MODEL);
   if (model === `models/${DUPLEX_MODEL}`) {
     return openGoogleDuplex(
       request,
@@ -83,36 +90,54 @@ export function openGoogleRealtimeSession(
     );
   }
   const meter =
-    model === GOOGLE_REALTIME_MODEL ? googleLiveMeter(request.model || model) : undefined;
+    model === GOOGLE_REALTIME_MODEL || DEDICATED_AUDIO_MODELS.has(model)
+      ? googleLiveMeter(screen ? model : request.model || model)
+      : undefined;
   const url = new URL(options.url ?? REALTIME_URL);
   const format: RealtimeAudioFormat = request.audioFormat ?? "pcmu_8k";
   const log = getLogger();
   const voiceName = request.voiceId?.trim() || DEFAULT_VOICE;
   const calls = new Map<string, { name: string; controller?: AbortController }>();
   let partyTranscript = "";
-  let interrupted = false;
   let awaitingCorrection = false;
   // Gemini can answer the history turn itself. Microphone frames alone can be silence.
   let awaitingCaller = !!request.initialHistory;
   let agentTranscript = "";
   let turn = 0;
 
-  const screen = request.tools.some((tool) => tool.name === "screen");
   const emit = (event: RealtimeVoiceEvent) => request.onEvent(event);
+  // Input transcription has no order relative to anything else, so a step can arrive before the
+  // words that asked for it. A screen turn therefore starts with whichever comes first and lasts
+  // until Gemini has finished answering, including the results of its own steps.
+  let turnOpen = false;
+  let turnWords = "";
+  let called = false;
+  let awaitingReply = false;
+  /** The turn ended without its words, so the next ones are late rather than a new request. */
+  let wordsOwed = false;
+  /** Screen contents to send with the next typed request; on their own they cut Gemini off. */
+  let heldView = "";
+  const startTurn = () => {
+    if (!screen || turnOpen) return;
+    turnOpen = true;
+    turnWords = "";
+    called = false;
+    emit({ type: "speech_started" });
+  };
   const flushTranscript = (speaker: "party" | "agent") => {
     const text = (speaker === "party" ? partyTranscript : agentTranscript).trim();
-    if (speaker === "party") {
-      partyTranscript = "";
-      interrupted = false;
-    } else agentTranscript = "";
-    // Input transcription has no turn ID and may arrive independently of model output.
-    // Flushing for display cannot authorize a click on the current screen.
+    if (speaker === "party") partyTranscript = "";
+    else agentTranscript = "";
     if (text)
       emit({
         type: "transcript",
         speaker,
         text,
-        ...(speaker === "agent" ? { itemId: String(turn) } : {}),
+        ...(speaker === "agent"
+          ? { itemId: String(turn) }
+          : turnOpen
+            ? { currentFinal: true, turnText: turnWords.trim() }
+            : {}),
       });
   };
 
@@ -209,7 +234,13 @@ export function openGoogleRealtimeSession(
         }
         awaitingCaller = false;
         if (!awaitingCorrection && msg.toolCall?.functionCalls) {
+          startTurn();
+          awaitingReply = false;
+          wordsOwed = false;
+          called = true;
           flushTranscript("party");
+          // Words before a step guess at its outcome, and can refuse what the step then does.
+          if (screen) agentTranscript = "";
           for (const call of msg.toolCall.functionCalls) {
             if (!call.id || !call.name) continue;
             const controller = screen && call.name === "screen" ? new AbortController() : undefined;
@@ -228,21 +259,33 @@ export function openGoogleRealtimeSession(
         if (!content) return;
 
         if (content.interrupted) {
-          interrupted = true;
           emit({ type: "speech_started" });
+          turnOpen = screen;
+          turnWords = "";
+          called = false;
+          awaitingReply = false;
+          wordsOwed = false;
           flushTranscript("agent");
           turn++;
         }
         if (content.inputTranscription?.text) {
-          if (screen && !partyTranscript && !interrupted) emit({ type: "speech_started" });
+          if (!wordsOwed) startTurn();
           if (screen) emit({ type: "speech_partial", delta: content.inputTranscription.text });
+          if (turnOpen) turnWords += content.inputTranscription.text;
           partyTranscript += content.inputTranscription.text;
           request.onCaption?.("party", partyTranscript);
+          // A step is already waiting to know whether the caller asked for it.
+          if (called && turnOpen) flushTranscript("party");
         }
         // A typed correction fetches its window before sending the replacement turn.
         // Keep accepting microphone input, but discard playback from the superseded reply.
         if (awaitingCorrection && !content.inputTranscription?.text) return;
         awaitingCorrection = false;
+        if (content.outputTranscription?.text || content.modelTurn?.parts?.length) {
+          startTurn();
+          awaitingReply = false;
+          wordsOwed = false;
+        }
         if (content.outputTranscription?.text) {
           flushTranscript("party");
           agentTranscript += content.outputTranscription.text;
@@ -261,7 +304,14 @@ export function openGoogleRealtimeSession(
         if (content.turnComplete || content.generationComplete) {
           flushTranscript("party");
           flushTranscript("agent");
-          if (content.turnComplete) turn++;
+          if (content.turnComplete) {
+            turn++;
+            // A step may run after its turn; the answer to its result is still the same request.
+            if (turnOpen && !calls.size && !awaitingReply) {
+              turnOpen = false;
+              wordsOwed = !turnWords.trim();
+            }
+          }
         }
       },
       onClose: (closedOnPurpose, error) => {
@@ -275,16 +325,13 @@ export function openGoogleRealtimeSession(
       historySeeded: !!request.initialHistory,
       liveUsage: meter?.read,
       appendAudio: (payload, boundedReplay) => {
+        const audio = {
+          mimeType: `audio/pcm;rate=${GEMINI_INPUT_RATE}`,
+          data: encodeInboundForGemini(payload, format),
+        };
         return handle.send(
           {
-            realtimeInput: {
-              mediaChunks: [
-                {
-                  mimeType: `audio/pcm;rate=${GEMINI_INPUT_RATE}`,
-                  data: encodeInboundForGemini(payload, format),
-                },
-              ],
-            },
+            realtimeInput: DEDICATED_AUDIO_MODELS.has(model) ? { audio } : { mediaChunks: [audio] },
           },
           { dropIfBackedUp: !boundedReplay },
         );
@@ -303,6 +350,13 @@ export function openGoogleRealtimeSession(
         if (respond) {
           awaitingCaller = false;
           awaitingCorrection = false;
+        } else if (screen) {
+          heldView = text;
+          return true;
+        }
+        if (screen) {
+          text = [heldView, text].filter(Boolean).join("\n\n");
+          heldView = "";
         }
         return handle.send({
           clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: respond },
@@ -322,6 +376,7 @@ export function openGoogleRealtimeSession(
         if (!call) return;
         const { name } = call;
         calls.delete(callId);
+        awaitingReply = respond;
         handle.send({
           toolResponse: {
             functionResponses: [

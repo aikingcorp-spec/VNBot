@@ -17,6 +17,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useRef, useState } from "react";
 import { pageHeader } from "../../lib/pages/page-header";
 import { DARWIN_WINDOW_CONTROLS_WIDTH_PX } from "../../lib/platform/desktop";
+import { IconTooltip } from "../IconTooltip";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { PageDrawing, usePageDrawing } from "./PageDrawing";
 
@@ -39,6 +40,7 @@ export function PageView({
   onRunRoutine,
   routineVersion,
   onSource,
+  lists,
   onComment,
   onSections,
   onSaveState,
@@ -63,6 +65,8 @@ export function PageView({
   onRunRoutine?: (id: string) => void;
   /** Reads one of the page's live sources as the person viewing it. */
   onSource?: ComponentProps<typeof PageDrawing>["onSource"];
+  /** Reads and changes the page's lists as the person viewing it. */
+  lists?: ComponentProps<typeof PageDrawing>["lists"];
   onComment?: (selection: PageSelection) => void;
   onSections?: (sections: PageSectionAnchor[]) => void;
   onSaveState?: (values: PageState) => void;
@@ -156,23 +160,22 @@ export function PageView({
               )}
               style={{ height: height + 32 }}
             />
-            {/* Keyboard opening focuses Close. A focus-triggered tooltip would consume the
-                first Escape before the dialog could dismiss. Keep the hover hint native. */}
-            <DialogClose
-              ref={closeButton}
-              aria-label={t`Close page`}
-              title={t`Close page`}
-              render={
-                <Button
-                  variant="floating"
-                  size="icon-lg"
-                  className={closeButtonClass}
-                  style={closeButtonStyle}
-                />
-              }
-            >
-              <X className="size-4" strokeWidth={1.75} />
-            </DialogClose>
+            <IconTooltip label={t`Close page`} openOnFocus={false}>
+              <DialogClose
+                ref={closeButton}
+                aria-label={t`Close page`}
+                render={
+                  <Button
+                    variant="floating"
+                    size="icon-lg"
+                    className={closeButtonClass}
+                    style={closeButtonStyle}
+                  />
+                }
+              >
+                <X className="size-4" strokeWidth={1.75} />
+              </DialogClose>
+            </IconTooltip>
             <div
               className={`pointer-events-none absolute inset-x-0 z-10 flex justify-center print:hidden ${topOffsetClass} ${compact ? "pl-[50px] pr-[224px]" : macChrome ? "pl-[128px] pr-[264px]" : "pl-[56px] pr-[264px]"}`}
             >
@@ -219,6 +222,7 @@ export function PageView({
                   onRunRoutine={onRunRoutine}
                   routineVersion={routineVersion}
                   onSource={onSource}
+                  lists={lists}
                   onComment={onComment}
                   onSections={onSections}
                   onSaveState={onSaveState}

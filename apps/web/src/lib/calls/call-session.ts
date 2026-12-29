@@ -14,7 +14,7 @@ export {
 export { SIGNED_IN_USER_KEY } from "./signed-in-user.js";
 
 import { t } from "@lingui/core/macro";
-import type { ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type { CardAnswer, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import {
   CALL_ECHO_GUARD_MS,
   callClientNonce,
@@ -25,6 +25,7 @@ import {
   createCallSendTracker,
   createCallThreadGuard,
   createInterimBargeIn,
+  failedCallTurn,
   isApprovalAskBlock,
   isCallBargeIn,
   isChatMovedError,
@@ -38,6 +39,7 @@ import {
   spokenMemory,
   withBotSpeech,
 } from "@rakazo/core";
+import { callFailureSpeech } from "@rakazo/i18n/voice";
 import { toast } from "@rakazo/ui-web";
 import { reportClientError } from "../platform/monitoring";
 import type { RpcClient } from "../query/rpc.js";
@@ -58,7 +60,7 @@ import type { LiveVoiceClient } from "./live-voice-client.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
 import { publishSignedInUser, watchOtherTabs } from "./signed-in-user.js";
 import { speaker } from "./tts.js";
-import { ensureVoiceConsent } from "./voice-consent";
+import { consentDeclined, ensureVoiceConsent } from "./voice-consent";
 
 let native: NativeVoice | null = null;
 let nativeLease: ReturnType<typeof setInterval> | null = null;
@@ -131,6 +133,7 @@ let awaitingReply = false;
 /** The run whose approval card the caller was sent to answer on screen. */
 let approvalRunId: string | null = null;
 let awaitedRunId: string | null = null;
+let followUpRunId: string | undefined;
 const finishedRunIds = new Set<string>();
 /** Counting down an interim phrase heard over the reply, before it counts as cutting in. */
 const interim = createInterimBargeIn(() => {
@@ -145,7 +148,6 @@ const interim = createInterimBargeIn(() => {
 callAutoLanguage.subscribe(() => {
   if (transcribe === false || liveMode) return;
   chosenAutoLanguage = callAutoLanguage.get();
-  // A turn the old choice could not open (no transcription for it) opens with the new one.
   if (state?.phase === "listening" && !micOpen && chosenAutoLanguage !== autoLanguage) {
     void openMic();
     if (micOpen) set({ caption: "" });
@@ -190,18 +192,25 @@ export function startCall(call: StartCallOptions): void {
   awaitingReply = false;
   approvalRunId = null;
   awaitedRunId = null;
+  followUpRunId = undefined;
   finishedRunIds.clear();
   ring(call);
-  if (typeof call.realtime === "object" && !call.answered) {
+  if (typeof call.realtime === "object") {
+    if (call.answered) set({ phase: "thinking" });
     const activeCallId = callId;
     const credentialId = call.realtime.credentialId;
     const client = callRpc;
     const isCurrent = () => Boolean(state && callId === activeCallId);
     const voice = new NativeVoice({
-      connect: async (offer, signal) =>
-        (await client.voice.realtime.connect({ botId: call.botId, offer }, { signal })).answer,
+      connect: (offer, signal) =>
+        client.voice.realtime
+          .connect({ botId: call.botId, offer, credentialId }, { signal })
+          .then(({ answer }) => answer),
       ready: () => {
         if (isCurrent()) {
+          settleAnswered(true);
+          const opening = call.answered?.opening.trim();
+          if (opening) voice.speak(opening);
           set({ connectedAt: Date.now(), phase: "listening" });
           reactToThread();
         }
@@ -229,41 +238,33 @@ export function startCall(call: StartCallOptions): void {
           },
         }),
       error: (message) => {
-        if (isCurrent()) set({ caption: message, phase: "listening", muted: true });
+        if (!isCurrent()) return;
+        settleAnswered(false);
+        set({ caption: message, phase: "listening", muted: true });
       },
     });
     native = voice;
     const leaseController = new AbortController();
     nativeLeaseController = leaseController;
+    const revoke = (caption: string) => {
+      if (leaseController.signal.aborted || !isCurrent()) return;
+      voice.close();
+      if (nativeLease) clearInterval(nativeLease);
+      nativeLease = null;
+      leaseController.abort();
+      settleAnswered(false);
+      set({ caption, muted: true });
+    };
     nativeLease = setInterval(() => {
       void client.voice.realtime
         .status(undefined, {
           signal: AbortSignal.any([leaseController.signal, AbortSignal.timeout(8_000)]),
         })
         .then((status) => {
-          if ((!status.enabled || status.credentialId !== credentialId) && isCurrent()) {
-            voice.close();
-            if (nativeLease) clearInterval(nativeLease);
-            nativeLease = null;
-            leaseController.abort();
-            set({
-              caption: t`Voice calls were turned off. Hang up to close this call.`,
-              muted: true,
-            });
-          }
+          if (!status.enabled || status.credentialId !== credentialId)
+            revoke(t`Voice calls were turned off. Hang up to close this call.`);
         })
-        .catch(() => {
-          if (!leaseController.signal.aborted && isCurrent()) {
-            voice.close();
-            if (nativeLease) clearInterval(nativeLease);
-            nativeLease = null;
-            leaseController.abort();
-            set({
-              caption: t`The computer connection was lost. Hang up and reconnect.`,
-              muted: true,
-            });
-          }
-        });
+        .catch(() => revoke(t`The computer connection was lost. Hang up and reconnect.`));
     }, 10_000);
     watchThread(call.botId);
     emit();
@@ -301,7 +302,7 @@ export function startCall(call: StartCallOptions): void {
       }
       if (heard.status === "listening") {
         set({ heard: pendingCallSecretAsk(thread) ? "" : heard.transcript });
-        watchInterim(heard.transcript);
+        if (state.phase === "speaking") interim.hear(heard.transcript);
       } else interim.clear();
       if (heard.error) {
         if (heard.status === "idle") micOpen = false;
@@ -354,7 +355,8 @@ export function startCall(call: StartCallOptions): void {
     }, neverStarted);
   else startAudio();
   function startAudio() {
-    if (call.realtime && typeof WebSocket !== "undefined") {
+    const hasSocket = typeof WebSocket !== "undefined";
+    if (call.realtime && (hasSocket || call.realtimeOnly)) {
       liveMode = true;
       liveOnly = call.realtimeOnly === true;
       // Already picked up, so it connects rather than rings.
@@ -379,6 +381,7 @@ export function startCall(call: StartCallOptions): void {
         subscribeLegacyAudio();
         openTurns(state.connectedAt ?? undefined, reason);
       };
+      if (!hasSocket) return fallback();
       const spaceId = callSpaceId;
       const connect = () =>
         import("./live-voice-client.js")
@@ -406,12 +409,14 @@ export function startCall(call: StartCallOptions): void {
             });
           })
           .catch(() => fallback());
-      if (call.liveFallbacks) {
-        void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, true).then(
-          connect,
-          neverStarted,
-        );
-      } else void connect();
+      // Nothing listens, answers or connects until the voice's service is agreed to.
+      void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, "live").then(
+        connect,
+        (error) => {
+          if (!signal.aborted && !consentDeclined(error)) toast.error(t`Could not start the call`);
+          neverStarted();
+        },
+      );
       return;
     }
 
@@ -434,8 +439,8 @@ export function prepareCallAudio(): void {
 export function endCall(): void {
   // Hanging up while the call still connects is the user's own end to it.
   settleAnswered(true);
-  // A caller hang-up closes the call server-side, which files the marker and the wrap-up
-  // run. The bot's own end_call already did that, so only tell the server when it did not.
+  // A caller hang-up closes the call server-side, which files the marker.
+  // The bot's own end_call already did that, so only tell the server when it did not.
   if (state && ending.current.kind !== "bot_ended") {
     const { botId, connectedAt } = state;
     const closingCallId = callId;
@@ -485,6 +490,7 @@ function dropCall(): void {
   awaitingReply = false;
   approvalRunId = null;
   awaitedRunId = null;
+  followUpRunId = undefined;
   finishedRunIds.clear();
   unsubSpeech?.();
   unsubDictation?.();
@@ -650,7 +656,7 @@ function speakFarewell(payload: Record<string, unknown>) {
   void (afterReply ? speaker.queue(farewell, options) : speaker.speak(farewell, options));
 }
 
-export async function answerCallApproval(approval: CallApproval, answer: string) {
+export async function answerCallApproval(approval: CallApproval, answer: CardAnswer["answer"]) {
   if (!identity || state?.approval !== approval) throw new Error(t`Could not submit this answer`);
   const { botId } = state;
   const { runId, messageId } = approval;
@@ -660,18 +666,18 @@ export async function answerCallApproval(approval: CallApproval, answer: string)
   spokenMessageIds.add(messageId);
   approvalRunId = runId;
   awaitingReply = true;
+  const client = callRpc;
   const request = callThread.run((expectedThreadId) =>
-    callRpc.threads.answer({ botId, expectedThreadId, runId, messageId, approvalEffectId, answer }),
+    client.threads.answer({ botId, expectedThreadId, runId, messageId, approvalEffectId, answer }),
   );
   try {
-    await request.finally(callSends.track(callId, request));
+    await request.finally(callSends.track(previous.callId, request));
   } catch (error) {
     if (callId === previous.callId && approvalRunId === runId && awaitingReply)
       ({ approvalRunId, awaitingReply } = previous);
     throw error;
   }
 }
-
 function commit(next: ThreadSnapshot | null) {
   if (!next) return null;
   callThread.recordThreadId(next.threadId);
@@ -811,6 +817,7 @@ async function handleTranscript(text: string) {
     return;
   }
   approvalRunId = null;
+  followUpRunId = turn.kind === "follow_up" ? thread?.run?.id : undefined;
   awaitedRunId = turn.kind === "answer" ? turn.runId : null;
   awaitingReply = true;
   set({ heard: text, phase: "thinking", exchanges: [...exchanges, { role: "user", text }] });
@@ -857,21 +864,7 @@ async function handleTranscript(text: string) {
   }
 }
 
-/**
- * Interim results are the only signal that arrives while the caller is still talking.
- * A qualifying phrase that stands for INTERIM_BARGE_IN_MS stops the audio at once; the
- * dictation session keeps running, so its silence window finishes the utterance and
- * handleTranscript sends it as the next turn.
- */
-function watchInterim(text: string) {
-  if (state?.phase !== "speaking") return;
-  interim.hear(text);
-}
-
-/**
- * Speak the bot's reply to the caller's latest turn. A call never speaks tool activity: the
- * card's phase indicator is the only feedback, so nothing talks over the caller.
- */
+/** Speak the latest reply, leaving tool activity to the call card. */
 function reactToThread() {
   // Nothing is spoken before the call picks up, during a live realtime session, or over the bot's opening.
   if (!state || liveMode || state.phase === "ringing" || openingPending) return;
@@ -926,8 +919,6 @@ function reactToThread() {
             : "";
       const said = instruction ? (rest ? thenSay(rest, instruction) : instruction) : rest;
       const options = { botId, messageId: lastBot.id, callId, spaceId: callSpaceId, deviceVoice };
-      // The rest follows the sentences still playing; with nothing left, the turn ends once
-      // they have played.
       if (liveMode) return;
       if (!said) {
         if (!speaker.isSpeaking()) guardThenListen();
@@ -941,12 +932,24 @@ function reactToThread() {
       finishTurnWithoutReply();
     }
   }
-  if (awaitingReply && replyRunId && finishedRunIds.has(replyRunId)) {
+  const failed = failedCallTurn(thread, callId, replyRunId, followUpRunId);
+  if (awaitingReply && (failed || (replyRunId && finishedRunIds.has(replyRunId)))) {
     awaitingReply = false;
     approvalRunId = null;
     awaitedRunId = null;
-    const runError = thread?.run?.id === replyRunId ? thread.run.error : undefined;
-    set({ caption: runError ? runErrorSummary(runError) : errorText(undefined) });
+    if (failed) {
+      const text = callFailureSpeech(failed.error);
+      streamRunId = null;
+      spokenMemory.remember(text);
+      set({
+        heard: "",
+        caption: failed.error ? runErrorSummary(failed.error) : text,
+        exchanges: withBotSpeech(state.exchanges, text, false),
+      });
+      void speaker.speak(text, { botId, callId, spaceId: callSpaceId, deviceVoice });
+      return;
+    }
+    set({ caption: errorText(undefined) });
     finishTurnWithoutReply();
   }
 }
@@ -960,10 +963,7 @@ function finishTurnWithoutReply() {
   if (!speaker.isSpeaking()) guardThenListen();
 }
 
-/**
- * Says each finished sentence of the reply while its run is still writing it, when the server
- * marks that text as the reply. Without the mark, the reply is said once it is whole.
- */
+/** Streams finished sentences only from progress marked as reply text. */
 function speakAsWritten(runId: string | null, messages: readonly ThreadMessage[]) {
   if (!state || !runId || !awaitingReply || !runWorking(runId)) return;
   const sentences = replySpeech.take(messages, runId);

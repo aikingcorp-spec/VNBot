@@ -1,10 +1,14 @@
 import type { AiConsentStatus, AiRecipient, LiveConsent, SettingsScope } from "@rakazo/contracts";
+import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
 import { ensureAiDataConsent } from "@rakazo/core";
+import type { VoiceSharingPurpose } from "@rakazo/i18n/voice";
+import { voiceSharingQuery } from "@rakazo/i18n/voice";
 import { createSpaceRpc } from "../query/rpc";
 
 export type VoiceConsentRequest = {
   recipient: AiRecipient;
   privacyUrl?: string;
+  purpose?: VoiceSharingPurpose;
   finish(allowed: boolean): void;
 };
 let requests: VoiceConsentRequest[] = [];
@@ -36,6 +40,7 @@ export function promptDataConsent(
   recipient: AiRecipient,
   privacyUrl?: string,
   signal?: AbortSignal,
+  purpose?: VoiceSharingPurpose,
 ): Promise<boolean> {
   signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
@@ -43,6 +48,7 @@ export function promptDataConsent(
     const request: VoiceConsentRequest = {
       recipient,
       privacyUrl,
+      purpose,
       finish(allowed) {
         if (!requests.includes(request)) return;
         requests = requests.filter((item) => item !== request);
@@ -58,16 +64,20 @@ export function promptDataConsent(
   });
 }
 
+/** The person said no, rather than the question failing. */
+export const consentDeclined = (error: unknown) =>
+  error instanceof Error && error.message === AI_CONSENT_REQUIRED;
+
 /** Pin disclosure and its grant to the same Space as the pending speech request. */
 export async function ensureVoiceConsent(
   spaceId: string | null,
   scope?: SettingsScope,
   signal?: AbortSignal,
   expectedUserId?: string,
-  liveVoice = false,
+  purpose: VoiceSharingPurpose = "call",
 ) {
   signal?.throwIfAborted();
-  const key = JSON.stringify([spaceId, scope, expectedUserId, liveVoice]);
+  const key = JSON.stringify([spaceId, scope, expectedUserId, purpose]);
   if ((allowedUntil.get(key) ?? 0) > Date.now()) return;
   const generation = consentGeneration;
   const client = createSpaceRpc(spaceId, expectedUserId);
@@ -77,12 +87,12 @@ export async function ensureVoiceConsent(
       client.aiConsent.status(
         {
           uses: ["voice"],
-          ...(liveVoice ? { liveVoice } : {}),
+          ...voiceSharingQuery(purpose),
           ...(scope ? { settingsScope: scope } : {}),
         },
         { signal },
       ),
-    prompt: (recipient, privacyUrl) => promptDataConsent(recipient, privacyUrl, signal),
+    prompt: (recipient, privacyUrl) => promptDataConsent(recipient, privacyUrl, signal, purpose),
     allow: (input) => {
       signal?.throwIfAborted();
       return client.aiConsent.allow({ ...input, ...(scope ? { settingsScope: scope } : {}) });
@@ -115,4 +125,18 @@ export async function approveLiveControl(
   const keys = recipients.filter((r) => !r.allowed).map((r) => r.key);
   if (keys.length) await allow({ scope, version, keys });
   return grant;
+}
+
+/** The same question for account voice, which is billed to the person's own plan. */
+export async function accountLiveConsent(credentialId: string, name: string): Promise<LiveConsent> {
+  const digest = async (text: string) =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+  return {
+    scope: await digest("account-voice"),
+    version: "account-1",
+    // Choosing the account in Voice settings already allowed it to receive audio.
+    recipients: [{ key: await digest(credentialId), name, allowed: true }],
+  };
 }

@@ -5,15 +5,16 @@ import { SCREEN_RECONNECT_STABLE_MS } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { ComponentProps } from "react";
 import { act } from "react";
-import type { Root } from "react-dom/client";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SCREEN_FRAME_LOAD_TIMEOUT_MS, screenFrames } from "../../../lib/computers/computer-screen";
+import { createQueryRoot } from "../../../lib/query/query-root.test-support";
 
 vi.mock("@rakazo/ui-web", () => ({
   Button: (props: ComponentProps<"button">) => <button type="button" {...props} />,
   Spinner: () => null,
 }));
+const billing = vi.hoisted(() => ({ status: null as { canPay: boolean } | null }));
+vi.mock("../../../components/billing/SubscriptionGate", () => ({ useBilling: () => billing }));
 vi.mock("../../../components/computers/ComputerMaintenanceActions", () => ({
   ComputerMaintenanceActions: () => <button type="button">Restore last save</button>,
 }));
@@ -24,7 +25,7 @@ import type { ComputerState } from "./use-computer";
 import { useComputerControls, useComputerState } from "./use-computer";
 
 let container: HTMLDivElement;
-let root: Root;
+let root: ReturnType<typeof createQueryRoot>;
 let state: ComputerState;
 let codes = 0;
 type ScreenAnswer = { url: string; singleUseSignIn?: { screen: string } };
@@ -81,6 +82,7 @@ async function report(rakazoScreen: string) {
 }
 
 beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
   codes = 0;
   activeId = "bot-1";
@@ -95,7 +97,7 @@ beforeEach(async () => {
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
   container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
+  root = createQueryRoot(container);
   await act(async () => root.render(<Harness />));
   // The screen is read only while the full computer window is open.
   await act(async () => state.setComputerOpen(true));
@@ -106,6 +108,30 @@ afterEach(() => {
   container.remove();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it("replaces the restarted screen even when the URL stays the same and an older read is pending", async () => {
+  await act(async () => state.setComputerBotId("bot-1"));
+  screenAnswer = () => singleUseScreen("reused");
+  await read();
+  const original = container.querySelector("iframe");
+  expect(original).not.toBeNull();
+
+  const stale = deferred<ScreenAnswer>();
+  screenUrl.mockReturnValueOnce(stale.promise);
+  await act(async () => {
+    const pending = state.refreshComputerScreen("bot-1");
+    state.restartComputerScreen("bot-1");
+    await state.refreshComputerScreen("bot-1");
+    stale.resolve(singleUseScreen("stale"));
+    await pending;
+  });
+
+  expect(code()).toBe("reused");
+  const replacement = container.querySelector("iframe");
+  expect(replacement).not.toBeNull();
+  expect(replacement).not.toBe(original);
+  expect(screenUrl).toHaveBeenCalledTimes(3);
 });
 
 it("shows a single-use screen's failure and waits for Retry rather than spend another code", async () => {
@@ -769,6 +795,9 @@ it("closes the computer view on Escape, but not on the Escape that ends an IME c
     return (
       <>
         <textarea aria-label="Goal" />
+        <main data-beside-computer="true">
+          <input />
+        </main>
         <ComposerReplyPreview author="Helper" text="Quote" onDismiss={dismissReply} />
       </>
     );
@@ -793,6 +822,21 @@ it("closes the computer view on Escape, but not on the Escape that ends an IME c
   expect(dismissReply).not.toHaveBeenCalled();
   await press({ cancelable: true });
   expect(dismissReply).toHaveBeenCalledOnce();
+
+  // An Escape in the chat beside the computer is the chat's own, also when it removes its field.
+  await act(async () => state.setComputerOpen(true));
+  container.querySelector("main")!.addEventListener("keydown", (event) => {
+    (event.target as HTMLElement).remove();
+  });
+  await act(async () => {
+    container
+      .querySelector("main input")!
+      .dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+  });
+  expect(state.computerOpen).toBe(true);
+  expect(dismissReply).toHaveBeenCalledTimes(2);
 });
 
 it("reads a running computer's screen for the bot panel without keeping it awake or waking it", async () => {
@@ -849,14 +893,14 @@ async function renderTakingControl(
     leaseId: "lease-1",
     expiresAt: "",
   }),
-) {
-  const held = {
+  held = {
     botId: "bot-1",
     state: "running",
     controlHolder: "user",
     controlBotId: "bot-1",
     controlLeaseId: "lease-1",
-  } as never;
+  } as never,
+) {
   const release = vi.fn(async () => ({ ok: true }));
   const heartbeat = vi.fn(async () => ({ ok: true }));
   const rpc = {
@@ -909,6 +953,25 @@ async function renderTakingControl(
     handBack: (reason?: "done" | "skipped") => controls.releaseComputer(reason),
   };
 }
+
+it("opens to watch, without a status read first, when the server says this person may not take control", async () => {
+  const takeover = vi.fn(async () => ({ leaseId: "lease-1", expiresAt: "" }));
+  const watching = {
+    botId: "bot-1",
+    state: "running",
+    controlHolder: "none",
+    controlBotId: null,
+    canControl: false,
+  } as never;
+  const { takeControl } = await renderTakingControl(takeover, watching);
+  let opened!: boolean;
+  await act(async () => {
+    opened = await takeControl();
+  });
+  expect(opened).toBe(true);
+  expect(takeover).not.toHaveBeenCalled();
+  expect(state.computerError).toBeNull();
+});
 
 it("takes control when a view-only boot is already in progress", async () => {
   const takeover = vi.fn(async () => ({ leaseId: "lease-1", expiresAt: "" }));
@@ -967,6 +1030,38 @@ it("hands its lease back when the computer closes, and keeps it while open", asy
     { botId: "bot-1", leaseId: "lease-1" },
     { context: { keepalive: true } },
   );
+});
+
+it("forwards screen input activity on the next heartbeat while holding control", async () => {
+  const { heartbeat, takeControl } = await renderTakingControl();
+  const frameWindow = {};
+  const frame = { contentWindow: frameWindow } as unknown as HTMLIFrameElement;
+  await act(async () => {
+    state.setScreenFrame(frame);
+    await takeControl();
+  });
+  heartbeat.mockClear();
+
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: { rakazoScreen: "input" },
+      source: frameWindow as Window,
+    }),
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  expect(heartbeat).toHaveBeenCalledWith({
+    botId: "bot-1",
+    controlLeaseId: "lease-1",
+    userInput: true,
+  });
+
+  heartbeat.mockClear();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  expect(heartbeat).toHaveBeenCalledWith({ botId: "bot-1" });
 });
 
 it("hands its lease back when the app leaves an open computer", async () => {
@@ -1066,42 +1161,50 @@ it("reads the screen for the live event of a takeover that failed", async () => 
   expect(state.computerError).toBeTruthy();
 });
 
-it("offers Upgrade instead of a retry once the computer hours are spent", async () => {
-  const onUpgrade = vi.fn();
-  function Controls() {
-    state = useComputerState({
-      rpc: {} as never,
-      panel: null,
-      activeId: undefined,
-      activeBotId: { current: undefined },
-    });
-    const controls = useComputerControls({
-      rpc: {} as never,
-      state,
-      panel: null,
-      active: undefined,
-      bots: [],
-      botsRef: { current: [] },
-      activeBotId: { current: undefined },
-      activeGroupId: { current: undefined },
-      runStatus: undefined,
-      sandboxProvider: undefined,
-      refreshThread: vi.fn(),
-      refreshGroupThread: vi.fn(),
-      onUpgrade,
-      onSendError: vi.fn(),
-    });
-    return <>{controls.computerScreenError}</>;
-  }
-  await act(async () => root.render(<Controls />));
-  await act(async () => state.setComputerError(COMPUTER_ALLOWANCE_USED_ERROR));
-  const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent);
-  expect(buttons).toEqual(["Upgrade"]);
-  await act(async () => container.querySelector("button")!.click());
-  expect(onUpgrade).toHaveBeenCalledOnce();
-  await act(async () => state.commitComputer({ state: "running", kind: "browser" } as never));
-  expect(container.textContent).not.toContain("Upgrade");
-});
+it.each([true, false])(
+  "offers a way forward when the computer hours are spent (can pay: %s)",
+  async (canPay) => {
+    const onUpgrade = vi.fn();
+    billing.status = { canPay };
+    function Controls() {
+      state = useComputerState({
+        rpc: {} as never,
+        panel: null,
+        activeId: undefined,
+        activeBotId: { current: undefined },
+      });
+      const controls = useComputerControls({
+        rpc: {} as never,
+        state,
+        panel: null,
+        active: undefined,
+        bots: [],
+        botsRef: { current: [] },
+        activeBotId: { current: undefined },
+        activeGroupId: { current: undefined },
+        runStatus: undefined,
+        sandboxProvider: undefined,
+        refreshThread: vi.fn(),
+        refreshGroupThread: vi.fn(),
+        onUpgrade,
+        onSendError: vi.fn(),
+      });
+      return <>{controls.computerScreenError}</>;
+    }
+    await act(async () => root.render(<Controls />));
+    await act(async () => state.setComputerError(COMPUTER_ALLOWANCE_USED_ERROR));
+    const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent);
+    expect(buttons).toEqual(canPay ? ["Upgrade"] : []);
+    if (canPay) {
+      await act(async () => container.querySelector("button")!.click());
+      expect(onUpgrade).toHaveBeenCalledOnce();
+    } else {
+      expect(container.textContent).toContain("Ask your organization owner or an admin.");
+    }
+    await act(async () => state.commitComputer({ state: "running", kind: "browser" } as never));
+    expect(container.textContent).not.toContain("Upgrade");
+  },
+);
 
 it.each([true, false])(
   "explains a boot refused in a private chat (status says so: %s)",

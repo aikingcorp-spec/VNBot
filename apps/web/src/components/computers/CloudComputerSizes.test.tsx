@@ -227,6 +227,9 @@ it("shows the measured backup size on the affected computer in settings", async 
   });
   await render();
   expect(host.textContent).toContain("Team");
+  expect(host.querySelector('[data-slot="disclosure"] button')?.textContent).toContain(
+    "Backup skipped. Move at least",
+  );
   expect(host.textContent).toContain("Máy bot chưa được sao lưu (6,2 GiB / giới hạn 5 GiB).");
 });
 
@@ -298,6 +301,38 @@ it("never rounds the time left up", async () => {
   expect(level("small")?.textContent).toContain("Dùng được khoảng 3 giờ 54 phút");
   expect(level("large")?.textContent).not.toContain("Dùng được");
   expect(level("standard")?.textContent).toContain("Dùng được khoảng 1 giờ 57 phút");
+});
+
+it("does not say out of credits while credits remain, even under a minute left", async () => {
+  cloudComputers.size.get.mockResolvedValue({
+    ...prepaid,
+    credits: {
+      ...prepaid.credits!,
+      left: 1,
+      levels: [
+        { size: "small", creditsPerHour: 20 },
+        { size: "standard", creditsPerHour: 80 },
+      ],
+    },
+  });
+  await render();
+
+  expect(level("small")?.textContent).toContain("Dùng được khoảng 3 phút");
+  expect(level("standard")?.textContent).toContain("Dưới 1 phút");
+  expect(level("standard")?.textContent).not.toContain("Đã hết credits");
+
+  client.clear();
+  cloudComputers.size.get.mockResolvedValue({
+    ...prepaid,
+    credits: {
+      ...prepaid.credits!,
+      left: 0,
+      levels: [{ size: "small", creditsPerHour: 20 }],
+    },
+  });
+  await render();
+
+  expect(level("small")?.textContent).toContain("Đã hết credits");
 });
 
 it("saves a chosen level, and asks for an upgrade instead of saving a locked one", async () => {

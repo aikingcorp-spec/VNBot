@@ -4,6 +4,7 @@ import { runContinueJob } from "@rakazo/adapter-kit";
 import {
   BACKGROUND_HELPER_TRIGGER,
   mapConcurrent,
+  PENDING_HELPER_REPORT,
   settleWithTimeout,
   stuckWorkStatusMessages,
 } from "@rakazo/core";
@@ -135,6 +136,7 @@ export function createJobReconciler(
     reconcileModelCredits?: () => Promise<void>;
     reconcileRoutineRetryNotices?: () => Promise<void>;
     reconcileEndedRoutines?: () => Promise<void>;
+    reconcileAppTriggers?: () => Promise<void>;
     reconcileStrategicInitiatives?: () => Promise<void>;
     reconcileSecurityEventRetention?: () => Promise<void>;
     reconcileAuditLog?: () => Promise<void>;
@@ -150,6 +152,8 @@ export function createJobReconciler(
     reconcileInvoiceRetention?: () => Promise<void>;
     reconcileAccountingNotices?: () => Promise<void>;
     reconcileDeadJobs?: () => Promise<void>;
+    /** Frees the jobs and named queues of workers whose lease lapsed. */
+    reconcileAbandonedWorkers?: () => Promise<void>;
     /** Gives chat messages whose backup job was lost a new one. */
     reconcileChatDelivery?: () => Promise<void>;
     /** The process's database outage streak; defaults to the shared one. */
@@ -177,6 +181,7 @@ export function createJobReconciler(
   let lastCompletedAt = Date.now();
   let stuckCursor: Cursor | undefined;
   let runCursor: Cursor | undefined;
+  let helperCursor: Cursor | undefined;
   let routineCursor: Cursor | undefined;
   let controlCursor: ControlCursor | undefined;
   let controlScanDeadline: Date | undefined;
@@ -190,6 +195,7 @@ export function createJobReconciler(
     deps.reconcileComputerUpdates,
     deps.reconcileRoutineRetryNotices,
     deps.reconcileEndedRoutines,
+    deps.reconcileAppTriggers,
     deps.reconcileStrategicInitiatives,
     deps.reconcileSecurityEventRetention,
     deps.reconcileAuditLog,
@@ -204,6 +210,7 @@ export function createJobReconciler(
     deps.reconcileInvoiceRetention,
     deps.reconcileAccountingNotices,
     deps.reconcileDeadJobs,
+    deps.reconcileAbandonedWorkers,
     deps.reconcileChatDelivery,
   ].filter((reconcile) => reconcile !== undefined);
   const housekeepingRunning = new Map<() => Promise<void>, Promise<void>>();
@@ -363,6 +370,41 @@ export function createJobReconciler(
             }
           }),
         );
+        // A worker may have died after a pause or an older worker returned the last sibling.
+        // Page past reports still in progress so they cannot starve later recoveries.
+        const held = await deps.prisma.run.findMany({
+          where: {
+            helperReport: PENDING_HELPER_REPORT,
+            ...(helperCursor
+              ? {
+                  OR: [
+                    { updatedAt: { gt: helperCursor.at } },
+                    { updatedAt: helperCursor.at, id: { gt: helperCursor.id } },
+                  ],
+                }
+              : {}),
+          },
+          orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+          take: batchSize,
+          select: {
+            id: true,
+            updatedAt: true,
+            spaceId: true,
+            botId: true,
+            userId: true,
+            sourceMessageId: true,
+          },
+        });
+        for (const run of held) {
+          await returnHelperOutcome({ prisma: deps.prisma, jobs: deps.jobs, events }, run).catch(
+            (error) => report("pending helper report reconciliation", error),
+          );
+        }
+        const lastHeld = held.at(-1);
+        helperCursor =
+          held.length === batchSize && lastHeld
+            ? { at: lastHeld.updatedAt, id: lastHeld.id }
+            : undefined;
         // A background helper whose result did not go back yet: a crash after it ended, or a
         // stop. A stopped helper only settles its card; anything else answers in the chat.
         const helpers = await deps.prisma.run.findMany({

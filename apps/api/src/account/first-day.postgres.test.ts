@@ -49,7 +49,7 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
   async function seedUserAndChief() {
     const prisma = handles!.prisma;
     const system = asSystem(prisma);
-    const userId = `first-day-${randomUUID()}`;
+    const userId = `${randomUUID()}-first-day`;
     const email = `${userId}@example.test`;
     userIds.push(userId);
     const seeded = await runAsSystem("seed first-day user and Chief", async () => {
@@ -140,7 +140,7 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
     const storedBlocks = storedMessageBlocks(messages[0]!);
     const serializedMessages = JSON.stringify(storedBlocks);
     expect(serializedMessages).toContain(
-      "Đây là cửa hàng của mình: https://shop.example.com/. Chief tìm hiểu giúp mình nhé.",
+      "Bạn tìm hiểu giúp mình trang này nhé: https://shop.example.com/.",
     );
     expect(serializedMessages).not.toContain(FIRST_DAY_PROMPT_MARKER);
     expect(serializedMessages).not.toContain("<untrusted_business_data>");
@@ -164,7 +164,7 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
       firstDay: run.task.firstDay,
       sourceBlocks: storedBlocks,
     });
-    expect(preview.promptSnippet).toContain("Đây là cửa hàng của mình");
+    expect(preview.promptSnippet).toContain("Bạn tìm hiểu giúp mình trang này nhé");
     expect(preview.promptSnippet).not.toContain(FIRST_DAY_PROMPT_MARKER);
     expect(preview.promptSnippet).not.toContain("<untrusted_business_data>");
 
@@ -224,7 +224,14 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
         reason: "Khách hỏi bảo hành nhiều.",
         firstTask: "Soạn mẫu trả lời sau bán.",
       },
+      {
+        name: "Đăng bài hằng tuần",
+        reason: "Ưu đãi cũ chưa gỡ.",
+        firstTask: "Chuẩn bị bài đăng thay thế.",
+      },
     ])!;
+    expect(block.options).toHaveLength(2);
+    expect(block.subtitle).toContain("Đăng bài hằng tuần");
     const message = await runAsSystem("seed closing choice message", () =>
       f.prisma.$transaction((tx) =>
         createThreadMessageInTransaction(tx, {

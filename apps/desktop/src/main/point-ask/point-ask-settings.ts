@@ -121,6 +121,7 @@ export function liveApproval(
   origin: string,
   owner: string,
   consent?: LiveConsent,
+  wholeScreen = false,
 ) {
   if (!consent?.recipients.length) return { key: undefined, remembered: false };
   const recipients = consent.recipients.map(({ key, name }) => JSON.stringify([key, name])).sort();
@@ -133,6 +134,7 @@ export function liveApproval(
         consent.version,
         !!prefs.localSpeech,
         recipients,
+        ...(wholeScreen ? ["windows-whole-screen"] : []),
       ]),
     )
     .digest("hex");

@@ -77,11 +77,7 @@ test("account settings retain saved languages and mirror Hebrew right-to-left", 
   await page.waitForURL(/\/app\/[^/]+$/);
   const sidebar = page.getByTestId("bots-sidebar");
   await expect(sidebar).toBeInViewport({ ratio: 1 });
-  const rail = page.getByTestId("app-rail");
-  await expect(rail).toBeInViewport({ ratio: 1 });
   const box = await sidebar.boundingBox();
-  const railBox = await rail.boundingBox();
-  expect(railBox!.x + railBox!.width).toBeCloseTo(page.viewportSize()!.width, 0);
-  expect(box!.x + box!.width).toBeCloseTo(railBox!.x, 0);
+  expect(box!.x + box!.width).toBeCloseTo(page.viewportSize()!.width, 0);
   await captureScreenshot(page, testInfo, "ui-locale-app-he");
 });

@@ -206,7 +206,7 @@ export default function SpaceSettings() {
       {overrides?.includes("confirmations") ? (
         <SettingsGroup>
           <ApprovalModeRow key="approvals" approvals={approvals} disabled={pending} />
-          {approvals.ruleCount ? (
+          {approvals.ruleCount !== null ? (
             <ApprovalRulesRow
               key="approval-rules"
               count={approvals.ruleCount}

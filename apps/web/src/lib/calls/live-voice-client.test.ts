@@ -5,6 +5,7 @@ import { startLiveVoiceSession } from "./live-voice-client.js";
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
+  "restart",
   "disconnect",
   "voice stop",
   "local failure",
@@ -86,6 +87,11 @@ it.each([
   receive({ type: "select_screen" });
   expect(getUserMedia).not.toHaveBeenCalled();
   receive({ type: "ready", screen: true });
+  if (end === "restart") {
+    receive({ type: "closed", error: "technical detail", code: "VOICE_RESTARTING" });
+    expect(onEnd).toHaveBeenCalledWith(expect.stringContaining("call again"));
+    return;
+  }
   expect(getUserMedia).toHaveBeenCalledOnce();
   expect(onUpdate).toHaveBeenCalledWith(
     expect.objectContaining({ connectedAt: expect.any(Number) }),

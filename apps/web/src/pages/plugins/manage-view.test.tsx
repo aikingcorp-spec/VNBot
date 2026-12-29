@@ -54,6 +54,7 @@ it("names each Remove button after the source it removes", () => {
     mcpError: null,
     mcpQuery: { refetch: vi.fn() },
     sources,
+    mcpServers: [],
     pending: null,
     refresh: vi.fn(),
   } as unknown as PluginConnections;

@@ -3,8 +3,8 @@ import { fileURLToPath } from "node:url";
 import { i18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
 import { humanizeToolName } from "@rakazo/core";
+import { builtinToolNames } from "@rakazo/i18n/builtin-tool-labels";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { builtinToolNames } from "./builtin-tool-labels";
 import {
   askCardDetail,
   askCardText,
@@ -52,6 +52,7 @@ const vi = (id: string, values: Record<string, string>) => i18n._({ id, values }
 
 describe("tool status lines", () => {
   it("has Vietnamese forms that keep the detail", () => {
+    expect(vi("Searching the web", {})).toBe("Đang tìm trên web");
     expect(vi("Searching the web: {detail}", { detail: "giá vàng SJC" })).toBe(
       "Đang tìm trên web: giá vàng SJC",
     );
@@ -59,6 +60,14 @@ describe("tool status lines", () => {
       "Đang dùng github: create_issue",
     );
     expect(vi("Using the page", {})).toBe("Đang thao tác trên trang");
+  });
+
+  it("wraps a connector label once and leaves built-in detail alone", () => {
+    expect(toolActivityLine("Search emails", "MAIL_SEARCH")).toBe("Using Search emails");
+    expect(toolActivityLine("Using github: create issue", "mcp__github__create_issue")).toBe(
+      "Using github: create issue",
+    );
+    expect(toolActivityLine("Chào bạn", "shell")).toBe("Chào bạn");
   });
 
   it("shows text it does not know as written", () => {
@@ -78,11 +87,13 @@ describe("tool status lines", () => {
       ),
       "utf8",
     );
-    const body = source.slice(source.indexOf("export function describeToolActivity"));
-    const returned = [
-      ...body.slice(0, body.indexOf("\n}\n")).matchAll(/return\s+(?:`([^`]*)`|"([^"]*)")/gu),
-    ].map((match) => (match[1] ?? match[2] ?? "").replace(/\$\{[^}]*\}/gu, "x"));
-    expect(returned.length).toBeGreaterThan(30);
+    const body = source.slice(source.indexOf("const BUILTIN_TOOL_ACTIVITY"));
+    const returned = [...body.matchAll(/`([A-Z][^`]*)`|"([A-Z][^"]*)"/gu)]
+      .map((match) => match[1] ?? match[2] ?? "")
+      // The skill labels are the start of one templated line.
+      .map((line) => (/^(?:Creating|Updating) skill$/u.test(line) ? `${line}: x` : line))
+      .map((line) => line.replace(/\$\{[^}]*\}/gu, "x"));
+    expect(returned.length).toBeGreaterThan(100);
     for (const line of returned) expect(isToolActivityLine(line), line).toBe(true);
     expect(isToolActivityLine("Running tools")).toBe(true);
   });
@@ -179,4 +190,68 @@ it("keeps arbitrary tool ids and recorded labels off the default status", () => 
   expect(finishedRecordedStep(raw)).toBe("Done");
   expect(failedRecordedStep(raw)).toBe("Couldn't finish");
   expect(stoppedRecordedStep(raw)).toBe("Stopped");
+});
+
+it("gives every built-in tool a plain status line without raw names, commands or paths", () => {
+  for (const name of builtinToolNames()) {
+    const label = usingKnownTool(name);
+    expect(label.length, name).toBeGreaterThan(0);
+    expect(label, name).not.toContain("_");
+    expect(label, name).not.toContain("/home/example");
+    expect(label, name).not.toContain("rm -rf");
+    expect(label, name).not.toBe("Working…");
+  }
+});
+
+it("names the site being read, never the rest of its address", () => {
+  expect(
+    usingKnownTool("web_fetch", "Reading page: https://www.example.com/gia-dinh?token=x"),
+  ).toBe("Reading example.com");
+  expect(usingKnownTool("browser_navigate", "Opening page: https://shop.example.com/a")).toBe(
+    "Reading shop.example.com",
+  );
+  for (const odd of ["Reading page: not a url", "Reading page: http://localhost:3000/x", undefined])
+    expect(usingKnownTool("web_fetch", odd)).toBe("Reading the page");
+});
+
+it("does not describe reading as doing, or doing as reading", () => {
+  expect(usingKnownTool("schedule_list")).not.toBe(usingKnownTool("schedule_create"));
+  expect(usingKnownTool("read_email")).not.toBe(usingKnownTool("send_email"));
+  expect(usingKnownTool("list_fleet")).not.toBe(usingKnownTool("spawn_bot"));
+  expect(usingKnownTool("list_reminders")).not.toBe(usingKnownTool("create_reminder"));
+});
+
+it("shows only a short plain topic from a web search", () => {
+  expect(usingKnownTool("web_search", "Searching the web: món chay dễ làm")).toBe(
+    "Searching the web: món chay dễ làm",
+  );
+  for (const query of [
+    "https://example.test/x?token=fake",
+    "/home/private",
+    "<tag>text</tag>",
+    "password example",
+    "Bearer fake",
+    "api key sample",
+    "otp 123456",
+    "a".repeat(64),
+  ]) {
+    expect(usingKnownTool("web_search", `Searching the web: ${query}`)).toBe(
+      "Looking for information online",
+    );
+  }
+  expect(usingKnownTool("read_email", "Running: unrelated")).toBe("Checking messages");
+});
+
+it.each([
+  ["read_mac_mail", "Checking messages"],
+  ["send_email", "Sending a message"],
+  ["delete_email", "Deleting a message"],
+  ["draft_mac_mail", "Writing a message"],
+  ["ticket_get", "Checking your task list"],
+  ["schedule_cancel", "Cancelling a schedule"],
+  ["skill_update", "Updating instructions"],
+  ["forget_memory", "Removing a memory"],
+  ["spawn_bot", "Creating a bot"],
+])("names the action for %s", (tool, label) => {
+  expect(usingKnownTool(tool)).toBe(label);
 });

@@ -1,13 +1,17 @@
 import { userInfo } from "node:os";
+import { prepaidPeriodJob } from "@rakazo/adapter-kit";
 import {
   createAccountingNotices,
   GraphileJobPublisher,
   PostgresRealtimeFanout,
   queuePrepaidComputerChecks,
+  queuePrepaidReminders,
+  sandboxAllowance,
   settleIncomingTransfer,
 } from "@rakazo/adapters";
+import { computerCreditMicros } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
+import type { BillingOrder, Prisma } from "@rakazo/db";
 import {
   endRefundedPlan,
   findPrepaidOrderByCode,
@@ -15,6 +19,7 @@ import {
   PREPAID_RETENTION_MS,
   prepaidRetentionEndsAt,
   recordAuditEvent,
+  refundSurplusMinutes,
   runAsSystem,
   withdrawOrderCredits,
 } from "@rakazo/db";
@@ -312,7 +317,10 @@ async function listPrepaidPaymentsToReconcile({ prisma }: AdminContext, days: nu
     () =>
       Promise.all([
         prisma.billingPayment.findMany({
-          where: { outcome: { in: ["unmatched", "duplicate_order"] }, receivedAt: { gte: since } },
+          where: {
+            outcome: { in: ["unmatched", "duplicate_order", "duplicate_event"] },
+            receivedAt: { gte: since },
+          },
           orderBy: { receivedAt: "desc" },
           select: {
             id: true,
@@ -321,6 +329,7 @@ async function listPrepaidPaymentsToReconcile({ prisma }: AdminContext, days: nu
             currency: true,
             content: true,
             referenceCode: true,
+            matchedCode: true,
             receivedAt: true,
             order: { select: { orderCode: true, organizationId: true } },
           },
@@ -351,7 +360,7 @@ async function listPrepaidPaymentsToReconcile({ prisma }: AdminContext, days: nu
     ),
     ...payments.map(
       (payment) =>
-        `${payment.receivedAt.toISOString()}  ${payment.outcome}  ${payment.amountMinor} ${payment.currency.toUpperCase()}  order ${payment.order?.orderCode ?? "-"}  ref ${payment.referenceCode ?? "-"}  content "${payment.content}"  payment ${payment.id}`,
+        `${payment.receivedAt.toISOString()}  ${payment.outcome}  ${payment.amountMinor} ${payment.currency.toUpperCase()}  order ${payment.order?.orderCode ?? payment.matchedCode ?? "-"}  ref ${payment.referenceCode ?? "-"}  content "${payment.content}"  payment ${payment.id}`,
     ),
     ...overpaid.map(
       (order) =>
@@ -451,9 +460,66 @@ async function returnOrderMoney(
   // Without an order row to hold, two refunds of one order take turns on its accounting record.
   await tx.$queryRaw`
     SELECT "orderId" FROM billing_accounting_records WHERE "orderId" = ${orderId} FOR UPDATE`;
-  if ((await orderMoneyKept(tx, { id: orderId, code })) > 0) return null;
+  const kept = await orderMoneyKept(tx, { id: orderId, code });
+  await tx.billingAccountingRecord.updateMany({
+    where: { orderId, issuedAt: null },
+    data: { amountMinor: kept, revision: { increment: 1 } },
+  });
+  if (kept > 0) {
+    const paid = await tx.billingOrder.findUnique({ where: { id: orderId } });
+    if (!paid || paid.receivedMinor <= paid.amountMinor || kept + amountVnd <= paid.amountMinor)
+      return null;
+    const time =
+      paid.credits === null
+        ? await refundSurplusMinutes(tx, paid, kept, amountVnd).catch(refundError)
+        : null;
+    const topUp =
+      paid.credits === null ? null : await refundSurplusCredits(tx, paid, kept, amountVnd);
+    return { organizationId: paid.organizationId, time, topUp };
+  }
   const credits = await withdrawOrderCredits(tx, orderId);
-  return { credits: credits.length, plan: await endRefundedPlan(tx, orderId) };
+  const plan = await endRefundedPlan(tx, orderId).catch(refundError);
+  return { organizationId: plan?.organizationId, credits: credits.length, plan };
+}
+
+function refundError(error: unknown): never {
+  throw error instanceof ClientError ? new AdminCommandError(error.message) : error;
+}
+
+/** Keep any credits that already paid for a run, so replay cannot debit another purchase. */
+async function refundSurplusCredits(
+  tx: Prisma.TransactionClient,
+  order: BillingOrder,
+  kept: number,
+  returned: number,
+) {
+  const credits = (money: number) =>
+    Math.floor((Math.max(order.amountMinor, money) * order.credits!) / order.amountMinor);
+  const reduction = credits(kept + returned) - credits(kept);
+  if (!reduction) return null;
+  const { organizationId, id } = order;
+  const account = await tx.billingAccount.findUniqueOrThrow({ where: { organizationId } });
+  const now = new Date();
+  const end = account.currentPeriodEndsAt;
+  // Hosted use is metered. The allowance excludes local machines and the buyer's own connections.
+  const allowance = await sandboxAllowance(
+    { prisma: tx, sandbox: { billsWhileRunning: () => true } },
+    organizationId,
+    end && end <= now ? new Date(+end - 1) : now,
+    false,
+    now,
+  );
+  if (!allowance?.creditCents)
+    throw new AdminCommandError("Cần cấu hình giá trị credit trước khi hoàn tiền.");
+  const unit = computerCreditMicros(allowance.creditCents);
+  const left = allowance.wallet?.boughtByOrder.get(id) ?? 0;
+  const remove = Math.min(left, reduction * unit);
+  if (remove > 0)
+    await tx.computerCreditLot.update({
+      where: { source: `order:${id}` },
+      data: { amountMicros: { decrement: remove } },
+    });
+  return { removedCredits: remove / unit, usedCredits: reduction - remove / unit };
 }
 
 /** What a full refund did to the plan, and what the operator still has to settle. */
@@ -496,7 +562,7 @@ export const billingRefundRecordCommand: AdminCommand = {
             }[]
           >`
             SELECT id, "amountMinor", outcome, "orderId", "matchedCode" FROM billing_payments
-            WHERE (id=${id} OR "orderId"=${id}) AND direction='in' AND lower(currency)='vnd'
+            WHERE (id=${id} OR "orderId"=${id}) AND outcome <> 'duplicate_event' AND direction='in' AND lower(currency)='vnd'
             ORDER BY id FOR UPDATE`;
           const candidates =
             payments.length > 1
@@ -520,21 +586,43 @@ export const billingRefundRecordCommand: AdminCommand = {
               : null;
           const plan = returned?.plan ?? null;
           const credits = returned?.credits ?? 0;
-          // Its computers stop now, not at the end the plan had before.
-          if (plan?.ended)
-            await queuePrepaidComputerChecks(
-              new GraphileJobPublisher(context.pool),
-              tx,
-              plan.organizationId,
-            );
+          const time = returned?.time;
+          const topUp = returned?.topUp;
+          const jobs = new GraphileJobPublisher(context.pool);
+          for (const period of time?.changed ?? []) {
+            await queuePrepaidReminders(jobs, tx, period);
+            if (period.startsAt)
+              await jobs.enqueueIn(
+                tx,
+                prepaidPeriodJob(
+                  { organizationId: period.organizationId, orderId: period.orderId },
+                  period.startsAt,
+                ),
+              );
+          }
+          const changed =
+            (plan?.ended || time?.removedMinutes || topUp?.removedCredits) &&
+            returned?.organizationId;
+          if (changed) await queuePrepaidComputerChecks(jobs, tx, changed);
+          const adjustment = topUp
+            ? ` Đã thu hồi ${topUp.removedCredits} credits, đã dùng ${topUp.usedCredits} credits.`
+            : time
+              ? ` Đã thu hồi ${time.removedMinutes} phút, đã dùng ${time.usedMinutes} phút.`
+              : "";
           return {
-            plan,
-            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.${credits ? ` Đã thu hồi credits của ${credits} lượt cộng.` : ""}${planEndText(plan)}`,
-            json: { ...record, withdrawnCredits: credits, planEnded: plan?.ended ?? false },
+            changed,
+            text: `Đã ghi nhận hoàn ${amountVnd} đ cho giao dịch ${payment.id}.${credits ? ` Đã thu hồi credits của ${credits} lượt cộng.` : ""}${planEndText(plan)}${adjustment}`,
+            json: {
+              ...record,
+              ...topUp,
+              ...(time && { removedMinutes: time.removedMinutes, usedMinutes: time.usedMinutes }),
+              withdrawnCredits: credits,
+              planEnded: plan?.ended ?? false,
+            },
           };
         }),
       );
-      if (result.plan?.ended) await publishAdminBillingChange(context, result.plan.organizationId);
+      if (result.changed) await publishAdminBillingChange(context, result.changed);
       return { text: result.text, json: result.json };
     };
   },

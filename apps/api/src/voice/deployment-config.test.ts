@@ -786,18 +786,28 @@ describe("included live calls", () => {
     d.env!.deploymentVoice = deploymentVoiceFromEnv(
       JSON.stringify({ ...compatible, pricing: config.pricing }),
     );
-    expect((await effectiveVoiceStatus(d, actor)).realtime).toBe(false);
+    expect(await effectiveVoiceStatus(d, actor)).toMatchObject({
+      realtime: false,
+      realtimeBlock: "setup",
+    });
     const connection = { ...compatible.connection, realtimeModel: "local/live" };
     d.env!.deploymentVoice = deploymentVoiceFromEnv(
       JSON.stringify({ ...compatible, connection, pricing: config.pricing }),
     );
     expect(await effectiveVoiceStatus(d, actor)).toMatchObject({ ready: true, realtime: false });
     d.env!.deploymentVoice = deploymentVoiceFromEnv(JSON.stringify({ ...compatible, connection }));
-    expect((await effectiveVoiceStatus(d, actor)).realtime).toBe(true);
+    const live = await effectiveVoiceStatus(d, actor);
+    expect(live.realtime).toBe(true);
+    expect(live.realtimeBlock).toBeUndefined();
+    vi.mocked(remainingSpeechAllowance).mockResolvedValueOnce(0n);
+    expect((await effectiveVoiceStatus(d, actor)).realtimeBlock).toBe("allowance");
     const findMany = vi.fn().mockResolvedValue([]);
     Object.assign(d.prisma, { aiDataConsent: { findMany } });
     vi.mocked(admitSpeech).mockClear();
-    await expect(openInAppRealtime(d, actor, request)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(openInAppRealtime(d, actor, request)).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+      code: "VOICE_CONSENT_REQUIRED",
+    });
     expect(admitSpeech).not.toHaveBeenCalled();
     const recipient = adapters.aiRecipient({
       provider: compatible.provider,
@@ -942,9 +952,9 @@ describe("included live calls", () => {
     await openInAppRealtime(d, actor, request, account);
     expect(create.mock.calls.map(([id]) => id)).toEqual(["openai"]);
     d.env!.deploymentVoice!.liveFallbacks = [];
-    await expect(openInAppRealtime(d, actor, request, account)).rejects.toThrow(
-      "Your voice settings changed during the call.",
-    );
+    await expect(openInAppRealtime(d, actor, request, account)).rejects.toMatchObject({
+      code: "VOICE_SETTINGS_CHANGED",
+    });
     expect(create).toHaveBeenCalledOnce();
   });
   it("lets a metered session hand work over", async () => {

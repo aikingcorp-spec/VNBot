@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { AgentRunRequest, JobPublisher } from "@rakazo/adapter-kit";
 import { computerControlExpireJobKey, runJobKey } from "@rakazo/adapter-kit";
@@ -37,6 +38,13 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
+import { handleRpcError } from "../rpc-errors.js";
+
+/** Answers errors as the app does, so a domain error keeps its own status. */
+const appHandler = (deps: RouterDeps) =>
+  new RPCHandler(createRouter(deps), {
+    clientInterceptors: [onError((error, { path }) => handleRpcError(error, path))],
+  });
 
 const describePostgres =
   process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL ? describe : describe.skip;
@@ -233,7 +241,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       sandbox,
       env: { agentRuntime: "scripted" },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = appHandler(deps);
     const send = async (input: Record<string, unknown> = {}) => {
       const { response } = await handler.handle(
         new Request("http://127.0.0.1/rpc/threads/send", {
@@ -301,7 +309,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         computerId: fixture.computer.id,
       },
     });
-    const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
+    const { response } = await appHandler(fixture.deps).handle(
       new Request("http://127.0.0.1/rpc/computer/takeover", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -356,13 +364,14 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         createdAt: new Date(),
       },
     });
+    // Another Space owner, who may take a Team Computer when it is free.
     await system.spaceMember.create({
       data: {
         id: otherId,
         spaceId: fixture.actor.spaceId,
         organizationId: fixture.actor.spaceId,
         userId: otherId,
-        role: "member",
+        role: "owner",
         createdAt: new Date(),
       },
     });
@@ -436,6 +445,14 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       expect.objectContaining({ status: "queued", checkpoint: "takeover" }),
     ]);
 
+    await system.userActionApprovalRule.create({
+      data: {
+        userId: fixture.actor.userId,
+        effect: "always_allow",
+        matchKind: "site",
+        matchValue: "fixture.test",
+      },
+    });
     const requests: AgentRunRequest[] = [];
     const runtime = {
       describe: () => ({
@@ -462,7 +479,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         );
         await request.executeTool!(
           "browser_navigate",
-          { url: "https://fixture.test" },
+          { url: "https://fixture.test/" },
           "reply-browser",
         );
         yield { type: "done" as const, text: "Fixture completed." };
@@ -470,7 +487,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     };
     const act = vi.spyOn(fixture.sandbox, "act");
     const browser = new FakeBrowserProvider({
-      pages: { "https://fixture.test": { html: "<p>Fixture</p>" } },
+      pages: { "https://fixture.test/": { html: "<p>Fixture</p>" } },
     });
     const navigate = vi.spyOn(browser, "navigate");
     const executor = createRunExecutor({
@@ -811,7 +828,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     const fixture = await setup("unopened");
     const outsider = await setup("unopened");
     const preview = async (actor: Actor, runId?: string) => {
-      const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
+      const { response } = await appHandler(fixture.deps).handle(
         new Request("http://127.0.0.1/rpc/computer/preview", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -900,9 +917,11 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       createdAt: new Date(),
     };
     await system.member.create({ data: membership });
-    await system.spaceMember.create({ data: { ...membership, spaceId: fixture.actor.spaceId } });
+    await system.spaceMember.create({
+      data: { ...membership, spaceId: fixture.actor.spaceId, role: "owner" },
+    });
     const other = { ...fixture.actor, userId: otherId, email: `${otherId}@example.test` };
-    // Anyone in the Space may take the screen…
+    // Another Space owner may take the screen…
     expect((await fixture.call("takeover", other)).status).toBe(200);
     expect(await fixture.control()).toMatchObject({ controlUserId: otherId });
     // …but holding it never answers the request the bot made to someone else.
@@ -1001,7 +1020,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         },
       });
       const call = async (path: "send" | "react", json: Record<string, unknown>) => {
-        const { response } = await new RPCHandler(createRouter(fixture.deps)).handle(
+        const { response } = await appHandler(fixture.deps).handle(
           new Request(`http://127.0.0.1/rpc/threads/${path}`, {
             method: "POST",
             headers: { "content-type": "application/json" },

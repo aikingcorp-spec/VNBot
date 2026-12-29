@@ -1,0 +1,81 @@
+import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
+import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
+import { routinesMatchingAppTrigger } from "@rakazo/core";
+import { accountDeactivated, spacePaused } from "@rakazo/db";
+import { linkedChatThread } from "../threads/linked-chat-thread.js";
+import type { WebhookDeliveryDeps } from "../webhooks/deliver-webhook-event.js";
+import { deliverWebhookEvent } from "../webhooks/deliver-webhook-event.js";
+import { formatAppTriggerPrompt } from "./app-triggers.prompt.js";
+
+export async function deliverAppTrigger(
+  deps: Required<WebhookDeliveryDeps>,
+  event: NormalizedAppTriggerEvent,
+) {
+  if (await accountDeactivated(deps.prisma, event.userId)) return;
+  if (await spacePaused(deps.prisma, event.spaceId)) return;
+
+  const rows = await deps.prisma.routine.findMany({
+    where: {
+      spaceId: event.spaceId,
+      userId: event.userId,
+      active: true,
+      bot: { userId: event.userId, archivedAt: null },
+      subscriptions: { array_contains: [{ kind: "app" }] },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      botId: true,
+      memberUserId: true,
+      name: true,
+      prompt: true,
+      subscriptions: true,
+      modelProvider: true,
+      modelId: true,
+      thinkingLevel: true,
+    },
+  });
+  if (rows.length === 0) return;
+
+  const byBot = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = byBot.get(row.botId) ?? [];
+    list.push(row);
+    byBot.set(row.botId, list);
+  }
+
+  const prompt = formatAppTriggerPrompt(event);
+  const routineEvent = {
+    text: event.summaryText,
+    field: (name: string) => event.fields[name],
+  };
+
+  for (const [botId, botRoutines] of byBot) {
+    const parsed = botRoutines.flatMap((row) => {
+      const subs = RoutineSubscriptionsSchema.safeParse(row.subscriptions);
+      return subs.success ? [{ ...row, subscriptions: subs.data }] : [];
+    });
+    const matched = routinesMatchingAppTrigger(parsed, event, routineEvent);
+    if (matched.length === 0) continue;
+
+    const owner = { botId, spaceId: event.spaceId, userId: event.userId };
+    const chat = await linkedChatThread(deps.prisma, owner);
+    if (!chat) continue;
+
+    await deliverWebhookEvent(
+      deps,
+      {
+        bot: { id: botId, spaceId: event.spaceId, userId: event.userId },
+        threadId: chat.id,
+        memberUserId: chat.memberUserId,
+      },
+      {
+        prompt,
+        routines: matched,
+        source: "app_trigger",
+        idempotencyKey: event.idempotencyKey,
+        ownerChat: true,
+      },
+    );
+  }
+}

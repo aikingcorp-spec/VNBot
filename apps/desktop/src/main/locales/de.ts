@@ -22,6 +22,13 @@ export const DE_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} ungelesene Chats",
   "Quit {name}": "{name} beenden",
   "Quit and Stop Bots": "Beenden und Bots stoppen",
+  "VNBot is saving work on this computer…": "VNBot speichert die Arbeit auf diesem Computer…",
+  "VNBot will close this message when it finishes.":
+    "VNBot schließt diese Meldung, sobald der Vorgang abgeschlossen ist.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot konnte die Arbeit auf diesem Computer nicht beenden. Versuch es erneut.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot konnte die Arbeit auf diesem Computer nicht beenden. Du kannst die Installation des Updates erneut versuchen.",
   File: "Datei",
   Exit: "Beenden",
   Quit: "Beenden",
@@ -52,6 +59,7 @@ export const DE_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "Nach Updates wird gesucht …",
   "Downloading Update…": "Update wird geladen …",
   "Restart to Update…": "Zum Aktualisieren neu starten …",
+  "Installing Update…": "Update wird installiert …",
   "Downloading VNBot {version}…": "VNBot {version} wird geladen …",
   "VNBot {version} is ready to install.": "VNBot {version} ist bereit zur Installation.",
   Restart: "Neu starten",
@@ -83,6 +91,11 @@ export const DE_MESSAGES: Record<string, string> = {
     "{provider} erhält deine Audiodaten und kann die Apps steuern, die du von Live öffnen lässt, ihre Inhalte lesen und Bilder ihrer Fenster sehen. Du kannst diese Erlaubnis in den Einstellungen für die Live-Steuerung widerrufen.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Live startet mit {app} und kann zwischen Apps wechseln. {provider} erhält deine Audiodaten, den Fenstertext und Bilder der App-Fenster. Das gilt auch für künftige Live-Sitzungen auf diesem Gerät. Du kannst diese Erlaubnis in den Einstellungen für die Live-Steuerung widerrufen.",
+  "Allow VNBot to control your screen?": "Darf VNBot deinen Bildschirm steuern?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot sieht deinen gesamten Bildschirm und verwendet Maus und Tastatur, um deine Anweisungen auszuführen, ohne bei jedem Schritt nachzufragen. Sage „stop“ oder klicke auf „Stopp“, um die Steuerung zu beenden.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} kann deine Tonaufnahme und Bilder deines Bildschirms erhalten.",
   "Allow hands-free Live on this device": "Freihändige Live-Steuerung auf diesem Gerät erlauben",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "Im Freihandmodus kann Live ohne Rückfrage zwischen Apps wechseln, klicken und leere Felder ausfüllen. Stimmen in der Nähe oder irreführende Bildschirminhalte können Aktionen auslösen.",
@@ -103,6 +116,8 @@ export const DE_MESSAGES: Record<string, string> = {
     "Einem Bot erlauben, über diesen Computer im Web zu surfen?",
   "Approved sites": "Zugelassene Websites",
   Cancel: "Abbrechen",
+  "Allow VNBot to control this app briefly?": "Darf VNBot diese App kurz steuern?",
+  "Unnamed bot": "Unbenannter Bot",
   Allow: "Erlauben",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Bots auf {host} können Befehle ausführen, Dateien lesen und ändern und Apps mit den Berechtigungen deines Kontos starten. Du kannst den Zugriff in den Einstellungen widerrufen.",
@@ -347,37 +362,6 @@ export const DE_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
-  "Share calendar names?": "Kalendernamen teilen?",
-  "Share reminder list names?": "Namen der Erinnerungslisten teilen?",
-  "Read calendar events?": "Kalendertermine lesen?",
-  "Add calendar event?": "Kalendertermin hinzufügen?",
-  Add: "Hinzufügen",
-  "All day": "Ganztägig",
-  "Repeats every {interval} day(s)": "Wiederholt sich alle {interval} Tag(e)",
-  "Repeats every {interval} week(s)": "Wiederholt sich alle {interval} Woche(n)",
-  "{count} occurrences": "{count} Wiederholungen",
-  "Read reminders?": "Erinnerungen lesen?",
-  "Add reminder?": "Erinnerung hinzufügen?",
-  "Complete reminder?": "Erinnerung abschließen?",
-  Complete: "Abschließen",
-  "Search notes?": "Notizen durchsuchen?",
-  "Read note?": "Notiz lesen?",
-  "Add note?": "Notiz hinzufügen?",
-  "Read your messages?": "Deine Nachrichten lesen?",
-  "All conversations": "Alle Unterhaltungen",
-  "Send this message?": "Diese Nachricht senden?",
-  Send: "Senden",
-  "Search contacts?": "Kontakte durchsuchen?",
-  "Search Mail?": "Mail durchsuchen?",
-  Inbox: "Posteingang",
-  Sent: "Gesendet",
-  "Read email?": "E-Mail lesen?",
-  "To: {addresses}": "An: {addresses}",
-  "Cc: {addresses}": "Cc: {addresses}",
-  "Create email draft?": "E-Mail-Entwurf erstellen?",
-  Create: "Erstellen",
-  "Share your location?": "Standort teilen?",
-  Share: "Teilen",
   "Can't read this part of the screen.": "Dieser Teil des Bildschirms kann nicht gelesen werden.",
   "Click something to ask about it, or drag to select an area.":
     "Klicke auf etwas, um danach zu fragen, oder ziehe, um einen Bereich auszuwählen.",
@@ -408,4 +392,34 @@ export const DE_MESSAGES: Record<string, string> = {
     "Google Antigravity CLI bei Bedarf installieren und auf diesem Computer anmelden?",
   "Bots on this server may use your Google account and quota.":
     "Bots auf diesem Server können dein Google-Konto und dein Kontingent nutzen.",
+  "Let bots on {host} use Calendar?": "Bots auf {host} Kalender nutzen lassen?",
+  "They can read your events and add new ones.":
+    "Sie können deine Termine lesen und neue hinzufügen.",
+  "Let bots on {host} use Reminders?": "Bots auf {host} Erinnerungen nutzen lassen?",
+  "They can read your reminders, add new ones and mark them done.":
+    "Sie können deine Erinnerungen lesen, neue hinzufügen und sie als erledigt markieren.",
+  "Let bots on {host} use Notes?": "Bots auf {host} Notizen nutzen lassen?",
+  "They can read your notes and create new ones.":
+    "Sie können deine Notizen lesen und neue erstellen.",
+  "Let bots on {host} use Messages?": "Bots auf {host} Nachrichten nutzen lassen?",
+  "They can read your texts. You approve each text before it is sent.":
+    "Sie können deine Nachrichten lesen. Jede Nachricht bestätigst du, bevor sie gesendet wird.",
+  "Let bots on {host} use Contacts?": "Bots auf {host} Kontakte nutzen lassen?",
+  "They can search your contacts.": "Sie können deine Kontakte durchsuchen.",
+  "Let bots on {host} use Mail?": "Bots auf {host} Mail nutzen lassen?",
+  "They can search and read your email and save drafts.":
+    "Sie können deine E-Mails durchsuchen und lesen sowie Entwürfe speichern.",
+  "Let bots on {host} see this Mac’s location?":
+    "Bots auf {host} den Standort dieses Mac sehen lassen?",
+  "They can see where this Mac is.": "Sie können sehen, wo sich dieser Mac befindet.",
+  "You can revoke access from the app menu.": "Du kannst den Zugriff im App-Menü widerrufen.",
+  "Send this text to {recipient}?": "Diese Nachricht an {recipient} senden?",
+  "From a bot on {host}": "Von einem Bot auf {host}",
+  Send: "Senden",
+  "Mac app access is off for this session only.":
+    "Der Zugriff auf Mac-Apps ist nur für diese Sitzung aus.",
+  "Check write access and retry before restarting VNBot.":
+    "Prüfen Sie den Schreibzugriff und versuchen Sie es erneut, bevor Sie VNBot neu starten.",
+  "Retry Revoking Mac App Access": "Zugriff auf Mac-Apps erneut widerrufen",
+  "Revoke Mac App Access": "Zugriff auf Mac-Apps widerrufen",
 };

@@ -4,12 +4,14 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   CALL_CLIENT_NONCE_PREFIX,
   HELPER_RESULT_TRIGGER,
+  PENDING_HELPER_REPORT,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { USER_PROGRESS_CLIENT_NONCE_PREFIX } from "../runs/lifecycle/user-progress.js";
 import type { LiveVoiceNews } from "./live-voice-news.js";
+import { liveVoiceFailure } from "./live-voice-news.js";
 
 /** Work that takes longer than this is announced once, so the caller is not left in silence. */
 const LONG_WORK_MS = 30_000;
@@ -45,9 +47,11 @@ function followedRun(callId: string, request: string[], late = false): FollowedR
 const RUN_SELECT = {
   id: true,
   status: true,
+  error: true,
   trigger: true,
   delegatedFromRunId: true,
   botOutcomeReturnedAt: true,
+  helperReport: true,
 } as const;
 type RunRow = Prisma.RunGetPayload<{ select: typeof RUN_SELECT }>;
 
@@ -239,8 +243,9 @@ export class LiveVoiceRuns {
       this.changed = true;
     }
     if (helper) {
-      // Its card is settled once its result turn exists; one that was stopped gets none.
-      if (ended && row.botOutcomeReturnedAt) this.runs.delete(row.id);
+      // Keep following a settled card until its shared result turn can be discovered.
+      if (ended && row.botOutcomeReturnedAt && row.helperReport !== PENDING_HELPER_REPORT)
+        this.runs.delete(row.id);
       return;
     }
     if (!ended) {
@@ -249,7 +254,7 @@ export class LiveVoiceRuns {
     }
     this.runs.delete(row.id);
     if (row.status !== "completed") {
-      this.news(row.id, run, { kind: "failed" });
+      this.news(row.id, run, liveVoiceFailure(row.status === "failed" ? row.error : null));
       return;
     }
     const reply = await this.deps.prisma.message.findFirst({

@@ -247,6 +247,22 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         },
       }),
     ).resolves.toMatchObject({ role: "guest" });
+
+    // What a guest allows on their own account never answers for the bots of the Space's people.
+    const allowed = { effect: "always_allow", matchKind: "tool", matchValue: "send_email" };
+    expect((await call(invitee.actor, "approvalRules/set", allowed)).status).toBe(200);
+    expect((await call(invitee.actor, "autoReview/set", { mode: "never" })).status).toBe(200);
+    const asGuest = inSpace(invitee.actor, home);
+    await expect(call(asGuest, "approvalRules/effective", {})).resolves.toMatchObject({
+      status: 200,
+      json: { target: { scope: "account" }, rules: [], mode: "ask" },
+    });
+    expect((await call(asGuest, "approvalRules/set", allowed)).status).toBe(403);
+    expect((await call(asGuest, "autoReview/set", { mode: "never" })).status).toBe(403);
+    await expect(call(invitee.actor, "approvalRules/effective", {})).resolves.toMatchObject({
+      json: { mode: "never", rules: [allowed] },
+    });
+
     const inbox = await call(invitee.actor, "spaces/list", { inbox: true });
     expect(inbox.json.spaces).toEqual(
       expect.arrayContaining([
@@ -1017,9 +1033,20 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
       botId: bot.id,
     });
     expect(ownerStatus.json).not.toHaveProperty("controlledByOther");
+    // A member may not drive a Team Computer at all; a Space owner still can't take it while
+    // another person holds it.
     await expect(call(asInvitee, "computer/takeover", { botId: bot.id })).resolves.toMatchObject({
-      status: 409,
+      status: 403,
     });
+    const coOwner = await person("co-owner");
+    await call(coOwner.actor, "spaces/invites/accept", { token: await invite(owner, home) });
+    await system.spaceMember.updateMany({
+      where: { spaceId: home, userId: coOwner.id },
+      data: { role: "owner" },
+    });
+    await expect(
+      call(inSpace(coOwner.actor, home), "computer/takeover", { botId: bot.id }),
+    ).resolves.toMatchObject({ status: 409 });
     // Handing back a screen someone else holds changes nothing.
     await expect(call(asInvitee, "computer/release", { botId: bot.id })).resolves.toMatchObject({
       status: 200,

@@ -12,6 +12,7 @@ import {
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  codeModeRecorder,
   createDb,
   createThreadMessage,
   LocalKeyProvider,
@@ -59,6 +60,7 @@ describePostgres("account export (PostgreSQL)", () => {
           name: id,
           email: `${id}@rakazo.test`,
           emailVerified: false,
+          buttonGuideDismissed: id === exporter,
         })),
       });
       await prisma.organization.createMany({
@@ -104,11 +106,41 @@ describePostgres("account export (PostgreSQL)", () => {
         data: { role: "owner" },
       });
 
+      await prisma.signupSurvey.createMany({
+        data: [
+          { userId: exporter, role: "owner", businessNote: "Repairs bicycles" },
+          { userId: other, role: "staff", businessNote: "Other person's answer" },
+        ],
+      });
+      await prisma.browserSyncConnection.createMany({
+        data: [
+          {
+            spaceId: ownedSpace,
+            userId: exporter,
+            name: "Office browser",
+            tokenHash: `browser-hash-${suffix}`,
+            allowedHosts: ["example.test"],
+            excludedHosts: ["accounts.example.test"],
+            pairedAt: now,
+            revokedAt: now,
+          },
+          {
+            spaceId: sharedSpace,
+            userId: other,
+            name: "Other browser",
+            tokenHash: `other-browser-hash-${suffix}`,
+          },
+        ],
+      });
       const bot = (id: string, spaceId: string, userId: string, conversationMode = "shared") =>
         prisma.bot.create({
           data: { id, spaceId, userId, name: id, color: "blue", conversationMode },
         });
       await bot(`mine-${suffix}`, ownedSpace, exporter, "private");
+      await prisma.bot.update({
+        where: { id: `mine-${suffix}` },
+        data: { speakInInternalMeetings: true, speakInExternalMeetings: true },
+      });
       await bot(`mine-shared-${suffix}`, sharedSpace, exporter);
       await bot(`theirs-${suffix}`, sharedSpace, other);
       const thread = await prisma.thread.create({
@@ -124,7 +156,41 @@ describePostgres("account export (PostgreSQL)", () => {
         role: "user",
         blocks: [{ kind: "text", text: "The codeword is MARIGOLD" }],
       });
+      const scope = {
+        spaceId: ownedSpace,
+        userId: exporter,
+        botId: `mine-${suffix}`,
+        threadId: thread.id,
+      };
+      const task = await prisma.task.create({
+        data: { ...scope, prompt: "test", status: "completed" },
+      });
+      const run = await prisma.run.create({
+        data: {
+          ...scope,
+          taskId: task.id,
+          trigger: "user",
+          status: "completed",
+          leaseOwner: "worker",
+          leaseFence: 1,
+        },
+      });
+      await codeModeRecorder(
+        prisma,
+        run,
+        "worker",
+        1,
+      )({
+        source: "return 492",
+        replay: false,
+        calls: [],
+        durationMs: 1,
+        inputBytes: 0,
+        outputBytes: 3,
+        outcome: "returned",
+      });
       const reply = await createThreadMessage(prisma, {
+        runId: run.id,
         threadId: thread.id,
         role: "bot",
         botId: `mine-${suffix}`,
@@ -146,6 +212,7 @@ describePostgres("account export (PostgreSQL)", () => {
           pinnedAt: now,
           visibility: "link",
           shareTokenHash: `share-hash-${suffix}`,
+          grants: { create: { recipientEmail: "guest@example.test", firstVersion: 2 } },
           versions: {
             create: [1, 2].map((version) => ({
               version,
@@ -251,6 +318,27 @@ describePostgres("account export (PostgreSQL)", () => {
           version: 2,
         },
       });
+      for (const memberUserId of [null, other]) {
+        const board = await prisma.collection.create({
+          data: {
+            spaceId: ownedSpace,
+            name: memberUserId ? "Hidden board" : "Team board",
+            kind: "migrated_board",
+            memberUserId,
+            fields: [],
+            views: [],
+          },
+        });
+        await prisma.collectionRecord.create({
+          data: {
+            spaceId: ownedSpace,
+            collectionId: board.id,
+            createdByUserId: exporter,
+            values: { title: "Ticket", comments: memberUserId ? "Private reply" : "Team reply" },
+            archivedAt: new Date("2026-06-01T00:00:00.000Z"),
+          },
+        });
+      }
       await prisma.agentSkill.createMany({
         data: [
           { spaceId: ownedSpace, userId: exporter, name: "Mine", description: "", content: "x" },
@@ -264,23 +352,6 @@ describePostgres("account export (PostgreSQL)", () => {
           },
         ],
       });
-      for (const spaceId of [ownedSpace, sharedSpace]) {
-        const board = await prisma.board.create({ data: { spaceId, name: `Board ${spaceId}` } });
-        const ticket = await prisma.ticket.create({
-          data: {
-            boardId: board.id,
-            spaceId,
-            number: 1,
-            title: `Ticket in ${spaceId}`,
-            assigneeBotId: spaceId === ownedSpace ? `mine-${suffix}` : `theirs-${suffix}`,
-            createdByUserId: spaceId === ownedSpace ? exporter : other,
-            archivedAt: spaceId === ownedSpace ? new Date("2026-06-01T00:00:00.000Z") : null,
-          },
-        });
-        await prisma.ticketComment.create({
-          data: { ticketId: ticket.id, spaceId, authorUserId: exporter, body: "Looks good" },
-        });
-      }
     }),
   );
 
@@ -409,7 +480,40 @@ describePostgres("account export (PostgreSQL)", () => {
         .map((line) => AccountExportRecordSchema.parse(JSON.parse(line)));
 
     const owned = records(ownedSpace);
+    expect(manifest.user.buttonGuideDismissed).toBe(true);
+    expect(manifest.user.signupSurvey).toMatchObject({
+      role: "owner",
+      businessNote: "Repairs bicycles",
+    });
+    expect(owned).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "browser_sync_connection",
+          name: "Office browser",
+          mode: "allowlist",
+          allowedHosts: ["example.test"],
+          excludedHosts: ["accounts.example.test"],
+          pairedAt: expect.any(String),
+          revokedAt: expect.any(String),
+        }),
+        expect.objectContaining({
+          type: "bot",
+          speakInInternalMeetings: true,
+          speakInExternalMeetings: true,
+        }),
+        expect.objectContaining({
+          type: "page",
+          sharing: expect.objectContaining({
+            visibility: "link",
+            grants: [{ recipientEmail: "guest@example.test", firstVersion: 2, access: "view" }],
+          }),
+        }),
+      ]),
+    );
+    expect(decode(accountExportPaths.records(ownedSpace))).not.toContain(`browser-hash-${suffix}`);
+    expect(decode(accountExportPaths.records(sharedSpace))).not.toContain("Other browser");
     expect(owned.map((record) => record.type)).toEqual([
+      "browser_sync_connection",
       "bot",
       "page",
       "page_version",
@@ -425,9 +529,8 @@ describePostgres("account export (PostgreSQL)", () => {
       "memory_document",
       "memory_revision",
       "agent_skill",
-      "board",
-      "ticket",
-      "ticket_comment",
+      "board_collection",
+      "board_record",
     ]);
     const owns = <T extends AccountExportRecord["type"]>(type: T) =>
       owned.filter(
@@ -457,13 +560,14 @@ describePostgres("account export (PostgreSQL)", () => {
     ]);
     // A page's link belongs to this install, so nothing of it leaves.
     expect(decode(accountExportPaths.records(ownedSpace))).not.toContain(`share-hash-${suffix}`);
+    const archive = decode(accountExportPaths.records(ownedSpace));
+    expect(archive).toContain("return 492");
+    expect(archive).toContain("Team reply");
+    expect(archive).not.toContain("Private reply");
+    expect(archive).not.toContain('"runId"');
     expect(owns("memory_document")[0]!.content).toBe("Remember TANGERINE");
     expect(owns("memory_revision")[0]!.content).toBe("Remember TANGERINE");
     expect(owns("artifact").map((artifact) => artifact.version)).toEqual([1, 2]);
-    expect(owns("ticket")[0]).toMatchObject({
-      assigneeBotId: `mine-${suffix}`,
-      createdByExporter: true,
-    });
     for (const artifact of owns("artifact"))
       expect(entries[accountExportPaths.artifact(ownedSpace, artifact.id)]).toBeDefined();
     const rawBlocks = await db.pool.query<{ blocks: string }>(
@@ -475,6 +579,45 @@ describePostgres("account export (PostgreSQL)", () => {
     const shared = records(sharedSpace);
     expect(shared).toEqual([expect.objectContaining({ type: "bot", id: `mine-shared-${suffix}` })]);
     expect(decode(accountExportPaths.records(sharedSpace))).not.toContain(other);
+  });
+
+  it("reads single-version files in batches while retaining older versions", async () => {
+    const files = Array.from({ length: 401 }, (_, index) => ({
+      id: `bulk-${suffix}-${index}`,
+      spaceId: ownedSpace,
+      userId: exporter,
+      name: `note-${index}`,
+      mimeType: "text/plain",
+      size: 1,
+      hash: "test",
+      storageKey: `stored-${index}`,
+    }));
+    await runAsSystem("export fixture", () => prisma.artifact.createMany({ data: files }));
+    try {
+      let reads = 0;
+      const reader = prisma.$extends({
+        query: {
+          artifact: {
+            async $allOperations({ args, query }) {
+              reads++;
+              return query(args);
+            },
+          },
+        },
+      });
+      const source = await readAccountExport(reader as unknown as PrismaClient, exporter);
+      const owned = source.spaces.find((space) => space.id === ownedSpace)!;
+      const written: string[] = [];
+      for await (const record of owned.records())
+        if (record.type === "artifact") written.push(record.id);
+      expect(written).toHaveLength(files.length + 2);
+      expect(new Set(written).size).toBe(written.length);
+      expect(reads).toBeLessThanOrEqual(8);
+    } finally {
+      await runAsSystem("export fixture", () =>
+        prisma.artifact.deleteMany({ where: { id: { in: files.map((f) => f.id) } } }),
+      );
+    }
   });
 
   it("lists only files whose records it wrote, even if one is saved meanwhile", async () => {
@@ -684,6 +827,10 @@ describePostgres("account export (PostgreSQL)", () => {
               return record.content.includes("TANGERINE") ? [`revision ${record.content}`] : [];
             case "agent_skill":
               return [`skill ${record.name}`];
+            case "board_collection":
+              return [record.name + String(record.memberOnly)];
+            case "board_record":
+              return [JSON.stringify([record.values, record.createdByExporter, record.archivedAt])];
             case "board":
               return [`board ${record.name}`];
             case "ticket":
@@ -705,6 +852,14 @@ describePostgres("account export (PostgreSQL)", () => {
       ).toEqual(["private"]);
       const again = await download(importer);
       const imported = new Map(result.spaces.map((space) => [space.name, space.id]));
+      const importedRecords = records(again, imported.get("Mine")!);
+      expect(importedRecords.some((record) => record.type === "browser_sync_connection")).toBe(
+        false,
+      );
+      expect(importedRecords.find((record) => record.type === "bot")).toMatchObject({
+        speakInInternalMeetings: true,
+        speakInExternalMeetings: true,
+      });
       expect(content(records(again, imported.get("Mine")!))).toEqual(
         content(records(archive, ownedSpace)),
       );
@@ -791,10 +946,25 @@ describePostgres("account export (PostgreSQL)", () => {
         const thread = await prisma.thread.create({
           data: { spaceId: space, userId, memberUserId: userId, memberBotId: botId },
         });
+        const file = { name: "private.txt", mimeType: "text/plain", size: 4 };
+        const attachment = await prisma.artifact.create({
+          data: {
+            ...file,
+            spaceId: space,
+            userId,
+            memberUserId: userId,
+            botId,
+            hash: "private-hash",
+            storageKey: thread.id,
+          },
+        });
         await createThreadMessage(prisma, {
           threadId: thread.id,
           role: "user",
-          blocks: [{ kind: "text", text }],
+          blocks: [
+            { kind: "text", text },
+            { kind: "file", ...file, artifactId: attachment.id },
+          ],
         });
         return thread.id;
       };
@@ -807,6 +977,10 @@ describePostgres("account export (PostgreSQL)", () => {
         });
       };
       const ownChat = await chat(member, ownBot, "Own bot hears AMBER");
+      // A private bot's mute lives on the member's own chat with it.
+      await prisma.threadRead.create({
+        data: { threadId: ownChat, userId: member, spaceId: space, muted: true },
+      });
       await chat(member, teamBot, "Team bot hears COBALT");
       await chat(teammate, teamBot, "Teammate whispers VERMILION");
       await chat(teammate, ownBot, "Teammate tells your bot OCHRE");
@@ -834,6 +1008,8 @@ describePostgres("account export (PostgreSQL)", () => {
       new TextDecoder().decode(unzipSync(bytes)[accountExportPaths.records(spaceId)]);
     const archive = await download(member);
     const text = recordsOf(archive, space);
+    expect(text).toContain("private.txt");
+    expect(Object.keys(unzipSync(archive)).some((key) => key.includes("/artifacts/"))).toBe(false);
     for (const word of ["AMBER", "COBALT"]) expect(text).toContain(word);
     for (const word of ["VERMILION", "OCHRE"]) expect(text).not.toContain(word);
     const records = text
@@ -855,6 +1031,9 @@ describePostgres("account export (PostgreSQL)", () => {
     expect(
       records.find((record) => record.type === "member_memory_revision" && record.sourceThreadId),
     ).toMatchObject({ sourceThreadId: seeded.ownChat });
+    expect(records.find((record) => record.type === "bot" && record.id === ownBot)).toMatchObject({
+      muted: true,
+    });
 
     const root = await mkdtemp(path.join(tmpdir(), "rakazo-account-private-"));
     const noop = new Proxy({}, { get: () => async () => undefined });
@@ -898,12 +1077,20 @@ describePostgres("account export (PostgreSQL)", () => {
         {
           memberUserId: importer,
           memberBot: { name: ownBot, conversationMode: "private" },
-          messages: [{ blocks: [{ kind: "text", text: "Own bot hears AMBER" }] }],
+          messages: [
+            {
+              blocks: [
+                { kind: "text", text: "Own bot hears AMBER" },
+                { kind: "text", text: expect.stringContaining("tệp đính kèm") },
+              ],
+            },
+          ],
         },
       ]);
       const again = recordsOf(await download(importer), importedSpace);
       for (const word of ["Own bot hears AMBER", "Own note AMBER"]) expect(again).toContain(word);
       expect(again).not.toContain("COBALT");
+      expect(again).not.toContain("private.txt");
 
       // A left-out chat still claims its ids, and naming another owner cannot shed its privacy.
       const files = unzipSync(archive);

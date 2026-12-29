@@ -36,7 +36,16 @@ it.each([
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(onChange).toHaveBeenCalledOnce();
-    expect(cronFromPreset(onChange.mock.calls[0]?.[0])).toBe(cron);
+    const edited = onChange.mock.calls[0]?.[0];
+    expect(cronFromPreset(edited)).toBe(cron);
+    await act(async () =>
+      root.render(<RoutineSchedule value={edited} onChange={onChange} onRemove={vi.fn()} />),
+    );
+    const suggestions = Array.from(host.querySelectorAll("datalist option"), (option) =>
+      option.getAttribute("value"),
+    );
+    expect(suggestions).toContain(time);
+    expect(suggestions).toEqual([...suggestions].sort());
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();

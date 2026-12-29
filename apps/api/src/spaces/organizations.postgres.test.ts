@@ -82,7 +82,11 @@ describePostgres("organizations (PostgreSQL)", () => {
       events: {},
       sandbox: sandbox as unknown as SandboxProvider,
       home,
-      jobs: { cancel: vi.fn(), enqueue: vi.fn() } as unknown as JobPublisher,
+      jobs: {
+        cancel: vi.fn(),
+        enqueue: vi.fn(),
+        enqueueManyIn: vi.fn(),
+      } as unknown as JobPublisher,
       artifacts: artifacts as unknown as ArtifactStore,
       dataDir: root,
       billing,

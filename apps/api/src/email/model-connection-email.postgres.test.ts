@@ -103,6 +103,56 @@ dbTests("model connection email", () => {
     return { id, actor };
   }
 
+  it("reports the bot replies sent during the trial once on a retried reminder", async () => {
+    const { id } = await createOwner("trial-reminder");
+    const end = new Date(Date.now() - 60_000);
+    const createdAt = new Date(+end - 60_000);
+    await prisma.billingAccount.create({
+      data: {
+        organizationId: id,
+        customerId: id,
+        prepaid: true,
+        status: "trialing",
+        currentPeriodStartsAt: new Date(+end - 86_400_000),
+        currentPeriodEndsAt: end,
+        trialEndsAt: end,
+      },
+    });
+    const bot = await prisma.bot.create({
+      data: { userId: id, spaceId: id, name: "Example", color: "blue" },
+    });
+    const thread = await prisma.thread.create({
+      data: { userId: id, spaceId: id, botId: bot.id },
+    });
+    await prisma.message.createMany({
+      data: [
+        { threadId: thread.id, role: "user", seq: 1, blocks: [], createdAt },
+        { threadId: thread.id, role: "bot", seq: 2, blocks: [], createdAt },
+        { threadId: thread.id, role: "bot", seq: 3, blocks: [], createdAt: end },
+      ],
+    });
+    const remind = createLifecycleEmailSender({
+      prisma,
+      email,
+      jobs,
+      kinds: ["plan-expiry"],
+      renderExpiry: async (_, { replies }) => ({
+        subject: "Trial activity",
+        text: String(replies),
+        html: String(replies),
+      }),
+    });
+    const job = {
+      kind: "plan-expiry",
+      organizationId: id,
+      trialEndsAt: end.toISOString(),
+      day: 0,
+    } as const;
+    await remind(job);
+    await remind(job);
+    expect(sentTo(id).map((message) => message.text)).toEqual(["1"]);
+  });
+
   /** An owner whose own-key plan just started, and the job that start queued. */
   async function subscriber(label: string, service = billing, trial = false) {
     const { id, actor } = await createOwner(label);

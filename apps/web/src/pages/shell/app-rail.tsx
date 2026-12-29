@@ -3,7 +3,7 @@ import type { WorkspaceAppDescriptor, WorkspaceAppId } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 import { Button, buttonVariants, cn, TooltipProvider } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import { Calendar, Mail, MessagesSquare, SquareKanban, Table2 } from "lucide-react";
+import { Calendar, Mail, MessagesSquare, Table2 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { createContext, Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
@@ -19,12 +19,17 @@ type OpenSpaceChat = (spaceId: string, path: string) => void;
 
 const AppRailContext = createContext<{
   shown: boolean;
+  apps: readonly WorkspaceAppDescriptor[];
   openSpaceChat: RefObject<OpenSpaceChat | undefined>;
 } | null>(null);
 
 /** True when the rail is on screen from the md breakpoint up and holds the window controls there. */
 export function useAppRail() {
   return use(AppRailContext)?.shown ?? false;
+}
+
+export function useSidebarApps() {
+  return use(AppRailContext)?.apps ?? [];
 }
 
 /** Lets the rail switch organizations in place while this shell is open. */
@@ -50,7 +55,7 @@ export function AppRailLayout({ apps }: { apps: readonly WorkspaceAppDescriptor[
   const mobile = useIsMobile();
   const shown = !mobile && (apps.length > 0 || showOrganizations);
   const openSpaceChat = useRef<OpenSpaceChat | undefined>(undefined);
-  const context = useMemo(() => ({ shown, openSpaceChat }), [shown]);
+  const context = useMemo(() => ({ shown, openSpaceChat, apps }), [shown, apps]);
   // The same tree either way, so the rail appearing never remounts the page beside it.
   return (
     <AppRailContext value={context}>
@@ -106,7 +111,6 @@ function AppRail({
   const appMeta: Record<WorkspaceAppId, { label: string; icon: ReactNode }> = {
     mail: { label: workspaceAppLabel("mail"), icon: <Mail strokeWidth={1.75} /> },
     calendar: { label: workspaceAppLabel("calendar"), icon: <Calendar strokeWidth={1.75} /> },
-    board: { label: workspaceAppLabel("board"), icon: <SquareKanban strokeWidth={1.75} /> },
     collections: { label: workspaceAppLabel("collections"), icon: <Table2 strokeWidth={1.75} /> },
   };
   const activeAppId =

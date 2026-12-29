@@ -26,7 +26,7 @@ const RECOVERY_STAGE_LABEL: Record<ComputerUpdate["stage"], string> = {
 };
 
 function repairAction(status: ComputerStatus, botId: string): "recover" | "reset" | "" {
-  if (status.botId !== botId || status.runsOnUserMachine) return "";
+  if (status.botId !== botId || status.runsOnUserMachine || status.canControl === false) return "";
   // The live screen can also fail while its machine is still running.
   const action = computerRepairAction(status);
   return status.state === "error" || (status.state === "running" && action === "recover")

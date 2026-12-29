@@ -21,10 +21,11 @@ import {
   RadioGroup,
   RadioGroupItem,
   SectionHeading,
+  Spinner,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
@@ -56,28 +57,32 @@ export function NewSpaceDialog({
   const { t } = useLingui();
   const nameId = useId();
   const [name, setName] = useState("");
-  const [created, setCreated] = useState<{ id: string; items: AccountItem[] } | null>(null);
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [created, setCreated] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Set<string>>();
   const key = (item: AccountItem) => `${item.kind}:${item.id}`;
   const itemGroups: { kind: AvailabilityKind; title: string }[] = [
     { kind: "skill", title: t`Skills` },
     { kind: "install", title: t`Plugins` },
     { kind: "mcpServer", title: t`MCP servers` },
   ];
-  // Both steps end by leaving the name step, so a success keeps it held.
   const creation = useSave({
-    save: async (trimmed: string, client) => {
-      const spaceId = await onCreate(trimmed, client);
-      return { spaceId, items: await loadItems().catch(() => []) };
-    },
-    onSaved: ({ spaceId, items }) => {
-      // Without items of their own there is nothing to choose, so the space is ready.
-      if (!items.length) return onDone(spaceId);
-      setChosen(new Set(items.filter((item) => item.availability.allSpaces).map(key)));
-      setCreated({ id: spaceId, items });
-    },
+    save: onCreate,
+    onSaved: setCreated,
     closesScreen: true,
   });
+  const options = useQuery({
+    queryKey: ["new-space-items", created],
+    queryFn: loadItems,
+    enabled: created !== null,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const finishWithoutChoices = useEffectEvent(onDone);
+  useEffect(() => {
+    if (created && options.data?.length === 0) finishWithoutChoices(created);
+  }, [created, options.data]);
   const choice = useSave({
     save: ({ id, items }: { id: string; items: AccountItem[] }, client) =>
       chooseItems(id, items, client),
@@ -88,6 +93,8 @@ export function NewSpaceDialog({
   const error = created
     ? choice.error && errorText(choice.error, t`Could not save`)
     : creation.error && errorText(creation.error, t`Could not create space`);
+  const items = options.data ?? [];
+  const selected = chosen ?? new Set(items.filter((item) => item.availability.allSpaces).map(key));
 
   const create = () => {
     const trimmed = name.trim();
@@ -97,8 +104,38 @@ export function NewSpaceDialog({
 
   const finish = () => {
     if (!created || saving) return;
-    choice.run({ id: created.id, items: created.items.filter((item) => chosen.has(key(item))) });
+    choice.run({ id: created, items: items.filter((item) => selected.has(key(item))) });
   };
+
+  if (created && !items.length)
+    return (
+      <Dialog open>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>
+              <Trans>Space created</Trans>
+            </DialogTitle>
+            {options.isError ? (
+              <DialogDescription role="alert">
+                <Trans>Could not load what this Space can use.</Trans>
+              </DialogDescription>
+            ) : null}
+          </DialogHeader>
+          {options.isFetching || !options.isError ? (
+            <Spinner aria-label={t`Loading choices…`} />
+          ) : (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => onDone(created)}>
+                <Trans>Skip for now</Trans>
+              </Button>
+              <Button onClick={() => void options.refetch()}>
+                <Trans>Retry</Trans>
+              </Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
+    );
 
   if (created)
     return (
@@ -111,14 +148,14 @@ export function NewSpaceDialog({
           </DialogHeader>
           <div data-testid="new-space-items" className="max-h-80 space-y-4 overflow-y-auto">
             {itemGroups.map(({ kind, title }) => {
-              const items = created.items.filter((item) => item.kind === kind);
-              if (!items.length) return null;
+              const matching = items.filter((item) => item.kind === kind);
+              if (!matching.length) return null;
               return (
                 <section key={kind} aria-label={title} className="space-y-1">
                   <SectionHeading variant="label" className="px-1">
                     {title}
                   </SectionHeading>
-                  {items.map((item) => (
+                  {matching.map((item) => (
                     <Field
                       key={key(item)}
                       orientation="horizontal"
@@ -126,10 +163,11 @@ export function NewSpaceDialog({
                     >
                       <Checkbox
                         id={`new-space-item-${key(item)}`}
-                        checked={chosen.has(key(item))}
+                        checked={selected.has(key(item))}
+                        disabled={saving}
                         onCheckedChange={(checked) =>
                           setChosen((current) => {
-                            const next = new Set(current);
+                            const next = new Set(current ?? selected);
                             if (checked) next.add(key(item));
                             else next.delete(key(item));
                             return next;
@@ -183,6 +221,7 @@ export function NewSpaceDialog({
           <Input
             id={nameId}
             maxLength={60}
+            disabled={saving}
             value={name}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
@@ -291,6 +330,7 @@ export function NewBotSectionDialog({
             <Input
               id={nameId}
               maxLength={60}
+              disabled={saving}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
@@ -355,6 +395,7 @@ export function RenameBotSectionDialog({
             <Input
               id={nameId}
               maxLength={60}
+              disabled={saving}
               value={name}
               onChange={(event) => setName(event.target.value)}
               autoFocus

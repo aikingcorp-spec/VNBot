@@ -2,8 +2,10 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it } from "vitest";
+import { resolveSocialSignIn } from "./auth/social-sign-in.js";
 import { loadEnv, parseExtraAuthOrigins, withEnvOverrides } from "./env.js";
 
 const base = {
@@ -226,12 +228,6 @@ describe("loadEnv", () => {
     );
   });
 
-  it("keeps the ticket board off unless explicitly enabled", () => {
-    expect(loadEnv(base).deploymentLabs).toEqual([]);
-    for (const value of ["false", "1", ""])
-      expect(loadEnv({ ...base, TICKET_BOARD_ENABLED: value }).deploymentLabs).toEqual([]);
-    expect(loadEnv({ ...base, TICKET_BOARD_ENABLED: "true" }).deploymentLabs).toEqual(["board"]);
-  });
   it("loads operator menu links and refuses to start on a bad value", () => {
     expect(loadEnv(base).navLinks).toEqual([]);
     expect(
@@ -741,6 +737,12 @@ describe("OIDC environment", () => {
       );
     }
   });
+  it("reads the public plugin registries unless they are turned off", () => {
+    expect(loadEnv(base).pluginRegistriesEnabled).toBe(true);
+    expect(loadEnv({ ...base, PLUGIN_REGISTRIES_ENABLED: "false" }).pluginRegistriesEnabled).toBe(
+      false,
+    );
+  });
   it("refuses a RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC value it can't read", () => {
     for (const value of ["", "0", "false", "1", "TRUE"]) {
       expect(() => loadEnv({ ...base, RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC: value })).not.toThrow();
@@ -812,6 +814,65 @@ describe("social sign-in environment", () => {
     });
     expect(env.passwordAuth).toBe(false);
     expect(env.social?.providers.map(({ id }) => id)).toEqual(["google", "apple"]);
+  });
+
+  it("allows Google alone without passwords and refuses to disable the last provider", () => {
+    const google = {
+      ...base,
+      AUTH_PASSWORD_ENABLED: "false",
+      GOOGLE_CLIENT_ID: "c",
+      GOOGLE_CLIENT_SECRET: "s",
+    };
+    expect(loadEnv(google)).toMatchObject({
+      passwordAuth: false,
+      social: { providers: [{ id: "google" }] },
+    });
+    expect(() => loadEnv({ ...google, AUTH_SOCIAL_ENABLED: "false" })).toThrow(/requires OIDC/);
+  });
+
+  it("keeps hosted and email-code-only restrictions when social sign-in is requested", () => {
+    const social = {
+      ...base,
+      GOOGLE_CLIENT_ID: "client",
+      GOOGLE_CLIENT_SECRET: "secret",
+      AUTH_PASSWORD_ENABLED: "false",
+      AUTH_SOCIAL_ENABLED: "true",
+    };
+    expect(() => loadEnv({ ...social, CLOUD_AGENT_SPACE_ID: "space" })).toThrow(/requires OIDC/);
+    expect(() => loadEnv({ ...social, AUTH_EMAIL_CODE_ONLY: "true" })).toThrow(
+      /AUTH_EMAIL_CODE_ONLY/,
+    );
+    expect(() => loadEnv({ ...social, AUTH_SOCIAL_ENABLED: "yes" })).toThrow(/AUTH_SOCIAL_ENABLED/);
+  });
+
+  it("restricts self-hosted SSO to OIDC unless opted in or protecting the owner's only login", async () => {
+    const server = {
+      ...base,
+      ...apple,
+      GOOGLE_CLIENT_ID: "client",
+      GOOGLE_CLIENT_SECRET: "secret",
+      OIDC_ISSUER: "https://identity.example.test",
+      OIDC_CLIENT_ID: "client",
+      OIDC_CLIENT_SECRET: "secret",
+      AUTH_PASSWORD_ENABLED: "false",
+    };
+    const logins: string[] = [];
+    const prisma = {
+      member: { findFirst: async () => ({ userId: "owner", role: "owner" }) },
+      account: { findMany: async () => logins.map((providerId) => ({ providerId })) },
+    } as unknown as PrismaClient;
+    const resolve = (AUTH_SOCIAL_ENABLED?: string) =>
+      resolveSocialSignIn(loadEnv({ ...server, AUTH_SOCIAL_ENABLED }), prisma);
+    expect((await resolve()).social).toBeUndefined();
+    expect((await resolve("true")).social?.providers.map((p) => p.id)).toEqual(["google", "apple"]);
+    logins.push("google");
+    expect(await resolve()).toMatchObject({
+      social: { providers: [{ id: "google" }] },
+      socialSignInOwnerId: "owner",
+    });
+    expect((await resolve("false")).social).toBeUndefined();
+    logins.push("oidc");
+    expect((await resolve()).social).toBeUndefined();
   });
 
   it("reads the Apple private key from a file", () => {

@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type {
   Bot,
+  CardAnswer,
   ComputerStatus,
   LoginFieldInput,
   Me,
@@ -13,7 +14,6 @@ import {
   attachmentMaxCount,
   attachmentSizeLabel,
   isAttachmentImageMimeType,
-  messageTextFits,
   THREAD_MESSAGE_TEXT_MAX_LENGTH,
 } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
@@ -25,12 +25,14 @@ import {
   foldPeerReplies,
   inferAttachmentMimeType,
   isImageInputConfirmation,
-  isRunningHelperCard,
   isTimeoutError,
   newClientId,
-  replyTextWithComments,
+  prepareSendReply,
   resolveComposerSendPlan,
+  sendAfterSeq,
+  sendDestination,
   shownBotThreadId,
+  transitionSend,
 } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import type { RefObject } from "react";
@@ -48,7 +50,7 @@ import {
 } from "../../../lib/composer/pending-attachments";
 import type { PendingSend } from "../../../lib/composer/pending-send";
 import {
-  newestMessageSeq,
+  sendBaseline,
   withoutDeliveredSends,
   withPendingSends,
 } from "../../../lib/composer/pending-send";
@@ -57,6 +59,7 @@ import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import type { PageSession } from "../../../lib/pages/pages";
 import { requestBrowserNotificationPermission } from "../../../lib/platform/browser-notifications";
 import { foregroundMacAppsDeviceKey } from "../../../lib/platform/desktop-mac-apps";
+import { trackSend } from "../../../lib/platform/reply-timing";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { useSave } from "../../../lib/query/query";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
@@ -64,11 +67,12 @@ import { clearActiveThreadRuns, threadRunError } from "../../../lib/query/thread
 import { errorText } from "../../../lib/query/user-error";
 import { takeFocusPrompt } from "../bots/create-bot-in-space";
 import type { PendingAttachment } from "../chat/chat-shared";
+import { spokenAsk } from "../point-ask/spoken-ask";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
 
 import type { ComposerActions } from "./composer-actions-types";
-import { NO_QUOTES, useComposerReply } from "./use-composer-reply";
+import { useComposerReply } from "./use-composer-reply";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
@@ -84,6 +88,9 @@ type RetryTarget = ({ botId: string; groupId?: never } | { groupId: string; botI
  * answers, reactions, and the errors they leave.
  */
 export function useComposerActions({
+  chainReplyId,
+  chainMessages,
+  chainTargetPending,
   sideThreadId,
   rpc,
   queries,
@@ -109,6 +116,9 @@ export function useComposerActions({
   clearReadBoundary,
   flushPendingBrowserNotifications,
 }: {
+  chainReplyId?: string;
+  chainMessages?: ThreadMessage[];
+  chainTargetPending?: boolean;
   sideThreadId?: string;
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
@@ -186,10 +196,17 @@ export function useComposerActions({
   const meId = bootstrapMe?.userId;
   const pendingTranscript = useMemo(() => {
     if (!pendingSends.length || !activeSnapshot) return null;
-    const { messages, threadId } = activeSnapshot;
-    const shown = withPendingSends(messages, pendingSends, activeThreadKey, threadId, meId);
+    const messages = chainMessages ?? activeSnapshot.messages;
+    const sends = chainMessages
+      ? pendingSends.filter(
+          (send) =>
+            send.replyToMessageId &&
+            chainMessages.some((message) => message.id === send.replyToMessageId),
+        )
+      : pendingSends;
+    const shown = withPendingSends(messages, sends, activeThreadKey, activeSnapshot.threadId, meId);
     return shown === messages ? null : foldPeerReplies(shown, { includePeerReceipts: true });
-  }, [activeSnapshot, activeThreadKey, meId, pendingSends]);
+  }, [activeSnapshot, activeThreadKey, chainMessages, meId, pendingSends]);
   const [sentCount, setSentCount] = useState(0);
   useEffect(() => {
     setComposerUnsavedWork({
@@ -338,6 +355,7 @@ export function useComposerActions({
 
   useEffect(() => () => cancelFocusPrompt(), []);
 
+  const inChain = Boolean(chainMessages || chainReplyId);
   // Switching chats keeps other chats' pending attachments with their previews;
   // only the open chat's files are shown and sent (activePendingAttachments). A bot moving
   // this person between its shared and private chats switches chats too.
@@ -345,12 +363,12 @@ export function useComposerActions({
     clearReply();
     setAttachmentNotice(null);
     setSendError(null);
-  }, [activeId, attachmentKey, clearReply, groupId, inGroup]);
+  }, [activeId, attachmentKey, clearReply, groupId, inChain, inGroup]);
 
   const answerMessage = useCallback(
     async (
       message: ThreadMessage,
-      text: string,
+      text: CardAnswer["answer"],
       fields?: LoginFieldInput[],
       dismiss?: boolean,
       remember?: false,
@@ -485,6 +503,7 @@ export function useComposerActions({
       clientNonce: string,
       imageHandling?: "file",
     ) => {
+      const sendStarted = performance.now();
       const initialBotTarget = activeBotId.current;
       const initialGroupTarget = activeGroupId.current;
       const originThreadKey = initialGroupTarget ?? initialBotTarget;
@@ -498,6 +517,7 @@ export function useComposerActions({
       // a re-pick of the same message still carries the armed one; a reply picked
       // after this point is for the next message.
       const { target: replyAtSend, quotes: quotesAtSend } = armedReply.current;
+      if (chainTargetPending && !replyAtSend) return false;
       const pointSend = pointAsk ? pointAsk.send() : null;
       if (pointSend === false) return false;
       const pointPicks = pointSend?.picks ? pointSend : null;
@@ -512,14 +532,15 @@ export function useComposerActions({
         hasAttachments: attachments.length > 0 || quotesAtSend.length > 0 || Boolean(pointPicks),
       });
       if (plan.isNoOp) return false;
-      const reroutedToGroup = Boolean(
-        plan.rerouteGroupId && plan.rerouteGroupId !== initialGroupTarget,
+      const { reroutedToGroup, groupTarget, botTarget } = sendDestination(
+        initialBotTarget,
+        initialGroupTarget,
+        plan.rerouteGroupId,
       );
       if (sideThreadId && (reroutedToGroup || plan.shouldRunRoutines)) {
         setSendError(t`Open the main chat to send to a group or run a routine.`);
         return false;
       }
-      const groupTarget = plan.rerouteGroupId ?? initialGroupTarget;
       // A send rerouted to a group holds that group too, so a send there cannot overtake it;
       // a bare mention only opens the group.
       const destination =
@@ -528,7 +549,6 @@ export function useComposerActions({
         setSendError(t`That group is busy. Try again in a moment.`);
         return false;
       }
-      const botTarget = reroutedToGroup ? undefined : initialBotTarget;
       // The chat on screen: a bot that has since switched between shared and private chats refuses it.
       const expectedThreadId = shownBotThreadId(
         botTarget,
@@ -560,18 +580,19 @@ export function useComposerActions({
       }
       // The open page rides only on text this chat sends, never on a group or routine-only send.
       const fromPage =
-        plan.shouldSend && !reroutedToGroup && !sideThreadId
+        plan.shouldSend && !reroutedToGroup && !sideThreadId && !chainReplyId
           ? pageSession.send(plan.trimmed, activeSnapshot?.messages ?? [], replyAtSend?.id)
           : { text: plan.trimmed, replyToMessageId: undefined };
       const trimmed = fromPage.text.trim();
       const replyToMessageId = fromPage.replyToMessageId;
-      const sentQuotes = (reroutedToGroup || replyToMessageId ? NO_QUOTES : quotesAtSend).map(
-        ({ message, text, comment }) => ({
-          messageId: message.id,
-          text,
-          ...(comment?.trim() ? { comment: comment.trim() } : {}),
-        }),
-      );
+      const { sentQuotes, pendingText, fits, reply } = prepareSendReply({
+        text: trimmed,
+        reroutedToGroup,
+        pageCardId: replyToMessageId,
+        chainReplyId,
+        target: replyAtSend,
+        quotes: quotesAtSend,
+      });
       // Its files stay on screen until it settles, so their chips cannot be removed meanwhile.
       const reserved = new Map(sendingThreadsRef.current);
       if (destination) reserved.set(destination, []);
@@ -583,10 +604,6 @@ export function useComposerActions({
       setSendError(null);
       clearReadBoundary();
       setSentCount((count) => count + 1);
-      const pendingText = replyTextWithComments(
-        sentQuotes.map((quote) => quote.comment),
-        trimmed,
-      );
       // Plain text shows in the chat at once; the stored message replaces it when it arrives.
       if (
         plan.shouldSend &&
@@ -594,33 +611,44 @@ export function useComposerActions({
         attachments.length === 0 &&
         !pointPicks &&
         (pendingText || sentQuotes.length) &&
-        messageTextFits(pendingText)
+        fits
       ) {
-        const send = {
-          threadKey: originThreadKey,
-          ...(groupTarget ? {} : { threadId: expectedThreadId }),
-          clientNonce,
-          text: pendingText,
-          afterSeq: newestMessageSeq(activeSnapshot?.messages ?? []),
-          replyToMessageId: replyToMessageId ?? replyAtSend?.id,
-          replyQuote: sentQuotes[0]?.text,
-          ...(sentQuotes.length
-            ? { replyQuotes: sentQuotes.map(({ text, ...quote }) => ({ ...quote, quote: text })) }
-            : {}),
-        };
-        setPendingSends((current) => [
-          ...current.filter((pending) => pending.clientNonce !== clientNonce),
-          send,
-        ]);
+        const baseline = sendBaseline(activeSnapshot?.messages ?? []);
+        setPendingSends((current) => {
+          const send: PendingSend = {
+            ...transitionSend({ state: "queued" }, { type: "dispatch" }),
+            threadKey: originThreadKey,
+            ...(groupTarget ? {} : { threadId: expectedThreadId }),
+            clientNonce,
+            text: pendingText,
+            afterSeq: sendAfterSeq(
+              [baseline],
+              current.filter(
+                (other) =>
+                  other.threadKey === originThreadKey &&
+                  other.threadId === (groupTarget ? undefined : expectedThreadId),
+              ),
+            ),
+            replyToMessageId: reply.replyToMessageId,
+            replyQuote: sentQuotes[0]?.text,
+            ...(sentQuotes.length
+              ? { replyQuotes: sentQuotes.map(({ text, ...quote }) => ({ ...quote, quote: text })) }
+              : {}),
+          };
+          return [...current.filter((pending) => pending.clientNonce !== clientNonce), send];
+        });
       }
       // Without a seq the stored message cannot be told apart, so the refresh shows it instead.
       const settlePendingSend = (acceptedSeq?: number) =>
         setPendingSends((current) =>
-          acceptedSeq === undefined
-            ? current.filter((pending) => pending.clientNonce !== clientNonce)
-            : current.map((pending) =>
-                pending.clientNonce === clientNonce ? { ...pending, acceptedSeq } : pending,
-              ),
+          current.flatMap((pending) => {
+            if (pending.clientNonce !== clientNonce) return [pending];
+            const next = transitionSend(
+              pending,
+              acceptedSeq === undefined ? { type: "fail" } : { type: "accept", seq: acceptedSeq },
+            );
+            return next.state === "accepted" ? [{ ...pending, ...next }] : [];
+          }),
         );
       const dropDelayedSetup = () => {
         // Only after successful engagement so a failed upload/send keeps the setup card.
@@ -660,7 +688,7 @@ export function useComposerActions({
           }
           return true;
         }
-        if (!messageTextFits(trimmed)) {
+        if (!fits) {
           const limit = new Intl.NumberFormat(i18n.locale).format(THREAD_MESSAGE_TEXT_MAX_LENGTH);
           throw new Error(t`Messages can be up to ${limit} characters.`);
         }
@@ -711,26 +739,14 @@ export function useComposerActions({
         const payload = {
           sideThreadId,
           ...(groupTarget ? { groupId: groupTarget } : { botId: botTarget! }),
-          ...(expectedThreadId ? { expectedThreadId } : {}),
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
           mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
           artifactIds: artifactIds.length ? artifactIds : undefined,
           pointSources,
-          replyToMessageId:
-            reroutedToGroup || sentQuotes.length
-              ? undefined
-              : (replyToMessageId ?? replyAtSend?.id),
+          ...reply,
           replyQuotes: sentQuotes.length ? sentQuotes : undefined,
-          helperReply:
-            !reroutedToGroup &&
-            !sentQuotes.length &&
-            !replyToMessageId &&
-            isRunningHelperCard(replyAtSend)
-              ? true
-              : undefined,
-          fromPage: !reroutedToGroup && replyToMessageId ? true : undefined,
           expectedThreadId,
           nativeCalendarDeviceKey: groupTarget ? undefined : foregroundMacAppsDeviceKey(),
         } as const;
@@ -739,9 +755,11 @@ export function useComposerActions({
         const sent = plan.shouldRunRoutines
           ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
           : await rpc.threads.send(payload);
+        if (sent?.runId) trackSend(sent.runId, sendStarted);
         if (sent?.runId && botTarget) {
           const ids = sentRunIds.current;
           ids.add(sent.runId);
+          spokenAsk.sent(clientNonce, sent.runId);
           if (ids.size > 100) {
             const oldest = ids.values().next().value;
             if (oldest !== undefined) ids.delete(oldest);
@@ -809,6 +827,8 @@ export function useComposerActions({
       }
     },
     [
+      chainReplyId,
+      chainTargetPending,
       activeSnapshot?.messages,
       activeSnapshot?.botId,
       activeSnapshot?.threadId,
@@ -897,7 +917,7 @@ export function useComposerActions({
     const runId = displayedRunErrorId;
     const botId = activeBotId.current;
     const groupId = activeGroupId.current;
-    if (!runId || sending || stopping) return;
+    if (!runId || runId !== displayedRunErrorIdRef.current || sending || stopping) return;
     if (groupId) retrySave.run({ groupId, runId });
     else if (botId) retrySave.run({ botId, runId });
   }

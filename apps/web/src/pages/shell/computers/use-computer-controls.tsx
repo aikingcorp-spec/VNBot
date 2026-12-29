@@ -17,7 +17,9 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button, Spinner } from "@rakazo/ui-web";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useBilling } from "../../../components/billing/SubscriptionGate";
 import { ComputerMaintenanceActions } from "../../../components/computers/ComputerMaintenanceActions";
+import { ComputerRestartButton } from "../../../components/computers/ComputerRestartButton";
 import { computersAreUnavailable } from "../../../components/computers/ComputersUnavailableHint";
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
 import { bootComputerOnce, embeddableScreenUrl } from "../../../lib/computers/computer-screen";
@@ -30,6 +32,7 @@ import {
 import { errorText } from "../../../lib/query/user-error";
 import { useEventListener } from "../../../lib/use-event-listener";
 import type { Panel } from "../right-panel-state";
+import { hasOpenDismissOverlay, isComposingKey } from "../shell-shortcuts";
 import type { ComputerState } from "./use-computer";
 
 /** Booting, opening, taking over and releasing the computer, and what its views show. */
@@ -71,6 +74,7 @@ export function useComputerControls({
   onSendError: (message: string) => void;
 }) {
   const { t } = useLingui();
+  const billing = useBilling().status;
   const {
     computer,
     commitComputer,
@@ -90,6 +94,7 @@ export function useComputerControls({
     computerOpenRef,
     computerBotIdRef,
     computerRef,
+    inputLease,
     computerError,
     setComputerError,
     computerErrorFromScreen,
@@ -98,6 +103,7 @@ export function useComputerControls({
     setScreenLoadError,
     screenAwaitsRetry,
     resetScreenReconnect,
+    restartComputerScreen,
     computerVisible,
     refreshComputerScreen,
     refreshOwnControlScreen,
@@ -124,25 +130,27 @@ export function useComputerControls({
   useEffect(() => {
     setScreenLoadError(null);
   }, [computerBot?.id, screenUrl]);
-  const computerBootEpoch = useRef(0);
+  const computerBoot = useRef<{ botId: string } | null>(null);
   const [refusedBootBotId, setRefusedBootBotId] = useState<string | null>(null);
   const controlRequests = useRef(new Set<string>());
+  const restartScreenRead = useRef<{ botId: string } | null>(null);
 
   async function bootComputer({
     botId: targetBotId,
-    takeControl,
+    takeControl: wantsControl,
     force = false,
   }: {
     botId: string;
     takeControl: boolean;
     force?: boolean;
   }) {
-    if (takeControl && controlRequests.current.has(targetBotId)) return;
-    if (takeControl) controlRequests.current.add(targetBotId);
+    if (wantsControl && controlRequests.current.has(targetBotId)) return;
+    if (wantsControl) controlRequests.current.add(targetBotId);
     setScreenUrlLoadedBotId(null);
     screenAwaitsRetry.current = false;
-    const epoch = ++computerBootEpoch.current;
-    const stillThisBoot = () => computerBootEpoch.current === epoch;
+    const boot = { botId: targetBotId };
+    computerBoot.current = boot;
+    const stillThisBoot = () => computerBoot.current === boot;
     const stillThisBot = () =>
       computerBotIdRef.current === targetBotId || activeBotId.current === targetBotId;
     const cached = computerCacheRef.current.get(targetBotId);
@@ -154,6 +162,9 @@ export function useComputerControls({
     setComputerErrorFromScreen(false);
     setRefusedBootBotId(null);
     let starting = needsBoot;
+    let known = targetComputer;
+    // Someone who may not drive this computer still opens it to watch.
+    let takeControl = wantsControl && known?.canControl !== false;
     try {
       if (needsBoot) {
         const status = await bootComputerOnce(bootsInFlight.current, targetBotId, () =>
@@ -163,7 +174,9 @@ export function useComputerControls({
         if (status) {
           commitComputer(status);
           cacheComputerFor(targetBotId, { computer: status });
+          known = status;
         }
+        takeControl = wantsControl && known?.canControl !== false;
         if (!takeControl) setBootingBotId(null);
       }
       starting = false;
@@ -209,7 +222,7 @@ export function useComputerControls({
       setComputerErrorFromScreen(false);
       throw error;
     } finally {
-      if (takeControl) controlRequests.current.delete(targetBotId);
+      if (wantsControl) controlRequests.current.delete(targetBotId);
       if (stillThisBoot()) setBootingBotId(null);
     }
   }
@@ -236,6 +249,32 @@ export function useComputerControls({
     commitComputer(status);
     cacheComputerFor(targetBotId, { computer: status });
     if (readScreen) await refreshComputerScreen(targetBotId);
+  }
+
+  async function afterComputerRestart(botId: string) {
+    if (computerBoot.current?.botId === botId) computerBoot.current = null;
+    bootsInFlight.current.delete(botId);
+    setBootingBotId((current) => (current === botId ? null : current));
+    setRefusedBootBotId((current) => (current === botId ? null : current));
+    const restart = { botId };
+    if (
+      computerBotIdRef.current === botId &&
+      (!computerRef.current || computerRef.current.botId === botId)
+    ) {
+      restartScreenRead.current = restart;
+      setComputerError(null);
+      setComputerErrorFromScreen(false);
+      setScreenLoadError(null);
+      setScreenUrlLoadedBotId((current) => (current === botId ? null : current));
+      screenAwaitsRetry.current = false;
+      resetScreenReconnect();
+    }
+    restartComputerScreen(botId);
+    try {
+      await refreshComputerFor(botId);
+    } finally {
+      if (restartScreenRead.current === restart) restartScreenRead.current = null;
+    }
   }
 
   const [cleaningUpDisk, setCleaningUpDisk] = useState(false);
@@ -284,6 +323,7 @@ export function useComputerControls({
       : undefined;
   useEffect(() => {
     if (!panelScreenBotId || activeBotId.current !== panelScreenBotId) return;
+    if (restartScreenRead.current?.botId === panelScreenBotId) return;
     if (screenAwaitsRetry.current) return;
     void refreshComputerScreen(panelScreenBotId).catch(() => undefined);
   }, [panelScreenBotId]);
@@ -341,14 +381,20 @@ export function useComputerControls({
 
   useEventListener(computerOpen ? document : null, "keydown", (event) => {
     if (
-      event.key === "Escape" &&
-      !event.defaultPrevented &&
-      !event.isComposing &&
-      event.keyCode !== 229
+      event.key !== "Escape" ||
+      event.repeat ||
+      event.defaultPrevented ||
+      isComposingKey(event) ||
+      hasOpenDismissOverlay(document) ||
+      // The chat's own Escape. A field it closed is already out of the page, so its path tells.
+      event
+        .composedPath()
+        .some((node) => node instanceof HTMLElement && node.dataset.besideComputer)
     ) {
-      event.preventDefault();
-      setComputerOpen(false);
+      return;
     }
+    event.preventDefault();
+    setComputerOpen(false);
   });
 
   const hasControl = userHoldsComputerControl(computer, computerBot?.id);
@@ -359,7 +405,13 @@ export function useComputerControls({
     // control, which lapses about a minute and a half after it was hidden.
     const ping = () => {
       if (document.visibilityState !== "visible") return;
-      void rpc.computer.heartbeat({ botId: heartbeatBotId }).catch((error) => {
+      const lease = inputLease.current;
+      inputLease.current = undefined;
+      const activity =
+        hasControl && lease && lease === computerRef.current?.controlLeaseId
+          ? { controlLeaseId: lease, userInput: true }
+          : {};
+      void rpc.computer.heartbeat({ botId: heartbeatBotId, ...activity }).catch((error) => {
         if (!isRetryableError(error)) window.clearInterval(timer);
       });
     };
@@ -374,7 +426,15 @@ export function useComputerControls({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", ping);
     };
-  }, [computerOpen, computerBot?.id, active?.id, computer?.state, hasControl]);
+  }, [
+    computerOpen,
+    computerBot?.id,
+    active?.id,
+    computer?.state,
+    hasControl,
+    computerRef,
+    inputLease,
+  ]);
 
   // Control ends with the screen: closing it, switching chats, or leaving the page hands it back.
   // The server tells the holder their lease, from Take control or teaching alike; the hand back
@@ -425,6 +485,7 @@ export function useComputerControls({
     setComputerOpen(true);
     computerOpenRef.current = true;
     computerVisible.current = true;
+    if (!takeControl && restartScreenRead.current?.botId === id) return true;
     if (targetComputer?.privateChatOff) {
       await bestEffort("refresh private chat computer status", refreshComputerFor(id, false));
       return false;
@@ -556,9 +617,15 @@ export function useComputerControls({
       ) : null}
       <p className="text-destructive">{computerFailure}</p>
       {allowanceUsed ? (
-        <Button variant="outline" size="sm" onClick={onUpgrade}>
-          <Trans>Upgrade</Trans>
-        </Button>
+        (billing?.canPay ?? billing?.canManage) ? (
+          <Button variant="outline" size="sm" onClick={onUpgrade}>
+            <Trans>Upgrade</Trans>
+          </Button>
+        ) : (
+          <p className="text-muted-foreground">
+            <Trans>Ask your organization owner or an admin.</Trans>
+          </p>
+        )
       ) : (
         <Button
           variant="outline"
@@ -602,9 +669,18 @@ export function useComputerControls({
         <ComputerMaintenanceActions
           botId={computerBot.id}
           computer={computer}
+          onRestarted={() => afterComputerRestart(computerBot.id)}
           onChanged={async () => {
             await refreshComputerFor(computerBot.id);
           }}
+        />
+      ) : computerBot && computer && !allowanceUsed ? (
+        <ComputerRestartButton
+          botId={computerBot.id}
+          computer={computer}
+          onChanged={() => afterComputerRestart(computerBot.id)}
+          variant="menu"
+          allowKeepAwake={computerBot.canEdit !== false}
         />
       ) : null}
     </div>
@@ -643,6 +719,13 @@ export function useComputerControls({
         {slowBoot || bootPhase ? (
           <span className="text-label text-muted-foreground">{t`This can take a few minutes.`}</span>
         ) : null}
+        {computerBot && computer ? (
+          <ComputerRestartButton
+            botId={computerBot.id}
+            computer={computer}
+            onChanged={() => afterComputerRestart(computerBot.id)}
+          />
+        ) : null}
       </span>
     ) : null;
   const computerPreviewScreen =
@@ -674,6 +757,7 @@ export function useComputerControls({
       ...screenProps,
       bot,
       computerOpen,
+      onComputerRestarted: () => afterComputerRestart(bot.id),
       embeddedScreenUrl: panel === "settings" ? embeddedScreenUrl : null,
       showingRecoveryHint,
       showComputerRecoveryHint,
@@ -691,6 +775,7 @@ export function useComputerControls({
       ? {
           ...screenProps,
           bot: computerBot,
+          onComputerRestarted: () => afterComputerRestart(computerBot.id),
           computerViewport: state.computerViewport,
           hasControl,
           onRelease: releaseComputer,

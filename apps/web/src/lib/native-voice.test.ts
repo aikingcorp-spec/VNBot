@@ -147,9 +147,14 @@ it("allows a transient media disconnect to recover within the fixed deadline", a
 });
 it("closes media on an SDP request failure without a second call attempt", async () => {
   const f = fixture();
-  f.hooks.connect.mockRejectedValueOnce(new Error("Authorization rejected"));
+  f.hooks.connect.mockRejectedValueOnce(
+    Object.assign(new Error("Authorization rejected"), {
+      code: "FORBIDDEN",
+      data: { kind: "VOICE_SETTINGS_CHANGED" },
+    }),
+  );
   await f.voice.start();
-  expect(f.hooks.error).toHaveBeenCalledExactlyOnceWith("Authorization rejected");
+  expect(f.hooks.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("new call"));
   expect(track.stop).toHaveBeenCalledOnce();
   expect(f.hooks.connect).toHaveBeenCalledOnce();
 });
@@ -223,38 +228,72 @@ it("uses the original live text path for a natural request with account voice", 
     }
     event({ type: "session.started" });
     event({ type: "turn.done", turn: { role: "user", transcript: "Chỗ nào để lưu nhỉ?" } });
-    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "speech_started" });
+    expect(send.mock.calls.slice(-2).map(([packet]) => JSON.parse(packet))).toEqual([
+      { type: "speech_started" },
+      { type: "heard", text: "Chỗ nào để lưu nhỉ?" },
+    ]);
     event({
       type: "delegation.created",
       item: {
         id: "delegate",
         type: "delegation",
         target: "client",
-        content: [{ type: "input_text", text: '{"kind":"highlight","label":"Save","revision":1}' }],
+        content: [{ type: "input_text", text: "Chỗ nào để lưu nhỉ?" }],
       },
     });
-    expect(JSON.parse(send.mock.calls.at(-1)![0])).toMatchObject({
-      type: "screen_tool",
+    expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({
+      type: "screen_request",
       id: "delegate",
+      text: "Chỗ nào để lưu nhỉ?",
     });
     const text = "Trong cửa sổ này, muốn lưu thành bản khác thì làm thế nào em?";
     client.sendText(text);
     expect(JSON.parse(send.mock.calls.at(-1)![0])).toEqual({ type: "text", text });
     expect(onTextAccepted).not.toHaveBeenCalled();
-    receive({ type: "screen_context", text: "view" });
     receive({ type: "text_accepted", text });
-    expect(channel.send.mock.calls.map(([packet]) => JSON.parse(packet).content[0].text)).toEqual([
-      "view",
-      text,
-    ]);
+    // The server does it; the voice only hears of it, and says nothing yet.
+    expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
+      type: "session.context.append",
+      channel: "commentary",
+      content: [{ text: expect.stringContaining(text) }],
+    });
     expect(onTextAccepted).toHaveBeenCalledWith(text);
     receive({ type: "screen_result", id: "delegate", text: "result" });
     expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
       delegation_item_id: "delegate",
+      channel: "commentary",
       content: [{ text: "result" }],
     });
   } finally {
     client.close();
   }
   expect(track.stop).toHaveBeenCalledOnce();
+});
+
+it("hands over what the caller said when the service hands work over without the words", async () => {
+  const f = fixture();
+  await f.voice.start();
+  f.receive({ type: "session.started" });
+  const handOver = (id: string) =>
+    f.receive({ type: "delegation.created", item: { id, type: "delegation", target: "client" } });
+  f.receive({ type: "input_transcript.added", item: { text: "Mở " } });
+  f.receive({ type: "input_transcript.added", item: { text: "Chrome" } });
+  handOver("early");
+  // The sentence is not complete, and nobody may act on half of it.
+  expect(f.hooks.delegate).not.toHaveBeenCalled();
+  f.receive({ type: "input_transcript.added", item: { text: " rồi vào Gmail" } });
+  // The service can leave the words out of the finished turn as well.
+  f.receive({ type: "turn.done", turn: { role: "user" } });
+  expect(f.hooks.transcript).toHaveBeenCalledExactlyOnceWith("user", "Mở Chrome rồi vào Gmail");
+  expect(f.hooks.delegate).toHaveBeenCalledExactlyOnceWith("early", "Mở Chrome rồi vào Gmail");
+  // The same words are done once, and the model is told instead of being left waiting.
+  handOver("repeat");
+  expect(f.hooks.delegate).toHaveBeenCalledOnce();
+  expect(JSON.parse(channel.send.mock.calls.at(-1)![0])).toMatchObject({
+    delegation_item_id: "repeat",
+    channel: "commentary",
+  });
+  f.receive({ type: "turn.done", turn: { role: "user", transcript: "Vào tab Orders" } });
+  handOver("late");
+  expect(f.hooks.delegate).toHaveBeenLastCalledWith("late", "Vào tab Orders");
 });

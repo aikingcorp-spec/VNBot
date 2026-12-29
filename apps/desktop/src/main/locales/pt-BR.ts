@@ -22,6 +22,13 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} conversas não lidas",
   "Quit {name}": "Encerrar {name}",
   "Quit and Stop Bots": "Sair e parar bots",
+  "VNBot is saving work on this computer…": "O VNBot está salvando o trabalho neste computador…",
+  "VNBot will close this message when it finishes.":
+    "O VNBot vai fechar esta mensagem quando terminar.",
+  "VNBot could not stop work on this computer. Try again.":
+    "O VNBot não conseguiu interromper o trabalho neste computador. Tente de novo.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "O VNBot não conseguiu interromper o trabalho neste computador. Você pode tentar instalar a atualização de novo.",
   File: "Arquivo",
   Exit: "Sair",
   Quit: "Sair",
@@ -52,6 +59,7 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "Buscando Atualizações…",
   "Downloading Update…": "Baixando Atualização…",
   "Restart to Update…": "Reiniciar para Atualizar…",
+  "Installing Update…": "Instalando Atualização…",
   "Downloading VNBot {version}…": "Baixando o VNBot {version}…",
   "VNBot {version} is ready to install.": "O VNBot {version} está pronto para ser instalado.",
   Restart: "Reiniciar",
@@ -83,6 +91,11 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "{provider} recebe seu áudio e pode ler o conteúdo dos aplicativos que você pedir ao controle ao vivo para abrir, controlá-los e ver imagens das janelas. Você pode revogar essa permissão nas configurações de Controle ao vivo.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "O controle ao vivo começa com {app} e pode alternar entre aplicativos. {provider} recebe seu áudio, o texto das janelas e imagens das janelas dos aplicativos. Isso também se aplica às próximas sessões de controle ao vivo neste dispositivo. Você pode revogar essa permissão nas configurações de Controle ao vivo.",
+  "Allow VNBot to control your screen?": "Permitir que o VNBot controle sua tela?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "O VNBot vê toda a sua tela e usa o mouse e o teclado para fazer o que você pedir, sem solicitar permissão a cada etapa. Diga “stop” ou pressione o botão de parar para encerrar o controle.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} pode receber seu áudio e imagens da sua tela.",
   "Allow hands-free Live on this device":
     "Permitir o controle ao vivo sem usar as mãos neste dispositivo",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
@@ -104,6 +117,9 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "Permitir que um bot navegue na internet por este computador?",
   "Approved sites": "Sites aprovados",
   Cancel: "Cancelar",
+  "Allow VNBot to control this app briefly?":
+    "Permitir que o VNBot controle este app por um instante?",
+  "Unnamed bot": "Bot sem nome",
   Allow: "Permitir",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Os bots em {host} podem executar comandos, ler e alterar arquivos e abrir apps com as permissões da sua conta. Você pode revogar o acesso em Configurações.",
@@ -343,37 +359,6 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "VNBot took too long to respond. Check your connection, then try again.",
   "Your computer is offline. Reconnect to the internet, then try again.":
     "Your computer is offline. Reconnect to the internet, then try again.",
-  "Share calendar names?": "Compartilhar nomes dos calendários?",
-  "Share reminder list names?": "Compartilhar nomes das listas de lembretes?",
-  "Read calendar events?": "Ler eventos da agenda?",
-  "Add calendar event?": "Adicionar evento à agenda?",
-  Add: "Adicionar",
-  "All day": "Dia inteiro",
-  "Repeats every {interval} day(s)": "Repete a cada {interval} dia(s)",
-  "Repeats every {interval} week(s)": "Repete a cada {interval} semana(s)",
-  "{count} occurrences": "{count} ocorrências",
-  "Read reminders?": "Ler lembretes?",
-  "Add reminder?": "Adicionar lembrete?",
-  "Complete reminder?": "Concluir lembrete?",
-  Complete: "Concluir",
-  "Search notes?": "Pesquisar nas notas?",
-  "Read note?": "Ler nota?",
-  "Add note?": "Adicionar nota?",
-  "Read your messages?": "Ler suas mensagens?",
-  "All conversations": "Todas as conversas",
-  "Send this message?": "Enviar esta mensagem?",
-  Send: "Enviar",
-  "Search contacts?": "Pesquisar nos contatos?",
-  "Search Mail?": "Pesquisar no Mail?",
-  Inbox: "Caixa de entrada",
-  Sent: "Enviados",
-  "Read email?": "Ler e-mail?",
-  "To: {addresses}": "Para: {addresses}",
-  "Cc: {addresses}": "Cc: {addresses}",
-  "Create email draft?": "Criar rascunho de e-mail?",
-  Create: "Criar",
-  "Share your location?": "Compartilhar sua localização?",
-  Share: "Compartilhar",
   "Can't read this part of the screen.": "Não é possível ler esta parte da tela.",
   "Click something to ask about it, or drag to select an area.":
     "Clique em algo para perguntar sobre isso ou arraste para selecionar uma área.",
@@ -403,4 +388,32 @@ export const PT_BR_MESSAGES: Record<string, string> = {
     "Instalar o Google Antigravity CLI se necessário e entrar neste computador?",
   "Bots on this server may use your Google account and quota.":
     "Os bots deste servidor podem usar sua conta Google e sua cota.",
+  "Let bots on {host} use Calendar?": "Permitir que bots em {host} usem o Calendário?",
+  "They can read your events and add new ones.": "Eles podem ler seus eventos e adicionar novos.",
+  "Let bots on {host} use Reminders?": "Permitir que bots em {host} usem o Lembretes?",
+  "They can read your reminders, add new ones and mark them done.":
+    "Eles podem ler seus lembretes, adicionar novos e marcá-los como concluídos.",
+  "Let bots on {host} use Notes?": "Permitir que bots em {host} usem o Notas?",
+  "They can read your notes and create new ones.": "Eles podem ler suas notas e criar novas.",
+  "Let bots on {host} use Messages?": "Permitir que bots em {host} usem o Mensagens?",
+  "They can read your texts. You approve each text before it is sent.":
+    "Eles podem ler suas mensagens. Você aprova cada mensagem antes do envio.",
+  "Let bots on {host} use Contacts?": "Permitir que bots em {host} usem o Contatos?",
+  "They can search your contacts.": "Eles podem pesquisar seus contatos.",
+  "Let bots on {host} use Mail?": "Permitir que bots em {host} usem o Mail?",
+  "They can search and read your email and save drafts.":
+    "Eles podem pesquisar e ler seus e-mails e salvar rascunhos.",
+  "Let bots on {host} see this Mac’s location?":
+    "Permitir que bots em {host} vejam a localização deste Mac?",
+  "They can see where this Mac is.": "Eles podem ver onde este Mac está.",
+  "You can revoke access from the app menu.": "Você pode revogar o acesso no menu do app.",
+  "Send this text to {recipient}?": "Enviar esta mensagem para {recipient}?",
+  "From a bot on {host}": "De um bot em {host}",
+  Send: "Enviar",
+  "Mac app access is off for this session only.":
+    "O acesso aos apps do Mac está desativado apenas nesta sessão.",
+  "Check write access and retry before restarting VNBot.":
+    "Verifique a permissão de gravação e tente de novo antes de reiniciar o VNBot.",
+  "Retry Revoking Mac App Access": "Tentar revogar o acesso aos apps do Mac novamente",
+  "Revoke Mac App Access": "Revogar acesso aos apps do Mac",
 };

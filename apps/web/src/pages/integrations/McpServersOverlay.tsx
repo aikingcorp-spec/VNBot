@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { BotMcpServer, McpServer } from "@rakazo/contracts";
+import type { McpServer } from "@rakazo/contracts";
 import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
 import type { McpToolDraft } from "@rakazo/core";
 import {
@@ -32,10 +32,9 @@ import {
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ellipsis, Plus, Server } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ErrorNotice } from "../../components/ErrorNotice";
-import type { AgentAccess } from "../../components/integrations/agent-access";
 import { AgentAccessControl } from "../../components/integrations/agent-access";
 import { McpServerHealthLine } from "../../components/integrations/McpServerHealthLine";
 import {
@@ -53,8 +52,8 @@ import { useBoundSpaceId, useSpaceRpc } from "../../lib/query/space-rpc";
 import type { ErrorDetails } from "../../lib/query/user-error";
 import { errorCode, errorDetails, errorText } from "../../lib/query/user-error";
 import { useOrganizations } from "../../lib/spaces/organizations";
-
 import { ToolPermissions } from "../plugins/tool-permissions";
+import { ShowMeContext } from "../shell/show-me";
 import { McpServerAccountForm } from "./McpServerAccountForm";
 import type { McpServerSeed } from "./McpServerForm";
 import {
@@ -64,6 +63,7 @@ import {
   mcpServerConfig,
   mcpServerDraftFor,
 } from "./McpServerForm";
+import { useMcpAccess } from "./use-mcp-access";
 
 /** How often the list is re-read while a server installs its package or is being tested. */
 const INSTALL_POLL_MS = 2500;
@@ -152,10 +152,17 @@ export function McpServersOverlay({
       return testingIds.size > 0 || installing ? INSTALL_POLL_MS : false;
     },
   });
-  const botsOptions = queries.bots.list.queryOptions();
-  const botsQuery = useQuery(botsOptions);
-  const assignmentsOptions = queries.mcp.assignments.all.queryOptions();
-  const assignmentsQuery = useQuery(assignmentsOptions);
+  const {
+    botsOptions,
+    assignmentsOptions,
+    bots,
+    assignmentsReady,
+    agentsSave,
+    accessError,
+    accessOf,
+    setServerAgents,
+    loadFailed: assignmentsFailed,
+  } = useMcpAccess();
   const mcpBrowser = desktopBridge()?.mcpBrowser;
   const servers = serversQuery.data ?? [];
   const spaces = useOwnSpaces();
@@ -175,43 +182,11 @@ export function McpServersOverlay({
       ? organizations.find((candidate) => candidate.id === activeOrganizationId)
       : organizationOfSpace(organizations, actingSpaceId);
   const organizationName = connectionSharingOrganization(organization);
-  const bots = useMemo(
-    () => (botsQuery.data ?? []).filter((bot) => !bot.archivedAt),
-    [botsQuery.data],
-  );
-  const botAssignments = useMemo(() => {
-    const assignments = assignmentsQuery.data ?? [];
-    return Object.fromEntries(
-      bots.map((bot) => [bot.id, assignments.filter((assignment) => assignment.botId === bot.id)]),
-    ) as Record<string, BotMcpServer[]>;
-  }, [bots, assignmentsQuery.data]);
-  // replace() overwrites a bot's whole list, so changes wait for a read of every assignment.
-  const assignmentsReady =
-    botsQuery.isSuccess && assignmentsQuery.isSuccess && !assignmentsQuery.isFetching;
-  // A change sends the whole list of bots, so the next one waits until this one is shown.
-  const agentsSave = useSave({
-    save: async (input: AgentAccess & { id: string }, client) => {
-      const updated = await client.mcp.servers.agents(input);
-      await Promise.all([
-        writeSaved(queryClient, serversOptions.queryKey, (current) =>
-          (current ?? []).map((item) => (item.id === input.id ? updated.server : item)),
-        ),
-        writeSaved(queryClient, assignmentsOptions.queryKey, (all) => [
-          ...(all ?? []).filter((entry) => entry.serverId !== input.id),
-          ...updated.assignments,
-        ]),
-      ]);
-    },
-  });
-  const accessError = agentsSave.error
-    ? errorDetails(agentsSave.error, t`Could not update bot access`)
-    : null;
   const accessQuery = useQuery({
     ...queries.mcp.servers.spaceAccess.queryOptions(),
     enabled: canShareWithOrganization(organization),
   });
-  const loadFailed =
-    serversQuery.isError || botsQuery.isError || assignmentsQuery.isError || accessQuery.isError;
+  const loadFailed = serversQuery.isError || assignmentsFailed || accessQuery.isError;
   const access = canShareWithOrganization(organization) ? accessQuery.data : undefined;
   const excluded =
     access?.servers.filter((item) => !servers.some((server) => server.id === item.id)) ?? [];
@@ -245,14 +220,16 @@ export function McpServersOverlay({
     ]);
   }
 
+  const initialReview = use(ShowMeContext)?.current?.serverId;
+  const [reviewId] = useState(initialReview);
   const openedEditServer = useRef(false);
   useEffect(() => {
     if (!editServerId || openedEditServer.current) return;
     const server = servers.find((item) => item.id === editServerId);
     if (!server || !manageable(server) || !assignmentsReady) return;
     openedEditServer.current = true;
-    startEditing(server);
-  }, [editServerId, servers, assignmentsReady]);
+    startEditing(server, reviewId !== server.id && needsOAuthClient(server));
+  }, [editServerId, servers, assignmentsReady, reviewId]);
 
   useEffect(() => {
     // BroadcastChannel instead of window.opener messaging: provider login
@@ -333,6 +310,7 @@ export function McpServersOverlay({
           : rpc.mcp.servers.save({ ...update, access: draft.access }));
         await refresh();
         resetForm();
+        if (editing.id === reviewId) onClose();
         return;
       }
       const created = draft.organization
@@ -421,23 +399,6 @@ export function McpServersOverlay({
       }
       setError(errorDetails(err, t`Could not start OAuth`));
     }
-  }
-
-  function setServerAgents(server: McpServer, access: AgentAccess) {
-    if (!assignmentsReady) return;
-    clearError();
-    agentsSave.run({ id: server.id, ...access });
-  }
-
-  function accessOf(server: McpServer): AgentAccess {
-    return {
-      allBots: server.allBots ?? false,
-      botIds: bots
-        .filter((bot) =>
-          (botAssignments[bot.id] ?? []).some((entry) => entry.serverId === server.id),
-        )
-        .map((bot) => bot.id),
-    };
   }
 
   const removeServer = useSave({
@@ -600,10 +561,14 @@ export function McpServersOverlay({
             )}
             {server.organization ? null : (
               <AgentAccessControl
+                withOneBot
                 bots={bots}
                 access={accessOf(server)}
                 disabled={!assignmentsReady || agentsSave.pending}
-                onChange={(access) => setServerAgents(server, access)}
+                onChange={(access) => {
+                  setError(null);
+                  setServerAgents(server, access);
+                }}
               />
             )}
             {signInFirst ? (
@@ -677,6 +642,7 @@ export function McpServersOverlay({
   return (
     <>
       <OverlayDialog
+        testId="mcp-servers"
         onClose={onClose}
         size="md"
         headerBorder
@@ -731,6 +697,7 @@ export function McpServersOverlay({
             draft={draft}
             setDraft={setDraft}
             editing={editing}
+            reviewKey={Boolean(editing && reviewId === editing.id)}
             spacePicker={
               !editing && !draft.organization && actingSpaceId && spaces.length > 1 ? (
                 <AvailabilityPicker

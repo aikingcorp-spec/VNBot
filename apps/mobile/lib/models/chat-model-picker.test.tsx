@@ -1172,7 +1172,7 @@ describe("provider connection screen", () => {
       'button[aria-label="1. Turn on device code sign-in in security settings"]',
     );
     await act(async () => setupLink!.click());
-    expect(mocks.openURL).toHaveBeenCalledWith("https://example.com/security");
+    expect(mocks.openBrowser).toHaveBeenCalledWith("https://example.com/security");
     expect(mocks.rpc).not.toHaveBeenCalledWith("models/beginOAuth", expect.anything());
     mocks.openBrowser.mockClear();
     mocks.openBrowser.mockRejectedValueOnce(new Error("Browser unavailable"));
@@ -1360,19 +1360,25 @@ describe("model role lists", () => {
     expect(roleSaves()).toEqual([{ backups: [pinned(4)] }]);
   });
 
-  it("replaces a row in place from the picker", async () => {
-    mocks.primary = model(1);
+  it("replaces a fallback in place without offering the primary or other fallbacks", async () => {
+    mocks.primary = pinned(1);
     mocks.backups = [model(2), model(3)];
     await renderModels();
     act(() => rowButton("Main model", "Model 2").click());
     expect(mocks.setOptions).toHaveBeenCalledWith({ title: "Main model" });
+    const names = pickerRows().map((row) => row.textContent);
+    expect(names).not.toContain("Model 1");
+    expect(names).not.toContain("Model 3");
     expect(
       pickerRows()
         .filter((row) => row.getAttribute("aria-selected") === "true")
         .map((row) => row.textContent),
     ).toEqual(["Model 2"]);
-    searchModels("vendor/model-5e");
-    await act(async () => pickerRows()[0]!.click());
+    await act(async () =>
+      pickerRows()
+        .find((row) => row.textContent === "Model 5")!
+        .click(),
+    );
     expect(roleSaves()).toEqual([{ backups: [pinned(5), model(3)] }]);
   });
 

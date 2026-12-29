@@ -7,11 +7,11 @@ import type {
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import type { SlashActionId } from "@rakazo/core";
-import { chatThreadKey, messageAuthorName, shownBotThreadId, sideChatQuestion } from "@rakazo/core";
+import { isDiagnoseCommand, messageAuthorName, sideChatQuestion } from "@rakazo/core";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import type { ComponentProps } from "react";
-import { Suspense, useEffect } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import {
   appendComposerDraftText,
@@ -20,10 +20,17 @@ import {
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
+import { useMemberLimits } from "../../../lib/spaces/space-policy";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
+import { chatComposerKeys } from "./chat-composer-key";
+import type { ChatHistoryFailure } from "./chat-history-notice";
+import { ChatHistoryNotice } from "./chat-history-notice";
 import { Composer } from "./composer";
+import { useComposerCreditsNotice } from "./composer-error";
+import { DiagnoseReply } from "./diagnose-reply";
 import type { useComposerActions } from "./use-composer-actions";
+import { useModelSignInRecovery } from "./use-model-sign-in-recovery";
 
 const ComposerModelPicker = lazyComponent(() =>
   import("./composer-model-picker").then((module) => module.ComposerModelPicker),
@@ -33,12 +40,14 @@ type ComposerProps = ComponentProps<typeof Composer>;
 
 /** The side chat reads one bot's chat; a group has no single bot to ask yet. */
 const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];
+const POINT_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat", "diagnose"];
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
+  above,
+  historyFailure,
   composer,
   focusComposer,
-  onSendSettled,
   inGroup,
   groupId,
   active,
@@ -62,11 +71,15 @@ export function ChatComposerArea({
   openSettings,
   openChatSettings,
   startSideChat,
+  chainTargetPending,
   setPanel,
+  onDismissPanel,
   setModelFocusRequest,
 }: {
+  /** The one offer shown over the composer; it renders nothing while there is none. */
+  above?: ReactNode;
+  historyFailure?: ChatHistoryFailure;
   focusComposer: () => void;
-  onSendSettled?: (accepted: boolean) => void;
   composer: ReturnType<typeof useComposerActions>;
   inGroup: boolean;
   groupId: string | undefined;
@@ -98,17 +111,36 @@ export function ChatComposerArea({
     provider?: string | null,
   ) => void;
   openChatSettings: (kind: "bot" | "group", id: string) => void;
+  chainTargetPending?: boolean;
   startSideChat?: (question: string, clientNonce?: string) => Promise<boolean>;
   setPanel: (panel: Panel) => void;
+  onDismissPanel?: ComposerProps["onDismissPanel"];
   setModelFocusRequest: (request: number) => void;
 }) {
   const { t } = useLingui();
-  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;
-  // A bot that moves this person between its shared and private chats leaves each its own draft.
+  const [diagnosing, setDiagnosing] = useState(false);
+  const creditsNotice = useComposerCreditsNotice();
+  const lockedModel = useMemberLimits().model;
+  const failedRun = activeSnapshot?.run;
+  const modelSignIn = useModelSignInRecovery(
+    composer.displayedRunError,
+    // Only the run's owner can renew the sign-in it used.
+    meId && failedRun?.userId === meId ? composer.displayedRunErrorId : null,
+    (provider) => openSettings("models", null, provider),
+  );
+  const showModelPicker = Boolean(
+    modelPicker && active && !inGroup && !composer.pointAsk && !lockedModel,
+  );
+  const openComposerModelPicker =
+    showModelPicker && active?.canEdit !== false && !recordingSkill
+      ? () => modelPicker?.onOpenChange?.(true)
+      : undefined;
+  const modelFallback =
+    openComposerModelPicker && active && meId && failedRun?.userId === meId && composer.retryRun
+      ? { bot: active, onBotSaved, onRetryRun: composer.retryRun }
+      : null;
   const point = composer.pointAsk;
-  const draftKey = inGroup
-    ? chatKey
-    : chatThreadKey(chatKey, shownBotThreadId(active?.id, activeSnapshot, active?.threadId));
+  const { chatKey, draftKey } = chatComposerKeys(inGroup, groupId, active, activeSnapshot);
   const acceptsOffers = !point && !composer.sideThreadId;
   useEffect(
     () => (acceptsOffers ? forwardComposerOffers(chatKey, draftKey) : undefined),
@@ -116,6 +148,7 @@ export function ChatComposerArea({
   );
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
+  const waitingForReply = Boolean(chainTargetPending && !replyTarget);
   const authorOf = (message: ThreadMessage) =>
     messageAuthorName(message, meId, (botId) => memberName(botId) ?? active?.name, {
       you: t`You`,
@@ -123,12 +156,13 @@ export function ChatComposerArea({
     });
   const replyTargetName = replyTarget ? authorOf(replyTarget) : undefined;
   const sendMessage: ComposerProps["onSend"] = async (text, ...rest) => {
-    const question = inGroup || !active ? null : sideChatQuestion(text);
-    if (question === null) {
-      const accepted = await composer.sendMessage(text, ...rest);
-      onSendSettled?.(accepted !== false);
-      return accepted;
+    if (waitingForReply) return false;
+    if (!point && isDiagnoseCommand(text) && !composer.activePendingAttachments.length) {
+      setDiagnosing(true);
+      return true;
     }
+    const question = point || inGroup || !active ? null : sideChatQuestion(text);
+    if (question === null) return composer.sendMessage(text, ...rest);
     if (!startSideChat) {
       toast.error(t`Send a message before starting a side chat.`);
       return false;
@@ -151,115 +185,162 @@ export function ChatComposerArea({
     } else openSettings("models");
   };
   const pointProps = point?.composerProps?.(point.state, point.active, active, inGroup);
+  const showTemplateTask = Boolean(
+    !point &&
+      active?.fromTemplate &&
+      !composer.sideThreadId &&
+      !inGroup &&
+      activeSnapshot &&
+      !activeSnapshot.messages.some((message) => message.role === "user"),
+  );
+  const shownCreditsNotice = !point && !composer.sideThreadId && !diagnosing ? creditsNotice : null;
+  const hasTopStrip = showTemplateTask || recordingSkill;
+  const composerNode = (
+    <Composer
+      key={draftKey}
+      draftKey={point ? "" : draftKey}
+      groupMembers={inGroup ? (activeSnapshot?.members ?? activeGroup?.members ?? []) : undefined}
+      {...pointProps}
+      enterToSend={enterToSend}
+      sendColors={sendColors}
+      modelPicker={
+        modelPicker && active && !inGroup && !point && !lockedModel ? (
+          <ErrorBoundary
+            fallback={
+              <Button
+                type="button"
+                variant="link"
+                disabled={recordingSkill}
+                onClick={openModels}
+                className="h-auto p-0 text-label text-muted-foreground"
+              >
+                {t`Change model`}
+              </Button>
+            }
+          >
+            <Suspense fallback={null}>
+              <ComposerModelPicker
+                bot={active}
+                disabled={recordingSkill}
+                {...modelPicker}
+                onConnect={() => openSettings("models")}
+                onConnectProvider={(provider) => openSettings("models", null, provider)}
+                onSaved={onBotSaved}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        ) : undefined
+      }
+      activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
+      running={running}
+      disabled={recordingSkill || pointProps?.disabled}
+      pendingAttachments={composer.activePendingAttachments}
+      attachmentNotice={composer.attachmentNotice}
+      sendError={composer.sendError}
+      imageConfirmation={composer.imageConfirmation}
+      onDraftEdited={composer.clearImageConfirmation}
+      onOpenModels={openModels}
+      onOpenConnections={() => openSettings("models")}
+      onOpenBilling={() => openSettings("billing")}
+      runError={composer.displayedRunError}
+      runErrorId={composer.displayedRunErrorId}
+      modelSignIn={modelSignIn}
+      modelFallback={modelFallback}
+      onSwitchModel={openComposerModelPicker}
+      creditsNotice={shownCreditsNotice}
+      onRunErrorPresented={composer.handleRunErrorPresented}
+      onDismissError={composer.dismissComposerError}
+      onRetryRun={composer.retryRun}
+      sending={composer.sending || composer.stopping || waitingForReply}
+      stopping={composer.stopping}
+      fileInputRef={composer.fileInputRef}
+      onAttachmentPick={composer.onAttachmentPick}
+      onRemoveAttachment={composer.removeAttachment}
+      onSend={sendMessage}
+      onStop={composer.stopRun}
+      onDismissPanel={onDismissPanel}
+      phoneCallsEnabled={phoneCallsEnabled}
+      voiceCall={point ? undefined : voiceCall}
+      dictationTranscribe={dictationTranscribe}
+      artifactTarget={artifactTarget}
+      replyTarget={replyTarget}
+      replyQuotes={composer.replyQuotes}
+      quoteActions={{
+        authorOf,
+        remove: composer.removeQuote,
+        comment: composer.setQuoteComment,
+      }}
+      replyTargetName={replyTargetName}
+      onClearReply={composer.clearReply}
+      mentionTargets={mentionTargets}
+      agentSkills={agentSkills}
+      onSlashOpen={onSlashOpen}
+      hiddenSlashActions={
+        point ? POINT_HIDDEN_SLASH_ACTIONS : !startSideChat ? GROUP_HIDDEN_SLASH_ACTIONS : undefined
+      }
+      onSlashAction={(action) => {
+        if (action === "diagnose") {
+          setDiagnosing(true);
+          return;
+        }
+        if (action === "side-chat") {
+          void startSideChat?.("");
+          return;
+        }
+        if (action === "chat-settings") {
+          setPanel(inGroup ? "group-settings" : "settings");
+          return;
+        }
+        if (action === "settings-general") {
+          openSettings("general");
+          return;
+        }
+        if (action === "settings-usage") {
+          openSettings("usage");
+        }
+      }}
+    />
+  );
   return (
-    // Let messages continue behind the composer's rounded top corners.
-    <div className={point ? "relative" : "pointer-events-none relative z-30 -mt-7"}>
-      {!point &&
-        active?.fromTemplate &&
-        !composer.sideThreadId &&
-        !inGroup &&
-        activeSnapshot &&
-        !activeSnapshot.messages.some((message) => message.role === "user") && (
-          <FirstTemplateTask botId={active.id} draftKey={draftKey} focusComposer={focusComposer} />
-        )}
+    // Let messages continue behind the composer's rounded top corners when nothing sits above it.
+    <div
+      className={
+        point
+          ? "relative"
+          : `pointer-events-none relative z-30 ${hasTopStrip ? "" : "-mt-7 has-[[data-reply-slot]:not(:empty)]:mt-0"}`
+      }
+    >
+      <div data-reply-slot="" className="pointer-events-auto bg-background pt-2 empty:hidden">
+        <ChatHistoryNotice failure={historyFailure} />
+        {!diagnosing &&
+        !shownCreditsNotice &&
+        !modelSignIn?.expiring &&
+        !composer.displayedRunError &&
+        !composer.sendError
+          ? above
+          : null}
+      </div>
+      {showTemplateTask && active ? (
+        <FirstTemplateTask botId={active.id} draftKey={draftKey} focusComposer={focusComposer} />
+      ) : null}
+      {diagnosing && (
+        <DiagnoseReply
+          target={{
+            ...(inGroup
+              ? { groupId }
+              : { botId: active?.id, sideThreadId: composer.sideThreadId ?? undefined }),
+            expectedThreadId: composer.sideThreadId ?? activeSnapshot?.threadId,
+            messageId: replyTarget?.id,
+          }}
+          onClose={() => setDiagnosing(false)}
+        />
+      )}
       {recordingSkill ? (
         <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
           <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
         </div>
       ) : null}
-      <Composer
-        key={draftKey}
-        draftKey={point ? "" : draftKey}
-        groupMembers={inGroup ? (activeSnapshot?.members ?? activeGroup?.members ?? []) : undefined}
-        {...pointProps}
-        enterToSend={enterToSend}
-        sendColors={sendColors}
-        modelPicker={
-          modelPicker && active && !inGroup && !point ? (
-            <ErrorBoundary
-              fallback={
-                <Button
-                  type="button"
-                  variant="link"
-                  disabled={recordingSkill}
-                  onClick={openModels}
-                  className="h-auto p-0 text-label text-muted-foreground"
-                >
-                  {t`Change model`}
-                </Button>
-              }
-            >
-              <Suspense fallback={null}>
-                <ComposerModelPicker
-                  bot={active}
-                  disabled={recordingSkill}
-                  {...modelPicker}
-                  onConnect={() => openSettings("models")}
-                  onConnectProvider={(provider) => openSettings("models", null, provider)}
-                  onSaved={onBotSaved}
-                />
-              </Suspense>
-            </ErrorBoundary>
-          ) : undefined
-        }
-        activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
-        running={running}
-        disabled={recordingSkill || pointProps?.disabled}
-        pendingAttachments={composer.activePendingAttachments}
-        attachmentNotice={composer.attachmentNotice}
-        sendError={composer.sendError}
-        imageConfirmation={composer.imageConfirmation}
-        onDraftEdited={composer.clearImageConfirmation}
-        onOpenModels={openModels}
-        onOpenConnections={() => openSettings("models")}
-        onOpenBilling={() => openSettings("billing")}
-        runError={composer.displayedRunError}
-        runErrorId={composer.displayedRunErrorId}
-        onRunErrorPresented={composer.handleRunErrorPresented}
-        onDismissError={composer.dismissComposerError}
-        onRetryRun={composer.retryRun}
-        sending={composer.sending || composer.stopping}
-        stopping={composer.stopping}
-        fileInputRef={composer.fileInputRef}
-        onAttachmentPick={composer.onAttachmentPick}
-        onRemoveAttachment={composer.removeAttachment}
-        onSend={sendMessage}
-        onStop={composer.stopRun}
-        phoneCallsEnabled={phoneCallsEnabled}
-        voiceCall={point ? undefined : voiceCall}
-        dictationTranscribe={dictationTranscribe}
-        artifactTarget={artifactTarget}
-        replyTarget={replyTarget}
-        replyQuotes={composer.replyQuotes}
-        quoteActions={{
-          authorOf,
-          remove: composer.removeQuote,
-          comment: composer.setQuoteComment,
-        }}
-        replyTargetName={replyTargetName}
-        onClearReply={composer.clearReply}
-        mentionTargets={mentionTargets}
-        agentSkills={agentSkills}
-        onSlashOpen={onSlashOpen}
-        hiddenSlashActions={!startSideChat ? GROUP_HIDDEN_SLASH_ACTIONS : undefined}
-        onSlashAction={(action) => {
-          if (action === "side-chat") {
-            void startSideChat?.("");
-            return;
-          }
-          if (action === "chat-settings") {
-            setPanel(inGroup ? "group-settings" : "settings");
-            return;
-          }
-          if (action === "settings-general") {
-            openSettings("general");
-            return;
-          }
-          if (action === "settings-usage") {
-            openSettings("usage");
-          }
-        }}
-      />
+      {composerNode}
     </div>
   );
 }

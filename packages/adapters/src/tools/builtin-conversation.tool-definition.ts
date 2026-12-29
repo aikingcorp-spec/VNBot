@@ -148,18 +148,30 @@ function secretAskToolSurface() {
   return secretAskSurface;
 }
 
+/** On work a teammate handed over, where the reply goes back to that teammate. */
+export const messageUserFromDelegatedTurn: ConnectorTool = {
+  name: "message_user",
+  description: "Send a message to the user in this chat now; your turn continues.",
+  inputSchema: {
+    type: "object",
+    properties: { message: { type: "string" } },
+    required: ["message"],
+  },
+};
+
 /** Questions, messages, secrets, plots, pages and connectors. */
 export const conversationTools: ConnectorTool[] = [
   {
     name: "ask_user",
     description:
-      "Ask one short multiple-choice question. Users can also type. Put context in detail, setting detail_markdown only for formatted prose. Never preview or confirm emails, messages or other tool calls here. Call the tool for approval.",
+      "Ask one short question. Set multiple=true for multi-select. Omit Other. Users can type. Use detail_markdown only for formatted detail. Never preview or confirm emails, messages or tool calls here. Call the tool for approval.",
     inputSchema: {
       type: "object",
       properties: {
         question: { type: "string", maxLength: 240 },
         detail: { type: "string", maxLength: 4_000 },
         detail_markdown: { type: "boolean" },
+        multiple: { type: "boolean" },
         options: {
           type: "array",
           items: { type: "string", minLength: 1, maxLength: 80 },
@@ -276,7 +288,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "save_page",
     description:
-      'Save a page the user opens from the chat: a Home Screen widget, dashboard, report, tracker or comparison. Pass the page as JSX source written against the VNBot page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once. A read also returns readerState: what the user set on the page controls that save.',
+      'Save a page the user opens from the chat: a Home Screen widget, dashboard, report, tracker or comparison. Pass the page as JSX source written against the VNBot page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all), full source, or data to refresh only its page-sources values; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once. A read also returns readerState: what the user set on the page controls that save.',
     inputSchema: {
       type: "object",
       properties: {
@@ -307,6 +319,12 @@ export const conversationTools: ConnectorTool[] = [
             required: ["find", "replace"],
           },
         },
+        data: {
+          type: "object",
+          description:
+            "New snapshots for sources the page declares, by page-sources id. Updates figures and rows without touching the layout, such as from a routine.",
+          additionalProperties: true,
+        },
         icon: {
           type: "string",
           description: "The page's app icon: one of the kit's icon names. Set it on a new page.",
@@ -328,7 +346,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "add_mcp_server",
     description:
-      "Connect a remote MCP tool server to this Space when the user asks you to add one and provides the details (URL, optional token/headers) or find_tool returned a server. The server is created immediately and an approval card appears in the chat; its tools reach you once the user approves it there. Do not invent endpoints; only use details the user provided or find_tool returned. Local (stdio) servers can only be added by an admin in Settings.",
+      "Connect a remote MCP tool server to this Space when the user asks you to add one and provides its URL or find_tool returned a server. The server is created immediately and an approval card appears in the chat; its tools reach you once the user approves it there. Users enter keys in the app, never in chat. Do not invent endpoints; only use details the user provided or find_tool returned. Local (stdio) servers can only be added by an admin in Settings.",
     inputSchema: {
       type: "object",
       properties: {
@@ -342,14 +360,6 @@ export const conversationTools: ConnectorTool[] = [
         endpoint: {
           type: "string",
           description: "HTTPS URL for remote transports (streamable_http or sse).",
-        },
-        headers: {
-          type: "object",
-          description: 'HTTP headers for remote transports, e.g. {"Authorization": "Bearer ..."}.',
-        },
-        secret: {
-          type: "string",
-          description: "Static access token, equivalent to an Authorization: Bearer header.",
         },
         command: {
           type: "string",

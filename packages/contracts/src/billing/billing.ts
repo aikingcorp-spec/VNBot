@@ -81,7 +81,9 @@ export function spendableCredits(credits: {
   left: number;
   gift?: { left: number };
   bought?: { left: number };
+  spendable?: number;
 }) {
+  if (credits.spendable !== undefined) return credits.spendable;
   return credits.left + (credits.gift?.left ?? 0) + (credits.bought?.left ?? 0);
 }
 
@@ -104,13 +106,16 @@ export function creditBalances(
   total: number;
   gift?: { left: number; expiresAt?: string };
   bought?: { left: number };
+  spendable?: number;
 } {
   const { wallet } = allowance;
   if (!wallet) return creditBalance(allowance, creditCents);
   const gift = wholeCredits(wallet.giftMicros, creditCents);
   const bought = wholeCredits(wallet.boughtMicros, creditCents);
+  const left = wholeCredits(wallet.planLeftMicros, creditCents);
+  const spendable = wholeCredits(allowance.limitMicros - allowance.usedMicros, creditCents);
   return {
-    left: wholeCredits(wallet.planLeftMicros, creditCents),
+    left,
     total: wholeCredits(wallet.planMicros, creditCents),
     ...(gift > 0 && {
       gift: {
@@ -119,6 +124,7 @@ export function creditBalances(
       },
     }),
     ...(bought > 0 && { bought: { left: bought } }),
+    ...(spendable > left + gift + bought && { spendable }),
   };
 }
 
@@ -222,6 +228,31 @@ export const INVITED_TRIAL_WEEKS = 2;
 export const TRIAL_DAYS = 7;
 export const ByokIntervalSchema = z.enum(["month", "year"]);
 export type ByokInterval = z.infer<typeof ByokIntervalSchema>;
+
+const TIER_RANK: Record<ByokTier, number> = { standard: 0, pro: 1, max: 2, ultra: 3 };
+
+export type PrepaidPlan = { tier: ByokTier; interval: ByokInterval };
+
+/**
+ * How a newly paid plan relates to the one running, following the usual subscription rules:
+ * an upgrade (higher tier, or monthly to yearly) starts now and deducts what is left of the running
+ * plan; a downgrade (lower tier, or yearly to monthly) and a renewal start when the running plan
+ * ends. A yearly plan moves to a higher monthly tier only when it ends, since its remaining value
+ * can exceed the new price.
+ */
+export function prepaidPlanChange(
+  current: PrepaidPlan | null,
+  next: PrepaidPlan,
+): "start" | "renew" | "upgrade" | "downgrade" | "after_current" {
+  if (!current) return "start";
+  if (current.tier === next.tier && current.interval === next.interval) return "renew";
+  const rank = TIER_RANK[next.tier] - TIER_RANK[current.tier];
+  if (rank > 0) {
+    return current.interval === "year" && next.interval === "month" ? "after_current" : "upgrade";
+  }
+  if (rank < 0) return "downgrade";
+  return next.interval === "year" ? "upgrade" : "downgrade";
+}
 export const ByokPlanQuoteSchema = z.object({
   tier: ByokTierSchema,
   interval: ByokIntervalSchema,
@@ -369,6 +400,11 @@ export const BillingStatusSchema = z.object({
     .object({
       left: z.number().int().nonnegative(),
       total: z.number().int().nonnegative(),
+      /**
+       * Whole credits across every balance together, set when parts of a credit in several
+       * balances add up to more than the balances show on their own.
+       */
+      spendable: z.number().int().nonnegative().optional(),
       /** When the next credits arrive without the customer doing anything more. */
       arrivesAt: z.iso.datetime().optional(),
       /** Credits from invites, spent after the plan's; the date is when the next ones end. */
@@ -523,6 +559,9 @@ export function keptCreditsNotice(status: BillingStatus): string | null {
 
 /** An upgrade refused because the running plan's remaining value covers the new plan's price. */
 export const PREPAID_PLAN_WORTH_MORE = "PREPAID_PLAN_WORTH_MORE";
+export const TOP_UP_PLAN_REQUIRED = "TOP_UP_PLAN_REQUIRED";
+export const TRIAL_START_UNAVAILABLE = "TRIAL_START_UNAVAILABLE";
+export const PHONE_CODE_INVALID = "PHONE_CODE_INVALID";
 
 export const BillingOrderStatusSchema = z.enum(["pending", "paid", "underpaid", "expired"]);
 export type BillingOrderStatus = z.infer<typeof BillingOrderStatusSchema>;
@@ -536,9 +575,11 @@ export const BillingOrderSchema = z.object({
   /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
   credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
-  amount: z.number().int().positive(),
+  amount: z.number().int().nonnegative(),
   receivedAmount: z.number().int().nonnegative(),
   overpaidAmount: z.number().int().positive().optional(),
+  /** Transfers carrying this order's code that an operator still has to check. */
+  heldAmount: z.number().int().positive().optional(),
   currency: z.string(),
   status: BillingOrderStatusSchema,
   expiresAt: z.string(),
@@ -579,7 +620,7 @@ export const BillingInvoiceSchema = z.object({
   /** Set for a top-up: the credits it buys. Its tier and interval mean nothing. */
   credits: z.number().int().positive().optional(),
   interval: ByokIntervalSchema,
-  amount: z.number().int().positive(),
+  amount: z.number().int().nonnegative(),
   receivedAmount: z.number().int().nonnegative(),
   currency: z.string(),
   status: BillingOrderStatusSchema,
@@ -600,6 +641,24 @@ export function modelCreditsUsd(status: BillingStatus | null | undefined): numbe
   return status.funding === "credits" || balance > 0 ? balance : null;
 }
 
+/**
+ * Whether model credits or the monthly included AI allowance have run out.
+ * Returns null for BYOK accounts with no credit balance, or while balance/allowance remains.
+ */
+export function creditsExhausted(
+  status: BillingStatus | null | undefined,
+): "plan" | "credits" | null {
+  if (!status) return null;
+  if (status.planUsage) {
+    const extraUsd = status.planUsage.extraUsd ?? 0;
+    // The percent is rounded, so a last fraction of the allowance can show as 100.
+    const left = Math.max(extraUsd, status.balanceUsd ?? 0);
+    return status.planUsage.usedPercent >= 100 && left <= 0 ? "plan" : null;
+  }
+  const balance = modelCreditsUsd(status);
+  return balance !== null && balance <= 0 ? "credits" : null;
+}
+
 /** A subscription that stopped for want of a payment: it resumes from the billing portal. */
 export function paymentOverdue(status: BillingStatus): boolean {
   return (
@@ -612,6 +671,8 @@ export function paymentOverdue(status: BillingStatus): boolean {
 /** An owner whose stopped or unfinished subscription is fixed in the billing portal. */
 export function billingPortalOffered(status: BillingStatus): boolean {
   return (
+    // Bank transfer plans have no portal: choosing a plan again is how they resume.
+    !status.prepaid &&
     status.canManage &&
     status.hasCustomer &&
     (paymentOverdue(status) ||

@@ -37,7 +37,7 @@ API와 worker가 같은 노드의 데이터 볼륨을 공유하므로, 여러 �
 다음 조건을 먼저 확인하세요.
 
 - Kubernetes **1.35 이상**, 정식 `ValidatingAdmissionPolicy` API, 초기 설치용
-  클러스터 관리자 권한이 필요합니다. Pod Security baseline은 v1.35에 맞췄습니다.
+  클러스터 관리자 권한이 필요합니다. Pod Security restricted 프로필은 v1.35에 맞췄습니다.
 - `local-path` 저장소가 있어야 합니다. 예제는 `kube-system`의 CoreDNS에
   `k8s-app=kube-dns`, Traefik에 `app.kubernetes.io/name=traefik` 라벨이 있다고
   가정합니다. 다르면 실제 라벨에 맞추세요.
@@ -72,7 +72,7 @@ cp migration.env.example migration.env
 기본값은 메일 발송을 끈 상태입니다(`EMAIL_PROVIDER=none`).
 [계정 안내](../self-host-accounts.md)에 따라 SMTP를 켜더라도 인증값만 넣으면
 메일이 나가지 않습니다. API와 worker의 외부 통신 규칙은 SMTP를 허용하지 않기 때문입니다.
-먼저 `network-policy.yaml`의 `rakazo-api`와 `rakazo-worker` 모두에 메일 서버의 목적지 IP/CIDR과
+먼저 `base/foundation/network-policy.yaml`의 `rakazo-api`와 `rakazo-worker` 모두에 메일 서버의 목적지 IP/CIDR과
 `SMTP_URL`의 TCP 포트(예: 465)를 함께 지정하는 별도 egress 규칙을 추가하세요.
 클러스터 API 치환 경로 `spec.egress.5`를 유지하도록 기존 규칙 뒤에 덧붙입니다.
 기존 사설망 차단을 없애거나 모든 포트를 열지 않습니다. 클러스터 내부 메일 서버라면

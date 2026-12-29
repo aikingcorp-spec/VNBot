@@ -37,18 +37,18 @@ export function RemoteMachinePage() {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const tries = useRef(0);
+  const triesLeft = useRef(TRIES);
   const retryTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
-    tries.current = 0;
+    triesLeft.current = TRIES;
     return () => window.clearTimeout(retryTimer.current);
   }, [deviceId, userId]);
   // Each try asks for a fresh entry ticket: a page that never answered never used its own.
   const retryOrFail = useRef(() => {});
   retryOrFail.current = () => {
     setEntry(null);
-    tries.current += 1;
-    if (tries.current >= TRIES) {
+    triesLeft.current -= 1;
+    if (triesLeft.current <= 0) {
       setFailed(true);
       return;
     }
@@ -119,7 +119,7 @@ export function RemoteMachinePage() {
       });
       if (path) {
         ready.current = true;
-        tries.current = 0;
+        triesLeft.current = TRIES;
         setFrameReady(true);
         clearPendingFrameInvite();
         navigateRef.current(machinePath(deviceId, path), { replace: true });
@@ -140,7 +140,7 @@ export function RemoteMachinePage() {
         </p>
         <Button
           onClick={() => {
-            tries.current = 0;
+            triesLeft.current = TRIES;
             setAttempt((value) => value + 1);
           }}
         >

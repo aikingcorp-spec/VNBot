@@ -164,6 +164,8 @@ describePostgres("saved home retention (PostgreSQL)", () => {
       providerRef: `sandbox-${id}`,
       homeStorageId: null,
       homeStorageRevision: null,
+      homeInventory: null,
+      homeArchiveBytes: 0n,
       homeRevision: "empty",
       homeRevisionAt: null,
     });

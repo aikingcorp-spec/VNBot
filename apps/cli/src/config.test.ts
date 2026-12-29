@@ -54,15 +54,12 @@ it("never sends a saved key to a server only the environment names", async () =>
       { XDG_CONFIG_HOME: base },
     );
     expect(
-      await loadConfig({ XDG_CONFIG_HOME: base, RAKAZO_URL: "https://rakazo.example.test" }),
+      await loadConfig({ XDG_CONFIG_HOME: base, VNBOT_URL: "https://rakazo.example.test" }),
     ).toEqual({ url: "https://rakazo.example.test", key: "rkz_saved" });
-    await saveConfig(
-      { url: "https://rakazo.example.test/", key: "rkz_saved" },
-      { XDG_CONFIG_HOME: base },
-    );
-    expect(
-      await loadConfig({ XDG_CONFIG_HOME: base, RAKAZO_URL: "https://rakazo.example.test" }),
-    ).toEqual({ url: "https://rakazo.example.test", key: "rkz_saved" });
+    expect(await loadConfig({ XDG_CONFIG_HOME: base, VNBOT_API_KEY: "rkz_env" })).toEqual({
+      url: "https://rakazo.example.test",
+      key: "rkz_env",
+    });
   } finally {
     await rm(base, { recursive: true, force: true });
   }

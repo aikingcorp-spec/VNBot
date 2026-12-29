@@ -281,6 +281,9 @@ export async function addMcpServerFromTool(
       error: "Bots can't add local (stdio) MCP servers. Ask an admin to add it in Settings.",
     };
   }
+  if (args.transport !== "stdio" && (args.secret || args.headers)) {
+    return { error: "Leave credentials out. The user enters them in the app." };
+  }
   const parsed = parseMcpServerToolArgs(args, { allowStdio: stdioEnabled });
   if (!parsed) {
     return {

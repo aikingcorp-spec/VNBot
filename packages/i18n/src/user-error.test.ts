@@ -8,7 +8,7 @@ import {
 import { MODEL_IMAGE_INPUT_ERROR } from "@rakazo/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { messages as vi } from "../locales/vi/messages.po";
-import { authErrorText, errorText } from "./user-error.js";
+import { authErrorText, errorText, liveVoiceErrorText } from "./user-error.js";
 
 beforeEach(() => {
   i18n.load("en", {});
@@ -22,6 +22,35 @@ it("gives Vietnamese recovery steps when the network cannot send any more codes 
   i18n.activate("vi");
   expect(errorText({ code: "PHONE_NETWORK_DAILY_LIMIT", message: "Rate limited" })).toBe(
     "Mạng này đã hết lượt gửi mã hôm nay. Hãy thử vào ngày mai hoặc dùng mạng khác.",
+  );
+});
+
+it.each([
+  "GROUP_DELETE_FORBIDDEN",
+  "COMPUTER_OWNER_REQUIRED",
+  "COMPUTER_CHANGED",
+  "COMPUTER_WAKE_UNAVAILABLE",
+  "COMPUTER_ALLOWANCE_EXHAUSTED",
+  "TRIGGER_ACCOUNT_MISSING",
+  "APPROVAL_EACH_TIME",
+  "CHAT_ALREADY_LINKED",
+  "EMAIL_SAVE_DISABLED",
+  "LIST_SHARING_OWNER_REQUIRED",
+  "VOICE_SETTINGS_CHANGED",
+  "VOICE_SIGN_IN_REQUIRED",
+  "VOICE_TIME_EXHAUSTED",
+])("uses the same guidance for %s over RPC and a direct refusal", (kind) => {
+  const direct = errorText({ code: kind, message: "Server detail" });
+  expect(direct).not.toBe("Server detail");
+  expect(errorText({ code: "FORBIDDEN", data: { kind }, message: "Other detail" })).toBe(direct);
+});
+
+it("keeps unknown browser and provider text out of a call failure", () => {
+  expect(liveVoiceErrorText({ code: "UNKNOWN", error: "Private detail" })).toBe(
+    liveVoiceErrorText(undefined),
+  );
+  expect(liveVoiceErrorText({ code: "VOICE_SETTINGS_CHANGED" })).not.toBe(
+    liveVoiceErrorText(undefined),
   );
 });
 

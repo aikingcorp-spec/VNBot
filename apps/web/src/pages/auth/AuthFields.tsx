@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { IDENTITY_EXCHANGE_REJECTED } from "@rakazo/contracts";
 import { errorCode, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@rakazo/core";
 import { Button, Input, Label } from "@rakazo/ui-web";
 import { LanguageSwitch } from "../../components/LanguageSwitch";
@@ -21,6 +22,13 @@ export function codeErrorStatus(error: unknown): unknown {
 
 export function codeErrorText(error: unknown, fallback: string): string {
   return authErrorText({ code: errorCode(error), status: codeErrorStatus(error) }, fallback);
+}
+
+/** Why the code was not sent. A refusal here is not a used-up code, so it never asks for a new one. */
+export function sendCodeErrorText(error: unknown, fallback: string): string {
+  return errorCode(error) === IDENTITY_EXCHANGE_REJECTED
+    ? fallback
+    : codeErrorText(error, fallback);
 }
 
 export function AuthFrame({

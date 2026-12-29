@@ -7,8 +7,11 @@ export const MIN_VOICE_API_KEY_LENGTH = 8;
 export const VoiceCatalogEntrySchema = z.object({
   id: z.string(),
   name: z.string(),
+  connectionLabel: z.enum(["api_key", "subscription"]).optional(),
   description: z.string(),
   transcribe: z.boolean(),
+  /** The connection can be used for speech without sending it recordings. */
+  optionalTranscription: z.boolean().optional(),
   /** The connection accepts vocabulary hints for transcription. */
   transcriptionVocabulary: z.boolean().optional(),
   keyless: z.boolean().optional(),
@@ -21,8 +24,12 @@ export const VoiceCatalogEntrySchema = z.object({
    * optional. Set only for an account that has one.
    */
   modelConnection: z.boolean().optional(),
+  /** The provider authenticates only with a Models connection or sign-in, never an API key. */
+  modelConnectionOnly: z.boolean().optional(),
   /** The account's model connections to this provider that voice can use instead of a key. */
   modelConnections: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
+  /** Compatible model servers available for speech only. */
+  speechConnections: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
   /**
    * The Models sign-in button text for this provider, when voice can use a sign-in and the
    * account has no model connection to it yet. Signing in adds one.
@@ -40,7 +47,9 @@ export const VoiceCatalogEntrySchema = z.object({
   voiceLookup: z.boolean().optional(),
   /** The provider supports low-latency bidirectional live speech-to-speech sessions. */
   realtime: z.boolean().optional(),
-  /** The live call models to choose from, the default one first, when there is a choice. */
+  /** The provider only supports live calls (no standalone speech synthesis or voice samples). */
+  realtimeOnly: z.boolean().optional(),
+  /** Suggested live call models, the default one first. Any valid model id may also be saved. */
   realtimeModels: z
     .array(
       z.object({
@@ -105,6 +114,12 @@ export const VoiceStatusSchema = z.object({
    * going on turn by turn at the expense of this provider's key.
    */
   realtimeOnly: z.boolean().optional(),
+  /** False when the provider only holds calls and cannot read a reply aloud. */
+  speech: z.literal(false).optional(),
+  /** Why the server's included voice cannot go live: never set up for it, or too little allowance. */
+  realtimeBlock: z.enum(["setup", "allowance"]).optional(),
+  /** Set when the Space's own voice settings apply instead of the account's. */
+  scope: z.literal("space").optional(),
   provider: z.string().nullable(),
   voiceId: z.string(),
 });

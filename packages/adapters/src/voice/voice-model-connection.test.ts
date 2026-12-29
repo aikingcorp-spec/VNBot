@@ -161,7 +161,10 @@ describe("resolveVoiceKey", () => {
       (caught: unknown) => caught,
     );
     expect(error).toBeInstanceOf(VoiceAccountError);
-    expect(error).toMatchObject({ code: undefined, message: "Connect xAI in Models settings." });
+    expect(error).toMatchObject({
+      code: "VOICE_ACCOUNT_REQUIRED",
+      message: "Connect xAI in Models settings.",
+    });
   });
 });
 

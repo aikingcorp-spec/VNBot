@@ -12,6 +12,9 @@ export const SignupSurveyRoleSchema = z.enum([
   "sales",
   "marketing",
   "office",
+  "study",
+  "personal",
+  "technical",
   "other",
   "unspecified",
 ]);
@@ -22,7 +25,7 @@ export const SIGNUP_SURVEY_TEAM_SIZES = ["1", "2-10", "11-50", "51-200", "201+"]
 export const SIGNUP_SURVEY_REASON_MAX = 2000;
 export const SIGNUP_SURVEY_SOURCE_MAX = 500;
 export const SIGNUP_SURVEY_BUSINESS_URL_MAX = 2000;
-export const SIGNUP_SURVEY_BUSINESS_NOTE_MAX = 2000;
+const SIGNUP_SURVEY_BUSINESS_NOTE_MAX = 2000;
 
 export const SIGNUP_SOURCE_CHANNELS = [
   "Facebook",
@@ -128,7 +131,7 @@ const SIGNUP_WALKTHROUGH_STEPS = [
 export type SignupWalkthroughStep = (typeof SIGNUP_WALKTHROUGH_STEPS)[number];
 
 /** Ordered steps for the walkthrough; omits team-size unless work/both is chosen. */
-export function signupWalkthroughSteps(use: SignupSurvey["use"]): SignupWalkthroughStep[] {
+function signupWalkthroughSteps(use: SignupSurvey["use"]): SignupWalkthroughStep[] {
   return SIGNUP_WALKTHROUGH_STEPS.filter(
     (step) => step !== "team-size" || signupSurveyAsksTeamSize(use),
   );
@@ -142,6 +145,18 @@ export function resolveSignupWalkthroughStep(
   if (!raw || !(SIGNUP_WALKTHROUGH_STEPS as readonly string[]).includes(raw)) return "team";
   if (raw === "team-size" && !signupSurveyAsksTeamSize(use)) return "use";
   return raw as SignupWalkthroughStep;
+}
+
+export function signupWalkthrough(raw: string | null | undefined, use: SignupSurvey["use"]) {
+  const steps = signupWalkthroughSteps(use);
+  const currentStep = resolveSignupWalkthroughStep(raw, use);
+  const index = steps.indexOf(currentStep);
+  return {
+    currentStep,
+    isIntro: currentStep === "team" || currentStep === "routines" || currentStep === "models",
+    prevStep: steps[index - 1],
+    nextStep: steps[index + 1],
+  };
 }
 
 export type SignupSurveyTeamSize = (typeof SIGNUP_SURVEY_TEAM_SIZES)[number];

@@ -141,6 +141,22 @@ describe("desktop tray quick ask", () => {
     expect(menuItems().some(({ label }) => label === "Recent Bots")).toBe(false);
   });
 
+  it("asks Settings to leave and waits for it before focusing the composer", async () => {
+    const execute = vi.fn(async (script: string) => new Function(`return ${script}`)() as unknown);
+    const window = testWindow(execute);
+    desktop.mainWindow = window.browserWindow;
+    registerTray()();
+    document.body.innerHTML = `<textarea name="chat-message"></textarea>
+      <div data-slot="dialog-content" data-open><input /></div>`;
+    const inDialog = document.querySelector("input")!;
+    inDialog.focus();
+    choose("Quick Ask");
+    expect(window.webContents.send).toHaveBeenCalledWith("desktop.settings.leave");
+    expect(document.activeElement).toBe(inDialog);
+    document.querySelector("[data-open]")!.removeAttribute("data-open");
+    await vi.waitFor(() => expect(document.activeElement).toBe(document.querySelector("textarea")));
+  });
+
   it("marks unread bots in the label on macOS versions without native menu badges", () => {
     const win = testWindow();
     desktop.mainWindow = win.browserWindow;

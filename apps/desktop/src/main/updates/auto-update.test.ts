@@ -664,15 +664,50 @@ describe("DesktopUpdateController", () => {
     await vi.waitFor(() => expect(controller.state().phase).toBe("ready"));
     const install = controller.install();
     await vi.waitFor(() => expect(confirmRestart).toHaveBeenCalledTimes(1));
-    await controller.install();
+    expect((await controller.install()).phase).toBe("ready");
     controller.installOnQuit();
     expect(fake.updater.autoInstallOnAppQuit).toBe(false);
     expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
     confirmation.resolve(false);
     expect((await install).phase).toBe("ready");
     expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
-    await controller.install();
+    expect((await controller.install()).phase).toBe("installing");
     expect(fake.updater.quitAndInstall).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the stack to stop and leaves the update ready if stopping fails", async () => {
+    const stopped = deferred<string | null>();
+    const prepareInstall = vi.fn().mockReturnValueOnce(stopped.promise).mockResolvedValueOnce(null);
+    const fake = fakeUpdater({
+      checkForUpdates: async () => {
+        fake.emit("checking-for-update");
+        fake.emit("update-available", { version: "0.2.0" });
+      },
+      downloadUpdate: vi.fn(async () => fake.emit("update-downloaded", { version: "0.2.0" })),
+    });
+    const controller = new DesktopUpdateController(
+      packaged,
+      async () => fake.updater,
+      clock,
+      undefined,
+      undefined,
+      async () => true,
+      prepareInstall,
+    );
+    await controller.check(false);
+    await vi.waitFor(() => expect(controller.state().phase).toBe("ready"));
+    const installing = controller.install();
+    await vi.waitFor(() => expect(prepareInstall).toHaveBeenCalledOnce());
+    expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
+    stopped.resolve("Could not stop work.");
+    await expect(installing).resolves.toMatchObject({
+      phase: "ready",
+      message: "Could not stop work.",
+    });
+    expect(fake.updater.quitAndInstall).not.toHaveBeenCalled();
+    await controller.install();
+    expect(fake.updater.quitAndInstall).toHaveBeenCalledOnce();
+    expect(fake.updater.downloadUpdate).toHaveBeenCalledOnce();
   });
 
   it("retries installation after a synchronous failure without downloading again", async () => {
@@ -703,7 +738,7 @@ describe("DesktopUpdateController", () => {
       message: "The update could not be completed. Try again later.",
     });
     vi.mocked(fake.updater.quitAndInstall).mockImplementation(() => undefined);
-    expect(await controller.install()).toMatchObject({ phase: "ready", message: null });
+    expect(await controller.install()).toMatchObject({ phase: "installing", message: null });
     expect(fake.updater.quitAndInstall).toHaveBeenCalledTimes(3);
     expect(fake.updater.downloadUpdate).toHaveBeenCalledTimes(1);
   });
@@ -729,7 +764,7 @@ describe("DesktopUpdateController", () => {
     await controller.check(false);
     await vi.waitFor(() => expect(controller.state().phase).toBe("ready"));
 
-    expect(await controller.install()).toMatchObject({ phase: "ready", message: null });
+    expect(await controller.install()).toMatchObject({ phase: "installing", message: null });
     expect(fake.updater.quitAndInstall).toHaveBeenCalledTimes(1);
 
     fake.emit("error", new Error("installer failed after returning"));
@@ -740,7 +775,7 @@ describe("DesktopUpdateController", () => {
     });
     expect(onInstallFailure).toHaveBeenCalledTimes(1);
 
-    expect(await controller.install()).toMatchObject({ phase: "ready", message: null });
+    expect(await controller.install()).toMatchObject({ phase: "installing", message: null });
     expect(fake.updater.quitAndInstall).toHaveBeenCalledTimes(2);
     expect(fake.updater.downloadUpdate).toHaveBeenCalledTimes(1);
   });
@@ -763,7 +798,7 @@ describe("DesktopUpdateController", () => {
 
     fake.emit("error", new Error("socket hang up"));
     expect(controller.state()).toEqual(ready);
-    expect(await controller.install()).toMatchObject({ phase: "ready", message: null });
+    expect(await controller.install()).toMatchObject({ phase: "installing", message: null });
     expect(fake.updater.quitAndInstall).toHaveBeenCalledTimes(1);
   });
 

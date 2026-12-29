@@ -5,21 +5,22 @@ import type {
   AgentRuntimeEvent,
 } from "@rakazo/adapter-kit";
 import {
-  APPROVED_ACTION_NOT_RUN_ERROR,
   abortableDelay,
-  BOT_MESSAGE_WAKE_CUE,
   containsMeetingTranscript,
   inferHandoffTargetName,
-  MODEL_CONTEXT_TOO_SMALL_ERROR,
-  MODEL_OUTPUT_CUT_ERROR,
-  MODEL_REQUEST_LIMIT_ERROR,
-  modelFallbackFailure,
   STEERING_CONTINUATION_PROMPT,
 } from "@rakazo/core";
-
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
+import { scriptedChatSuggestions } from "./scripted-chat-suggestions.js";
+import { scriptedFailure } from "./scripted-failure.js";
 import { jsonObject, scriptedFirstDayEvents } from "./scripted-first-day.js";
-import { REPLY_CONTEXT, withoutRunningSubagents } from "./scripted-prompt-blocks.js";
+import { scriptedNavigation } from "./scripted-navigation.js";
+import {
+  delegatedReport,
+  peerMessage,
+  REPLY_CONTEXT,
+  withoutRunningSubagents,
+} from "./scripted-prompt-blocks.js";
 import { scriptedTurns } from "./scripted-turns.js";
 
 const running = new Map<string, AbortController>();
@@ -47,9 +48,15 @@ export class ScriptedAgentRuntime implements AgentRuntime {
     running.set(request.runId, controller);
     const signal = context?.signal ?? controller.signal;
     try {
+      if (yield* scriptedChatSuggestions(request)) return;
       const referenceOnly =
-        containsMeetingTranscript(request.prompt) || helperOutcome(request.prompt) !== undefined;
-      const firstDay = scriptedFirstDayEvents(request.runId, request.prompt, controller.signal);
+        containsMeetingTranscript(request.prompt) || helperOutcomes(request.prompt).length > 0;
+      const firstDay = scriptedFirstDayEvents(
+        request.runId,
+        request.prompt,
+        controller.signal,
+        request.instructions,
+      );
       if (firstDay) {
         yield* firstDay;
         return;
@@ -138,14 +145,17 @@ export function inferScript(
       { assistant: `helper result: ${summarize(task)}`, complete: true },
     ];
   }
-  const outcome = helperOutcome(prompt);
-  if (outcome) {
+  const outcomes = helperOutcomes(prompt);
+  if (outcomes.length) {
     return [
       {
-        assistant:
-          outcome.status === "failed"
-            ? `your helper could not finish: ${outcome.text}`
-            : `your helper finished: ${outcome.text}`,
+        assistant: outcomes
+          .map((outcome) =>
+            outcome.status === "failed"
+              ? `your helper could not finish: ${outcome.text}`
+              : `your helper finished: ${outcome.text}`,
+          )
+          .join("\n"),
         complete: true,
       },
     ];
@@ -429,24 +439,8 @@ export function inferScript(
       },
     ];
   }
-  if (lower.includes("mcp approval card")) {
-    return [
-      {
-        assistant: "i will register that server for your approval.",
-        toolCalls: [
-          {
-            name: "add_mcp_server",
-            args: {
-              name: "Fixture MCP",
-              transport: "stdio",
-              command: "echo",
-              assignToSelf: true,
-            },
-          },
-        ],
-      },
-    ];
-  }
+  const navigation = scriptedNavigation(lower);
+  if (navigation) return navigation;
   if (lower.includes("quote markdown fixture")) {
     const marker = /quote markdown fixture\s+(\S+)/i.exec(prompt)?.[1] ?? "md-fixture";
     return [
@@ -671,7 +665,7 @@ code-b
         assistant: "handing this off in the group thread.",
         toolCalls: [
           {
-            name: "handoff_to_bot",
+            name: "message_group",
             args: {
               confirm_name: target,
               message: prompt,
@@ -798,45 +792,15 @@ code-b
   ];
 }
 
-/** The outcome a helper-result turn relays, from the block its prompt wraps it in. */
-function helperOutcome(
-  prompt: string,
-): { status: "completed" | "failed"; text: string } | undefined {
-  if (prompt.startsWith(BACKGROUND_HELPER_TASK_CUE)) return undefined;
-  const match =
-    /<helper_result from="[^"]*" status="(completed|failed)">\n([\s\S]*?)\n<\/helper_result>/.exec(
-      prompt,
-    );
-  return match ? { status: match[1] as "completed" | "failed", text: match[2]! } : undefined;
-}
-
-/**
- * The error a failing run throws; "overloaded" sends the body Anthropic returns with a 529 and
- * "unreachable" sends what the provider SDKs report when nothing listens at the base URL.
- */
-function scriptedFailure(prompt: string): string {
-  if (/\bfixed context\b/i.test(prompt)) return MODEL_CONTEXT_TOO_SMALL_ERROR;
-  if (/\bconnection request limit\b/i.test(prompt)) return MODEL_REQUEST_LIMIT_ERROR;
-  if (/\bunrun approval\b/i.test(prompt)) return APPROVED_ACTION_NOT_RUN_ERROR;
-  if (/\bcut reply\b/i.test(prompt)) return MODEL_OUTPUT_CUT_ERROR;
-  if (/\bunreachable\b/i.test(prompt)) return "Connection error.";
-  if (/\bout of credits\b/i.test(prompt)) {
-    return '402: {"message":"You have no credits remaining. Add credits to continue."}';
-  }
-  if (/\brejected key\b/i.test(prompt)) return '401: {"message":"Invalid API key"}';
-  if (/\bexhausted backups\b/i.test(prompt)) {
-    return modelFallbackFailure('429: {"message":"Too many requests"}', [
-      {
-        provider: "fake-provider",
-        modelId: "fake-backup",
-        status: "failed",
-        reason: "429 quota exhausted",
-      },
-    ]);
-  }
-  return /\boverloaded\b/i.test(prompt)
-    ? '529: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'
-    : "Scripted run failure";
+/** A result turn relays all of its outcomes in one reply. */
+function helperOutcomes(prompt: string) {
+  if (prompt.startsWith(BACKGROUND_HELPER_TASK_CUE)) return [];
+  return Array.from(
+    prompt.matchAll(
+      /<helper_result from="[^"]*" status="(completed|failed)">\n([\s\S]*?)\n<\/helper_result>/g,
+    ),
+    (match) => ({ status: match[1], text: match[2] }),
+  );
 }
 
 /** How long a scripted run keeps working before it finishes; undefined runs its script. */
@@ -982,35 +946,6 @@ function namedSpace(prompt: string) {
     .exec(prompt)?.[1]
     ?.replace(/[.!?]+$/, "")
     .trim();
-}
-
-/**
- * The sender and body of a bot-message wake prompt, without the wake instructions around it. A
- * delivery that threads back to this bot's own message opens with that message quoted.
- */
-function peerMessage(prompt: string): { from: string; text: string } | undefined {
-  if (!prompt.replace(REPLY_CONTEXT, "").startsWith(BOT_MESSAGE_WAKE_CUE)) return undefined;
-  const match = /<bot_message from="([^"]*)">\n([\s\S]*?)\n<\/bot_message>/.exec(prompt);
-  if (!match) return undefined;
-  const text = match[2]!
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&")
-    .trim();
-  return { from: match[1] || "Peer", text };
-}
-
-/** A delegated result or status to relay: who sent it and its last paragraph. */
-function delegatedReport(prompt: string): { from: string; gist: string } | undefined {
-  if (!/^This is a (?:result|status) for work you delegated\./m.test(prompt)) return undefined;
-  const message = peerMessage(prompt);
-  if (!message?.text) return undefined;
-  const gist =
-    message.text
-      .split(/\n\s*\n/)
-      .at(-1)
-      ?.trim() || message.text;
-  return { from: message.from, gist };
 }
 
 function summarize(prompt: string): string {

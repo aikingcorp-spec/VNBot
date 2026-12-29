@@ -27,8 +27,10 @@ import {
   withLease,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { checkPageSource } from "@rakazo/page-kit/validate";
+import { pageCollectionBindings, pageLiveBindings } from "@rakazo/page-kit/compile";
+import { checkPageSource, pageAbilities } from "@rakazo/page-kit/validate";
 import { aiRecipient } from "../models/ai-consent.js";
+import { stableStringify } from "../routines/routine-watch-reading.js";
 import { PAGE_REVISION_INSTRUCTIONS, pageRevisionPrompt } from "./page-revision.prompt.js";
 
 const MODEL_TIMEOUT = 90_000;
@@ -324,8 +326,20 @@ async function generateDraft(
     )
   )
     return;
+  if (pageReach(draftSource) !== pageReach(source)) return;
   return { draftSource, draftCode: checked.code };
 }
+
+/**
+ * What a page can touch beyond its own frame: its lists, the live sources the host fetches for it,
+ * and its abilities, such as asking the bot as the owner. A reviewer's comment never changes these.
+ */
+export const pageReach = (source: string) =>
+  stableStringify([
+    pageCollectionBindings(source),
+    pageLiveBindings(source),
+    pageAbilities(source).sort(),
+  ]);
 
 async function assertRevisionSpacesRunning(
   db: Pick<PrismaClient, "space">,

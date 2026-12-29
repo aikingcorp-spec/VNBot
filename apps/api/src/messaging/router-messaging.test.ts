@@ -1,5 +1,5 @@
 import type { InferRouterInitialContext } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
+import type { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { isAdmin } from "../auth/admins.js";
 import type { AdminContext } from "../cli/admin/admin-command.js";
 import { parseAdminArgs } from "../cli/admin/commands.js";
-import type { RouterDeps } from "../router.js";
-import { createRouter } from "../router.js";
+import type { createRouter, RouterDeps } from "../router.js";
+import { appHandler } from "../router-test-support.js";
 
 type MembershipWhere = { id?: string; identityId?: { in: string[] } };
 
@@ -366,7 +366,7 @@ function messagingDeps(
     outboundRows,
     enqueue,
     messagingDelivery,
-    handler: new RPCHandler(createRouter(deps)),
+    handler: appHandler(deps),
   };
 }
 

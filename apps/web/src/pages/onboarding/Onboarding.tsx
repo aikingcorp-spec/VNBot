@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { MODEL_PLAN_OPTIONS, MODEL_SIGNUP_OPTIONS } from "@rakazo/core";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AccountMenu } from "../../components/account/AccountMenu";
@@ -20,6 +21,7 @@ import { errorText } from "../../lib/query/user-error";
 import { FirstBotRetry } from "./first-bot";
 import { ModelStep } from "./model-step";
 import { useOnboardingModel } from "./use-onboarding-model";
+import { WakeYourBot } from "./wake-your-bot";
 
 export function OnboardingPage() {
   const { t } = useLingui();
@@ -39,6 +41,11 @@ export function OnboardingPage() {
   const [creatingBot, setCreatingBot] = useState(false);
   const [surveyUser, setSurveyUser] = useState<string | null>(null);
   const [guidedEligible, setGuidedEligible] = useState(false);
+  const [accountRead, setAccountRead] = useState<"loading" | "failed" | "ready">("loading");
+  const [accountAttempt, setAccountAttempt] = useState(0);
+  const [canResearch, setCanResearch] = useState(false);
+  const [showProviders, setShowProviders] = useState(false);
+  const [connected, setConnected] = useState(false);
   const guidedEligibleRef = useRef(false);
   const [mode, setMode] = useState<OnboardingMode | undefined>(urlMode);
   const modeRef = useRef<OnboardingMode | undefined>(urlMode);
@@ -53,9 +60,9 @@ export function OnboardingPage() {
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const model = useOnboardingModel({
     catalog: Array.isArray(catalog) ? catalog : [],
-    billingEnabled,
+    billingEnabled: billingEnabled && !guidedEligible,
     onConnected: () => {
-      if (guidedEligibleRef.current) goTo("survey", modeRef.current);
+      if (guidedEligibleRef.current) setConnected(true);
       else goTo("bot", modeRef.current);
     },
   });
@@ -75,28 +82,37 @@ export function OnboardingPage() {
         const guided = Boolean(me.needsGuidedOnboarding);
         setGuidedEligible(guided);
         guidedEligibleRef.current = guided;
-        const pendingMode = urlMode ?? (me.userId ? pendingOnboardingMode(me.userId) : undefined);
+        setCanResearch(!me.memberComputerDisabled);
+        const savedMode = me.userId ? pendingOnboardingMode(me.userId) : undefined;
+        const pendingMode =
+          savedMode === "first-day" && me.memberComputerDisabled
+            ? "skip"
+            : (savedMode ?? (urlMode === "skip" ? urlMode : undefined));
         setMode(pendingMode);
         modeRef.current = pendingMode;
         if (guided) setSurveyUser(me.userId);
+        setAccountRead("ready");
         // Connect the user's own AI first; the interview and first-day run happen after.
-        if (me.needsModel) {
+        const hostedAi =
+          me.billingEnabled &&
+          (me.defaultModelSource === "credits" || me.defaultModelSource === "deployment");
+        if (me.needsModel || (guided && hostedAi)) {
           if (linkedStep !== "model") goTo("model", pendingMode);
         } else if (guided) {
           if (linkedStep !== "survey") goTo("survey", pendingMode);
-        } else if (!linkedStep || linkedStep === "survey") {
+        } else if (linkedStep !== "model" || pendingMode) {
           goTo("bot", pendingMode);
         }
       })
       .catch(() => {
         if (signal.aborted) return;
-        if (!linkedStep || linkedStep === "survey") goTo("bot");
+        setAccountRead("failed");
       });
     return () => {
       leaving.abort();
       modelProbe.invalidate();
     };
-  }, []);
+  }, [accountAttempt]);
 
   useEffect(() => {
     if (step !== "model") return;
@@ -174,7 +190,30 @@ export function OnboardingPage() {
     void createFirstBot();
   }, [step]);
 
-  if (step === "loading" || (step === "bot" && !error)) return <PageLoading />;
+  if (accountRead === "failed")
+    return (
+      <div className="mx-auto max-w-[560px] px-6 py-12" data-rakazo-surface="onboarding">
+        <AccountMenu signingOut={signingOut} onLogOut={() => void logOut()} />
+        <FirstBotRetry
+          error={t`Could not load your account`}
+          onRetry={() => {
+            setAccountRead("loading");
+            setAccountAttempt((attempt) => attempt + 1);
+          }}
+        />
+      </div>
+    );
+  if (accountRead === "loading" || step === "loading" || (step === "bot" && !error))
+    return <PageLoading />;
+
+  const offered = new Set<string>(model.providerOptions.main.map(({ value }) => value));
+  const plans = MODEL_PLAN_OPTIONS.filter(
+    ({ value }) =>
+      offered.has(value) &&
+      Array.isArray(catalog) &&
+      catalog.some((entry) => entry.provider === value.split(":")[0] && entry.signIn),
+  );
+  const keyService = MODEL_SIGNUP_OPTIONS.find((option) => offered.has(option.value));
 
   return (
     <div className="min-h-full bg-background px-6 py-12" data-rakazo-surface="onboarding">
@@ -182,6 +221,7 @@ export function OnboardingPage() {
       <div className="mx-auto w-full max-w-[560px]">
         {step === "survey" && surveyUser ? (
           <SignupSurvey
+            canResearch={canResearch}
             userId={surveyUser}
             onDone={(nextMode) => {
               setMode(nextMode);
@@ -190,10 +230,37 @@ export function OnboardingPage() {
             }}
           />
         ) : null}
-        {step === "model" ? (
+        {step === "model" && surveyUser ? (
+          <div hidden={showProviders && !connected}>
+            <WakeYourBot
+              key={surveyUser}
+              userId={surveyUser}
+              connected={connected}
+              visible={!showProviders || connected}
+              plans={plans}
+              keyService={keyService}
+              onChoose={(value) => {
+                model.chooseProvider(value);
+                setShowProviders(true);
+              }}
+              onProviders={() => setShowProviders(true)}
+              onContinue={() => goTo("survey")}
+            />
+          </div>
+        ) : null}
+        {step === "model" && !connected && (!guidedEligible || showProviders) ? (
           <ModelStep
             model={model}
             fieldId={fieldId}
+            onBack={
+              guidedEligible
+                ? () => {
+                    model.cancelOAuthAttempt();
+                    model.setError(null);
+                    setShowProviders(false);
+                  }
+                : undefined
+            }
             onSkip={guidedEligible ? undefined : mode === "skip" ? () => goTo("bot") : undefined}
             catalogStatus={Array.isArray(catalog) ? (catalog.length ? "ready" : "empty") : catalog}
             retryCatalog={() => {

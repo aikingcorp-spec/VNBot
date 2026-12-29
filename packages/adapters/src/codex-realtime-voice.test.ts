@@ -56,16 +56,49 @@ it.each([
   [429, { error: { type: "rate_limit_exceeded" } }, "rate_limit"],
   [401, { error: { message: "private token" } }, "authorization"],
   [403, { error: { message: "private account" } }, "authorization"],
+  [400, { error: { message: "private request" } }, "unavailable"],
   [503, { error: { message: "private infrastructure" } }, "unavailable"],
 ])("classifies HTTP %i without exposing upstream bodies", async (status, body, reason) => {
   const request = vi
     .fn<typeof fetch>()
-    .mockResolvedValue(new Response(JSON.stringify(body), { status }));
+    .mockImplementation(async () => new Response(JSON.stringify(body), { status }));
   const error = await createCodexRealtimeCall(input, request).catch((error) => error);
   expect(error).toMatchObject({ name: "CodexRealtimeCallError", reason });
   expect(String(error)).not.toContain("private");
-  expect(request).toHaveBeenCalledTimes(1);
+  expect(request).toHaveBeenCalledTimes(status === 503 ? 2 : 1);
 });
+it("tries a quick outage once more with the same account and offer", async () => {
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response("private infrastructure", { status: 503 }))
+    .mockResolvedValueOnce(new Response("v=0\r\nanswer"));
+  await expect(createCodexRealtimeCall(input, request)).resolves.toBe("v=0\r\nanswer");
+  expect(request).toHaveBeenCalledTimes(2);
+  const [first, second] = request.mock.calls;
+  expect(second?.[1]?.headers).toEqual(first?.[1]?.headers);
+  expect(second?.[1]?.body).toEqual(first?.[1]?.body);
+});
+
+it("does not retry an outage after cancellation", async () => {
+  const controller = new AbortController();
+  const request = vi.fn<typeof fetch>(async () => {
+    controller.abort();
+    return new Response(null, { status: 503 });
+  });
+  await expect(
+    createCodexRealtimeCall({ ...input, signal: controller.signal }, request),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("stops after two failed attempts without disclosing the cause", async () => {
+  const request = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("private network"));
+  const error = await createCodexRealtimeCall(input, request).catch((error) => error);
+  expect(error).toMatchObject({ reason: "unavailable" });
+  expect(String(error)).not.toContain("private");
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
 it.each(["<html>private challenge</html>", "x".repeat(9000)])(
   "bounds malformed rate-limit responses",
   async (body) => {

@@ -31,7 +31,7 @@ export type CurrentWork =
   | { kind: "finished"; label: string }
   | { kind: "failed"; label: string }
   | { kind: "stopped"; label: string }
-  | { kind: "detail"; line: string }
+  | { kind: "detail"; line: string; toolId?: string }
   | { kind: "generic" };
 
 export function currentWork(
@@ -42,16 +42,21 @@ export function currentWork(
   if (!live) return { kind: "generic" };
   const tail = live.blocks.at(-1);
   const progress = tail?.kind === "progress" ? tail : undefined;
-  const pending = progress?.pendingToolNames?.findLast((name) => name.trim().length > 0);
+  // An activity overlay sits above the narration that holds the pending tool ids.
+  const below = progress?.activity ? live.blocks.at(-2) : undefined;
+  const pending = (
+    progress?.pendingToolNames ?? (below?.kind === "progress" ? below.pendingToolNames : undefined)
+  )?.findLast((name) => name.trim().length > 0);
   const activityText =
     progress?.activity === true && progress.text.trim() ? progress.text.trim() : undefined;
-  if (showDetail && activityText) return { kind: "detail", line: activityText };
+  if (showDetail && activityText) return { kind: "detail", line: activityText, toolId: pending };
   if (pending) return { kind: "tool", toolId: pending };
-  if (activityText) return { kind: "generic" };
+
   const steps = live.blocks.findLast((block) => block.kind === "steps");
   const step = steps?.kind === "steps" ? steps.steps.at(-1) : undefined;
   if (!step?.label.trim()) return { kind: "generic" };
   const result = recordedStepResult(step);
+  if (activityText && result) return { kind: "generic" };
   if (result === "failed") return { kind: "failed", label: step.label };
   if (result === "stopped") return { kind: "stopped", label: step.label };
   if (result === "succeeded") return { kind: "finished", label: step.label };

@@ -239,12 +239,14 @@ export function pluginDisplayName(name: string): string {
  * requests share one bounded fetch, without sharing an actor's abort signal. */
 export function createPluginMarketplace(
   read: PluginTextReader = readPublicPluginText,
-  registryUrl?: string,
+  registryUrl?: string | readonly Registry[],
 ) {
-  const aiking: ExternalRegistry | undefined = registryUrl
-    ? { name: "AIKING", url: registryUrl }
-    : undefined;
-  const registries = aiking ? [...REGISTRIES, aiking] : REGISTRIES;
+  const aiking: ExternalRegistry | undefined =
+    typeof registryUrl === "string" && registryUrl
+      ? { name: "AIKING", url: registryUrl }
+      : undefined;
+  const registries =
+    typeof registryUrl === "object" ? registryUrl : aiking ? [...REGISTRIES, aiking] : REGISTRIES;
   const cache = new Map<
     string,
     { expires: number; data: ReturnType<typeof parsePluginMarketplace> }

@@ -6,12 +6,14 @@ import {
   cronFromPreset,
   cronIntervalAmounts,
   localizedClock,
+  routineScheduleTimes,
   routineScheduleUsesTime,
   russianIntervalUnit,
 } from "@rakazo/core";
 import { cronUnitLabel } from "@rakazo/i18n/cron";
 import { Button, Input, OptionSelect } from "@rakazo/ui-web";
 import { Clock, X } from "lucide-react";
+import { useId } from "react";
 import { cronFreqLabel } from "../../lib/routines/cron";
 
 const UNITS: CronUnit[] = ["minutes", "hours", "days"];
@@ -32,6 +34,9 @@ export function RoutineSchedule({
   onRemove: () => void;
 }) {
   const { i18n, t } = useLingui();
+  const timeListId = useId();
+  const clockValue = (time: string) => localizedClock(time, "en-GB").padStart(5, "0");
+  const times = [...new Set(routineScheduleTimes(value.time).map(clockValue))];
   const numbers = cronIntervalAmounts(value.unit, value.n);
 
   function patch(partial: Partial<CronPreset>) {
@@ -64,16 +69,24 @@ export function RoutineSchedule({
   );
 
   const timeSelect = (
-    <Input
-      type="time"
-      size="sm"
-      className="w-fit"
-      value={localizedClock(value.time, "en-GB").padStart(5, "0")}
-      aria-label={t`Time of day`}
-      onChange={(event) => {
-        if (event.currentTarget.value) patch({ time: event.currentTarget.value });
-      }}
-    />
+    <>
+      <Input
+        type="time"
+        size="sm"
+        className="w-fit"
+        value={clockValue(value.time)}
+        list={timeListId}
+        aria-label={t`Time of day`}
+        onChange={(event) => {
+          if (event.currentTarget.value) patch({ time: event.currentTarget.value });
+        }}
+      />
+      <datalist id={timeListId}>
+        {times.map((time) => (
+          <option value={time} key={time} />
+        ))}
+      </datalist>
+    </>
   );
 
   return (

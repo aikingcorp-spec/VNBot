@@ -22,6 +22,13 @@ export const UK_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} непрочитаних чатів",
   "Quit {name}": "Вийти з {name}",
   "Quit and Stop Bots": "Вийти й зупинити ботів",
+  "VNBot is saving work on this computer…": "VNBot зберігає результати роботи на цьому комп’ютері…",
+  "VNBot will close this message when it finishes.":
+    "VNBot закриє це повідомлення після завершення.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot не вдалося зупинити роботу на цьому комп’ютері. Спробуйте ще раз.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot не вдалося зупинити роботу на цьому комп’ютері. Ви можете знову спробувати встановити оновлення.",
   File: "Файл",
   Exit: "Вихід",
   Quit: "Вийти",
@@ -52,6 +59,7 @@ export const UK_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "Перевіряємо оновлення…",
   "Downloading Update…": "Завантажуємо оновлення…",
   "Restart to Update…": "Перезапустити для оновлення…",
+  "Installing Update…": "Встановлення оновлення…",
   "Downloading VNBot {version}…": "Завантажуємо VNBot {version}…",
   "VNBot {version} is ready to install.": "VNBot {version} готовий до встановлення.",
   Restart: "Перезапустити",
@@ -78,6 +86,11 @@ export const UK_MESSAGES: Record<string, string> = {
     "Дозволити постачальнику голосових послуг читати вміст застосунку {app} і керувати ним під час розмови?",
   "It will receive your audio and window text, and may see images of the whole app window.":
     "Постачальник отримає ваше аудіо й текст із вікна та зможе бачити зображення всього вікна застосунку.",
+  "Allow VNBot to control your screen?": "Дозволити VNBot керувати екраном?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot бачить увесь екран і використовує мишу та клавіатуру, щоб виконувати ваші команди без підтвердження кожного кроку. Щоб завершити керування, скажіть «stop» або натисніть кнопку зупинки.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} може отримувати ваш звук і знімки екрана.",
   "Allow hands-free Live on this device": "Дозволити керування Live без рук на цьому пристрої",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "У режимі без рук Live може перемикати програми, натискати елементи й заповнювати порожні поля без підтвердження. Голоси поблизу або оманливий вміст на екрані можуть спричинити небажані дії.",
@@ -103,6 +116,9 @@ export const UK_MESSAGES: Record<string, string> = {
     "Дозволити боту переглядати вебсайти через цей комп’ютер?",
   "Approved sites": "Дозволені сайти",
   Cancel: "Скасувати",
+  "Allow VNBot to control this app briefly?":
+    "Дозволити VNBot ненадовго взяти керування цим застосунком?",
+  "Unnamed bot": "Бот без назви",
   Allow: "Дозволити",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Боти на {host} можуть виконувати команди, читати й змінювати файли та запускати програми з правами вашого облікового запису. Доступ можна відкликати в налаштуваннях.",
@@ -333,37 +349,6 @@ export const UK_MESSAGES: Record<string, string> = {
   "Could not start the bot computer service.": "Не вдалося запустити службу комп’ютера ботів.",
   "Could not start the local VNBot service.": "Не вдалося запустити локальну службу VNBot.",
   "Could not start background tasks.": "Не вдалося запустити фонові завдання.",
-  Add: "Додати",
-  "Add calendar event?": "Додати подію в календар?",
-  "Add note?": "Додати нотатку?",
-  "Add reminder?": "Додати нагадування?",
-  "All conversations": "Усі розмови",
-  "All day": "Увесь день",
-  Complete: "Завершити",
-  "Complete reminder?": "Завершити нагадування?",
-  Create: "Створити",
-  "To: {addresses}": "Кому: {addresses}",
-  "Cc: {addresses}": "Копія: {addresses}",
-  "Create email draft?": "Створити чернетку листа?",
-  "Read calendar events?": "Прочитати події календаря?",
-  Inbox: "Вхідні",
-  Sent: "Надіслані",
-  "Read email?": "Прочитати лист?",
-  "Read note?": "Прочитати нотатку?",
-  "Read reminders?": "Прочитати нагадування?",
-  "Read your messages?": "Прочитати ваші повідомлення?",
-  "Repeats every {interval} day(s)": "Інтервал у днях: {interval}",
-  "Repeats every {interval} week(s)": "Інтервал у тижнях: {interval}",
-  "Search Mail?": "Шукати в Пошті?",
-  "Search contacts?": "Шукати в контактах?",
-  "Search notes?": "Шукати в нотатках?",
-  Send: "Надіслати",
-  "Send this message?": "Надіслати це повідомлення?",
-  Share: "Поділитися",
-  "Share calendar names?": "Поділитися назвами календарів?",
-  "Share reminder list names?": "Поділитися назвами списків нагадувань?",
-  "Share your location?": "Поділитися геопозицією?",
-  "{count} occurrences": "Кількість повторень: {count}",
   "Can't read this part of the screen.": "Не вдається прочитати цю частину екрана.",
   "Click something to ask about it, or drag to select an area.":
     "Натисніть на об’єкт, щоб запитати про нього, або перетягніть вказівник, щоб виділити область.",
@@ -392,4 +377,33 @@ export const UK_MESSAGES: Record<string, string> = {
     "Встановити Google Antigravity CLI за потреби та увійти на цьому комп’ютері?",
   "Bots on this server may use your Google account and quota.":
     "Боти на цьому сервері можуть використовувати ваш обліковий запис Google і квоту.",
+  "Let bots on {host} use Calendar?": "Дозволити ботам на {host} використовувати Календар?",
+  "They can read your events and add new ones.": "Вони зможуть читати ваші події й додавати нові.",
+  "Let bots on {host} use Reminders?": "Дозволити ботам на {host} використовувати Нагадування?",
+  "They can read your reminders, add new ones and mark them done.":
+    "Вони зможуть читати ваші нагадування, додавати нові й позначати їх виконаними.",
+  "Let bots on {host} use Notes?": "Дозволити ботам на {host} використовувати Нотатки?",
+  "They can read your notes and create new ones.":
+    "Вони зможуть читати ваші нотатки й створювати нові.",
+  "Let bots on {host} use Messages?": "Дозволити ботам на {host} використовувати Повідомлення?",
+  "They can read your texts. You approve each text before it is sent.":
+    "Вони зможуть читати ваші повідомлення. Кожне повідомлення ви підтверджуєте перед надсиланням.",
+  "Let bots on {host} use Contacts?": "Дозволити ботам на {host} використовувати Контакти?",
+  "They can search your contacts.": "Вони зможуть шукати у ваших контактах.",
+  "Let bots on {host} use Mail?": "Дозволити ботам на {host} використовувати Пошту?",
+  "They can search and read your email and save drafts.":
+    "Вони зможуть шукати й читати вашу пошту та зберігати чернетки.",
+  "Let bots on {host} see this Mac’s location?":
+    "Дозволити ботам на {host} бачити розташування цього Mac?",
+  "They can see where this Mac is.": "Вони зможуть бачити, де перебуває цей Mac.",
+  "You can revoke access from the app menu.": "Відкликати доступ можна в меню застосунку.",
+  "Send this text to {recipient}?": "Надіслати це повідомлення {recipient}?",
+  "From a bot on {host}": "Від бота на {host}",
+  Send: "Надіслати",
+  "Mac app access is off for this session only.":
+    "Доступ до програм Mac вимкнено лише на цей сеанс.",
+  "Check write access and retry before restarting VNBot.":
+    "Перевірте дозвіл на запис і спробуйте ще раз, перш ніж перезапускати VNBot.",
+  "Retry Revoking Mac App Access": "Повторити скасування доступу до програм Mac",
+  "Revoke Mac App Access": "Відкликати доступ до програм Mac",
 };

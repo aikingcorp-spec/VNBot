@@ -1,7 +1,7 @@
 import type { BillingStatus } from "@rakazo/contracts";
 import { MOBILE_BILLING_CALLBACK_URL } from "@rakazo/contracts";
 import { subscriptionLive } from "@rakazo/core";
-import { Linking } from "react-native";
+import { openInAppAuthSession } from "../platform/browser-auth";
 import type { SaveSend } from "../query/query";
 
 export type Plan = "byok" | "credits";
@@ -70,13 +70,9 @@ export function isPaywallShown() {
  * app does not wait on the webhook.
  */
 export async function openBillingPage(url: string, send: SaveSend): Promise<BillingStatus> {
-  // Defer the native module so billing still opens (in Safari) on older binaries.
-  const browser = await import("expo-web-browser").catch(() => null);
-  // Ephemeral, so iOS opens checkout without asking to "sign in" with the payment site first.
-  if (browser)
-    await browser.openAuthSessionAsync(url, MOBILE_BILLING_CALLBACK_URL, {
-      preferEphemeralSession: true,
-    });
-  else await Linking.openURL(url);
+  await openInAppAuthSession(url, MOBILE_BILLING_CALLBACK_URL, {
+    ephemeral: true,
+    fallbackToExternal: true,
+  });
   return send("billing/refresh", undefined);
 }

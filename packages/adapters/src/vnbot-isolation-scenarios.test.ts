@@ -197,16 +197,16 @@ describe("VNBot 0.5.1 personal key isolation, host boundary, and brand prompt sc
     expect(hostAllowed).toHaveBeenCalledTimes(2);
   });
 
-  it("enforces VNBot bot identity and broadened read-only connector verb rules", () => {
+  it("enforces VNBot bot identity and keeps unverified connector actions behind approval", () => {
     expect(BOT_IDENTITY).toContain("VNBot");
     expect(withBotIdentity("Giúp tôi tổng hợp báo cáo.")).toMatch(
       /always call it VNBot[\s\S]*Giúp tôi tổng hợp báo cáo\./,
     );
 
-    // Broadened VNBot read-only connector verbs pass without write approval; write verbs require approval.
-    expect(connectorToolRequiresApproval("gmail_fetch_message")).toBe(false);
-    expect(connectorToolRequiresApproval("notion_query_database")).toBe(false);
-    expect(connectorToolRequiresApproval("drive_download_file")).toBe(false);
+    expect(connectorToolRequiresApproval("gmail_fetch_message")).toBe(true);
+    expect(connectorToolRequiresApproval("gmail_fetch_message", true, true)).toBe(false);
+    expect(connectorToolRequiresApproval("notion_query_database")).toBe(true);
+    expect(connectorToolRequiresApproval("drive_download_file")).toBe(true);
     expect(connectorToolRequiresApproval("slack_send_message")).toBe(true);
     expect(connectorToolRequiresApproval("drive_delete_file")).toBe(true);
   });

@@ -8,14 +8,17 @@ import type {
 } from "@rakazo/adapter-kit";
 import { devSandboxTemplateDeleteJob } from "@rakazo/adapter-kit";
 import type {
+  AppTriggerService,
   MeetingCalendarService,
   MeetingService,
   MemoryProviderResolver,
 } from "@rakazo/adapters";
 import {
+  backUpArtifactRemoval,
   destroyBot,
   forgetPageShareSecrets,
   removeAgentHome,
+  removeStoredArtifacts,
   toComputerRef,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
@@ -67,15 +70,21 @@ export type SpaceDeletionDeps = {
     MeetingCalendarService,
     "disconnectSpace" | "disconnectOwner" | "disconnectUser" | "prepareCalendarCleanup"
   >;
+  appTriggers?: Pick<AppTriggerService, "disconnectTriggersForScope">;
   /** Removes deleted page links' tokens from a remote secret store. */
   secrets?: Pick<SecretStore, "delete">;
 };
 
 /** Keep provider handles available until the disconnect has been confirmed. */
 export async function disconnectMeetingCalendarsForDeletion(
-  { prisma, meetingCalendar }: Pick<SpaceDeletionDeps, "prisma" | "meetingCalendar">,
+  {
+    prisma,
+    meetingCalendar,
+    appTriggers,
+  }: Pick<SpaceDeletionDeps, "prisma" | "meetingCalendar" | "appTriggers">,
   scope: { spaceId: string } | { userId: string },
 ) {
+  await appTriggers?.disconnectTriggersForScope(scope);
   const requireDisconnected = async (cause?: unknown) => {
     const remaining = await runAsSystem("check meeting calendar teardown before deletion", () =>
       prisma.meetingCalendarConnection.findFirst({ where: scope, select: { id: true } }),
@@ -224,12 +233,13 @@ export async function deleteSpaceWithContent(
     }
     lease.signal.throwIfAborted();
     await rehomeItemsLeaving(deps.prisma, spaceId);
-    const deleted = await deleteClaimedSpaceForMember(deps.prisma, { ...claimedInput, lease });
-    // Cleaned up here rather than after the lease, so a deletion that commits just as the attempt
-    // is cut off still removes what it left behind. The rows are gone and leftover stored files are
-    // unreachable, so cleanup failures only log.
+    const deleted = await deleteClaimedSpaceForMember(
+      deps.prisma,
+      { ...claimedInput, lease },
+      (tx, keys) => backUpArtifactRemoval(tx, deps.jobs, context(), keys),
+    );
     const cleanup = await Promise.allSettled([
-      ...deleted.artifactKeys.map((storageKey) => deps.artifacts.remove(storageKey, context())),
+      removeStoredArtifacts(deps.artifacts, deps.jobs, deleted.artifactKeys, context()),
       ...deleted.homeKeys.map((homeKey) => removeAgentHome(deps.home, homeKey, deps.dataDir)),
       ...(deleted.devSandboxTemplates ?? []).map((template) =>
         deps.jobs.enqueue(devSandboxTemplateDeleteJob(template)),

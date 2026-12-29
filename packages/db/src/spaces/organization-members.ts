@@ -656,6 +656,27 @@ async function findInvitation(
   return invitation;
 }
 
+/** Whether this address may still join with the invitation, before it has an account here. */
+export async function organizationInvitationIsOpen(
+  prisma: PrismaClient,
+  invitationId: string,
+  email: string,
+): Promise<boolean> {
+  const invitation = await prisma.invitation.findFirst({
+    where: {
+      id: invitationId,
+      email: normalizeEmail(email),
+      status: PENDING,
+      expiresAt: { gt: new Date() },
+      organization: LIVE_ORGANIZATION,
+    },
+    select: { organization: { select: { allowedDomains: true } } },
+  });
+  return Boolean(
+    invitation && emailMatchesAllowedDomains(email, invitation.organization.allowedDomains),
+  );
+}
+
 export async function previewOrganizationInvitation(
   prisma: PrismaClient,
   input: InviteeInput,
@@ -823,27 +844,24 @@ export async function acceptOrganizationInvitation(
 /** Owner and admins, between admin and member. The owner's role never changes. */
 export async function setOrganizationMemberRole(
   prisma: PrismaClient,
-  input: {
-    organizationId: string;
-    userId: string;
-    memberUserId: string;
-    role: Exclude<OrganizationRole, "owner">;
-  },
-): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  input: { organizationId: string; userId: string; memberUserId: string; role: "admin" | "member" },
+): Promise<{ email: string; previousRole: OrganizationRole }> {
+  return prisma.$transaction(async (tx) => {
     await lockOrganizationMembers(tx, input.organizationId);
     await requireOrganizationManager(tx, input.organizationId, input.userId);
     const target = await memberRole(tx, input.organizationId, input.memberUserId);
     if (!target) throw new OrganizationMemberNotFoundError();
     if (target === "owner") throw new OrganizationOwnerUnchangeableError();
-    await tx.member.update({
+    const { user } = await tx.member.update({
       where: {
         organizationId_userId: { organizationId: input.organizationId, userId: input.memberUserId },
       },
       data: { role: input.role },
+      select: { user: { select: { email: true } } },
     });
     // Someone who can no longer invite leaves no invitation of theirs open.
     if (input.role === "member") await cancelInvitationsBy(tx, input);
+    return { email: user.email, previousRole: target };
   });
 }
 

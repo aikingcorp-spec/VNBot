@@ -194,6 +194,21 @@ describe("Live availability", () => {
     expect(mocks.point.activate).not.toHaveBeenCalled();
   });
 
+  it("opens the setting that keeps Live from starting", async () => {
+    const { main } = register("win32", "https://team.example.test");
+    const open = mocks.handlers.get("desktop.pointAsk.openSettings") as unknown as (
+      event: unknown,
+      section: unknown,
+    ) => void;
+    open({}, "elsewhere");
+    expect(main.webContents.send).not.toHaveBeenCalled();
+    open({}, "voice");
+    expect(mocks.point.close).toHaveBeenCalledWith("closed");
+    expect(main.webContents.send).toHaveBeenCalledWith("desktop.settings.voice");
+    open({}, "computer");
+    expect(main.webContents.send).toHaveBeenLastCalledWith("desktop.settings.computer");
+  });
+
   it("only offers Live on Mac and Windows", async () => {
     const server = "https://team.example.test";
     desktop.currentSetup = { mode: "existing", serverUrl: server };

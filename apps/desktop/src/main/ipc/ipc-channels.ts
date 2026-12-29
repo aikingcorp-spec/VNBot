@@ -128,6 +128,7 @@ export const ipcChannels = {
   "desktop.cliSignIn": appPage<Desktop["cliSignIn"]>("unavailable"),
   "desktop.bots.quitAndStop": appPage<Desktop["bots"]["quitAndStop"]>(undefined),
   "desktop.bots.quitAndStopAvailable": appPage<Desktop["bots"]["quitAndStopAvailable"]>(false),
+  "desktop.checkout.open": appPage<Desktop["openCheckout"]>(false),
   "desktop.clipboard.write": appPage<Desktop["clipboard"]["writeText"]>(false),
   "desktop.computer.requestAccess": appPage<Desktop["computer"]["requestAccess"]>(REJECTS),
   "desktop.computer.retryIsolation":
@@ -195,6 +196,7 @@ export const ipcChannels = {
   "desktop.pointAsk.highlight": pointPage<NonNullable<PointAsk["highlight"]>>(undefined),
   "desktop.pointAsk.layout": pointPage<PointAsk["layout"]>(undefined),
   "desktop.pointAsk.openInApp": pointPage<PointAsk["openInApp"]>(undefined),
+  "desktop.pointAsk.openSettings": pointPage<NonNullable<PointAsk["openSettings"]>>(undefined),
   "desktop.pointAsk.sent": pointPage<PointAsk["sent"]>(undefined),
   "desktop.pointAsk.setBots": pointPage<PointAsk["setBots"]>(undefined),
   "desktop.pointAsk.state": pointPage<PointAsk["state"]>(null),

@@ -94,8 +94,7 @@ export async function prepaidComputerUsage(
 }
 
 /**
- * Bought credits an ended prepaid plan left behind. Credits are only spent while a plan runs, so
- * what is left is what was left at its last moment.
+ * Stop charging for use at expiry, but include purchases and refunds through today.
  */
 export async function keptPrepaidCredits(
   prisma: PrismaClient,
@@ -106,7 +105,13 @@ export async function keptPrepaidCredits(
 ) {
   const ended = allowance?.prepaidEndsAt;
   if (!sandbox || !ended || ended > now) return {};
-  const last = await sandboxAllowance({ prisma, sandbox }, organizationId, new Date(+ended - 1));
+  const last = await sandboxAllowance(
+    { prisma, sandbox },
+    organizationId,
+    new Date(+ended - 1),
+    false,
+    now,
+  );
   const kept = last?.wallet && last.creditCents ? creditBalances(last, last.creditCents) : null;
   return kept?.bought ? { keptCredits: kept.bought.left } : {};
 }

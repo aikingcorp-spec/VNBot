@@ -60,3 +60,71 @@ it.each([true, false])("promises credits only where they can be spent (%s)", asy
   expect(json.eligible).toBe(true);
   expect(json.totalRewardCents > 0).toBe(enabled);
 });
+
+it("keeps the guide dismissed on subsequent reads, and never offers it to existing accounts", async () => {
+  let latest = { id: "run-1", status: "cancelled" };
+  const users = new Map<string, boolean | null>([
+    ["new-user", false],
+    ["existing-user", null],
+  ]);
+  const handler = new RPCHandler(
+    createRouter({
+      prisma: {
+        ...prisma,
+        user: {
+          findUnique: async ({ where }: { where: { id: string } }) => ({
+            guidedOnboarding: true,
+            buttonGuideDismissed: users.get(where.id),
+            signupSurvey: { firstDayStartedAt: null },
+          }),
+          updateMany: async ({
+            where,
+            data,
+          }: {
+            where: { id: string; buttonGuideDismissed: boolean };
+            data: { buttonGuideDismissed: boolean };
+          }) => {
+            if (users.get(where.id) !== where.buttonGuideDismissed) return { count: 0 };
+            users.set(where.id, data.buttonGuideDismissed);
+            return { count: 1 };
+          },
+        },
+        bot: { findFirst: async () => ({ id: "chief" }) },
+        run: { findFirst: async () => latest },
+      },
+      events: {},
+      dataDir: "/tmp/onboarding-test",
+      env: { webOrigin: "http://example.test", screenProxySecret: "test-only" },
+      jobs: {},
+    } as unknown as RouterDeps),
+  );
+  const call = async (action: "guideStatus" | "dismissGuide", userId: string) => {
+    const { response } = await handler.handle(
+      new Request(`http://example.com/rpc/onboarding/${action}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }),
+      {
+        prefix: "/rpc",
+        context: {
+          actor: {
+            spaceId: "space-a",
+            userId,
+            email: "test@example.com",
+            isDeploymentOwner: false,
+          },
+        },
+      },
+    );
+    expect(response?.status).toBe(200);
+    return (await response!.json()).json;
+  };
+
+  expect(await call("guideStatus", "existing-user")).toBeNull();
+  expect(await call("guideStatus", "new-user")).toEqual({ botId: "chief", firstDay: null });
+  latest = { id: "run-2", status: "completed" };
+  expect(await call("guideStatus", "new-user")).toMatchObject({ completedRunId: "run-2" });
+  expect(await call("dismissGuide", "new-user")).toEqual({ ok: true });
+  expect(await call("guideStatus", "new-user")).toBeNull();
+});

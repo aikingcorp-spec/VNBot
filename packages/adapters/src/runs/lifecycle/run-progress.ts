@@ -45,6 +45,7 @@ export async function createReplyState(
   deps: ExecutorDeps,
   run: Run,
   secrets: string[],
+  freshChat = false,
 ): Promise<ReplyState> {
   const reply: ReplyState = {
     assembled: "",
@@ -79,6 +80,7 @@ export async function createReplyState(
     assistantTurnBreakPending: false,
     redactor: createStreamingRedactor(secrets),
   };
+  if (freshChat) return reply;
   const priorProgress = await deps.prisma.message.findMany({
     where: { runId: run.id, role: "bot" },
     orderBy: { seq: "asc" },
@@ -114,8 +116,8 @@ export function canPublishDurableProgress(reply: ReplyState) {
 export function canPostUnwatchedUpdate(ctx: RunContext) {
   const { trigger } = ctx.run;
   return (
-    runAllowsSilentEmpty(trigger) &&
-    !isConversationalRun(trigger) &&
+    (trigger === "bot_message" ||
+      (runAllowsSilentEmpty(trigger) && !isConversationalRun(trigger))) &&
     midTurnProgressBudgetAllows(progressSinceBudgetStart(ctx.state.reply), Infinity)
   );
 }
@@ -144,6 +146,19 @@ export function canPostLongTaskHeadsUp(ctx: RunContext) {
   );
 }
 
+/**
+ * The first thing the bot says while working answers the person who just wrote, so it is a message
+ * at once instead of a status line. Later text follows the fresh-turn rule.
+ */
+export function canPostOpeningLine(ctx: RunContext) {
+  return (
+    ctx.run.trigger === "user" &&
+    !ctx.groupReplyOptional &&
+    narrationBecomesMessages(ctx) &&
+    ctx.state.reply.midTurnProgressCount === 0
+  );
+}
+
 function progressSinceBudgetStart(reply: ReplyState) {
   return reply.midTurnProgressCount - reply.progressBudgetStart;
 }
@@ -162,7 +177,7 @@ function nextProgressNonce(ctx: RunContext) {
 export async function publishInterimMessage(ctx: RunContext, text: string, markUnread?: boolean) {
   const { deps, run } = ctx;
   const { reply } = ctx.state;
-  await publishMessage(
+  const message = await publishMessage(
     deps,
     run,
     "bot",
@@ -172,6 +187,7 @@ export async function publishInterimMessage(ctx: RunContext, text: string, markU
   );
   reply.midTurnUserTexts.push(text);
   reply.publishedMidTurnUserMessage = true;
+  if (ctx.task?.firstDay) reply.firstDayProgressAt = Date.now();
   // Text held back earlier is older than what the person now has, so it is no reply.
   reply.lastDiscardedMidTurnNarration = "";
   if (run.trigger === "messaging" && !ctx.source.channelId) {
@@ -181,6 +197,7 @@ export async function publishInterimMessage(ctx: RunContext, text: string, markU
       delivery.reportFailure("messaging progress delivery error", error);
     });
   }
+  return message;
 }
 
 /** Whether text written before a step may be posted as an interim message at all. */
@@ -265,12 +282,6 @@ export function holdsTransientProgress(ctx: Pick<RunContext, "run" | "allowSilen
 export async function flushProgress(ctx: RunContext) {
   const { deps, run, runId, bot, thread } = ctx;
   const { reply } = ctx.state;
-  // Short replies arrive whole through message_user or finalization. A token
-  // stream here would show unfinished text before we know if it is a tool note.
-  if (ctx.replyMode === "messages") {
-    reply.pendingProgress = "";
-    return;
-  }
   // Routines and webhook deliveries may finish silently. Do not leak narration or a
   // partial silence sentinel before the final outcome is known.
   if (
@@ -280,18 +291,19 @@ export async function flushProgress(ctx: RunContext) {
     progressHeldForSilence(ctx)
   )
     return;
+  // Live calls speak text marked as shown. In messages mode it may still turn out to be a tool note.
+  const shown = ctx.replyMode === "chat" ? { shown: true as const } : {};
   await deps.events.append({
     spaceId: run.spaceId,
     threadId: thread.id,
     botId: bot.id,
     type: "thread.progress",
     runId,
-    // Live calls speak chat text marked as shown.
     // The first flush replaces the "working…" placeholder outright — a delta here
     // would otherwise get appended straight onto it with no separator.
     payload: reply.hasStreamedText
-      ? { delta: reply.pendingProgress, streaming: true, shown: true }
-      : { text: reply.pendingProgress, streaming: true, shown: true },
+      ? { delta: reply.pendingProgress, streaming: true, ...shown }
+      : { text: reply.pendingProgress, streaming: true, ...shown },
   });
   reply.hasStreamedText = true;
   reply.pendingProgress = "";
@@ -303,12 +315,15 @@ export async function flushProgress(ctx: RunContext) {
  * and it fits; otherwise it is a note on that step, kept out of the reply. Returns the note so
  * the caller can show it as the working line.
  */
-export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard = false) {
+export async function publishMidTurnNarration(
+  ctx: RunContext,
+  before?: "connect_card" | "message_user",
+) {
   const { run } = ctx;
   const { reply } = ctx.state;
   // A live voice call speaks only the reply's text, never a step's note, so text written
-  // before a step stays in the reply, ahead of the step. The call-end wrap-up is not spoken.
-  if (ctx.source.voiceCall && !ctx.source.callEndRun) {
+  // before a step stays in the reply, ahead of the step.
+  if (ctx.source.voiceCall) {
     const before = extractNarrationText(reply.messageSegments, reply.currentTextSegment).text;
     const text = redactSecretsAfter(reply.narrationSoFar, before, ctx.secrets).trim();
     if (text && !isSilentEnding(ctx, text)) {
@@ -334,7 +349,10 @@ export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard
   const promotes = runPromotesMidTurnNarration(run.trigger);
   if (
     text.length <= USER_PROGRESS_MESSAGE_MAX_LENGTH &&
-    (canPublishDurableNarration(ctx) || (beforeConnectCard && narrationBecomesMessages(ctx)))
+    (canPublishDurableNarration(ctx) ||
+      // The message that follows is the opening line then.
+      (before !== "message_user" && canPostOpeningLine(ctx)) ||
+      (before === "connect_card" && narrationBecomesMessages(ctx)))
   ) {
     reply.workingNotes.length = 0;
     reply.narrationStatus = undefined;

@@ -9,9 +9,8 @@ export * from "./account/rate-limit.js";
 export * from "./account/security-events.js";
 export * from "./account/sessions.js";
 export * from "./artifacts/artifact-versions.js";
-export * from "./artifacts/board.js";
-export * from "./artifacts/board-live.js";
 export * from "./artifacts/calendar.js";
+export * from "./artifacts/collection-reads.js";
 export * from "./artifacts/collections.js";
 export * from "./artifacts/page-shares.js";
 export * from "./billing/accounting-retention.js";
@@ -43,6 +42,7 @@ export * from "./bots/bot-instructions.js";
 export * from "./bots/bot-repository.js";
 export * from "./bots/bot-shares.js";
 export * from "./bots/bot-update.js";
+export * from "./bots/business-chats.js";
 export * from "./bots/content-access.js";
 export * from "./bots/member-threads.js";
 export * from "./bots/memory-config.js";
@@ -50,6 +50,7 @@ export * from "./bots/memory-suggestions.js";
 export * from "./bots/official-package.js";
 export * from "./bots/roster-changes.js";
 export * from "./bots/teaching-recordings.js";
+export { botEventsVisibleWhere } from "./bots/viewer-threads.js";
 export * from "./computers/computer-runs.js";
 export * from "./computers/computers.js";
 export * from "./database/client.js";
@@ -58,7 +59,15 @@ export * from "./database/database-outage.js";
 export * from "./database/deferred-migrations.js";
 export * from "./database/json-column.js";
 export * from "./database/leases.js";
+export * from "./database/migrate-boards-to-collections.js";
+export * from "./database/migrated-board-shape.js";
 export * from "./database/prisma-errors.js";
+export {
+  finishQueryTiming,
+  queryTimingSnapshot,
+  withQueryTiming,
+} from "./database/query-timing.js";
+export * from "./database/read-cache.js";
 export * from "./database/row-id.js";
 export * from "./database/row-security.js";
 export * from "./database/scope.js";
@@ -97,6 +106,7 @@ export * from "./runs/lease-signals.js";
 export * from "./runs/other-members-runs.js";
 export * from "./runs/routine-items.js";
 export * from "./runs/routine-run-health.js";
+export * from "./runs/run-diagnostics.js";
 export * from "./runs/run-secrets.js";
 export * from "./runs/run-timing.js";
 export * from "./runs/run-turn-checkpoint.js";
@@ -125,6 +135,7 @@ export * from "./spaces/spaces.js";
 export * from "./speech/costs.js";
 export * from "./threads/approval-locks.js";
 export * from "./threads/chat-alerts.js";
+export * from "./threads/code-mode.js";
 export {
   eventsAfter,
   followThreadEvents,
@@ -134,6 +145,7 @@ export {
 export * from "./threads/events.js";
 export * from "./threads/message-blocks.js";
 export * from "./threads/messages.js";
+export * from "./threads/queue-chat.js";
 export * from "./threads/thread-ask.js";
 export * from "./threads/thread-ask-batch.js";
 export { botRunStatuses, primaryActiveRun } from "./threads/thread-listing.js";

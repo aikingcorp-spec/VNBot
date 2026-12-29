@@ -1,9 +1,11 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import { devSandboxTemplateDeleteJob } from "@rakazo/adapter-kit";
 import {
+  backUpArtifactRemoval,
   destroyBot,
   forgetPageShareSecrets,
   removeDeletedBotsFromLegacyTeamHome,
+  removeStoredArtifacts,
   toComputerRef,
 } from "@rakazo/adapters";
 import { requestDeadline } from "@rakazo/core";
@@ -179,6 +181,8 @@ export async function deleteAccountContent(
 
     // Pages in Spaces that stay go now; their links' tokens and pictures leave the stores after.
     const memberPages = { userId, spaceId: { notIn: spaceIds } };
+    const imageContext = (spaceId: string) =>
+      adapterContext(`account-delete:${userId}`, userId, spaceId);
     const removedPages = await deps.prisma.$transaction(async (tx) => {
       await assertLeaseHeld(tx, lease);
       const secrets = await deletePageShareSecrets(tx, memberPages);
@@ -187,19 +191,18 @@ export async function deleteAccountContent(
         select: { spaceId: true, storageKey: true },
       });
       await tx.page.deleteMany({ where: memberPages });
-      return { secrets, images };
+      const keysBySpace = new Map<string, string[]>();
+      for (const { spaceId, storageKey } of images) {
+        const keys = keysBySpace.get(spaceId) ?? [];
+        keys.push(storageKey);
+        keysBySpace.set(spaceId, keys);
+      }
+      for (const [spaceId, keys] of keysBySpace)
+        await backUpArtifactRemoval(tx, deps.jobs, imageContext(spaceId), keys);
+      return { secrets, keysBySpace };
     });
-    // The rows are gone, so a retry could not find these again; failures only log.
-    const pictureCleanup = await Promise.allSettled(
-      removedPages.images.map(({ spaceId, storageKey }) =>
-        deps.artifacts.remove(
-          storageKey,
-          adapterContext(`account-delete:${userId}`, userId, spaceId),
-        ),
-      ),
-    );
-    for (const result of pictureCleanup)
-      if (result.status === "rejected") getLogger().error("page picture cleanup", result.reason);
+    for (const [spaceId, keys] of removedPages.keysBySpace)
+      await removeStoredArtifacts(deps.artifacts, deps.jobs, keys, imageContext(spaceId));
     if (deps.secrets) await forgetPageShareSecrets(deps.secrets, removedPages.secrets);
 
     // Private chats in Spaces that stay belong to nobody else, so they go with the account. Their
@@ -210,14 +213,7 @@ export async function deleteAccountContent(
       select: { spaceId: true, storageKey: true },
     });
     lease.signal.throwIfAborted();
-    await settleAll(
-      privateFiles.map(({ spaceId, storageKey }) =>
-        deps.artifacts.remove(
-          storageKey,
-          adapterContext(`account-delete:${userId}`, userId, spaceId),
-        ),
-      ),
-    );
+    await removeAccountFiles(deps, privateFiles, `account-delete:${userId}`, userId, lease.signal);
     const meetingRetirements = await deps.prisma.$transaction(async (tx) => {
       await assertLeaseHeld(tx, lease);
       await tx.artifact.deleteMany({ where: privateRows });
@@ -228,6 +224,11 @@ export async function deleteAccountContent(
         where: { proposerUserId: userId, spaceId: { notIn: spaceIds } },
       });
       await tx.thread.deleteMany({ where: privateRows });
+      // A shared thread can outlive the account that ran a script there.
+      await tx.task.updateMany({
+        where: { userId, codeModeActivity: { not: null } },
+        data: { codeModeActivity: null },
+      });
       // Nothing cascades from the member, so their own collections and lessons go here too.
       await tx.collection.deleteMany({ where: privateRows });
       await tx.taughtSkill.deleteMany({ where: privateRows });
@@ -380,14 +381,7 @@ export async function deleteOrganization(
       select: { spaceId: true, storageKey: true },
     });
     stillLeased();
-    await settleAll(
-      artifacts.map(({ spaceId, storageKey }) =>
-        deps.artifacts.remove(
-          storageKey,
-          adapterContext(operationId, userId, spaceId, undefined, lease.signal),
-        ),
-      ),
-    );
+    await removeAccountFiles(deps, artifacts, operationId, userId, lease.signal);
     await deleteClaimedSpaces(deps, {
       userId,
       operationId,
@@ -525,21 +519,23 @@ async function deleteClaimedSpaces(
   for (const spaceId of input.spaceIds) {
     // Teardown abandoned at a deadline that finishes later leaves the rest to the next attempt.
     input.signal?.throwIfAborted();
-    const deleted = await deleteClaimedSpace(deps.prisma, {
-      spaceId,
-      claimId: input.claimId,
-      soleMemberId: input.soleMemberId,
-      organizationId: input.organizationId,
-      lease: input.lease,
-    });
+    const deleted = await deleteClaimedSpace(
+      deps.prisma,
+      {
+        spaceId,
+        claimId: input.claimId,
+        soleMemberId: input.soleMemberId,
+        organizationId: input.organizationId,
+        lease: input.lease,
+      },
+      (tx, keys) => backUpArtifactRemoval(tx, deps.jobs, context(spaceId), keys),
+    );
     if (!deleted) {
       input.onReleased?.(spaceId);
       continue;
     }
     const cleanup = await Promise.allSettled([
-      ...deleted.artifactKeys.map((storageKey) =>
-        deps.artifacts.remove(storageKey, context(spaceId)),
-      ),
+      removeStoredArtifacts(deps.artifacts, deps.jobs, deleted.artifactKeys, context(spaceId)),
       ...(deleted.devSandboxTemplates ?? []).map((template) =>
         deps.jobs.enqueue(devSandboxTemplateDeleteJob(template)),
       ),
@@ -566,6 +562,30 @@ function adapterContext(
     ...(botId ? { botId } : {}),
     signal,
   };
+}
+
+/** Keep the rows until the store confirms each batch, including on a retry. */
+async function removeAccountFiles(
+  deps: Pick<SpaceDeletionDeps, "artifacts">,
+  files: { spaceId: string; storageKey: string }[],
+  operationId: string,
+  userId: string,
+  signal: AbortSignal,
+) {
+  const batchSize = 8;
+  for (let i = 0; i < files.length; i += batchSize) {
+    signal.throwIfAborted();
+    await settleAll(
+      files
+        .slice(i, i + batchSize)
+        .map(({ spaceId, storageKey }) =>
+          deps.artifacts.remove(
+            storageKey,
+            adapterContext(operationId, userId, spaceId, undefined, signal),
+          ),
+        ),
+    );
+  }
 }
 
 /** Runs every teardown, then fails with the first error so a retry finishes the rest. */

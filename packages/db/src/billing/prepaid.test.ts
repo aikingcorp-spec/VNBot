@@ -1,3 +1,4 @@
+import { prepaidPlanChange } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { effectiveBillingStatus } from "./billing.js";
@@ -5,7 +6,6 @@ import {
   addBillingPeriod,
   effectiveOrderStatus,
   generatePrepaidOrderCode,
-  prepaidPlanChange,
   prepaidRetentionEndsAt,
   recordPrepaidTransfer,
   runningPrepaidPlan,

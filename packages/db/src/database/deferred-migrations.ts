@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { Worker } from "node:worker_threads";
 import { Client } from "pg";
 
 /** First line of a migration that may only run once the release before it has stopped. */
@@ -61,6 +61,17 @@ export async function heldBackMigrations(
     if (previousMigrations !== undefined) {
       const previous = new Set(previousMigrations);
       for (const name of pending) if (!previous.has(name)) held.add(name);
+    }
+    const boardDrop = "20270316010000_drop_legacy_boards";
+    if (pending.includes(boardDrop) && !done.has("20270316005900_track_board_copy"))
+      held.add(boardDrop);
+    if (pending.includes(boardDrop) && !held.has(boardDrop)) {
+      // Seeing a release twice does not prove its worker ever started.
+      await client.query("SET row_security = off");
+      const { rows } = await client.query<{ pending: boolean }>(
+        "SELECT legacy_boards_pending() AS pending",
+      );
+      if (rows[0]?.pending !== false) held.add(boardDrop);
     }
     return [...held];
   } finally {
@@ -200,6 +211,19 @@ export function migrationPrismaCli(dbPackageDir: string) {
   return path.join(path.dirname(manifest), "build/index.js");
 }
 
+// The desktop app runs migrations in a utility process which cannot start Node.
+function runPrisma(dbPackageDir: string, env: Record<string, string>): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(migrationPrismaCli(dbPackageDir), {
+      argv: ["migrate", "deploy", "--config", path.join(dbPackageDir, "prisma.config.ts")],
+      env: { ...process.env, ...env },
+      execArgv: [],
+    });
+    worker.once("error", reject);
+    worker.once("exit", resolve);
+  });
+}
+
 /**
  * `prisma migrate deploy` from the database package, without the migrations held back this run.
  * A migration gives up on a lock the running release holds after a short wait, instead of stalling
@@ -209,7 +233,6 @@ export async function deployMigrations(input: {
   migrationUrl: string;
   dbPackageDir: string;
   migrationsDir?: string;
-  prismaCli?: string;
   lockRetryDelaysMs?: number[];
   lockTimeoutMs?: number;
   previousMigrations?: readonly string[];
@@ -259,19 +282,11 @@ async function deployBatch(
 ) {
   for (let attempt = 0; ; attempt++) {
     try {
-      execFileSync(
-        process.execPath,
-        [input.prismaCli ?? migrationPrismaCli(input.dbPackageDir), "migrate", "deploy"],
-        {
-          cwd: input.dbPackageDir,
-          stdio: "inherit",
-          env: {
-            ...process.env,
-            DATABASE_MIGRATION_URL: deployUrl,
-            RAKAZO_MIGRATIONS_PATH: migrationsPath,
-          },
-        },
-      );
+      const code = await runPrisma(input.dbPackageDir, {
+        DATABASE_MIGRATION_URL: deployUrl,
+        RAKAZO_MIGRATIONS_PATH: migrationsPath,
+      });
+      if (code !== 0) throw new Error(`prisma migrate deploy exited with code ${code}`);
       break;
     } catch (error) {
       const delay = (input.lockRetryDelaysMs ?? LOCK_RETRY_DELAYS_MS)[attempt];

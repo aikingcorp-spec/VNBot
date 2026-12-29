@@ -55,6 +55,12 @@ const hotQueries = [
       ORDER BY "updatedAt", id LIMIT 100`,
   },
   {
+    name: "a live call's helpers and result turns",
+    index: "runs_helper_parent_idx",
+    sql: `SELECT id FROM runs WHERE "delegatedFromRunId" = ANY(ARRAY[$1])
+      AND trigger IN ('helper', 'helper_result')`,
+  },
+  {
     name: "a bot thread's latest run",
     index: "runs_threadId_createdAt_id_idx",
     sql: `SELECT id FROM runs WHERE "threadId" = $1 AND trigger NOT IN ('bot_message', 'tickets')
@@ -107,5 +113,15 @@ postgres("hot query indexes (PostgreSQL)", () => {
       await client.query("ROLLBACK");
       client.release();
     }
+  });
+
+  // Other indexes of these tables also start with the Space, so an empty table's plan may use any.
+  it.each(["artifacts", "page_images"])("finds a stored file of %s by its key", async (table) => {
+    const { rows } = await pool.query<{ definition: string }>(
+      `SELECT pg_get_indexdef(indexrelid) AS definition FROM pg_index
+       WHERE indexrelid = to_regclass($1) AND indisvalid`,
+      [`"${table}_spaceId_storageKey_idx"`],
+    );
+    expect(rows[0]?.definition).toContain('("spaceId", "storageKey")');
   });
 });

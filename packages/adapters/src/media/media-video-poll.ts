@@ -1,4 +1,9 @@
-import type { AdapterContext, ArtifactStore, JobPublisher } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  ArtifactStore,
+  GeneratedMedia,
+  JobPublisher,
+} from "@rakazo/adapter-kit";
 import { mediaPollJob } from "@rakazo/adapter-kit";
 import type { MediaJobStatus } from "@rakazo/core";
 import { mediaJobStatusSources } from "@rakazo/core";
@@ -75,7 +80,7 @@ export function mediaDelivery(
 ) {
   return {
     attach: (
-      output: { bytes: Uint8Array },
+      output: GeneratedMedia,
       fileName: string,
       job: {
         id: string;

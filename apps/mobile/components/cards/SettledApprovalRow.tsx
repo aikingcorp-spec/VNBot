@@ -6,6 +6,7 @@ import {
   selectedAskActionLabel,
   settledApprovalTitle,
 } from "@rakazo/core";
+import { commandApprovalDetail, commandApprovalTitle } from "@rakazo/i18n/approval-action";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -51,7 +52,8 @@ export function SettledApprovalRow({
   actionProps: MessageActionProps;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const title = settledApprovalTitle(askBlock.text);
+  const command = commandApprovalTitle(askBlock.text);
+  const title = command ? t`Command approval` : settledApprovalTitle(askBlock.text);
   const label = askBlock.expired ? t`Expired` : statusLabel;
   const accepted = isApprovalAccepted(askBlock, askBlock.answer);
   const row = (
@@ -126,7 +128,7 @@ export function SettledApprovalRow({
               : { ...typeScale.caption, fontFamily: "Menlo" }),
           }}
         >
-          {askBlock.detail}
+          {command ? commandApprovalDetail(askBlock.detail) : askBlock.detail}
         </Text>
       ) : null}
     </View>

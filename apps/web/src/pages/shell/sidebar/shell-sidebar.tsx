@@ -48,9 +48,8 @@ import { useQueryUserId } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../../lib/remote-frame";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
-import { useWorkspaceApps } from "../../../lib/use-lab";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
-import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail } from "../app-rail";
+import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail, useSidebarApps } from "../app-rail";
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { CreateOrganizationDialog, InviteDialog } from "../organization-dialogs";
 import type { Panel } from "../right-panel-state";
@@ -182,7 +181,7 @@ export function ShellSidebar({
   const rail = useAppRail();
   const wideRail = isWideAppRail();
   const [onboardingVisible, setOnboardingVisible] = useState(true);
-  const workspaceApps = useWorkspaceApps();
+  const workspaceApps = useSidebarApps();
   const dragEdgeScroll = useDragEdgeScroll();
   const {
     query,
@@ -385,7 +384,7 @@ export function ShellSidebar({
                     rpc={pins.rpc}
                     queries={pins.queries}
                     enabled={pins.enabled}
-                    includeCollections={workspaceApps.some((app) => app.id === "collections")}
+                    includeCollections
                     mini={mini}
                     onNavigate={navigate}
                     onOpenPage={pins.onOpenPage}
@@ -393,18 +392,11 @@ export function ShellSidebar({
                   />
                 ) : null}
                 {roster}
+                {!mini ? (
+                  <div className="mt-auto flex shrink-0 flex-col pt-2 empty:hidden">{archived}</div>
+                ) : null}
               </>
             )}
-          </div>
-          {/* One height limit for every shelf, so open shelves never squeeze out the chat list. */}
-          <div
-            className={
-              mini || activityMode
-                ? "hidden"
-                : "rk-scroll flex max-h-[40vh] shrink-0 flex-col overflow-y-auto px-2.5 pb-1"
-            }
-          >
-            {archived}
           </div>
           <div className={mini ? "hidden" : "flex flex-col gap-2"}>
             <ErrorBoundary fallback={<SectionLoadFailed />}>
@@ -428,6 +420,14 @@ export function ShellSidebar({
                     setMobileOpen(false);
                     setCreateBotOpen(true);
                   }}
+                  onShowFeatures={
+                    onRestartGuide
+                      ? () => {
+                          setMobileOpen(false);
+                          onRestartGuide();
+                        }
+                      : undefined
+                  }
                 />
               </Suspense>
             </ErrorBoundary>

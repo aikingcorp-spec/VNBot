@@ -1,12 +1,24 @@
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import { deadlineSignal, pollUntil, retry, withAbort } from "@rakazo/core";
+import { SandboxUnavailableError } from "@rakazo/adapter-kit";
+import { COMPUTER_PLAN_SIZE_UNAVAILABLE } from "@rakazo/contracts";
+import { ClientError, deadlineSignal, pollUntil, retry, withAbort } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { BOOT_CLAIM_STALE_MS } from "./computer-execution-lease.js";
+import { ObjectAgentHomeStore, unwrapObjectAgentHomeStore } from "../storage/home-object-store.js";
+import { RemoteDiskAgentHomeStore } from "../storage/home-remote-disk.js";
+import type { ComputerLifecycleDeps } from "./computer-replacement.js";
+import { sandboxKindCapabilities } from "./sandbox/sandbox-kind-capabilities.js";
+
+export class ComputerSizeUnknownError extends SandboxUnavailableError {}
+
+export class ComputerPlanSizeUnavailableError extends ClientError {
+  constructor() {
+    super("SERVICE_UNAVAILABLE", COMPUTER_PLAN_SIZE_UNAVAILABLE, "COMPUTER_PLAN_SIZE_UNAVAILABLE");
+  }
+}
 
 const BOOT_WAIT_LOOKS = 41;
 const BOOT_WAIT_MS = 250;
-const SUSPEND_WAIT_MS = 500;
 const RUNNING_CHECK_RETRY_MS = [250, 750];
 
 /**
@@ -21,7 +33,7 @@ export async function confirmedRunning(
   try {
     return await retry(
       async () => {
-        const running = await sandbox.isRunning?.(ref, context);
+        const running = await sandbox.isRunning?.(ref, { ...context, forExecution: true });
         // Some status reads ignore the signal and answer after the run was cancelled.
         context.signal.throwIfAborted();
         return running;
@@ -91,30 +103,6 @@ export async function waitForComputerReady(
 }
 
 /**
- * The row once a live suspend has finished or turned back, or null when its claim is abandoned
- * first. Writes that leave the claim in place, such as recording a save's revision or renewing
- * control, also move updatedAt, so only a state change ends the wait.
- */
-export async function waitForSuspendToSettle(
-  prisma: PrismaClient,
-  suspending: { id: string; updatedAt: Date },
-  context: AdapterContext,
-) {
-  return pollUntil(
-    async () => {
-      const current = await prisma.computer.findUniqueOrThrow({ where: { id: suspending.id } });
-      return current.state === "suspending" ? undefined : current;
-    },
-    {
-      intervalMs: SUSPEND_WAIT_MS,
-      timeoutMs: suspending.updatedAt.getTime() + BOOT_CLAIM_STALE_MS - Date.now(),
-      signal: context.signal,
-      onTimeout: () => null,
-    },
-  );
-}
-
-/**
  * The owner's time zone and app language for the computer's clock and browser, so pages see the
  * account's instead of the server's. Unknown, or unreadable, leaves the provider's defaults: a
  * computer still starts without them.
@@ -136,4 +124,34 @@ export async function computerOwnerLocale(
     getLogger().warn("computer.owner_locale_unavailable", { error });
     return {};
   }
+}
+
+export async function hydrateComputerHome(
+  deps: ComputerLifecycleDeps,
+  existing: { homeKey: string; kind: string },
+  reconnecting: boolean,
+  context: AdapterContext,
+) {
+  // A computer that mounts the server's home boots on the object store's cached copy, so that
+  // copy must hold the stored revision before provision. The kind is the one provision will
+  // produce; any other computer downloads the revision only if a replacement restores it below.
+  // Only the reconnect of a computer that mounts it may find its live copy there.
+  const cache = deps.home instanceof ObjectAgentHomeStore ? deps.home : undefined;
+  const remoteDisk = deps.home instanceof RemoteDiskAgentHomeStore ? deps.home : undefined;
+  const objectCache = unwrapObjectAgentHomeStore(deps.home);
+  await objectCache?.forgetMissingCache(existing.homeKey);
+  const hydrated =
+    (cache !== undefined || remoteDisk !== undefined) &&
+    sandboxKindCapabilities(
+      (await deps.sandbox.provisionKind?.(existing.homeKey, context)) ?? deps.sandbox.describe().id,
+    ).serverHomeMount === "always";
+  if (hydrated) {
+    const mount =
+      reconnecting && sandboxKindCapabilities(existing.kind).serverHomeMount === "always"
+        ? "reconnect"
+        : "fresh";
+    if (cache) await cache.hydrate(existing.homeKey, { mount });
+    else if (remoteDisk) await remoteDisk.hydrate(existing.homeKey, context, { mount });
+  }
+  return { cache, remoteDisk, hydrated };
 }

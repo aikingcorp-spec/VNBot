@@ -138,7 +138,7 @@ export function CreditChoice({
   initialTier = "standard",
   initialInterval,
 }: {
-  openBilling?: (url: string) => void;
+  openBilling?: (url: string, target: "checkout" | "portal") => void;
   status: BillingStatus;
   client: RpcClient;
   dismissible?: boolean;
@@ -197,9 +197,9 @@ export function CreditChoice({
       closed.current = true;
     };
   }, []);
-  function go(url: string) {
+  function go(url: string, target: "checkout" | "portal" = "checkout") {
     if (closed.current) return;
-    if (openBilling) openBilling(url);
+    if (openBilling) openBilling(url, target);
     else window.location.assign(url);
   }
   // Reported once, as first shown, and only when required: opened from the app it is not a
@@ -254,7 +254,7 @@ export function CreditChoice({
       setError(
         errorCode(cause) === PREPAID_PLAN_WORTH_MORE
           ? t`Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends.`
-          : t`Could not open billing`,
+          : errorText(cause, t`Could not open billing`),
       );
     } finally {
       // Desktop opens the URL in the system browser and this page stays, so re-enable.
@@ -264,7 +264,7 @@ export function CreditChoice({
   async function openPortal() {
     setPending(true);
     try {
-      go((await client.billing.portal()).url);
+      go((await client.billing.portal()).url, "portal");
     } catch {
       toast.error(t`Could not open billing`);
     } finally {
@@ -489,6 +489,8 @@ function TierChoice({
   onStartPhoneTrial: () => void;
 }) {
   const { t, i18n } = useLingui();
+  const canPay = status.canPay ?? status.canManage;
+  const canStartTrial = canPay && status.canManage;
   const cloud = status.cloudPricing;
   const Extras = cloud ? PricingExtras : Fragment;
   const deadline = cloud?.foundingEndsAt ? Date.parse(cloud.foundingEndsAt) : 0;
@@ -516,7 +518,7 @@ function TierChoice({
           plan={team ? "team" : "starter"}
           interval={interval}
           coupon={commerce.data.demoCoupon}
-          enabled={Boolean(status.canPay ?? status.canManage)}
+          enabled={canPay}
         />
       );
     }
@@ -524,9 +526,7 @@ function TierChoice({
       <Button
         className={cloud ? "pricing-action" : undefined}
         variant={team ? "default" : "outline"}
-        disabled={
-          pending || commerce.isPending || commerce.isError || !(status.canPay ?? status.canManage)
-        }
+        disabled={pending || commerce.isPending || commerce.isError || !canPay}
         onClick={() => onChoose(offer.tier)}
       >
         {offer.tier === current && interval === status.byokInterval
@@ -630,6 +630,11 @@ function TierChoice({
           />
         ) : null}
       </div>
+      {status.prepaid && !canPay && (
+        <p className="text-body-sm text-muted-foreground">
+          <Trans>Ask your organization owner or an admin.</Trans>
+        </p>
+      )}
       {commerce.data?.demoPercent && (
         <p>
           <Trans>Launch offer</Trans>{" "}
@@ -660,7 +665,7 @@ function TierChoice({
           <Button
             type="button"
             variant="secondary"
-            disabled={pending || !status.canManage}
+            disabled={pending || !canStartTrial}
             onClick={onStartPhoneTrial}
           >
             <Trans>Start trial</Trans>
@@ -682,7 +687,7 @@ function TierChoice({
                   <Button
                     type="button"
                     className="pricing-action"
-                    disabled={pending || !status.canManage}
+                    disabled={pending || !canStartTrial}
                     onClick={onStartPhoneTrial}
                   >
                     <Trans>Start trial</Trans>

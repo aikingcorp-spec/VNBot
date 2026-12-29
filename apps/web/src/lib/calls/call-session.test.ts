@@ -33,6 +33,11 @@ import {
 } from "./dictation.js";
 import { startLiveVoiceSession } from "./live-voice-client.js";
 import { speaker } from "./tts.js";
+import {
+  cancelVoiceConsent,
+  invalidateVoiceConsent,
+  pendingVoiceConsent,
+} from "./voice-consent.js";
 
 beforeAll(() => {
   i18n.load("en", {});
@@ -54,10 +59,11 @@ vi.mock("../native-voice.js", () => ({
   NativeVoice: vi.fn(
     class {
       constructor(private readonly hooks: ConstructorParameters<typeof NativeVoice>[0]) {}
-      start = vi.fn(async () => this.hooks.ready());
+      start = vi.fn(async () => this.hooks.ready(true));
       close = vi.fn();
       mute = vi.fn();
       reply = vi.fn();
+      speak = vi.fn();
     },
   ),
 }));
@@ -95,7 +101,7 @@ vi.mock("./tts.js", () => ({
 
 vi.mock("../query/rpc.js", () => {
   const client = {
-    aiConsent: { status: vi.fn().mockRejectedValue(new Error("offline")) },
+    aiConsent: { status: vi.fn() },
     voice: {
       realtime: {
         connect: vi.fn(async () => ({ answer: "fixture-answer" })),
@@ -149,6 +155,7 @@ describe("call session", () => {
     answer.mockResolvedValue({ ok: true } as never);
     followUp.mockResolvedValue({ runId: "run-1", taskId: "task-1" } as never);
     getThread.mockResolvedValue(snapshot([]) as never);
+    vi.mocked(rpc.aiConsent.status).mockResolvedValue({ scope: "mine", recipients: [] } as never);
     send.mockResolvedValue({ runId: "run-1", taskId: "task-1" } as never);
     endCallRpc.mockResolvedValue({ ok: true } as never);
   });
@@ -173,6 +180,27 @@ describe("call session", () => {
       caption: "No access to this model.",
     });
     expect(listen).toHaveBeenCalledOnce();
+  });
+
+  it("releases a live-only answer when the browser has no WebSocket", async () => {
+    vi.stubGlobal("WebSocket", undefined);
+    try {
+      const settle = vi.fn();
+      startCall({
+        botId: "call-bot",
+        botName: "Test",
+        realtime: true,
+        realtimeOnly: true,
+        answered: { callId: "incoming", opening: "Hello", settle },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settle.mock.calls).toEqual([[false]]);
+      expect(getSnapshot()).toBeNull();
+      expect(pickUp).not.toHaveBeenCalled();
+      expect(speak).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("ends a refused live call that must not be billed to the voice provider", async () => {
@@ -219,7 +247,53 @@ describe("call session", () => {
     expect(toastError.mock.calls).toEqual([["Sign in to ChatGPT again."]]);
   });
 
+  it("asks to share audio with the voice's service before a live call connects", async () => {
+    invalidateVoiceConsent();
+    const recipient = { key: "chatgpt", name: "ChatGPT", use: "voice", detail: "", allowed: false };
+    const status = { scope: "mine", version: "1", recipients: [recipient] };
+    const allow = vi.fn(async () => ({ ok: true }));
+    vi.mocked(rpc.aiConsent.status).mockResolvedValue(status as never);
+    Object.assign(rpc.aiConsent, { allow });
+    try {
+      startCall({ botId: "call-bot", botName: "Ada", realtime: true, realtimeOnly: true });
+      await vi.waitFor(() => expect(pendingVoiceConsent()?.recipient.name).toBe("ChatGPT"));
+      expect(startLiveVoiceSession).not.toHaveBeenCalled();
+      pendingVoiceConsent()!.finish(true);
+      await vi.waitFor(() => expect(startLiveVoiceSession).toHaveBeenCalledOnce());
+      expect(allow).toHaveBeenCalledWith(expect.objectContaining({ keys: ["chatgpt"] }));
+    } finally {
+      cancelVoiceConsent();
+    }
+  });
+
+  it.each([false, true])(
+    "ends the call without listening when the answer is no (offline %s)",
+    async (offline) => {
+      invalidateVoiceConsent();
+      const recipient = { key: "openai", name: "OpenAI", use: "voice", detail: "", allowed: false };
+      const status = vi.mocked(rpc.aiConsent.status);
+      if (offline) status.mockRejectedValue(new Error("offline"));
+      else
+        status.mockResolvedValue({ scope: "mine", version: "1", recipients: [recipient] } as never);
+      const settle = vi.fn();
+      const answered = { callId: "call-1", opening: "Someone is on the terrace.", settle };
+      startCall({ botId: "call-bot", botName: "Ada", realtime: true, answered });
+      if (!offline) {
+        await vi.waitFor(() => expect(pendingVoiceConsent()).not.toBeNull());
+        pendingVoiceConsent()!.finish(false);
+      }
+      await vi.waitFor(() => expect(getSnapshot()).toBeNull());
+      expect(settle.mock.calls).toEqual([[false]]);
+      expect(startLiveVoiceSession).not.toHaveBeenCalled();
+      expect(listen).not.toHaveBeenCalled();
+      expect(speak).not.toHaveBeenCalled();
+      expect(toastError).toHaveBeenCalledTimes(offline ? 1 : 0);
+    },
+  );
+
   it("gives back a bot's call that ends at the question about a backup service", async () => {
+    invalidateVoiceConsent();
+    vi.mocked(rpc.aiConsent.status).mockRejectedValue(new Error("offline"));
     const settle = vi.fn();
     const answered = { callId: "call-1", opening: "Someone is on the terrace.", settle };
     startCall({
@@ -751,13 +825,14 @@ describe("call session", () => {
         seq: 10,
         type: `run.${status}`,
         runId: "run-1",
-        payload: status === "failed" ? { error: "Something went wrong. Try again." } : {},
+        payload: status === "failed" ? { error: "402 private diagnostic" } : {},
       } as ProductEvent);
-      expect(getSnapshot()).toMatchObject({
-        phase: "listening",
-        caption: "Something went wrong. Try again.",
-      });
-      expect(speak).not.toHaveBeenCalled();
+      if (status === "failed") {
+        expect(speak).toHaveBeenCalledWith(expect.stringContaining("credits"), expect.anything());
+        expect(speak.mock.calls[0]?.[0]).not.toContain("private");
+        await finishSpeaking();
+      } else expect(speak).not.toHaveBeenCalled();
+      expect(getSnapshot()?.phase).toBe("listening");
 
       send.mockResolvedValue({ runId: "run-2", taskId: "task-2" } as never);
       getThread.mockResolvedValue({
@@ -799,13 +874,13 @@ describe("call session", () => {
       phase: "listening",
       caption: "Something went wrong. Try again.",
     });
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(status === "failed" ? 2 : 1);
     // A late unrelated message cannot become the failed approval's answer.
     getThread.mockResolvedValue(
       snapshot([turn, answered(approval), botMessage("late", "Late reply")]) as never,
     );
     await feed?.refresh();
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledTimes(status === "failed" ? 2 : 1);
   });
 
   it("ignores an unrelated run's reply while awaiting the caller's run", async () => {
@@ -1398,6 +1473,23 @@ describe("call session", () => {
     await heard("hey I am here and here");
 
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed follow-up even though its receipt has no run id", async () => {
+    await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: false });
+    const feed = vi.mocked(runThreadSubscription).mock.calls.at(-1)![0];
+    getThread.mockResolvedValue(snapshot([], runningRun) as never);
+    await feed.refresh();
+    followUp.mockResolvedValueOnce({ ok: true });
+    await heard("also check tomorrow");
+    feed.applyEvent({
+      ...userMessageEvent("call-1"),
+      seq: 10,
+      type: "run.failed",
+      runId: "run-1",
+      payload: { error: "402" },
+    } as ProductEvent);
+    expect(speak).toHaveBeenCalledWith(expect.stringContaining("credits"), expect.anything());
   });
 
   it("keeps a turn taken mid-run in the call's card", async () => {
@@ -2448,12 +2540,28 @@ describe("account voice on the existing call session", () => {
     return { hooks, voice, feed };
   }
 
+  it("opens an answered call and speaks its opening on the selected account", () => {
+    const settle = vi.fn();
+    startCall({
+      botId: "call-bot",
+      botName: "Ada",
+      realtime: { credentialId: "connection-1" },
+      realtimeOnly: true,
+      answered: { callId: "incoming", opening: "Ready?", settle },
+    });
+    const voice = vi.mocked(NativeVoice).mock.instances.at(-1)!;
+    expect(voice.speak).toHaveBeenCalledExactlyOnceWith("Ready?");
+    expect(settle).toHaveBeenCalledExactlyOnceWith(true);
+    expect(startLiveVoiceSession).not.toHaveBeenCalled();
+    expect(speak).not.toHaveBeenCalled();
+  });
+
   it("exchanges SDP through the current account route and releases the media on hang-up", async () => {
     const { hooks, voice } = start();
     const controller = new AbortController();
     expect(await hooks.connect("fixture-offer", controller.signal)).toBe("fixture-answer");
     expect(rpc.voice.realtime.connect).toHaveBeenCalledWith(
-      { botId: "call-bot", offer: "fixture-offer" },
+      { botId: "call-bot", offer: "fixture-offer", credentialId: "connection-1" },
       { signal: controller.signal },
     );
     expect(listen).not.toHaveBeenCalled();

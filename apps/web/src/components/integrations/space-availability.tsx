@@ -1,17 +1,11 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { AvailabilityKind, SpaceAvailability } from "@rakazo/contracts";
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@rakazo/ui-web";
+import { DropdownMenuCheckboxItem, DropdownMenuSeparator } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
+import { AccessPicker } from "./access-picker";
 
 export { reachesOtherSpaces } from "@rakazo/core";
 
@@ -73,6 +67,17 @@ export function AvailabilityControl({
   return (
     <>
       <AvailabilityPicker
+        label={
+          options ? (
+            <span className="sr-only">
+              <Trans>Available in</Trans>
+            </span>
+          ) : kind === "skill" ? (
+            t`Available in`
+          ) : (
+            t`Spaces`
+          )
+        }
         spaces={spaces}
         availability={availability}
         saving={change.pending}
@@ -97,12 +102,14 @@ export function AvailabilityPicker({
   saving,
   save,
   requiredSpaceId,
+  label,
 }: {
   spaces: Array<{ id: string; name: string }>;
   availability: SpaceAvailability;
   saving: boolean;
   save: (next: SpaceAvailability) => void;
   requiredSpaceId?: string;
+  label?: ReactNode;
 }) {
   const chosen = availability.allSpaces ? spaces.map((space) => space.id) : availability.spaceIds;
   const summary = availability.allSpaces ? (
@@ -122,53 +129,39 @@ export function AvailabilityPicker({
   };
 
   return (
-    <div data-testid="availability" className="flex flex-wrap items-center gap-1 text-label">
-      <span className="text-muted-foreground">
-        <Trans>Available in</Trans>
-      </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="xs"
-              disabled={saving}
-              className="gap-1 px-1.5 text-label font-normal text-foreground"
-            />
-          }
+    <AccessPicker
+      label={label ?? <Trans>Spaces</Trans>}
+      summary={<span className="max-w-40 truncate">{summary}</span>}
+      disabled={saving}
+      testId="availability"
+    >
+      <DropdownMenuCheckboxItem
+        disabled={saving}
+        checked={availability.allSpaces}
+        onCheckedChange={(checked) =>
+          save(
+            checked
+              ? { allSpaces: true, spaceIds: availability.spaceIds }
+              : {
+                  allSpaces: false,
+                  spaceIds: availability.spaceIds.length ? availability.spaceIds : chosen,
+                },
+          )
+        }
+      >
+        <Trans>All spaces</Trans>
+      </DropdownMenuCheckboxItem>
+      <DropdownMenuSeparator />
+      {spaces.map((space) => (
+        <DropdownMenuCheckboxItem
+          key={space.id}
+          disabled={saving || space.id === requiredSpaceId}
+          checked={chosen.includes(space.id)}
+          onCheckedChange={() => toggle(space.id)}
         >
-          {summary}
-          <ChevronDown className="size-3.5 text-muted-foreground" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-56">
-          <DropdownMenuCheckboxItem
-            checked={availability.allSpaces}
-            onCheckedChange={(checked) =>
-              save(
-                checked
-                  ? { allSpaces: true, spaceIds: availability.spaceIds }
-                  : {
-                      allSpaces: false,
-                      spaceIds: availability.spaceIds.length ? availability.spaceIds : chosen,
-                    },
-              )
-            }
-          >
-            <Trans>All spaces</Trans>
-          </DropdownMenuCheckboxItem>
-          <DropdownMenuSeparator />
-          {spaces.map((space) => (
-            <DropdownMenuCheckboxItem
-              key={space.id}
-              disabled={space.id === requiredSpaceId}
-              checked={chosen.includes(space.id)}
-              onCheckedChange={() => toggle(space.id)}
-            >
-              {space.name}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+          {space.name}
+        </DropdownMenuCheckboxItem>
+      ))}
+    </AccessPicker>
   );
 }

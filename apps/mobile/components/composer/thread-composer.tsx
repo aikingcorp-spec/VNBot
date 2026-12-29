@@ -3,7 +3,7 @@ import { MenuView } from "@expo/ui/community/menu";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
+import type { AgentSkillCatalogEntry, ReplyQuoteInput } from "@rakazo/contracts";
 import type {
   buildComposerMentionOptions,
   ComposerMention,
@@ -48,7 +48,7 @@ import { readComposerDraft, writeComposerDraft } from "../../lib/composer/compos
 import { useComposerHardwareEnterPreference } from "../../lib/composer/composer-enter-to-send-preference";
 import type { ComposerModel } from "../../lib/composer/composer-model";
 import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native";
-import type { ComposerSnapshot, ReplyQuoteInput } from "../../lib/thread/send/thread-feedback";
+import type { ComposerSnapshot } from "../../lib/thread/send/thread-feedback";
 import { GlassSurface } from "../native/glass-surface";
 import { NativeSymbol } from "../native/native-symbol";
 import { ComposerKeyboard } from "./composer-keyboard";
@@ -102,9 +102,11 @@ type ThreadComposerProps = {
   attachFrom: (source: string) => void;
   send: () => Promise<void>;
   startVoiceCall: () => Promise<void>;
+  allowSideChat?: boolean;
   onSlashAction: (action: SlashActionId) => void;
   /** The composer holds no text: the last of it was deleted or sent. */
   onEmptied?: () => void;
+  onDraftPresence?: (present: boolean) => void;
   /** The chat's model, shown in the box when the person turned the model picker on. */
   model?: ComposerModel;
 };
@@ -128,7 +130,9 @@ export function ThreadComposer({
   send,
   startVoiceCall,
   onSlashAction,
+  allowSideChat,
   onEmptied,
+  onDraftPresence,
   model,
 }: ThreadComposerProps) {
   const tokens = useMobileTokens();
@@ -232,8 +236,9 @@ export function ThreadComposer({
   const draftEdit = useMemo(() => ({}), [draftScope, draft, mentionBindings]);
   useTimeout(flushDraftSave, draftScope && draft ? DRAFT_SAVE_DELAY_MS : null, draftEdit);
   useEffect(() => {
+    onDraftPresence?.(Boolean(draft));
     if (!draft) onEmptied?.();
-  }, [draft, onEmptied]);
+  }, [draft, onEmptied, onDraftPresence]);
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") flushDraftSave();
@@ -315,6 +320,10 @@ export function ThreadComposer({
         return t`Settings: General`;
       case "settings-usage":
         return t`Settings: Usage`;
+      case "diagnose":
+        return t`Diagnose reply`;
+      case "side-chat":
+        return t`Side chat`;
     }
   }
   const { skills: slashSkillOptions, actions: slashActionOptions } =
@@ -324,6 +333,7 @@ export function ThreadComposer({
           agentSkills,
           (action) => slashActionLabel(action.id),
           selectedSkills,
+          allowSideChat ? [] : ["side-chat"],
         )
       : { skills: [], actions: [] };
   const pickerScroll = useRef<ScrollViewInstance>(null);
@@ -647,8 +657,8 @@ export function ThreadComposer({
               }}
             >
               <NativeSymbol
-                ios="gearshape"
-                android="settings-outline"
+                ios={action.id === "diagnose" ? "waveform.path.ecg" : "gearshape"}
+                android={action.id === "diagnose" ? "pulse-outline" : "settings-outline"}
                 size={16}
                 color={tokens.mutedForeground}
               />

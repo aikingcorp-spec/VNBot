@@ -255,3 +255,81 @@ it("checks the device only once the phone step is open, and sends its event with
     await act(async () => root.unmount());
   }
 });
+
+it.each(["request", "verify"])("offers contact and plans for a %s trial refusal", async (stage) => {
+  const refused = Object.assign(new Error("Không thể mở gói dùng thử."), {
+    code: "TRIAL_START_UNAVAILABLE",
+  });
+  billing.requestTrialCode.mockResolvedValue({ resendAfterSeconds: 60 });
+  if (stage === "request") billing.requestTrialCode.mockRejectedValueOnce(refused);
+  else billing.verifyTrialCode.mockRejectedValueOnce(refused);
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  const onOpenChange = vi.fn();
+  try {
+    await act(async () =>
+      root.render(
+        <PhoneTrialDialog open onOpenChange={onOpenChange} trialDays={7} onGranted={vi.fn()} />,
+      ),
+    );
+    await submit(container, "#trial-phone-input", "0912345678");
+    if (stage === "verify") await submit(container, "#trial-code-input", "654321");
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      "This account or phone number may have already used a free trial.",
+    );
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons.some((node) => node.textContent === "Contact support")).toBe(true);
+    await act(async () => buttons.find((node) => node.textContent === "Choose a plan")!.click());
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  } finally {
+    await act(() => root.unmount());
+  }
+});
+
+it("shows remaining checks and clears the lockout when changing the number", async () => {
+  billing.requestTrialCode.mockResolvedValue({ resendAfterSeconds: 60 });
+  billing.verifyTrialCode
+    .mockRejectedValueOnce(
+      Object.assign(new Error("Mã xác minh không đúng."), {
+        code: "PHONE_CODE_INVALID",
+        data: { remainingChecks: 2 },
+      }),
+    )
+    .mockRejectedValueOnce(
+      Object.assign(new Error("Vui lòng thử lại sau 600 giây."), {
+        data: { retryAfterSeconds: 600, remainingChecks: 0 },
+      }),
+    );
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <PhoneTrialDialog open onOpenChange={vi.fn()} trialDays={7} onGranted={vi.fn()} />,
+      ),
+    );
+    await submit(container, "#trial-phone-input", "0912345678");
+    await submit(container, "#trial-code-input", "654321");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "Verification attempts left (2).",
+    );
+    await submit(container, "#trial-code-input", "123456");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Try again in");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "Verification attempts left (0).",
+    );
+    const change = [...container.querySelectorAll("button")].find(
+      (node) => node.textContent === "Change number",
+    );
+    await act(async () => change!.click());
+    await act(async () =>
+      setNativeValue(container.querySelector("#trial-phone-input")!, "0900000000"),
+    );
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(
+      false,
+    );
+  } finally {
+    await act(() => root.unmount());
+  }
+});

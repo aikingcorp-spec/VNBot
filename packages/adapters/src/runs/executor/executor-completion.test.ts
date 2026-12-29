@@ -308,7 +308,6 @@ describe("background ticket runs", () => {
     expect(runSendsFinishNotification("tickets")).toBe(false);
     expect(runSendsFinishNotification("user")).toBe(true);
     expect(runReplyGuidance("tickets")).toBe(TICKET_SILENT_REPLY_GUIDANCE);
-    expect(runReplyGuidance("tickets")).toContain("ticket_comment");
   });
 
   it("sends no finish notice for a background helper; the turn passing on its result does", () => {
@@ -624,8 +623,7 @@ describe("runReplyGuidance", () => {
   it("keeps progress guidance for user-triggered runs", () => {
     expect(runPromotesMidTurnNarration("user")).toBe(true);
     expect(runPromotesMidTurnNarration("messaging")).toBe(true);
-    expect(runReplyGuidance("user")).toBe(longWorkProgressGuidance());
-    expect(runReplyGuidance("user")).toContain("message_user");
+    expect(runReplyGuidance("user")).toContain("same response as the first tool call");
     expect(runReplyGuidance("messaging")).toBe(longWorkProgressGuidance());
   });
 });
@@ -646,7 +644,7 @@ describe("runReplyMode", () => {
   });
 
   it("gives each mode its own guidance", () => {
-    expect(runReplyGuidance("user", "chat")).toBe(longWorkProgressGuidance());
+    expect(runReplyGuidance("user", "chat")).toContain("same response as the first tool call");
     expect(runReplyGuidance("user", "messages")).toBe(messagesModeReplyGuidance());
     expect(messagesModeReplyGuidance()).toContain("message_user");
   });

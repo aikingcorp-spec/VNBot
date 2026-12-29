@@ -10,7 +10,9 @@ import {
   statSync,
 } from "node:fs";
 import path from "node:path";
+import { settleWithTimeout, withAbort } from "@rakazo/core";
 import type { NativeRuntimeService } from "./native-runtime.js";
+import { spawnInWindowsJob } from "./windows/process-job.js";
 
 const PROCESS_LOG_MAX_BYTES = 2 * 1024 * 1024;
 const PROCESS_LOG_MAX_LINE_CHARS = 64 * 1024;
@@ -101,12 +103,13 @@ export function createNativeProcess(input: {
   env: NodeJS.ProcessEnv;
   ready(signal: AbortSignal): Promise<void>;
   onMessage?: (value: unknown) => void;
+  workerIpcShutdown?: boolean;
   onUnexpectedExit?: () => void;
   /** Optional rotating redacted log destination for stdout/stderr (MB-05). */
   logFile?: string;
   startupTimeoutMs?: number;
   stopTimeoutMs?: number;
-}): NativeRuntimeService {
+}): NativeRuntimeService & { stopAndSaveComputers(graceMs: number): Promise<void> } {
   let owned:
     | {
         child: ChildProcess;
@@ -114,8 +117,37 @@ export function createNativeProcess(input: {
         done: boolean;
         ready: boolean;
         stopping: boolean;
+        savedComputers: boolean;
+        requestedSave: boolean;
       }
     | undefined;
+  async function finishStop(
+    graceMs: number,
+    send?: (child: ChildProcess) => void | Promise<void>,
+    force = false,
+  ) {
+    const current = owned;
+    if (!current) return;
+    current.stopping = true;
+    try {
+      const sent = !current.done ? send?.(current.child) : undefined;
+      await withAbort(
+        Promise.resolve(sent).then(() => current.exited),
+        AbortSignal.timeout(graceMs),
+      );
+    } catch (error) {
+      if (force || current.requestedSave) throw error;
+      current.child.kill("SIGKILL");
+      await withAbort(current.exited, AbortSignal.timeout(Math.min(graceMs, 5_000)));
+    }
+    if (
+      !force &&
+      current.requestedSave &&
+      (!current.savedComputers || current.child.exitCode !== 0)
+    )
+      throw new Error("The worker did not finish saving computers.");
+    if (owned === current) owned = undefined;
+  }
   return {
     async start(signal) {
       if (owned) throw new Error("Native process already exists.");
@@ -132,11 +164,12 @@ export function createNativeProcess(input: {
         env: input.env,
         shell: false,
         windowsHide: true,
-        stdio: input.onMessage
-          ? [...baseStdio, "ipc"]
-          : output === "ignore"
-            ? "ignore"
-            : [...baseStdio],
+        stdio:
+          input.onMessage || input.workerIpcShutdown
+            ? [...baseStdio, "ipc"]
+            : output === "ignore"
+              ? "ignore"
+              : [...baseStdio],
       });
       if (output !== "ignore" && output !== "pipe-log") closeSync(output[1]);
       if (input.logFile) attachRedactedLogWriter(child, input.logFile);
@@ -145,8 +178,22 @@ export function createNativeProcess(input: {
       const exited = new Promise<void>((resolve) => {
         resolveExit = resolve;
       });
-      const current = { child, exited, done: false, ready: false, stopping: false };
+      const current = {
+        child,
+        exited,
+        done: false,
+        ready: false,
+        stopping: false,
+        savedComputers: false,
+        requestedSave: false,
+      };
       owned = current;
+      if (input.workerIpcShutdown) {
+        child.on("message", (message) => {
+          if (message === "shutdown-with-computers-complete" && current.requestedSave)
+            current.savedComputers = true;
+        });
+      }
       const startup = new AbortController();
       let spawnError: Error | undefined;
       const finish = () => {
@@ -162,7 +209,7 @@ export function createNativeProcess(input: {
         // A failed signal does not prove the process exited.
         if (child.pid === undefined) finish();
       });
-      child.once("exit", finish);
+      child.once(input.workerIpcShutdown ? "close" : "exit", finish);
       const combined = AbortSignal.any([
         signal,
         startup.signal,
@@ -178,36 +225,44 @@ export function createNativeProcess(input: {
         throw new Error("Native process did not become ready.", { cause: spawnError ?? error });
       }
     },
-    async stop() {
-      const current = owned;
-      if (!current) return;
-      current.stopping = true;
-      const timeout = input.stopTimeoutMs ?? 5_000;
-      const wait = async () => {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          return await Promise.race([
-            current.exited.then(() => true),
-            new Promise<false>((resolve) => {
-              timer = setTimeout(() => resolve(false), timeout);
-            }),
-          ]);
-        } finally {
-          clearTimeout(timer);
-        }
-      };
-      if (!current.done) {
-        if (input.onMessage && current.child.connected)
-          current.child.send("shutdown", (error) => {
-            if (error && !current.done) current.child.kill("SIGTERM");
+    async stop(signal: NodeJS.Signals = "SIGTERM", graceMs = input.stopTimeoutMs ?? 5_000) {
+      await finishStop(graceMs, (child) => {
+        if ((input.onMessage || input.workerIpcShutdown) && child.connected) {
+          child.send("shutdown", (error) => {
+            if (error && child.exitCode === null && child.signalCode === null) child.kill(signal);
           });
-        else current.child.kill("SIGTERM");
-        if (!(await wait())) {
-          current.child.kill("SIGKILL");
-          if (!(await wait())) throw new Error("Native process did not stop.");
-        }
+        } else child.kill(signal);
+      });
+    },
+    async stopAndSaveComputers(graceMs) {
+      const current = owned;
+      if (!current || (current.done && !current.requestedSave)) return this.stop();
+      if (!current.requestedSave) {
+        if (!current.child.connected)
+          throw new Error("The worker is not accepting shutdown messages.");
+        current.requestedSave = true;
+        await finishStop(
+          graceMs,
+          (child) =>
+            new Promise<void>((resolve, reject) => {
+              child.send("shutdown-with-computers", (error) => {
+                if (error) reject(error);
+                else resolve();
+              });
+            }),
+        );
+      } else {
+        await finishStop(Math.min(graceMs, 5_000));
       }
-      if (owned === current) owned = undefined;
+    },
+    async forceStop() {
+      await finishStop(
+        input.stopTimeoutMs ?? 5_000,
+        (child) => {
+          child.kill("SIGKILL");
+        },
+        true,
+      );
     },
   };
 }
@@ -252,6 +307,8 @@ export function serverLog(file: string): string {
  * as 0.3.9 did, so Windows runs it through `pg_ctl`; other platforms keep the owned child.
  */
 export function createPostgresProcess(input: {
+  /** Bundled Node launches Windows pg_ctl only after assignment to the process job. */
+  node?: string;
   /** The bin directory holding postgres and pg_ctl. */
   bin: string;
   dataDir: string;
@@ -266,7 +323,7 @@ export function createPostgresProcess(input: {
 }): NativeRuntimeService {
   const platform = input.platform ?? process.platform;
   if (platform !== "win32") {
-    return createNativeProcess({
+    const postgres = createNativeProcess({
       executable: path.join(input.bin, "postgres"),
       args: ["-D", input.dataDir, ...input.options],
       cwd: input.cwd,
@@ -275,11 +332,17 @@ export function createPostgresProcess(input: {
       startupTimeoutMs: input.startupTimeoutMs,
       stopTimeoutMs: input.stopTimeoutMs,
     });
+    const stop = () => postgres.stop("SIGINT");
+    return { ...postgres, stop, forceStop: stop };
   }
   const pgCtl = path.join(input.bin, "pg_ctl.exe");
   let started = false;
-  const control = (args: string[], timeoutMs: number) =>
-    new Promise<number>((resolve, reject) => {
+  let startupInterrupted = false;
+  let clusterJob: ReturnType<typeof spawnInWindowsJob>["job"] | undefined;
+  const control = async (args: string[], timeoutMs: number, signal?: AbortSignal) => {
+    signal?.throwIfAborted();
+    let cancel = () => {};
+    const exited = new Promise<number>((resolve, reject) => {
       const starting = args[0] === "start";
       // pg_ctl forwards these handles to its restricted child. Its -l option instead
       // makes cmd.exe reopen the log under the restricted token, which can be denied.
@@ -288,29 +351,63 @@ export function createPostgresProcess(input: {
         : smokeOutput({ executable: pgCtl, args: [args[0] ?? ""] });
       let child: ChildProcess;
       try {
-        child = spawn(pgCtl, args, {
+        const options = {
           cwd: input.cwd,
           env: input.env,
           shell: false,
           windowsHide: true,
-          stdio: typeof output === "number" ? ["ignore", output, output] : output,
-        });
+          stdio: typeof output === "number" ? (["ignore", output, output] as const) : output,
+        };
+        if (typeof output === "number" && input.node && process.platform === "win32") {
+          const launch = spawnInWindowsJob(input.node, pgCtl, args, {
+            ...options,
+            stdio: ["ignore", output, output],
+          });
+          child = launch.child;
+          clusterJob = launch.job;
+          cancel = () => {
+            if (child.connected) child.send("cancel", () => {});
+          };
+        } else {
+          child = spawn(pgCtl, args, {
+            ...options,
+            stdio: options.stdio === "ignore" ? "ignore" : [...options.stdio],
+          });
+          cancel = () => {
+            child.kill();
+          };
+        }
       } finally {
         if (output !== "ignore") closeSync(typeof output === "number" ? output : output[1]);
       }
       if (starting) started = true;
-      const timer = setTimeout(() => child.kill(), timeoutMs);
       child.once("error", (error) => {
         if (starting && child.pid === undefined) started = false;
-        clearTimeout(timer);
-        reject(error);
+        if (child.pid === undefined) reject(error);
       });
       child.once("exit", (code) => {
-        clearTimeout(timer);
         if (code === 0 || (args[0] === "status" && code === 3)) resolve(code);
         else reject(new Error("PostgreSQL control failed."));
       });
     });
+    const timeout = AbortSignal.timeout(timeoutMs);
+    try {
+      return await withAbort(exited, signal ? AbortSignal.any([signal, timeout]) : timeout);
+    } catch (error) {
+      if (signal?.aborted || timeout.aborted) {
+        if (args[0] === "start") startupInterrupted = true;
+        cancel();
+        await settleWithTimeout(exited, 2_000);
+      }
+      throw error;
+    }
+  };
+  const release = () => {
+    clusterJob?.close();
+    clusterJob = undefined;
+    startupInterrupted = false;
+    started = false;
+  };
   return {
     async start(signal) {
       if (started) throw new Error("Native process already exists.");
@@ -330,8 +427,11 @@ export function createPostgresProcess(input: {
             windowsCommandLine(input.options),
           ],
           timeoutMs + 10_000,
+          signal,
         );
-        await input.ready(AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]));
+        const readySignal = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
+        await input.ready(readySignal);
+        readySignal.throwIfAborted();
       } catch (error) {
         throw new Error("Native process did not become ready.", { cause: error });
       }
@@ -347,7 +447,24 @@ export function createPostgresProcess(input: {
         if ((await control(["status", "-D", input.dataDir], timeout)) === 3) return;
         await control(["stop", "-D", input.dataDir, "-m", "immediate", "-w"], 30_000);
       });
-      started = false;
+      if (startupInterrupted) {
+        // A canceled pg_ctl can leave a launcher that has yet to publish postmaster.pid.
+        await clusterJob?.terminate(AbortSignal.timeout(timeout));
+      } else {
+        await clusterJob?.wait(AbortSignal.timeout(timeout));
+      }
+      release();
+    },
+    async forceStop() {
+      try {
+        await this.stop();
+      } catch (error) {
+        if (!clusterJob) throw error;
+        await clusterJob.terminate(AbortSignal.timeout(input.stopTimeoutMs ?? 5_000));
+        if ((await control(["status", "-D", input.dataDir], input.stopTimeoutMs ?? 5_000)) !== 3)
+          throw error;
+        release();
+      }
     },
   };
 }

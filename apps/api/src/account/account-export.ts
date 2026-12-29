@@ -17,7 +17,9 @@ import type { AccountExportSource, PrismaClient } from "@rakazo/db";
 import {
   accountDeactivated,
   parseComputerMode,
+  prepareBoardExport,
   readAccountExport,
+  runAsSystem,
   runAsTenant,
   runGeneratorAsTenant,
 } from "@rakazo/db";
@@ -52,7 +54,7 @@ const RECORD_CHUNK_BYTES = 64 * 1024;
 /** Files go to deflate in slices this size, so the archive limit is checked between them. */
 const FILE_SLICE_BYTES = 1024 * 1024;
 /** Keep file offsets and sizes within 32 bits. The ZIP64 footer extends only the entry count. */
-export const ACCOUNT_EXPORT_MAX_ARCHIVE_BYTES = 2 ** 32 - 64 * 1024 * 1024;
+const ACCOUNT_EXPORT_MAX_ARCHIVE_BYTES = 2 ** 32 - 64 * 1024 * 1024;
 
 /**
  * Streams a zip of `files` in order. Pull-based: the next file or chunk is read only when the
@@ -195,13 +197,14 @@ async function* jsonLines(records: AsyncIterable<AccountExportRecord>): AsyncGen
 export async function* accountArchiveFiles(
   source: AccountExportSource,
   stores: AccountExportStores,
-  options: { signal?: AbortSignal; now?: Date } = {},
+  options: { signal?: AbortSignal; now?: Date; incompleteBoards?: string[] } = {},
 ): AsyncGenerator<ArchiveFile> {
   const manifest: AccountExportManifest = {
     format: ACCOUNT_EXPORT_FORMAT,
     version: ACCOUNT_EXPORT_VERSION,
     exportedAt: (options.now ?? new Date()).toISOString(),
     user: source.user,
+    ...(options.incompleteBoards?.length ? { incompleteBoards: options.incompleteBoards } : {}),
     spaces: source.spaces.map(({ id, name, createdAt }) => ({ id, name, createdAt })),
   };
   yield { path: ACCOUNT_EXPORT_MANIFEST_PATH, data: [encoder.encode(JSON.stringify(manifest))] };
@@ -284,6 +287,18 @@ export function accountExportFilename(now = new Date()): string {
   return `vnbot-export-${now.toISOString().slice(0, 10)}.zip`;
 }
 
+/** The browser can hide a download error. Check before issuing the link and again at use. */
+export async function prepareAccountBoards(prisma: PrismaClient, userId: string) {
+  const { busy, incompleteBoards } = await runAsSystem(
+    "retry pending board copies for the account export",
+    () => prepareBoardExport(prisma, userId),
+  );
+  return {
+    delay: busy ? "VNBot đang chuyển dữ liệu bảng. Hãy thử xuất lại sau." : null,
+    incompleteBoards,
+  };
+}
+
 /**
  * `GET /api/account/export?token=`: a plain navigation, so the browser or Electron saves the
  * download itself. The one-time token from `export.accountToken` is the only credential.
@@ -305,11 +320,15 @@ export function mountAccountExportRoute(
       return c.text("Export link expired", 410, { "cache-control": "no-store" });
     const now = new Date();
     const source = await readAccountExport(deps.prisma, userId);
+    const { delay, incompleteBoards } = await prepareAccountBoards(deps.prisma, userId);
+    if (delay) return c.text(delay, 409, { "cache-control": "no-store" });
     // Spend it once the archive can be produced; losing a race answers like an expired link.
     if ((await deps.auth.spendAccountExportToken(token)) !== userId)
       return c.text("Export link expired", 410, { "cache-control": "no-store" });
     const signal = c.req.raw.signal;
-    const body = zipStream(accountArchiveFiles(source, deps, { signal, now }), { signal });
+    const body = zipStream(accountArchiveFiles(source, deps, { signal, now, incompleteBoards }), {
+      signal,
+    });
     return new Response(body, {
       headers: {
         "content-type": "application/zip",

@@ -31,6 +31,7 @@ import {
   Mail,
   MessageSquare,
   MoreHorizontal,
+  Radio,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -42,6 +43,52 @@ import { authClient } from "../../../lib/auth/auth";
 import type { RoutineWatchDraft } from "../../../lib/routines/routine-draft";
 import { InboundKeyRows } from "./inbound-key-rows";
 import { McpEventFields, mcpFilterSummary, useMcpEventCatalog } from "./mcp-event-fields";
+
+export function SpaceEventTriggerCard({
+  topic,
+  onChange,
+  onRemove,
+}: {
+  topic: string;
+  onChange: (topic: string) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useLingui();
+  const id = useId();
+  return (
+    <div className="rounded-xl border border-border p-3" data-testid="routine-space-event-card">
+      <div className="flex items-center gap-2.5 px-0.5">
+        <Radio size={16} strokeWidth={1.6} className="text-muted-foreground" aria-hidden />
+        <div className="min-w-0 flex-1 text-body-lg text-foreground">
+          <Trans>Space event</Trans>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          onClick={onRemove}
+          className="shrink-0 text-muted-foreground hover:text-destructive"
+          aria-label={t`Remove Space event`}
+        >
+          <X />
+        </Button>
+      </div>
+      <Field className="mt-2.5">
+        <FieldLabel htmlFor={id} className="font-normal text-muted-foreground">
+          <Trans>Topic</Trans>
+        </FieldLabel>
+        <Input
+          id={id}
+          value={topic}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="server.cpu.high"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+        />
+      </Field>
+    </div>
+  );
+}
 
 export function WatchTriggerCard({
   botId,
@@ -100,8 +147,8 @@ export function WatchTriggerCard({
           {collapsed ? mcpEventLabel(event) : t`When something changes`}
         </div>
         {mcp ? (
-          <InfoTooltip label={t`MCP events`}>
-            {t`This routine checks a connected service for new events and runs when it finds a match.`}
+          <InfoTooltip label={t`Events from connected apps`}>
+            {t`This routine can run when a connected app reports an event, such as a new order.`}
           </InfoTooltip>
         ) : null}
         {collapsed ? (
@@ -155,8 +202,8 @@ export function WatchTriggerCard({
               { value: "http", label: t`An HTTPS endpoint` },
               { value: "restock", label: t`A product restock` },
               { value: "command", label: t`A command's output` },
-              { value: "tool", label: t`An integration tool` },
-              { value: "mcp", label: t`An MCP event` },
+              { value: "tool", label: t`Data checked by a tool` },
+              { value: "mcp", label: t`An event from a connected app` },
             ]}
           />
           {watch.kind === "files" ? (

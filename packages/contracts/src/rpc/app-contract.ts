@@ -9,6 +9,7 @@ import { billingRpc } from "../billing/billing-rpc.js";
 import { cloudOperationsRpc } from "../billing/cloud-operations-rpc.js";
 import { botsRpc } from "../bots/bots-rpc.js";
 import { serverRpc } from "../clients/server-rpc.js";
+import { browserSyncRpc } from "../computers/browser-sync-rpc.js";
 import { computersRpc } from "../computers/computers-rpc.js";
 import { devicesRpc } from "../devices/devices-rpc.js";
 import { integrationsRpc } from "../integrations/integrations-rpc.js";
@@ -20,6 +21,7 @@ import { routinesRpc } from "../routines/routines-rpc.js";
 import { runsRpc } from "../runs/runs-rpc.js";
 import { skillsRpc } from "../skills/skills-rpc.js";
 import { spacesRpc } from "../spaces/spaces-rpc.js";
+import { chatSuggestionsRpc } from "../threads/chat-suggestions-rpc.js";
 import { threadsRpc } from "../threads/threads-rpc.js";
 
 // Named parts keep this type short; the compiler cannot write out the whole contract at once.
@@ -28,11 +30,13 @@ export type AppContract = typeof accountRpc &
   typeof cloudOperationsRpc &
   typeof spacesRpc &
   typeof serverRpc &
+  typeof browserSyncRpc &
   typeof computersRpc &
   typeof devicesRpc &
   typeof modelsRpc &
   typeof botsRpc &
   typeof threadsRpc &
+  typeof chatSuggestionsRpc &
   typeof meetingsRpc &
   typeof meetingCalendarRpc &
   typeof phoneCallsRpc &
@@ -48,11 +52,13 @@ export const appContract: AppContract = {
   ...cloudOperationsRpc,
   ...spacesRpc,
   ...serverRpc,
+  ...browserSyncRpc,
   ...computersRpc,
   ...devicesRpc,
   ...modelsRpc,
   ...botsRpc,
   ...threadsRpc,
+  ...chatSuggestionsRpc,
   ...meetingsRpc,
   ...meetingCalendarRpc,
   ...phoneCallsRpc,

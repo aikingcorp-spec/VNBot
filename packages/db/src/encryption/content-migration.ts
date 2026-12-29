@@ -34,6 +34,8 @@ interface TableSpec {
     | "meetingSession"
     | "phoneCall"
     | "nativeCalendarRequest"
+    | "routine"
+    | "browserSyncConnection"
     | "routineItem"
     | "pageReaderState"
     | "collectionRecord"
@@ -70,6 +72,30 @@ const TABLES: TableSpec[] = [
       FROM messaging_outbound WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
     writePlaintext: (id, row) => Prisma.sql`
       UPDATE messaging_outbound SET body = ${row.body as string} WHERE id = ${id}`,
+  },
+  {
+    model: "Routine",
+    delegate: "routine",
+    columns: ["subscriptions"],
+    json: true,
+    updatedAt: true,
+    scan: (cursor, limit) => Prisma.sql`
+      SELECT id, jsonb_build_array(subscriptions) AS values, "spaceId", "botId" AS owner
+      FROM routines WHERE id > ${cursor} AND subscriptions <> '[]'::jsonb ORDER BY id LIMIT ${limit}`,
+    writePlaintext: (id, row) => Prisma.sql`
+      UPDATE routines SET subscriptions = ${JSON.stringify(row.subscriptions)}::jsonb WHERE id = ${id}`,
+  },
+  {
+    model: "BrowserSyncConnection",
+    delegate: "browserSyncConnection",
+    columns: ["name"],
+    json: false,
+    updatedAt: true,
+    scan: (cursor, limit) => Prisma.sql`
+      SELECT id, jsonb_build_array(name) AS values, "spaceId", "userId" AS owner
+      FROM browser_sync_connections WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
+    writePlaintext: (id, row) => Prisma.sql`
+      UPDATE browser_sync_connections SET name = ${row.name as string} WHERE id = ${id}`,
   },
   {
     model: "RoutineItem",
@@ -277,14 +303,14 @@ const TABLES: TableSpec[] = [
   {
     model: "Task",
     delegate: "task",
-    columns: ["prompt", "routineScript"],
+    columns: ["prompt", "routineScript", "codeModeActivity"],
     json: false,
     updatedAt: true,
     scan: (cursor, limit) => Prisma.sql`
-      SELECT id, jsonb_build_array(prompt, "routineScript") AS values, "spaceId", "threadId" AS owner FROM tasks
+      SELECT id, jsonb_build_array(prompt, "routineScript", "codeModeActivity") AS values, "spaceId", "threadId" AS owner FROM tasks
       WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
     writePlaintext: (id, row) =>
-      Prisma.sql`UPDATE tasks SET prompt = ${row.prompt as string}, "routineScript" = ${row.routineScript as string | null} WHERE id = ${id}`,
+      Prisma.sql`UPDATE tasks SET prompt = ${row.prompt as string}, "routineScript" = ${row.routineScript as string | null}, "codeModeActivity" = ${row.codeModeActivity as string | null} WHERE id = ${id}`,
   },
   {
     model: "ExternalMessage",
@@ -614,7 +640,7 @@ export async function contentEncryptionStatus(
     UNION ALL
     SELECT 'messaging_outbound', count(*), count(*) FILTER (WHERE body !~ '^rkz1:[^:]+:') FROM messaging_outbound
     UNION ALL
-    SELECT 'tasks', count(*), count(*) FILTER (WHERE prompt NOT LIKE 'rkz1:%' OR "routineScript" NOT LIKE 'rkz1:%') FROM tasks
+    SELECT 'tasks', count(*), count(*) FILTER (WHERE prompt NOT LIKE 'rkz1:%' OR "routineScript" NOT LIKE 'rkz1:%' OR "codeModeActivity" NOT LIKE 'rkz1:%') FROM tasks
     UNION ALL
     SELECT 'external_messages.content', count(*), count(*) FILTER (WHERE content !~ '^rkz1:[^:]+:'
       OR "batchContext" !~ '^rkz1:[^:]+:' OR "engagementReason" !~ '^rkz1:[^:]+:' ) FROM external_messages
@@ -638,6 +664,14 @@ export async function contentEncryptionStatus(
     SELECT 'native_calendar_requests', count(*) FILTER (WHERE operation IS NOT NULL OR result IS NOT NULL),
       count(*) FILTER (WHERE NOT jsonb_exists(operation, '$sealed') OR NOT jsonb_exists(result, '$sealed'))
       FROM native_calendar_requests
+    UNION ALL
+    SELECT 'browser_sync_connections', count(*), count(*) FILTER (WHERE name NOT LIKE 'rkz1:%')
+      FROM browser_sync_connections
+    UNION ALL
+    SELECT 'routines.subscriptions', count(*), count(*) FILTER (WHERE CASE jsonb_typeof(subscriptions)
+      WHEN 'array' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(subscriptions) AS sub
+        WHERE NOT jsonb_exists(sub, '$sealed'))
+      ELSE true END) FROM routines
     UNION ALL
     SELECT 'routine_items', count(*), count(*) FILTER (WHERE "itemKey" NOT LIKE 'rkz1:%') FROM routine_items
     UNION ALL

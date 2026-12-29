@@ -24,7 +24,7 @@ export async function loadConfig(env: NodeJS.ProcessEnv = process.env): Promise<
   // A saved key goes only to the server it was saved for, never to one the environment names.
   const sameServer =
     !env.VNBOT_URL || env.VNBOT_URL.replace(/\/+$/, "") === saved.url?.replace(/\/+$/, "");
-  const key = env.RAKAZO_API_KEY || (sameServer ? saved.key : undefined);
+  const key = env.VNBOT_API_KEY || (sameServer ? saved.key : undefined);
   return url && key ? { url: url.replace(/\/+$/, ""), key } : null;
 }
 

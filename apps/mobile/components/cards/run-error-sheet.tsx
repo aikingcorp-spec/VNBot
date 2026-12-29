@@ -24,14 +24,6 @@ export function useRunError(details: string | null, includeReset = true) {
     ? normalizeRunError(
         details,
         (message, values) => {
-          if (
-            [
-              "Not enough model credits. Add credits in Billing or connect your own API key.",
-              "Connect your own API key in Models or choose VNBot credits in Billing.",
-              "Connect your own API key in Models or choose VNBot credits in Billing.",
-            ].includes(message)
-          )
-            return t`Connect a model in Settings before running bots.`;
           if (!includeReset && message === "{summary} Resets {date}.")
             return String(values?.summary ?? "");
           if (message === "Your OpenRouter") return "OpenRouter";

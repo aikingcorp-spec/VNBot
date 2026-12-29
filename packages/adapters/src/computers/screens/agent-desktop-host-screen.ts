@@ -16,7 +16,8 @@ import {
   HOST_SCREEN_MAX_ELEMENTS,
   HOST_SCREEN_MAX_IMAGE_DIMENSION,
   HostScreenError,
-  LIVE_SCREEN_READ_MS,
+  LIVE_SCREEN_MAX_ELEMENTS,
+  LIVE_SCREEN_SEARCH_MS,
   screenSnapshot,
   windowsScreenActionError,
 } from "./host-screen.js";
@@ -261,7 +262,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
   }
 
   async function rows(found: Target, signal: AbortSignal, live: boolean, query?: string) {
-    const timeout = live && query ? String(LIVE_SCREEN_READ_MS) : OBSERVE_TIMEOUT_MS;
+    const timeout = live && query ? String(LIVE_SCREEN_SEARCH_MS) : OBSERVE_TIMEOUT_MS;
     const scope = ["--window-id", found.windowId, "--timeout-ms", timeout];
     const snapshotArgs = ["snapshot", ...scope, "--compact", "--max-depth", "40"];
     const read = (args: string[]) =>
@@ -317,13 +318,15 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
     const lines: string[] = [];
     let truncated = data?.complete === false;
     const visit = (node: AgentDesktopNode, depth: number) => {
-      if (lines.length >= HOST_SCREEN_MAX_ELEMENTS) {
+      if (lines.length >= (live ? LIVE_SCREEN_MAX_ELEMENTS : HOST_SCREEN_MAX_ELEMENTS)) {
         truncated = true;
         return;
       }
-      lines.push(`${"  ".repeat(depth)}- ${row(node, snapshot)}`);
       if (node.subtree_truncated) truncated = true;
-      for (const child of node.children ?? []) visit(child, depth + 1);
+      // Web pages nest dozens of nameless boxes, which crowd out the controls live control needs.
+      const box = live && node.role === "group" && !node.name && !node.value && !node.ref_id;
+      if (!box) lines.push(`${"  ".repeat(depth)}- ${row(node, snapshot)}`);
+      for (const child of node.children ?? []) visit(child, box ? depth : depth + 1);
     };
     if (data?.tree) visit(data.tree, 0);
     for (const match of data?.matches ?? []) visit({ ...match, children: [] }, 0);
@@ -384,6 +387,7 @@ export function createAgentDesktopHostScreen(options: AgentDesktopHostScreenOpti
       ...(live
         ? {
             treeComplete: treeComplete && !query,
+            ...(query ? { matchesComplete: treeComplete } : {}),
             guideWindow: found.title ?? "",
             snapshot: screenSnapshot(found.windowId, snapshot),
           }

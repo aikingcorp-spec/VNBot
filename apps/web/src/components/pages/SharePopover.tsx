@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { PageVisibility } from "@rakazo/contracts";
+import type { PageAccessLevel, PageDetail, PageVisibility } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
 import {
   Button,
   Input,
+  OptionSelect,
   Popover,
   PopoverContent,
   PopoverTitle,
@@ -11,7 +12,7 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@rakazo/ui-web";
-import { ArrowUpRight, Check, Globe, Lock, Share, Users } from "lucide-react";
+import { ArrowUpRight, Building2, Check, Globe, Lock, Share, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { useCopyText } from "../../lib/copy-text";
@@ -19,7 +20,7 @@ import { IconTooltip } from "../IconTooltip";
 
 const TILE = "grid size-8 shrink-0 place-items-center rounded-sm bg-foreground/[0.04]";
 const LINK_PILL =
-  "flex h-8 min-w-0 flex-1 items-center justify-center gap-2 rounded-full ring-[0.5px] ring-border px-3 text-body font-normal text-foreground outline-none hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-8 min-w-0 flex-auto items-center justify-center gap-2 rounded-full ring-[0.5px] ring-border px-3 text-body font-normal text-foreground outline-none hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Two overlapping rounded squares: the Copy link glyph. */
 function CopyGlyph() {
@@ -47,11 +48,44 @@ function OwnerImage({ initial, image }: { initial: string | null; image: string 
   );
 }
 
-/** Who can open a page: only its owner, or anyone holding the link. */
+/** Everyone in the Space is a page shared with people that also names the Space. */
+type Audience = PageVisibility | "space";
+
+/** Whether someone the page is shared with may also change the lists it shows. */
+export function PageAccessSelect({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: PageAccessLevel;
+  disabled?: boolean;
+  onChange: (access: PageAccessLevel) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <OptionSelect
+      size="sm"
+      className="w-auto shrink-0"
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      options={[
+        { value: "view", label: t`Can view` },
+        { value: "edit", label: t`Can edit` },
+      ]}
+      onValueChange={onChange}
+    />
+  );
+}
+
+/** Who can open a page: only its owner, people they choose, or anyone holding the link. */
 export function SharePopover({
   title,
   owner,
   visibility,
+  sharing,
   shareUrl,
   onVisibilityChange,
   pending = false,
@@ -65,8 +99,10 @@ export function SharePopover({
   owner: { name: string; image: string | null };
   /** Null when a change's answer was lost and the page couldn't be read since: either choice sends. */
   visibility: PageVisibility | null;
+  /** The Space's share of the page and the lists it shows, once read. */
+  sharing?: PageDetail["sharing"];
   shareUrl: string | null;
-  onVisibilityChange: (visibility: PageVisibility) => void;
+  onVisibilityChange: (visibility: PageVisibility, spaceAccess?: PageAccessLevel) => void;
   /** A change is being saved; the choice waits for it. */
   pending?: boolean;
   error?: string | null;
@@ -78,7 +114,16 @@ export function SharePopover({
   const { t, i18n } = useLingui();
   const shownOwner = accountDisplay(owner, t`You`);
   const shared = visibility === "link";
-  const options: { value: PageVisibility; title: string; detail?: string; icon: ReactNode }[] = [
+  const spaceAccess = visibility === "people" ? (sharing?.spaceAccess ?? null) : null;
+  const audience: Audience | null = spaceAccess ? "space" : visibility;
+  const lists = sharing?.lists.join(", ");
+  const options: {
+    value: Audience;
+    title: string;
+    detail?: string;
+    icon: ReactNode;
+    disabled?: boolean;
+  }[] = [
     {
       value: "private",
       title: t`Only you`,
@@ -91,6 +136,16 @@ export function SharePopover({
             : undefined,
       icon: <Lock className="size-4 text-foreground/70!" strokeWidth={1.5} />,
     },
+    ...(sharing?.hasSpaceMembers || spaceAccess
+      ? [
+          {
+            value: "space" as const,
+            title: t`Everyone in this Space`,
+            detail: visibility === "link" ? t`The shared link stops working` : undefined,
+            icon: <Building2 className="size-4 text-foreground/70!" strokeWidth={1.5} />,
+          },
+        ]
+      : []),
     {
       value: "people",
       title: i18n.locale === "vi" ? "Người và Space" : "People and Spaces",
@@ -100,8 +155,10 @@ export function SharePopover({
     {
       value: "link",
       title: t`Anyone with the link`,
-      detail:
-        visibility === "people"
+      disabled: Boolean(lists),
+      detail: lists
+        ? t`Not for pages that show lists`
+        : visibility === "people"
           ? t`Anyone can view. Removes people you added.`
           : t`Can view without signing in`,
       icon: <Globe className="size-4 text-foreground/70!" strokeWidth={1.5} />,
@@ -172,10 +229,13 @@ export function SharePopover({
           </div>
           <RadioGroup
             aria-label={t`Who can open this page`}
-            value={visibility}
+            value={audience}
             disabled={pending}
-            onValueChange={(value) => onVisibilityChange(value as PageVisibility)}
-            className="-mx-1.5 gap-0.5"
+            onValueChange={(value) => {
+              if (value === "space") onVisibilityChange("people", "view");
+              else onVisibilityChange(value as PageVisibility);
+            }}
+            className="-mx-1.5 grid-cols-1 gap-0.5"
           >
             {options.map((option) => (
               // biome-ignore lint/a11y/noLabelWithoutControl: the radio inside is the control.
@@ -187,13 +247,30 @@ export function SharePopover({
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-body tracking-[0.14px]">{option.title}</span>
                   {option.detail ? (
-                    <span className="truncate text-label text-foreground/60">{option.detail}</span>
+                    <span className="text-label text-foreground/60">{option.detail}</span>
                   ) : null}
                 </span>
-                <RadioGroupItem value={option.value} className="me-1.5" />
+                {option.value === "space" && spaceAccess && sharing?.editable ? (
+                  <PageAccessSelect
+                    label={t`What everyone in this Space can do`}
+                    value={spaceAccess}
+                    disabled={pending}
+                    onChange={(access) => onVisibilityChange("people", access)}
+                  />
+                ) : null}
+                <RadioGroupItem
+                  value={option.value}
+                  disabled={option.disabled}
+                  className="me-1.5"
+                />
               </label>
             ))}
           </RadioGroup>
+          {lists ? (
+            <p className="text-label text-foreground/60">
+              <Trans>People you share with see your lists on this page: {lists}</Trans>
+            </p>
+          ) : null}
         </div>
         {visibility === "people" ? people : null}
         {shared && shareUrl !== null ? <ShareLink key={shareUrl} shareUrl={shareUrl} /> : null}
@@ -212,7 +289,7 @@ function ShareLink({ shareUrl }: { shareUrl: string }) {
   const [copied, copy, copyFailed] = useCopyText();
   return (
     <div className="mt-0.5 flex flex-col gap-2 px-4">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="ghost"
           className={`${LINK_PILL} ${copied ? "text-success" : ""}`}

@@ -22,6 +22,7 @@ import {
   AnalyticsOnboardingChecklistInput,
   AnalyticsScreenInput,
   AnalyticsVoiceTimingInput,
+  DesktopCheckoutInput,
 } from "./analytics.js";
 import { AuditEventListInputSchema, AuditEventPageSchema } from "./audit-events.js";
 import { AppBootstrapSchema, MeSchema, SignupSurveySchema } from "./me.js";
@@ -62,6 +63,7 @@ export const accountRpc = {
     revoke: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   },
   analytics: {
+    desktopCheckout: oc.input(DesktopCheckoutInput).output(z.object({ ok: z.literal(true) })),
     voiceTiming: oc.input(AnalyticsVoiceTimingInput).output(z.object({ ok: z.literal(true) })),
     screen: oc.input(AnalyticsScreenInput).output(z.object({ ok: z.literal(true) })),
     changelog: oc.input(AnalyticsChangelogInput).output(z.object({ ok: z.literal(true) })),
@@ -176,6 +178,22 @@ export const accountRpc = {
   onboarding: {
     /** Record the optional signup survey; an empty submission marks it skipped. */
     signupSurvey: oc.input(SignupSurveySchema).output(z.object({ ok: z.literal(true) })),
+    guideStatus: oc.output(
+      z
+        .object({
+          botId: Id,
+          completedRunId: Id.optional(),
+          firstDay: z
+            .object({
+              report: z.boolean(),
+              sourceSeq: z.number().nullable(),
+              hasProposals: z.boolean().optional(),
+            })
+            .nullable(),
+        })
+        .nullable(),
+    ),
+    dismissGuide: oc.output(z.object({ ok: z.literal(true) })),
     /** Getting-started checklist progress and Cloud credit rewards for new accounts. */
     checklist: oc
       .input(z.object({ includeProgress: z.literal(true).optional() }).optional())
@@ -226,6 +244,8 @@ export const accountRpc = {
      * A one-time token for `GET /api/account/export?token=`, which streams the account zip. Needs
      * a recent identity confirmation on this session (IDENTITY_CONFIRMATION_REQUIRED).
      */
-    accountToken: oc.output(z.object({ token: z.string() })),
+    accountToken: oc.output(
+      z.object({ token: z.string(), incompleteBoards: z.array(z.string()).optional() }),
+    ),
   },
 };

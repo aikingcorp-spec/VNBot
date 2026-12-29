@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
+import { chatSnoozed, isRunWaitingOnUser } from "@rakazo/core";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import { Bell, PanelLeft, PanelLeftClose, Plus, Search } from "lucide-react";
 import type { ComponentProps } from "react";
@@ -17,6 +18,15 @@ import type { Panel } from "../right-panel-state";
 const ICON = "size-4";
 const TOGGLE_ICON = `${ICON} rtl:rotate-180`;
 const STROKE = 1.75;
+
+/** Chats with a question to answer, or a failure nobody has read. The roster already holds both. */
+function attentionCount(chats: readonly Pick<Bot, "status" | "unread" | "snoozedUntil">[]) {
+  return chats.filter(
+    (chat) =>
+      !chatSnoozed(chat, Date.now()) &&
+      (isRunWaitingOnUser(chat.status) || (chat.status === "failed" && chat.unread)),
+  ).length;
+}
 
 function SidebarBrand({ mini }: { mini: boolean }) {
   return (
@@ -74,6 +84,7 @@ export function SidebarHeader({
   const hasWindowChrome = chromeKind !== "none";
   // The rail holds the window controls from md up; the phone drawer still needs them.
   const rail = useAppRail();
+  const count = attentionCount(bots);
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
   // In the icon rail the actions stack, so a label above or below covers its neighbour.
   const labelSide = mini ? "inline-end" : undefined;
@@ -140,10 +151,11 @@ export function SidebarHeader({
               variant="floating"
               size="icon-lg"
               aria-label={t`Activity`}
+              aria-description={count > 0 ? t`${count} need attention` : undefined}
               aria-pressed={activityMode}
               data-activity-mode={activityMode ? "on" : "off"}
               onClick={toggleActivityMode}
-              className={`app-no-drag ${activityMode ? "text-foreground" : ""}`}
+              className={`app-no-drag relative ${activityMode ? "text-foreground" : ""}`}
             >
               {/* A filled bell marks Activity on, so on and hovered never look alike. */}
               <Bell
@@ -152,6 +164,15 @@ export function SidebarHeader({
                 fill={activityMode ? "currentColor" : "none"}
                 aria-hidden="true"
               />
+              {count > 0 ? (
+                <span
+                  aria-hidden="true"
+                  data-testid="activity-attention"
+                  className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-caption font-medium tabular-nums text-primary-foreground"
+                >
+                  {count > 9 ? "9+" : count}
+                </span>
+              ) : null}
             </Button>
           </IconTooltip>
         )}

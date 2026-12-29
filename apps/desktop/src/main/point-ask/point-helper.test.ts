@@ -8,15 +8,20 @@ import {
   layoutScale,
   linuxBackend,
   scaled,
+  WINDOWS_START_MS,
+  windowsLineHelper,
 } from "./point-backend.js";
 
-function fakeHelper(answer: (request: Record<string, unknown>) => Record<string, unknown> | null) {
+function fakeHelper(
+  answer: (request: Record<string, unknown>) => Record<string, unknown> | null,
+  startMs = 0,
+) {
   const started: FakeChild[] = [];
   const helper = createLineHelper(() => {
     const child = new FakeChild(answer);
     started.push(child);
     return child as unknown as ChildProcessWithoutNullStreams;
-  });
+  }, startMs);
   return { helper, started };
 }
 
@@ -49,6 +54,74 @@ class FakeChild extends EventEmitter {
 }
 
 describe("native helper line protocol", () => {
+  it("passes Maps and its route to the helper while keeping app-name switches", async () => {
+    const { helper, started } = fakeHelper(() => ({
+      status: "ok",
+      pid: 123,
+      appId: "com.google.Chrome",
+      app: "Google Chrome",
+      windowId: "w-123",
+    }));
+    const backend = helperBackend(helper, null);
+    const signal = new AbortController().signal;
+    const route = { origin: "Hà Nội", destination: "Đà Nẵng" };
+    await expect(backend.switchApp?.({ kind: "googleMaps", route }, signal)).resolves.toMatchObject(
+      {
+        windowId: "w-123",
+      },
+    );
+    await backend.switchApp?.("Notes", signal, "Bot");
+    expect(started[0]?.requests).toMatchObject([
+      { op: "openMaps", route },
+      { op: "switchApp", name: "Notes", bot: "Bot" },
+    ]);
+    helper.stop();
+  });
+
+  it("stops a queued Maps launch when Live control is canceled", async () => {
+    const { helper, started } = fakeHelper(() => null);
+    const cancellation = new AbortController();
+    const pending = helperBackend(helper, null).switchApp!(
+      { kind: "googleMaps" },
+      cancellation.signal,
+    );
+    cancellation.abort();
+    await expect(pending).rejects.toThrow();
+    expect(started[0]?.killed).toBe(true);
+  });
+
+  it("cancels active Windows input and discards queued input on Stop", async () => {
+    const child = new FakeChild(({ op }) => (op === "frontInfo" ? { status: "ok" } : null));
+    const helper = windowsLineHelper(() => child as unknown as ChildProcessWithoutNullStreams);
+    const grant = new AbortController();
+    const drag = helper.request({ op: "drag" }, grant.signal);
+    const click = helper.request({ op: "click" }, grant.signal);
+    const stopped = Promise.allSettled([drag, click]);
+    await Promise.resolve();
+    grant.abort();
+    expect((await stopped).map(({ status }) => status)).toEqual(["rejected", "rejected"]);
+    expect(child.requests).toEqual([{ id: 1, op: "drag" }, { cancel: 1 }]);
+    expect(child.killed).toBe(false);
+
+    const next = helper.request({ op: "frontInfo" }, new AbortController().signal);
+    child.stdout.write('{"id":1,"status":"error"}\n');
+    await expect(next).resolves.toMatchObject({ status: "ok" });
+    expect(child.requests).toHaveLength(3);
+    helper.stop();
+  });
+
+  it("signals takeover even after the last control reply was delivered", async () => {
+    const child = new FakeChild(() => ({ status: "ok" }));
+    const stopped = vi.fn();
+    const helper = createLineHelper(
+      () => child as unknown as ChildProcessWithoutNullStreams,
+      stopped,
+    );
+    await helper.request({ op: "control", step: "commit" }, new AbortController().signal);
+    child.stdout.write('{"id":0,"status":"takeover"}\n');
+    expect(stopped).toHaveBeenCalledOnce();
+    expect(child.killed).toBe(true);
+  });
   it("ignores a stopped helper's late exit while its replacement is working", async () => {
     const { helper, started } = fakeHelper(() => null);
     const signal = new AbortController().signal;
@@ -114,6 +187,29 @@ describe("native helper line protocol", () => {
     await expect(pending).rejects.toThrow("stopped");
     await expect(ask("hit")).resolves.toMatchObject({ status: "ok" });
     expect(started).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
+  it("lets a helper that is still starting finish, even when its first requests time out", async () => {
+    vi.useFakeTimers();
+    const { helper, started } = fakeHelper(() => null, WINDOWS_START_MS);
+    const first = new AbortController();
+    const early = helper.request({ op: "hit" }, first.signal);
+    first.abort();
+    await expect(early).rejects.toThrow("aborted");
+    vi.advanceTimersByTime(12_000);
+    expect(started[0]!.killed).toBe(false);
+    expect(helper.starting()).toBe(true);
+    started[0]!.stdout.write('{"id":1,"status":"ok"}\n');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(helper.starting()).toBe(false);
+
+    const second = new AbortController();
+    const stuck = helper.request({ op: "hit" }, second.signal);
+    second.abort();
+    await expect(stuck).rejects.toThrow("aborted");
+    vi.advanceTimersByTime(1_000);
+    expect(started[0]!.killed).toBe(true);
     vi.useRealTimers();
   });
 });
@@ -275,7 +371,7 @@ describe("helper backend scaling", () => {
       setTimeout(() => controller.abort(), ms);
       return controller.signal;
     });
-    const { helper, started } = fakeHelper(() => null);
+    const { helper, started } = fakeHelper(() => null, WINDOWS_START_MS);
     const backend = helperBackend(helper, scaled(1));
     try {
       const remember = backend.remember?.();

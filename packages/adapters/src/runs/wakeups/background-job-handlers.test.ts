@@ -22,6 +22,7 @@ import {
 } from "../../memory/conversation-memory.js";
 import { compactHistory } from "../../runtime/context/history-compaction.js";
 import type { EncryptedSecretStore } from "../../secrets/secrets.js";
+import { workspaceSaveTarget } from "../assembly/run-computer.js";
 import { createRunExecutor } from "../executor/executor.js";
 import { createBackgroundJobHandlers } from "./background-job-handlers.js";
 
@@ -42,6 +43,22 @@ const owner = { spaceId: "space-1", userId: "user-1" };
 const owned = () => ({ findUnique: vi.fn(async () => owner) });
 const unpaused = () => ({ findUnique: vi.fn(async () => ({ pausedAt: null })) });
 const missing = () => ({ findUnique: vi.fn(async () => null) });
+
+it("keeps a picture if an in-memory removal job outlives a rolled-back deletion", async () => {
+  const remove = vi.fn(async () => undefined);
+  const pageImage = {
+    findFirst: vi.fn().mockResolvedValueOnce({ id: "image" }).mockResolvedValue(null),
+  };
+  const handlers = createBackgroundJobHandlers({
+    prisma: { artifact: { findFirst: async () => null }, pageImage },
+    artifacts: { remove },
+  } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
+  const job = { ...owner, key: "picture" };
+  await handlers["artifact.remove"](job);
+  expect(remove).not.toHaveBeenCalled();
+  await handlers["artifact.remove"](job);
+  expect(remove).toHaveBeenCalledOnce();
+});
 
 it("runs post-clear memory purge as its captured tenant after source rows are deleted", async () => {
   const purgeHistory = vi.fn(async () => {
@@ -322,6 +339,48 @@ describe("createBackgroundJobHandlers", () => {
     ).rejects.toEqual(held);
     await handlers["meeting.connection-work"]({ ...meeting, action: "leave" });
     expect(meetingWork).toHaveBeenCalledExactlyOnceWith({ ...meeting, action: "leave" });
+  });
+
+  it("only claims the original running guest for a reply backup retry", async () => {
+    const row = {
+      ...owner,
+      id: "computer-1",
+      homeKey: "home",
+      scope: "dedicated",
+      kind: "e2b",
+      state: "running",
+      providerRef: "replacement",
+    };
+    const updateMany = vi.fn(async () => ({ count: 0 }));
+    const handlers = createBackgroundJobHandlers({
+      home: {},
+      prisma: { computer: { findUnique: async () => row, updateMany } },
+    } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
+    const payload = {
+      computerId: row.id,
+      target: workspaceSaveTarget(row.id, {
+        id: "original",
+        botId: row.homeKey,
+        kind: row.kind,
+        providerRef: "original",
+      }),
+    };
+    await handlers["computer.checkpoint"](payload);
+    row.providerRef = "original";
+    row.state = "stopped";
+    await handlers["computer.checkpoint"](payload);
+    expect(updateMany).not.toHaveBeenCalled();
+    row.state = "running";
+    await handlers["computer.checkpoint"](payload);
+    expect(updateMany).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          providerRef: "original",
+          state: "running",
+          executionLeases: expect.anything(),
+        }),
+      }),
+    );
   });
 
   it("tries a control release again later when the computer provider is unreachable", async () => {

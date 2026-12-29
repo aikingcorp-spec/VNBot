@@ -1,8 +1,9 @@
 import { ORPCError } from "@orpc/server";
 import type { BillingByokCatalog, BillingPrice, BillingProvider } from "@rakazo/adapter-kit";
+import { BillingCustomerNotFoundError } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { organizationForMember } from "@rakazo/db";
+import type { BillingAccount, PrismaClient } from "@rakazo/db";
+import { organizationForMember, replaceBillingCustomer } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 
 const PRICE_CACHE_MS = 60 * 60 * 1000;
@@ -56,5 +57,36 @@ export function createBillingLookups(prisma: PrismaClient, provider: BillingProv
     return deleting !== null;
   }
 
-  return { price, loadByokCatalog, organization, managedOrganization, organizationBeingDeleted };
+  async function newCustomer(actor: Actor, organizationId: string) {
+    return (await provider.createCustomer({ email: actor.email, organizationId })).customerId;
+  }
+
+  /** Runs `call`; if the provider deleted the customer, swaps in a new one and runs it again. */
+  async function withLiveCustomer<T>(
+    actor: Actor,
+    account: BillingAccount,
+    call: (customerId: string) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await call(account.customerId);
+    } catch (error) {
+      if (!(error instanceof BillingCustomerNotFoundError)) throw error;
+      const replaced = await replaceBillingCustomer(prisma, {
+        organizationId: account.organizationId,
+        previousCustomerId: account.customerId,
+        customerId: await newCustomer(actor, account.organizationId),
+      });
+      return call(replaced.customerId);
+    }
+  }
+
+  return {
+    price,
+    loadByokCatalog,
+    organization,
+    managedOrganization,
+    organizationBeingDeleted,
+    newCustomer,
+    withLiveCustomer,
+  };
 }

@@ -6,20 +6,18 @@ import type {
   RealtimeVoiceSession,
   RealtimeVoiceSessionRequest,
 } from "@rakazo/adapter-kit";
-import { VoiceAccountError } from "@rakazo/adapter-kit";
 import type { OpenedLiveVoice, UserDeviceGateway } from "@rakazo/adapters";
 import {
   defaultLiveRate,
   LiveVoiceBridge,
   resolveModelConnectionKey,
-  VoiceProviderRefusedError,
   VoiceProviderUnavailableError,
   voiceCallModelProvider,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { admitSpeech, runAsTenant, settleSpeech } from "@rakazo/db";
+import { admitSpeech, runAsTenant, runWithSystemBypass, settleSpeech } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
@@ -29,10 +27,13 @@ import {
   MAX_DEPLOYMENT_LIVE_SECONDS,
 } from "../voice/deployment-config.js";
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
+import { speechRefused } from "../voice/operator-cost.js";
 import { includedBotVoice } from "./bot-voice.js";
+import type { ControlScreen, PlanScreen } from "./screen-control.js";
 import type { VoiceDeps } from "./voice.js";
 import {
   loadDefaultVoiceCredential,
+  toVoiceStatus,
   voiceContext,
   voiceProviderFor,
   withVoiceConnection,
@@ -54,15 +55,28 @@ export async function openInAppRealtime(
       throw new ClientError(
         "BAD_REQUEST",
         "Connect a realtime voice provider (OpenAI, Google Gemini, or xAI) in Voice settings.",
+        "VOICE_MODEL_REQUIRED",
       );
     }
     const providerId = loaded.cred.provider;
+    const modelProvider = voiceCallModelProvider(providerId, loaded.cred.realtimeModel);
+    const screen = request.tools.some((tool) => tool.name === "screen");
+    // Account voice goes through its own authorized screen session. A sign-in
+    // chosen as a call provider or call model cannot use this route.
+    if (screen && toVoiceStatus(loaded.cred).realtimeOnly) {
+      throw new ClientError(
+        "BAD_REQUEST",
+        "This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice.",
+        "VOICE_CONTROL_REQUIRES_ACCOUNT",
+      );
+    }
     const deploymentPolicy = loaded.deployment ? deps.env?.deploymentVoice : undefined;
     if (deploymentPolicy) {
       if (!deploymentSupportsRealtime(deploymentPolicy)) {
         throw new ClientError(
           "BAD_REQUEST",
           "Deployment voice is not configured for live speech-to-speech sessions.",
+          "VOICE_MODEL_REQUIRED",
         );
       }
       const allowed = await hasDeploymentVoiceConsent(deps.prisma, actor, deploymentPolicy, {
@@ -73,41 +87,73 @@ export async function openInAppRealtime(
         throw new ClientError(
           "FORBIDDEN",
           "Allow voice audio sharing before starting a live call.",
+          "VOICE_CONSENT_REQUIRED",
         );
       }
     } else {
+      // The call model's own service hears the call when it runs on another connection.
       const consents = await Promise.all(
         (["synthesize", "transcribe"] as const).map((operation) =>
-          hasCredentialVoiceConsent(deps.prisma, actor, providerId, loaded.apiKey, operation),
+          hasCredentialVoiceConsent(
+            deps.prisma,
+            actor,
+            modelProvider ?? providerId,
+            modelProvider ? "" : loaded.apiKey,
+            operation,
+          ),
         ),
       );
       if (!consents.every(Boolean)) {
         throw new ClientError(
           "FORBIDDEN",
           "Allow voice audio sharing in Voice settings before starting a live call.",
+          "VOICE_CONSENT_REQUIRED",
         );
       }
     }
     // Without that connection the call is refused: any other one is billed elsewhere.
-    const modelProvider = voiceCallModelProvider(providerId, loaded.cred.realtimeModel);
+    // A borrowed voice brings its owner's connection, never the caller's own sign-in.
+    const borrowedFrom = "borrowedFrom" in loaded ? loaded.borrowedFrom : undefined;
+    // Someone who chose an Account voice pays with it; a page that missed that choice must not
+    // start on the sign-in of whoever lent them a voice.
+    if (
+      borrowedFrom &&
+      modelProvider &&
+      (await deps.prisma.userRealtimeVoicePreference.findUnique({
+        where: { userId: actor.userId },
+        select: { userId: true },
+      }))
+    )
+      throw new ClientError(
+        "BAD_REQUEST",
+        "Your voice settings changed. Start a new call to use them.",
+      );
+    const readModelConnection = (provider: string) =>
+      resolveModelConnectionKey(
+        { prisma: deps.prisma, secretStore: deps.secrets },
+        { userId: borrowedFrom ?? actor.userId, spaceId: actor.spaceId },
+        provider,
+        { signal: request.signal },
+      );
     const modelConnection = modelProvider
       ? await withVoiceConnection(modelProvider, true, () =>
-          resolveModelConnectionKey(
-            { prisma: deps.prisma, secretStore: deps.secrets },
-            { userId: actor.userId, spaceId: actor.spaceId },
-            modelProvider,
-            { signal: request.signal },
-          ),
+          borrowedFrom
+            ? runWithSystemBypass(deps.prisma, "borrow Space Owner call model connection", () =>
+                readModelConnection(modelProvider),
+              )
+            : readModelConnection(modelProvider),
         )
       : undefined;
-    const screen = request.tools.some((tool) => tool.name === "screen");
     const fallbacks = modelProvider || screen ? [] : (deploymentPolicy?.liveFallbacks ?? []);
     const accountOf = (backup?: (typeof fallbacks)[number]) =>
       JSON.stringify([
         backup?.provider ?? providerId,
         backup?.pricing.model ?? loaded.cred.realtimeModel ?? "",
         "id" in loaded.cred ? loaded.cred.id : "",
+        loaded.catalogId,
         modelConnection?.credentialId,
+        // Signing in again on the same connection can bring another account.
+        modelConnection?.modelSecretId,
       ]);
     const services = [undefined, ...fallbacks].filter(
       (backup) => expectedAccount === undefined || accountOf(backup) === expectedAccount,
@@ -116,6 +162,7 @@ export async function openInAppRealtime(
       throw new ClientError(
         "BAD_REQUEST",
         "Your voice settings changed during the call. Start a new call to use them.",
+        "VOICE_SETTINGS_CHANGED",
       );
     }
     let lastError: unknown;
@@ -140,6 +187,7 @@ export async function openInAppRealtime(
         throw new ClientError(
           "BAD_REQUEST",
           "Your configured voice provider does not support live speech-to-speech.",
+          "VOICE_MODEL_REQUIRED",
         );
       }
       const configured = backup?.pricing ?? deploymentPolicy?.pricing.live;
@@ -156,6 +204,7 @@ export async function openInAppRealtime(
         throw new ClientError(
           "BAD_REQUEST",
           "Deployment voice reservation is too small for a live call.",
+          "VOICE_MODEL_REFUSED",
         );
       }
       const voiceId =
@@ -184,8 +233,6 @@ export async function openInAppRealtime(
               ...request,
               apiKey: modelConnection?.apiKey ?? backup?.connection.plaintext ?? loaded.apiKey,
               voiceId,
-              // GPT Live cannot act on the screen. On a key, such a call takes the key's standard
-              // model; on a sign-in it is refused, as that model would be billed elsewhere.
               model:
                 backup?.pricing.model ??
                 realtimeModel ??
@@ -203,11 +250,7 @@ export async function openInAppRealtime(
       } catch (error) {
         const limited = error instanceof ClientError && error.code === "VOICE_RATE_LIMITED";
         // A timeout or cancellation after dispatch can still leave a billable session.
-        const refused =
-          limited ||
-          error instanceof VoiceAccountError ||
-          error instanceof VoiceProviderRefusedError;
-        if (speechCostId && pricing && (cancelledBeforeDispatch || refused)) {
+        if (speechCostId && pricing && (cancelledBeforeDispatch || speechRefused(error))) {
           await bestEffort(
             "live-voice.release-unused-reservation",
             settleSpeech(deps.prisma, speechCostId, {
@@ -295,6 +338,8 @@ export function apiLiveVoice(
     realtime: Pick<RealtimeFanout, "subscribe">;
     authenticate: (request: Request) => Promise<Actor | null>;
     trustedOrigin: (origin: string) => boolean;
+    controlScreen: ControlScreen;
+    planScreen: PlanScreen;
   },
   fallback?: { handleUpgrade: UpgradeListener },
 ): { upgrade?: { handleUpgrade: UpgradeListener }; close: () => Promise<void> } {
@@ -307,6 +352,8 @@ export function apiLiveVoice(
     realtime: deps.realtime,
     authenticate: deps.authenticate,
     trustedOrigin: deps.trustedOrigin,
+    controlScreen: deps.controlScreen,
+    planScreen: deps.planScreen,
     resolveBotThread: async (actor, botId) => {
       const target = await resolveThreadTarget(deps.prisma, actor, { botId });
       return target.kind === "bot" ? { botId: target.botId, threadId: target.threadId } : null;

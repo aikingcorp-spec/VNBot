@@ -22,6 +22,13 @@ export const ID_MESSAGES: Record<string, string> = {
   "{count} unread chats": "{count} obrolan belum dibaca",
   "Quit {name}": "Keluar dari {name}",
   "Quit and Stop Bots": "Keluar dan Hentikan Bot",
+  "VNBot is saving work on this computer…": "VNBot sedang menyimpan pekerjaan di komputer ini…",
+  "VNBot will close this message when it finishes.":
+    "VNBot akan menutup pesan ini setelah selesai.",
+  "VNBot could not stop work on this computer. Try again.":
+    "VNBot tidak dapat menghentikan pekerjaan di komputer ini. Coba lagi.",
+  "VNBot could not stop work on this computer. The update is ready to try again.":
+    "VNBot tidak dapat menghentikan pekerjaan di komputer ini. Anda dapat mencoba memasang pembaruan lagi.",
   File: "File",
   Exit: "Keluar",
   Quit: "Keluar",
@@ -52,6 +59,7 @@ export const ID_MESSAGES: Record<string, string> = {
   "Checking for Updates…": "Memeriksa Pembaruan…",
   "Downloading Update…": "Mengunduh Pembaruan…",
   "Restart to Update…": "Mulai Ulang untuk Memperbarui…",
+  "Installing Update…": "Memasang Pembaruan…",
   "Downloading VNBot {version}…": "Mengunduh VNBot {version}…",
   "VNBot {version} is ready to install.": "VNBot {version} siap dipasang.",
   Restart: "Mulai ulang",
@@ -79,6 +87,8 @@ export const ID_MESSAGES: Record<string, string> = {
   "Let a bot browse through this computer?": "Izinkan bot menjelajah web melalui komputer ini?",
   "Approved sites": "Situs yang disetujui",
   Cancel: "Batal",
+  "Allow VNBot to control this app briefly?": "Izinkan VNBot mengendalikan aplikasi ini sebentar?",
+  "Unnamed bot": "Bot tanpa nama",
   Allow: "Izinkan",
   "Bots on {host} can run commands, read and change files, and launch apps with your account’s permissions. You can revoke access in Settings.":
     "Bot di {host} dapat menjalankan perintah, membaca dan mengubah file, serta membuka aplikasi dengan izin akun Anda. Anda dapat mencabut akses di Pengaturan.",
@@ -310,37 +320,6 @@ export const ID_MESSAGES: Record<string, string> = {
   "Could not start the bot computer service.": "Tidak dapat memulai layanan komputer bot.",
   "Could not start the local VNBot service.": "Tidak dapat memulai layanan VNBot lokal.",
   "Could not start background tasks.": "Tidak dapat memulai tugas latar belakang.",
-  Add: "Tambah",
-  "Add calendar event?": "Tambahkan acara kalender?",
-  "Add note?": "Tambahkan catatan?",
-  "Add reminder?": "Tambahkan pengingat?",
-  "All conversations": "Semua percakapan",
-  "All day": "Sepanjang hari",
-  Complete: "Selesaikan",
-  "Complete reminder?": "Selesaikan pengingat?",
-  Create: "Buat",
-  "To: {addresses}": "Kepada: {addresses}",
-  "Cc: {addresses}": "Cc: {addresses}",
-  "Create email draft?": "Buat draf email?",
-  "Read calendar events?": "Baca acara kalender?",
-  Inbox: "Kotak Masuk",
-  Sent: "Terkirim",
-  "Read email?": "Baca email?",
-  "Read note?": "Baca catatan?",
-  "Read reminders?": "Baca pengingat?",
-  "Read your messages?": "Baca pesan Anda?",
-  "Repeats every {interval} day(s)": "Berulang setiap {interval} hari",
-  "Repeats every {interval} week(s)": "Berulang setiap {interval} minggu",
-  "Search Mail?": "Cari di Mail?",
-  "Search contacts?": "Cari kontak?",
-  "Search notes?": "Cari catatan?",
-  Send: "Kirim",
-  "Send this message?": "Kirim pesan ini?",
-  Share: "Bagikan",
-  "Share calendar names?": "Bagikan nama kalender?",
-  "Share reminder list names?": "Bagikan nama daftar pengingat?",
-  "Share your location?": "Bagikan lokasi Anda?",
-  "{count} occurrences": "{count} kali",
   "Can't read this part of the screen.": "Tidak dapat membaca bagian layar ini.",
   "Click something to ask about it, or drag to select an area.":
     "Klik sesuatu untuk menanyakannya, atau seret untuk memilih area.",
@@ -389,8 +368,42 @@ export const ID_MESSAGES: Record<string, string> = {
     "{provider} menerima audio Anda serta dapat membaca isi dan mengontrol aplikasi yang Anda minta untuk dibuka melalui Kontrol langsung, termasuk melihat gambar jendela aplikasi tersebut. Anda dapat mencabut izin ini di pengaturan Kontrol langsung.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Kontrol langsung dimulai di {app} dan dapat beralih ke aplikasi lain. {provider} menerima audio Anda, teks di jendela, dan gambar jendela aplikasi. Izin ini juga berlaku untuk sesi Kontrol langsung berikutnya di perangkat ini. Anda dapat mencabut izin ini di pengaturan Kontrol langsung.",
+  "Allow VNBot to control your screen?": "Izinkan VNBot mengendalikan layar Anda?",
+  "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
+    "VNBot melihat seluruh layar Anda dan menggunakan mouse serta keyboard untuk menjalankan perintah Anda tanpa meminta izin pada setiap langkah. Ucapkan “stop” atau tekan tombol berhenti untuk mengakhiri kendali.",
+  "{provider} may receive your audio and images of your screen.":
+    "{provider} dapat menerima audio dan gambar layar Anda.",
   "Allow hands-free Live on this device": "Izinkan Kontrol langsung bebas genggam di perangkat ini",
   "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.":
     "Dalam mode bebas genggam, Kontrol langsung dapat beralih aplikasi, mengeklik, dan mengisi kolom kosong tanpa meminta izin. Suara di sekitar atau konten layar yang menyesatkan dapat memicu tindakan.",
   "Allow and start Live": "Izinkan dan mulai Kontrol langsung",
+  "Let bots on {host} use Calendar?": "Izinkan bot di {host} menggunakan Kalender?",
+  "They can read your events and add new ones.":
+    "Bot dapat membaca acara Anda dan menambahkan acara baru.",
+  "Let bots on {host} use Reminders?": "Izinkan bot di {host} menggunakan Pengingat?",
+  "They can read your reminders, add new ones and mark them done.":
+    "Bot dapat membaca pengingat Anda, menambahkan yang baru, dan menandainya selesai.",
+  "Let bots on {host} use Notes?": "Izinkan bot di {host} menggunakan Catatan?",
+  "They can read your notes and create new ones.":
+    "Bot dapat membaca catatan Anda dan membuat catatan baru.",
+  "Let bots on {host} use Messages?": "Izinkan bot di {host} menggunakan Pesan?",
+  "They can read your texts. You approve each text before it is sent.":
+    "Bot dapat membaca pesan Anda. Anda menyetujui setiap pesan sebelum dikirim.",
+  "Let bots on {host} use Contacts?": "Izinkan bot di {host} menggunakan Kontak?",
+  "They can search your contacts.": "Bot dapat mencari di kontak Anda.",
+  "Let bots on {host} use Mail?": "Izinkan bot di {host} menggunakan Mail?",
+  "They can search and read your email and save drafts.":
+    "Bot dapat mencari dan membaca email Anda serta menyimpan draf.",
+  "Let bots on {host} see this Mac’s location?": "Izinkan bot di {host} melihat lokasi Mac ini?",
+  "They can see where this Mac is.": "Bot dapat melihat di mana Mac ini berada.",
+  "You can revoke access from the app menu.": "Anda dapat mencabut akses dari menu aplikasi.",
+  "Send this text to {recipient}?": "Kirim pesan ini ke {recipient}?",
+  "From a bot on {host}": "Dari bot di {host}",
+  Send: "Kirim",
+  "Mac app access is off for this session only.":
+    "Akses aplikasi Mac hanya nonaktif untuk sesi ini.",
+  "Check write access and retry before restarting VNBot.":
+    "Periksa izin tulis dan coba lagi sebelum memulai ulang VNBot.",
+  "Retry Revoking Mac App Access": "Coba Lagi Mencabut Akses Aplikasi Mac",
+  "Revoke Mac App Access": "Cabut Akses App Mac",
 };

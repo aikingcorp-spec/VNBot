@@ -399,7 +399,10 @@ export function PluginsOverlay({
     >
       <DialogContent showCloseButton={false} size="2xl" className="bg-card">
         <DialogHeader className="flex-row flex-wrap items-start gap-2 px-8 pt-7">
-          <DialogTitle className="mr-auto text-heading2 text-foreground">
+          <DialogTitle
+            data-onboarding-target="app"
+            className="mr-auto text-heading2 text-foreground"
+          >
             <Trans>Integrations</Trans>
           </DialogTitle>
           <DialogClose
@@ -678,7 +681,7 @@ export function PluginsOverlay({
               onOpenPlugin={openPlugin}
               publicTerm={publicTerm}
               onSearchPublic={setPublicTerm}
-              onOpenPreset={(preset) => beginSource("mcp", preset)}
+              onOpenPreset={(preset) => beginSource(preset.kind ?? "mcp", preset)}
               onOpenMcp={openCatalogServer}
             />
           )}

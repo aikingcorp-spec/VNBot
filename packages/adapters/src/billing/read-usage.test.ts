@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it } from "vitest";
-import { isOwnUsageChat, readUsageRefusal } from "./read-usage.js";
+import { isOwnUsageChat, readUsageRefusal, usageByModel } from "./read-usage.js";
 import { READ_USAGE_OUTSIDE_ERROR } from "./read-usage.tool-definition.js";
 
 describe("who may read usage", () => {
@@ -57,4 +57,32 @@ describe("whose chat may show usage", () => {
     expect(await isOwnUsageChat(author("me"), routineRun)).toBe(true);
     expect(await isOwnUsageChat(author("someone"), routineRun)).toBe(false);
   });
+});
+
+it("counts a model once however its calls were paid for", () => {
+  const row = {
+    provider: "p",
+    model: "a",
+    runs: 1,
+    modelCalls: 6,
+    inputTokens: 1,
+    outputTokens: 1,
+    totalTokens: 2,
+    cachedTokens: null,
+    costUsd: 0.5,
+  };
+  const merged = usageByModel([
+    { ...row, billing: "credits" },
+    { ...row, model: "b", modelCalls: 9 },
+    { ...row, billing: "api_key", costUsd: null },
+  ]);
+  expect(merged).toMatchObject([
+    { model: "a", modelCalls: 12, totalTokens: 4, costUsd: 0.5, partial: ["costUsd"] },
+    { model: "b", modelCalls: 9 },
+  ]);
+  const [unknown] = usageByModel([
+    { ...row, billing: "credits", costUsd: 0 },
+    { ...row, billing: "api_key", costUsd: null },
+  ]);
+  expect(unknown?.costUsd).toBeNull();
 });

@@ -5,6 +5,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import {
   CONNECTION_CLEANUP_MAX_ATTEMPTS,
+  computerSleepJob,
   connectionCleanupJob,
   connectionCleanupJobKey,
   lifecycleEmailJob,
@@ -49,7 +50,9 @@ function handlers(overrides: Partial<BackgroundJobHandlers> = {}): BackgroundJob
     "run.continue": vi.fn(async () => undefined),
     "routine.wakeup": vi.fn(async () => undefined),
     "routine.retry": vi.fn(async () => undefined),
+    "routine.app-delivery": vi.fn(async () => undefined),
     "computer.update": vi.fn(async () => undefined),
+    "computer.checkpoint": vi.fn(async () => undefined),
     "computer.sleep": vi.fn(async () => undefined),
     "task.callback": vi.fn(async () => undefined),
     "computer.control-expire": vi.fn(async () => undefined),
@@ -62,6 +65,7 @@ function handlers(overrides: Partial<BackgroundJobHandlers> = {}): BackgroundJob
     "phone_call.hangup": vi.fn(async () => undefined),
     "phone_call.wake": vi.fn(async () => undefined),
     "history.compact": vi.fn(async () => undefined),
+    "memory.submit-turn": vi.fn(async () => undefined),
     "memory.retain-turn": vi.fn(async () => undefined),
     "memory.purge-history": vi.fn(async () => undefined),
     "messaging.send": vi.fn(async () => undefined),
@@ -629,6 +633,29 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
     return rows[0];
   }
 
+  it("advances only the pending sleep check scheduled by this watch", async () => {
+    const publisher = new GraphileJobPublisher(testPool());
+    const due = new Date(Date.now() + 90_000);
+    const earlier = new Date(Date.now() + 30_000);
+    const job = computerSleepJob("watch-test", due);
+    const key = job.replaceKey!;
+    let advance!: (at: Date) => Promise<void>;
+    try {
+      await publisher.enqueue(job, (move) => {
+        advance = move;
+      });
+      await advance(earlier);
+      expect((await keyedRow(key))?.runAt).toEqual(earlier);
+      // Even an identical replacement belongs to another caller.
+      await publisher.enqueue(job);
+      await advance(earlier);
+      expect((await keyedRow(key))?.runAt).toEqual(due);
+    } finally {
+      await publisher.cancel(key);
+      await publisher.close();
+    }
+  });
+
   it("repairs a rescheduled routine once and preserves the matching wake", async () => {
     const db = createDb(databaseUrl!);
     const system = asSystem(db.prisma);
@@ -1090,6 +1117,55 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
       ]);
       await publisher.close();
       installLogger(createLogger({ service: "rakazo-worker", level: "off", sinks: [] }));
+    }
+  });
+
+  it("recovers exhausted computer cleanup tasks instead of pruning them", async () => {
+    const publisher = new GraphileJobPublisher(testPool());
+    const computerId = `comp-prune-${Date.now()}`;
+    const keys = [
+      `computer:machine:${computerId}`,
+      `computer:disk:${computerId}`,
+      `computer:member:${computerId}`,
+    ];
+    try {
+      await publisher.enqueue({
+        name: "computer.machine-cleanup",
+        payload: { provider: "fake", machineId: computerId },
+        replaceKey: keys[0],
+      } as BackgroundJob);
+      await publisher.enqueue({
+        name: "computer.disk-cleanup",
+        payload: { provider: "fake", snapshotId: computerId },
+        replaceKey: keys[1],
+      } as BackgroundJob);
+      await publisher.enqueue({
+        name: "computer.member-cleanup",
+        payload: { computerId },
+        replaceKey: keys[2],
+      } as BackgroundJob);
+      await testPool().query(
+        `update graphile_worker._private_jobs
+         set attempts = max_attempts,
+             run_at = now() - interval '30 days',
+             updated_at = now() - interval '30 days'
+         where key = any($1::text[])`,
+        [keys],
+      );
+
+      await createDeadJobPruner(testPool(), { intervalMs: 0 })();
+
+      const rows = await testPool().query<{ key: string; attempts: number }>(
+        "select key, attempts from graphile_worker._private_jobs where key = any($1::text[]) order by key",
+        [keys],
+      );
+      expect(rows.rows).toHaveLength(3);
+      for (const row of rows.rows) expect(row.attempts).toBe(0);
+    } finally {
+      await testPool().query("delete from graphile_worker._private_jobs where key = any($1)", [
+        keys,
+      ]);
+      await publisher.close();
     }
   });
 

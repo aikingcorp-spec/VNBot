@@ -1,20 +1,11 @@
 import type { ProductAnalytics, RealtimeFanout } from "@rakazo/adapter-kit";
 import type { ChatAlert, MessageBlock, ProductEvent, SpaceChangeKind } from "@rakazo/contracts";
 import {
-  AnalyticsTrigger,
-  hasThinkingActivityMarker,
-  STEP_SCREENSHOT_MIME_TYPES,
-  ThreadActivityPayloadSchema,
-} from "@rakazo/contracts";
-import {
-  BACKGROUND_HELPER_TRIGGER,
   callIdFromClientNonce,
   isConversationalRun,
-  isRunTerminalEvent,
   messageBypassesTakeoverWait,
   messageSteersRun,
   messagingChannelId,
-  normalizeRunError,
   QUEUE_HOLDING_RUN_STATUSES,
   sanitizeJsonValue,
   splitToolHistory,
@@ -28,17 +19,14 @@ import {
   publishRosterChange,
 } from "../bots/roster-changes.js";
 import { draftRecordingsOfLease } from "../bots/teaching-recordings.js";
-import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
-import { isRecordNotFound } from "../database/prisma-errors.js";
 import { createRowId } from "../database/row-id.js";
 import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "../database/transaction-retry.js";
 import { contentEncryptionOf, loadSpaceContentKeys } from "../encryption/content-encryption.js";
-import { cancelRunsInTransaction, runsForChatClear } from "../runs/cancel-runs.js";
 import { HOLDS_CHAT } from "../runs/chat-holding-runs.js";
 import type { RoutineItemNote } from "../runs/routine-items.js";
 import {
@@ -59,6 +47,7 @@ import {
 } from "../spaces/organization-changes.js";
 import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.js";
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
+import { appendEventInTransaction, isActivityEvent } from "./append-event.js";
 import type { ChatAlerts } from "./chat-alerts.js";
 import { createChatAlerts } from "./chat-alerts.js";
 import { completedRunBlocks, pinRoutineReplyFromRun } from "./completed-reply.js";
@@ -66,6 +55,7 @@ import {
   followIncomingCallSignals,
   followThreadEvents,
   mapProductEvent,
+  notifyAppendedEvent,
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
@@ -73,15 +63,15 @@ import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
   assertRunCanWriteHistory,
-  assertRunIsCancelled,
   createThreadMessageInTransaction,
   loadMessageAuthor,
   partialReplyClientNonce,
   RunHistoryWriteError,
 } from "./messages.js";
+import { captureRunAnalytics } from "./run-analytics.js";
 import type { AnswerRunInput, PauseRunForInput, RunSecretWriter } from "./thread-ask.js";
 import { answerRunInput, pauseRunForInput } from "./thread-ask.js";
-import { clearThreadReads } from "./thread-reads.js";
+import { clearThreadHistory } from "./thread-clear.js";
 import type { ClaimedSteeringMessage, ClaimSteeringInput } from "./thread-steering.js";
 import {
   claimSteering,
@@ -102,7 +92,7 @@ import {
   releaseUserControl,
 } from "./thread-takeover.js";
 
-export { THREAD_LOCK_TRANSACTION_OPTIONS };
+export { appendEventInTransaction, THREAD_LOCK_TRANSACTION_OPTIONS };
 
 export interface AppendEventInput {
   spaceId: string;
@@ -166,6 +156,7 @@ export interface ThreadEvents {
 }
 
 export interface ClearThreadInput {
+  backUpRemoval?: (tx: Prisma.TransactionClient, keys: string[]) => Promise<void>;
   spaceId: string;
   threadId: string;
   /** Event author and the bot-scoped target for one-to-one chats. */
@@ -208,10 +199,12 @@ export type FinalizeRunInput = FinalizeRunBase &
         markUnread?: boolean;
         /** Only an explicit false permits team-chat files. Older completions lack this decision. */
         explicitSilence?: boolean;
+        enqueueReplyBackups?: (tx: Prisma.TransactionClient) => Promise<void>;
         routineScript?: string;
         routineItemNotes?: readonly RoutineItemNote[];
         /** The runtime's record of the turn as sent, kept with the reply's tool history. */
         transcript?: string;
+        visibleTurnCache?: string;
       }
     | {
         outcome: "failed";
@@ -233,6 +226,8 @@ export interface SendUserMessageInput {
   prompt: string;
   trigger: "user" | "follow_up" | "webhook" | "messaging";
   clientNonce?: string;
+  /** Other nonces an earlier delivery of the same message may have been stored under. */
+  replayClientNonces?: string[];
   linkMessageToRun?: boolean;
   /** Internal bot sender: enforce both bots' cross-space policy in the write transaction. */
   crossSpaceSenderBotId?: string;
@@ -327,137 +322,12 @@ export function createThreadEvents(
   };
 }
 
-export async function clearThread(
+export function clearThread(
   prisma: PrismaClient,
   input: ClearThreadInput,
   realtime?: RealtimeFanout,
 ): Promise<ClearThreadResult> {
-  const committed = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    // Group before thread, the order every group writer uses (see lockSpaceGroup).
-    if (input.groupId) {
-      await tx.$queryRaw`
-        SELECT id FROM chat_groups
-        WHERE id = ${input.groupId} AND "spaceId" = ${input.spaceId}
-        FOR NO KEY UPDATE`;
-    }
-    const thread = await tx.thread.update({
-      where: {
-        id: input.threadId,
-        spaceId: input.spaceId,
-        ...(input.groupId
-          ? { groupId: input.groupId }
-          : input.memberUserId
-            ? { memberBotId: input.botId, memberUserId: input.memberUserId }
-            : { botId: input.botId }),
-      },
-      // Takes the thread's row lock, as every message writer does; nothing in it changes.
-      data: { nextMessageSeq: { increment: 0 } },
-      select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
-    });
-    await clearThreadReads(tx, input.threadId);
-    const { threadIds, activeRuns } = await runsForChatClear(tx, input);
-    const now = new Date();
-    const runIds = (await cancelRunsInTransaction(tx, activeRuns, now)).map((run) => run.id);
-    // Expire as tombstones so a still-open provider screen claim cannot reset fencing to 1.
-    await expireComputerExecutionLeases(tx, { runId: { in: runIds } });
-    // Capture hidden histories before deleting their source cards; other chats keep theirs.
-    const helperThreads = await tx.thread.findMany({
-      where: {
-        spaceId: input.spaceId,
-        OR: [
-          {
-            runs: {
-              some: {
-                trigger: BACKGROUND_HELPER_TRIGGER,
-                sourceMessage: { threadId: { in: threadIds } },
-              },
-            },
-          },
-          ...(!input.groupId ? [{ helperBotId: input.botId, runs: { none: {} } }] : []),
-        ],
-      },
-      select: { id: true },
-    });
-    const helperThreadIds = helperThreads.map((thread) => thread.id);
-    const cleared = { threadId: { in: [...threadIds, ...helperThreadIds] } };
-    // A reply's kept screenshots belong to its messages, so they go with them.
-    const clearedRuns = await tx.message.findMany({
-      where: { ...cleared, runId: { not: null } },
-      select: { runId: true },
-      distinct: ["runId"],
-    });
-    const screenshots = await tx.artifact.findMany({
-      where: {
-        spaceId: input.spaceId,
-        mimeType: { in: STEP_SCREENSHOT_MIME_TYPES },
-        runId: { in: clearedRuns.flatMap((message) => (message.runId ? [message.runId] : [])) },
-      },
-      select: { id: true, storageKey: true },
-    });
-    if (screenshots.length > 0)
-      await tx.artifact.deleteMany({ where: { id: { in: screenshots.map((row) => row.id) } } });
-    // The anchor cascade deletes side threads and runs before their source messages.
-    await tx.message.deleteMany({
-      where: { threadId: { in: [input.threadId, ...helperThreadIds] } },
-    });
-    await tx.event.deleteMany({ where: cleared });
-    await tx.thread.updateMany({
-      where: { id: { in: helperThreadIds }, historyCompactionSummary: { not: null } },
-      data: { historyCompactionSummary: null, historyCompactionGeneration: { increment: 1 } },
-    });
-    if (thread.nextMessageSeq > 0) {
-      // nextMessageSeq is not reset, so mark every deleted message as already compacted.
-      // Leaving the cursor behind would let compaction re-summarize deleted history (or, reset
-      // to null, immediately re-fire on the fresh conversation).
-      await tx.thread.update({
-        where: { id: input.threadId },
-        data: {
-          historyCompactedUpToSeq: thread.nextMessageSeq - 1,
-          historyCompactionSummary: null,
-          historyCompactionGeneration: { increment: 1 },
-        },
-      });
-    } else {
-      await tx.thread.update({
-        where: { id: input.threadId },
-        data: {
-          historyCompactionSummary: null,
-          historyCompactionGeneration: { increment: 1 },
-        },
-      });
-    }
-    if (input.groupId) {
-      await tx.chatGroup.update({ where: { id: input.groupId }, data: { updatedAt: now } });
-    } else {
-      await tx.bot.update({
-        where: { id: input.botId, spaceId: input.spaceId },
-        data: { updatedAt: now },
-      });
-    }
-    const event = await appendEventInTransaction(tx, {
-      ...input,
-      type: "thread.cleared",
-      payload: {},
-    });
-    return {
-      event,
-      userId: thread.userId,
-      cancelledRunIds: runIds,
-      historyCompactionGeneration: thread.historyCompactionGeneration,
-      removedStorageKeys: screenshots.map((row) => row.storageKey),
-    };
-  }, THREAD_LOCK_TRANSACTION_OPTIONS);
-  await notifyRealtime(realtime, committed.event.threadId, committed.event.seq);
-  if (committed.cancelledRunIds.length > 0)
-    await publishSpaceChange(realtime, input.spaceId, "runs");
-  if (!input.groupId && committed.userId)
-    await realtime?.publish(`incoming-calls:${committed.userId}`, "").catch(() => undefined);
-  return {
-    event: mapProductEvent(committed.event),
-    cancelledRunIds: committed.cancelledRunIds,
-    historyCompactionGeneration: committed.historyCompactionGeneration,
-    removedStorageKeys: committed.removedStorageKeys,
-  };
+  return clearThreadHistory(prisma, input, appendEventInTransaction, realtime);
 }
 
 export async function sendUserMessage(
@@ -468,20 +338,14 @@ export async function sendUserMessage(
 ): Promise<SendUserMessageResult> {
   const replay = async (): Promise<SendUserMessageResult | null> => {
     if (!input.clientNonce) return null;
-    const message = await prisma.message.findUnique({
-      where: {
-        threadId_clientNonce: {
-          threadId: input.threadId,
-          clientNonce: input.clientNonce,
-        },
-      },
-    });
+    const keys = [input.clientNonce, ...(input.replayClientNonces ?? [])].map((clientNonce) => ({
+      threadId_clientNonce: { threadId: input.threadId, clientNonce },
+    }));
+    let message = null;
+    for (const where of keys) message ??= await prisma.message.findUnique({ where });
     if (!message) {
-      const pruned = await prisma.prunedMessageNonce.findUnique({
-        where: {
-          threadId_clientNonce: { threadId: input.threadId, clientNonce: input.clientNonce },
-        },
-      });
+      let pruned = null;
+      for (const where of keys) pruned ??= await prisma.prunedMessageNonce.findUnique({ where });
       return pruned
         ? {
             messageId: pruned.messageId,
@@ -720,13 +584,7 @@ export async function appendEvent(
   ) {
     void captureRunAnalytics(prisma, analytics, input.runId, input.type);
   }
-  await notifyCommittedEvent(
-    prisma,
-    realtime,
-    input.threadId,
-    event.seq,
-    event.firstResponse ? input.runId : undefined,
-  );
+  await notifyAppendedEvent(prisma, realtime, input, event);
   return mapProductEvent(event);
 }
 
@@ -892,6 +750,7 @@ async function finalizeRunOnce(
       },
     });
     if (terminal.count !== 1) return null;
+    if (input.outcome === "completed") await input.enqueueReplyBackups?.(tx);
     await tx.externalEffect.deleteMany({
       where: {
         runId: input.runId,
@@ -968,6 +827,7 @@ async function finalizeRunOnce(
       ...scope,
       type: input.outcome === "completed" ? "run.completed" : "run.failed",
       runId: input.runId,
+      visibleTurnCache: input.outcome === "completed" ? input.visibleTurnCache : undefined,
       payload:
         input.outcome === "completed"
           ? { explicitSilence: input.explicitSilence }
@@ -981,11 +841,8 @@ async function finalizeRunOnce(
         { id: input.runId, userId: writableRun.userId, spaceId: input.spaceId },
       ]);
     }
-    if (input.outcome === "completed") {
-      await settleCompletedRunSteering(tx, input.runId);
-    } else {
-      await releaseUnreadHandovers(tx, input.runId);
-    }
+    if (input.outcome === "completed") await settleCompletedRunSteering(tx, input.runId);
+    else await releaseUnreadHandovers(tx, input.runId);
     const continuationRunId = await createPendingSteeringRun(tx, input);
     await tx.bot.update({ where: { id: input.botId }, data: { updatedAt: now } });
     return {
@@ -996,130 +853,4 @@ async function finalizeRunOnce(
       messageId,
     };
   }, FINALIZE_TRANSACTION_OPTIONS);
-}
-
-export async function appendEventInTransaction(
-  tx: Prisma.TransactionClient,
-  input: AppendEventInput,
-) {
-  const activity = isActivityEvent(input);
-  const thread = await tx.thread
-    .update({
-      where: { id: input.threadId },
-      data: { nextEventSeq: { increment: 1 } },
-      select: { nextEventSeq: true },
-    })
-    .catch((error: unknown) => {
-      // Deleting the bot or space cascades the thread and its runs away under
-      // in-flight work; that run has no history left to write to.
-      if (input.runId && isRecordNotFound(error)) throw new RunHistoryWriteError();
-      throw error;
-    });
-  // run.cancelled is appended after the run row already reads cancelled, so it
-  // asserts the terminal status where every other event needs a writable run.
-  const run =
-    input.type === "run.cancelled"
-      ? await assertRunIsCancelled(tx, input.runId)
-      : await assertRunCanWriteHistory(tx, input.runId, {
-          allowCancelled: input.allowCancelledRun,
-          lease: input.lease,
-        });
-  if (activity && (run?.status !== "running" || run.leaseOwner !== input.lease?.owner)) {
-    throw new RunHistoryWriteError();
-  }
-  const firstResponseAt = run?.firstResponseAt;
-  // A queued run can end before clients see it start. Sweeps can also append out of end order.
-  const terminal = isRunTerminalEvent(input);
-  const waiting =
-    input.type === "run.waiting_input" || input.type === "computer.takeover.requested";
-  const payload = sanitizeJsonValue(
-    run && (terminal || waiting) && run.createdAt
-      ? {
-          ...input.payload,
-          trigger: run.trigger,
-          runCreatedAt: run.createdAt.toISOString(),
-          ...(terminal ? { completedAt: run.completedAt?.toISOString() ?? null } : {}),
-        }
-      : input.payload,
-  );
-  const event = await tx.event.create({
-    data: {
-      spaceId: input.spaceId,
-      threadId: input.threadId,
-      botId: input.botId,
-      seq: thread.nextEventSeq - 1,
-      type: input.type,
-      payload: payload as Prisma.InputJsonValue,
-      runId: input.runId,
-    },
-  });
-  const firstResponse = Boolean(
-    input.runId &&
-      !firstResponseAt &&
-      isRunResponse(input.type, input.payload) &&
-      (
-        await tx.run.updateMany({
-          where: { id: input.runId, firstResponseAt: null },
-          data: { firstResponseAt: event.createdAt },
-        })
-      ).count === 1,
-  );
-  return { ...event, firstResponse };
-}
-
-/** Thinking markers come only from the run's current lease holder. */
-function isActivityEvent(input: AppendEventInput): boolean {
-  if (input.type !== "thread.meta" || !hasThinkingActivityMarker(input.payload)) return false;
-  ThreadActivityPayloadSchema.parse(input.payload);
-  if (!input.runId || !input.lease) throw new RunHistoryWriteError();
-  return true;
-}
-
-async function captureRunAnalytics(
-  prisma: PrismaClient,
-  analytics: ProductAnalytics | undefined,
-  runId: string,
-  type: "run.started" | "run.completed" | "run.failed",
-): Promise<void> {
-  if (!analytics) return;
-  try {
-    const run = await prisma.run.findUnique({
-      where: { id: runId },
-      select: {
-        userId: true,
-        trigger: true,
-        error: true,
-        startedAt: true,
-        completedAt: true,
-        createdAt: true,
-      },
-    });
-    if (!run) return;
-    const trigger = AnalyticsTrigger.safeParse(run.trigger);
-    if (!trigger.success) return;
-    const identity = {
-      id: runId,
-      at: (type === "run.started" ? run.startedAt : run.completedAt) ?? run.createdAt,
-    };
-    if (type === "run.failed")
-      analytics.capture(
-        run.userId,
-        {
-          name: "run_failed",
-          trigger: trigger.data,
-          // Only the coarse kind leaves the database; the error text itself never does.
-          errorKind: normalizeRunError(run.error ?? "").kind ?? "other",
-        },
-        identity,
-      );
-    else
-      analytics.capture(
-        run.userId,
-        { name: type === "run.started" ? "run_started" : "run_completed", trigger: trigger.data },
-        identity,
-      );
-  } catch {
-    // Measurement must never turn a committed run into a failed request or worker job.
-    getLogger().warn("Run analytics unavailable.");
-  }
 }

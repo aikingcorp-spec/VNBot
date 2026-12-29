@@ -286,11 +286,17 @@ async function prepareAccount(bench: Bench, sizes: number[]): Promise<Account> {
     await page.goto("/onboarding");
     const composer = page.getByRole("combobox", { name: "Message Chief" });
     const interview = page.getByTestId("signup-interview");
-    await interview.or(composer).first().waitFor({ timeout: 30_000 });
-    if (await interview.isVisible()) {
-      for (let question = 0; question < 2; question++)
-        await interview.getByTestId("signup-skip").click();
-      await interview.getByTestId("first-day-skip").click();
+    const example = page.getByRole("button", { name: "Skip the example", exact: true });
+    await interview.or(example).or(composer).first().waitFor({ timeout: 30_000 });
+    if (!(await composer.isVisible())) {
+      if (await example.isVisible()) {
+        await example.click();
+        await page.getByRole("button", { name: "I use another AI", exact: true }).click();
+      } else {
+        const skip = interview.getByRole("button", { name: "Skip", exact: true });
+        await skip.click();
+        await skip.click();
+      }
       const skipModel = page.getByTestId("onboarding-model-skip");
       await skipModel.or(composer).first().waitFor({ timeout: 30_000 });
       if (await skipModel.isVisible()) await skipModel.click();
@@ -841,7 +847,7 @@ function formatValue(value: number | undefined, unit: string) {
 /**
  * The nightly scorecard's lines, held against the medians of the largest thread size: input work
  * fits in one frame, returning to a loaded chat feels instant, opening one waits on its read (and,
- * in another space, the crossfade), and startup, idle and memory leave headroom over a CI runner's
+ * in another space, a new shell), and startup, idle and memory leave headroom over a CI runner's
  * spread.
  */
 const BUDGETS: ReadonlyArray<{ key: MetricKey; budget: number }> = [

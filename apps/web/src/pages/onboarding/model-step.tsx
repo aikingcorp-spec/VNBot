@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@rakazo/ui-web";
 import { SparklesIcon } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { FoundModelPicker } from "../../components/models/FoundModelPicker";
 import { ModelHeadersEditor } from "../../components/models/ModelHeadersEditor";
 import { ModelMarkIcon } from "../../components/models/ModelMarkIcon";
@@ -30,15 +30,21 @@ export function ModelStep({
   catalogStatus,
   retryCatalog,
   onSkip,
+  onBack,
 }: {
   model: OnboardingModel;
   fieldId: string;
   catalogStatus: "loading" | "failed" | "empty" | "ready";
   retryCatalog: () => void;
   onSkip?: () => void;
+  onBack?: () => void;
 }) {
   const { t } = useLingui();
   const [showMoreProviders, setShowMoreProviders] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    heading.current?.focus();
+  }, []);
   const {
     acceptsKey,
     accountId,
@@ -84,9 +90,18 @@ export function ModelStep({
   const moreOpen = showMoreProviders || selectedInRest || catalogUnavailable;
 
   return (
-    <div>
-      <h1 className="text-display font-medium text-foreground">
-        <Trans>Connect a model</Trans>
+    <div data-testid="onboarding-ai-provider-list">
+      {onBack ? (
+        <Button variant="ghost" disabled={model.savingModel} onClick={onBack}>
+          <Trans>Back</Trans>
+        </Button>
+      ) : null}
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="text-display font-medium text-foreground outline-none"
+      >
+        {onBack ? t`Connect your AI account` : t`Connect a model`}
       </h1>
       {onSkip ? (
         <p className="mt-2 text-body text-muted-foreground">
@@ -105,6 +120,7 @@ export function ModelStep({
                 <button
                   key={option.value}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => chooseProvider(option.value)}
                   className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-body font-medium transition-colors ${
                     active
@@ -117,7 +133,7 @@ export function ModelStep({
                   ) : (
                     <ModelMarkIcon mark={mark} className="h-4 w-4 shrink-0" />
                   )}
-                  <span className="truncate">{option.label}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
                 </button>
               );
             })}
@@ -320,7 +336,11 @@ export function ModelStep({
           ) : null}
         </>
       ) : null}
-      {error ? <p className="mt-3 text-body text-destructive">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-3 text-body text-destructive">
+          {error}
+        </p>
+      ) : null}
       <Button
         className="mt-6"
         disabled={!credits && !canSaveModel}
@@ -372,6 +392,7 @@ function CompatibleModelSelection({ model }: { model: OnboardingModel }) {
     modelId,
     discoverModels,
     probeError,
+    probeLabels,
     probeModels,
     probing,
     resetOpenAiCompatibleProbe,
@@ -389,6 +410,7 @@ function CompatibleModelSelection({ model }: { model: OnboardingModel }) {
         {probeModels.length && !manualModelId ? (
           <FoundModelPicker
             models={probeModels}
+            labels={probeLabels}
             value={modelId}
             onChange={(next) => {
               setManualModelId(next === CUSTOM_MODEL_OPTION);

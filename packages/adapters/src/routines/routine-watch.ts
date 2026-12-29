@@ -23,17 +23,21 @@ import {
 } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import {
+  approvalModeFromPreference,
+  classifyShellCommand,
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
   isAbortError,
-  isTimeoutError,
-  redactSecrets,
+  READ_ONLY_GIT_ENVIRONMENT,
+  resolveActionApprovalDetail,
   watchToolRefusal,
 } from "@rakazo/core";
+import { urlSite } from "@rakazo/core/egress";
 import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
+  findAutoReviewPreference,
   isPrivateBot,
   JsonColumnMismatchError,
   listApprovalRules,
@@ -42,27 +46,19 @@ import {
   reportJsonColumnOnce,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { routineSleepNotAfter, scheduleComputerSleep } from "../computers/computer-idle.js";
-import { ComputerBusyError, provisionComputer } from "../computers/computer-lifecycle.js";
-import { nativeShellCommandArgv } from "../computers/host/native-shell.js";
 import { privateChatComputer } from "../computers/member-computers.js";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
-import {
-  resolveBotWorkspaceCwd,
-  teamBotWorkspaceDirectory,
-} from "../computers/screens/computer-support.js";
+import { teamBotWorkspaceDirectory } from "../computers/screens/computer-support.js";
 import { connectedContextFor } from "../integrations/connection-context.js";
-import { isEgressRefused } from "../network/network-address.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
 import {
   loadLoginPasswordRedactions,
   shellCommandEnvironment,
   VaultKeyUnavailableError,
 } from "../secrets/bot-secrets.js";
-import { recordVaultItemUse } from "../secrets/vault/vault-activity.js";
 import type { SafeWebFetchOptions } from "../web/web-ssrf.js";
-import { fetchSafeHttpRequest } from "../web/web-ssrf.js";
 import { endWatchPastItsEnd } from "./routine-end.js";
+import { computerWatchProfile, readHttp } from "./routine-http-watch.js";
 import type { RoutineMcpEventBatch, RoutineMcpEvents } from "./routine-mcp-watch.js";
 import { checkRoutineMcpWatch, storedRoutineWatchState } from "./routine-mcp-watch.js";
 import { checkRestockPage, compareRestockObservation } from "./routine-restock-watch.js";
@@ -77,6 +73,7 @@ import { resolveWatchArgs } from "./routine-watch-args.js";
 import {
   blockedMcpWatch,
   pinWatchRoute,
+  requireCurrentWatch,
   StaleWatch,
   TRANSFERRED_WATCH_ERROR,
   transferredToolWatch,
@@ -84,27 +81,32 @@ import {
   watchRouteKey,
 } from "./routine-watch-binding.js";
 import {
-  httpFailureKind,
   RoutineWatchError,
   RoutineWatchRetry,
   RoutineWatchToolFailure,
 } from "./routine-watch-errors.js";
+import {
+  clip,
+  errorText,
+  readHeldComputer,
+  withWatchComputerLease,
+} from "./routine-watch-lease.js";
 import type { Reading } from "./routine-watch-reading.js";
 import {
   compareReading,
-  MAX_TRACKED_ENTRIES,
   readItems,
-  readJsonItems,
   sha256,
   stableStringify,
   toolResultText,
 } from "./routine-watch-reading.js";
+import { CHECK_TIMEOUT_MS } from "./routine-watch-sleep.js";
 
 export {
   RoutineWatchError,
   RoutineWatchRetry,
   RoutineWatchToolFailure,
 } from "./routine-watch-errors.js";
+export { FILES_SCRIPT } from "./routine-watch-lease.js";
 export {
   compareReading,
   describeEntryChanges,
@@ -121,12 +123,9 @@ export {
 
 /** Virtual root for validating watch paths; providers resolve the actual workspace. */
 const WORKSPACE = "/home/aiking";
-const CHECK_TIMEOUT_MS = 60_000;
-/** Starting a stopped computer can take longer than a check; it gets its own budget. */
-const PROVISION_TIMEOUT_MS = 5 * 60_000;
+
 /** A busy or still-booting computer is tried again this soon, not counted as a failure. */
 const RETRY_AFTER_MS = 60_000;
-const MAX_DETAIL = 1_500;
 
 export type RoutineWatchDeps = {
   prisma: PrismaClient;
@@ -216,11 +215,18 @@ export function describeRoutineWatch(watch: RoutineWatch): string {
   return watch.tool ?? "";
 }
 
+export type ComputerCheck = {
+  watchProfile?: ReturnType<typeof computerWatchProfile>;
+  started?: boolean;
+  dispatchedAt?: number;
+};
+
 export async function checkRoutineWatch(
   deps: RoutineWatchDeps,
   routine: RoutineWatchTarget,
   now: Date = new Date(),
   scheduledAt?: Date,
+  attempt?: ComputerCheck,
 ): Promise<RoutineWatchOutcome> {
   const watch = parseRoutineWatch(routine.watch);
   if (!watch) throw new RoutineWatchError("The change trigger's settings are not valid.");
@@ -228,19 +234,32 @@ export async function checkRoutineWatch(
   if (watch.kind === "mcp")
     return checkRoutineMcpWatch(deps.mcpEvents, routine, watch.mcpEvent, now, filter);
   const previous = parseRoutineWatchState(routine.watchState);
+  if (watch.kind === "http" || watch.kind === "restock") {
+    const rules = await listApprovalRules(deps.prisma, routine);
+    const { decision } = resolveActionApprovalDetail({
+      toolName: "schedule_create",
+      site: watch.url ? urlSite(watch.url) : undefined,
+      rules: rules.filter((rule) => rule.matchKind === "site") as ActionApprovalRule[],
+    });
+    if (decision === "deny")
+      throw new RoutineWatchError(
+        "Bạn đã chặn trang này. Hãy kiểm tra lại quy tắc trước khi bật lại quy trình.",
+      );
+  }
   if (watch.kind === "restock")
     return compareRestockObservation(
       previous,
       await checkRestockPage(deps.http, watch, routine.id),
       now,
     );
-  const reading: Reading & WatchBinding =
+  const reading: WatchReading & WatchBinding =
     watch.kind === "http"
       ? await readHttp(deps, watch, routine.id)
       : watch.kind === "tool"
         ? await readTool(deps, routine, watch, now, scheduledAt)
-        : await readComputer(deps, routine, watch);
+        : await readComputer(deps, routine, watch, scheduledAt, attempt);
   const outcome: RoutineWatchOutcome = compareReading(previous, reading, now, filter);
+  if (!outcome.changed) await reading.onQuiet?.();
   if (reading.routeKey) outcome.state.routeKey = reading.routeKey;
   if (reading.installId) outcome.state.installId = reading.installId;
   return outcome;
@@ -254,70 +273,6 @@ function watchFilter(routine: RoutineWatchTarget) {
     if (!(error instanceof JsonColumnMismatchError)) throw error;
     throw new RoutineWatchError("The routine's conditions cannot be read.");
   }
-}
-
-/** A structured public GET, never a shell command or an authenticated server session. */
-async function readHttp(
-  deps: RoutineWatchDeps,
-  watch: RoutineWatch,
-  routineId: string,
-): Promise<Reading> {
-  let response: Awaited<ReturnType<typeof fetchSafeHttpRequest>>;
-  try {
-    response = await fetchSafeHttpRequest(
-      watch.url!,
-      { method: "GET" },
-      {
-        ...deps.http,
-        allowedPorts: [443],
-        timeoutMs: 15_000,
-        maxBytes: 1_000_000,
-      },
-    );
-  } catch (error) {
-    getLogger().warn("routine.http_check_failed", {
-      "routine.id": routineId,
-      "http.failure.kind": httpFailureKind(error),
-    });
-    // Keep destination refusals permanent even when the transport wraps one in its cause.
-    if (isEgressRefused(error)) throw new RoutineWatchError("Could not check the HTTPS endpoint.");
-    // Never expose a transport error's URL; it can carry a token in its path or query.
-    throw new RoutineWatchRetry("Could not check the HTTPS endpoint.");
-  }
-  if (response.status === 408 || response.status === 429 || response.status >= 500)
-    throw new RoutineWatchRetry(`HTTPS check returned status ${response.status}.`);
-  if (response.status < 200 || response.status >= 300)
-    throw new RoutineWatchError(`HTTPS check returned status ${response.status}.`);
-  if (response.truncated) throw new RoutineWatchError("HTTPS check response is too large.");
-  const text = new TextDecoder().decode(response.body);
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    if (watch.track) throw new RoutineWatchError("Tracked HTTP fields require a JSON response.");
-    return { fingerprint: sha256(text), detail: null };
-  }
-  // Bound recursion in the shared JSON comparators before handing them external data.
-  const pending = [{ value: data, depth: 0 }];
-  while (pending.length) {
-    const { value, depth } = pending.pop()!;
-    if (value === null || typeof value !== "object") continue;
-    if (depth > 64) throw new RoutineWatchError("HTTPS check JSON is too deeply nested.");
-    for (const child of Object.values(value)) {
-      if (child !== null && typeof child === "object")
-        pending.push({ value: child, depth: depth + 1 });
-    }
-  }
-  // Store only a fingerprint: endpoint data must not become trusted instructions or internal tool output.
-  const fingerprint = watch.track
-    ? readJsonItems(data, watch.track).fingerprint
-    : sha256(stableStringify(data));
-  return { fingerprint, detail: null };
-}
-
-function clip(text: string): string {
-  const trimmed = text.trim();
-  return trimmed.length > MAX_DETAIL ? `${trimmed.slice(0, MAX_DETAIL)}…` : trimmed;
 }
 
 function context(routine: RoutineWatchTarget): AdapterContext {
@@ -339,23 +294,6 @@ async function toolContext(
   return { ...context(routine), ...(await connectedContextFor(prisma, routine)) };
 }
 
-// Lists every file under each path as "path<TAB>size<TAB>mtime". A path that
-// does not exist is reported rather than read as "no files", which would make
-// a deleted folder look unchanged forever.
-export const FILES_SCRIPT = `root="$1"; shift
-if [ -n "$root" ]; then root=$(realpath -- "$root") || exit 1; fi
-status=0
-for p in "$@"; do
-  if [ -e "$p" ]; then
-    if [ -n "$root" ]; then
-      actual=$(realpath -- "$p") || exit 1
-      case "$actual" in "$root"|"$root"/*) ;; *) echo "Path escapes the bot folder" >&2; exit 1 ;; esac
-    fi
-    find -P "$p" -type f -printf '%p\\t%s\\t%T@\\n' || status=1
-  else printf 'MISSING\\t%s\\n' "$p"; fi
-done
-exit "$status"`;
-
 /** Team file checks stay in this bot's folder, including absolute paths. */
 export function resolveWatchPath(mode: ComputerMode, botId: string, path: string): string {
   const folder = watchFolder(mode, botId);
@@ -371,11 +309,48 @@ export function watchFolder(mode: ComputerMode, botId: string): string {
   return mode === "team" ? `${WORKSPACE}/${teamBotWorkspaceDirectory(botId)}` : WORKSPACE;
 }
 
+export type WatchReading = Reading & { onQuiet?: () => Promise<void> };
+
+function watchCommand(command: string) {
+  const verdict = classifyShellCommand(command);
+  if (verdict.tier === "blocked")
+    throw new RoutineWatchError(verdict.blockReason ?? "This command is blocked.");
+  return verdict;
+}
+
+// The owner approves the recurring command when saving the watch. Check current rules on
+// each reading, including watches saved before command rules existed.
+async function checkCommandRules(
+  prisma: PrismaClient,
+  routine: RoutineWatchTarget,
+  command: string,
+) {
+  const verdict = watchCommand(command);
+  const { decision } = resolveActionApprovalDetail({
+    toolName: "shell",
+    commands: verdict.commandKeys,
+    consequentialCommands: verdict.consequentialCommandKeys,
+    commandsAllowStanding: verdict.allowsStandingCommandRule,
+    rules: (await listApprovalRules(prisma, routine)) as ActionApprovalRule[],
+  });
+  if (decision === "deny") throw new RoutineWatchError("Quy tắc của bạn chặn lệnh kiểm tra này.");
+  if (decision === "ask") {
+    const preference = await findAutoReviewPreference(prisma, routine);
+    if (!preference || approvalModeFromPreference(preference, { direct: false }) !== "never")
+      throw new RoutineWatchError(
+        "Lệnh này cần bạn xác nhận mỗi lần chạy nên không thể dùng để kiểm tra tự động.",
+      );
+  }
+  return verdict;
+}
+
 async function readComputer(
   deps: RoutineWatchDeps,
   routine: RoutineWatchTarget,
   watch: RoutineWatch,
-): Promise<Reading> {
+  scheduledAt?: Date,
+  attempt?: ComputerCheck,
+): Promise<WatchReading> {
   const linked = await deps.prisma.bot.findUnique({
     where: { id: routine.botId },
     include: { computer: true },
@@ -388,7 +363,12 @@ async function readComputer(
         }
       : linked;
   if (!bot?.computer) throw new RoutineWatchError("This bot has no computer to check.");
+  const watchBot = { ...bot, computer: bot.computer };
   const mode = parseComputerMode(bot.computer.scope);
+  const verdict =
+    watch.kind === "command"
+      ? await checkCommandRules(deps.prisma, routine, watch.command ?? "")
+      : undefined;
   if (watch.kind === "command") {
     // The guard reads bash, so it protects the Linux desktop and never a native shell.
     const guarded =
@@ -401,6 +381,18 @@ async function readComputer(
       );
     }
   }
+  // The bot may have moved to a team computer since the watch was created.
+  const botFolder = watchFolder(mode, bot.id);
+  const paths = (watch.kind === "files" ? (watch.paths ?? []) : []).map((path) => {
+    const resolved = resolveWatchPath(mode, bot.id, path);
+    const relative = posix.relative(botFolder, resolved);
+    // Inside the workspace, pass the path relative to the provider's working
+    // directory so a desktop computer resolves it under its own home.
+    const outside = relative === ".." || relative.startsWith("../");
+    if (mode !== "team" && (outside || posix.isAbsolute(relative))) return resolved;
+    // `./` keeps a name such as `-reports` from being read as a `find` option.
+    return !relative ? "." : outside ? relative : `./${relative}`;
+  });
   // Loaded before the computer wakes, so a key manager outage defers the check without waking it.
   const secrets = new Set<string>();
   const secretStore = watch.kind === "command" ? deps.secretStore : undefined;
@@ -423,149 +415,40 @@ async function readComputer(
   for (const value of [...loginRedactions, ...purchaseRedactions]) secrets.add(value);
   const ctx = context(routine);
   const computerId = bot.computer.id;
-  let computer: Awaited<ReturnType<typeof provisionComputer>>;
-  try {
-    computer = await getLogger().withContext({ reason: "watch", watchKind: watch.kind }, () =>
-      provisionComputer(deps, computerId, {
-        ...ctx,
-        signal: AbortSignal.timeout(PROVISION_TIMEOUT_MS),
+  const profile = computerWatchProfile(
+    watch,
+    sandboxKindCapabilities(bot.computer.kind).nativeShell,
+    Boolean(commandEnvironment?.used.length),
+  );
+  if (attempt) attempt.watchProfile = profile;
+  // Credential lookup and startup can both outlive a schedule or command edit.
+  await requireCurrentWatch(deps.prisma, routine, scheduledAt);
+  const watchRunId = `watch:${routine.id}`;
+  return withWatchComputerLease(
+    deps.prisma,
+    { computerId, botId: bot.id, runId: watchRunId },
+    (lease, holdSignal) =>
+      readHeldComputer(deps, routine, watch, scheduledAt, attempt, {
+        bot: watchBot,
+        mode,
+        paths,
+        secrets,
+        commandEnvironment:
+          verdict?.tier === "safe"
+            ? {
+                env: { ...commandEnvironment?.env, ...READ_ONLY_GIT_ENVIRONMENT },
+                unsetEnv: commandEnvironment?.unsetEnv ?? [],
+                used: commandEnvironment?.used ?? [],
+              }
+            : commandEnvironment,
+        ctx,
+        computerId,
+        profile,
+        lease,
+        holdSignal,
+        watchRunId,
       }),
-    );
-  } catch (error) {
-    if (error instanceof ComputerBusyError || isAbortError(error) || isTimeoutError(error)) {
-      throw new RoutineWatchRetry();
-    }
-    throw new RoutineWatchError(`Could not start the bot's computer: ${errorText(error)}`);
-  }
-  scheduleComputerSleep(
-    deps.jobs,
-    bot.computer.id,
-    computer.started === true ? routineSleepNotAfter() : undefined,
   );
-  // The check's own time budget starts once the computer is up.
-  const botFolder = watchFolder(mode, bot.id);
-  const cwd = resolveBotWorkspaceCwd(mode, bot.id, undefined);
-  ctx.signal = AbortSignal.timeout(CHECK_TIMEOUT_MS);
-
-  if (watch.kind === "command") {
-    // Runs this shell command on the bot's computer every interval, in its folder,
-    // without a model or per-run approval: equivalent to the bot running it itself.
-    const shellEnvironment = sandboxKindCapabilities(bot.computer.kind).nativeShell
-      ? await deps.sandbox.environment?.(computer, ctx)
-      : undefined;
-    const argv = shellEnvironment
-      ? nativeShellCommandArgv(watch.command ?? "", shellEnvironment)
-      : ["sh", "-lc", watch.command ?? ""];
-    // The computer is sent the check with its variables here, so each is a use from then on,
-    // recorded once the check ends, however it ends; a check refused or stopped before this got
-    // none. It has no run or chat, and the audit log never throws, so the check never fails on it.
-    const result = await run(
-      deps,
-      computer,
-      ctx,
-      argv,
-      cwd,
-      commandEnvironment && {
-        env: Object.keys(commandEnvironment.env).length > 0 ? commandEnvironment.env : undefined,
-        unsetEnv: commandEnvironment.unsetEnv,
-      },
-    ).finally(async () => {
-      for (const item of commandEnvironment?.used ?? [])
-        await recordVaultItemUse({
-          bot,
-          spaceId: routine.spaceId,
-          // The routine's owner, whose vault the check reads.
-          userId: routine.userId,
-          tool: "routine_watch",
-          item,
-        });
-    });
-    const revealed = [...secrets];
-    const stderr = redactSecrets(result.stderr, revealed);
-    if (result.code !== 0) {
-      throw new RoutineWatchError(
-        `The check command exited with ${result.code}${stderr ? `: ${clip(stderr)}` : "."}`,
-      );
-    }
-    // Pass the raw JSON. Parsing it here makes a `content` array look like an MCP envelope
-    // on the second parse, and the watch pauses.
-    if (watch.track) return readItems(result.stdout, watch.track, revealed);
-    const stdout = redactSecrets(result.stdout, revealed);
-    return { fingerprint: sha256(stdout), detail: clip(stdout) || null };
-  }
-
-  const paths = (watch.paths ?? []).map((path) => {
-    const resolved = resolveWatchPath(mode, bot.id, path);
-    const relative = posix.relative(botFolder, resolved);
-    // Inside the workspace, pass the path relative to the provider's working
-    // directory so a desktop computer resolves it under its own home.
-    const outside = relative === ".." || relative.startsWith("../");
-    if (mode !== "team" && (outside || posix.isAbsolute(relative))) return resolved;
-    // `./` keeps a name such as `-reports` from being read as a `find` option.
-    return !relative ? "." : outside ? relative : `./${relative}`;
-  });
-  const result = await run(
-    deps,
-    computer,
-    ctx,
-    ["sh", "-c", FILES_SCRIPT, "watch", mode === "team" ? "." : "", ...paths],
-    cwd,
-  );
-  if (result.code !== 0) {
-    throw new RoutineWatchError(
-      `Could not list the watched files (exit ${result.code})${result.stderr ? `: ${clip(result.stderr)}` : "."}`,
-    );
-  }
-  const entries: Record<string, string> = {};
-  const missing: string[] = [];
-  for (const line of result.stdout.split("\n")) {
-    if (!line) continue;
-    const [first, second, third] = line.split("\t");
-    // Paths went in as `./name`; report them as the bot wrote them.
-    if (first === "MISSING") missing.push((second ?? "").replace(/^\.\//, ""));
-    else if (first) entries[first.replace(/^\.\//, "")] = `${second}:${third}`;
-  }
-  if (missing.length) {
-    throw new RoutineWatchError(`Nothing exists at ${missing.join(", ")}.`);
-  }
-  const fingerprint = sha256(stableStringify(entries));
-  const count = Object.keys(entries).length;
-  return count > MAX_TRACKED_ENTRIES
-    ? { fingerprint, detail: `${count} watched files; something among them changed.` }
-    : { fingerprint, entries, detail: null };
-}
-
-async function run(
-  deps: RoutineWatchDeps,
-  computer: Awaited<ReturnType<typeof provisionComputer>>,
-  ctx: AdapterContext,
-  argv: string[],
-  cwd: string | undefined,
-  launch?: { env?: Record<string, string>; unsetEnv: string[] },
-): Promise<{ stdout: string; stderr: string; code: number }> {
-  let stdout = "";
-  let stderr = "";
-  let code = -1;
-  try {
-    for await (const event of deps.sandbox.execute(
-      computer,
-      {
-        argv,
-        cwd,
-        timeoutMs: CHECK_TIMEOUT_MS,
-        ...(launch?.env ? { env: launch.env } : {}),
-        ...(launch ? { unsetEnv: launch.unsetEnv } : {}),
-      },
-      ctx,
-    )) {
-      if (event.type === "stdout") stdout += event.data;
-      else if (event.type === "stderr") stderr += event.data;
-      else if (event.type === "exit") code = event.code;
-    }
-  } catch (error) {
-    throw new RoutineWatchError(`The check could not run on the computer: ${errorText(error)}`);
-  }
-  return { stdout, stderr, code };
 }
 
 async function readTool(
@@ -700,10 +583,6 @@ function withoutCallLogs(data: unknown): unknown {
   return rest;
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export type RoutineWatchTickDeps = RoutineWatchDeps & {
   jobs: JobPublisher;
 };
@@ -737,13 +616,35 @@ export async function tickRoutineWatch(
   const watch = parseRoutineWatch(routine.watch);
   const previous = parseRoutineWatchState(routine.watchState);
   const now = new Date();
+  const attempt: ComputerCheck = {};
+  // Measure the scheduled read separately from claiming or delivering any resulting run.
+  function recordCheck(result: string) {
+    if (!watch) return;
+    const start = now.getTime();
+    getLogger().info("routine.watch_check", {
+      watchKind: watch.kind,
+      watchProfile: attempt.watchProfile,
+      started: attempt.started,
+      scheduleLagMs: Math.max(0, start - scheduledAt.getTime()),
+      dispatchMs: attempt.dispatchedAt === undefined ? undefined : attempt.dispatchedAt - start,
+      durationMs: Date.now() - start,
+      result,
+    });
+  }
   let outcome: RoutineWatchOutcome;
   try {
     if (!watch) throw new RoutineWatchError("The change trigger's settings are not valid.");
     if (target.sharedComputerOff && (watch.kind === "files" || watch.kind === "command"))
       throw new RoutineWatchError(PRIVATE_CHAT_COMPUTER_OFF);
-    outcome = await checkRoutineWatch(deps, routine, now, scheduledAt);
+    outcome = await checkRoutineWatch(deps, routine, now, scheduledAt, attempt);
+    recordCheck(outcome.state.outcome);
   } catch (error) {
+    const oneMoreCheck = error instanceof RoutineWatchToolFailure && previous?.retrying !== true;
+    const shouldRetry =
+      oneMoreCheck ||
+      error instanceof RoutineWatchRetry ||
+      error instanceof VaultKeyUnavailableError;
+    recordCheck(error instanceof StaleWatch ? "stale" : shouldRetry ? "deferred" : "failed");
     if (error instanceof StaleWatch) return { run: false };
     const corruptState =
       (watch?.kind === "mcp" || watch?.kind === "tool") && error instanceof JsonColumnMismatchError;
@@ -759,13 +660,8 @@ export async function tickRoutineWatch(
       watch?.kind === "mcp" && !corruptState ? storedRoutineWatchState(routine)?.mcp : undefined;
     const toolState =
       watch?.kind === "tool" && !corruptState ? storedRoutineWatchState(routine) : undefined;
-    const oneMoreCheck = error instanceof RoutineWatchToolFailure && previous?.retrying !== true;
     // Defer a key outage instead of pausing the routine.
-    if (
-      oneMoreCheck ||
-      error instanceof RoutineWatchRetry ||
-      error instanceof VaultKeyUnavailableError
-    ) {
+    if (shouldRetry) {
       if (error instanceof VaultKeyUnavailableError)
         getLogger().warn("routine.watch_deferred", { "routine.id": routine.id, error });
       // These wait a full interval and record the failure, so the next check can tell.
@@ -939,6 +835,7 @@ export async function validateRoutineWatch(
   target: { spaceId: string; userId: string; botId: string },
   computer?: { scope: string } | null,
 ): Promise<WatchBinding | undefined> {
+  if (watch.kind === "command") watchCommand(watch.command ?? "");
   if (watch.kind === "files" && computer) {
     for (const path of watch.paths ?? [])
       resolveWatchPath(parseComputerMode(computer.scope), target.botId, path);

@@ -10,8 +10,8 @@ import type {
   SandboxProvider,
   StoreBillingProvider,
 } from "@rakazo/adapter-kit";
-import { BillingCheckoutCompletedError, BillingCustomerNotFoundError } from "@rakazo/adapter-kit";
-import type { AccountingNotices, Experiments } from "@rakazo/adapters";
+import { BillingCheckoutCompletedError } from "@rakazo/adapter-kit";
+import type { AccountingNotices } from "@rakazo/adapters";
 import {
   mediaBalance,
   mediaWithinAllowance,
@@ -43,6 +43,7 @@ import {
   activeFreeByokTier,
   billingAccountForOrganization,
   byokFreeUntil,
+  canOfferPhoneTrial,
   createBillingAccount,
   creditAccount,
   effectiveBillingStatus,
@@ -64,7 +65,6 @@ import {
   publishOrganizationChange,
   releaseByokTrialCheckout,
   releaseByokTrialCheckouts,
-  replaceBillingCustomer,
   reserveByokTrialCheckout,
   syncBillingSnapshot,
   syncCreditPurchases,
@@ -131,7 +131,6 @@ export function createBillingService(
     /** The session cookie lives on the web origin, which also proxies /api to this server. */
     webOrigin: string;
     analytics?: ProductAnalytics;
-    experiments?: Experiments;
     partnerProgram?: PartnerProgram;
     scheduleLifecycleEmail?: ScheduleLifecycleEmail;
     accountingNotices?: AccountingNotices;
@@ -142,9 +141,10 @@ export function createBillingService(
   const { prisma, provider } = deps;
   const appUrl = `${deps.webOrigin}/app`;
   const returnUrl = `${deps.webOrigin}${BILLING_RETURN_PATH}`;
-  const nativeReturnUrl = (client: BillingClient) => {
+  const nativeReturnUrl = (client: BillingClient, checkout?: "success" | "cancel") => {
     // Electron opens the system browser. It may be signed out or signed in as someone else.
-    if (client === "desktop") return `${deps.webOrigin}/integrations/callback`;
+    if (client === "desktop")
+      return `${deps.webOrigin}/integrations/callback${checkout ? `?checkout=${checkout}` : ""}`;
     return client ? `${returnUrl}?client=${client}` : null;
   };
   const capabilities = provider.describe().capabilities;
@@ -163,8 +163,15 @@ export function createBillingService(
   });
   const supportsComputerSizing = () =>
     deps.sandbox && sandboxKindCapabilities(deps.sandbox.describe().id).sizedUsage === true;
-  const { price, loadByokCatalog, organization, managedOrganization, organizationBeingDeleted } =
-    createBillingLookups(prisma, provider);
+  const {
+    price,
+    loadByokCatalog,
+    organization,
+    managedOrganization,
+    organizationBeingDeleted,
+    newCustomer,
+    withLiveCustomer,
+  } = createBillingLookups(prisma, provider);
 
   async function sync(customerId: string): Promise<void> {
     await pull(customerId);
@@ -183,35 +190,6 @@ export function createBillingService(
     return runWithLogContext({ "client.os": undefined, "client.app_version": undefined }, () =>
       pullSnapshot(customerId),
     );
-  }
-
-  async function syncSnapshot(
-    customerId: string,
-    load: () => Promise<BillingSubscriptionSnapshot | null>,
-    store?: Parameters<typeof syncBillingSnapshot>[3],
-  ) {
-    const experiments = deps.experiments;
-    const result = await syncBillingSnapshot(
-      prisma,
-      customerId,
-      load,
-      store,
-      experiments?.running("trial-model-picker")
-        ? (userId) => experiments.variant("trial-model-picker", userId)
-        : undefined,
-    );
-    if (result?.enrolledOwner && result.snapshot) {
-      try {
-        deps.analytics?.capture(
-          result.enrolledOwner,
-          { name: "trial_model_picker_assigned" },
-          { id: result.snapshot.subscriptionId, at: new Date() },
-        );
-      } catch (error) {
-        getLogger().warn("trial model picker analytics failed", { error });
-      }
-    }
-    return result;
   }
 
   async function pullSnapshot(customerId: string): Promise<void> {
@@ -243,7 +221,7 @@ export function createBillingService(
       }
     }
     if (account?.storePurchaseToken) return;
-    const result = await syncSnapshot(customerId, () =>
+    const result = await syncBillingSnapshot(prisma, customerId, () =>
       provider.getCustomerSubscription(customerId),
     );
     if (!result) {
@@ -314,29 +292,6 @@ export function createBillingService(
       await sync(account.customerId);
       await underLease((tx) => releaseByokTrialCheckouts(tx, organizationId));
     });
-  }
-
-  async function newCustomer(actor: Actor, organizationId: string) {
-    return (await provider.createCustomer({ email: actor.email, organizationId })).customerId;
-  }
-
-  /** Runs `call`; if the provider deleted the customer, swaps in a new one and runs it again. */
-  async function withLiveCustomer<T>(
-    actor: Actor,
-    account: BillingAccount,
-    call: (customerId: string) => Promise<T>,
-  ): Promise<T> {
-    try {
-      return await call(account.customerId);
-    } catch (error) {
-      if (!(error instanceof BillingCustomerNotFoundError)) throw error;
-      const replaced = await replaceBillingCustomer(prisma, {
-        organizationId: account.organizationId,
-        previousCustomerId: account.customerId,
-        customerId: await newCustomer(actor, account.organizationId),
-      });
-      return call(replaced.customerId);
-    }
   }
 
   /** Opens a checkout, one per organization at a time across API instances. */
@@ -452,8 +407,8 @@ export function createBillingService(
             interval,
             tier,
             ...(hold ? { trialDays: days } : {}),
-            successUrl: nativeReturnUrl(client) ?? returnUrl,
-            cancelUrl: nativeReturnUrl(client) ?? appUrl,
+            successUrl: nativeReturnUrl(client, "success") ?? returnUrl,
+            cancelUrl: nativeReturnUrl(client, "cancel") ?? appUrl,
           });
         } catch (error) {
           // No session came out of this attempt, so its hold goes back; a newer payable
@@ -488,7 +443,6 @@ export function createBillingService(
     organizationBeingDeleted,
     billingAccountFor,
     activatePlan,
-    syncSnapshot,
     sync,
   });
   const changeByokPlan = createByokPlanChanger({
@@ -627,7 +581,10 @@ export function createBillingService(
           ? { canPay: isOwner || (!!member && organizationRole(member.role) === "admin") }
           : {}),
         trialAvailable:
-          defaultMonthlyPrice !== null && byokTrialAvailable(account, credits, hadTrial),
+          defaultMonthlyPrice !== null &&
+          byokTrialAvailable(account, credits, hadTrial) &&
+          (!phoneTrialRequired ||
+            (isOwner && (await canOfferPhoneTrial(prisma, actor.userId, organizationId)))),
         trialDays: days,
         state: (effectiveStatus ?? "none") as BillingStatus["state"],
         price:
@@ -769,8 +726,8 @@ export function createBillingService(
           provider.createCreditCheckout!({
             customerId,
             ...input,
-            successUrl: nativeReturnUrl(client) ?? returnUrl,
-            cancelUrl: nativeReturnUrl(client) ?? `${appUrl}?billing=canceled`,
+            successUrl: nativeReturnUrl(client, "success") ?? returnUrl,
+            cancelUrl: nativeReturnUrl(client, "cancel") ?? `${appUrl}?billing=canceled`,
           }),
         );
         await prisma.modelCreditAccount.update({
@@ -889,8 +846,8 @@ export function createBillingService(
             customerId,
             seats,
             ...trial,
-            successUrl: nativeReturnUrl(client) ?? returnUrl,
-            cancelUrl: nativeReturnUrl(client) ?? appUrl,
+            successUrl: nativeReturnUrl(client, "success") ?? returnUrl,
+            cancelUrl: nativeReturnUrl(client, "cancel") ?? appUrl,
           }),
         );
       } catch (error) {

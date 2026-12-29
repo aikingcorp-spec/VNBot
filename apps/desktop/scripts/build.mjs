@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { build } from "esbuild";
 import { desktopBuildDefines } from "../src/main/public-distribution.ts";
@@ -74,6 +75,20 @@ await build({
     "process.env.RAKAZO_DESKTOP_RELEASE": JSON.stringify(process.env.RAKAZO_DESKTOP_RELEASE ?? ""),
     ...distribution,
   },
+});
+
+// A name declared twice by the banner and a source file only fails when the app opens.
+for (const file of ["main.js", "page-app.js"])
+  execFileSync(process.execPath, ["--check", path.join(root, "dist", file)], { stdio: "inherit" });
+
+// What a utility process runs for `forkNode({ code })`; see src/main/system/utility-process.ts.
+await build({
+  absWorkingDir: root,
+  entryPoints: ["src/main/system/node-script.ts"],
+  outfile: path.join(root, "dist", "node-script.cjs"),
+  platform: "node",
+  format: "cjs",
+  target: "node24",
 });
 
 // The entry Electron starts: turns on the compile cache, then loads the bundle above.

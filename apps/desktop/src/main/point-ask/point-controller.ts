@@ -11,7 +11,10 @@ import type { BrowserWindow } from "electron";
 import { t } from "../i18n.js";
 import type { LiveWindowTarget, ScreenPermissionApi } from "../this-computer/host-screen.js";
 import type { LinuxPlacer } from "./linux-placer.js";
+import type { LivePointer } from "./live-drive.js";
+import { livePanelPosition } from "./live-drive.js";
 import type { PointBackend } from "./point-backend.js";
+import { WINDOWS_START_MS } from "./point-backend.js";
 import type { Shot, ShotSize } from "./point-capture.js";
 import { capturePointRegion, MIN_REGION } from "./point-capture.js";
 import type { Point, PointDisplay, Rect } from "./point-geometry.js";
@@ -31,10 +34,12 @@ import {
   PANEL_SIZE,
   PROMPT_BAR_SIZE,
   placeBeneath,
+  placeBottomCentre,
   placeTopCentre,
   sameFrame,
   union,
 } from "./point-geometry.js";
+import { createPointLiveTarget } from "./point-live-grant.js";
 import type { OverlayFrame, PointOverlays } from "./point-overlays.js";
 import { createPointSession } from "./point-session.js";
 import type { HitOutcome, PickTarget, Refusal } from "./point-target.js";
@@ -91,6 +96,7 @@ export type PointHost = {
   panelUrl(win: PanelWindow): string | undefined;
   send(state: RakazoDesktopPointAskState): void;
   shoot(display: PointDisplay, size: ShotSize, signal: AbortSignal): Promise<Shot[]>;
+  clip: Parameters<typeof createPointLiveTarget>[0]["screen"]["clip"];
   icon(file: string): Promise<string | undefined>;
   bot(value: unknown): { id: string; name: string } | undefined;
   reducedMotion(): boolean;
@@ -136,6 +142,7 @@ export function createPointController(host: PointHost) {
   let confirming = false;
   let shareRequest = 0;
   let activeApp = "";
+  let livePointer: LivePointer | null = null;
   let guide: { rect: Rect; app: string; label: string } | undefined;
   let guideTimer: NodeJS.Timeout | undefined;
   let lookup: AbortController | undefined;
@@ -148,6 +155,7 @@ export function createPointController(host: PointHost) {
   let phase: RakazoDesktopPointAskState["phase"] | null = null;
   let notice: string | null = null;
   let firstUseHint = false;
+  let preparing = false;
   let noticeTimer: NodeJS.Timeout | undefined;
   let bots: RakazoDesktopPointBot[] = [];
   let botId: string | null = null;
@@ -207,6 +215,14 @@ export function createPointController(host: PointHost) {
             ? { x: at.x - display.bounds.x, y: at.y - display.bounds.y }
             : null,
         held: !picking,
+        live: livePointer
+          ? {
+              ...livePointer,
+              from: globalToOverlay(display, { ...livePointer.from, width: 0, height: 0 }),
+              to: globalToOverlay(display, { ...livePointer.to, width: 0, height: 0 }),
+              outline: livePointer.outline ? (local(livePointer.outline) ?? undefined) : undefined,
+            }
+          : undefined,
       };
     });
   }
@@ -214,6 +230,7 @@ export function createPointController(host: PointHost) {
   function showNotice(message: string | null, forMs?: number) {
     clearTimeout(noticeTimer);
     firstUseHint = false;
+    preparing = false;
     notice = message;
     render();
     if (message && forMs) noticeTimer = setTimeout(() => showNotice(null), forMs);
@@ -268,7 +285,7 @@ export function createPointController(host: PointHost) {
   function onHover(outcome: HitOutcome | null) {
     hover = outcome;
     const snap = outcome?.kind === "target" ? JSON.stringify(outcome.target.rect) : null;
-    if (snap && notice && !firstUseHint) showNotice(null);
+    if ((snap || (outcome && preparing)) && notice && !firstUseHint) showNotice(null);
     if (snap && snap !== lastSnap) backend?.haptic?.();
     lastSnap = snap;
     render();
@@ -376,7 +393,14 @@ export function createPointController(host: PointHost) {
             : await backend.hit(point, signal);
         return acceptHit(raw, { ownPids, newKey: randomUUID, point, appOnly: !!launch });
       },
-      timeoutMs: platform === "win32" ? 3000 : platform === "linux" ? 1200 : 500,
+      timeoutMs: () =>
+        backend?.starting?.()
+          ? WINDOWS_START_MS
+          : platform === "win32"
+            ? 3000
+            : platform === "linux"
+              ? 1200
+              : 500,
       events: {
         hover: live((outcome) => {
           if (launch !== "pointer") onHover(outcome);
@@ -409,6 +433,13 @@ export function createPointController(host: PointHost) {
     pointerAt = wayland ? (at ?? null) : host.pointer();
     lastDisplayId = displayAt(all, pointerAt ?? cursor())?.id ?? all[0]?.id ?? null;
     if (!again) sessionWindow = host.panelFor(url, false);
+    // Live works the whole screen on Windows, so there is no app to choose first.
+    if (launch && platform === "win32") {
+      overlays.open(all, null, true);
+      sendState();
+      session.compose();
+      return;
+    }
     // A Live shortcut performs one hit test. It must never own the mouse or keyboard,
     // even while the helper is loading or when it cannot read the target.
     if (launch === "pointer") {
@@ -432,6 +463,9 @@ export function createPointController(host: PointHost) {
     if (!unavailable && firstUse) {
       showNotice(t("Click something to ask about it, or drag to select an area."), 5000);
       firstUseHint = true;
+    } else if (backend?.starting?.()) {
+      showNotice(t("Getting ready…"));
+      preparing = true;
     } else showNotice(unavailable);
   }
 
@@ -453,6 +487,12 @@ export function createPointController(host: PointHost) {
     return displayAt(all, center) ?? all.find((display) => display.id === lastDisplayId) ?? null;
   }
 
+  // Live on Windows works in whole windows, whose tabs and menus are at the top.
+  function placeBar(size: ShotSize, area: Rect) {
+    const place = liveLaunch && platform === "win32" ? placeBottomCentre : placeTopCentre;
+    return place(size, area);
+  }
+
   function openComposer() {
     phase = resumed ? "panel" : "composing";
     hover = null;
@@ -471,7 +511,7 @@ export function createPointController(host: PointHost) {
         : union(picks.flatMap((pick) => clipTo(pick.rect, display.bounds) ?? []));
       anchor = picked ? { rect: picked, display } : null;
       const size = liveLaunch ? LIVE_BAR_SIZE : picked ? COMPOSER_SIZE : PROMPT_BAR_SIZE;
-      const at = picked ? placeBeneath(picked, size, area) : placeTopCentre(size, area);
+      const at = picked ? placeBeneath(picked, size, area) : placeBar(size, area);
       composerAbove = picked !== null && at.y < picked.y + picked.height;
       card = { ...at, ...size };
       win.setBounds(frameOf(card));
@@ -786,54 +826,49 @@ export function createPointController(host: PointHost) {
       composerAbove = false;
       showSelection = false;
       render();
-      placeWindow(
-        sessionWindow,
-        { ...size, ...placeTopCentre(size, cardOf(display.workArea)) },
-        false,
-      );
+      placeWindow(sessionWindow, { ...size, ...placeBar(size, cardOf(display.workArea)) }, false);
       const controller = new AbortController();
       activeApp = pick?.source.app ?? "";
-      let currentWindow = new AbortController();
-      const target: LiveWindowTarget = {
+      const win = sessionWindow;
+      const target = createPointLiveTarget({
         appId: pick?.windowKey.split(":")[1] ?? "",
         pid,
         windowId,
-        signal: AbortSignal.any([controller.signal, currentWindow.signal]),
-        application: backend?.application,
-        fill: backend?.fill,
-      };
-      if (liveLaunch) {
-        target.session = async (signal, switchTo) => {
-          if (host.locked() || controller.signal.aborted || signal.aborted) return;
-          if (switchTo) {
-            const previous = currentWindow;
-            const next = await backend?.switchApp?.(
-              switchTo,
-              AbortSignal.any([signal, target.signal]),
-            );
-            if (
-              !next ||
-              ownPids.has(next.pid) ||
-              (platform === "win32" && !/^w-[0-9]+$/.test(next.windowId ?? "")) ||
-              signal.aborted ||
-              controller.signal.aborted ||
-              previous !== currentWindow ||
-              host.locked()
-            )
-              return;
-            previous.abort();
-            clearGuide();
+        name: activeApp,
+        signal: controller.signal,
+        standalone: liveLaunch,
+        handsFree,
+        windows: platform === "win32",
+        backend,
+        ownPids,
+        onApp(name) {
+          activeApp = name;
+          clearGuide();
+          render();
+        },
+        screen: {
+          locked: host.locked,
+          pointer: host.pointer,
+          motion: () => !host.reducedMotion(),
+          displays: host.displays,
+          displayNear: host.displayNear,
+          shoot: host.shoot,
+          clip: host.clip,
+          makeRoom(path) {
+            if (win.isDestroyed() || host.panel() !== win) return false;
+            const panel = win.getBounds();
+            if (!clipTo(panel, path)) return true;
+            const moved = livePanelPosition(panel, path, host.displays());
+            if (!moved) return false;
+            placeWindow(win, cardOf(moved), false);
+            return !clipTo(win.getBounds(), path);
+          },
+          show(pointer) {
+            livePointer = pointer;
             render();
-            currentWindow = new AbortController();
-            target.signal = AbortSignal.any([controller.signal, currentWindow.signal]);
-            target.pid = next.pid;
-            target.windowId = next.windowId;
-            target.appId = next.appId;
-            activeApp = next.name;
-          }
-          return { app: target.appId, name: activeApp, ...(handsFree ? { handsFree: true } : {}) };
-        };
-      }
+          },
+        },
+      });
       sharing = { target, grant: randomUUID(), controller };
       return sharing.grant;
     },

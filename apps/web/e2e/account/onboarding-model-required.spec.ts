@@ -27,14 +27,15 @@ test("onboarding cannot continue with an empty or failed model catalog", async (
   await signup(page, `catalog-${stamp}@rakazo.test`, "password12", "Model setup");
   await exploreAfterInterview(page);
 
-  await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect your AI account" })).toBeVisible();
   await expect(page.getByTestId("onboarding-model-skip")).toHaveCount(0);
   for (const next of ["empty", "failed"] as const) {
     if (next === "failed") {
       unavailable = next;
       await page.reload();
+      await page.getByRole("button", { name: "I use another AI" }).click();
     }
-    await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Connect your AI account" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
     await expect(page.getByRole("heading", { name: "Create your first bot" })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Message Chief" })).toHaveCount(0);
@@ -51,13 +52,22 @@ test("hosted compatible providers appear in onboarding and require a key", async
   });
   const probes: Array<{ baseUrl: string; apiKey?: string }> = [];
   await page.route("**/rpc/models/probeOpenAiCompatible", (route) => {
-    probes.push(route.request().postDataJSON().json);
-    return route.fulfill({ json: { json: { models: ["first-model", "second-model"] } } });
+    const input = route.request().postDataJSON().json as (typeof probes)[number];
+    probes.push(input);
+    const label = input.baseUrl.includes("concentrate.ai") ? "Concentrate Chat" : "Ollama Chat";
+    return route.fulfill({
+      json: {
+        json: {
+          models: ["first-model", "second-model"],
+          modelLabels: { "first-model": label, "second-model": `${label} 2` },
+        },
+      },
+    });
   });
   const stamp = Date.now();
   await signup(page, `hosted-models-${stamp}@rakazo.test`, "password12", "Model setup");
   await exploreAfterInterview(page);
-  await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect your AI account" })).toBeVisible();
   await page.getByRole("button", { name: "More providers", exact: true }).click();
   const providerPicker = page.getByRole("combobox", { name: "Provider" });
   const continueButton = page.getByRole("button", { name: "Continue", exact: true });
@@ -74,8 +84,8 @@ test("hosted compatible providers appear in onboarding and require a key", async
   await captureScreenshot(page, testInfo, "onboarding-concentrate");
   await apiKey.fill("fake-concentrate-key");
   await models.click();
-  await page.getByText("second-model", { exact: true }).click();
-  await expect(models).toHaveText("second-model");
+  await page.getByText("Concentrate Chat 2", { exact: true }).click();
+  await expect(models).toHaveText("Concentrate Chat 2");
   await expect(continueButton).toBeEnabled();
 
   await providerPicker.click();
@@ -92,7 +102,8 @@ test("hosted compatible providers appear in onboarding and require a key", async
   });
   await expect(continueButton).toBeDisabled();
   await models.click();
-  await page.getByText("first-model", { exact: true }).click();
+  await page.getByText("Ollama Chat", { exact: true }).click();
+  await expect(models).toHaveText("Ollama Chat");
   await expect(continueButton).toBeEnabled();
   await apiKey.fill("");
   await expect(continueButton).toBeDisabled();
@@ -110,7 +121,8 @@ test("Included AI is chosen like a provider, with nothing else to fill in", asyn
       const response = await route.fetch();
       const body = (await response.json()) as { json?: Record<string, unknown> };
       const me = path === "me" ? body.json : body.json?.me;
-      if (me) Object.assign(me, { needsModel: true, billingEnabled: true });
+      if (me)
+        Object.assign(me, { needsModel: true, billingEnabled: true, needsGuidedOnboarding: false });
       await route.fulfill({ response, json: body });
     });
   }
@@ -147,7 +159,7 @@ test("Included AI is chosen like a provider, with nothing else to fill in", asyn
   await creditsOption.click();
   await expect(page.getByRole("combobox", { name: "Model", exact: true })).toHaveCount(0);
   await expect(page.getByLabel(/API key/)).toHaveCount(0);
-  await captureScreenshot(page, testInfo, "onboarding-rakazo-credits");
+  await captureScreenshot(page, testInfo, "onboarding-vnbot-credits");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect.poll(() => funding).toEqual({ funding: "credits", surface: "web" });
 });

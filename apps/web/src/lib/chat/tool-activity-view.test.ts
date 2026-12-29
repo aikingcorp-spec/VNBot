@@ -123,6 +123,7 @@ describe("current work from structured events", () => {
     ];
     expect(currentWork(live(blocks), true)).toEqual({
       kind: "detail",
+      toolId: "shell",
       line: `Running: ${command}`,
     });
   });

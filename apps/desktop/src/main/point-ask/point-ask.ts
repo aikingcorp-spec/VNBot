@@ -24,6 +24,7 @@ import { navigateWindowToDeepLink } from "../windows/deep-link.js";
 import { revealSecondInstanceWindow } from "../windows/second-instance.js";
 import { hyprctl, linuxDesktop } from "./linux.js";
 import { createLinuxPlacer, grim } from "./linux-placer.js";
+import { clipText } from "./live-clipboard.js";
 import { transcribeLive } from "./local-speech.js";
 import type { PointAskPrefs } from "./point-ask-settings.js";
 import {
@@ -75,6 +76,7 @@ function registerPointAsk(deps: {
   permissions: ScreenPermissionApi;
   resumeSetup: () => void;
   configureComputer: () => void;
+  configureVoice: () => void;
   openInApp: (botId: string) => void;
 }) {
   const platform = process.platform;
@@ -109,10 +111,10 @@ function registerPointAsk(deps: {
 
   function liveDeviceId(url: string | undefined) {
     if (!url || !supportsLive) return;
-    if (desktop.currentSetup?.mode === "new")
-      return desktop.hostComputer?.isEnabled() && url === desktop.localStack.webUrl()
-        ? "this-computer"
-        : undefined;
+    if (desktop.currentSetup?.mode === "new") {
+      if (url !== desktop.localStack.webUrl()) return;
+      if (desktop.hostComputer?.isEnabled()) return "this-computer";
+    }
     const device = desktop.userDevices?.state(new URL(url).origin);
     return device?.allowed ? device.deviceId : undefined;
   }
@@ -166,18 +168,21 @@ function registerPointAsk(deps: {
       if (!win || win.isDestroyed() || !win.isVisible()) return false;
       const target = pointAskTarget();
       if (!target || !liveDeviceId(target.url)) return false;
+      const wholeScreen = platform === "win32";
       const names = consent?.recipients.map((r) => r.name).join(", ") || t("your voice provider");
       const { key, remembered } = liveApproval(
         prefs,
         new URL(target.url).origin,
         owner,
         standalone ? consent : undefined,
+        wholeScreen,
       );
-      if (remembered) return prefs.handsFree ? "handsFree" : true;
+      if (remembered) return wholeScreen || prefs.handsFree ? "handsFree" : true;
       const { response, checkboxChecked } = await dialog.showMessageBox(win, {
         type: "question",
-        message:
-          key || !app
+        message: wholeScreen
+          ? t("Allow VNBot to control your screen?")
+          : key || !app
             ? t("Allow {provider} to control apps when you start Live?", { provider: names })
             : standalone
               ? t(
@@ -185,32 +190,37 @@ function registerPointAsk(deps: {
                   { app },
                 )
               : t("Let your voice provider read and control {app} while you talk?", { app }),
-        detail:
-          (standalone && supportsLocalSpeech && prefs.localSpeech
-            ? t(
-                "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.",
-                { provider: names },
-              )
-            : key && !app
+        detail: wholeScreen
+          ? t(
+              "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.",
+            ) +
+            "\n\n" +
+            t("{provider} may receive your audio and images of your screen.", { provider: names })
+          : (standalone && supportsLocalSpeech && prefs.localSpeech
               ? t(
-                  "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.",
+                  "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.",
                   { provider: names },
                 )
-              : key
+              : key && !app
                 ? t(
-                    "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.",
-                    { app, provider: names },
+                    "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.",
+                    { provider: names },
                   )
-                : t(
-                    "It will receive your audio and window text, and may see images of the whole app window.",
-                  )) +
-          (key
-            ? "\n\n" +
-              t(
-                "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.",
-              )
-            : ""),
-        ...(key
+                : key
+                  ? t(
+                      "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.",
+                      { app, provider: names },
+                    )
+                  : t(
+                      "It will receive your audio and window text, and may see images of the whole app window.",
+                    )) +
+            (key
+              ? "\n\n" +
+                t(
+                  "Hands-free Live can switch apps, click and fill empty fields without asking. Nearby voices or misleading screens could trigger actions.",
+                )
+              : ""),
+        ...(key && !wholeScreen
           ? {
               checkboxLabel: t("Allow hands-free Live on this device"),
               checkboxChecked: false,
@@ -222,7 +232,7 @@ function registerPointAsk(deps: {
         noLink: true,
       });
       if (response !== 1 || win.isDestroyed() || !win.isVisible() || panel() !== win) return false;
-      const handsFree = !!key && checkboxChecked === true;
+      const handsFree = wholeScreen || (!!key && checkboxChecked === true);
       if (key) await updatePrefs("settings", { ...prefs, liveConsent: key, handsFree });
       return handsFree ? "handsFree" : true;
     },
@@ -246,6 +256,7 @@ function registerPointAsk(deps: {
     panelUrl: (win) => appWindowTargets.get(win as BrowserWindow),
     send: (state) =>
       pointAskTarget()?.webContents.send("desktop.pointAsk.state", withLiveDevice(state)),
+    clip: clipText,
     shoot: async (display, size, signal) =>
       placer
         ? [
@@ -441,6 +452,12 @@ function registerPointAsk(deps: {
     point.close("closed");
     deps.openInApp(id);
   });
+  handleIpc("desktop.pointAsk.openSettings", (_event, section) => {
+    if (section !== "voice" && section !== "computer") return;
+    point.close("closed");
+    if (section === "voice") deps.configureVoice();
+    else deps.configureComputer();
+  });
 
   powerMonitor.on("lock-screen", () => point.close("locked"));
   powerMonitor.on("suspend", () => point.close("suspended"));
@@ -506,6 +523,7 @@ export function registerTrayAndPointAsk(
   const pointAsk = registerPointAsk({
     permissions,
     configureComputer: () => showApp((win) => win.webContents.send("desktop.settings.computer")),
+    configureVoice: () => showApp((win) => win.webContents.send("desktop.settings.voice")),
     resumeSetup: () => showApp((win) => win.webContents.send("desktop.pointAskSettings.open")),
     openInApp: (botId) =>
       showApp((win) =>

@@ -8,11 +8,11 @@ import {
   validateCreditOfferingChoice,
 } from "@rakazo/adapters";
 import type { ActionApprovalRule, Actor, SettingsScope } from "@rakazo/contracts";
-import { approvalModeFromPreference } from "@rakazo/core";
+import { approvalModeFromPreference, effectiveAwayMode } from "@rakazo/core";
 import { findAutoReviewPreference } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
 
-export const defaultAutoReviewPreference = { enabled: true, skipApprovals: false };
+export const defaultAutoReviewPreference = { enabled: true, skipApprovals: false, awayMode: null };
 
 export function approvalRuleDto(row: {
   id: string;
@@ -47,7 +47,8 @@ export async function loadAutoReviewSettings(
     findAutoReviewPreference(deps.prisma, actor, scope),
   ]);
   const stored = preference ?? defaultAutoReviewPreference;
-  const settings = { ...stored, mode: approvalModeFromPreference(stored) };
+  const mode = approvalModeFromPreference(stored);
+  const settings = { ...stored, mode, awayMode: effectiveAwayMode(mode, stored.awayMode) };
   const deploymentChecker = role.primarySource === "deployment" ? role.primary : null;
   const memberChoices = [
     ...(deploymentChecker || !role.primary ? [] : [role.primary]),

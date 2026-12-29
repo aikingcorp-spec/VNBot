@@ -647,7 +647,13 @@ const PLATFORMS: MessagingPlatformDescriptor[] = [
   {
     provider: "slack",
     outbound: slackOutbound,
-    capabilities: { direct: true, groups: true, receipt: "reaction", files: true },
+    capabilities: {
+      direct: true,
+      groups: true,
+      receipt: "reaction",
+      files: true,
+      customSenderName: true,
+    },
   },
 ];
 
@@ -1673,32 +1679,46 @@ describe("independent subagent delivery", () => {
     );
   });
 
-  it("keeps private answers in delegated work out of an external group", async () => {
-    const t = delegated([
-      {
-        kind: "channel_message",
-        channelId: "ch-1",
-        provider: "sendblue",
-        fromAddress: "sender",
-        fromLabel: "Sender",
-        text: "Research",
-        hop: 0,
-      },
-    ]);
-    t.world.messages.push({
-      id: "private-answer",
-      runId: "parent",
-      threadId: "thread-1",
-      role: "bot",
-      seq: 4,
-      clientNonce: null,
-      replyToMessageId: null,
-      blocks: [{ kind: "ask", text: "Private", status: "answered", answer: "Private answer" }],
-    });
-    await t.delivery.deliverRun("run-1");
-    expect(t.sendToThread).not.toHaveBeenCalled();
-    expect(t.world.outbound).toEqual([]);
-  });
+  it.each(["parent", "second-helper"])(
+    "keeps private answers from %s out of an external group",
+    async (answerRunId) => {
+      const t = delegated([
+        {
+          kind: "channel_message",
+          channelId: "ch-1",
+          provider: "sendblue",
+          fromAddress: "sender",
+          fromLabel: "Sender",
+          text: "Research",
+          hop: 0,
+        },
+      ]);
+      if (answerRunId === "second-helper") {
+        const parent = t.prisma.run.findFirst;
+        Object.assign(t.world.runs[0]!, { delegatedFromRunId: "first-helper" });
+        Object.assign(t.prisma.run, {
+          findFirst: async ({ where }: { where: { id: string } }) =>
+            where.id === "first-helper"
+              ? { trigger: "helper", delegatedFromRunId: "parent", helperReport: "run-1" }
+              : parent({ where }),
+          findMany: async () => [{ id: "first-helper" }, { id: "second-helper" }],
+        });
+      }
+      t.world.messages.push({
+        id: "private-answer",
+        runId: answerRunId,
+        threadId: "thread-1",
+        role: "bot",
+        seq: 4,
+        clientNonce: null,
+        replyToMessageId: null,
+        blocks: [{ kind: "ask", text: "Private", status: "answered", answer: "Private answer" }],
+      });
+      await t.delivery.deliverRun("run-1");
+      expect(t.sendToThread).not.toHaveBeenCalled();
+      expect(t.world.outbound).toEqual([]);
+    },
+  );
 
   it.each([false, true])(
     "keeps a result influenced by private app steering out of external delivery (team: %s)",
@@ -2376,6 +2396,50 @@ describe("deliverRun for team chat", () => {
     ]);
     expect(t.world.externalMessages[0]!.status).toBe("delivered");
     expect(sendJobs(t)).toEqual([]);
+  });
+
+  it("names the bot on platforms that support it, but not on notices, group posts or other platforms", async () => {
+    const t = setup();
+    t.world.identities.push({
+      id: "mi-slack",
+      botId: "bot-1",
+      userId: "user-1",
+      spaceId: "ws-1",
+      provider: "slack",
+      address: "U1",
+      dmThreadId: "slack:D1:",
+      lastInboundAt: new Date(),
+      outboundSinceInbound: 0,
+    });
+    addRun(t.world, { replies: [text("m-1", "Done.")] });
+    Object.assign(t.world.messages.at(-1)!, { botId: "bot-2" });
+    await t.delivery.record(threadLane(teamThread), [
+      { ...post(teamThread, "Done."), kind: "team", sourceMessageId: "m-1" },
+      { ...post(teamThread, "Could not finish."), kind: "team", sourceMessageId: "src-run-1" },
+      { ...post(teamThread, "Alice's agent: Done."), sourceMessageId: "m-1" },
+    ]);
+    const slackDm = { kind: "dm" as const, identityId: "mi-slack", body: "Done." };
+    await t.delivery.record({ identityId: "mi-slack" }, [
+      { ...slackDm, idempotencyKey: "msg:m-1", sourceMessageId: "m-1" },
+      { ...slackDm, idempotencyKey: "linked" },
+    ]);
+    await t.delivery.record(dm, [
+      {
+        kind: "dm",
+        identityId: "mi-1",
+        body: "Done.",
+        idempotencyKey: "msg:m-1:dm",
+        sourceMessageId: "m-1",
+      },
+    ]);
+    expect(requests(t).map((request) => request.botName)).toEqual([
+      "Helper",
+      undefined,
+      undefined,
+      "Helper",
+      undefined,
+      undefined,
+    ]);
   });
 
   it.each([false, true])(

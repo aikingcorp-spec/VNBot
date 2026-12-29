@@ -1,12 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { isIdentityConfirmationRequired } from "@rakazo/contracts";
 import { Button, Spinner, toast } from "@rakazo/ui-web";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { reportClientError } from "../../lib/platform/monitoring";
 import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { useIdentityConfirmation } from "../account/ConfirmIdentityDialog";
+import { Notice } from "../Notice";
 import { SettingsRow } from "./SettingsRows";
 
 export function AccountDataSettings({
@@ -19,18 +20,39 @@ export function AccountDataSettings({
   standalone?: "export" | "import";
 }) {
   const { t } = useLingui();
+  const omissions = t`Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals.`;
+  const [incompleteBoards, setIncompleteBoards] = useState<string[]>([]);
+  const notice = (
+    <>
+      <p className="text-body-sm text-muted-foreground">{omissions}</p>
+      {incompleteBoards.length > 0 && (
+        <Notice tone="error" className="mt-2">
+          <Trans>
+            This export is missing some board data. Keep the originals for these boards.
+          </Trans>
+          {incompleteBoards.map((board) => (
+            <span key={board} className="block">
+              {board}
+            </span>
+          ))}
+        </Notice>
+      )}
+    </>
+  );
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   const fileInput = useRef<HTMLInputElement>(null);
   const transfer = useSave({
     save: async (action: "export" | File, rpc) => {
       if (action === "export") {
-        const { token } = await withIdentityConfirmation(() => rpc.export.accountToken());
+        const { token, incompleteBoards = [] } = await withIdentityConfirmation(() =>
+          rpc.export.accountToken(),
+        );
         // A download link, not a fetch, so the browser or Electron saves the stream natively.
         const link = document.createElement("a");
         link.href = `/api/account/export?token=${encodeURIComponent(token)}`;
         link.download = "";
         link.click();
-        return false;
+        return incompleteBoards;
       }
       let response: Response;
       try {
@@ -54,10 +76,14 @@ export function AccountDataSettings({
       await onImported?.().catch((error: unknown) =>
         reportClientError(error, "account.import.refresh"),
       );
-      return true;
+      return null;
     },
-    onSaved: (imported) => {
-      if (imported) toast.success(t`Imported`);
+    onSaved: (boards) => {
+      if (boards === null) toast.success(t`Imported`, { description: omissions });
+      else {
+        setIncompleteBoards(boards);
+        toast.info(t`Download requested`, { description: omissions });
+      }
     },
     onFailed: (error) => {
       if (!isIdentityConfirmationRequired(error))
@@ -88,6 +114,7 @@ export function AccountDataSettings({
   if (standalone === "export")
     return (
       <>
+        {notice}
         {exportButton}
         {identityDialog}
       </>
@@ -120,7 +147,13 @@ export function AccountDataSettings({
       />
     </>
   );
-  if (standalone === "import") return importControl;
+  if (standalone === "import")
+    return (
+      <>
+        {notice}
+        {importControl}
+      </>
+    );
   return (
     <>
       <SettingsRow
@@ -131,7 +164,9 @@ export function AccountDataSettings({
             {importControl}
           </>
         }
-      />
+      >
+        {notice}
+      </SettingsRow>
       {onImportAgent ? (
         <SettingsRow
           label={<Trans>Agent from another app</Trans>}

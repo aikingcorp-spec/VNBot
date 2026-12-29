@@ -4,6 +4,7 @@ import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@rakazo/core
 import { mentionChipKey, truncateSlashDescription } from "@rakazo/core";
 import { Button, Dialog, DialogContent, DialogTitle, DialogTrigger } from "@rakazo/ui-web";
 import {
+  Activity,
   ArrowUp,
   AudioLines,
   Box,
@@ -20,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { skillDescription } from "../../../lib/builtin-skill-text";
 import type { PendingAttachment } from "../chat/chat-shared";
+import { hasOpenDismissOverlay } from "../shell-shortcuts";
 import { MentionOptionIcon, slashActionLabel } from "./composer-mentions";
 import type { useHoldToTalk } from "./hold-to-talk";
 import { HoldToTalkControls } from "./hold-to-talk";
@@ -40,10 +42,10 @@ export function composerGrid(expanded: boolean, docked: boolean, hasModelPicker:
   const bar = `grid-cols-[auto_minmax(min(8rem,25%),1fr)_minmax(0,max-content)] ${padding}`;
   if (!hasModelPicker) return { bar, secondRow: "", field: "col-start-2" };
   return {
-    bar: `${bar} @max-[22rem]/composer:grid-cols-[auto_minmax(0,1fr)_minmax(0,max-content)] @max-[22rem]/composer:gap-x-2 @max-[22rem]/composer:gap-y-2 @max-[22rem]/composer:pt-3`,
-    secondRow: "@max-[22rem]/composer:row-start-2",
+    bar: `${bar} @max-[28rem]/composer:grid-cols-[auto_minmax(0,1fr)_minmax(0,max-content)] @max-[28rem]/composer:gap-x-2 @max-[28rem]/composer:gap-y-2 @max-[28rem]/composer:pt-3`,
+    secondRow: "@max-[28rem]/composer:row-start-2",
     field:
-      "col-start-2 @max-[22rem]/composer:col-span-3 @max-[22rem]/composer:col-start-1 @max-[22rem]/composer:row-start-1 @max-[22rem]/composer:px-1.5",
+      "col-start-2 @max-[28rem]/composer:col-span-3 @max-[28rem]/composer:col-start-1 @max-[28rem]/composer:row-start-1 @max-[28rem]/composer:px-1.5",
   };
 }
 
@@ -304,6 +306,12 @@ export function SlashPicker({
         </button>
       ))}
       {actions.map((action, actionIndex) => {
+        const Icon =
+          action.id === "diagnose"
+            ? Activity
+            : action.id === "side-chat"
+              ? MessagesSquare
+              : Settings;
         const label = slashActionLabel(action.id);
         const index = skills.length + actionIndex;
         return (
@@ -321,15 +329,7 @@ export function SlashPicker({
               index === activeIndex ? "bg-accent" : ""
             }`}
           >
-            {action.id === "side-chat" ? (
-              <MessagesSquare
-                size={16}
-                strokeWidth={1.7}
-                className="shrink-0 text-muted-foreground"
-              />
-            ) : (
-              <Settings size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />
-            )}
+            <Icon size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />
             <span className="text-body text-foreground">{label}</span>
           </button>
         );
@@ -339,7 +339,7 @@ export function SlashPicker({
 }
 
 /** Escape on its own: not repeated, ending an IME composition, or with a modifier. */
-export function isBareEscape(event: KeyboardEvent) {
+function isBareEscape(event: KeyboardEvent) {
   return (
     event.key === "Escape" &&
     !event.repeat &&
@@ -350,6 +350,40 @@ export function isBareEscape(event: KeyboardEvent) {
     !event.metaKey &&
     !event.altKey
   );
+}
+
+/** Handles bare Escape in the composer: stop an active run before dismissing the side panel. */
+export function handleComposerEscape(
+  event: KeyboardEvent,
+  {
+    pickKeys,
+    running,
+    stopping,
+    recordingLocked,
+    onStop,
+    onDismissPanel,
+  }: {
+    pickKeys: string | undefined;
+    running: boolean;
+    stopping: boolean;
+    recordingLocked: boolean;
+    onStop: () => Promise<void>;
+    onDismissPanel?: () => boolean;
+  },
+) {
+  if (
+    !isBareEscape(event) ||
+    event.defaultPrevented ||
+    pickKeys !== undefined ||
+    hasOpenDismissOverlay()
+  )
+    return;
+  if (running && !stopping && !recordingLocked) {
+    event.preventDefault();
+    void onStop();
+    return;
+  }
+  if (!recordingLocked && onDismissPanel?.()) event.preventDefault();
 }
 
 export function ComposerAttach({
@@ -406,7 +440,13 @@ export function ComposerActions({
   secondRow: string;
   talk: ReturnType<typeof useHoldToTalk>;
   running: boolean;
-  voiceCall?: { open: () => void; ready: boolean; active: boolean };
+  voiceCall?: {
+    open: () => void;
+    ready: boolean;
+    loading?: boolean;
+    active: boolean;
+    retry?: { run: () => void; busy: boolean };
+  };
   showTalk: boolean | "voice";
   talkDisabled: boolean;
   sendDisabled: boolean | undefined;
@@ -453,14 +493,31 @@ export function ComposerActions({
       ) : (
         <>
           {showTalk ? <HoldToTalkControls talk={talk} disabled={talkDisabled} /> : null}
-          {voiceCall ? (
+          {voiceCall?.retry ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-auto min-h-8 whitespace-normal text-start"
+              disabled={voiceCall.retry.busy}
+              onClick={voiceCall.retry.run}
+            >
+              {t`Couldn’t check voice. Try again`}
+            </Button>
+          ) : voiceCall ? (
             <IconTooltip label={callLabel}>
               <Button
                 size="icon"
                 aria-label={callLabel}
                 data-testid="call-button"
                 data-voice-ready={voiceCall.ready ? "" : undefined}
-                disabled={sending || stopping || Boolean(talk.recording) || talk.transcribing}
+                disabled={
+                  voiceCall.loading ||
+                  sending ||
+                  stopping ||
+                  Boolean(talk.recording) ||
+                  talk.transcribing
+                }
                 onClick={voiceCall.open}
                 style={sendStyle}
                 className={sendClassName}

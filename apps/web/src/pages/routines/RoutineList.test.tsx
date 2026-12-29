@@ -97,6 +97,26 @@ it("turns a routine off from its row's switch", async () => {
   expect(onEdit).not.toHaveBeenCalled();
 });
 
+it("shows which routine receives no app events or may have missed some, only while it is on", async () => {
+  const app = {
+    crons: [],
+    subscriptions: [
+      { kind: "app" as const, provider: "mail", app: "mail", event: "new", accountId: "acc" },
+    ],
+  };
+  const review = [{ key: "k", from: "2026-01-01T00:00:00Z", until: "2026-01-02T00:00:00Z" }];
+  await render({
+    routines: [
+      { ...routine(1), ...app, unavailableAppTriggers: ["k"], appTriggerReviews: review },
+      { ...routine(2), ...app, appTriggerReviews: review },
+      { ...routine(3), ...app, active: false, unavailableAppTriggers: ["k"] },
+    ],
+  });
+  expect(container.textContent?.match(/No events are arriving/g)).toHaveLength(1);
+  expect(container.textContent?.match(/Some messages may be missing/g)).toHaveLength(1);
+  expect(container.textContent).not.toContain("No trigger");
+});
+
 it("previews only the first three routines", async () => {
   await render({ routines: [1, 2, 3, 4].map(routine), preview: true });
   expect([...container.querySelectorAll('[role="switch"]')]).toHaveLength(3);

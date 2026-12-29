@@ -113,6 +113,7 @@ import { endCall, hangUp, setMuted } from "./call-session";
 import {
   endedStreamCallCount,
   getIncomingCall,
+  IncomingCallVoiceSetupError,
   respondInApp,
   respondToMobileCall,
   startIncomingCalls,
@@ -800,8 +801,8 @@ describe("mobile incoming calls", () => {
   it("refuses to answer when neither a voice provider nor on-device voice is enabled", async () => {
     fake.voiceReady = false;
     const call = await ring();
-    await expect(respondToMobileCall(call, "answer")).rejects.toThrow(
-      "Add a voice provider in Voice settings.",
+    await expect(respondToMobileCall(call, "answer")).rejects.toBeInstanceOf(
+      IncomingCallVoiceSetupError,
     );
     expect(fake.rpc).not.toHaveBeenCalledWith(
       "threads/answerCall",

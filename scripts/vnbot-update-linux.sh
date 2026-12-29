@@ -51,13 +51,25 @@ if [ "$actual" != "$sha512" ]; then
   exit 1
 fi
 
-echo "Installing VNBot ${version}..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq >/dev/null
+
+# The running app reads its files as it goes, so it stops before they are replaced. It starts
+# again however this script ends.
+service=
+if systemctl is-enabled vnbot.service >/dev/null 2>&1 ||
+  systemctl is-active vnbot.service >/dev/null 2>&1; then
+  service=1
+  echo "Stopping VNBot..."
+  trap 'systemctl start vnbot.service || echo "VNBot did not start. Run this installer again." >&2; rm -rf "$work"' EXIT
+  systemctl stop vnbot.service
+fi
+
+echo "Installing VNBot ${version}..."
 apt-get install -y -qq "$work/$deb" >/dev/null
 
-if systemctl list-unit-files vnbot.service >/dev/null 2>&1 && systemctl is-enabled vnbot.service >/dev/null 2>&1; then
-  systemctl restart vnbot.service
-  echo "Restarted the vnbot service."
+if [ -n "$service" ]; then
+  systemctl start vnbot.service
+  echo "Started the vnbot service."
 fi
 echo "VNBot $(dpkg-query -W -f='${Version}' vnbot) is installed."

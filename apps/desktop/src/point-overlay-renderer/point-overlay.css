@@ -136,6 +136,68 @@ body {
   display: none;
 }
 
+.live svg {
+  transform: scale(1.5);
+  transform-origin: 2px 1.5px;
+}
+
+.live .badge {
+  left: 20px;
+  top: 28px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+
+.live.badge-left .badge {
+  left: auto;
+  right: 12px;
+}
+
+.live.badge-above .badge {
+  top: auto;
+  bottom: 20px;
+}
+
+.live-outline,
+.live-ripple {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--bot);
+  pointer-events: none;
+}
+
+.live-outline {
+  border-radius: 6px;
+  animation: live-outline 600ms ease-out forwards;
+}
+
+.live-ripple {
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  animation: live-ripple 310ms ease-out forwards;
+}
+
+@keyframes live-outline {
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes live-ripple {
+  from {
+    transform: scale(0.45);
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
 .notice {
   position: absolute;
   left: 50%;
@@ -160,6 +222,11 @@ body {
 
   .highlight {
     transition: none;
+  }
+
+  .live-ripple {
+    animation-name: live-outline;
+    animation-duration: 200ms;
   }
 }
 

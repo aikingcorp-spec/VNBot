@@ -41,6 +41,14 @@ test("needs-you computer card opens a group member bot computer", async ({ page 
   await expect(page.getByTestId("computer-viewport")).toBeVisible();
   await expectSidebarEdgeClickReachesComputer(page);
   await captureScreenshot(page, testInfo, "computer-needs-you-card-group-open");
+
+  // On a phone every control stays on the screen, so the person can always leave.
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const button of await page.getByTestId("computer-chrome").getByRole("button").all())
+    await expect(button).toBeInViewport({ ratio: 1 });
+  await captureScreenshot(page, testInfo, "computer-needs-you-card-group-phone");
+  await page.getByRole("button", { name: "Close computer" }).click();
+  await expect(page.getByTestId("computer-viewport")).toBeHidden();
 });
 
 // The expanded bots sidebar's resize edge sits at x = 308-316px; the computer covers it.
@@ -61,8 +69,7 @@ async function expectSidebarEdgeClickReachesComputer(page: Page) {
 }
 
 async function mockGroupComputerCard(page: Page, groupId: string, botId: string) {
-  const { userId } = await rpc<{ userId: string }>(page, "me", null);
-  const run = { id: "run-needs-you", botId, userId, status: "waiting_takeover" };
+  const { userId } = await rpc<{ userId: string }>(page, "me", {});
   await page.route("**/rpc/threads/get", async (route) => {
     const post = route.request().postData() ?? "";
     if (!post.includes(groupId)) {
@@ -86,11 +93,30 @@ async function mockGroupComputerCard(page: Page, groupId: string, botId: string)
       });
       return;
     }
+    const createdAt = new Date().toISOString();
+    // Only the member whose run waits is told the computer needs them.
+    const run = {
+      id: "run-needs-you",
+      botId,
+      threadId: snap.threadId,
+      userId,
+      taskId: "task-needs-you",
+      status: "waiting_takeover",
+      trigger: "user",
+      routineId: null,
+      modelProvider: null,
+      modelId: null,
+      error: null,
+      startedAt: createdAt,
+      completedAt: null,
+      createdAt,
+    };
     await route.fulfill({
       contentType: "application/json",
       body: JSON.stringify({
         json: {
           ...snap,
+          run,
           activeRuns: [run],
           messages: [
             ...messages,
@@ -102,7 +128,7 @@ async function mockGroupComputerCard(page: Page, groupId: string, botId: string)
               role: "bot",
               botId,
               blocks: [{ kind: "computer", state: "Needs you", text: "Sign in to continue." }],
-              createdAt: new Date().toISOString(),
+              createdAt,
             },
           ],
         },

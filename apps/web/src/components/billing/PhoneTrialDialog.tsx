@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useNow } from "@rakazo/chat-ui/hooks";
 import type { BillingStatus } from "@rakazo/contracts";
+import { TRIAL_START_UNAVAILABLE } from "@rakazo/contracts";
 import { isBillingUnavailable } from "@rakazo/i18n/user-error";
 import {
   Button,
@@ -28,6 +29,17 @@ function retryAfterSeconds(error: Error | null) {
     typeof data.retryAfterSeconds === "number"
     ? data.retryAfterSeconds
     : 0;
+}
+
+function remainingVerificationChecks(error: Error | null) {
+  const data = error && "data" in error && error.data;
+  if (
+    data &&
+    typeof data === "object" &&
+    "remainingChecks" in data &&
+    typeof data.remainingChecks === "number"
+  )
+    return data.remainingChecks;
 }
 
 function trialLimitReference(error: Error | null) {
@@ -133,6 +145,9 @@ export function PhoneTrialDialog({
   });
 
   const reference = trialLimitReference(requestSave.error) ?? trialLimitReference(verifySave.error);
+  const trialAlreadyUsed =
+    errorCode(requestSave.error) === TRIAL_START_UNAVAILABLE ||
+    errorCode(verifySave.error) === TRIAL_START_UNAVAILABLE;
   const pending = requestSave.pending || verifySave.pending;
   const unavailable =
     isBillingUnavailable(requestSave.error) || isBillingUnavailable(verifySave.error);
@@ -142,6 +157,7 @@ export function PhoneTrialDialog({
     (requestSave.error && !retryAfterSeconds(requestSave.error)
       ? errorText(requestSave.error, t`Could not send verification code`)
       : null);
+  const checksLeft = remainingVerificationChecks(verifySave.error);
   const codeError =
     countdown ??
     (verifySave.error && !retryAfterSeconds(verifySave.error)
@@ -165,6 +181,8 @@ export function PhoneTrialDialog({
               <span role="alert">
                 {t`A free trial has already been used here. Support reference: ${reference}.`}
               </span>
+            ) : trialAlreadyUsed ? (
+              <span role="alert">{t`This account or phone number may have already used a free trial.`}</span>
             ) : unavailable ? null : step === "phone" ? (
               <PhoneTrialTerms trialDays={trialDays} cloudPricing={cloudPricing} />
             ) : (
@@ -173,7 +191,7 @@ export function PhoneTrialDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {reference ? (
+        {reference || trialAlreadyUsed ? (
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               variant="outline"
@@ -216,6 +234,7 @@ export function PhoneTrialDialog({
                 disabled={pending}
                 onChange={(event) => {
                   setPhone(event.target.value);
+                  setRetryAt(0);
                   requestSave.reset();
                 }}
                 required
@@ -265,6 +284,8 @@ export function PhoneTrialDialog({
                   disabled={pending}
                   onClick={() => {
                     setStep("phone");
+                    setRetryAt(0);
+                    setResendAt(null);
                     requestSave.reset();
                     verifySave.reset();
                   }}
@@ -292,6 +313,7 @@ export function PhoneTrialDialog({
             {codeError ? (
               <p role="alert" className="text-body-sm text-destructive">
                 {codeError}
+                {checksLeft !== undefined && <> {t`Verification attempts left (${checksLeft}).`}</>}
               </p>
             ) : null}
             <div className="flex items-center justify-between gap-2">

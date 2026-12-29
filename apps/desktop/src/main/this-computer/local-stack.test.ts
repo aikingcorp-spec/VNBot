@@ -713,6 +713,53 @@ describe("LocalStackController", () => {
     ]);
   });
 
+  it("clears only unused older VNBot computer releases before the pull", async () => {
+    const repo = "ghcr.io/aikingcorp-spec/vnbot/computer";
+    const host = "unix:///var/run/docker.sock";
+    const stack = controller({}, (args) => {
+      if (args[7] === "config") return { stdout: `${repo}:v1.2.3\n${repo}:v1.0.0` };
+      if (args[0] === "image") return { code: 1 };
+      if (args[0] === "context") return { stdout: host };
+      if (args[3] === "ls")
+        return {
+          stdout: [
+            `${repo}:v0.9.0`,
+            `${repo}:v1.0.0`,
+            `${repo}:v1.2.1`,
+            `${repo}:v1.2.3`,
+            `${repo}:v1.10.0`,
+            `${repo}:edge`,
+            "registry.example.test/computer:v0.9.0",
+          ].join("\n"),
+        };
+      if (args[2] === "ps" && args.includes(`ancestor=${repo}:v1.2.1`))
+        return { stdout: "stopped-computer" };
+      return ok(args);
+    });
+    expect((await stack.start()).phase).toBe("ready");
+    const commands = calls.map(({ args }) => args);
+    expect(commands.filter((args) => args.includes("rm"))).toEqual([
+      ["--host", host, "image", "rm", "--no-prune", `${repo}:v0.9.0`],
+    ]);
+    const pull = commands.findIndex((args) => args[7] === "pull");
+    expect(commands.findIndex((args) => args.includes("rm"))).toBeLessThan(pull);
+  });
+
+  it.each(["remote", "unreadable"])("skips image cleanup for a %s daemon", async (reason) => {
+    const repo = "ghcr.io/aikingcorp-spec/vnbot/computer";
+    const stack = controller({}, (args) => {
+      if (args[7] === "config") return { stdout: `${repo}:v1.2.3` };
+      if (args[0] === "context")
+        return { stdout: reason === "remote" ? "ssh://other.example" : "unix:///docker.sock" };
+      if (args[3] === "ls") return { stdout: `${repo}:v0.9.0` };
+      if (args[2] === "ps") return { code: 1 };
+      return ok(args);
+    });
+    expect((await stack.start()).phase).toBe("ready");
+    expect(calls.some(({ args }) => args.includes("rm"))).toBe(false);
+    expect(calls.some(({ args }) => args[2] === "ps")).toBe(reason === "unreadable");
+  });
+
   it("pulls a pinned release when an image is missing", async () => {
     const stack = controller({}, (args) => {
       if (args[7] === "config") return { stdout: "registry.example.test/app:v1.2.3\n" };

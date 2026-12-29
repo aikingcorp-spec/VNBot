@@ -79,6 +79,9 @@ export function useInPersonMeeting(
   const fileTask = useRef<Promise<unknown> | undefined>(undefined);
   const [sendAfterStop, setSendAfterStop] = useState<MeetingBot["conversationMode"]>();
   const [fileBusy, setFileBusy] = useState(false);
+  const [unreadableRecordings, setUnreadableRecordings] = useState(false);
+  const [libraryLoadFailed, setLibraryLoadFailed] = useState(false);
+  const [libraryAttempt, setLibraryAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,19 +92,28 @@ export function useInPersonMeeting(
     setRecords([]);
     setState(emptyRecording);
     setProblem(undefined);
+    setUnreadableRecordings(false);
+    setLibraryLoadFailed(false);
     void device
       .open()
       .then(async (storage) => {
         if (cancelled) return storage.close?.();
         opened = storage;
-        const saved = await storage.list();
+        let unreadable = false;
+        const saved = await storage.list(() => {
+          unreadable = true;
+        });
         if (cancelled) return;
         store.current = storage;
+        setUnreadableRecordings(unreadable);
         setRecords(saved.sort((a, b) => b.started - a.started));
         setPhase("ready");
       })
       .catch(() => {
-        if (!cancelled) setProblem("storage");
+        if (!cancelled) {
+          setLibraryLoadFailed(true);
+          setProblem("storage");
+        }
       });
     return () => {
       cancelled = true;
@@ -118,7 +130,7 @@ export function useInPersonMeeting(
       session.current = undefined;
       fileTask.current = undefined;
     };
-  }, [device]);
+  }, [device, libraryAttempt]);
 
   function stop() {
     const current = session.current;
@@ -337,6 +349,9 @@ export function useInPersonMeeting(
       : records,
     phase,
     problem,
+    unreadableRecordings,
+    libraryLoadFailed,
+    retryLibrary: () => setLibraryAttempt((attempt) => attempt + 1),
     open,
     stop,
     stopAndSend,

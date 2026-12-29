@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@rakazo/db";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { admitRemoteVisitor } from "./remote-visitor.js";
 
 function database(input: {
@@ -108,4 +108,59 @@ it("notifies onAdmit for non-owner subjects and skips owner", async () => {
     }),
   ).resolves.toBe("owner");
   expect(notified).toEqual(["central-guest-1"]);
+});
+
+it.each([
+  ["the invited address", "Guest@example.test", ["example.test"], 1],
+  ["another address", "other@example.test", ["example.test"], 0],
+  ["an address the organization does not allow", "guest@example.test", ["shop.test"], 0],
+])(
+  "creates an account for an organization invitation only for %s",
+  async (_, email, domains, n) => {
+    const createUser = vi.fn(async () => null);
+    const db = {
+      account: { findFirst: async () => null },
+      invitation: {
+        findFirst: async ({ where }: { where: { id: string; email: string } }) =>
+          where.id === "invitation" && where.email === "guest@example.test"
+            ? { organization: { allowedDomains: domains } }
+            : null,
+      },
+    } as unknown as PrismaClient;
+    await expect(
+      admitRemoteVisitor(db, {
+        accountId: "account",
+        email,
+        inviteToken: "org.invitation",
+        createUser,
+      }),
+    ).resolves.toBeNull();
+    expect(createUser).toHaveBeenCalledTimes(n);
+  },
+);
+
+it("does not accept an invitation for an address the account no longer has", async () => {
+  const accepted = vi.fn();
+  const db = {
+    account: { findFirst: async () => ({ id: "account", userId: "former", scope: "subject" }) },
+    spaceMember: { findFirst: async () => null },
+    user: { findUnique: async () => ({ email: "old@example.test", emailVerified: true }) },
+    invitation: {
+      findFirst: async ({ where }: { where: { email?: string } }) =>
+        where.email === undefined || where.email === "old@example.test"
+          ? { organization: { allowedDomains: [] } }
+          : null,
+      updateMany: accepted,
+    },
+    $transaction: accepted,
+  } as unknown as PrismaClient;
+  await expect(
+    admitRemoteVisitor(db, {
+      accountId: "account",
+      email: "new@example.test",
+      inviteToken: "org.invitation",
+      createUser: async () => null,
+    }),
+  ).resolves.toBeNull();
+  expect(accepted).not.toHaveBeenCalled();
 });
