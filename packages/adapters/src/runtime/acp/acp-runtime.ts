@@ -14,7 +14,12 @@ import type {
 } from "@rakazo/adapter-kit";
 import { ModelOutputError } from "@rakazo/adapter-kit";
 import { DEFAULT_THINKING_LEVEL } from "@rakazo/contracts";
-import { abortableDelay, clampCatalogThinkingLevel, pollUntil } from "@rakazo/core";
+import {
+  abortableDelay,
+  clampCatalogThinkingLevel,
+  MISSING_TOOL_FINAL_RESPONSE_ERROR,
+  pollUntil,
+} from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { isTerminatingReplyResult, terminatingReplyText } from "../../approvals/approval-effect.js";
 import { cliEnv, privateFolder } from "../../cli-models/cli-process.js";
