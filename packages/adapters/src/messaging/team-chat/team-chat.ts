@@ -8,6 +8,7 @@ import {
 import type { AutomatedSenderPolicies } from "@rakazo/contracts";
 import { ATTACHMENT_MAX_COUNT, AutomatedSenderPoliciesSchema } from "@rakazo/contracts";
 import {
+  customerChatPrompt,
   messageBlockForArtifact,
   promptTextForAttachments,
   teamChatAmbientPrompt,
@@ -48,6 +49,8 @@ export const TEAM_CHAT_ROUTING_MS = 2 * 60_000;
 
 /** Ambient messages wait for this much quiet in their conversation before the judge reads them. */
 const DEFAULT_AMBIENT_DEBOUNCE_MS = 15_000;
+/** Long enough for the next line of a thought, short enough that a customer sees a prompt answer. */
+const CUSTOMER_DEBOUNCE_MS = 4_000;
 const AMBIENT_BATCH_SIZE = 100;
 const AMBIENT_CONTEXT_MESSAGES = 20;
 /** Messages stuck this long in a waiting state have lost the job that moves them on. */
@@ -72,6 +75,7 @@ type Conversation = {
   spaceId: string;
   botId: string;
   userId: string;
+  channelPaused?: boolean | null;
   teamChatRules?: string | null;
   thread: { id: string } | null;
 };
@@ -90,6 +94,15 @@ type TeamChatMessage = {
   threadMessageId: string | null;
   externalConversation: Conversation;
 };
+
+function batchPromptFor(
+  conversation: { channelPaused?: boolean | null },
+  input: Parameters<typeof teamChatAmbientPrompt>[0],
+): string {
+  return conversation.channelPaused == null
+    ? teamChatAmbientPrompt(input)
+    : customerChatPrompt(input);
+}
 
 const CONVERSATION = {
   channelPaused: true,
@@ -420,9 +433,10 @@ export class TeamChat {
     extraMs = 0,
   ): Promise<void> {
     await lockAmbientSchedule(tx, conversationId);
+    const debounceMs = await this.debounceIn(tx, conversationId);
     await this.deps.jobs.enqueueIn(
       tx,
-      teamChatAmbientJob(conversationId, new Date(Date.now() + this.debounceMs + extraMs)),
+      teamChatAmbientJob(conversationId, new Date(Date.now() + debounceMs + extraMs)),
     );
   }
 
@@ -545,7 +559,10 @@ export class TeamChat {
         select: { createdAt: true },
       });
       const quietAt = newest
-        ? Math.max(Date.now(), newest.createdAt.getTime() + this.debounceMs)
+        ? Math.max(
+            Date.now(),
+            newest.createdAt.getTime() + (await this.debounceIn(tx, conversationId)),
+          )
         : Number.POSITIVE_INFINITY;
       const nextAt = Math.min(quietAt, digests.nextDueAt);
       if (Number.isFinite(nextAt))
@@ -610,7 +627,8 @@ export class TeamChat {
     await this.markIgnored(ignored, now);
     const evaluated = observed.filter((message) => !ignored.includes(message));
     const latest = evaluated.at(-1);
-    if (!latest || latest.createdAt.getTime() + this.debounceMs > now.getTime()) return;
+    if (!latest || latest.createdAt.getTime() + this.debounceMs(conversation) > now.getTime())
+      return;
     const judged = evaluated.slice(-AMBIENT_CONTEXT_MESSAGES);
     const actionable = [...judged]
       .reverse()
@@ -647,7 +665,7 @@ export class TeamChat {
     const trigger =
       judged.find((message) => message.providerEventId === decision.askedByEventId) ?? latest;
     const batchPrompt = (read: (message: AmbientMessage) => string, reason?: string) =>
-      teamChatAmbientPrompt({
+      batchPromptFor(conversation, {
         provider: conversation.provider,
         channelId: conversation.conversationId,
         channelName: conversation.displayName,
@@ -757,8 +775,21 @@ export class TeamChat {
 
   private sweepCursor: { at: Date; id: string } | undefined;
 
-  private get debounceMs(): number {
-    return this.deps.ambientDebounceMs ?? DEFAULT_AMBIENT_DEBOUNCE_MS;
+  private debounceMs(conversation: { channelPaused?: boolean | null } | null): number {
+    return (
+      this.deps.ambientDebounceMs ??
+      (conversation?.channelPaused != null ? CUSTOMER_DEBOUNCE_MS : DEFAULT_AMBIENT_DEBOUNCE_MS)
+    );
+  }
+
+  private async debounceIn(tx: Prisma.TransactionClient, conversationId: string): Promise<number> {
+    if (this.deps.ambientDebounceMs !== undefined) return this.deps.ambientDebounceMs;
+    return this.debounceMs(
+      await tx.externalConversation.findUnique({
+        where: { id: conversationId },
+        select: { channelPaused: true },
+      }),
+    );
   }
 
   /**
@@ -791,7 +822,7 @@ export class TeamChat {
         })
       )?.teamChatRules ||
       "";
-    return teamChatAmbientPrompt({
+    return batchPromptFor(conversation, {
       provider: conversation.provider,
       channelId: conversation.conversationId,
       channelName: conversation.displayName,

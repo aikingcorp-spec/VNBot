@@ -6302,10 +6302,6 @@ msgstr "เชื่อมต่อเครื่องมือที่อย
 msgid "Connect WhatsApp"
 msgstr "เชื่อมต่อ WhatsApp"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "เชื่อมต่อด้วยคีย์ Composio ของคุณ"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "เชื่อมต่อ AI"
@@ -12086,10 +12082,6 @@ msgstr "รับทิกเก็ต"
 msgid "Get your API key"
 msgstr "รับคีย์ API ของคุณ"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "รับคีย์โปรเจกต์ของคุณ"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "กำลังรับลิงก์ข้อความ"
@@ -12570,6 +12562,10 @@ msgstr "วิธีเชื่อมต่อ"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "วิธีขอสิทธิ์เข้าถึง"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16445,6 +16441,11 @@ msgstr "บนหน้าจอโฮม ให้แตะค้างไว�
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "ไม่สามารถใช้การถอดเสียงบนอุปกรณ์ได้ ตรวจสอบภาษาเสียงพูดของ Mac หรือปิดการถอดเสียงในเครื่องในการควบคุม Live"
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23905,6 +23906,10 @@ msgstr "เซิร์ฟเวอร์นี้ไม่มีเหตุก
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "เซิร์ฟเวอร์นี้เชื่อมต่ออยู่แล้ว ให้ยกเลิกการเชื่อมต่อก่อนจึงจะอนุญาตอีกครั้งได้"
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr ""
@@ -26487,6 +26492,10 @@ msgstr "คอมพิวเตอร์ของคุณเชื่อมต
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "ดิสก์ของคอมพิวเตอร์ใกล้เต็มแล้ว เพิ่มพื้นที่ว่างโดยลบผลลัพธ์การ build และแคชที่ไม่ต้องใช้แล้ว"
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

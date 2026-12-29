@@ -537,7 +537,7 @@ function teamChatBatchMessageIds(batchContext: string | null): string[] | null {
 export async function teamChatRunAccess(
   prisma: PrismaClient,
   input: { externalConversationId: string; sourceClientNonce: string | null | undefined },
-): Promise<{ fromOwner: boolean; access: TeamChatAccess }> {
+): Promise<{ fromOwner: boolean; access: TeamChatAccess; customer?: true }> {
   const conversation = await prisma.externalConversation.findUnique({
     where: { id: input.externalConversationId },
     select: {
@@ -550,8 +550,9 @@ export async function teamChatRunAccess(
     },
   });
   // A shop's customer stays external even if their sender id matches a linked owner identity.
-  if (!conversation || conversation.channelPaused != null)
-    return { fromOwner: false, access: "channel" };
+  if (!conversation) return { fromOwner: false, access: "channel" };
+  if (conversation.channelPaused != null)
+    return { fromOwner: false, access: "channel", customer: true };
   const access = TeamChatAccessSchema.catch("channel").parse(conversation.teamChatAccess);
   const prefix = teamChatRunClientNonce(conversation.provider, "");
   if (!input.sourceClientNonce?.startsWith(prefix)) return { fromOwner: false, access };

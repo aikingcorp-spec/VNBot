@@ -2,9 +2,15 @@
 
 Mở Kết nối ứng dụng ở cuối thanh bên.
 
-## Thêm khóa cho máy
+<h2 id="them-khoa">Thêm khóa cho máy</h2>
 
-Chủ máy mở Kết nối bằng khóa Composio của bạn, nhập khóa vào ô bảo mật rồi bấm Kiểm tra và lưu. Một khóa phục vụ các tài khoản trên máy này. Chủ máy có thể đổi hoặc gỡ khóa ở cùng chỗ.
+Máy chủ tự cài đăng nhập Gmail, Google Drive, GitHub và các ứng dụng khác qua Composio, nên cần một khóa của dịch vụ này. Dùng VNBot Cloud thì không cần làm bước này.
+
+1. Mở [Composio](https://dashboard.composio.dev/), đăng nhập rồi chuyển sang khu vực **Platform**.
+2. Vào **API Keys**, tạo một khóa. Khóa đúng bắt đầu bằng `ak_`.
+3. Quay lại VNBot, mở **Kết nối ứng dụng**. Chủ máy dán khóa vào ô ở đầu trang rồi bấm **Kiểm tra và lưu**.
+
+Bot xin khóa ngay trong chat thì dán vào thẻ đó cũng được. Một khóa phục vụ các tài khoản trên máy này. Chủ máy có thể đổi hoặc gỡ khóa ở cùng chỗ.
 
 Nếu thấy “Chủ máy chưa thêm key Composio”, hãy nhờ người cài VNBot thêm khóa. Người được mời không cần nhập lại khóa đó.
 

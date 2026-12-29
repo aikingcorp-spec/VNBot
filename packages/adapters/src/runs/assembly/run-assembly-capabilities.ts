@@ -4,6 +4,8 @@ import { disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
   chatAppConnectNote,
   containsMeetingTranscript,
+  customerChannelNote,
+  customerChatPrivacyBlock,
   isAppConnectionFollowUp,
   isCallClientNonce,
   isConversationalRun,
@@ -370,6 +372,7 @@ export async function resolveRunCapabilities(
     messagingChannelRun,
     nonOwnerChatRun,
     teamChatAccess,
+    customerRun,
     conversationRun,
     conversationThread,
     origin,
@@ -417,17 +420,23 @@ export async function resolveRunCapabilities(
     !nonOwnerChatRun
       ? [...new Set(deps.messaging?.chatApps?.() ?? [])]
       : [];
+  const customerChannels = chatApps.length
+    ? ((await deps.messaging?.customerChannels?.(bot, run.userId)) ?? [])
+    : [];
   const messagingContext =
     [
       hasMessagingIdentity ? messagingDmSurfaceNote() : null,
       chatApps.length > 0
         ? chatAppConnectNote(chatApps, !bot.disabledBuiltinTools?.includes("connect_app"))
         : null,
+      customerChannels.length > 0 ? customerChannelNote(customerChannels) : null,
       messagingChannelRun
         ? messagingChannelPrivacyBlock()
-        : nonOwnerChatRun
-          ? nonOwnerChatPrivacyBlock(teamChatAccess)
-          : null,
+        : customerRun
+          ? customerChatPrivacyBlock()
+          : nonOwnerChatRun
+            ? nonOwnerChatPrivacyBlock(teamChatAccess)
+            : null,
     ]
       .filter(Boolean)
       .join("\n\n") || undefined;

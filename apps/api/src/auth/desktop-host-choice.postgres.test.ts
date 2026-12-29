@@ -105,7 +105,7 @@ it.skipIf(!databaseUrl).each([
           spaceId,
           userId: user.id,
           scope: "team",
-          scopeKey: "team:" + spaceId + ":" + user.id,
+          scopeKey: `team:${spaceId}:${user.id}`,
           homeKey: randomUUID(),
           kind: "docker",
           homeRevision: "team-files",

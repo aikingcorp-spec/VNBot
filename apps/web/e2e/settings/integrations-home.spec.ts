@@ -105,3 +105,23 @@ test("Integrations opens on popular apps, VNBot plugins and one filtered list", 
   await page.setViewportSize({ width: 1280, height: 800 });
   await captureScreenshot(page, testInfo, "integrations-home-dark");
 });
+
+test("a server without a Composio key asks for it first", async ({ page }, testInfo) => {
+  await page.route("**/rpc/connections/catalog", (route) => route.fulfill({ json: { json: [] } }));
+  await page.route("**/rpc/integrationSetup/get", (route) =>
+    route.fulfill({
+      json: {
+        json: { canConfigure: true, providers: [{ id: "composio", configured: false }] },
+      },
+    }),
+  );
+  await signup(page, `home-key-${Date.now()}@rakazo.test`, "password12", "Key Owner");
+  await completeOnboarding(page);
+  await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
+  await page.reload();
+  await page.getByRole("button", { name: "Kết nối ứng dụng", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Tích hợp", exact: true });
+  const key = dialog.getByTestId("personal-composio");
+  await expect(key.getByLabel("Khóa API Composio của bạn", { exact: true })).toBeInViewport();
+  await captureScreenshot(page, testInfo, "integrations-key-missing");
+});

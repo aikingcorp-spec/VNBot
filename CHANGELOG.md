@@ -19,7 +19,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 - **Tích hợp có trang mới:** chia theo việc của cửa hàng, tìm bằng tiếng Việt có dấu hay không dấu. Mỗi ứng dụng có trang riêng, nói rõ dùng để làm gì và cách kết nối.
 - **Bot nào được dùng:** với từng ứng dụng, chọn cho mọi bot hoặc chỉ vài bot dùng.
-- **Zalo:** bot trả lời khách nhắn vào Zalo Bot, Zalo OA hoặc một số Zalo cá nhân. Khách nhắn liền mấy tin thì bot đọc hết rồi trả lời một lần. Kết nối số cá nhân là plugin cộng đồng, có thể khiến Zalo khóa số, nên hãy dùng số riêng của cửa hàng. Mặc định bot không đọc, không lưu và không trả lời bạn bè, người thân của số đó; trong nhóm, bot chỉ trả lời khi bạn bật lên và có người gọi tên nó.
+- **Zalo:** bot trả lời khách nhắn vào Zalo Bot, Zalo OA hoặc một số Zalo cá nhân. Khách nhắn liền mấy tin thì bot đọc hết rồi trả lời một lần. Hỏi bot trong VNBot thì bot biết mình đang nối Zalo và xem lại được khách đã nói gì. Kết nối số cá nhân là plugin cộng đồng, có thể khiến Zalo khóa số, nên hãy dùng số riêng của cửa hàng. Mặc định bot không đọc, không lưu và không trả lời bạn bè, người thân của số đó; trong nhóm, bot chỉ trả lời khi bạn bật lên và có người gọi tên nó.
 - **Khách hàng:** xem mọi cuộc trò chuyện với khách ở một nơi, tự trả lời ngay trong VNBot, rồi giao lại cho bot khi xong. Lúc bạn đang trả lời, bot đứng yên.
 - **Bot sống động hơn:** hình bot lớn hơn, mỗi trạng thái (đang nghĩ, đang làm, chờ bạn, gặp lỗi) có cử động riêng. Máy bật giảm chuyển động thì hình đứng yên.
 - **Trang đẹp hơn:** bot làm được bảng điều khiển có ô số liệu, thanh tiến độ, biểu đồ nhỏ và nhãn màu.
@@ -40,6 +40,9 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Đã sửa
 
+- **Thẻ bị mất sau cuộc gọi:** trong lúc gọi, thẻ kết nối ứng dụng, ô nhập khóa, câu hỏi chưa trả lời, tệp, ảnh và trang bot làm ra không còn bị gập mất vào cuộc gọi.
+- Khi dải gợi ý hoặc ô nhập tin cao lên, phần cuối câu trả lời không còn bị che.
+- **Máy chủ tự cài:** trang Tích hợp và thẻ trong chat nói rõ cần khóa Composio để làm gì và lấy ở đâu.
 - **Windows:** ứng dụng không còn tự tắt khi mở lại ngay sau khi thoát hoặc lúc đang cài bản cập nhật.
 - **macOS:** bấm **Kiểm tra kết nối** với máy chủ nằm sau cổng bảo vệ không còn làm tắt ứng dụng.
 - Bot không còn chép mã trang nội bộ vào câu trả lời sau khi sửa trang.

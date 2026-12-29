@@ -6308,10 +6308,6 @@ msgstr "MCP aracılığıyla uygulama listesi dışındaki araçları bağlayın
 msgid "Connect WhatsApp"
 msgstr "WhatsApp bağla"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "Composio anahtarınızla bağlanın"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "Yapay zekânı bağla"
@@ -12092,10 +12088,6 @@ msgstr "Kaydı al"
 msgid "Get your API key"
 msgstr "API anahtarınızı alın"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "Proje anahtarınızı alın"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "Mesaj bağlantısı alınıyor"
@@ -12576,6 +12568,10 @@ msgstr "Nasıl bağlanır"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "Erişim nasıl alınır"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "Ana Ekranında basılı tut, ardından Düzenle → Widget Ekle → VNBo
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "Cihaz üzerinde yazıya dökme kullanılamıyor. Mac'inin konuşma dilini kontrol et veya Canlı kontrol'de yerel yazıya dökmeyi kapat."
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "Bu sunucuda VNBot'nun izleyebileceği olay yok"
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "Bu sunucu zaten bağlı. Yeniden yetkilendirmek için önce bağlantısını kes."
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr "Bu sunucunun dahil edilen sesi canlı aramaları desteklemiyor. Kendi ses sağlayıcınızı bağlayın."
@@ -26493,6 +26498,10 @@ msgstr "Bilgisayarınız yerel ağa bağlandı. Telefonların bağlanabilmesi i�
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "Bilgisayarınızın diski neredeyse dolu. Artık ihtiyaç duymadığınız derleme çıktılarını ve önbellekleri silerek yer açın."
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

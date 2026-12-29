@@ -418,7 +418,7 @@ function userComputerInstruction(state: UserComputerState): string | undefined {
       : instruction;
   }
   if (state === "unpaired")
-    return 'The user\'s computer is not connected. If the task needs it, ask them to open the VNBot desktop app and turn on "Let bots use this computer" in its settings.';
+    return 'The user\'s computer is not connected. If the task needs it, ask them to open the VNBot desktop app and turn on "Let bots use this computer" ("Cho phép bot dùng máy của bạn" in Vietnamese) in its settings.';
   return undefined;
 }
 

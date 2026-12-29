@@ -80,10 +80,8 @@ function button(text: string) {
 
 it("saves a pasted key, collapses the form, and reloads the catalog", async () => {
   const onSaved = await render();
-  expect(container.textContent).toContain("Connect with your Composio key");
-  const trigger = button("Connect with your Composio key")!;
-  await act(async () => trigger.click());
-  expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  // Nothing connects without it, so the field is already there to paste into.
+  expect(container.textContent).toContain("One key to connect your apps");
   const input = container.querySelector<HTMLInputElement>('input[type="password"]')!;
   await act(async () => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -96,15 +94,12 @@ it("saves a pasted key, collapses the form, and reloads the catalog", async () =
     apiKey: "ak_test",
   });
   expect(onSaved).toHaveBeenCalledOnce();
-  expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(button("Remove key")).toBeUndefined();
 });
 
 it("keeps the form open with an alert when saving fails and clears it when typing a new key", async () => {
   rpc.integrationSetup.save.mockRejectedValueOnce(new Error("Invalid API key"));
   const onSaved = await render();
-  const trigger = button("Connect with your Composio key")!;
-  await act(async () => trigger.click());
   const input = container.querySelector<HTMLInputElement>('input[type="password"]')!;
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
   await act(async () => {
@@ -112,7 +107,6 @@ it("keeps the form open with an alert when saving fails and clears it when typin
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await act(async () => button("Check and save")!.click());
-  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   expect(container.querySelector('[role="alert"]')?.textContent).toBe("Invalid API key");
   expect(onSaved).not.toHaveBeenCalled();
 

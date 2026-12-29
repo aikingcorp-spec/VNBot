@@ -24,6 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { useIntegrationKeyMissing } from "../../components/integrations/integration-key-help";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
 import { catalogDescription, isForeignProductName } from "../../lib/catalog-text";
@@ -77,6 +78,7 @@ export function IntegrationsHome({
   const [group, setGroup] = useState<AppGroup | null>(null);
   const [shown, setShown] = useState(APPS_SHOWN);
   const queries = useSpaceQueries();
+  const keyMissing = useIntegrationKeyMissing();
   const { onOpenChatApp } = tileContext;
   const chatProviders =
     useQuery({ ...queries.messaging.status.queryOptions(), enabled: Boolean(onOpenChatApp) }).data
@@ -225,6 +227,7 @@ export function IntegrationsHome({
 
   return (
     <div className="space-y-8">
+      {keyMissing ? <div className="px-2.5">{personalSetup}</div> : null}
       {popular.length ? (
         <section data-testid="featured-connectors">
           <SectionHeading as="h2" className="mb-2 px-2.5">
@@ -299,7 +302,7 @@ export function IntegrationsHome({
             </Button>
           </div>
         ) : null}
-        <div className="mt-6 px-2.5">{personalSetup}</div>
+        {keyMissing ? null : <div className="mt-6 px-2.5">{personalSetup}</div>}
       </section>
 
       {catalogLoaded ? (

@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { FLEET_WRITE_TOOL_NAMES, RUN_TRIGGERS } from "@rakazo/contracts";
 import {
+  customerChannelNote,
+  customerChatPrivacyBlock,
   messagingChannelPrivacyBlock,
   messagingDmSurfaceNote,
   nonOwnerChatPrivacyBlock,
@@ -80,6 +82,8 @@ export function promptVersionParts() {
       messagingDmSurfaceNote(),
       messagingChannelPrivacyBlock(),
       nonOwnerChatPrivacyBlock(),
+      customerChatPrivacyBlock(),
+      customerChannelNote(["Zalo"]),
     ],
     voiceCall: [
       ...toolSets.map((disabled) => voiceCallInstruction(disabled, true)),

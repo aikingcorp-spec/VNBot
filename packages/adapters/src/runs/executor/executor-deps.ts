@@ -137,6 +137,8 @@ export interface ExecutorDeps {
       bot: { id: string; userId: string; conversationMode: string },
       privateMemberUserId: string | null,
     ): Promise<boolean>;
+    /** The channels where this bot answers its owner's customers, as people name them. */
+    customerChannels?(bot: { id: string; spaceId: string }, userId: string): Promise<string[]>;
     /** Names of the chat apps people can connect on this deployment. */
     chatApps?(): string[];
     /** The chat apps themselves, for the tools that act in a team chat conversation. */

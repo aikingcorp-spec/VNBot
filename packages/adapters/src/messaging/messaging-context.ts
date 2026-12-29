@@ -1,3 +1,4 @@
+import { messagingProviderName } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { isPrivateBot } from "@rakazo/db";
 
@@ -19,6 +20,17 @@ export function createMessagingContextLoader(prisma: PrismaClient) {
         select: { id: true },
       });
       return identity !== null;
+    },
+    customerChannels: async (
+      bot: { id: string; spaceId: string },
+      userId: string,
+    ): Promise<string[]> => {
+      const rows = await prisma.messagingInstallation.findMany({
+        where: { botId: bot.id, spaceId: bot.spaceId, userId, channelState: "connected" },
+        distinct: ["provider"],
+        select: { provider: true },
+      });
+      return rows.map((row) => messagingProviderName(row.provider));
     },
   };
 }

@@ -1,12 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Disclosure, Input } from "@rakazo/ui-web";
+import { Button, Disclosure, Input, SectionHeading } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { rpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
+import { IntegrationKeyHelp } from "./integration-key-help";
 
-/** This computer's Composio key, pasted by its owner. Optional; manual MCP works without it. */
+/** This computer's connection key, pasted by its owner. Optional; manual MCP works without it. */
 export function PersonalComposio({ onSaved }: { onSaved?: () => Promise<unknown> }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
@@ -44,73 +45,78 @@ export function PersonalComposio({ onSaved }: { onSaved?: () => Promise<unknown>
     }
   }
 
+  const form = (
+    <form
+      className="mt-3 space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void act(
+          () => rpc.integrationSetup.save({ provider: "composio", apiKey: key }),
+          t`Could not save your Composio key`,
+        );
+      }}
+    >
+      <Input
+        type="password"
+        autoComplete="off"
+        aria-label={t`Your Composio API key`}
+        placeholder={configured ? t`Paste a replacement key` : t`Your Composio API key`}
+        value={key}
+        onChange={(event) => {
+          setKey(event.target.value);
+          setError(null);
+        }}
+        disabled={busy}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={busy || !key.trim()}>
+          {busy ? <Trans>Checking…</Trans> : <Trans>Check and save</Trans>}
+        </Button>
+        {configured ? (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={() =>
+              void act(() => rpc.integrationSetup.remove(), t`Could not remove your Composio key`)
+            }
+          >
+            <Trans>Remove key</Trans>
+          </Button>
+        ) : null}
+      </div>
+      {error ? (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+  if (!configured)
+    return (
+      <section
+        className="rounded-2xl border border-border bg-card p-4"
+        data-testid="personal-composio"
+      >
+        <SectionHeading as="h2">
+          <Trans>One key to connect your apps</Trans>
+        </SectionHeading>
+        <IntegrationKeyHelp />
+        {form}
+      </section>
+    );
   return (
     <Disclosure
       open={open}
       onOpenChange={setOpen}
-      summary={
-        configured ? (
-          <Trans>Composio connected</Trans>
-        ) : (
-          <Trans>Connect with your Composio key</Trans>
-        )
-      }
+      summary={<Trans>Composio connected</Trans>}
       className="text-body-sm text-muted-foreground"
       data-testid="personal-composio"
     >
-      <form
-        className="mt-3 space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void act(
-            () => rpc.integrationSetup.save({ provider: "composio", apiKey: key }),
-            t`Could not save your Composio key`,
-          );
-        }}
-      >
-        <a
-          href="https://dashboard.composio.dev/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          <Trans>Get your project key</Trans>
-        </a>
-        <Input
-          type="password"
-          autoComplete="off"
-          aria-label={t`Your Composio API key`}
-          placeholder={configured ? t`Paste a replacement key` : t`Your Composio API key`}
-          value={key}
-          onChange={(event) => {
-            setKey(event.target.value);
-            setError(null);
-          }}
-          disabled={busy}
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={busy || !key.trim()}>
-            {busy ? <Trans>Checking…</Trans> : <Trans>Check and save</Trans>}
-          </Button>
-          {configured ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() =>
-                void act(() => rpc.integrationSetup.remove(), t`Could not remove your Composio key`)
-              }
-            >
-              <Trans>Remove key</Trans>
-            </Button>
-          ) : null}
-        </div>
-        {error ? (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        ) : null}
-      </form>
+      <div className="mt-3">
+        <IntegrationKeyHelp />
+      </div>
+      {form}
     </Disclosure>
   );
 }

@@ -6308,10 +6308,6 @@ msgstr "通过 MCP 连接应用列表以外的工具。"
 msgid "Connect WhatsApp"
 msgstr "连接 WhatsApp"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "使用你的 Composio 密钥连接"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "连接你的 AI"
@@ -12092,10 +12088,6 @@ msgstr "获取工单"
 msgid "Get your API key"
 msgstr "获取 API 密钥"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "获取项目密钥"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "正在获取消息链接"
@@ -12576,6 +12568,10 @@ msgstr "如何连接"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "如何获取访问权限"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "在主屏幕上长按，然后依次选择“编辑”→“添加小组
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "设备端转写不可用。请检查 Mac 的语音语言,或在实时控制中关闭本地转写。"
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "此服务器没有 VNBot 可监听的事件"
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "此服务器已连接。请先断开再重新授权。"
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr ""
@@ -26493,6 +26498,10 @@ msgstr "你的电脑已接入本地网络。重启本地服务器以允许手机
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "电脑的磁盘快满了。请删除不再需要的构建输出和缓存，以释放空间。"
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

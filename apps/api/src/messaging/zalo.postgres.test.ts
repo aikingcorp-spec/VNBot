@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import {
+  createMessagingContextLoader,
   EncryptedSecretStore,
   GraphileJobPublisher,
   InMemoryRealtimeFanout,
@@ -16,6 +17,7 @@ import {
   createThreadEvents,
   provisionMessagingIdentity,
   runAsSystem,
+  searchHistory,
   spaceChangesTopic,
   teamChatRunClientNonce,
   teamChatRunFromOwner,
@@ -154,6 +156,31 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       const runs = await prisma.run.findMany({ where: { threadId } });
       expect(runs).toHaveLength(1);
       const run = runs[0]!;
+      const asked = await prisma.message.findMany({ where: { threadId, role: "user" } });
+      expect(JSON.stringify(asked)).toContain("A customer wrote to the shop on Zalo.");
+      expect(
+        await createMessagingContextLoader(prisma).customerChannels(
+          { id: shop.botId, spaceId: shop.spaceId },
+          shop.userId,
+        ),
+      ).toEqual(["Zalo"]);
+      const said = async (userId: string) => {
+        const own = await prisma.thread.findFirstOrThrow({ where: { botId: shop.botId } });
+        const found = await searchHistory(
+          prisma,
+          {
+            threadId: own.id,
+            spaceId: shop.spaceId,
+            botId: shop.botId,
+            allowMyChats: true,
+            requesterUserId: userId,
+          },
+          { query: "Question", scope: "my_chats" },
+        );
+        return JSON.stringify(found).includes("Question 1");
+      };
+      expect(await said(shop.userId)).toBe(true);
+      expect(await said(other.userId)).toBe(false);
       const trigger = await prisma.externalMessage.findFirstOrThrow({ where: { runId: run.id } });
       await prisma.messagingIdentity.updateMany({
         where: { userId: shop.userId, botId: shop.botId },

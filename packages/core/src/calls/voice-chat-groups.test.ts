@@ -1,4 +1,4 @@
-import type { ThreadMessage } from "@rakazo/contracts";
+import type { MessageBlock, ThreadMessage } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import {
   groupVoiceChats,
@@ -463,6 +463,43 @@ describe("call input cards", () => {
       { messages: [asked, end], marker: end },
       { kind: "message", message: mcp },
       { kind: "message", message: question },
+    ]);
+  });
+
+  it.each<[string, MessageBlock]>([
+    [
+      "an app to connect",
+      {
+        kind: "app_connect",
+        provider: "github",
+        name: "GitHub",
+        description: "",
+        logo: null,
+        status: "pending",
+      },
+    ],
+    [
+      "a key to paste",
+      {
+        kind: "ask",
+        text: "Integration API key",
+        input: "secret",
+        integrationSetup: "personal-key-v1",
+        status: "pending",
+      },
+    ],
+    ["a question nobody answered", { kind: "ask", text: "What time?", status: "pending" }],
+    [
+      "a file the bot made",
+      { kind: "file", artifactId: "file-1", name: "Sales.xlsx", mimeType: "text/csv", size: 1 },
+    ],
+  ])("keeps %s in the chat after the call ends", (_name, block) => {
+    const asked = turn();
+    const card = message({ role: "bot", runId: "run-1", blocks: [block] });
+    const end = marker();
+    expect(groupVoiceChats([asked, card, end])).toMatchObject([
+      { messages: [asked, end], marker: end },
+      { kind: "message", message: card },
     ]);
   });
 

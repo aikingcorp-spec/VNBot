@@ -6308,10 +6308,6 @@ msgstr "MCP के ज़रिए ऐप सूची के बाहर क�
 msgid "Connect WhatsApp"
 msgstr "WhatsApp कनेक्ट करें"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "अपनी Composio कुंजी से कनेक्ट करें"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "अपना AI कनेक्ट करें"
@@ -12092,10 +12088,6 @@ msgstr "टिकट प्राप्त करें"
 msgid "Get your API key"
 msgstr "अपनी API कुंजी प्राप्त करें"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "अपनी प्रोजेक्ट कुंजी प्राप्त करें"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "संदेश लिंक प्राप्त कर रहे हैं"
@@ -12576,6 +12568,10 @@ msgstr "कैसे कनेक्ट करें"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "एक्सेस कैसे पाएँ"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "अपनी होम स्क्रीन पर touch और hold �
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "ऑन-डिवाइस ट्रांसक्रिप्शन उपलब्ध नहीं है। अपने Mac की स्पीच भाषा जाँचें या Live कंट्रोल में लोकल ट्रांसक्रिप्शन बंद करें।"
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "इस सर्वर में ऐसे कोई इवेंट न
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "यह सर्वर पहले से कनेक्टेड है। पुनः ऑथराइज़ करने के लिए पहले इसे डिस्कनेक्ट करें।"
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr "इस सर्वर की शामिल आवाज़ लाइव कॉल का समर्थन नहीं करती। अपना स्वयं का आवाज़ प्रदाता कनेक्ट करें।"
@@ -26493,6 +26498,10 @@ msgstr "आपका कंप्यूटर स्थानीय नेटव
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "आपके कंप्यूटर की डिस्क लगभग भर गई है। जिन बिल्ड आउटपुट और कैश की अब ज़रूरत नहीं है, उन्हें हटाकर जगह खाली करें।"
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

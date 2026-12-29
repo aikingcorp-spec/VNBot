@@ -6308,10 +6308,6 @@ msgstr "Connectez des outils hors de la liste d’apps via MCP."
 msgid "Connect WhatsApp"
 msgstr "Connecter WhatsApp"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "Se connecter avec votre clé Composio"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "Connectez votre IA"
@@ -12092,10 +12088,6 @@ msgstr "Obtenir le ticket"
 msgid "Get your API key"
 msgstr "Obtenir votre clé API"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "Obtenir votre clé de projet"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "Récupération du lien du message"
@@ -12576,6 +12568,10 @@ msgstr "Comment se connecter"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "Comment obtenir l’accès"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "Sur votre écran d’accueil, appuyez longuement, puis choisissez Modifi
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "La transcription sur l’appareil n’est pas disponible. Vérifiez la langue de dictée de votre Mac ou désactivez la transcription locale dans le contrôle Live."
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "Ce serveur n’a aucun événement que VNBot peut surveiller"
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "Ce serveur est déjà connecté. Déconnectez-le d'abord pour l'autoriser à nouveau."
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr "La voix incluse de ce serveur ne prend pas en charge les appels en direct. Connectez votre propre fournisseur vocal."
@@ -26493,6 +26498,10 @@ msgstr "Votre ordinateur a rejoint un réseau local. Redémarrez le serveur loca
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "Le disque de votre ordinateur est presque plein. Libérez de l’espace en supprimant les fichiers de build et les caches dont vous n’avez plus besoin."
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

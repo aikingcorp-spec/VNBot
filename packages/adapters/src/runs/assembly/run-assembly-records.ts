@@ -640,6 +640,7 @@ export async function loadRunRecords(
     ),
     agentSkills,
     teamChatAccess,
+    customerRun: Boolean(teamChat?.customer),
     nonOwnerMessagingRun,
     nonOwnerChatRun,
     unverifiedSenderRun: isUnverifiedSenderClientNonce(messagingSource?.clientNonce),

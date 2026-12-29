@@ -206,7 +206,12 @@ async function visible(
     )) OR (t."botId" IS NULL AND t."memberBotId" IS NULL AND EXISTS (
       SELECT 1 FROM chat_groups g WHERE g.id = t."groupId" AND g."spaceId" = ${scope.spaceId}
         AND g."archivedAt" IS NULL
-    )))`;
+    )) OR EXISTS (
+      -- What customers wrote to this bot belongs to the person who connected the account.
+      SELECT 1 FROM external_conversations ec WHERE ec.id = t."externalConversationId"
+        AND ec."spaceId" = ${scope.spaceId} AND ec."botId" = ${scope.botId}
+        AND ec."userId" = ${userId} AND ec."channelPaused" IS NOT NULL
+    ))`;
   }
   const channel = scope.channelId;
   return Prisma.sql`
@@ -531,10 +536,11 @@ export async function searchHistory(
       prisma,
       byOffset
         ? Prisma.sql`
-    SELECT ${columns}, ${indexed} AS indexed, COALESCE(b.name, g.name) AS "chatName"
+    SELECT ${columns}, ${indexed} AS indexed, COALESCE(b.name, g.name, ec."displayName") AS "chatName"
     FROM messages m JOIN threads t ON t.id = m."threadId"
     LEFT JOIN bots b ON b.id = COALESCE(t."botId", t."memberBotId")
     LEFT JOIN chat_groups g ON g.id = t."groupId"
+    LEFT JOIN external_conversations ec ON ec.id = t."externalConversationId"
     WHERE ${filters}
     ORDER BY m."createdAt" DESC, m.id DESC LIMIT ${limit + 1} OFFSET ${scanned}`
         : Prisma.sql`

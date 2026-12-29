@@ -6308,10 +6308,6 @@ msgstr "MCP를 통해 앱 목록 외의 도구를 연결합니다."
 msgid "Connect WhatsApp"
 msgstr "WhatsApp 연결"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "Composio 키로 연결"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "AI 연결하기"
@@ -12092,10 +12088,6 @@ msgstr "티켓 가져오기"
 msgid "Get your API key"
 msgstr "API 키 받기"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "프로젝트 키 받기"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "메시지 링크 가져오는 중"
@@ -12576,6 +12568,10 @@ msgstr "연결 방법"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "접근 권한을 얻는 방법"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "홈 화면을 길게 터치한 다음 편집 → 위젯 추가 → VNBot
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "기기 내 받아쓰기를 사용할 수 없습니다. Mac의 음성 언어를 확인하거나 실시간 제어에서 로컬 받아쓰기를 끄세요."
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "이 서버에는 VNBot가 감시할 수 있는 이벤트가 없습니다
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "이 서버는 이미 연결되어 있습니다. 다시 인증하려면 먼저 연결을 해제하세요."
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr ""
@@ -26493,6 +26498,10 @@ msgstr "컴퓨터가 로컬 네트워크에 연결되었습니다. 휴대전화 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "컴퓨터 디스크가 거의 가득 찼습니다. 더 이상 필요 없는 빌드 출력과 캐시를 삭제해 공간을 확보하세요."
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

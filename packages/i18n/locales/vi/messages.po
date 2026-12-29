@@ -6308,10 +6308,6 @@ msgstr "Nối công cụ ngoài danh sách ứng dụng."
 msgid "Connect WhatsApp"
 msgstr "Kết nối WhatsApp"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "Kết nối bằng khóa Composio của bạn"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "Kết nối AI của bạn"
@@ -12092,10 +12088,6 @@ msgstr "Xem phiếu việc"
 msgid "Get your API key"
 msgstr "Lấy khóa API"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "Lấy khóa dự án"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "Đang lấy liên kết đến tin nhắn"
@@ -12576,6 +12568,10 @@ msgstr "Cách kết nối"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "Cách nhận quyền truy cập"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr "Cách lấy khóa"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "Trên Màn hình chính, chạm và giữ, rồi chọn Sửa → Thêm 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "Máy Mac này chưa chuyển được giọng nói thành chữ. Hãy kiểm tra ngôn ngữ giọng nói của máy, hoặc tắt chuyển giọng nói trên máy trong Điều khiển trực tiếp."
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr "Một khóa để kết nối các ứng dụng"
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "Máy chủ này không có sự kiện nào VNBot theo dõi được"
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "Máy chủ này đã được kết nối. Bạn hãy ngắt kết nối trước để ủy quyền lại."
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr "Máy chủ này đăng nhập Gmail, Google Drive, GitHub và các ứng dụng khác qua một dịch vụ chung là Composio. Dán khóa một lần, sau đó mỗi ứng dụng chỉ cần bấm một cái là kết nối."
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr "Giọng nói có sẵn của máy chủ này không hỗ trợ cuộc gọi trực tiếp. Hãy kết nối nhà cung cấp giọng nói của bạn."
@@ -26493,6 +26498,10 @@ msgstr "Máy của bạn đã kết nối mạng cục bộ. Hãy khởi động
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "Ổ đĩa gần đầy. Hãy xóa kết quả build và bộ nhớ đệm không còn dùng để giải phóng dung lượng."
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr "Khóa kết nối không còn dùng được"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

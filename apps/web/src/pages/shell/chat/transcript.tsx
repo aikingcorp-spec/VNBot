@@ -594,6 +594,22 @@ export const Transcript = memo(function Transcript({
     }
   }, [messages, running, showTail, besideComputer, scrollRef, snapToEnd]);
 
+  // The composer or a suggestion above it can grow and shorten the chat, with no scroll or message.
+  // A reader who saw the end keeps seeing it instead of losing the last lines behind it.
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    let height = element.clientHeight;
+    const frame = new ResizeObserver(() => {
+      const sawEnd = element.scrollHeight - element.scrollTop - height < 2;
+      height = element.clientHeight;
+      if (sawEnd && !jumpScrolling.current && !autoScrolling.current)
+        element.scrollTo({ top: element.scrollHeight, behavior: "auto" });
+    });
+    frame.observe(element);
+    return () => frame.disconnect();
+  }, [scrollRef]);
+
   useLayoutEffect(() => {
     const button = jumpButtonRef.current;
     if (atEnd && button && document.activeElement === button) {

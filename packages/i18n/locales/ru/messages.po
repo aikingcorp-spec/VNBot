@@ -6308,10 +6308,6 @@ msgstr "Подключайте инструменты вне списка при
 msgid "Connect WhatsApp"
 msgstr "Подключить WhatsApp"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "Подключить с помощью ключа Composio"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "Подключить ИИ"
@@ -12092,10 +12088,6 @@ msgstr "Получить задачу"
 msgid "Get your API key"
 msgstr "Получить ваш ключ API"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "Получить ключ проекта"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "Получение ссылки на сообщение"
@@ -12576,6 +12568,10 @@ msgstr "Как подключить"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "Как получить доступ"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "На экране «Домой» нажмите и удерживайт�
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "Транскрипция на устройстве недоступна. Проверьте язык речи на вашем Mac или отключите локальную транскрипцию в настройках управления в реальном времени."
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "У этого сервера нет событий, которые VNBot
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "Этот сервер уже подключен. Сначала отключите его, чтобы авторизоваться снова."
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr "Встроенный голос этого сервера не поддерживает живые звонки. Подключите собственного голосового провайдера."
@@ -26493,6 +26498,10 @@ msgstr "Компьютер подключился к локальной сети
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "Диск компьютера почти заполнен. Освободите место, удалив ненужные результаты сборки и кеши."
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."

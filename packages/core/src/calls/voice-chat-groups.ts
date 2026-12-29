@@ -1,4 +1,5 @@
 import type { MessageBlock } from "@rakazo/contracts";
+import { isSecretAskBlock } from "../asks/ask-kind.js";
 import { sliceWellFormed } from "../primitives/utf8.js";
 import { isApprovalAskBlock } from "../runs/action-approval.js";
 import { speechFromBlocks } from "./speech-text.js";
@@ -43,7 +44,7 @@ export function groupVoiceChats<T extends VoiceChatMessage>(messages: T[]): Thre
   return groupMessages(messages, true);
 }
 
-/** `liftCards` pulls a pending input card out of the group to stand alone; the group stays open. */
+/** `liftCards` pulls what the call card cannot show out of the group; the group stays open. */
 function groupMessages<T extends VoiceChatMessage>(
   messages: T[],
   liftCards: boolean,
@@ -53,6 +54,11 @@ function groupMessages<T extends VoiceChatMessage>(
   let activeCallId: string | undefined;
   const openRunIds = new Set<string>();
   const segments = new Map<string, number>();
+  const ended = new Set(
+    messages.flatMap((message) =>
+      isCallMarker(message) ? [message.callId ?? markedCall(message)] : [],
+    ),
+  );
   for (const message of messages) {
     const joinsByRun = message.role === "bot" && message.runId && openRunIds.has(message.runId);
     const callId = message.callId ?? (joinsByRun ? activeCallId : undefined);
@@ -64,7 +70,7 @@ function groupMessages<T extends VoiceChatMessage>(
     if (callId && message.runId && message.blocks[0]?.kind !== "call_request") {
       openRunIds.add(message.runId);
     }
-    if (!callId || (liftCards && holdsPendingInputCard(message))) {
+    if (!callId || (liftCards && needsOwnPlace(message, ended.has(callId)))) {
       items.push({ kind: "message", message });
       continue;
     }
@@ -112,18 +118,41 @@ export function latestSpokenCallReply<T extends VoiceChatMessage>(
   return undefined;
 }
 
+/** Things a bot made or found. A closed call shows only what was said, so they would vanish in it. */
+const RESULT_KINDS: ReadonlySet<MessageBlock["kind"]> = new Set([
+  "app",
+  "chart",
+  "file",
+  "image",
+  "page",
+  "products",
+  "skill_draft",
+]);
+
 /**
- * A bot message carrying an approval ask, MCP approval or tool question still waiting on
- * the person. A plain question ask stays in the call: it is spoken and answered by voice.
+ * A bot message a closed call would hide: something to look at, or a card still waiting on the
+ * person. A plain question stays in a running call, where it is spoken and answered by voice;
+ * once the call has ended only its card can answer it.
  */
-function holdsPendingInputCard(message: VoiceChatMessage): boolean {
+function needsOwnPlace(message: VoiceChatMessage, ended: boolean): boolean {
   if (message.role !== "bot") return false;
-  return message.blocks.some(
-    (block) =>
-      (block.kind === "ask" && block.status !== "answered" && isApprovalAskBlock(block)) ||
-      (block.kind === "mcp_approval" && (block.status ?? "pending") === "pending") ||
-      (block.kind === "tool_question" && block.status === "pending"),
-  );
+  return message.blocks.some((block) => {
+    if (RESULT_KINDS.has(block.kind)) return true;
+    if (block.kind === "ask")
+      return (
+        block.status !== "answered" &&
+        (ended || isApprovalAskBlock(block) || isSecretAskBlock(block))
+      );
+    if (block.kind === "choice") return ended && block.answerId === undefined;
+    if (block.kind === "app_connect") return block.status === "pending";
+    if (block.kind === "mcp_approval") return (block.status ?? "pending") === "pending";
+    return block.kind === "tool_question" && block.status === "pending";
+  });
+}
+
+function markedCall(message: VoiceChatMessage): string | undefined {
+  const marker = message.blocks[0];
+  return marker?.kind === "voice_call" ? marker.callId : undefined;
 }
 
 function isCallMarker(message: VoiceChatMessage): boolean {

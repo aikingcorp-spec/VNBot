@@ -6308,10 +6308,6 @@ msgstr "MCP経由でアプリ一覧外のツールを接続します。"
 msgid "Connect WhatsApp"
 msgstr "WhatsAppを接続"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Connect with your Composio key"
-msgstr "Composioキーで接続"
-
 #: apps/mobile/app/paywall.tsx
 msgid "Connect your AI"
 msgstr "AIを接続"
@@ -12092,10 +12088,6 @@ msgstr "チケットを取得"
 msgid "Get your API key"
 msgstr "APIキーを取得"
 
-#: apps/web/src/components/integrations/personal-composio.tsx
-msgid "Get your project key"
-msgstr "プロジェクトキーを取得"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Getting a message link"
 msgstr "メッセージリンクを取得中"
@@ -12576,6 +12568,10 @@ msgstr "接続方法"
 #: packages/i18n/src/account/server-admin.ts
 msgid "How to get access"
 msgstr "アクセスする方法"
+
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "How to get the key"
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -16451,6 +16447,11 @@ msgstr "ホーム画面を長押しし、「編集」→「ウィジェットを
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "デバイス上での文字起こしを利用できません。Macの音声言語を確認するか、ライブ操作でローカル文字起こしをオフにしてください。"
+
+#: apps/web/src/components/integrations/personal-composio.tsx
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "One key to connect your apps"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -23911,6 +23912,10 @@ msgstr "このサーバーにはVNBotが監視できるイベントがありま�
 msgid "This server is already connected. Disconnect it first to authorize again."
 msgstr "このサーバーはすでに接続されています。再度認可するには、先に切断してください。"
 
+#: apps/web/src/components/integrations/integration-key-help.tsx
+msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
+msgstr ""
+
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
 msgstr ""
@@ -26493,6 +26498,10 @@ msgstr "コンピューターがローカルネットワークに接続しまし
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Your computer's disk is nearly full. Free up space by removing build output and caches you no longer need."
 msgstr "コンピューターのディスクがほぼいっぱいです。不要になったビルド出力やキャッシュを削除して空き容量を確保してください。"
+
+#: apps/web/src/components/messages/SecretAskCard.tsx
+msgid "Your connection key no longer works"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."
