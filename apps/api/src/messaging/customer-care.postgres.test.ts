@@ -318,8 +318,10 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     const { organizationId } = await prisma.space.findUniqueOrThrow({ where: { id: spaceId } });
     const joined = { userId: member.actor.userId, role: "owner", createdAt: new Date() };
     await prisma.member.create({ data: { id: randomUUID(), organizationId, ...joined } });
-    await prisma.spaceMember.create({
-      data: { id: randomUUID(), spaceId, organizationId, ...joined },
+    // Joining the organization joins its Space.
+    await prisma.spaceMember.updateMany({
+      where: { spaceId, userId: member.actor.userId },
+      data: { role: "owner" },
     });
     const inside = createRouterClient(router, {
       context: { actor: { ...member.actor, spaceId: owner.actor.spaceId } },

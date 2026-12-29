@@ -151,9 +151,8 @@ function WaitingCard({
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 truncate text-body font-medium">
           {customer}
-          <span className="font-normal text-muted-foreground">
-            {" "}
-            · {messagingProviderName(action.provider)}
+          <span className="ms-2 text-body-sm font-normal text-muted-foreground">
+            {messagingProviderName(action.provider)}
           </span>
         </p>
         <span className="shrink-0 text-label text-muted-foreground">

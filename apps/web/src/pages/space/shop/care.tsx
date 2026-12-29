@@ -39,7 +39,7 @@ export function ShopCare({ channels }: { channels: CustomerChannel[] }) {
           value={channel.id}
           options={channels.map(({ id, provider, botName }) => ({
             value: id,
-            label: `${messagingProviderName(provider)} · ${botName}`,
+            label: `${messagingProviderName(provider)} (${botName})`,
           }))}
           onValueChange={setChosen}
         />

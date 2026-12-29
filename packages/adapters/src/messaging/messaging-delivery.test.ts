@@ -448,6 +448,8 @@ function createPrisma(world: World, jobs: ReturnType<typeof createJobs>) {
         copy(world.artifacts.find((artifact) => matches(artifact, where))),
       ),
     },
+    // Colleagues in a team room, not a shop's customers.
+    externalConversation: { findFirst: vi.fn(async () => null) },
     externalMessage: {
       findUnique: vi.fn(async ({ where }: { where: Where }) =>
         copy(world.externalMessages.find((message) => matches(message, where))),

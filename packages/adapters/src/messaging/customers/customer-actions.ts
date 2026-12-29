@@ -129,7 +129,7 @@ export async function customerActionDue(
       },
       {
         kind: "help",
-        title: `${chat.displayName ?? action.bot.name} · ${messagingProviderName(chat.provider)}`,
+        title: `${chat.displayName ?? action.bot.name} (${messagingProviderName(chat.provider)})`,
         body: action.summary.split("\n")[0]!.slice(0, 180),
         botId: action.botId,
         threadId: chat.thread.id,

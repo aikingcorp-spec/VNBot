@@ -25,12 +25,26 @@ export function createMessagingContextLoader(prisma: PrismaClient) {
       bot: { id: string; spaceId: string },
       userId: string,
     ): Promise<string[]> => {
-      const rows = await prisma.messagingInstallation.findMany({
-        where: { botId: bot.id, spaceId: bot.spaceId, userId, channelState: "connected" },
-        distinct: ["provider"],
-        select: { provider: true },
-      });
-      return rows.map((row) => messagingProviderName(row.provider));
+      const own = { botId: bot.id, spaceId: bot.spaceId, userId };
+      const [installed, written] = await Promise.all([
+        prisma.messagingInstallation.findMany({
+          where: { ...own, channelState: "connected" },
+          distinct: ["provider"],
+          select: { provider: true },
+        }),
+        prisma.externalConversation.findMany({
+          // An installed channel names its installation there and is listed above while connected.
+          where: {
+            ...own,
+            channelPaused: { not: null },
+            NOT: { conversationId: { contains: "~" } },
+          },
+          distinct: ["provider"],
+          select: { provider: true },
+        }),
+      ]);
+      const providers = new Set([...installed, ...written].map((row) => row.provider));
+      return [...providers].map(messagingProviderName);
     },
   };
 }
