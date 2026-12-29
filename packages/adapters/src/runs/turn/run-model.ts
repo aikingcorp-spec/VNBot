@@ -22,6 +22,7 @@ import {
   approvedModelCreditMaterial,
   ModelCreditConnectionUnavailableError,
 } from "../../model-credits/routing.js";
+import { assertBackupChoice } from "../../models/backup-choice.js";
 import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,
@@ -40,7 +41,6 @@ import {
 } from "../../models/endpoints/cloudflare-ai-gateway.js";
 import { resolveCodexCyberAccessProgram } from "../../models/endpoints/codex-model-fields.js";
 import { assertAllowedOpenAiCompatibleUrl } from "../../models/endpoints/openai-compatible-url.js";
-import { assertBackupChoice } from "../../models/model-ai-recipient.js";
 import { readModelCredential } from "../../models/model-credential-read.js";
 import {
   kickModelCredentialRefresh,

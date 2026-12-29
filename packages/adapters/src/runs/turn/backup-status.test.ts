@@ -1,7 +1,7 @@
 import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
 import { expect, it, vi } from "vitest";
 import { aiRecipient } from "../../models/ai-consent.js";
-import { assertBackupChoice } from "../../models/model-ai-recipient.js";
+import { assertBackupChoice } from "../../models/backup-choice.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { runHostingMode } from "../assembly/run-runtime.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";

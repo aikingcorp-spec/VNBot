@@ -6,7 +6,7 @@ import { routineTimerScheduledFor } from "./routine-coalescing.js";
  * enough that time-of-day assumptions in its prompt ("morning brief") may no longer hold.
  * Measured from the most recent occurrence, so frequent routines that missed ticks are not flagged.
  */
-export const LATE_ROUTINE_RUN_MS = 15 * 60_000;
+const LATE_ROUTINE_RUN_MS = 15 * 60_000;
 
 /**
  * The occurrence a recurring timer run was due at when it started materially late (for

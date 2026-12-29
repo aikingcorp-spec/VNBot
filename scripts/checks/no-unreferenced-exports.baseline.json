@@ -140,7 +140,6 @@
   "apps/web/src/lib/calls/tts.ts:SpeechStatus",
   "apps/web/src/lib/chat/tool-activity-view.ts:CurrentWork",
   "apps/web/src/lib/chat/tool-activity-view.ts:RecordedStepResult",
-  "apps/web/src/lib/composer/composer-draft.ts:COMPOSER_DRAFT_STORAGE_PREFIX",
   "apps/web/src/lib/computers/computer-screen.ts:ScreenFrameMessage",
   "apps/web/src/lib/computers/computer-screen.ts:ScreenFrameState",
   "apps/web/src/lib/integrations/mcp-connect.ts:McpOauthResult",

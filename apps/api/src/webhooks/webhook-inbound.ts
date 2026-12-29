@@ -324,10 +324,7 @@ export async function findInboundRoutines(
   });
 }
 
-export function inboundRoutineOwnerWhere(
-  userId: string,
-  threadId: string,
-): Prisma.RoutineWhereInput {
+function inboundRoutineOwnerWhere(userId: string, threadId: string): Prisma.RoutineWhereInput {
   return {
     userId,
     OR: [
