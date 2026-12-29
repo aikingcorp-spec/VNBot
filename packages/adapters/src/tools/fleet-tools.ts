@@ -291,7 +291,7 @@ async function prepareChildRoutine(
   // Checked before the card too, so the owner is never asked to approve what cannot be saved.
   const checked =
     on && asksEvents
-      ? await resolveRoutineEvents(deps, child, run.userId, on.on)
+      ? await resolveRoutineEvents(deps, { ...child, spaceId: run.spaceId }, run.userId, on.on)
       : { ok: true as const, events: NO_ROUTINE_EVENTS };
   if ("error" in checked) return refuse(checked.error);
   const events = routineEventsView(checked.events);

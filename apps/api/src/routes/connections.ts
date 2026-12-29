@@ -355,6 +355,11 @@ export function connectionsRoutes(ctx: RouterContext) {
           setConnectionAccess(tx, context.actor, input),
         );
         await publishConnectionChange(deps, context.actor, row.organizationId);
+        if (!row.organizationId && deps.appTriggers)
+          void bestEffort(
+            "update app triggers after changing bot access",
+            deps.appTriggers.reconcileForOwner(context.actor.spaceId, context.actor.userId),
+          );
         return connectionDto(row, row.organizationId);
       }),
       rename: authed.connections.rename.handler(async ({ context, input }) => {
