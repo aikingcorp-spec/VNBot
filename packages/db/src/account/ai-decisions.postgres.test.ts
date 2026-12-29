@@ -65,9 +65,12 @@ describePostgres("AI decision migration", () => {
       expect(await keys("SELECT * FROM ai_data_consents")).toEqual(["both"]);
       expect(await reset()).toBe(0);
       await client.query("DELETE FROM ai_data_consents");
-      await expect(
-        client.query("INSERT INTO ai_data_consents VALUES ('u','s','both','2026-11-12')"),
-      ).rejects.toThrow("sharing changed");
+      await client.query(`BEGIN;
+        DELETE FROM ai_data_declines WHERE "recipientKey" = 'both';
+        INSERT INTO ai_data_consents VALUES ('u','s','both','2026-11-12');
+        COMMIT`);
+      expect(await keys("SELECT * FROM ai_data_decisions WHERE decision='ALLOWED'")).toEqual(["both"]);
+      await client.query("DELETE FROM ai_data_consents");
       // A legacy bulk withdrawal must also invalidate prompts without any row.
       await client.query("DELETE FROM ai_data_declines");
       const before = await reset();
@@ -75,9 +78,9 @@ describePostgres("AI decision migration", () => {
         "BEGIN; DELETE FROM ai_data_consents; DELETE FROM ai_data_declines; COMMIT",
       );
       expect(await reset()).toBe(before + 1);
-      await expect(
-        client.query("INSERT INTO ai_data_consents VALUES ('u','s','unanswered','2026-11-12')"),
-      ).rejects.toThrow("sharing changed");
+      await client.query("INSERT INTO ai_data_consents VALUES ('u','s','unanswered','2026-11-12')");
+      expect(await keys("SELECT * FROM ai_data_decisions WHERE decision='ALLOWED'")).toEqual(["unanswered"]);
+      expect(await reset()).toBe(before + 1);
       // Space imports disable ordinary triggers and supply only canonical rows.
       await client.query(`
         BEGIN;
@@ -87,7 +90,7 @@ describePostgres("AI decision migration", () => {
           ('u','s','helper','2026-11-12','DECLINED',8);
         COMMIT;
       `);
-      expect(await keys("SELECT * FROM ai_data_consents")).toEqual(["voice"]);
+      expect(await keys('SELECT * FROM ai_data_consents ORDER BY "recipientKey"')).toEqual(["unanswered","voice"]);
       expect(await keys("SELECT * FROM ai_data_declines")).toEqual(["helper"]);
       await migrate("20270320000102_drop_ai_data_legacy");
       expect(

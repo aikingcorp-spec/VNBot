@@ -270,9 +270,9 @@ export function appTriggerKey(
   return `${source.provider}:${source.app}:${source.event}:${source.accountId}:${hash}`;
 }
 
-export const RoutineSubscriptionsSchema = z
+// Older editors could add built-in triggers to a full list of event subscriptions.
+export const StoredRoutineSubscriptionsSchema = z
   .array(RoutineSubscriptionSchema)
-  .max(ROUTINE_SUBSCRIPTIONS_MAX)
   .superRefine((subscriptions, ctx) => {
     const seenKinds = new Set<RoutineSubscriptionKind>();
     const seenTopics = new Set<string>();
@@ -312,6 +312,8 @@ export const RoutineSubscriptionsSchema = z
       seenKinds.add(sub.kind);
     }
   });
+
+export const RoutineSubscriptionsSchema = StoredRoutineSubscriptionsSchema.max(ROUTINE_SUBSCRIPTIONS_MAX);
 
 function filterParts(filter: RoutineEventFilter | undefined): {
   contains?: string[];

@@ -1,14 +1,15 @@
 -- deferred
 BEGIN;
 SET LOCAL row_security = off;
--- Recheck after the last paired writer has drained. Never discard unpaired work.
+-- A legacy skill test committed its task before creating the run. Only after
+-- those writers drain can we distinguish an interruption from a live write.
+-- The insert bridge copies the original instructions under their original key.
+INSERT INTO runs (id, "taskId", "spaceId", "threadId", "botId", "userId", status,
+                  trigger, "createdAt", "updatedAt", "completedAt")
+SELECT gen_random_uuid()::text, t.id, t."spaceId", t."threadId", t."botId", t."userId",
+       'cancelled', 'skill', t."createdAt", t."updatedAt", t."updatedAt"
+FROM tasks t WHERE NOT EXISTS (SELECT FROM runs r WHERE r."taskId" = t.id);
 ALTER TABLE task_callbacks VALIDATE CONSTRAINT "task_callbacks_run_fkey";
-DO $$
-BEGIN
-  IF EXISTS (SELECT FROM tasks t WHERE NOT EXISTS (SELECT FROM runs r WHERE r."taskId" = t.id)) THEN
-    RAISE EXCEPTION 'Unpaired tasks require review before retiring tasks';
-  END IF;
-END $$;
 ALTER TABLE runs ALTER COLUMN prompt SET NOT NULL;
 DROP TRIGGER bridge_run_delete ON runs;
 DROP FUNCTION remove_run_task();

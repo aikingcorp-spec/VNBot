@@ -43,7 +43,7 @@ import {
   legacyRoutineFromSubscriptions,
   patchLegacySubscriptions,
   ROUTINE_TRIGGER_REQUIRED,
-  RoutineSubscriptionsSchema,
+  RoutineSubscriptionsSchema, StoredRoutineSubscriptionsSchema,
   routineEventFiltersIssue,
   routineWatchNarrowable,
 } from "@rakazo/contracts";
@@ -901,7 +901,7 @@ export function routinesRoutes(ctx: RouterContext) {
         await deps.prisma.routine.delete({ where: { id: existing.id } });
         if (
           deps.appTriggers &&
-          RoutineSubscriptionsSchema.safeParse(existing.subscriptions).data?.some(
+          StoredRoutineSubscriptionsSchema.safeParse(existing.subscriptions).data?.some(
             (sub) => sub.kind === "app",
           )
         ) {

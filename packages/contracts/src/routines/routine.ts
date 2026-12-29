@@ -8,7 +8,7 @@ import {
   RoutineEmailSendersSchema,
   RoutineEventFilterSchema,
   RoutineEventFiltersSchema,
-  RoutineSubscriptionsSchema,
+  RoutineSubscriptionsSchema, StoredRoutineSubscriptionsSchema,
 } from "./routine-subscriptions.js";
 import { RoutineWatchSchema, RoutineWatchStateSchema } from "./routine-watch.js";
 
@@ -174,7 +174,7 @@ export const RoutineSchema = z.object({
   /** Which events of each trigger start this routine. Absent on older servers. */
   eventFilters: RoutineEventFiltersSchema.default({}),
   /** Canonical event subscriptions for this routine. Absent on older servers. */
-  subscriptions: RoutineSubscriptionsSchema.optional(),
+  subscriptions: StoredRoutineSubscriptionsSchema.optional(),
   /** Saved app sources without a working watch. Only visible to the owner. */
   unavailableAppTriggers: z.array(z.string()).optional(),
   appTriggerReviews: z

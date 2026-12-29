@@ -1,6 +1,6 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import {
-  RoutineSubscriptionsSchema,
+  StoredRoutineSubscriptionsSchema,
   SPACE_EVENT_MAX_BYTES,
   SpaceEventTopicSchema,
 } from "@rakazo/contracts";
@@ -128,7 +128,7 @@ export async function emitSpaceEvent(
   });
 
   const parsedCandidates = rows.flatMap((row) => {
-    const parsed = RoutineSubscriptionsSchema.safeParse(row.subscriptions);
+    const parsed = StoredRoutineSubscriptionsSchema.safeParse(row.subscriptions);
     return parsed.success ? [{ ...row, subscriptions: parsed.data }] : [];
   });
   const matched = routinesMatchingSpaceEvent(

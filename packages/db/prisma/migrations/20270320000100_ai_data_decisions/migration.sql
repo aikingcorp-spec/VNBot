@@ -90,21 +90,12 @@ CREATE FUNCTION import_ai_decision() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   item record;
   next_revision INTEGER;
-  resets INTEGER;
 BEGIN
   IF TG_OP = 'DELETE' THEN item := OLD; ELSE item := NEW; END IF;
-  SELECT "aiConsentReset" INTO resets FROM space_members WHERE "spaceId" = item."spaceId" AND "userId" = item."userId" FOR NO KEY UPDATE;
+  PERFORM 1 FROM space_members WHERE "spaceId" = item."spaceId" AND "userId" = item."userId" FOR NO KEY UPDATE;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  -- Old servers supply no prompt revision. After withdrawal or decline, only a
-  -- fresh approval through the new server may restore permission. Abort the
-  -- entire old transaction (including its preceding delete) on ambiguity.
-  IF TG_OP <> 'DELETE' AND TG_ARGV[0] = 'ALLOWED' AND (resets > 0 OR EXISTS (
-    SELECT FROM ai_data_decisions
-    WHERE ("userId","spaceId","recipientKey") = (item."userId",item."spaceId",item."recipientKey")
-      AND decision <> 'ALLOWED'
-  )) THEN
-    RAISE EXCEPTION 'AI data sharing changed. Review it again.';
-  END IF;
+  -- Legacy approvals are explicit writes serialized on membership, including
+  -- reapproval after withdrawal. Keep the reset counter for revisioned prompts.
   SELECT COALESCE(MAX(revision), 0) + 1 INTO next_revision FROM ai_data_decisions
     WHERE "userId" = item."userId" AND "spaceId" = item."spaceId";
   INSERT INTO ai_data_decisions ("userId","spaceId","recipientKey",version,decision,revision)

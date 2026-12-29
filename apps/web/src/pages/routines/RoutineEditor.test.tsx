@@ -6,6 +6,7 @@ import { ONCE_ROUTINE_CRON } from "@rakazo/core";
 import { QueryClient } from "@tanstack/react-query";
 import { act, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { activateUiLocale } from "../../lib/locale/i18n";
 import { spaceQueries } from "../../lib/query/query";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 import type { RoutineDraftState } from "../../lib/routines/routine-draft";
@@ -337,6 +338,13 @@ it("reminds self-hosted owners when the computer must be on at save time", async
   );
   expect(host.querySelector('[data-testid="routine-machine-on-note"]')?.textContent).toBe(
     "This computer must be on at 9:00.",
+  );
+  await act(async () => {
+    expect(await activateUiLocale("vi")).toBe("vi");
+    root.render(<I18nProvider i18n={i18n}><Harness editing={routine} selfHosted /></I18nProvider>);
+  });
+  expect(host.querySelector('[data-testid="routine-machine-on-note"]')?.textContent).toBe(
+    "Máy này phải bật lúc 9:00.",
   );
   await act(async () =>
     root.render(

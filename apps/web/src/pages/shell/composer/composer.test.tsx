@@ -333,7 +333,7 @@ it("offers both a retry and another model when the answer was unusable", () => {
 });
 
 it.each([
-  ['402: {"message":"You have no credits remaining."}', "Choose a model", "models"],
+  ['402: {"message":"You have no credits remaining."}', "Add a backup AI", "connections"],
   ["Unknown model for this connection.", "Choose a model", "models"],
   ['401: {"message":"Invalid API key"}', "Replace key", "connections"],
   ["Connect a model in Settings before running bots.", "Connect a model", "connections"],

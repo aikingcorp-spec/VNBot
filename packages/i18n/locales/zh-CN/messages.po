@@ -26590,3 +26590,30 @@ msgstr "零数据保留"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "邮政编码"
+
+msgid "Unknown model for that provider"
+msgstr ""
+
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr ""
+
+msgid "This model provider is not allowed on this server."
+msgstr ""
+
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr ""
+
+msgid "Waiting for network"
+msgstr ""
+
+msgid "Send again"
+msgstr ""
+
+msgid "Discard message"
+msgstr ""
+
+msgid "Message not sent"
+msgstr ""
+
+msgid "No internet connection. Your draft is still here."
+msgstr ""

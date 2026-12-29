@@ -3,10 +3,10 @@ SET LOCAL row_security = off;
 -- Run separately so the column-add lock is released before copying ciphertext.
 DO $$
 BEGIN
-  IF EXISTS (SELECT FROM tasks t LEFT JOIN runs r ON r."taskId" = t.id
-    WHERE r.id IS NULL OR (r."spaceId", r."threadId", r."botId", r."userId")
+  IF EXISTS (SELECT FROM tasks t JOIN runs r ON r."taskId" = t.id
+    WHERE (r."spaceId", r."threadId", r."botId", r."userId")
       IS DISTINCT FROM (t."spaceId", t."threadId", t."botId", t."userId")) THEN
-    RAISE EXCEPTION 'Unpaired tasks or different run owners require review';
+    RAISE EXCEPTION 'Different run owners require review';
   END IF;
 END $$;
 

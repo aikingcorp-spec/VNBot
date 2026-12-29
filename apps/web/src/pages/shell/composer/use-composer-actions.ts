@@ -58,21 +58,19 @@ import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import type { PageSession } from "../../../lib/pages/pages";
 import { requestBrowserNotificationPermission } from "../../../lib/platform/browser-notifications";
 import { foregroundMacAppsDeviceKey } from "../../../lib/platform/desktop-mac-apps";
-import { trackSend } from "../../../lib/platform/reply-timing";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { clearActiveThreadRuns, threadRunError } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
 import type { PendingAttachment } from "../chat/chat-shared";
-import { spokenAsk } from "../point-ask/spoken-ask";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
 import type { ComposerActions } from "./composer-actions-types";
 import type { RetryTarget } from "./composer-transcript-props";
 import { useComposerReply } from "./use-composer-reply";
 import { useFocusPrompt } from "./use-focus-prompt";
-import { isBrowserOffline, isNetworkTransportError, useOfflineSends } from "./use-offline-sends";
+import { isBrowserOffline, isNetworkTransportError, recordSentRun, useOfflineSends } from "./use-offline-sends";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
@@ -298,17 +296,9 @@ export function useComposerActions({
     rememberSeenRunErrorId(runId);
   }, []);
 
-  const offlineQueueRef = useOfflineSends({
-    activeBotId,
-    activeGroupId,
-    refreshBots,
-    refreshGroupThreadRef,
-    refreshThreadRef,
-    rpc,
-    setSendError,
-    terminalRunReceipts,
-    updateSnapshot,
-    setPendingSends,
+  const enqueueOffline = useOfflineSends({
+    activeBotId, refreshBots, refreshGroupThreadRef,refreshThreadRef,terminalRunReceipts,updateSnapshot,
+    setPendingSends, sentRunIds,userId:meId,spaceId,sideThreadId,
   });
   const { startFocusPrompt, focusPromptBotIdRef, cancelFocusPrompt } = useFocusPrompt({
     rpc,
@@ -654,6 +644,11 @@ export function useComposerActions({
           const limit = new Intl.NumberFormat(i18n.locale).format(THREAD_MESSAGE_TEXT_MAX_LENGTH);
           throw new Error(t`Messages can be up to ${limit} characters.`);
         }
+        if(isBrowserOffline() && (attachments.length || pointPicks || sentQuotes.length || !trimmed || plan.shouldRunRoutines || reroutedToGroup)) {
+          settlePendingSend();
+          setSendError(t`No internet connection. Your draft is still here.`);
+          return false;
+        }
         const artifactIds: string[] = [];
         const uploaded =
           uploadedSendArtifacts.current.get(clientNonce) ?? new WeakMap<File, string>();
@@ -718,32 +713,20 @@ export function useComposerActions({
           !reroutedToGroup &&
           attachments.length === 0 &&
           !pointPicks &&
-          (pendingText || sentQuotes.length) &&
-          fits;
+          trimmed && !sentQuotes.length && fits;
         const queueForNetwork = () => {
-          offlineQueueRef.current.set(clientNonce, {
-            clientNonce,
-            originThreadKey,
-            botTarget,
-            groupTarget,
-            payload,
-          });
-          setPendingSends((current) =>
-            current.map((pending) =>
-              pending.clientNonce === clientNonce
-                ? { ...pending, state: "queued", waitingForNetwork: true }
-                : pending,
-            ),
-          );
+          if (!canQueueOffline || !enqueueOffline(payload)) {
+            settlePendingSend();
+            if(originStillOpen())setSendError(t`No internet connection. Your draft is still here.`);
+            return false;
+          }
+          uploadedSendArtifacts.current.delete(clientNonce);
           dropDelayedSetup();
           clearSentReply(replyAtSend, quotesAtSend);
           setSendError(null);
-        };
-        if (canQueueOffline && isBrowserOffline()) {
-          queueForNetwork();
-          accepted = true;
           return true;
-        }
+        };
+        if (isBrowserOffline()) return queueForNetwork();
         if (botTarget) setPendingSendBots((current) => new Set(current).add(botTarget));
         let sent: Awaited<ReturnType<typeof rpc.threads.send>> | undefined;
         try {
@@ -751,23 +734,10 @@ export function useComposerActions({
             ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
             : await rpc.threads.send(payload);
         } catch (sendFailure) {
-          if (canQueueOffline && isNetworkTransportError(sendFailure)) {
-            queueForNetwork();
-            accepted = true;
-            return true;
-          }
+          if (isNetworkTransportError(sendFailure)) return queueForNetwork();
           throw sendFailure;
         }
-        if (sent?.runId) trackSend(sent.runId, sendStarted);
-        if (sent?.runId && botTarget) {
-          const ids = sentRunIds.current;
-          ids.add(sent.runId);
-          spokenAsk.sent(clientNonce, sent.runId);
-          if (ids.size > 100) {
-            const oldest = ids.values().next().value;
-            if (oldest !== undefined) ids.delete(oldest);
-          }
-        }
+        recordSentRun(sent,clientNonce,botTarget,sentRunIds.current,sendStarted);
         accepted = true;
         if (pointSend && sent) pointSend.sent(sent.seq);
         settlePendingSend(sent?.seq);
@@ -803,7 +773,7 @@ export function useComposerActions({
         // Offer the file resend only for the unchanged draft this send carried.
         const confirmation = isConfirmation && draftEdits.current === editsAtSend;
         const failure = {
-          message: isTimeoutError(error)
+          message: isNetworkTransportError(error) ? t`No internet connection. Your draft is still here.` : isTimeoutError(error)
             ? t`Sending timed out. Check your connection and try again.`
             : errorText(error, t`Failed to send message`),
           imageConfirmation: confirmation,
@@ -831,6 +801,8 @@ export function useComposerActions({
       }
     },
     [
+      sideThreadId,
+      spaceId,
       chainReplyId,
       chainTargetPending,
       activeSnapshot?.messages,

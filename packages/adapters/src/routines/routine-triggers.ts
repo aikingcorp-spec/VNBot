@@ -22,7 +22,7 @@ import {
   RoutineEventContainsSchema,
   RoutineEventFilterSchema,
   RoutineEventWhereSchema,
-  RoutineSubscriptionsSchema,
+  RoutineSubscriptionsSchema, StoredRoutineSubscriptionsSchema,
   RoutineWatchSchema,
   routineWatchNarrowable,
   SpaceEventTopicSchema,
@@ -58,7 +58,7 @@ export function captureRoutineCreated(
   origin: RoutineCreated["origin"],
 ): void {
   if (!analytics) return;
-  const kinds = new Set(RoutineSubscriptionsSchema.parse(row.subscriptions).map((sub) => sub.kind));
+  const kinds = new Set(StoredRoutineSubscriptionsSchema.parse(row.subscriptions).map((sub) => sub.kind));
   const triggerKind: RoutineCreated["triggerKind"] = kinds.has("webhook")
     ? "webhook"
     : kinds.has("git")
@@ -85,7 +85,7 @@ export const NO_ROUTINE_EVENTS: RoutineEvents = [];
 
 export function storedRoutineEvents(row: { id: string; subscriptions: unknown }): RoutineEvents {
   return readJsonColumn(
-    RoutineSubscriptionsSchema,
+    StoredRoutineSubscriptionsSchema,
     row.subscriptions,
     { table: "routines", column: "subscriptions", id: row.id },
     "reject",

@@ -27,7 +27,7 @@ it.runIf(process.env.VERIFY_DATABASE === "1" && !!process.env.DATABASE_URL)(
         CREATE TABLE runs (
           id text PRIMARY KEY, "taskId" text NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
           "spaceId" text DEFAULT 'space', "threadId" text DEFAULT 'thread', "botId" text DEFAULT 'bot',
-          "userId" text DEFAULT 'owner', status text DEFAULT 'queued', "helperReport" text,
+          "userId" text DEFAULT 'owner', status text DEFAULT 'queued', "helperReport" text, trigger text DEFAULT 'skill', "completedAt" timestamp,
           "createdAt" timestamp DEFAULT now(), "updatedAt" timestamp DEFAULT now()
         );
         CREATE INDEX "runs_taskId_idx" ON runs ("taskId");
@@ -35,7 +35,8 @@ it.runIf(process.env.VERIFY_DATABASE === "1" && !!process.env.DATABASE_URL)(
         CREATE TABLE external_effects ("runId" text, "approvedEmailRecipients" text[]);
         INSERT INTO "user" VALUES ('owner');
         INSERT INTO tasks (id,prompt,"firstDay","routineScript","codeModeActivity")
-          VALUES ('prior','rkz1:prompt',true,'rkz1:script','rkz1:activity'),('orphan','unpaired',false,null,null);
+          VALUES ('prior','rkz1:prompt',true,'rkz1:script','rkz1:activity'),('orphan','rkz1:unpaired',false,null,null),
+            ('in-flight','still writing',false,null,null);
         INSERT INTO runs (id,"taskId","helperReport") VALUES ('run','prior','waiting');
         INSERT INTO task_callbacks VALUES ('prior');
         INSERT INTO external_effects VALUES ('run',ARRAY['test@example.invalid']);`);
@@ -43,10 +44,8 @@ it.runIf(process.env.VERIFY_DATABASE === "1" && !!process.env.DATABASE_URL)(
       await client.query(migration("20270320000105_runs_task_id_key"));
       await client.query(migration("20270320000107_run_instructions"));
       const backfill = migration("20270320000108_backfill_run_instructions");
-      await expect(client.query(backfill)).rejects.toThrow("Unpaired tasks");
-      await client.query("ROLLBACK");
-      await client.query("DELETE FROM tasks WHERE id='orphan'");
       await client.query(backfill);
+      await client.query(`INSERT INTO runs (id,"taskId") VALUES ('late-run','in-flight')`);
       const prior = async () => (await client.query("SELECT * FROM runs WHERE id='run'")).rows[0];
       expect(await prior()).toMatchObject({
         taskId: "prior",
@@ -72,6 +71,11 @@ it.runIf(process.env.VERIFY_DATABASE === "1" && !!process.env.DATABASE_URL)(
         firstDay: true,
       });
       await client.query(migration("20270320000109_retire_tasks"));
+      expect((await client.query(`SELECT "taskId", prompt, status, "completedAt" IS NOT NULL AS settled
+        FROM runs WHERE "taskId" IN ('in-flight','orphan') ORDER BY "taskId"`)).rows).toEqual([
+        {taskId:"in-flight", prompt:"still writing", status:"queued", settled:false},
+        {taskId:"orphan", prompt:"rkz1:unpaired", status:"cancelled", settled:true},
+      ]);
       await client.query(`DELETE FROM "user" WHERE id='owner'`);
       expect(await prior()).toMatchObject({ codeModeActivity: null, helperReport: "waiting" });
       expect(

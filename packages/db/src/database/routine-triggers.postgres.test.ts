@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { RoutineSubscriptionsSchema, StoredRoutineSubscriptionsSchema, RoutineWatchSchema } from "@rakazo/contracts";
 import { Client } from "pg";
 import { expect, it } from "vitest";
 
@@ -62,7 +63,22 @@ it.runIf(process.env.VERIFY_DATABASE === "1" && !!process.env.DATABASE_URL)(
         'INSERT INTO routines (subscriptions, "spaceEvents") VALUES($1,\'["sealed"]\')',
         [JSON.stringify(sealedApps)],
       );
+      const topics = Array.from({length:20}, (_,i)=>({kind:"event",topic:"topic-"+i}));
+      const mcp = {kind:"mcp",mcpEvent:{serverId:"server",name:"changed"}};
+      const oldWatch = {...mcp,track:["id"]};
+      await client.query(`INSERT INTO routines ("webhookEnabled",subscriptions,watch,"eventFilters",active)
+        VALUES(true,$1,$2,$3,true)`,[JSON.stringify(topics),oldWatch,{watch:filter}]);
       await client.query(upgrade);
+      const legacy = (await client.query(`SELECT * FROM routines WHERE watch->>'kind'='mcp'`)).rows[0];
+      expect(legacy.active).toBe(true);
+      expect(StoredRoutineSubscriptionsSchema.parse(legacy.subscriptions)).toEqual([{kind:"webhook"},...topics]);
+      expect(RoutineSubscriptionsSchema.safeParse(legacy.subscriptions).success).toBe(false);
+      expect(legacy.watch).toEqual({...mcp,filter});
+      expect(RoutineWatchSchema.parse(legacy.watch)).toMatchObject(mcp);
+      await client.query(`UPDATE routines SET watch=$1 WHERE watch->>'kind'='mcp'`,[oldWatch]);
+      expect((await client.query(`DELETE FROM routines WHERE watch->>'kind'='mcp' RETURNING watch`)).rows).toEqual([{watch:{...mcp,filter}}]);
+      expect((await client.query(`INSERT INTO routines (watch) VALUES($1) RETURNING watch`,[oldWatch])).rows).toEqual([{watch:mcp}]);
+      await client.query(`DELETE FROM routines WHERE watch->>'kind'='mcp'`);
       expect(
         (
           await client.query(

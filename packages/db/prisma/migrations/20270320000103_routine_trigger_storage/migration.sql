@@ -25,7 +25,6 @@ $$;
 DO $$
 BEGIN
   IF EXISTS (SELECT FROM routines r WHERE jsonb_typeof(r."eventFilters") <> 'object'
-    OR jsonb_array_length(routine_legacy_subscriptions(r)) > 20
     OR r."emailSenders" NOT IN ('owner','domain')
     OR r."messageProvider" !~ '^[a-zA-Z0-9._-]{1,50}$'
     OR EXISTS (SELECT FROM jsonb_array_elements(r.subscriptions) s
@@ -40,6 +39,9 @@ BEGIN
       WHERE COALESCE(s->>'kind','') NOT IN ('webhook','git','email','chat','event','app')))
   THEN RAISE EXCEPTION 'Repair invalid routine triggers before migration'; END IF;
 END $$;
+
+-- MCP watches never used track, but the previous release accepted it.
+UPDATE routines SET watch = watch - 'track' WHERE watch->>'kind' = 'mcp' AND watch ? 'track';
 
 UPDATE routines r SET subscriptions = routine_legacy_subscriptions(r),
   watch = CASE WHEN jsonb_typeof(watch) = 'object' AND "eventFilters" ? 'watch'
@@ -71,6 +73,7 @@ CREATE TRIGGER routine_compat_input BEFORE INSERT OR UPDATE OF
 CREATE FUNCTION routine_project_subscriptions() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE sub jsonb; k text; conditions jsonb; legacy_row routines := NEW;
 BEGIN
+  IF NEW.watch->>'kind' = 'mcp' THEN NEW.watch := NEW.watch - 'track'; END IF;
   -- Older clients can retime a watch without rewriting its conditions.
   IF TG_OP = 'UPDATE' AND jsonb_typeof(NEW.watch) = 'object' AND NOT (NEW.watch ? 'filter')
     AND NEW."eventFilters" ? 'watch' THEN

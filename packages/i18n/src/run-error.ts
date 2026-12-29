@@ -343,13 +343,15 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         values,
       });
     case "Unknown model for that provider":
-      return i18n._({id:"Unknown model for that provider",message:"Unknown model for that provider",values});
+      return t`Unknown model for that provider`;
     case "This model is not available with your current sign-in. Choose another model in Settings.":
-      return i18n._({id:"This model is not available with your current sign-in. Choose another model in Settings.",message:"This model is not available with your current sign-in. Choose another model in Settings.",values});
+      return t`This model is not available with your current sign-in. Choose another model in Settings.`;
     case "This model provider is not allowed on this server.":
-      return i18n._({id:"This model provider is not allowed on this server.",message:"This model provider is not allowed on this server.",values});
-    case "{provider} is temporarily unavailable. Try again in a moment.":
-      return i18n._({id:"{provider} is temporarily unavailable. Try again in a moment.",message:"{provider} is temporarily unavailable. Try again in a moment.",values});
+      return t`This model provider is not allowed on this server.`;
+    case "{provider} is temporarily unavailable. Try again in a moment.": {
+      const provider = values?.provider ?? t`Your model provider`;
+      return t`${provider} is temporarily unavailable. Try again in a moment.`;
+    }
     default:
       return message;
   }

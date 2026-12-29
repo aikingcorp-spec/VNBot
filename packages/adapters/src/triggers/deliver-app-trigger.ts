@@ -1,5 +1,5 @@
 import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
-import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
+import { StoredRoutineSubscriptionsSchema } from "@rakazo/contracts";
 import { routinesMatchingAppTrigger } from "@rakazo/core";
 import { accountDeactivated, spacePaused, triggerAccountAccess } from "@rakazo/db";
 import { linkedChatThread } from "../threads/linked-chat-thread.js";
@@ -65,7 +65,7 @@ export async function deliverAppTrigger(
 
   for (const [botId, botRoutines] of byBot) {
     const parsed = botRoutines.flatMap((row) => {
-      const subs = RoutineSubscriptionsSchema.safeParse(row.subscriptions);
+      const subs = StoredRoutineSubscriptionsSchema.safeParse(row.subscriptions);
       return subs.success ? [{ ...row, subscriptions: subs.data }] : [];
     });
     const matched = routinesMatchingAppTrigger(parsed, event, routineEvent);

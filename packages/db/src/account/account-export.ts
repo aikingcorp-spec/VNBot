@@ -6,7 +6,7 @@ import {
   PageIconColorSchema,
   ReplyQuotesSchema,
   RoutineEventFilterSchema,
-  RoutineSubscriptionsSchema,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import { z } from "zod";
 import { conversationModeOf } from "../bots/member-threads.js";
@@ -636,7 +636,7 @@ async function* spaceRecords(
   });
   for (const routine of routines) {
     const subscriptions = readJsonColumn(
-      RoutineSubscriptionsSchema,
+      StoredRoutineSubscriptionsSchema,
       routine.subscriptions,
       { table: "routines", column: "subscriptions", id: routine.id },
       "reject",

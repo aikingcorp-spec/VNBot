@@ -31,6 +31,7 @@ import { skippedImageLabel } from "@rakazo/i18n/image-skip";
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
 import { BotAvatar, buttonVariants, cn } from "@rakazo/ui-web";
 import { memo, Suspense, use, useCallback, useEffect, useMemo } from "react";
+import { OfflineStatus } from "../composer/offline-status";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";
 import { BuiCard } from "../../../components/ai/primitives";
 import { ComputerCard } from "../../../components/computers/ComputerCard";
@@ -857,12 +858,7 @@ export const MessageView = memo(function MessageView({
                   {i === hoverAnchorIndex ? hoverActions : null}
                 </div>
                 {message.id.startsWith("pending:offline:") && i === firstTextIndex ? (
-                  <p
-                    data-testid="message-waiting-network"
-                    className="mt-1 text-label text-muted-foreground"
-                  >
-                    Đang chờ mạng
-                  </p>
+                  <OfflineStatus message={message} />
                 ) : null}
               </div>
             );

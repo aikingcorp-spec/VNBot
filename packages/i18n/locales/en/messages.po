@@ -26590,3 +26590,30 @@ msgstr "Zero data retention"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
+
+msgid "Unknown model for that provider"
+msgstr "Unknown model for that provider"
+
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr "This model is not available with your current sign-in. Choose another model in Settings."
+
+msgid "This model provider is not allowed on this server."
+msgstr "This model provider is not allowed on this server."
+
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr "{provider} is temporarily unavailable. Try again in a moment."
+
+msgid "Waiting for network"
+msgstr "Waiting for network"
+
+msgid "Send again"
+msgstr "Send again"
+
+msgid "Discard message"
+msgstr "Discard message"
+
+msgid "Message not sent"
+msgstr "Message not sent"
+
+msgid "No internet connection. Your draft is still here."
+msgstr "No internet connection. Your draft is still here."

@@ -813,7 +813,8 @@ function classifyRunError(
     if (resetAt === undefined) {
       resetAt = quotaResetAt ?? rateResetAt;
       if (resetAt !== undefined) {
-        resetHasTime = true;
+        const date = new Date(resetAt);
+        resetHasTime = explicitUsageLimitCode || date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0;
       }
     }
     if (resetAt !== undefined) {

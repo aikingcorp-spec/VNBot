@@ -11,7 +11,7 @@ import {
   AppTriggerConfigSchema,
   appTriggerConfigHash,
   appTriggerKey,
-  RoutineSubscriptionsSchema,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
@@ -457,7 +457,7 @@ export class AppTriggerService {
         : undefined;
     const wanted = new Map<string, { sub: AppTriggerRoutineSubscription; configHash: string }>();
     for (const routine of routines) {
-      const parsed = RoutineSubscriptionsSchema.safeParse(routine.subscriptions);
+      const parsed = StoredRoutineSubscriptionsSchema.safeParse(routine.subscriptions);
       if (!parsed.success) continue;
       for (const sub of parsed.data) {
         if (sub.kind !== "app") continue;
