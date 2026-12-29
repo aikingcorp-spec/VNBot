@@ -342,6 +342,8 @@ export interface RunSource {
   messagingChannelRun: boolean;
   /** True when the run came from a shared messaging channel or a non-owner in team chat. */
   nonOwnerMessagingRun?: boolean;
+  /** The message came from a customer of the owner's shop, a stranger. */
+  customerRun?: boolean;
   /** Room-level access granted to non-owners in a team-chat conversation. */
   teamChatAccess?: TeamChatAccess;
   /** Its message came over SMS or RCS, which cannot prove the sender: its words are not the owner's. */

@@ -231,6 +231,16 @@ export const NON_OWNER_CHAT_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
   DELETE_TEAM_CHAT_MESSAGE,
 ]);
 
+/**
+ * A customer of the owner's shop is a stranger: nothing here reaches the web, starts helpers or
+ * acts anywhere but in that customer's own chat.
+ */
+export const CUSTOMER_TOOLS: ReadonlySet<string> = new Set([
+  "search_history",
+  "read_history",
+  "show_products",
+]);
+
 /** Looking only, on the computer the person can watch. A call that would ask for approval is refused. */
 const FIRST_DAY_TOOL_NAMES = new Set([
   "browser_navigate",
@@ -256,6 +266,8 @@ export const NON_OWNER_CHAT_KNOWLEDGE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 export function selectBuiltinToolsForRun(options: {
+  /** The run answers a customer of the owner's shop. */
+  customerRun?: boolean;
   calendarEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   /** place_call: the owner's own chat, with telephony and a realtime voice connection. */
@@ -461,7 +473,9 @@ export function selectBuiltinToolsForRun(options: {
       (options.teamChatCapabilities?.broadcastReply || tool.name !== BROADCAST_TEAM_CHAT_REPLY) &&
       (options.teamChatCapabilities?.messageLinks || tool.name !== GET_TEAM_CHAT_MESSAGE_LINK) &&
       (options.teamChatCapabilities?.deleteOwnMessage || tool.name !== DELETE_TEAM_CHAT_MESSAGE) &&
+      (!options.customerRun || CUSTOMER_TOOLS.has(tool.name)) &&
       (!options.messagingChannelRun ||
+        CUSTOMER_TOOLS.has(tool.name) ||
         NON_OWNER_CHAT_ALLOWED_TOOLS.has(tool.name) ||
         (Boolean(options.teamChatAccess && options.teamChatAccess !== "channel") &&
           NON_OWNER_CHAT_KNOWLEDGE_TOOLS.has(tool.name))),

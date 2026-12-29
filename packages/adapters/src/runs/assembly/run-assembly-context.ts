@@ -244,6 +244,7 @@ export async function createRunContext(
       meetingChat: parts.meetingChat,
       messagingChannelRun: nonOwnerChatRun,
       nonOwnerMessagingRun,
+      customerRun: parts.records.customerRun,
       teamChatAccess,
       senderUnverified: parts.records.unverifiedSenderRun,
       channelId,

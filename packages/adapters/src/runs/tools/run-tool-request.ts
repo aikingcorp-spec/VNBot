@@ -68,6 +68,7 @@ import { prepareOwnBotUpdate } from "./own-bot-update-request.js";
 import { holdSharedPageSave } from "./pages/run-tools-pages.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
+  CUSTOMER_TOOLS,
   dispatchToolName,
   FLEET_WRITE_TOOL_NAMES_SET,
   NON_OWNER_CHAT_ALLOWED_TOOLS,
@@ -458,12 +459,13 @@ export async function prepareToolRequest(
   }
   if (ctx.source?.nonOwnerMessagingRun) {
     const access = ctx.source.teamChatAccess ?? "channel";
-    const allowed =
-      NON_OWNER_CHAT_ALLOWED_TOOLS.has(name) ||
-      (access !== "channel" && NON_OWNER_CHAT_KNOWLEDGE_TOOLS.has(name)) ||
-      (access === "knowledge_and_apps" &&
-        !BUILTIN_AGENT_TOOL_NAMES.has(name) &&
-        (request.resolvedTool !== undefined || ctx.tools.connector.has(name)));
+    const allowed = ctx.source.customerRun
+      ? CUSTOMER_TOOLS.has(name)
+      : NON_OWNER_CHAT_ALLOWED_TOOLS.has(name) ||
+        (access !== "channel" && NON_OWNER_CHAT_KNOWLEDGE_TOOLS.has(name)) ||
+        (access === "knowledge_and_apps" &&
+          !BUILTIN_AGENT_TOOL_NAMES.has(name) &&
+          (request.resolvedTool !== undefined || ctx.tools.connector.has(name)));
     if (!allowed) {
       return refusal(
         "shared_channel_tool_unavailable",
