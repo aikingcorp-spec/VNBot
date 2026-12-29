@@ -80,6 +80,25 @@ type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 const NO_SENDS: ReadonlyMap<string, readonly string[]> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
 
+type OfflineQueuedSend = {
+  clientNonce: string;
+  originThreadKey: string;
+  botTarget: string | undefined;
+  groupTarget: string | undefined;
+  payload: Parameters<ReturnType<typeof createSpaceRpc>["threads"]["send"]>[0];
+};
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+function isNetworkTransportError(error: unknown): boolean {
+  if (isBrowserOffline()) return true;
+  return (
+    error instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(error.message)
+  );
+}
+
 /**
  * What the composer sends and the chat actions beside it: attachments, replies, send, stop,
  * answers, reactions, and the errors they leave.
@@ -150,6 +169,9 @@ export function useComposerActions({
     useState<ReadonlyMap<string, readonly string[]>>(NO_SENDS);
   const [stoppingThreads, setStoppingThreads] = useState<ReadonlySet<string>>(NO_IDS);
   const [pendingSends, setPendingSends] = useState<PendingSend[]>([]);
+  const offlineQueueRef = useRef(new Map<string, OfflineQueuedSend>());
+  const inFlightOfflineRef = useRef(new Set<string>());
+  const flushingOfflineRef = useRef(false);
   const activeThreadKey = inGroup ? groupId : activeId;
   const sendingAttachmentIds = activeThreadKey ? sendingThreads.get(activeThreadKey) : undefined;
   const sending = sendingAttachmentIds !== undefined;
@@ -300,6 +322,85 @@ export function useComposerActions({
   const handleRunErrorPresented = useCallback((runId: string) => {
     rememberSeenRunErrorId(runId);
   }, []);
+
+  const flushOfflineQueue = useCallback(async () => {
+    if (flushingOfflineRef.current || isBrowserOffline()) return;
+    flushingOfflineRef.current = true;
+    try {
+      for (const [nonce, queued] of Array.from(offlineQueueRef.current.entries())) {
+        if (isBrowserOffline()) break;
+        if (inFlightOfflineRef.current.has(nonce)) continue;
+        inFlightOfflineRef.current.add(nonce);
+        try {
+          const sent = await rpc.threads.send(queued.payload);
+          offlineQueueRef.current.delete(nonce);
+          setPendingSends((current) =>
+            current.flatMap((pending) => {
+              if (pending.clientNonce !== nonce) return [pending];
+              const next = transitionSend(
+                pending,
+                sent?.seq === undefined ? { type: "fail" } : { type: "accept", seq: sent.seq },
+              );
+              return next.state === "accepted"
+                ? [{ ...pending, ...next, waitingForNetwork: false }]
+                : [];
+            }),
+          );
+          if (
+            sent?.runId &&
+            sent.taskId &&
+            queued.botTarget &&
+            activeBotId.current === queued.botTarget
+          ) {
+            const receipt = { botId: queued.botTarget, runId: sent.runId, taskId: sent.taskId };
+            updateSnapshot((current) =>
+              applyThreadSendReceipt(current, receipt, terminalRunReceipts.current),
+            );
+          }
+          void refreshBots().catch(() => undefined);
+          if (queued.groupTarget)
+            void refreshGroupThreadRef.current(queued.groupTarget).catch(() => undefined);
+          else if (queued.botTarget)
+            void refreshThreadRef.current(queued.botTarget).catch(() => undefined);
+        } catch (error) {
+          if (isNetworkTransportError(error)) {
+            break;
+          }
+          offlineQueueRef.current.delete(nonce);
+          setPendingSends((current) => current.filter((pending) => pending.clientNonce !== nonce));
+          if (
+            (queued.groupTarget && activeGroupId.current === queued.groupTarget) ||
+            (queued.botTarget && activeBotId.current === queued.botTarget)
+          ) {
+            setSendError(errorText(error, t`Failed to send message`));
+          }
+        } finally {
+          inFlightOfflineRef.current.delete(nonce);
+        }
+      }
+    } finally {
+      flushingOfflineRef.current = false;
+    }
+  }, [
+    activeBotId,
+    activeGroupId,
+    refreshBots,
+    refreshGroupThreadRef,
+    refreshThreadRef,
+    rpc,
+    setSendError,
+    t,
+    terminalRunReceipts,
+    updateSnapshot,
+  ]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      void flushOfflineQueue();
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [flushOfflineQueue]);
 
   function cancelFocusPrompt() {
     focusPromptAbortRef.current?.abort();
@@ -748,10 +849,51 @@ export function useComposerActions({
           nativeCalendarDeviceKey: groupTarget ? undefined : foregroundMacAppsDeviceKey(),
         } as const;
         // The routines run in the same server operation as the message: both or neither.
+        const canQueueOffline =
+          !plan.shouldRunRoutines &&
+          !reroutedToGroup &&
+          attachments.length === 0 &&
+          !pointPicks &&
+          (pendingText || sentQuotes.length) &&
+          fits;
+        const queueForNetwork = () => {
+          offlineQueueRef.current.set(clientNonce, {
+            clientNonce,
+            originThreadKey,
+            botTarget,
+            groupTarget,
+            payload,
+          });
+          setPendingSends((current) =>
+            current.map((pending) =>
+              pending.clientNonce === clientNonce
+                ? { ...pending, state: "queued", waitingForNetwork: true }
+                : pending,
+            ),
+          );
+          dropDelayedSetup();
+          clearSentReply(replyAtSend, quotesAtSend);
+          setSendError(null);
+        };
+        if (canQueueOffline && isBrowserOffline()) {
+          queueForNetwork();
+          accepted = true;
+          return true;
+        }
         if (botTarget) setPendingSendBots((current) => new Set(current).add(botTarget));
-        const sent = plan.shouldRunRoutines
-          ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
-          : await rpc.threads.send(payload);
+        let sent: Awaited<ReturnType<typeof rpc.threads.send>> | undefined;
+        try {
+          sent = plan.shouldRunRoutines
+            ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
+            : await rpc.threads.send(payload);
+        } catch (sendFailure) {
+          if (canQueueOffline && isNetworkTransportError(sendFailure)) {
+            queueForNetwork();
+            accepted = true;
+            return true;
+          }
+          throw sendFailure;
+        }
         if (sent?.runId) trackSend(sent.runId, sendStarted);
         if (sent?.runId && botTarget) {
           const ids = sentRunIds.current;

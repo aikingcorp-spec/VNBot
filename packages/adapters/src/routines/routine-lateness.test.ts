@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { routineTimerNonce } from "./routine-coalescing.js";
-import { lateRoutineRunDueAt } from "./routine-lateness.js";
+import { lateRoutineRunDueAt, missedRoutineQuestion } from "./routine-lateness.js";
 import { lateRoutineRunInstruction } from "./routine-lateness.prompt.js";
 
 const daily = { crons: ["0 8 * * *"], timezone: "America/New_York" };
@@ -88,5 +88,24 @@ describe("lateRoutineRunInstruction", () => {
     expect(note).toContain(
       "it was due 2026-10-19T12:00:00Z (UTC) and started 2026-10-19T19:02:00Z (UTC).",
     );
+  });
+
+  it("formats missed self-hosted routine catch-up questions in Vietnamese", () => {
+    expect(
+      missedRoutineQuestion(
+        "Báo cáo sáng",
+        new Date("2026-10-18T01:00:00Z"),
+        new Date("2026-10-19T02:00:00Z"),
+        "Asia/Ho_Chi_Minh",
+      ),
+    ).toBe("Hôm qua 8:00 máy tắt nên chưa chạy “Báo cáo sáng”. Chạy bù không?");
+    expect(
+      missedRoutineQuestion(
+        "Báo cáo sáng",
+        new Date("2026-10-19T01:00:00Z"),
+        new Date("2026-10-19T02:00:00Z"),
+        "Asia/Ho_Chi_Minh",
+      ),
+    ).toBe("Hôm nay 8:00 máy tắt nên chưa chạy “Báo cáo sáng”. Chạy bù không?");
   });
 });

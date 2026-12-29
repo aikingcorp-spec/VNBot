@@ -563,7 +563,11 @@ export function MessagingSettingsPanel({
       {loadFailed ? <Notice tone="error">{t`Couldn't load messaging settings`}</Notice> : null}
 
       {status && isMachineOwner ? (
-        <DeploymentMessagingSection status={status} onChanged={refresh} />
+        <DeploymentMessagingSection
+          status={status}
+          onChanged={refresh}
+          isMachineOwner={isMachineOwner}
+        />
       ) : null}
       {hasRequests ? (
         <section>

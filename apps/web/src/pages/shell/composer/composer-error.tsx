@@ -5,6 +5,7 @@ import { computerHoursOut, creditsExhausted, spendableCredits } from "@rakazo/co
 import {
   isModelRequiredSendError,
   normalizeRunError,
+  runErrorFixBy,
   runErrorOffersModelFallback,
   runErrorOffersRetry,
 } from "@rakazo/core";
@@ -180,6 +181,25 @@ export function ComposerError({
   const normalizedRunError = runError
     ? normalizeRunError(runError, translateRunError, i18n.locale || "en")
     : null;
+  const rawFixBy = normalizedRunError ? runErrorFixBy(normalizedRunError) : undefined;
+  const effectiveFixBy = rawFixBy
+    ? rawFixBy === "user" &&
+      billing &&
+      !billing.canManage &&
+      (normalizedRunError?.kind === "credit" ||
+        normalizedRunError?.kind === "spending" ||
+        normalizedRunError?.recovery === "connection")
+      ? "spaceOwner"
+      : rawFixBy
+    : undefined;
+  const fixByLabel =
+    !sendError && effectiveFixBy
+      ? effectiveFixBy === "provider"
+        ? t`Người xử lý: Nhà cung cấp AI.`
+        : effectiveFixBy === "spaceOwner"
+          ? t`Người xử lý: Chủ Không gian.`
+          : t`Người xử lý: Bạn.`
+      : null;
   const creditFailureRunId =
     !sendError &&
     runErrorId &&
@@ -220,10 +240,14 @@ export function ComposerError({
   );
   const recoveryAction =
     recovery === "model"
-      ? {
-          label: canSwitchModelOnError ? t`Switch model` : t`Choose a model`,
-          onClick: canSwitchModelOnError && onSwitchModel ? onSwitchModel : onOpenModels,
-        }
+      ? normalizedRunError?.kind === "credit" || normalizedRunError?.kind === "spending"
+        ? canSwitchModelOnError && onSwitchModel
+          ? { label: t`Đổi AI`, onClick: onSwitchModel }
+          : { label: t`Thêm AI dự phòng`, onClick: onOpenConnections }
+        : {
+            label: canSwitchModelOnError ? t`Switch model` : t`Choose a model`,
+            onClick: canSwitchModelOnError && onSwitchModel ? onSwitchModel : onOpenModels,
+          }
       : recovery === "connection"
         ? {
             label: normalizedRunError?.kind === "auth" ? t`Replace key` : t`Connect a model`,
@@ -360,6 +384,11 @@ export function ComposerError({
           null)
         )}
         {hoursOut && !canPay && <> {t`Ask your organization owner or an admin.`}</>}
+        {fixByLabel ? (
+          <span data-testid="composer-error-owner" className="ms-1 text-muted-foreground">
+            {fixByLabel}
+          </span>
+        ) : null}
         {warning && onSendAsFile ? (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button

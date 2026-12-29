@@ -342,6 +342,22 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         message: "{summary} Backup models failed or were unavailable for this request.",
         values,
       });
+    case "Unknown model for that provider":
+      return i18n.locale?.startsWith("vi")
+        ? "Không tìm thấy mô hình này ở nhà cung cấp đã chọn. Hãy chọn mô hình khác."
+        : message;
+    case "This model is not available with your current sign-in. Choose another model in Settings.":
+      return i18n.locale?.startsWith("vi")
+        ? "Mô hình này không dùng được với tài khoản AI hiện tại. Hãy chọn mô hình khác."
+        : message;
+    case "This model provider is not allowed on this server.":
+      return i18n.locale?.startsWith("vi")
+        ? "Máy chủ này chưa cho phép nhà cung cấp AI đã chọn. Hãy nhờ chủ Không gian kiểm tra."
+        : message;
+    case "{provider} is temporarily unavailable. Try again in a moment.":
+      return i18n.locale?.startsWith("vi")
+        ? `${values?.provider ?? "Nhà cung cấp AI"} đang gặp sự cố tạm thời. Hãy thử lại sau ít phút.`
+        : message.replace("{provider}", String(values?.provider ?? "Your model provider"));
     default:
       return message;
   }

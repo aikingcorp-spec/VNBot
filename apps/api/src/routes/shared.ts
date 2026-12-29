@@ -104,8 +104,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   const nativeHostBridge =
     sandboxProvider === "none" && deps.env.nativeHostBridge === true && choiceOwner;
   const localHostOwner = !guestOnly && (ownerUserId === null || ownerUserId === actor.userId);
-  const isMachineOwner = !isHostedCentralPortal(deps) ? localHostOwner : admin;
-  const canCreateSpace = !guestOnly && (!isHostedCentralPortal(deps) ? localHostOwner : true);
+  const hostedCentral = isHostedCentralPortal(deps);
+  const isMachineOwner = !hostedCentral ? localHostOwner : admin;
+  const canCreateSpace = !guestOnly && (!hostedCentral ? localHostOwner : true);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
   const labs = resolveLabs(user.labs, deploymentLabs);
   return {
@@ -125,10 +126,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     isDeploymentOwner: false,
     isAdmin: admin,
     cloudOperationsRole: (await cloudOperationsMember(deps, actor.userId, user))?.role,
-    serverAdminSetup: isHostedCentralPortal(deps)
-      ? undefined
-      : serverAdminSetup(user, admins, configured),
+    serverAdminSetup: hostedCentral ? undefined : serverAdminSetup(user, admins, configured),
     isMachineOwner,
+    isHostedService: hostedCentral,
     canCreateSpace,
     needsModel: setup.needsModel,
     starterCredits: setup.starterCredits,

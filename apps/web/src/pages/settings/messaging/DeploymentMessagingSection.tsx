@@ -39,10 +39,12 @@ export function DeploymentMessagingSection({
   status,
   onChanged,
   onAdminSetup,
+  isMachineOwner = false,
 }: {
   onAdminSetup?: (() => void) | undefined;
   status: MessagingStatus;
   onChanged: () => Promise<void>;
+  isMachineOwner?: boolean;
 }) {
   if (status.canManageDeployment) return <DeploymentMessagingControls onChanged={onChanged} />;
   if (!status.setupApps?.length) return null;
@@ -53,7 +55,11 @@ export function DeploymentMessagingSection({
       </SectionHeading>
       <p className="mt-1 text-body">{status.setupApps.join(", ")}</p>
       <p className="mt-1 text-body-sm text-muted-foreground">
-        <Trans>Ask your server operator to enable these apps.</Trans>{" "}
+        {isMachineOwner ? (
+          <Trans>Bật quyền quản trị để tự thiết lập các ứng dụng này.</Trans>
+        ) : (
+          <Trans>Ask your server operator to enable these apps.</Trans>
+        )}{" "}
         {onAdminSetup ? (
           <Button variant="link" size="sm" className="px-0" onClick={onAdminSetup}>
             <Trans>Server admin settings</Trans>

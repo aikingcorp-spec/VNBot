@@ -366,6 +366,82 @@ function isOutputLimitParam(value: unknown): boolean {
 
 export type RunErrorRecovery = "connection" | "signIn" | "model" | "plan";
 
+/** Who can act to fix a failed run: the person, the Space owner, or the AI provider. */
+export type RunErrorFixBy = "user" | "spaceOwner" | "provider";
+
+const MISSING_CONNECTION_ERRORS = new Set([
+  "Connect that model provider first",
+  "Selected personal connection is unavailable",
+  "Selected credit offering is unavailable",
+]);
+
+const UNKNOWN_MODEL_ERRORS = new Set([
+  "Unknown model for that provider",
+  "This model is not available with your current sign-in. Choose another model in Settings.",
+]);
+
+const SERVER_DISALLOWED_PROVIDER_ERROR = "This model provider is not allowed on this server.";
+
+const SIGN_IN_EXPIRED_EXTRA =
+  /^(?:Sign-in expired\.|Connect the provider again\.)$|\b(?:refresh_token_reused|invalid_grant|oauth token (?:has )?expired|sign-in (?:has )?expired|session (?:has )?expired)\b/i;
+
+const PROVIDER_SERVER_DOWN =
+  /^(?:500|504|52[0-4])$|\b(?:server_error|internal_server_error|service_unavailable|bad_gateway)\b/i;
+
+export function runErrorFixBy(error: {
+  kind?: RunErrorKind;
+  recovery?: RunErrorRecovery;
+  retryMayHelp?: true;
+  status?: number;
+  summary?: string;
+  details?: string;
+}): RunErrorFixBy | undefined {
+  const details = error.details?.trim() ?? "";
+  if (details === SERVER_DISALLOWED_PROVIDER_ERROR) return "spaceOwner";
+  if (
+    error.kind === "rate" ||
+    error.status === 500 ||
+    error.status === 502 ||
+    error.status === 503 ||
+    error.status === 504 ||
+    error.status === 529 ||
+    (error.status !== undefined && error.status >= 520 && error.status <= 524) ||
+    (error.retryMayHelp === true && error.recovery === "model")
+  ) {
+    return "provider";
+  }
+  if (
+    error.recovery === "connection" ||
+    error.recovery === "signIn" ||
+    error.recovery === "model" ||
+    error.kind === "credit" ||
+    error.kind === "spending" ||
+    error.kind === "key" ||
+    error.kind === "auth"
+  ) {
+    return "user";
+  }
+  return undefined;
+}
+
+function formatResetDate(resetAt: number, locale: string, showTime: boolean): string {
+  if (!showTime) {
+    return new Intl.DateTimeFormat(locale, {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(resetAt);
+  }
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "UTC",
+  }).format(resetAt);
+}
+
 /**
  * Whether a failed reply the server allows to run again should offer that. A failure with a fix
  * offers only the fix, since the same reply would fail the same way. An unusable answer or an overloaded
@@ -516,8 +592,35 @@ function classifyRunError(
       details,
       recovery: "plan",
     };
-  if (trimmed === MODEL_SIGN_IN_EXPIRED_ERROR) {
-    return { summary: translate(MODEL_SIGN_IN_EXPIRED_SUMMARY), details, recovery: "signIn" };
+  if (trimmed === MODEL_SIGN_IN_EXPIRED_ERROR || SIGN_IN_EXPIRED_EXTRA.test(trimmed)) {
+    return {
+      summary: translate(MODEL_SIGN_IN_EXPIRED_SUMMARY),
+      details,
+      recovery: "signIn",
+    };
+  }
+  if (MISSING_CONNECTION_ERRORS.has(trimmed)) {
+    return {
+      summary: translate(MISSING_MODEL_RUN_ERROR),
+      details,
+      recovery: "connection",
+    };
+  }
+  if (UNKNOWN_MODEL_ERRORS.has(trimmed)) {
+    return {
+      summary: translate(trimmed),
+      details,
+      recovery: "model",
+      kind: "model",
+    };
+  }
+  if (trimmed === SERVER_DISALLOWED_PROVIDER_ERROR) {
+    return {
+      summary: translate(SERVER_DISALLOWED_PROVIDER_ERROR),
+      details,
+      recovery: "model",
+      kind: "access",
+    };
   }
   // Preserve only known recovery advice: provider diagnostics can also be plain text.
   if (APP_RUN_ERRORS.has(trimmed)) {
@@ -656,11 +759,14 @@ function classifyRunError(
     /insufficient[_ ](?:quota|balance)|(?<![a-z])current[_ ]quota|credits?|funds|spend|budget|billing|openrouter_key_limit/i.test(
       signals,
     );
+  const explicitUsageLimitCode =
+    payload.code === "usage_limit_reached" || payload.type === "usage_limit_reached";
   // A 429 that resets hours from now is a quota to wait out, not a short rate window.
   const quotaResetAt = status === 429 ? providerQuotaResetAt(trimmed, now) : undefined;
+  const rateResetAt = status === 429 ? providerRateLimitResetAt(trimmed, now) : undefined;
   if (status === 429 && payload.code === "model_cooldown") {
     kind = "rate";
-    resetAt = providerRateLimitResetAt(trimmed, now);
+    resetAt = rateResetAt;
     summary = resetAt
       ? translate("This model is temporarily unavailable. Try again after {time}.", {
           time: new Intl.DateTimeFormat(locale, {
@@ -677,14 +783,25 @@ function classifyRunError(
     );
   } else if (
     quotaResetAt === undefined &&
+    !explicitUsageLimitCode &&
     (status === 429 || PROVIDER_RATE_LIMIT.test(signals)) &&
     // OpenAI's per-minute limits link to billing as a way to raise them.
     (!financialQuota || /\b(?:rpm|tpm)\b/i.test(signals))
   ) {
     kind = "rate";
+    resetAt = rateResetAt;
     summary = translate("{provider} is rate limiting requests. Try again shortly.", { provider });
+    if (resetAt !== undefined) {
+      const resetDate = new Date(resetAt);
+      const showTime = resetDate.getUTCHours() !== 0 || resetDate.getUTCMinutes() !== 0;
+      summary = translate("{summary} Resets {date}.", {
+        summary,
+        date: formatResetDate(resetAt, locale, showTime),
+      });
+    }
   } else if (
     status === 402 ||
+    explicitUsageLimitCode ||
     quotaResetAt !== undefined ||
     /\b(?:daily|weekly|monthly|usage)[\s\S]{0,30}limit|(?<![a-z])current[_ ]quota|\b(?:quota|insufficient[_ ](?:quota|credits?|funds|balance)|credit[_ ]balance|(?:no|out of|more|any) credits?)\b|(?:key|credit|spend|spending|budget|billing)[\s\S]{0,40}(?:limit|exceed|exhaust|insufficient)|(?:limit|insufficient)[\s\S]{0,30}(?:credit|spend|budget)|\blimit exceeded\b[\s\S]{0,120}\bupgrade to a paid account\b/i.test(
       signals,
@@ -729,6 +846,7 @@ function classifyRunError(
       metadata.reset ??
       payload.reset_at ??
       payload.reset;
+    let resetHasTime = false;
     if (typeof reset === "string" && /^\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z)?$/.test(reset)) {
       const date = new Date(reset);
       if (
@@ -738,17 +856,21 @@ function classifyRunError(
         date.getTime() > now
       ) {
         resetAt = date.getTime();
+        resetHasTime =
+          /T\d{2}:\d{2}/.test(reset) && (date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0);
       }
     }
-    resetAt ??= quotaResetAt;
+    if (resetAt === undefined) {
+      resetAt = quotaResetAt ?? rateResetAt;
+      if (resetAt !== undefined) {
+        const date = new Date(resetAt);
+        resetHasTime = date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0;
+      }
+    }
     if (resetAt !== undefined) {
       summary = translate("{summary} Resets {date}.", {
         summary,
-        date: new Intl.DateTimeFormat(locale, {
-          month: "short",
-          day: "numeric",
-          timeZone: "UTC",
-        }).format(resetAt),
+        date: formatResetDate(resetAt, locale, resetHasTime),
       });
     }
   } else if (isOutputLimitParam(payload.param)) {
@@ -779,6 +901,9 @@ function classifyRunError(
     summary = translate("{provider} rejected the API key. Check your connection settings.", {
       provider,
     });
+  } else if (SIGN_IN_EXPIRED_EXTRA.test(signals)) {
+    recovery = "signIn";
+    summary = translate(MODEL_SIGN_IN_EXPIRED_SUMMARY);
   } else if (
     status === 403 ||
     payload.code === "model_terms_required" ||
@@ -812,6 +937,15 @@ function classifyRunError(
     recovery = "model";
     retryMayHelp = true;
     summary = translate("{provider} is overloaded right now. Try again in a moment.", { provider });
+  } else if (
+    (status !== undefined && status >= 520 && status <= 524) ||
+    (typeof payload.type === "string" && PROVIDER_SERVER_DOWN.test(payload.type)) ||
+    (typeof payload.code === "string" && PROVIDER_SERVER_DOWN.test(payload.code))
+  ) {
+    retryMayHelp = true;
+    summary = translate("{provider} is temporarily unavailable. Try again in a moment.", {
+      provider,
+    });
   } else if (
     // The provider SDKs report a refused or unresolvable host as a bare "Connection error.".
     /^connection error\.?$/i.test(message.trim()) ||

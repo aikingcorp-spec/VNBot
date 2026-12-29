@@ -26197,3 +26197,66 @@ msgstr "Answer customers right in Zalo"
 
 msgid "Ready to answer"
 msgstr "Ready to answer"
+
+msgid "Unknown model for that provider"
+msgstr "Unknown model for that provider"
+
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr "This model is not available with your current sign-in. Choose another model in Settings."
+
+msgid "This model provider is not allowed on this server."
+msgstr "This model provider is not allowed on this server."
+
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr "{provider} is temporarily unavailable. Try again in a moment."
+
+msgid "Người xử lý: Bạn."
+msgstr "Người xử lý: Bạn."
+
+msgid "Người xử lý: Chủ Không gian."
+msgstr "Người xử lý: Chủ Không gian."
+
+msgid "Người xử lý: Nhà cung cấp AI."
+msgstr "Người xử lý: Nhà cung cấp AI."
+
+msgid "Đổi AI"
+msgstr "Đổi AI"
+
+msgid "Thêm AI dự phòng"
+msgstr "Thêm AI dự phòng"
+
+msgid "Hết hạn mức {primaryName}, mình đang trả lời tiếp bằng AI dự phòng {backupName}."
+msgstr "Hết hạn mức {primaryName}, mình đang trả lời tiếp bằng AI dự phòng {backupName}."
+
+msgid "{primaryName} tạm gián đoạn, mình đang trả lời tiếp bằng AI dự phòng {backupName}."
+msgstr "{primaryName} tạm gián đoạn, mình đang trả lời tiếp bằng AI dự phòng {backupName}."
+
+msgid "Máy này phải bật lúc {time}."
+msgstr "Máy này phải bật lúc {time}."
+
+msgid "Hôm qua {clock} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
+msgstr "Hôm qua {clock} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
+
+msgid "Hôm nay {clock} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
+msgstr "Hôm nay {clock} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
+
+msgid "{day}/{month} lúc {clock} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
+msgstr "{day}/{month} lúc {clock} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
+
+msgid "Chạy"
+msgstr "Chạy"
+
+msgid "Bỏ qua"
+msgstr "Bỏ qua"
+
+msgid "Đang chờ mạng"
+msgstr "Đang chờ mạng"
+
+msgid "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt."
+msgstr "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt."
+
+msgid "Bật quyền quản trị để tự thiết lập các ứng dụng này."
+msgstr "Bật quyền quản trị để tự thiết lập các ứng dụng này."
+
+msgid "Mã xác thực ký"
+msgstr "Mã xác thực ký"

@@ -2,7 +2,11 @@ import { t } from "@lingui/core/macro";
 import type { Me } from "@rakazo/contracts";
 import { shellQuote } from "@rakazo/core";
 
-export function serverAdminCopy(setup: NonNullable<Me["serverAdminSetup"]>, email: string) {
+export function serverAdminCopy(
+  setup: NonNullable<Me["serverAdminSetup"]>,
+  email: string,
+  isMachineOwner = false,
+) {
   if (setup.role === "admin") return { title: t`You're a server admin` };
   if (setup.role === "verify")
     return { title: t`Verify your email to activate server admin access.` };
@@ -12,7 +16,9 @@ export function serverAdminCopy(setup: NonNullable<Me["serverAdminSetup"]>, emai
     title: first ? t`No server admin configured` : t`You're not a server admin`,
     detail: first
       ? t`An admin can set up chat apps and the default model for everyone.`
-      : t`Ask your server operator for access to shared settings.`,
+      : isMachineOwner
+        ? t`Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt.`
+        : t`Ask your server operator for access to shared settings.`,
     action: first ? t`Set up admin` : t`How to get access`,
     instructions: setup.needsVerification
       ? t`Verify your email first. Then run this in the API container and reload Settings.`

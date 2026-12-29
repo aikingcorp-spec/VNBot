@@ -809,52 +809,61 @@ export const MessageView = memo(function MessageView({
           if (block.kind === "text" && message.role === "user") {
             const targets = mentionTargets?.(block.text);
             return (
-              <div
-                key={i}
-                className={cn(
-                  "relative flex w-fit max-w-full items-end gap-1.5 [@media(hover:none)]:w-full [@media(hover:none)]:flex-wrap",
-                  own && "justify-end",
-                )}
-              >
-                {i === firstTextIndex ? pointMark : null}
+              <div key={i} className={cn("flex flex-col", own && "items-end")}>
                 <div
-                  data-testid="message-user-bubble"
-                  data-quote-message-id={quoteMessageId}
                   className={cn(
-                    "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-4 py-2.5 text-body-lg",
-                    pointPanel && "point-bubble",
-                    author
-                      ? "bg-muted text-foreground/90"
-                      : "bg-chat-user text-chat-user-foreground",
+                    "relative flex w-fit max-w-full items-end gap-1.5 [@media(hover:none)]:w-full [@media(hover:none)]:flex-wrap",
+                    own && "justify-end",
                   )}
-                  dir="auto"
-                  style={person ? { backgroundColor: person.bubble } : undefined}
                 >
-                  {i === firstTextIndex ? quoteWells : null}
-                  <LinkifiedText
-                    parts={markdown?.parts(block.text)}
-                    onOpenPage={openPage}
-                    renderText={
-                      targets?.length
-                        ? (run) =>
-                            splitMentionText(run, targets).map(({ text, target }, index) => {
-                              if (!target) return text;
-                              return (
-                                <UserMention
-                                  key={index}
-                                  target={target}
-                                  text={text}
-                                  onOpenBot={onOpenBot}
-                                />
-                              );
-                            })
-                        : undefined
-                    }
+                  {i === firstTextIndex ? pointMark : null}
+                  <div
+                    data-testid="message-user-bubble"
+                    data-quote-message-id={quoteMessageId}
+                    className={cn(
+                      "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-4 py-2.5 text-body-lg",
+                      pointPanel && "point-bubble",
+                      author
+                        ? "bg-muted text-foreground/90"
+                        : "bg-chat-user text-chat-user-foreground",
+                    )}
+                    dir="auto"
+                    style={person ? { backgroundColor: person.bubble } : undefined}
                   >
-                    {block.text}
-                  </LinkifiedText>
+                    {i === firstTextIndex ? quoteWells : null}
+                    <LinkifiedText
+                      parts={markdown?.parts(block.text)}
+                      onOpenPage={openPage}
+                      renderText={
+                        targets?.length
+                          ? (run) =>
+                              splitMentionText(run, targets).map(({ text, target }, index) => {
+                                if (!target) return text;
+                                return (
+                                  <UserMention
+                                    key={index}
+                                    target={target}
+                                    text={text}
+                                    onOpenBot={onOpenBot}
+                                  />
+                                );
+                              })
+                          : undefined
+                      }
+                    >
+                      {block.text}
+                    </LinkifiedText>
+                  </div>
+                  {i === hoverAnchorIndex ? hoverActions : null}
                 </div>
-                {i === hoverAnchorIndex ? hoverActions : null}
+                {message.id.startsWith("pending:offline:") && i === firstTextIndex ? (
+                  <p
+                    data-testid="message-waiting-network"
+                    className="mt-1 text-label text-muted-foreground"
+                  >
+                    Đang chờ mạng
+                  </p>
+                ) : null}
               </div>
             );
           }

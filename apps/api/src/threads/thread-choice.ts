@@ -43,10 +43,13 @@ export async function sendChoiceOption(
       if (choice?.kind !== "choice") {
         throw new ClientError("NOT_FOUND", "Không tìm thấy lựa chọn này.");
       }
-      if (choice.sentOptionIds?.includes(input.optionId)) {
+      if (choice.answerId || choice.sentOptionIds?.includes(input.optionId)) {
         return { alreadySent: true as const };
       }
       const option = choice.options.find((entry) => entry.id === input.optionId)!;
+      const isMissedRoutine =
+        option.id.startsWith("routine-missed-run:") || option.id.startsWith("routine-missed-skip:");
+      const isSkip = option.id.startsWith("routine-missed-skip:");
       const next = changeMessageBlocks(message, (block) => {
         if (
           block.kind !== "choice" ||
@@ -56,8 +59,12 @@ export async function sendChoiceOption(
           return block;
         }
         const sent = block.sentOptionIds ?? [];
-        if (sent.includes(input.optionId)) return block;
-        return { ...block, sentOptionIds: [...sent, input.optionId] };
+        if (block.answerId || sent.includes(input.optionId)) return block;
+        return {
+          ...block,
+          sentOptionIds: [...sent, input.optionId],
+          ...(isMissedRoutine ? { answerId: input.optionId } : {}),
+        };
       });
       if (!next) {
         return { alreadySent: true as const };
@@ -72,6 +79,8 @@ export async function sendChoiceOption(
       });
       return {
         alreadySent: false as const,
+        skipSend: isSkip,
+        isMissedRoutine,
         prompt: option.prompt ?? option.label,
         eventSeq: event.seq,
       };
@@ -87,11 +96,17 @@ export async function sendChoiceOption(
     deps.events.notify(target.threadId, claimed.eventSeq),
   );
 
+  if (claimed.skipSend) {
+    return { alreadySent: false };
+  }
+
   try {
     await sendAsUser(deps, actor, {
       botId: input.botId,
       text: claimed.prompt,
-      clientNonce: `first-day-action:${input.messageId}:${input.optionId}`,
+      clientNonce: claimed.isMissedRoutine
+        ? `routine-missed-run:${input.messageId}`
+        : `first-day-action:${input.messageId}:${input.optionId}`,
     });
   } catch (error) {
     await bestEffort(
@@ -106,7 +121,11 @@ export async function sendChoiceOption(
           const next = changeMessageBlocks(message, (block) => {
             if (block.kind !== "choice" || block.sendOnClick !== true) return block;
             const remaining = (block.sentOptionIds ?? []).filter((id) => id !== input.optionId);
-            return { ...block, sentOptionIds: remaining };
+            return {
+              ...block,
+              sentOptionIds: remaining,
+              ...(block.answerId === input.optionId ? { answerId: undefined } : {}),
+            };
           });
           if (!next) return;
           await tx.message.update({ where: { id: message.id }, data: { blocks: next.stored } });

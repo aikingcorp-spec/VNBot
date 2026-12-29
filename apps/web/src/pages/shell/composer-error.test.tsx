@@ -224,3 +224,29 @@ it("does not offer a model change for a computer outage or a broken transcript",
   expect(transcript?.textContent).not.toContain("Nhà cung cấp mô hình trả về lỗi.");
   expect(transcript?.querySelector('[data-testid="composer-error-action"]')).toBeNull();
 });
+
+it("shows who can fix AI errors and never uses the generic message for connection or provider failures", () => {
+  billing = { ...prepaid, canManage: false };
+  renderError("Connect that model provider first");
+  const owner = container?.querySelector('[data-testid="composer-error-owner"]');
+  expect(owner?.textContent).toContain("Chủ Không gian");
+  expect(container?.textContent).not.toContain("Đã có lỗi xảy ra");
+
+  renderError('500: {"error":{"type":"server_error","message":"boom"}}');
+  expect(container?.querySelector('[data-testid="composer-error-owner"]')?.textContent).toContain(
+    "Nhà cung cấp AI",
+  );
+  expect(container?.textContent).not.toContain("Đã có lỗi xảy ra");
+});
+
+it("offers adding a backup AI when ChatGPT allowance ends with no model picker backup", () => {
+  const { onOpenConnections } = renderError(
+    '429: {"error":{"code":"usage_limit_reached","message":"You have hit your ChatGPT usage limit"}}',
+  );
+  const action = container?.querySelector<HTMLButtonElement>(
+    '[data-testid="composer-error-action"]',
+  );
+  expect(action?.textContent).toBe("Thêm AI dự phòng");
+  act(() => action?.click());
+  expect(onOpenConnections).toHaveBeenCalledOnce();
+});

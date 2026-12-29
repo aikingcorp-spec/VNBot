@@ -89,6 +89,7 @@ export function SettingsOverlay({
   computerSettingsEnabled = false,
   canConfigureComputers = false,
   isMachineOwner = true,
+  isHostedService = false,
   canCreateSpace = isMachineOwner,
   messagingEnabled = false,
   paymentWalletProvider = null,
@@ -133,6 +134,7 @@ export function SettingsOverlay({
   canConfigureComputers?: boolean;
   /** Only the machine owner manages server updates on a dedicated installation. */
   isMachineOwner?: boolean;
+  isHostedService?: boolean;
   /** False when the signed-in user is a guest on someone else's host or space. */
   canCreateSpace?: boolean;
   messagingEnabled?: boolean;
@@ -518,6 +520,7 @@ export function SettingsOverlay({
                   {section === "general" ? (
                     <GeneralSettingsPanels
                       isMachineOwner={isMachineOwner}
+                      isHostedService={isHostedService}
                       onSectionChange={changeSection}
                       email={email}
                       name={name}
