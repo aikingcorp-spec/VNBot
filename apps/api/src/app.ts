@@ -486,6 +486,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           env,
           messaging,
           messagingInstallations,
+          channel: routerDeps.zalo,
+          localWorker: Boolean(inMemoryJobs),
           delivery: messagingDelivery,
           teamChat,
         })

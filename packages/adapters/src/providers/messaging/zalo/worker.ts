@@ -1,0 +1,255 @@
+import { join } from "node:path";
+import type { ZaloError } from "@rakazo/contracts";
+import { abortableDelay, retry } from "@rakazo/core";
+import type { HeldLease } from "@rakazo/db";
+import {
+  assertLeaseHeld,
+  isUniqueViolation,
+  LeaseHeldError,
+  runAsSystem,
+  withLease,
+} from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
+import { startChannel } from "./process.js";
+import type { Event } from "./protocol.js";
+import { ChannelFailure, failure } from "./protocol.js";
+import { hasChannelUpdate, releases } from "./registry.js";
+import { ChannelRelay } from "./relay.js";
+import type { Row, ZaloConnections } from "./store.js";
+import { businessScope, changedTopic, provider } from "./store.js";
+
+const terminal = (code: ZaloError) =>
+  ["invalid_credentials", "login_required", "account_in_use", "quota_exceeded"].includes(code);
+
+export class ChannelWorker {
+  private running = new Map<
+    string,
+    { session: string | null; stop: AbortController; done: Promise<void> }
+  >();
+  private relay: ChannelRelay;
+  constructor(
+    private connections: ZaloConnections,
+    private dataDir: string,
+    private launch = startChannel,
+  ) {
+    this.relay = new ChannelRelay(connections.deps);
+  }
+  async start() {
+    const { prisma, realtime } = this.connections.deps;
+    const reload = (id: string) =>
+      bestEffort(
+        "reload channel",
+        runAsSystem("refresh channel receiver", () => this.refresh(id)),
+      );
+    const unsubscribe = await realtime.subscribe(changedTopic, (id) => void reload(id));
+    const reconcile = () =>
+      runAsSystem("resume channel receivers", async () => {
+        const rows = await prisma.messagingInstallation.findMany({
+          where: { provider, channelState: { in: ["starting", "connected"] } },
+          select: { id: true },
+        });
+        await Promise.all(
+          [...new Set([...rows.map((r) => r.id), ...this.running.keys()])].map(reload),
+        );
+        await prisma.messagingInstallSession.deleteMany({
+          where: { provider, expiresAt: { lt: new Date() } },
+        });
+      });
+    await reconcile();
+    const timer = setInterval(() => void bestEffort("resume channels", reconcile()), 30000);
+    timer.unref();
+    return async () => {
+      clearInterval(timer);
+      await unsubscribe();
+      const tasks = [...this.running.values()];
+      for (const task of tasks) task.stop.abort();
+      await Promise.allSettled(tasks.map((t) => t.done));
+    };
+  }
+  private async refresh(id: string) {
+    const row = await this.connections.active(id);
+    const previous = this.running.get(id);
+    if (previous) {
+      if (row && row.channelSession === previous.session) return;
+      previous.stop.abort();
+      await previous.done;
+      if (this.running.has(id)) return;
+    }
+    if (!row) return;
+    const stop = new AbortController();
+    const { prisma } = this.connections.deps;
+    const done = withLease(
+      prisma,
+      `channel:${id}`,
+      {
+        signal: stop.signal,
+        ttlMs: 30000,
+        onRenew: async () => {
+          const active = await this.connections.active(id);
+          return !!active && active.channelSession === row.channelSession;
+        },
+      },
+      (lease) =>
+        retry(
+          async () => {
+            const active = await this.connections.active(id);
+            if (!active || active.channelSession !== row.channelSession) return;
+            await this.run(active, lease);
+          },
+          {
+            attempts: Infinity,
+            delayMs: [1000, 2000, 5000, 15000, 30000],
+            signal: lease.signal,
+            retryable: () => true,
+          },
+        ),
+    )
+      .catch((error) => {
+        if (!stop.signal.aborted && !(error instanceof LeaseHeldError))
+          throw new ChannelFailure("unavailable");
+      })
+      .finally(() => this.running.delete(id));
+    this.running.set(id, { stop, session: row.channelSession, done });
+    void bestEffort("channel receiver stopped", done);
+  }
+  private async run(row: Row, lease: HeldLease) {
+    const { prisma } = this.connections.deps;
+    const where = { id: row.id, provider, channelSession: row.channelSession };
+    const status = async (error: ZaloError | null, state?: string) => {
+      await prisma.$transaction(async (tx) => {
+        await assertLeaseHeld(tx, lease);
+        await tx.messagingInstallation.updateMany({
+          where,
+          data: { channelError: error, channelState: state },
+        });
+      });
+      await this.connections.changed(row);
+    };
+    const dir = join(this.dataDir, "channels", provider);
+    let newest: string | undefined;
+    for await (const release of releases(dir)) {
+      newest ??= release.version;
+      lease.signal.throwIfAborted();
+      let ready = false;
+      let stopped: ZaloError | undefined;
+      const echoes = new Set<string>();
+      let sending: Promise<unknown> = Promise.resolve();
+      const current = async () => {
+        lease.signal.throwIfAborted();
+        const active = await this.connections.active(row.id);
+        if (!active || active.channelSession !== row.channelSession)
+          throw new ChannelFailure("unavailable");
+        return active;
+      };
+      const emit = async (event: Event) => {
+        const active = await current();
+        switch (event.type) {
+          case "credentials-changed":
+            await this.connections.replace(active, event.credentials, undefined, lease);
+            break;
+          case "ready": {
+            const key = `${active.channelWay}:${event.account}`;
+            try {
+              await prisma.$transaction(async (tx) => {
+                await assertLeaseHeld(tx, lease);
+                const updated = await tx.messagingInstallation.updateMany({
+                  where: { ...where, workspaceId: { in: [key, `pending:${row.id}`] } },
+                  data: { workspaceId: key, channelState: "connected", channelError: null },
+                });
+                if (!updated.count) throw new ChannelFailure("account_in_use");
+              });
+              ready = true;
+              await this.connections.changed(row);
+            } catch (error) {
+              stopped = isUniqueViolation(error) ? "account_in_use" : failure(error);
+              child.stop();
+              throw new ChannelFailure(stopped);
+            }
+            break;
+          }
+          case "inbound": {
+            if (!ready) throw new ChannelFailure("unavailable");
+            if (event.message.self) {
+              await sending;
+              if (echoes.has(event.message.event)) return;
+            }
+            const result = await this.relay.send(active, event);
+            if (result.error) throw new ChannelFailure(result.error);
+            break;
+          }
+          case "status":
+            stopped = event.error;
+            child.stop();
+        }
+      };
+      const child = this.launch(release.source, emit, lease.signal);
+      let unsubscribe: (() => Promise<void>) | undefined;
+      try {
+        const description = await child.call({ type: "describe" }, 5000);
+        const credentials = await this.connections.read(await current());
+        if (!description.ways?.includes(credentials.way)) continue;
+        unsubscribe = await this.relay.listen(row.id, async (active, payload) => {
+          if (payload.type === "inbound" || !ready || active.channelSession !== row.channelSession)
+            return { error: "unavailable" };
+          await current();
+          if (payload.type === "webhook") return child.call(payload, 45000);
+          const chat = await prisma.externalConversation.findFirst({
+            where: {
+              ...businessScope(active),
+              botId: active.botId,
+              externalKey: `${payload.group ? "group" : "user"}:${payload.chat}`,
+              channelPaused: false,
+            },
+            select: { channelInboundAt: true },
+          });
+          if (!chat) return { rejected: true };
+          const deliver = async () => {
+            const result = await child.call(
+              { ...payload, lastInbound: chat.channelInboundAt?.getTime() },
+              45000,
+            );
+            if (result.handle) {
+              echoes.add(result.handle);
+              if (echoes.size > 512) echoes.delete(echoes.values().next().value!);
+            }
+            await status(result.error ?? null);
+            return result;
+          };
+          const sent = deliver();
+          sending = Promise.allSettled([sending, sent]).then(() => undefined);
+          return sent;
+        });
+        const started = await child.call({ type: "start", credentials });
+        if (started.error) stopped ??= started.error;
+        else {
+          const monitor = new AbortController();
+          void child.exited.then(() => monitor.abort());
+          let checkedAt = Date.now();
+          while (!monitor.signal.aborted) {
+            await abortableDelay(30000, monitor.signal);
+            if (!monitor.signal.aborted && (await child.call({ type: "health" }, 5000)).error)
+              break;
+            if (ready && Date.now() - checkedAt >= 6 * 3600000) {
+              checkedAt = Date.now();
+              if (await hasChannelUpdate(dir, newest)) break;
+            }
+          }
+        }
+      } catch (error) {
+        stopped ??= failure(error);
+      } finally {
+        child.stop();
+        await child.exited;
+        await unsubscribe?.();
+      }
+      lease.signal.throwIfAborted();
+      if (stopped && terminal(stopped)) {
+        await status(stopped, "error");
+        return;
+      }
+      if (ready) break;
+    }
+    await status("unavailable", "starting");
+    throw new ChannelFailure("unavailable");
+  }
+}

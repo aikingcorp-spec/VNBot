@@ -546,9 +546,12 @@ export async function teamChatRunAccess(
       userId: true,
       botId: true,
       teamChatAccess: true,
+      channelPaused: true,
     },
   });
-  if (!conversation) return { fromOwner: false, access: "channel" };
+  // A shop's customer stays external even if their sender id matches a linked owner identity.
+  if (!conversation || conversation.channelPaused != null)
+    return { fromOwner: false, access: "channel" };
   const access = TeamChatAccessSchema.catch("channel").parse(conversation.teamChatAccess);
   const prefix = teamChatRunClientNonce(conversation.provider, "");
   if (!input.sourceClientNonce?.startsWith(prefix)) return { fromOwner: false, access };

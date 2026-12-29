@@ -11,6 +11,7 @@ import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { channelBuildOptions } from "../packages/adapters/src/providers/messaging/zalo/builtin.ts";
 import { promptSourceVersion } from "../packages/core/src/node/prompt-source-version.ts";
 import { buildChartRuntime, buildPageRuntime } from "../packages/page-kit/src/runtime-build.ts";
 
@@ -100,6 +101,26 @@ function serverBundleOptions(outDir, inline) {
     conditions: ["node"],
     logLevel: "warning",
     plugins: [
+      {
+        name: "channel-bundle",
+        setup(builder) {
+          builder.onLoad(
+            { filter: /[\\/]messaging[\\/]zalo[\\/]builtin\.ts$/ },
+            async ({ path: file }) => {
+              const result = await build(
+                channelBuildOptions(path.join(path.dirname(file), "child.ts")),
+              );
+              return {
+                contents: [
+                  `export const registryKey=${JSON.stringify(process.env.CHANNEL_REGISTRY_PUBLIC_KEY ?? "")};`,
+                  `export const registryUrl=${JSON.stringify(process.env.CHANNEL_REGISTRY_URL ?? "")};`,
+                  `export async function builtinChannel(){return ${JSON.stringify(result.outputFiles[0].text)}}`,
+                ].join("\n"),
+              };
+            },
+          );
+        },
+      },
       {
         name: "external-node-modules",
         setup(builder) {

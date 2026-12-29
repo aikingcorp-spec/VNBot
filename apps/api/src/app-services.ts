@@ -272,6 +272,11 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   const messagingSetup: Partial<ReturnType<typeof configuredMessaging>> = messagingOverride
     ? { messaging: messagingOverride }
     : configuredMessaging({
+        channel: {
+          realtime,
+          encryptionKey: env.encryptionKey,
+          origin: env.inboundOrigin ?? env.apiUrl ?? env.webOrigin,
+        },
         prisma,
         secrets,
         jobs,
@@ -383,7 +388,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     memoryProviders,
     artifacts,
     dataDir: env.dataDir,
-    messagingInstallations,
+    messagingInstallations: messagingInstallations ?? messagingSetup.channel,
     secrets,
     meetings,
     meetingCalendar,
@@ -555,9 +560,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
             })
           : undefined,
       messaging,
-      isMessagingInstallationActive: messagingInstallations
-        ? (id: string) => messagingInstallations.isActive(id)
-        : undefined,
+      isMessagingInstallationActive: messagingSetup.isActive,
       cloudAgent,
       userDevices: botUserDevices,
       paymentWallet,
@@ -823,6 +826,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     billing,
     productUpdate: serverUpdateProbeFromConfiguration(),
     messagingInstallations,
+    zalo: messagingSetup.channel,
     messagingConfiguration: messagingConnections,
     deploymentMessagingSettings: messagingSetup.deploymentSettings,
     personalLinq: messagingSetup.personalLinq,

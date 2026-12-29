@@ -22985,8 +22985,8 @@ msgid "The connection to the call was lost"
 msgstr "Đã mất kết nối với cuộc gọi"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "The customer last wrote more than 48 hours ago, so Zalo charges for this message."
-msgstr "Khách nhắn lần cuối đã quá 48 giờ, nên Zalo tính phí tin này."
+msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
+msgstr "Khách nhắn lần cuối đã quá 48 giờ. Bot dừng lại vì Zalo sẽ tính phí tin này."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."

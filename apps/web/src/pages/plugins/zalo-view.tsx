@@ -145,7 +145,7 @@ function useZaloError(): (error: ZaloError) => string {
     account_in_use: t`This account is open on Zalo Web somewhere else. Close it there, then reconnect.`,
     rate_limited: t`Zalo is asking the bot to slow down. It goes on by itself in a while.`,
     quota_exceeded: t`This month's Zalo messages are used up.`,
-    outside_free_window: t`The customer last wrote more than 48 hours ago, so Zalo charges for this message.`,
+    outside_free_window: t`The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message.`,
     window_closed: t`The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first.`,
     unsupported_attachment: t`Zalo does not accept this kind of file.`,
     unavailable: t`Zalo is not answering right now. The bot keeps trying.`,
