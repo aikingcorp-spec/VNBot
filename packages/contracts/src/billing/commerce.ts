@@ -73,6 +73,8 @@ const resources = z.object({
   computerAllowanceCents: exactCents,
   computerHours: positive,
   storageGB: positive.max(1_000_000),
+  /** How many personal Zalo accounts may stay connected; no limit when absent. */
+  personalZalo: z.number().int().nonnegative().optional(),
 });
 /** The power levels a paid plan offers. Standard is the default, so it is always one of them. */
 const planComputerSizes = z
@@ -161,6 +163,8 @@ const PrepaidConfigSchema = z
       days: positive,
       referralDays: positive,
       idleMachineDays: positive.max(365_000).optional(),
+      /** A trial's personal Zalo nobody writes to for this long is signed out. */
+      idleZaloDays: positive.max(365).optional(),
       startLimits: TrialStartLimitsSchema.optional().catch(undefined),
       referralLimit: positive.optional(),
       referralComputerAllowanceCents: exactCents.optional(),

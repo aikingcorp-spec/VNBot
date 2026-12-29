@@ -5,6 +5,7 @@ import type {
   PluginRuntime,
   ZaloAudience,
   ZaloConnection,
+  ZaloError,
   ZaloQr,
   ZaloStatus,
   ZaloSubmit,
@@ -25,14 +26,17 @@ import {
   isSpaceOwner,
   publishSpaceChange,
   requireSpaceOwner,
+  runAsSystem,
+  spaceChannelPlan,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 import {
   cleanUpUnsavedSecret,
   finishSecretCleanup,
   recordSecretCleanup,
   savedSecretIn,
 } from "../../../secrets/secret-cleanup.js";
-import { pastedToken } from "./bot.js";
+import { Bot, pastedToken } from "./bot.js";
 import { Credentials } from "./protocol.js";
 
 export const provider = "zalo";
@@ -54,6 +58,10 @@ const identity = (actor: Pick<Actor, "userId" | "spaceId">) => ({
 });
 export function businessScope(row: Pick<Row, "id" | "spaceId" | "userId">) {
   return { provider, workspaceId: `biz:${row.id}`, ...identity(row) };
+}
+/** Every personal account the plan of one organization carries. */
+function personalOf(organizationId: string) {
+  return { provider, channelWay: "personal", space: { organizationId } };
 }
 function publicAddress(value: string | undefined) {
   const url = value ? URL.parse(value) : null;
@@ -89,6 +97,77 @@ export class ZaloConnections {
   get origin() {
     return publicAddress(this.deps.origin) ?? publicAddress(this.deps.remoteOrigin?.());
   }
+  /** Where Zalo hands messages in for one connection. */
+  private address(id: string, origin = this.origin) {
+    return origin ? `${origin}/api/v1/messaging/webhook/${provider}/${id}` : undefined;
+  }
+  /** The same for a Zalo Bot, which can be asked for messages where the address may come and go. */
+  botAddress(row: Pick<Row, "id" | "channelWay">) {
+    return row.channelWay === "bot"
+      ? this.address(row.id, publicAddress(this.deps.origin))
+      : undefined;
+  }
+  /** Why the plan does not carry this connection now, if it does not. */
+  private async held(row: Row): Promise<ZaloError | null> {
+    return runAsSystem("check the plan of a channel", async () => {
+      const { prisma } = this.deps;
+      const plan = await spaceChannelPlan(prisma, row.spaceId);
+      if (plan.ended) return "plan_ended";
+      if (row.channelWay !== "personal" || plan.personalZalo === undefined) return null;
+      const first = await prisma.messagingInstallation.findMany({
+        where: personalOf(plan.organizationId),
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        take: plan.personalZalo,
+        select: { id: true },
+      });
+      return first.some(({ id }) => id === row.id) ? null : "plan_limit";
+    });
+  }
+  /** What stops this Space from connecting one more. */
+  private async refusal(spaceId: string, way: ZaloWay): Promise<ZaloError | null> {
+    if (way === "oa" && !this.origin) return "public_address_required";
+    return runAsSystem("check the plan for a channel", async () => {
+      const { prisma } = this.deps;
+      const plan = await spaceChannelPlan(prisma, spaceId);
+      if (plan.ended) return "plan_ended";
+      if (way !== "personal" || plan.personalZalo === undefined) return null;
+      const used = await prisma.messagingInstallation.count({
+        where: personalOf(plan.organizationId),
+      });
+      return used >= plan.personalZalo ? "plan_limit" : null;
+    });
+  }
+  /** Signs out personal accounts a trial does not use, and those of plans that ended long ago. */
+  async releaseUnused(now = new Date()) {
+    const rows = await this.deps.prisma.messagingInstallation.findMany({
+      where: { provider, channelWay: "personal", channelState: "connected" },
+    });
+    for (const row of rows) {
+      const plan = await spaceChannelPlan(this.deps.prisma, row.spaceId, now);
+      const expired = plan.ended && plan.dataKeptUntil && plan.dataKeptUntil <= now;
+      if (!expired && !(await this.idle(row, plan.idleZaloDays, now))) continue;
+      await bestEffort(
+        "sign out unused channel",
+        this.replace(
+          row,
+          { way: "personal", audience: await this.audience(row) },
+          "error",
+          undefined,
+          expired ? "login_required" : "idle",
+        ),
+      );
+    }
+  }
+  private async idle(row: Row, days: number | undefined, now: Date) {
+    if (days === undefined) return false;
+    const since = new Date(+now - days * 86_400_000);
+    if (row.updatedAt > since) return false;
+    const recent = await this.deps.prisma.externalConversation.findFirst({
+      where: { ...businessScope(row), channelInboundAt: { gt: since } },
+      select: { id: true },
+    });
+    return !recent;
+  }
   async changed(row: Pick<Row, "spaceId" | "id">, reload = false) {
     await publishSpaceChange(this.deps.realtime, row.spaceId, "integrations");
     if (reload) await this.deps.realtime.publish(changedTopic, row.id);
@@ -107,7 +186,8 @@ export class ZaloConnections {
     if (
       !row ||
       !(await isSpaceOwner(prisma, row)) ||
-      (await accountDeactivated(prisma, row.userId))
+      (await accountDeactivated(prisma, row.userId)) ||
+      (await this.held(row))
     )
       return null;
     return (await prisma.bot.findFirst({
@@ -143,7 +223,13 @@ export class ZaloConnections {
       )
     ).ciphertext;
   }
-  async replace(row: Row, data: Credentials, state?: string, lease?: HeldLease) {
+  async replace(
+    row: Row,
+    data: Credentials,
+    state?: string,
+    lease?: HeldLease,
+    error: ZaloError | null = null,
+  ) {
     if (data.way !== row.channelWay) throw unavailable();
     if (lease && data.way === "personal") data = { ...data, audience: await this.audience(row) };
     const ciphertext = await this.seal(row, data);
@@ -162,7 +248,7 @@ export class ZaloConnections {
           data: {
             ciphertext,
             ...(state
-              ? { channelState: state, channelError: null, channelSession: randomUUID() }
+              ? { channelState: state, channelError: error, channelSession: randomUUID() }
               : {}),
           },
         });
@@ -198,17 +284,15 @@ export class ZaloConnections {
     if (!bot) throw new ClientError("NOT_FOUND", "Bot not found");
   }
   private async dto(row: Row): Promise<ZaloConnection> {
-    const webhookUrl =
-      row.channelWay === "oa" && this.origin
-        ? `${this.origin}/api/v1/messaging/webhook/${provider}/${row.id}`
-        : undefined;
+    const webhookUrl = row.channelWay === "oa" ? this.address(row.id) : undefined;
     const callbackUrl = webhookUrl;
+    const held = await this.held(row);
     return ZaloConnectionSchema.parse({
       id: row.id,
       way: row.channelWay,
       botId: row.botId,
-      status: row.channelState === "expired" ? "scan" : row.channelState,
-      lastError: row.channelError,
+      status: held ? "paused" : row.channelState === "expired" ? "scan" : row.channelState,
+      lastError: held ?? row.channelError,
       webhookUrl,
       callbackUrl,
       authorizationUrl:
@@ -221,10 +305,12 @@ export class ZaloConnections {
   async list(actor: Actor, edition: PluginRuntime): Promise<ZaloStatus> {
     const { prisma } = this.deps;
     const canManage = await isSpaceOwner(prisma, actor);
-    const ways = ZaloWaySchema.options.map((way) => ({
-      way,
-      unavailableReason: way === "oa" && !this.origin ? ("public_address_required" as const) : null,
-    }));
+    const ways = await Promise.all(
+      ZaloWaySchema.options.map(async (way) => ({
+        way,
+        unavailableReason: await this.refusal(actor.spaceId, way),
+      })),
+    );
     if (!canManage) return { canManage, ways, edition, bots: [], connections: [] };
     const bots = await prisma.bot.findMany({
       where: { ...identity(actor), archivedAt: null },
@@ -253,8 +339,8 @@ export class ZaloConnections {
   ) {
     await requireSpaceOwner(this.deps.prisma, actor);
     await this.bot(actor, botId);
-    if (way === "oa" && !this.origin)
-      throw new ClientError("BAD_REQUEST", "Public address required", "public_address_required");
+    const refusal = await this.refusal(actor.spaceId, way);
+    if (refusal) throw new ClientError("BAD_REQUEST", "Zalo cannot be connected now", refusal);
     const id = randomUUID();
     const scope = { id, ...identity(actor) };
     const ciphertext = await this.seal(scope, Credentials.parse({ way, audience }));
@@ -343,6 +429,7 @@ export class ZaloConnections {
     const row = await this.owned(actor, id);
     await this.bot(actor, row.botId);
     const way = ZaloWaySchema.parse(row.channelWay);
+    await this.release(row);
     await this.replace(
       row,
       Credentials.parse({
@@ -382,7 +469,20 @@ export class ZaloConnections {
     await this.replace(row, { ...data, audience: input.audience }, row.channelState);
     return this.dto(await this.owned(actor, row.id));
   }
+  /** Tells Zalo to stop writing to our address, so its bot can be connected somewhere else. */
+  private async release(row: Row) {
+    if (row.channelWay !== "bot") return;
+    await bestEffort(
+      "release Zalo Bot",
+      (async () => {
+        const data = await this.read(row);
+        if (data.way === "bot" && data.token && data.address)
+          await new Bot(data, async () => {}).release();
+      })(),
+    );
+  }
   async remove(row: Row) {
+    await this.release(row);
     const old = { kind: "messaging_installation" as const, recordId: row.id, ref: row.ciphertext };
     await this.deps.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const removed = await tx.messagingInstallation.deleteMany({

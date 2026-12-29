@@ -14,6 +14,9 @@ export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
       "--permission",
       ...(process.allowedNodeEnvironmentFlags.has("--allow-net") ? ["--allow-net"] : []),
       "--max-old-space-size=384",
+      // One of these runs per account and mostly waits, so it trades speed for memory.
+      "--max-semi-space-size=1",
+      "--optimize-for-size",
       "--input-type=module",
       "-",
     ],

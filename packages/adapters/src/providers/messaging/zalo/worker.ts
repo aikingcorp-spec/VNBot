@@ -19,6 +19,7 @@ import { hasChannelUpdate, packaged, releases } from "./registry.js";
 import { ChannelRelay } from "./relay.js";
 import type { Row, ZaloConnections } from "./store.js";
 import { businessScope, changedTopic, provider } from "./store.js";
+import { whenNeeded } from "./when-needed.js";
 
 const terminal = (code: ZaloError) =>
   [
@@ -33,10 +34,11 @@ const INTAKE_DELAYS_MS = [1_000, 5_000, 15_000, 30_000];
 /** Trying starts no later than this; with one last hand-over it ends before the child gives up. */
 const INTAKE_MS = 150_000;
 /**
- * Each account runs a process of its own, about 100 MB measured. Half of what this worker may use
- * goes to them; an account past that waits for another worker process to take it.
+ * An account that has to listen runs a process of its own, about 40 MB measured before it signs
+ * in. Half of what this worker may use goes to them; an account past that waits for another
+ * worker process to take it.
  */
-const ACCOUNT_BYTES = 120 * 1024 * 1024;
+const ACCOUNT_BYTES = 60 * 1024 * 1024;
 function accountsPerWorker() {
   const total = totalmem();
   // Without a limit this is 0 or more than the machine has.
@@ -46,11 +48,12 @@ function accountsPerWorker() {
 }
 /** Spreads a restart, so a worker with many accounts does not start them all in one moment. */
 const START_SPACING_MS = 200;
+const RELEASE_UNUSED_MS = 60 * 60_000;
 
 export class ChannelWorker {
   private running = new Map<
     string,
-    { session: string | null; stop: AbortController; done: Promise<void> }
+    { session: string | null; stop: AbortController; done: Promise<void>; resting?: boolean }
   >();
   private relay: ChannelRelay;
   constructor(
@@ -71,8 +74,13 @@ export class ChannelWorker {
         runAsSystem("refresh channel receiver", () => this.refresh(id)),
       );
     const unsubscribe = await realtime.subscribe(changedTopic, (id) => void reload(id));
+    let nextRelease = 0;
     const reconcile = () =>
       runAsSystem("resume channel receivers", async () => {
+        if (Date.now() >= nextRelease) {
+          nextRelease = Date.now() + RELEASE_UNUSED_MS;
+          await bestEffort("release unused channels", this.connections.releaseUnused());
+        }
         const rows = await prisma.messagingInstallation.findMany({
           where: { provider, channelState: { in: ["scan", "starting", "connected"] } },
           select: { id: true },
@@ -110,9 +118,10 @@ export class ChannelWorker {
       if (this.running.has(id)) return;
     }
     if (!row) return;
-    if (this.running.size >= accountsPerWorker()) {
+    const listening = [...this.running.values()].filter((entry) => !entry.resting).length;
+    if (listening >= accountsPerWorker()) {
       getLogger().warn("channel worker is full; another one has to take this account", {
-        accounts: this.running.size,
+        accounts: listening,
       });
       return;
     }
@@ -265,11 +274,25 @@ export class ChannelWorker {
             child.stop();
         }
       };
-      const child = this.launch(release.source, emit, lease.signal);
+      const start = async () => {
+        const active = await current();
+        return {
+          type: "start" as const,
+          credentials: await this.connections.read(active),
+          webhook: this.connections.botAddress(active),
+        };
+      };
+      const child = whenNeeded(
+        (emit) => this.launch(release.source, emit, lease.signal),
+        emit,
+        start,
+        lease.signal,
+      );
       let unsubscribe: (() => Promise<void>) | undefined;
       try {
         const description = await child.call({ type: "describe" }, 5000);
-        const credentials = await this.connections.read(await current());
+        const command = await start();
+        const { credentials } = command;
         if (!description.ways?.includes(credentials.way)) continue;
         scanning = credentials.way === "personal" && !credentials.session;
         if (scanning && row.channelState !== "scan") await status(null, "scan");
@@ -345,7 +368,9 @@ export class ChannelWorker {
           sending = Promise.allSettled([sending, sent]).then(() => undefined);
           return sent;
         });
-        const started = await child.call({ type: "start", credentials });
+        const started = await child.call(command);
+        const entry = this.running.get(row.id);
+        if (entry) entry.resting = started.resting;
         if (started.error) {
           stopped ??= started.error;
           detail ??= started.detail;

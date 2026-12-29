@@ -42,9 +42,9 @@ async function receive(command: Command): Promise<Result> {
       if (provider) return { error: "unavailable" };
       const c = command.credentials;
       if (c.way === "bot") {
-        const bot = new Bot(c.token ?? "", emit);
+        const bot = new Bot(c, emit);
         provider = bot;
-        await bot.start();
+        if (await bot.start(command.webhook)) return { resting: true };
         void (async () => {
           while (process.connected) await bot.poll();
         })().catch((error) =>
@@ -53,6 +53,7 @@ async function receive(command: Command): Promise<Result> {
       } else if (c.way === "oa") {
         provider = new OfficialAccount(c, emit);
         await provider.start();
+        return { resting: true };
       } else {
         provider = new Personal(emit, undefined, c.audience);
         void provider

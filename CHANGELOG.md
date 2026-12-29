@@ -56,6 +56,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 - **Danh sách tìm dễ hơn:** gõ vài chữ theo thứ tự nào cũng ra, có dấu hay không dấu. Bot trả lời khách cũng tìm theo cách này, và chỉ tìm trong các cột bạn cho khách nghe.
 - Cửa hàng có hơn 200 sản phẩm không còn bị giữ lại giá đúng của mình.
+- **Zalo nhẹ máy hơn:** Zalo OA luôn chỉ chạy khi có tin, Zalo Bot cũng vậy khi máy chủ có địa chỉ công khai. Zalo cá nhân dùng ít bộ nhớ hơn. Ngắt một Zalo Bot xong là nối được sang chỗ khác ngay.
+- **VNBot Cloud:** hết gói hoặc hết dùng thử thì bot ngừng trả lời trên Zalo, gia hạn là tự chạy lại. Gói có thể giới hạn số Zalo cá nhân, và Zalo cá nhân trong gói dùng thử mà lâu không có khách nhắn sẽ được đăng xuất.
 - **Zalo Bot:** lúc Zalo tự lỗi, VNBot thử lại thay vì báo sai mã và bắt bạn dán lại.
 - **Tin nhắn chờ khi mất mạng lâu** tự gửi khi có mạng lại, không còn phải bấm gửi lại từng tin.
 - Trang cập nhật máy chủ không còn báo xong kèm số bản cũ.

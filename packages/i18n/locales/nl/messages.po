@@ -16240,6 +16240,10 @@ msgstr "Geen gesprekken"
 msgid "No customer channel yet"
 msgstr "Nog geen klantkanaal"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "No customer wrote for a few days, so your trial's Zalo was signed out. Connect it again whenever you need it."
+msgstr ""
+
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
 msgstr "Geen klanten gevonden."
@@ -17932,6 +17936,7 @@ msgstr "{name} pauzeren"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/components/messages/CodeModeActivity.tsx
+#: apps/web/src/pages/plugins/zalo-view.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
@@ -27537,10 +27542,18 @@ msgstr "Je abonnement wordt {price} wanneer je proefperiode eindigt."
 msgid "Your plan becomes {tierTargetLabel} when your trial ends."
 msgstr "Je abonnement wordt {tierTargetLabel} wanneer je proefperiode eindigt."
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Your plan does not include another personal Zalo. Disconnect one, change your plan, or use Zalo Bot."
+msgstr ""
+
 #: apps/mobile/components/computers/computer-size-row.tsx
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Your plan does not include this size."
 msgstr "Je abonnement bevat deze grootte niet."
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Your plan has ended, so the bot no longer answers on Zalo. It goes on by itself when you renew."
+msgstr ""
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."

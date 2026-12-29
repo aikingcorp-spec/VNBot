@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { deferred } from "@rakazo/core/test-async";
 import { expect, it, vi } from "vitest";
 import type { API, Zalo } from "zca-js";
-import { Bot, pastedToken } from "./bot.js";
+import { Bot, fromZalo, pastedToken } from "./bot.js";
 import { OfficialAccount } from "./oa.js";
 import { Personal } from "./personal.js";
 import type { Event, Send } from "./protocol.js";
@@ -15,6 +15,7 @@ const input: Send = {
   text: "Xin chào",
   lastInbound: Date.now(),
 };
+const account = { way: "bot" as const, token: "1:sample" };
 function sink() {
   const events: Event[] = [];
   return {
@@ -27,7 +28,7 @@ function sink() {
 it("polls Bot, splits text without breaking a character and uploads photos and files", async () => {
   const { events, emit } = sink();
   const sent: string[] = [];
-  const bot = new Bot("1:sample", emit, async (url, init) => {
+  const bot = new Bot(account, emit, async (url, init) => {
     const method = String(url).split("/").pop();
     if (method === "getWebhookInfo") return Response.json({ ok: true, result: { url: "" } });
     if (method === "getMe") return Response.json({ ok: true, result: { id: "bot" } });
@@ -68,7 +69,7 @@ it("polls Bot, splits text without breaking a character and uploads photos and f
 });
 it("refuses to start polling when another service receives the bot's messages", async () => {
   const { events, emit } = sink();
-  const bot = new Bot("1:sample", emit, async (url) =>
+  const bot = new Bot(account, emit, async (url) =>
     Response.json({
       ok: true,
       result: String(url).endsWith("/getMe")
@@ -78,6 +79,59 @@ it("refuses to start polling when another service receives the bot's messages", 
   );
   await expect(bot.start()).rejects.toMatchObject({ code: "webhook_in_use" });
   expect(events).toEqual([]);
+});
+const here = "https://shop.example.com/hook/1";
+function webhookBot(reachable: boolean, saved = {}, set = "") {
+  const { events, emit } = sink();
+  const calls: string[] = [];
+  const bot = new Bot({ ...account, ...saved }, emit, async (url, init) => {
+    const method = String(url).split("/").at(-1)!;
+    calls.push(method);
+    if (method === "getMe") return Response.json({ ok: true, result: { id: "shop" } });
+    if (method === "setWebhook") {
+      set = JSON.parse(String(init?.body)).url;
+      return Response.json({ ok: true, result: { url: set, verification: { ok: reachable } } });
+    }
+    if (method === "deleteWebhook") set = "";
+    return Response.json({ ok: true, result: { url: set } });
+  });
+  return { bot, events, calls, address: () => set };
+}
+it("has Zalo hand messages in only where it can reach the address", async () => {
+  const reached = webhookBot(true);
+  expect(await reached.bot.start(here)).toBe(true);
+  expect(reached.events).toMatchObject([
+    { type: "credentials-changed", credentials: { address: here, secret: expect.any(String) } },
+    { type: "ready", account: "shop" },
+  ]);
+  await reached.bot.release();
+  expect(reached.address()).toBe("");
+
+  const missed = webhookBot(false);
+  expect(await missed.bot.start(here)).toBe(false);
+  expect(missed.address()).toBe("");
+});
+it("keeps its own address, follows a new one, and leaves another service's alone", async () => {
+  const saved = { address: here, secret: "s" };
+  const same = webhookBot(true, saved, here);
+  expect(await same.bot.start(here)).toBe(true);
+  expect(same.calls).not.toContain("setWebhook");
+  const moved = webhookBot(true, saved, here);
+  const next = here.replace("shop", "new");
+  expect(await moved.bot.start(next)).toBe(true);
+  expect(moved.address()).toBe(next);
+  const back = webhookBot(true, saved, here);
+  expect(await back.bot.start()).toBe(false);
+  expect(back.address()).toBe("");
+  const other = webhookBot(true, saved, "https://example.test/hook");
+  await expect(other.bot.start(here)).rejects.toMatchObject({ code: "webhook_in_use" });
+  await other.bot.release();
+  expect(other.address()).toBe("https://example.test/hook");
+});
+it("takes a message only with the word Zalo was given", () => {
+  expect(fromZalo("secret", "secret")).toBe(true);
+  for (const sent of [null, "", "secreT", "secret2"]) expect(fromZalo(sent, "secret")).toBe(false);
+  expect(fromZalo("", undefined)).toBe(false);
 });
 it.each(["oaid", "oa_id", "id"])(
   "saves the OA account from %s before becoming ready",
@@ -103,7 +157,7 @@ it("does not echo a bot token or provider error to the caller", async () => {
   ] as const)
     await expect(
       new Bot(
-        "1:sample",
+        account,
         async () => {},
         async () => new Response(null, { status }),
       ).start(),
@@ -120,7 +174,7 @@ it.each([
 ])("only gives up on a token Zalo refuses: %j", async (body, status, code, detail) => {
   await expect(
     new Bot(
-      "1:sample",
+      account,
       async () => {},
       async () => Response.json(body, { status }),
     ).start(),

@@ -37,7 +37,14 @@ export const Inbound = z.object({
 export type Inbound = z.infer<typeof Inbound>;
 const field = z.string().min(1).max(8192);
 export const Credentials = z.discriminatedUnion("way", [
-  z.object({ way: z.literal("bot"), token: field.optional() }),
+  z.object({
+    way: z.literal("bot"),
+    token: field.optional(),
+    /** What Zalo sends along with each message to our address, so nobody else can write there. */
+    secret: field.optional(),
+    /** The address of ours that Zalo was last given. */
+    address: field.optional(),
+  }),
   z.object({
     way: z.literal("oa"),
     appId: field.optional(),
@@ -85,7 +92,12 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("health") }),
   z.object({ type: z.literal("stop") }),
   z.object({ type: z.literal("setup"), way: ZaloWaySchema }),
-  z.object({ type: z.literal("start"), credentials: Credentials }),
+  z.object({
+    type: z.literal("start"),
+    credentials: Credentials,
+    /** Where Zalo can hand messages in; absent when the internet does not reach this server. */
+    webhook: z.string().max(2048).url().optional(),
+  }),
   Send,
   Webhook,
 ]);
@@ -97,6 +109,8 @@ export const Result = z.object({
   rejected: z.boolean().optional(),
   ways: z.array(ZaloWaySchema).max(3).optional(),
   step: z.enum(["qr", "token", "oauth"]).optional(),
+  /** Nothing to listen to: it may be stopped, and started again when there is work. */
+  resting: z.boolean().optional(),
 });
 export type Result = z.infer<typeof Result>;
 export const Event = z.discriminatedUnion("type", [

@@ -5,9 +5,10 @@ import { MessagingSendError } from "../../../messaging/chat-sdk-surface.js";
 import { CUSTOMER_FILE_MAX_BYTES } from "../../../messaging/customers/customer-files.js";
 import { InstalledMessagingSurface } from "../../../messaging/installed-messaging-surface.js";
 import { fetchSafeWebBytes } from "../../../web/web-ssrf.js";
+import { botMessage, fromZalo } from "./bot.js";
 import { splitText } from "./protocol.js";
 import { ChannelRelay } from "./relay.js";
-import type { ChannelDeps } from "./store.js";
+import type { ChannelDeps, Row } from "./store.js";
 import { businessScope, provider, ZaloConnections } from "./store.js";
 import { ChannelWorker } from "./worker.js";
 
@@ -15,6 +16,14 @@ function refused(code: string, permanent = true): never {
   throw new MessagingSendError(new Error(code), {
     permanent,
     retryAfterMs: permanent ? null : 30000,
+  });
+}
+
+function body(request: Request) {
+  return readResponseWithin(new Response(request.body), {
+    maxBytes: 256000,
+    tooLargeMessage: "Request too large",
+    signal: AbortSignal.timeout(5000),
   });
 }
 
@@ -147,10 +156,11 @@ export class ZaloChannel extends ZaloConnections {
   }
   private async receive(id: string, request: Request) {
     const row = await this.deps.prisma.messagingInstallation.findFirst({
-      where: { id, provider, channelWay: "oa" },
+      where: { id, provider, channelWay: { in: ["oa", "bot"] } },
     });
     if (!row) return new Response(null, { status: 404 });
     try {
+      if (row.channelWay === "bot") return await this.receiveForBot(row, request);
       if (request.method === "GET") {
         const ok = await this.callback(row, new URL(request.url));
         return new Response(null, {
@@ -161,12 +171,9 @@ export class ZaloChannel extends ZaloConnections {
       const signature = request.headers.get("x-zevent-signature");
       if (request.method !== "POST" || !signature || !/^(?:mac=)?[a-f0-9]{64}$/i.test(signature))
         return new Response(null, { status: 401 });
-      if (row.channelState !== "connected") return new Response(null, { status: 503 });
-      const bytes = await readResponseWithin(new Response(request.body), {
-        maxBytes: 256000,
-        tooLargeMessage: "Request too large",
-        signal: AbortSignal.timeout(5000),
-      });
+      if (row.channelState !== "connected" || !(await this.active(id)))
+        return new Response(null, { status: 503 });
+      const bytes = await body(request);
       const result = await this.relay.send(row, {
         type: "webhook",
         raw: Buffer.from(bytes).toString("base64"),
@@ -176,6 +183,23 @@ export class ZaloChannel extends ZaloConnections {
     } catch {
       return new Response(null, { status: 503 });
     }
+  }
+  /** Its message is all there is to read, so its program is not needed for it. */
+  private async receiveForBot(row: Row, request: Request) {
+    const data = await this.read(row);
+    if (
+      request.method !== "POST" ||
+      data.way !== "bot" ||
+      !fromZalo(request.headers.get("x-bot-api-secret-token"), data.secret)
+    )
+      return new Response(null, { status: 401 });
+    const message = botMessage(JSON.parse(Buffer.from(await body(request)).toString("utf8")));
+    // Zalo tries the address with a request of its own while the bot is being connected.
+    if (!message) return new Response(null, { status: 200 });
+    if (row.channelState !== "connected" || !(await this.active(row.id)))
+      return new Response(null, { status: 503 });
+    const result = await this.relay.send(row, { type: "inbound", message });
+    return new Response(null, { status: result.error ? 503 : 200 });
   }
   listen(
     deliver: (

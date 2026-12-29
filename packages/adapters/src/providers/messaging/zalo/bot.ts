@@ -1,7 +1,8 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { abortableDelay } from "@rakazo/core";
 import { fields, media, responseFields, str, timestamp, upload } from "./common.js";
-import type { Emit, Send } from "./protocol.js";
-import { ChannelFailure, Inbound, splitText } from "./protocol.js";
+import type { Credentials, Emit, Send } from "./protocol.js";
+import { ChannelFailure, failure, Inbound, splitText } from "./protocol.js";
 
 /** The code inside what was pasted: people copy the whole message Zalo sent them. */
 export function pastedToken(text: string): string {
@@ -9,6 +10,12 @@ export function pastedToken(text: string): string {
     /\d{5,}:[A-Za-z0-9_.:-]{8,}/.exec(text)?.[0].replace(/[.:]+$/, "") ??
     text.replace(/[\s\u200b-\u200d\ufeff]/g, "")
   );
+}
+
+export function fromZalo(sent: string | null, secret: string | undefined) {
+  if (!sent || !secret) return false;
+  const [a, b] = [Buffer.from(sent), Buffer.from(secret)];
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function botMessage(update: unknown) {
@@ -48,12 +55,23 @@ export function botMessage(update: unknown) {
   }).data;
 }
 
+type Account = Extract<Credentials, { way: "bot" }>;
+
+/** The path names one connection of one server, which keeps it when its address changes. */
+function samePath(one: string, other: string | undefined) {
+  const path = other && URL.parse(other)?.pathname;
+  return Boolean(path) && URL.parse(one)?.pathname === path;
+}
+
 export class Bot {
+  private token: string;
   constructor(
-    private token: string,
+    private credentials: Account,
     private emit: Emit,
     private request = fetch,
-  ) {}
+  ) {
+    this.token = credentials.token ?? "";
+  }
   private async call(method: string, data: FormData | Record<string, string>) {
     if (!/^[A-Za-z0-9_.:-]+$/.test(this.token))
       throw new ChannelFailure("invalid_credentials", "not a token");
@@ -81,14 +99,47 @@ export class Bot {
     }
     return body.result;
   }
-  async start() {
+  private async webhook() {
+    const info = await this.call("getWebhookInfo", {});
+    if (info === undefined) throw new ChannelFailure("unavailable");
+    return str(fields(info).url).trim();
+  }
+  /** Stops Zalo handing messages in here, so the bot can be connected elsewhere. */
+  async release() {
+    const { address } = this.credentials;
+    if (samePath(await this.webhook(), address)) await this.call("deleteWebhook", {});
+  }
+  /** Asks for messages at `address`; false when Zalo cannot reach it. */
+  private async subscribe(address: string) {
+    const secret = randomBytes(32).toString("base64url");
+    // Saved first: Zalo tries the address before it answers this.
+    const credentials: Account = { ...this.credentials, address, secret };
+    await this.emit({ type: "credentials-changed", credentials });
+    this.credentials = credentials;
+    try {
+      const set = fields(await this.call("setWebhook", { url: address, secret_token: secret }));
+      if (fields(set.verification).ok === true) return true;
+    } catch (error) {
+      if (failure(error) !== "unavailable") throw error;
+    }
+    await this.call("deleteWebhook", {});
+    return false;
+  }
+  /** True when Zalo hands messages in at `address`; otherwise they have to be fetched. */
+  async start(address?: string) {
     // A slow or unusual answer says nothing against the token either.
     const account = str(fields(await this.call("getMe", {})).id);
     if (!account) throw new ChannelFailure("unavailable", "getMe without an id");
-    const webhook = await this.call("getWebhookInfo", {});
-    if (webhook === undefined) throw new ChannelFailure("unavailable");
-    if (str(fields(webhook).url).trim()) throw new ChannelFailure("webhook_in_use");
+    const current = await this.webhook();
+    const known = this.credentials.address;
+    if (current && !samePath(current, known) && !samePath(current, address))
+      throw new ChannelFailure("webhook_in_use");
+    const pushed = address
+      ? (current === address && known === address) || (await this.subscribe(address))
+      : false;
+    if (current && !address) await this.call("deleteWebhook", {});
     await this.emit({ type: "ready", account });
+    return pushed;
   }
   async poll() {
     const updates = await this.call("getUpdates", { timeout: "25" });

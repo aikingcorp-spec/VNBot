@@ -1,0 +1,221 @@
+import { randomUUID } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  EncryptedSecretStore,
+  GraphileJobPublisher,
+  InMemoryRealtimeFanout,
+  migrateJobQueue,
+  ZaloChannel,
+} from "@rakazo/adapters";
+import type { PrismaClient } from "@rakazo/db";
+import { asSystem, createDb, provisionMessagingIdentity, runAsSystem } from "@rakazo/db";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const url = process.env.DATABASE_URL;
+const DAY = 86_400_000;
+describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pays for it", () => {
+  let db: ReturnType<typeof createDb>;
+  let prisma: PrismaClient;
+  let jobs: GraphileJobPublisher;
+  let channel: ZaloChannel;
+  let dir: string;
+  const realtime = new InMemoryRealtimeFanout();
+  const organizations: string[] = [];
+  const users: string[] = [];
+
+  beforeAll(async () => {
+    await migrateJobQueue(process.env.DATABASE_MIGRATION_URL ?? url!);
+    db = createDb(url!);
+    prisma = asSystem(db.prisma);
+    jobs = new GraphileJobPublisher(db.pool);
+    // The real setting is one row that every suite shares.
+    const sold = new Proxy(prisma, {
+      get: (target, key) =>
+        key === "deploymentSettings"
+          ? { findUnique: async () => ({ prepaidPlansEnabled: true }) }
+          : Reflect.get(target, key),
+    });
+    const encryptionKey = "test-channel-key";
+    channel = new ZaloChannel({
+      prisma: sold,
+      secrets: new EncryptedSecretStore(encryptionKey),
+      jobs,
+      realtime,
+      encryptionKey,
+    });
+    dir = await mkdtemp(join(tmpdir(), "zalo-plan-"));
+    const resources = { computerAllowanceCents: 1, computerHours: 1, storageGB: 1 };
+    await writeFile(
+      join(dir, "config.json"),
+      JSON.stringify({
+        benefits: [],
+        prepaid: {
+          trial: { ...resources, days: 7, referralDays: 1, personalZalo: 1, idleZaloDays: 3 },
+          standard: { ...resources, monthlyVnd: 100_000, personalZalo: 1 },
+          pro: { ...resources, monthlyVnd: 200_000, personalZalo: 2 },
+        },
+      }),
+    );
+  });
+  beforeEach(() => {
+    vi.stubEnv("COMMERCE_CONFIG_PATH", join(dir, "config.json"));
+  });
+  afterAll(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true });
+    await prisma.messagingIdentity.deleteMany({ where: { userId: { in: users } } });
+    await prisma.organization.deleteMany({ where: { id: { in: organizations } } });
+    await prisma.user.deleteMany({ where: { id: { in: users } } });
+    await jobs.close();
+    await realtime.close();
+    await db.prisma.$disconnect();
+    await db.pool.end();
+  });
+
+  async function shop() {
+    const owner = await runAsSystem("create plan fixture", () =>
+      provisionMessagingIdentity(db.prisma, {
+        provider: "email",
+        address: `plan-${randomUUID()}@example.test`,
+      }),
+    );
+    const { organizationId } = await prisma.space.findUniqueOrThrow({
+      where: { id: owner.spaceId },
+    });
+    organizations.push(organizationId);
+    users.push(owner.userId);
+    const actor = {
+      spaceId: owner.spaceId,
+      userId: owner.userId,
+      email: "shop@example.test",
+      isDeploymentOwner: false,
+    };
+    const plan = async (data: { status: string; byokTier?: string; endsAt: Date }) => {
+      const { endsAt, ...rest } = data;
+      const values = { ...rest, prepaid: true, trialEndsAt: endsAt, currentPeriodEndsAt: endsAt };
+      await prisma.billingAccount.upsert({
+        where: { organizationId },
+        create: { organizationId, customerId: `plan-${organizationId}`, ...values },
+        update: values,
+      });
+    };
+    const begin = (way: "bot" | "personal") => channel.begin(actor, { way, botId: owner.botId });
+    const connections = async () =>
+      (await channel.list(actor, "cloud")).connections.map(({ id, status, lastError }) => ({
+        id,
+        status,
+        lastError,
+      }));
+    return { actor, owner, plan, begin, connections };
+  }
+  const later = () => new Date(Date.now() + DAY);
+
+  it("carries as many personal accounts as the plan allows, and none once it ends", async () => {
+    const { actor, plan, begin, connections } = await shop();
+    await plan({ status: "trialing", endsAt: later() });
+    const first = await begin("personal");
+    await expect(begin("personal")).rejects.toMatchObject({ code: "plan_limit" });
+    expect((await channel.list(actor, "cloud")).ways).toContainEqual({
+      way: "personal",
+      unavailableReason: "plan_limit",
+    });
+    await begin("bot");
+
+    await plan({ status: "trialing", endsAt: new Date(Date.now() - 1000) });
+    expect(await channel.isActive(first.id)).toBe(false);
+    expect(await connections()).toContainEqual({
+      id: first.id,
+      status: "paused",
+      lastError: "plan_ended",
+    });
+    await expect(begin("bot")).rejects.toMatchObject({ code: "plan_ended" });
+
+    // Paying brings it back as it was; a smaller plan keeps the one connected first.
+    await plan({ status: "active", byokTier: "pro", endsAt: later() });
+    expect(await channel.isActive(first.id)).toBe(true);
+    const second = await begin("personal");
+    expect(await channel.isActive(second.id)).toBe(true);
+    await plan({ status: "active", byokTier: "standard", endsAt: later() });
+    expect(await channel.isActive(first.id)).toBe(true);
+    expect(await channel.isActive(second.id)).toBe(false);
+  });
+
+  it("signs out a trial's personal account nobody writes to, and no other", async () => {
+    const connected = async (status: string, wrote?: Date) => {
+      const { owner, plan, begin, connections } = await shop();
+      await plan({ status, byokTier: "standard", endsAt: later() });
+      const { id } = await begin("personal");
+      await prisma.messagingInstallation.update({
+        where: { id },
+        data: { channelState: "connected" },
+      });
+      await prisma.$executeRaw`UPDATE messaging_installations SET "updatedAt" = ${new Date(Date.now() - 4 * DAY)} WHERE id = ${id}`;
+      if (wrote)
+        await prisma.externalConversation.create({
+          data: {
+            provider: "zalo",
+            workspaceId: `biz:${id}`,
+            externalKey: "user:abc",
+            conversationId: `zalo~${id}:biz:user:abc`,
+            spaceId: owner.spaceId,
+            userId: owner.userId,
+            botId: owner.botId,
+            channelInboundAt: wrote,
+          },
+        });
+      return async () => (await connections())[0];
+    };
+    const unused = await connected("trialing");
+    const used = await connected("trialing", new Date(Date.now() - DAY));
+    const paid = await connected("active");
+    await runAsSystem("release unused channels", () => channel.releaseUnused());
+    expect(await unused()).toMatchObject({ status: "error", lastError: "idle" });
+    expect(await used()).toMatchObject({ status: "connected", lastError: null });
+    expect(await paid()).toMatchObject({ status: "connected", lastError: null });
+  });
+
+  it("takes a Zalo Bot message at its address only with the word Zalo was given", async () => {
+    const { plan, begin } = await shop();
+    await plan({ status: "active", byokTier: "standard", endsAt: later() });
+    const { id } = await begin("bot");
+    const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+    await channel.replace(row, { way: "bot", token: "1:sample", secret: "word" }, "connected");
+    const deliver = vi.fn(async () => {});
+    const stop = await channel.listen(deliver);
+    const post = async (word: string, body: unknown) =>
+      (
+        await channel.surface().handleInstallationWebhook(
+          "zalo",
+          id,
+          new Request("https://shop.example.com", {
+            method: "POST",
+            headers: { "x-bot-api-secret-token": word },
+            body: JSON.stringify(body),
+          }),
+        )
+      )?.status;
+    const message = {
+      event_name: "message.text.received",
+      message: {
+        message_id: "m1",
+        date: Date.now(),
+        from: { id: "abc", display_name: "Customer", is_bot: false },
+        chat: { id: "abc", chat_type: "PRIVATE" },
+        text: "Hello",
+      },
+    };
+    try {
+      expect(await post("other", message)).toBe(401);
+      expect(await post("word", { test: true })).toBe(200);
+      expect(deliver).not.toHaveBeenCalled();
+      expect(await post("word", message)).toBe(200);
+      expect(deliver).toHaveBeenCalledTimes(1);
+      await plan({ status: "active", endsAt: new Date(Date.now() - 1000) });
+      expect(await post("word", message)).toBe(503);
+      expect(deliver).toHaveBeenCalledTimes(1);
+    } finally {
+      await stop();
+    }
+  });
+});

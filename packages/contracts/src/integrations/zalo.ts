@@ -16,6 +16,9 @@ export const ZaloErrorSchema = z.enum([
   "outside_free_window",
   "window_closed",
   "unsupported_attachment",
+  "plan_ended",
+  "plan_limit",
+  "idle",
   "unavailable",
 ]);
 export type ZaloError = z.infer<typeof ZaloErrorSchema>;
@@ -31,8 +34,11 @@ export const ZaloConnectionSchema = z.object({
   id: Id,
   way: ZaloWaySchema,
   botId: Id,
-  /** "scan": a personal account waits for its code to be scanned, also when reconnecting. */
-  status: z.enum(["setup", "scan", "starting", "connected", "error"]),
+  /**
+   * "scan": a personal account waits for its code to be scanned, also when reconnecting.
+   * "paused": the plan does not carry it now; it goes on by itself once the plan does.
+   */
+  status: z.enum(["setup", "scan", "starting", "connected", "paused", "error"]),
   lastError: ZaloErrorSchema.nullable(),
   webhookUrl: z.string().url().optional(),
   callbackUrl: z.string().url().optional(),
