@@ -26081,3 +26081,186 @@ msgstr "Trò chuyện với khách"
 
 msgid "Facebook and Instagram ads"
 msgstr "Quảng cáo Facebook và Instagram"
+
+msgid "Which bots can use {displayName}?"
+msgstr "Bot nào được dùng {displayName}?"
+
+msgid "Which bots can use it?"
+msgstr "Bot nào được dùng?"
+
+msgid "All bots, new ones too"
+msgstr "Tất cả bot, kể cả bot mới"
+
+msgid "Customers write on Zalo, your bot answers for you."
+msgstr "Khách nhắn Zalo, bot trả lời giúp bạn."
+
+msgid "Loading Zalo…"
+msgstr "Đang tải Zalo…"
+
+msgid "Could not load Zalo."
+msgstr "Chưa tải được Zalo."
+
+msgid "Only the owner of this Space can connect Zalo."
+msgstr "Chỉ chủ Không gian này nối Zalo được."
+
+msgid "Connect another Zalo"
+msgstr "Nối thêm Zalo khác"
+
+msgid "Make a bot of its own on Zalo. Easiest."
+msgstr "Tạo một con bot riêng trên Zalo. Dễ nhất."
+
+msgid "This is the quickest one. I suggest it."
+msgstr "Cách này nhanh nhất, em khuyên chọn nha."
+
+msgid "Use your business's Official Account."
+msgstr "Dùng trang Official Account của doanh nghiệp."
+
+msgid "Best if your shop already has an OA. Zalo asks for a paid OA plan to let a bot answer."
+msgstr "Shop đã có OA thì hợp nhất. Zalo yêu cầu gói OA trả phí mới cho bot trả lời."
+
+msgid "Personal Zalo"
+msgstr "Zalo cá nhân"
+
+msgid "Use your own Zalo number. Community plugin."
+msgstr "Dùng chính số Zalo của bạn. Plugin cộng đồng."
+
+msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."
+msgstr "Cái này không phải Zalo làm, tài khoản có thể bị khóa. Mình nên dùng số phụ. Bạn quyết định nha."
+
+msgid "Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot."
+msgstr "Zalo OA cần một địa chỉ vào được từ internet. Hãy bật truy cập từ xa cho máy này trước, hoặc chọn Zalo Bot."
+
+msgid "Zalo did not accept this. Check that you pasted all of it."
+msgstr "Zalo không nhận mã này. Xem lại đã dán đủ chưa."
+
+msgid "Zalo signed this account out. Connect it again."
+msgstr "Zalo đã đăng xuất tài khoản này. Hãy nối lại."
+
+msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
+msgstr "Tài khoản này đang mở trên Zalo Web ở nơi khác. Đóng bên đó rồi nối lại."
+
+msgid "Zalo is asking the bot to slow down. It goes on by itself in a while."
+msgstr "Zalo yêu cầu bot gửi chậm lại. Lát nữa bot tự gửi tiếp."
+
+msgid "This month's Zalo messages are used up."
+msgstr "Đã hết số tin Zalo của tháng này."
+
+msgid "The customer last wrote more than 48 hours ago, so Zalo charges for this message."
+msgstr "Khách nhắn lần cuối đã quá 48 giờ, nên Zalo tính phí tin này."
+
+msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
+msgstr "Khách nhắn lần cuối đã quá 7 ngày, nên Zalo không cho bot nhắn trước nữa."
+
+msgid "Zalo does not accept this kind of file."
+msgstr "Zalo không nhận loại tệp này."
+
+msgid "Zalo is not answering right now. The bot keeps trying."
+msgstr "Zalo đang không phản hồi. Bot vẫn đang thử lại."
+
+msgid "Could not start the Zalo connection"
+msgstr "Chưa bắt đầu nối Zalo được"
+
+msgid "How to connect"
+msgstr "Cách kết nối"
+
+msgid "Create a bot first, then come back here."
+msgstr "Hãy tạo một bot trước rồi quay lại đây."
+
+msgid "Which bot answers customers?"
+msgstr "Bot nào trả lời khách?"
+
+msgid "Could not cancel"
+msgstr "Chưa hủy được"
+
+msgid "Choose another way"
+msgstr "Chọn cách khác"
+
+msgid "Could not connect Zalo"
+msgstr "Chưa nối được Zalo"
+
+msgid "Open Zalo on your phone and search for “Zalo Bot Creator”."
+msgstr "Mở Zalo trên điện thoại, tìm “Zalo Bot Creator”."
+
+msgid "Choose Create bot and give it your shop's name."
+msgstr "Chọn Tạo bot và đặt tên shop của bạn."
+
+msgid "Zalo sends you a code. Copy all of it and paste it here."
+msgstr "Zalo gửi cho bạn một mã. Chép hết rồi dán vào đây."
+
+msgid "Code from Zalo"
+msgstr "Mã Zalo gửi cho bạn"
+
+msgid "Open <0>developers.zalo.me<1/></0>, create an app and link your OA to it."
+msgstr "Mở <0>developers.zalo.me<1/></0>, tạo một ứng dụng rồi liên kết OA của bạn."
+
+msgid "Paste the two addresses below into that app."
+msgstr "Dán hai địa chỉ bên dưới vào ứng dụng đó."
+
+msgid "Copy the three codes from the app back here."
+msgstr "Chép ba mã của ứng dụng vào đây."
+
+msgid "Webhook address"
+msgstr "Địa chỉ Webhook"
+
+msgid "Callback address"
+msgstr "Địa chỉ Callback"
+
+msgid "App ID"
+msgstr "ID ứng dụng"
+
+msgid "App secret key"
+msgstr "Khóa bí mật của ứng dụng"
+
+msgid "OA secret key"
+msgstr "Khóa bí mật của OA"
+
+msgid "Sign in to Zalo OA"
+msgstr "Đăng nhập Zalo OA"
+
+msgid "Connect Zalo"
+msgstr "Kết nối Zalo"
+
+msgid "Could not make a new code"
+msgstr "Chưa tạo được mã mới"
+
+msgid "Zalo sign-in code"
+msgstr "Mã đăng nhập Zalo"
+
+msgid "Make a new code"
+msgstr "Tạo mã mới"
+
+msgid "Waiting for Zalo"
+msgstr "Đang chờ Zalo"
+
+msgid "Scanned. Now press Sign in on your phone."
+msgstr "Đã quét. Giờ bấm Đăng nhập trên điện thoại."
+
+msgid "This code has expired."
+msgstr "Mã này đã hết hạn."
+
+msgid "Open Zalo on the phone with this number, tap the code scanner and scan."
+msgstr "Mở Zalo trên điện thoại có số này, bấm biểu tượng quét mã rồi quét."
+
+msgid "Could not reach Zalo. Trying again."
+msgstr "Chưa kết nối được Zalo. Đang thử lại."
+
+msgid "Could not change the bot"
+msgstr "Chưa đổi được bot"
+
+msgid "Could not reconnect Zalo"
+msgstr "Chưa nối lại được Zalo"
+
+msgid "Could not disconnect Zalo"
+msgstr "Chưa ngắt được Zalo"
+
+msgid "Disconnect now"
+msgstr "Ngắt luôn"
+
+msgid "Try it: write to it from another Zalo account. The chat appears in your list here."
+msgstr "Thử ngay: lấy tài khoản Zalo khác nhắn vào. Cuộc trò chuyện sẽ hiện trong danh sách ở đây."
+
+msgid "Answer customers right in Zalo"
+msgstr "Trả lời khách ngay trong Zalo"
+
+msgid "Ready to answer"
+msgstr "Sẵn sàng trả lời"

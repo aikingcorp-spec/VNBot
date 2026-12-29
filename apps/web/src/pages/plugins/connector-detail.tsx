@@ -10,6 +10,7 @@ import { ConnectionOwnerPicker } from "../../components/integrations/connection-
 import { serviceIconFor } from "../../components/integrations/plugin-marketplace";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
 import { catalogDescription } from "../../lib/catalog-text";
+import { AppBots } from "./app-bots";
 import { appPurpose } from "./app-purpose";
 import { ChatAppLink } from "./parts";
 import { ToolPermissions } from "./tool-permissions";
@@ -48,10 +49,12 @@ export function ConnectorDetail({
     revokeAccount,
     uninstall,
     renameAccount,
+    setAccess,
   } = state;
   const [owner, setOwner] = useState<ConnectionOwnerChoice>("me");
   const accounts = catalogItemAccounts(connections, item);
   const shared = accounts.some((row) => row.organization);
+  const managed = accounts.filter((row) => row.manageable !== false && row.status === "connected");
   const adding = !accounts.length && !item.connected;
   const key = catalogItemKey(item);
   const connecting = pending === key;
@@ -214,6 +217,16 @@ export function ConnectorDetail({
         ) : null}
         {adding || !hasRows ? connectButton : null}
       </section>
+
+      {managed.map((row) => (
+        <AppBots
+          key={row.id}
+          row={row}
+          named={managed.length > 1}
+          disabled={Boolean(pending)}
+          onChange={(access) => setAccess(row, access)}
+        />
+      ))}
 
       {toolsFailed ? (
         <p role="alert" className="text-body-sm text-destructive">

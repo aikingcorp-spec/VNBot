@@ -207,7 +207,7 @@ function ChooseWay({
         </div>
       ) : null}
       <BotPicker bots={bots} value={botId} onChange={setBotId} />
-      {blocked ? <Notice tone="info">{explain(blocked)}</Notice> : null}
+      {blocked ? <Notice tone="warning">{explain(blocked)}</Notice> : null}
       <Button
         size="xl"
         className="w-full"
@@ -563,7 +563,7 @@ function ConnectedZalo({ connection, bots }: { connection: ZaloConnection; bots:
           }`}
         >
           {connection.status === "connected" ? (
-            <Trans>Working</Trans>
+            <Trans>Ready to answer</Trans>
           ) : connection.status === "error" ? (
             <Trans>Needs you</Trans>
           ) : (
@@ -588,7 +588,7 @@ function ConnectedZalo({ connection, bots }: { connection: ZaloConnection; bots:
         </div>
       </div>
       {connection.lastError ? (
-        <Notice tone={connection.status === "error" ? "error" : "info"}>
+        <Notice tone={connection.status === "error" ? "error" : "warning"}>
           {explain(connection.lastError)}
         </Notice>
       ) : null}

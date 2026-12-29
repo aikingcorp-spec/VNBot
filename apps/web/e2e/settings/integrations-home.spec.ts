@@ -76,7 +76,7 @@ test("Integrations opens on popular apps, VNBot plugins and one filtered list", 
   await page.getByRole("button", { name: "Kết nối ứng dụng", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Tích hợp", exact: true });
   const popular = dialog.getByTestId("featured-connectors");
-  await expect(popular.getByRole("button").first()).toHaveAccessibleName("Thêm Facebook");
+  await expect(popular.getByRole("button").first()).toHaveAccessibleName("Thêm Zalo");
   await expect(popular.getByRole("button")).toHaveCount(6);
   await expect(dialog.getByTestId("own-plugin")).toHaveCount(3);
   await captureScreenshot(page, testInfo, "integrations-home");

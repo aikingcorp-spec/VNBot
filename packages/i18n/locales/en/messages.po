@@ -26081,3 +26081,186 @@ msgstr "Customer conversations"
 
 msgid "Facebook and Instagram ads"
 msgstr "Facebook and Instagram ads"
+
+msgid "Which bots can use {displayName}?"
+msgstr "Which bots can use {displayName}?"
+
+msgid "Which bots can use it?"
+msgstr "Which bots can use it?"
+
+msgid "All bots, new ones too"
+msgstr "All bots, new ones too"
+
+msgid "Customers write on Zalo, your bot answers for you."
+msgstr "Customers write on Zalo, your bot answers for you."
+
+msgid "Loading Zalo…"
+msgstr "Loading Zalo…"
+
+msgid "Could not load Zalo."
+msgstr "Could not load Zalo."
+
+msgid "Only the owner of this Space can connect Zalo."
+msgstr "Only the owner of this Space can connect Zalo."
+
+msgid "Connect another Zalo"
+msgstr "Connect another Zalo"
+
+msgid "Make a bot of its own on Zalo. Easiest."
+msgstr "Make a bot of its own on Zalo. Easiest."
+
+msgid "This is the quickest one. I suggest it."
+msgstr "This is the quickest one. I suggest it."
+
+msgid "Use your business's Official Account."
+msgstr "Use your business's Official Account."
+
+msgid "Best if your shop already has an OA. Zalo asks for a paid OA plan to let a bot answer."
+msgstr "Best if your shop already has an OA. Zalo asks for a paid OA plan to let a bot answer."
+
+msgid "Personal Zalo"
+msgstr "Personal Zalo"
+
+msgid "Use your own Zalo number. Community plugin."
+msgstr "Use your own Zalo number. Community plugin."
+
+msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."
+msgstr "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."
+
+msgid "Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot."
+msgstr "Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot."
+
+msgid "Zalo did not accept this. Check that you pasted all of it."
+msgstr "Zalo did not accept this. Check that you pasted all of it."
+
+msgid "Zalo signed this account out. Connect it again."
+msgstr "Zalo signed this account out. Connect it again."
+
+msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
+msgstr "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
+
+msgid "Zalo is asking the bot to slow down. It goes on by itself in a while."
+msgstr "Zalo is asking the bot to slow down. It goes on by itself in a while."
+
+msgid "This month's Zalo messages are used up."
+msgstr "This month's Zalo messages are used up."
+
+msgid "The customer last wrote more than 48 hours ago, so Zalo charges for this message."
+msgstr "The customer last wrote more than 48 hours ago, so Zalo charges for this message."
+
+msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
+msgstr "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
+
+msgid "Zalo does not accept this kind of file."
+msgstr "Zalo does not accept this kind of file."
+
+msgid "Zalo is not answering right now. The bot keeps trying."
+msgstr "Zalo is not answering right now. The bot keeps trying."
+
+msgid "Could not start the Zalo connection"
+msgstr "Could not start the Zalo connection"
+
+msgid "How to connect"
+msgstr "How to connect"
+
+msgid "Create a bot first, then come back here."
+msgstr "Create a bot first, then come back here."
+
+msgid "Which bot answers customers?"
+msgstr "Which bot answers customers?"
+
+msgid "Could not cancel"
+msgstr "Could not cancel"
+
+msgid "Choose another way"
+msgstr "Choose another way"
+
+msgid "Could not connect Zalo"
+msgstr "Could not connect Zalo"
+
+msgid "Open Zalo on your phone and search for “Zalo Bot Creator”."
+msgstr "Open Zalo on your phone and search for “Zalo Bot Creator”."
+
+msgid "Choose Create bot and give it your shop's name."
+msgstr "Choose Create bot and give it your shop's name."
+
+msgid "Zalo sends you a code. Copy all of it and paste it here."
+msgstr "Zalo sends you a code. Copy all of it and paste it here."
+
+msgid "Code from Zalo"
+msgstr "Code from Zalo"
+
+msgid "Open <0>developers.zalo.me<1/></0>, create an app and link your OA to it."
+msgstr "Open <0>developers.zalo.me<1/></0>, create an app and link your OA to it."
+
+msgid "Paste the two addresses below into that app."
+msgstr "Paste the two addresses below into that app."
+
+msgid "Copy the three codes from the app back here."
+msgstr "Copy the three codes from the app back here."
+
+msgid "Webhook address"
+msgstr "Webhook address"
+
+msgid "Callback address"
+msgstr "Callback address"
+
+msgid "App ID"
+msgstr "App ID"
+
+msgid "App secret key"
+msgstr "App secret key"
+
+msgid "OA secret key"
+msgstr "OA secret key"
+
+msgid "Sign in to Zalo OA"
+msgstr "Sign in to Zalo OA"
+
+msgid "Connect Zalo"
+msgstr "Connect Zalo"
+
+msgid "Could not make a new code"
+msgstr "Could not make a new code"
+
+msgid "Zalo sign-in code"
+msgstr "Zalo sign-in code"
+
+msgid "Make a new code"
+msgstr "Make a new code"
+
+msgid "Waiting for Zalo"
+msgstr "Waiting for Zalo"
+
+msgid "Scanned. Now press Sign in on your phone."
+msgstr "Scanned. Now press Sign in on your phone."
+
+msgid "This code has expired."
+msgstr "This code has expired."
+
+msgid "Open Zalo on the phone with this number, tap the code scanner and scan."
+msgstr "Open Zalo on the phone with this number, tap the code scanner and scan."
+
+msgid "Could not reach Zalo. Trying again."
+msgstr "Could not reach Zalo. Trying again."
+
+msgid "Could not change the bot"
+msgstr "Could not change the bot"
+
+msgid "Could not reconnect Zalo"
+msgstr "Could not reconnect Zalo"
+
+msgid "Could not disconnect Zalo"
+msgstr "Could not disconnect Zalo"
+
+msgid "Disconnect now"
+msgstr "Disconnect now"
+
+msgid "Try it: write to it from another Zalo account. The chat appears in your list here."
+msgstr "Try it: write to it from another Zalo account. The chat appears in your list here."
+
+msgid "Answer customers right in Zalo"
+msgstr "Answer customers right in Zalo"
+
+msgid "Ready to answer"
+msgstr "Ready to answer"

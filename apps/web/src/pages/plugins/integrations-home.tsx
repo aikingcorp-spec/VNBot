@@ -328,6 +328,7 @@ export function IntegrationsHome({
 }
 
 export function ZaloRow({ onOpen }: { onOpen: () => void }) {
+  const name = "Zalo";
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const added = useQuery(queries.messaging.zalo.list.queryOptions()).data?.connections.some(
@@ -336,9 +337,9 @@ export function ZaloRow({ onOpen }: { onOpen: () => void }) {
   return (
     <AppRow
       icon={<ZaloIcon />}
-      name="Zalo"
+      name={name}
       description={t`Answer customers right in Zalo`}
-      label={added ? t`Added: Zalo` : t`Add Zalo`}
+      label={added ? t`Added: ${name}` : t`Add ${name}`}
       added={added}
       onOpen={onOpen}
     />
