@@ -434,7 +434,10 @@ export class TeamChatBridge {
             },
           });
           if (takeover) {
-            await dropBotTurns(tx, conversation);
+            await dropBotTurns(tx, {
+              id: conversation.id,
+              conversationId: message.conversationId,
+            });
           }
         }
         const live = {

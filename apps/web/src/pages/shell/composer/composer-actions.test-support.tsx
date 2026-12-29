@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import type { Bot, ComputerStatus, Me, ThreadSnapshot } from "@rakazo/contracts";
 
 import { act } from "react";
+import type { Mock } from "vitest";
 import { afterEach, beforeEach, vi } from "vitest";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import type { PageSession } from "../../../lib/pages/pages";
@@ -42,7 +43,7 @@ type Rpc = {
   };
 };
 
-export const pinned = vi.fn();
+export const pinned: Mock = vi.fn();
 let rpc: Rpc;
 
 export const fixture: {
