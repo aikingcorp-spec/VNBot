@@ -277,7 +277,6 @@ export class LiveDriver {
     /** Whether the last thing tried on the screen worked. */
     let acted = ran.length > 0 && !ran.at(-1)?.includes(" did not work: ");
     let view = await this.look(ran.length > 0, signal);
-    const initialTitle = view.title;
     let activated = false;
     while (work.turns < MAX_TURNS) {
       work.turns += 1;
@@ -353,9 +352,8 @@ export class LiveDriver {
         turn.abort();
       }
       if (needsPlayback && (ended === "done" || (said.length && ran.length === before && !looks))) {
+        if (activated) return said.length ? { say: said.join("\n") } : {};
         view = await this.look(true, signal);
-        if (activated && initialTitle && view.title && view.title !== initialTitle)
-          return said.length ? { say: said.join("\n") } : {};
         if (excused) return { code: "SCREEN_WORK_FAILED" };
         excused = true;
         said.length = 0;

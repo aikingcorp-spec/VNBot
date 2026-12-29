@@ -1,3 +1,4 @@
+import { totalmem } from "node:os";
 import { join } from "node:path";
 import type { ZaloError } from "@rakazo/contracts";
 import { abortableDelay, retry } from "@rakazo/core";
@@ -29,8 +30,18 @@ const terminal = (code: ZaloError) =>
   ].includes(code);
 
 const INTAKE_DELAYS_MS = [1_000, 5_000, 15_000, 30_000, 60_000];
-/** Each account runs a process of its own; past this another worker process has to take it. */
-const ACCOUNTS_PER_WORKER = 60;
+/**
+ * Each account runs a process of its own, about 100 MB measured. Half of what this worker may use
+ * goes to them; an account past that waits for another worker process to take it.
+ */
+const ACCOUNT_BYTES = 120 * 1024 * 1024;
+function accountsPerWorker() {
+  const total = totalmem();
+  // Without a limit this is 0 or more than the machine has.
+  const allowed = process.constrainedMemory();
+  const memory = allowed > 0 ? Math.min(allowed, total) : total;
+  return Math.max(4, Math.floor(memory / 2 / ACCOUNT_BYTES));
+}
 /** Spreads a restart, so a worker with many accounts does not start them all in one moment. */
 const START_SPACING_MS = 200;
 
@@ -95,7 +106,7 @@ export class ChannelWorker {
       if (this.running.has(id)) return;
     }
     if (!row) return;
-    if (this.running.size >= ACCOUNTS_PER_WORKER) {
+    if (this.running.size >= accountsPerWorker()) {
       getLogger().warn("channel worker is full; another one has to take this account", {
         accounts: this.running.size,
       });

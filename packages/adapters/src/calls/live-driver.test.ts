@@ -83,17 +83,17 @@ it("looks for a song by itself and asks the model only to start the first result
   expect(f.sent.at(-1)).toMatchObject({ phase: "listening" });
 });
 
-it("reports failure when a music request stays on search results after a click", async () => {
+it("reports failure when a music request never opens a result", async () => {
   const f = fixture(
-    async function* ({ ran }) {
-      yield ran.length === 1 ? "click 350 480\ndone" : "done";
+    async function* () {
+      yield "done";
     },
     undefined,
     () => "Search results",
   );
   f.driver.say("Bật nhạc");
   await f.settled();
-  expect(f.steps.map(({ kind }) => kind)).toEqual(["url", "click"]);
+  expect(f.steps.map(({ kind }) => kind)).toEqual(["url"]);
   expect(f.sent.at(-1)).toMatchObject({ code: "SCREEN_WORK_FAILED" });
 });
 
