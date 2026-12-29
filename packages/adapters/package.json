@@ -106,6 +106,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "zca-js": "2.4.0",
     "@chat-adapter/tests": "4.49.0",
     "@types/jsdom": "30.0.0",
     "@types/nodemailer": "8.0.2",
