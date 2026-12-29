@@ -65,6 +65,8 @@ export const MeSchema = z.object({
   cloudOperationsRole: CloudOperationsRoleSchema.optional(),
   /** True when the signed-in account owns this local or dedicated installation. */
   isMachineOwner: z.boolean().optional(),
+  /** True on the hosted central service; false or absent on self-hosted installations. */
+  isHostedService: z.boolean().optional(),
   /** False when the account is an invited guest with no personal organization on this host. */
   canCreateSpace: z.boolean().optional(),
   needsModel: z.boolean(),

@@ -21,13 +21,15 @@ import { SettingsRow } from "../settings/SettingsRows";
 export function AccountAccess({
   onSecurity,
   isMachineOwner = true,
+  isHostedService = false,
 }: {
   onSecurity?: (security: AccountSecurity) => void;
   isMachineOwner?: boolean;
+  isHostedService?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const inRemoteFrame = isInsideRemoteFrame();
-  if (!isMachineOwner) {
+  if (!isMachineOwner && !isHostedService) {
     return <LeaveHostAccess onSecurity={onSecurity} />;
   }
   if (inRemoteFrame) {

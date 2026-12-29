@@ -81,6 +81,7 @@ import { ServerAdminRow } from "./ServerAdminRow";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
+  isHostedService?: boolean;
   onSectionChange?: (section: "voice" | "computer" | "space") => void;
   email?: string | null;
   name: string;
@@ -99,6 +100,7 @@ export type SettingsGeneralProps = {
 
 export function GeneralSettingsPanels({
   isMachineOwner = true,
+  isHostedService = false,
   onSectionChange,
   email,
   name,
@@ -564,7 +566,11 @@ export function GeneralSettingsPanels({
         <RecordingSettings />
       </SettingsGroup>
 
-      <AccountAccess onSecurity={setAccountSecurity} isMachineOwner={isMachineOwner} />
+      <AccountAccess
+        onSecurity={setAccountSecurity}
+        isMachineOwner={isMachineOwner}
+        isHostedService={isHostedService}
+      />
     </div>
   );
 }

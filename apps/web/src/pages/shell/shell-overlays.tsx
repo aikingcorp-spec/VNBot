@@ -259,6 +259,7 @@ export function SettingsOverlays({
           computerSettingsEnabled={bootstrapMe?.computerSettingsEnabled === true}
           canConfigureComputers={bootstrapMe?.isAdmin === true}
           isMachineOwner={bootstrapMe?.isMachineOwner === true}
+          isHostedService={bootstrapMe?.isHostedService === true}
           canCreateSpace={bootstrapMe?.canCreateSpace !== false}
           onSandboxProviderChange={(sandboxProvider) =>
             setBootstrapMe((prev) => (prev ? { ...prev, sandboxProvider } : prev))
