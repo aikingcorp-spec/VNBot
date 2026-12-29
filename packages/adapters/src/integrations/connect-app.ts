@@ -168,6 +168,8 @@ export async function zaloCatalogItem(
     slug: "zalo",
     name: "Zalo",
     description: "Answer the shop's customers on Zalo: a personal number, Zalo OA or Zalo Bot",
+    logo: null,
+    noAuth: false,
     connected: connected !== null,
   };
 }

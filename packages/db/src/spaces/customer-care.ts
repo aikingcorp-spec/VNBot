@@ -45,6 +45,22 @@ export async function customerCare(prisma: Db, channel: ChannelKey): Promise<Cus
   return { ...DEFAULT_CUSTOMER_CARE, ...saved };
 }
 
+/** Whether this person has any shop channel: one query, for every turn that needs only that. */
+export async function hasCustomerChannel(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  { spaceId, userId }: Pick<Actor, "spaceId" | "userId">,
+): Promise<boolean> {
+  const [row] = await prisma.$queryRaw<{ found: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM messaging_installations
+      WHERE "spaceId" = ${spaceId} AND "userId" = ${userId} AND "channelState" IS NOT NULL
+    ) OR EXISTS (
+      SELECT 1 FROM external_conversations
+      WHERE "spaceId" = ${spaceId} AND "userId" = ${userId} AND "channelPaused" IS NOT NULL
+    ) AS found`;
+  return row?.found === true;
+}
+
 /** Every channel this person's shop answers on, a connected one without customers included. */
 export async function listCustomerChannels(
   prisma: PrismaClient,

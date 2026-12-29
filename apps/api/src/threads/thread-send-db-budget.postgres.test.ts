@@ -23,7 +23,8 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     // looks up the call ID and member budget, reconciles legacy purchases and call holds,
     // reads the live and expired lots, debits the wallet and the selected lots, and inserts
     // the pending ledger entry. The trace counts transaction and tenant setup commands too.
-    expect(result.totalCommands).toBeLessThanOrEqual(139);
+    // One more asks whether the person has a shop channel, so any of their bots can speak of it.
+    expect(result.totalCommands).toBeLessThanOrEqual(140);
     // Admission and the reservation each read the account, its lots and the member budget, so a
     // balance spent in between is seen.
     expect(
@@ -43,7 +44,8 @@ describePostgres("chat send to fetch DB query budget (PostgreSQL)", () => {
     expect(result.totalCommands).toBeGreaterThan(0);
     // VNBot reads the Space membership's organization model override and the account's
     // main role, then checks connection ownership and reads the stored personal credential.
-    expect(result.totalCommands).toBeLessThanOrEqual(105);
+    // The shop-channel question is one of them.
+    expect(result.totalCommands).toBeLessThanOrEqual(106);
     expect(result.duplicateExtraCommands).toBeLessThanOrEqual(6);
     expect(result.emptyRelationCommands).toBe(0);
   });
