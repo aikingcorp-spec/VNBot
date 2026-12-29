@@ -1556,12 +1556,12 @@ msgstr "Tentang {label}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "About this customer"
-msgstr ""
+msgstr "Tentang pelanggan ini"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "About this customer"
-msgstr ""
+msgstr "Tentang pelanggan ini"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
@@ -2260,12 +2260,12 @@ msgstr "Model AI"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "AI pictures for customers"
-msgstr ""
+msgstr "Gambar AI untuk pelanggan"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "AI pictures for customers"
-msgstr ""
+msgstr "Gambar AI untuk pelanggan"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
@@ -2708,7 +2708,7 @@ msgstr "Admin dapat menyiapkan aplikasi obrolan dan model default untuk semua or
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "an AI picture"
-msgstr ""
+msgstr "gambar AI"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
@@ -2845,7 +2845,7 @@ msgstr "Siapa saja yang memiliki tautan"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Anything {botName} should know about this customer alone?"
-msgstr ""
+msgstr "Ada hal yang perlu {botName} ketahui khusus tentang pelanggan ini?"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3162,7 +3162,7 @@ msgstr "Tanya dulu"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me before sending a file"
-msgstr ""
+msgstr "Tanya saya sebelum mengirim file"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3254,7 +3254,7 @@ msgstr "Tanya pengiriman"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Asks before sending a file"
-msgstr ""
+msgstr "Bertanya sebelum mengirim file"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3271,7 +3271,7 @@ msgstr "Menanyakan hal yang tidak diketahui bot"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
-msgstr ""
+msgstr "Bertanya kepada Anda terlebih dahulu"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4730,7 +4730,7 @@ msgstr "Ubah layanan pelanggan"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change how one customer is treated"
-msgstr ""
+msgstr "Ubah cara satu pelanggan dilayani"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
@@ -4738,7 +4738,7 @@ msgstr "Ubah cara bot melayani pelanggan?"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot treats this customer?"
-msgstr ""
+msgstr "Ubah cara bot Anda melayani pelanggan ini?"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4791,7 +4791,7 @@ msgstr "Mengubah layanan pelanggan"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing how one customer is treated"
-msgstr ""
+msgstr "Mengubah cara satu pelanggan dilayani"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -11494,7 +11494,7 @@ msgstr "Semua orang di Ruang ini"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Everyone who writes"
-msgstr ""
+msgstr "Semua orang yang menulis"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
@@ -11502,7 +11502,7 @@ msgstr "Semua orang yang menghubungi nomor ini"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Everyone, but I read each reply first"
-msgstr ""
+msgstr "Semua orang, tapi saya baca setiap balasan dulu"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11530,7 +11530,7 @@ msgstr "Contoh: bersiap untuk hari Minggu"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
-msgstr ""
+msgstr "Contoh: pelanggan grosir, jaket biru 180.000 đ. Panggil dia chị Lan."
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
@@ -12121,7 +12121,7 @@ msgstr "Dari GitHub"
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "From this chat"
-msgstr ""
+msgstr "Dari obrolan ini"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
@@ -12436,7 +12436,7 @@ msgstr "Grup"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Group chat"
-msgstr ""
+msgstr "Obrolan grup"
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
@@ -12461,7 +12461,7 @@ msgstr "Pembaruan grup"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Group. The bot answers when someone calls its name."
-msgstr ""
+msgstr "Grup. Bot menjawab saat seseorang memanggil namanya."
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -13896,7 +13896,7 @@ msgstr "Perintah instalasi untuk server Linux"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Let {botName} answer"
-msgstr ""
+msgstr "Biarkan {botName} menjawab"
 
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
@@ -14203,7 +14203,7 @@ msgstr "Memuat halaman…"
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "Loading picture…"
-msgstr ""
+msgstr "Memuat gambar…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14509,7 +14509,7 @@ msgstr "Buat halaman \"Hari ini di toko\" dari daftar toko langsung saya: pelang
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
-msgstr ""
+msgstr "Buat gambar untuk pelanggan"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14556,7 +14556,7 @@ msgstr "Melakukan permintaan berbayar"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a picture for the customer"
-msgstr ""
+msgstr "Membuat gambar untuk pelanggan"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15672,16 +15672,16 @@ msgstr "Kontak baru"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
-msgstr ""
+msgstr "Pelanggan baru. Siapa yang menjawab?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "New customers once I let it"
-msgstr ""
+msgstr "Pelanggan baru setelah saya izinkan"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "New customers wait for you"
-msgstr ""
+msgstr "Pelanggan baru menunggu Anda"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16718,7 +16718,7 @@ msgstr "Nonaktif"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: it sends a file from the list when a customer asks, and tells you."
-msgstr ""
+msgstr "Mati: mengirim file dari daftar saat pelanggan meminta, lalu memberi tahu Anda."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -17991,12 +17991,12 @@ msgstr "Pilih server MCP"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day"
-msgstr ""
+msgstr "Gambar per hari"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day for one customer"
-msgstr ""
+msgstr "Gambar per hari untuk satu pelanggan"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -22992,7 +22992,7 @@ msgstr "Berhasil"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
-msgstr ""
+msgstr "Seperti sofa Anda di ruangan pelanggan. Anda melihatnya terlebih dahulu. Untuk membiarkan bot mengirim sendiri atau membatasi jumlahnya, beri tahu di obrolannya."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23476,7 +23476,7 @@ msgstr "Model cadangan tidak dapat menjawab. Periksa kreditnya atau ganti model.
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "The bot answers"
-msgstr ""
+msgstr "Bot menjawab"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
@@ -23509,7 +23509,7 @@ msgstr "Bot tidak dapat membalas karena batas mingguan penyedianya telah tercapa
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"
-msgstr ""
+msgstr "Bot membuat gambar ini untuk mereka"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
@@ -23690,7 +23690,7 @@ msgstr "Pemilik komputer ini belum menambahkan kunci Composio."
 
 #: apps/web/src/pages/plugins/zalo-connect-card.tsx
 msgid "The owner of this Space connects it."
-msgstr ""
+msgstr "Pemilik Ruang ini yang menghubungkannya."
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -26597,7 +26597,7 @@ msgstr "Siapa yang dapat melihat"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Who does the bot answer?"
-msgstr ""
+msgstr "Siapa yang dijawab oleh bot?"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
@@ -26885,7 +26885,7 @@ msgstr "Anda dapat tetap masuk ke hingga {MAX_SIGNED_IN_ACCOUNTS} akun. Menambah
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You can take over a single customer or group in Customers."
-msgstr ""
+msgstr "Anda dapat mengambil alih satu pelanggan atau grup di Pelanggan."
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

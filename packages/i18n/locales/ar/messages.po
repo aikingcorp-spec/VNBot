@@ -1562,12 +1562,12 @@ msgstr "حول {label}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "About this customer"
-msgstr ""
+msgstr "حول هذا العميل"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "About this customer"
-msgstr ""
+msgstr "حول هذا العميل"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
@@ -2266,12 +2266,12 @@ msgstr "نماذج الذكاء الاصطناعي"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "AI pictures for customers"
-msgstr ""
+msgstr "صور بالذكاء الاصطناعي للعملاء"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "AI pictures for customers"
-msgstr ""
+msgstr "صور بالذكاء الاصطناعي للعملاء"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
@@ -2714,7 +2714,7 @@ msgstr "يمكن للمسؤول إعداد تطبيقات الدردشة وال�
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "an AI picture"
-msgstr ""
+msgstr "صورة بالذكاء الاصطناعي"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
@@ -2851,7 +2851,7 @@ msgstr "أي شخص لديه الرابط"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Anything {botName} should know about this customer alone?"
-msgstr ""
+msgstr "هل هناك شيء يجب أن يعرفه {botName} عن هذا العميل وحده؟"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3168,7 +3168,7 @@ msgstr "السؤال أولًا"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me before sending a file"
-msgstr ""
+msgstr "اسألني قبل إرسال ملف"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3260,7 +3260,7 @@ msgstr "يسأل عن التوصيل"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Asks before sending a file"
-msgstr ""
+msgstr "يسأل قبل إرسال ملف"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3277,7 +3277,7 @@ msgstr "يسأل شيئًا لا يعرفه البوت"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
-msgstr ""
+msgstr "يسألك أولاً"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4736,7 +4736,7 @@ msgstr "تغيير العناية بالعملاء"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change how one customer is treated"
-msgstr ""
+msgstr "تغيير طريقة التعامل مع عميل واحد"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
@@ -4744,7 +4744,7 @@ msgstr "هل تريد تغيير طريقة عناية البوت بعملائك
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot treats this customer?"
-msgstr ""
+msgstr "هل تريد تغيير طريقة تعامل البوت مع هذا العميل؟"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4797,7 +4797,7 @@ msgstr "جارٍ تحديث خدمة العملاء"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing how one customer is treated"
-msgstr ""
+msgstr "جاري تغيير طريقة التعامل مع عميل واحد"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -11500,7 +11500,7 @@ msgstr "جميع من في هذه المساحة"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Everyone who writes"
-msgstr ""
+msgstr "كل من يكتب"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
@@ -11508,7 +11508,7 @@ msgstr "كل من يراسل هذا الرقم"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Everyone, but I read each reply first"
-msgstr ""
+msgstr "الجميع، لكنني أقرأ كل رد أولاً"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11536,7 +11536,7 @@ msgstr "مثال: الاستعداد ليوم الأحد"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
-msgstr ""
+msgstr "مثال: عميل جملة، سترة زرقاء 180.000 đ. نادِها chị Lan."
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
@@ -12127,7 +12127,7 @@ msgstr "من GitHub"
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "From this chat"
-msgstr ""
+msgstr "من هذه المحادثة"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
@@ -12442,7 +12442,7 @@ msgstr "مجموعة"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Group chat"
-msgstr ""
+msgstr "محادثة جماعية"
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
@@ -12467,7 +12467,7 @@ msgstr "تحديثات المجموعة"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Group. The bot answers when someone calls its name."
-msgstr ""
+msgstr "مجموعة. يجيب البوت عندما ينادي أحد باسمه."
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -13902,7 +13902,7 @@ msgstr "أمر التثبيت لخادم Linux"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Let {botName} answer"
-msgstr ""
+msgstr "دع {botName} يجيب"
 
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
@@ -14209,7 +14209,7 @@ msgstr "جارٍ تحميل الصفحات…"
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "Loading picture…"
-msgstr ""
+msgstr "جاري تحميل الصورة…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14515,7 +14515,7 @@ msgstr "أنشئ صفحة \"اليوم في المتجر\" من قوائم مت�
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
-msgstr ""
+msgstr "إنشاء صورة لعميل"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14562,7 +14562,7 @@ msgstr "جارٍ تنفيذ طلب مدفوع"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a picture for the customer"
-msgstr ""
+msgstr "جاري إنشاء صورة للعميل"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15678,16 +15678,16 @@ msgstr "جهة اتصال جديدة"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
-msgstr ""
+msgstr "عميل جديد. من يجيب؟"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "New customers once I let it"
-msgstr ""
+msgstr "العملاء الجدد بعد أن أسمح بذلك"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "New customers wait for you"
-msgstr ""
+msgstr "العملاء الجدد ينتظرونك"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16724,7 +16724,7 @@ msgstr "متوقف"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: it sends a file from the list when a customer asks, and tells you."
-msgstr ""
+msgstr "إيقاف: يرسل ملفًا من القائمة عندما يطلب العميل، ويخبرك."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -17997,12 +17997,12 @@ msgstr "اختر خادم MCP"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day"
-msgstr ""
+msgstr "الصور يوميًا"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day for one customer"
-msgstr ""
+msgstr "الصور يوميًا لعميل واحد"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -22998,7 +22998,7 @@ msgstr "نجاح"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
-msgstr ""
+msgstr "مثل أريكتك في غرفة العميل. ترى كل صورة أولاً. للسماح للبوت بإرسالها بنفسه، أو لتحديد العدد، أخبره في محادثته."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23482,7 +23482,7 @@ msgstr "تعذّر على النموذج الاحتياطي الرد. تحقق �
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "The bot answers"
-msgstr ""
+msgstr "البوت يجيب"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
@@ -23515,7 +23515,7 @@ msgstr "لم يتمكن البوت من الرد لأن مزوّده بلغ حد
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"
-msgstr ""
+msgstr "أنشأ البوت هذه الصورة لهم"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
@@ -23696,7 +23696,7 @@ msgstr "لم يُضف مالك هذا الحاسوب مفتاح Composio بعد.
 
 #: apps/web/src/pages/plugins/zalo-connect-card.tsx
 msgid "The owner of this Space connects it."
-msgstr ""
+msgstr "مالك هذه المساحة يقوم بربطها."
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -26603,7 +26603,7 @@ msgstr "من يمكنه العرض"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Who does the bot answer?"
-msgstr ""
+msgstr "من الذي يجيب عليه البوت؟"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
@@ -26891,7 +26891,7 @@ msgstr "يمكنك البقاء مسجّل الدخول في ما يصل إلى 
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You can take over a single customer or group in Customers."
-msgstr ""
+msgstr "يمكنك تولي أمر عميل واحد أو مجموعة من قسم العملاء."
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

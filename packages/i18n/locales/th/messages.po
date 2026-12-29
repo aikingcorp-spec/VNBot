@@ -1556,12 +1556,12 @@ msgstr "เกี่ยวกับ {label}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "About this customer"
-msgstr ""
+msgstr "เกี่ยวกับลูกค้ารายนี้"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "About this customer"
-msgstr ""
+msgstr "เกี่ยวกับลูกค้ารายนี้"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
@@ -2260,12 +2260,12 @@ msgstr "โมเดล AI"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "AI pictures for customers"
-msgstr ""
+msgstr "รูปภาพ AI สำหรับลูกค้า"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "AI pictures for customers"
-msgstr ""
+msgstr "รูปภาพ AI สำหรับลูกค้า"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
@@ -2708,7 +2708,7 @@ msgstr "ผู้ดูแลสามารถตั้งค่าแอปแ
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "an AI picture"
-msgstr ""
+msgstr "รูปภาพ AI"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
@@ -2845,7 +2845,7 @@ msgstr "ทุกคนที่มีลิงก์"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Anything {botName} should know about this customer alone?"
-msgstr ""
+msgstr "มีอะไรที่ {botName} ควรรู้เฉพาะเกี่ยวกับลูกค้ารายนี้ไหม?"
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3162,7 +3162,7 @@ msgstr "ถามก่อน"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me before sending a file"
-msgstr ""
+msgstr "ถามฉันก่อนส่งไฟล์"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3254,7 +3254,7 @@ msgstr "ถามเรื่องการจัดส่ง"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Asks before sending a file"
-msgstr ""
+msgstr "ถามก่อนส่งไฟล์"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3271,7 +3271,7 @@ msgstr "ถามสิ่งที่บอทไม่รู้"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
-msgstr ""
+msgstr "ถามคุณก่อน"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4730,7 +4730,7 @@ msgstr "เปลี่ยนการดูแลลูกค้า"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change how one customer is treated"
-msgstr ""
+msgstr "เปลี่ยนวิธีดูแลลูกค้ารายเดียว"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
@@ -4738,7 +4738,7 @@ msgstr "เปลี่ยนวิธีที่บอทดูแลลูก
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot treats this customer?"
-msgstr ""
+msgstr "เปลี่ยนวิธีที่บอทดูแลลูกค้ารายนี้หรือไม่?"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4791,7 +4791,7 @@ msgstr "กำลังปรับการดูแลลูกค้า"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing how one customer is treated"
-msgstr ""
+msgstr "กำลังเปลี่ยนวิธีดูแลลูกค้ารายเดียว"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -11494,7 +11494,7 @@ msgstr "ทุกคนในสเปซนี้"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Everyone who writes"
-msgstr ""
+msgstr "ทุกคนที่ทักมา"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
@@ -11502,7 +11502,7 @@ msgstr "ทุกคนที่ทักมายังเบอร์นี้
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Everyone, but I read each reply first"
-msgstr ""
+msgstr "ทุกคน แต่ฉันอ่านทุกคำตอบก่อน"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11530,7 +11530,7 @@ msgstr "ตัวอย่าง: เตรียมพร้อมสำหร�
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
-msgstr ""
+msgstr "ตัวอย่าง: ลูกค้าขายส่ง เสื้อแจ็กเก็ตสีน้ำเงิน 180.000 đ เรียกเธอว่า chị Lan"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
@@ -12121,7 +12121,7 @@ msgstr "จาก GitHub"
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "From this chat"
-msgstr ""
+msgstr "จากแชทนี้"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
@@ -12436,7 +12436,7 @@ msgstr "กลุ่ม"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Group chat"
-msgstr ""
+msgstr "แชทกลุ่ม"
 
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
@@ -12461,7 +12461,7 @@ msgstr "รวมการอัปเดต"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Group. The bot answers when someone calls its name."
-msgstr ""
+msgstr "กลุ่ม บอทจะตอบเมื่อมีคนเรียกชื่อ"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -13896,7 +13896,7 @@ msgstr "คำสั่งติดตั้งสำหรับเซิร์
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Let {botName} answer"
-msgstr ""
+msgstr "ให้ {botName} ตอบ"
 
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
@@ -14203,7 +14203,7 @@ msgstr "กำลังโหลดหน้า…"
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "Loading picture…"
-msgstr ""
+msgstr "กำลังโหลดรูปภาพ…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14509,7 +14509,7 @@ msgstr "สร้างหน้า \"วันนี้ที่ร้าน\" 
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
-msgstr ""
+msgstr "สร้างรูปภาพให้ลูกค้า"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14556,7 +14556,7 @@ msgstr "กำลังส่งคำขอแบบมีค่าใช้จ
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a picture for the customer"
-msgstr ""
+msgstr "กำลังสร้างรูปภาพให้ลูกค้า"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15672,16 +15672,16 @@ msgstr "ผู้ติดต่อใหม่"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
-msgstr ""
+msgstr "ลูกค้าใหม่ ใครจะเป็นคนตอบ?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "New customers once I let it"
-msgstr ""
+msgstr "ลูกค้าใหม่เมื่อฉันอนุญาต"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "New customers wait for you"
-msgstr ""
+msgstr "ลูกค้าใหม่รอคุณอยู่"
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16718,7 +16718,7 @@ msgstr "ปิด"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: it sends a file from the list when a customer asks, and tells you."
-msgstr ""
+msgstr "ปิด: ส่งไฟล์จากรายการเมื่อลูกค้าขอ และแจ้งให้คุณทราบ"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -17991,12 +17991,12 @@ msgstr "เลือกเซิร์ฟเวอร์ MCP"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day"
-msgstr ""
+msgstr "รูปภาพต่อวัน"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day for one customer"
-msgstr ""
+msgstr "รูปภาพต่อวันสำหรับลูกค้าหนึ่งราย"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -22992,7 +22992,7 @@ msgstr "สำเร็จ"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
-msgstr ""
+msgstr "เช่น โซฟาของคุณในห้องของลูกค้า คุณจะเห็นทุกรูปก่อน หากต้องการให้บอทส่งเองหรือจำกัดจำนวน ให้บอกในแชทของบอท"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23476,7 +23476,7 @@ msgstr "โมเดลสำรองตอบไม่ได้ ตรวจ�
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "The bot answers"
-msgstr ""
+msgstr "บอทตอบ"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
@@ -23509,7 +23509,7 @@ msgstr "บอทตอบกลับไม่ได้เพราะผู้
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"
-msgstr ""
+msgstr "บอทสร้างรูปภาพนี้ให้ลูกค้า"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
@@ -23690,7 +23690,7 @@ msgstr "เจ้าของคอมพิวเตอร์เครื่อ
 
 #: apps/web/src/pages/plugins/zalo-connect-card.tsx
 msgid "The owner of this Space connects it."
-msgstr ""
+msgstr "เจ้าของสเปซนี้เป็นผู้เชื่อมต่อ"
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -26597,7 +26597,7 @@ msgstr "ใครดูได้บ้าง"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Who does the bot answer?"
-msgstr ""
+msgstr "บอทตอบใครบ้าง?"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
@@ -26885,7 +26885,7 @@ msgstr "คุณเข้าสู่ระบบค้างไว้ได้
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You can take over a single customer or group in Customers."
-msgstr ""
+msgstr "คุณสามารถดูแลลูกค้ารายเดียวหรือกลุ่มได้ในหน้าลูกค้า"
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."
