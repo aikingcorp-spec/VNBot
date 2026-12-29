@@ -1,5 +1,6 @@
 [
   ".agents/skills/pr-watch/pr-digest.test.ts",
+  "apps/api/src/messaging/zalo.postgres.test.ts",
   "apps/desktop/src/main/native-runtime.test.ts",
   "apps/desktop/src/main/postgres-process.test.ts",
   "apps/mobile/plugins/watch-call-link.test.js",
