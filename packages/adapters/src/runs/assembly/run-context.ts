@@ -264,6 +264,10 @@ export interface RunState {
   ownInstructionsBaseline: string | undefined;
   /** Set once this run archives its own bot: it may only finish its reply. */
   selfArchived?: true;
+  /** Digest of the page kit guide already returned in this run. */
+  pageGuideDigest?: string;
+  /** Latest page version whose source this run already supplied or read, by pageId. */
+  pageVersionsSeen?: Record<string, number>;
   /**
    * Hosts of the sites this run typed an approved wallet purchase into (fill_card, fill_pay_token):
    * the wallet owner approved paying there, so the pay click there asks nothing more.
@@ -637,6 +641,8 @@ export async function saveTurnCheckpoint(
   if (ctx.tools.routineItems) saved.routineItemsEnabled = true;
   if (ctx.state.routineItemNotes) saved.routineItemNotes = ctx.state.routineItemNotes;
   if (ctx.state.firstDayProposals) saved.firstDayProposals = ctx.state.firstDayProposals;
+  if (ctx.state.pageGuideDigest) saved.pageGuideDigest = ctx.state.pageGuideDigest;
+  if (ctx.state.pageVersionsSeen) saved.pageVersionsSeen = ctx.state.pageVersionsSeen;
   if (ctx.source?.deferredDiscovery) saved.deferredDiscovery = true;
   const blob = ctx.state.locationSecrets
     ? serializeTurnCheckpoint(saved, ctx.state.locationSecrets)
@@ -805,6 +811,17 @@ export function restoreTurnCheckpointEffects(
     }
     if (ctx.task?.firstDay && saved.firstDayProposals !== undefined) {
       ctx.state.firstDayProposals = firstDayProposalNotes.safeParse(saved.firstDayProposals).data;
+    }
+    if (typeof saved.pageGuideDigest === "string") {
+      ctx.state.pageGuideDigest = saved.pageGuideDigest;
+    }
+    if (saved.pageVersionsSeen && typeof saved.pageVersionsSeen === "object") {
+      ctx.state.pageVersionsSeen = Object.fromEntries(
+        Object.entries(saved.pageVersionsSeen as Record<string, unknown>).filter(
+          (entry): entry is [string, number] =>
+            typeof entry[1] === "number" && Number.isInteger(entry[1]),
+        ),
+      );
     }
     return turnCheckpoint;
   } catch (error) {

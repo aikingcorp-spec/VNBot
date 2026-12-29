@@ -165,3 +165,13 @@ it.each([
   view.sort();
   expect(view.order()).toEqual(order);
 });
+
+it("sorts Vietnamese Dong amounts grouped with dots numerically", () => {
+  const view = mount("vi-VN", [
+    ["mid", "450.000₫"],
+    ["large", "1.250.000 ₫"],
+    ["small", "95.000₫"],
+  ]);
+  view.sort();
+  expect(view.order()).toEqual(["small", "mid", "large"]);
+});

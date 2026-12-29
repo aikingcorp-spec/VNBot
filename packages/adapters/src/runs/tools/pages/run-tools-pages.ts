@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
@@ -40,7 +41,7 @@ import {
   pageLiveBindings,
   replaceSourceData,
 } from "@rakazo/page-kit/compile";
-import { isPageIcon } from "@rakazo/page-kit/icon-names";
+import { closeIconNames, DEFAULT_PAGE_ICON, isPageIcon } from "@rakazo/page-kit/icon-names";
 import { checkPageSource, PAGE_KIT_GUIDE, PAGE_LISTS_GUIDE } from "@rakazo/page-kit/validate";
 import { z } from "zod";
 import { MAX_APPROVAL_DETAIL_LENGTH } from "../../../approvals/approval-ask.js";
@@ -338,10 +339,18 @@ async function liveWriteTool(ctx: RunContext, source: string): Promise<string | 
 async function savePage(ctx: RunContext, call: ToolCall) {
   const { deps, run, bot } = ctx;
   const { args } = call;
-  if (args.help === true)
-    return {
-      guide: `${PAGE_KIT_GUIDE}\n${PAGE_LISTS_GUIDE}`,
-    };
+  if (args.help === true) {
+    const guide = `${PAGE_KIT_GUIDE}\n${PAGE_LISTS_GUIDE}`;
+    const digest = createHash("sha256").update(guide).digest("hex").slice(0, 16);
+    if (ctx.state?.pageGuideDigest === digest) {
+      return {
+        unchanged: true,
+        note: "The page kit guide was already sent earlier in this run and has not changed.",
+      };
+    }
+    if (ctx.state) ctx.state.pageGuideDigest = digest;
+    return { guide };
+  }
   if (args.list === true) return listPages(ctx, args);
   const pageId = argumentGiven(args.pageId) ? String(args.pageId) : undefined;
   const hasSource = argumentGiven(args.source);
@@ -356,8 +365,9 @@ async function savePage(ctx: RunContext, call: ToolCall) {
     if (!parsed.success) return { error: "title must be 1 to 200 characters." };
     title = redactSecrets(parsed.data, ctx.secrets).slice(0, PAGE_TITLE_MAX_LENGTH);
   }
-  const appIcon = parseAppIcon(args);
-  if (typeof appIcon === "string") return { error: appIcon, unchanged: true };
+  const parsedAppIcon = parseAppIcon(args);
+  if (typeof parsedAppIcon === "string") return { error: parsedAppIcon, unchanged: true };
+  const { warnings: iconWarnings, ...appIcon } = parsedAppIcon;
   const pin = typeof args.pin === "boolean" ? args.pin : undefined;
 
   const page = pageId
@@ -400,7 +410,8 @@ async function savePage(ctx: RunContext, call: ToolCall) {
       if (pinsChanged)
         await bestEffort("signal sidebar pins", signalSidebarChange(deps.events, run, !hasIcon));
     }
-    return { pageId: page.id, ...appIcon, ...(pin === undefined ? {} : { pinned: pin }) };
+    const result = { pageId: page.id, ...appIcon, ...(pin === undefined ? {} : { pinned: pin }) };
+    return iconWarnings.length ? { ...result, warnings: iconWarnings } : result;
   }
   if (page && isReadOnlyPageLookup) {
     const readerState = ctx.source?.nonOwnerMessagingRun
@@ -408,16 +419,33 @@ async function savePage(ctx: RunContext, call: ToolCall) {
       : await runAsSystem("read the user's saved page values", () =>
           readPageState(deps.prisma, page.id, ctx.run.userId),
         );
+    const hasReaderState = Object.keys(readerState).length > 0;
+    const hasSavedImages = Object.keys(previousImages).length > 0;
+    if (hasReaderState) recordOutsideText(ctx, readerState);
+    if (ctx.state?.pageVersionsSeen?.[page.id] === page.currentVersion) {
+      // Asked again after this, the bot has lost the source (a shortened history) and gets it.
+      delete ctx.state.pageVersionsSeen[page.id];
+      return {
+        pageId: page.id,
+        version: page.currentVersion,
+        title: page.title,
+        ...pageSharingHint(page.visibility),
+        unchanged: true,
+        note: `Version ${page.currentVersion} was already read or saved earlier in this run; source omitted. Read the page once more if you no longer have it.`,
+        ...(hasReaderState ? { readerState } : {}),
+        ...(hasSavedImages ? { images: Object.keys(previousImages) } : {}),
+      };
+    }
     recordOutsideText(ctx, current);
-    if (Object.keys(readerState).length) recordOutsideText(ctx, readerState);
+    recordPageVersionSeen(ctx, page.id, page.currentVersion);
     return {
       pageId: page.id,
       version: page.currentVersion,
       title: page.title,
       ...pageSharingHint(page.visibility),
       source: current,
-      ...(Object.keys(readerState).length ? { readerState } : {}),
-      ...(Object.keys(previousImages).length ? { images: Object.keys(previousImages) } : {}),
+      ...(hasReaderState ? { readerState } : {}),
+      ...(hasSavedImages ? { images: Object.keys(previousImages) } : {}),
     };
   }
   if (!page && changes && !hasSource)
@@ -621,12 +649,20 @@ async function savePage(ctx: RunContext, call: ToolCall) {
     ...pageSharingHint(page?.visibility),
     mention: `Mention it in your reply as [${linkText}](page:${saved.pageId})`,
   };
+  if (hasSource || editsGiven(args)) recordPageVersionSeen(ctx, saved.pageId, saved.version);
   const warnings = [
+    ...iconWarnings,
     ...(check.warnings ?? []),
     ...unused.map((name) => `Image ${name} was not saved: the source never shows image:${name}.`),
     ...missingImages(source, kept),
   ];
   return warnings.length ? { ...result, warnings } : result;
+}
+
+function recordPageVersionSeen(ctx: RunContext, pageId: string, version: number) {
+  if (!ctx.state) return;
+  ctx.state.pageVersionsSeen ??= {};
+  ctx.state.pageVersionsSeen[pageId] = version;
 }
 
 function missingImages(source: string, kept: string[]): string[] {
@@ -641,16 +677,31 @@ class PageChangedError extends Error {}
 
 function parseAppIcon(
   args: Record<string, unknown>,
-): { icon?: string; iconColor?: string } | string {
+): { icon?: string; iconColor?: string; warnings: string[] } | string {
   const icon = argumentGiven(args.icon) ? args.icon : undefined;
   const iconColor = argumentGiven(args.iconColor) ? args.iconColor : undefined;
-  if (icon !== undefined && !isPageIcon(icon))
-    return "icon must be one of the page kit's icon names.";
+  const warnings: string[] = [];
+  let resolvedIcon: string | undefined;
+  if (icon !== undefined) {
+    if (isPageIcon(icon)) {
+      resolvedIcon = icon;
+    } else {
+      resolvedIcon = DEFAULT_PAGE_ICON;
+      const close = typeof icon === "string" ? closeIconNames(icon) : [];
+      const suggestion = close.length
+        ? ` Did you mean ${close.map((name) => `"${name}"`).join(", ")}?`
+        : "";
+      warnings.push(
+        `icon "${String(icon)}" is not a kit icon; used "${DEFAULT_PAGE_ICON}".${suggestion}`,
+      );
+    }
+  }
   if (iconColor !== undefined && !PageIconColorSchema.safeParse(iconColor).success)
     return `iconColor must be one of ${PAGE_ICON_COLORS.join(", ")}.`;
   return {
-    ...(icon !== undefined ? { icon } : {}),
+    ...(resolvedIcon !== undefined ? { icon: resolvedIcon } : {}),
     ...(iconColor !== undefined ? { iconColor: iconColor as string } : {}),
+    warnings,
   };
 }
 

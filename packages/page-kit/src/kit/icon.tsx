@@ -23,6 +23,7 @@ import {
   ChartPie,
   Check,
   ChevronRight,
+  Circle,
   CircleAlert,
   CircleCheck,
   CircleHelp,
@@ -284,25 +285,31 @@ export function pageIconComponent(name: unknown): LucideIcon | undefined {
   return isPageIcon(name) ? ICONS[name] : undefined;
 }
 
+export function hasIconName(name: unknown): name is string {
+  return typeof name === "string" && name.trim().length > 0;
+}
+
 export function Icon({ name, label, size }: { name?: string; label?: string; size?: number }) {
-  if (!isPageIcon(name)) return null;
-  const Drawn = ICONS[name];
+  if (!hasIconName(name)) return null;
+  const known = isPageIcon(name);
+  const Drawn = known ? ICONS[name] : Circle;
   const named = typeof label === "string" && label.trim() ? label.trim() : undefined;
   const px = typeof size === "number" && Number.isFinite(size) && size > 0 ? size : undefined;
   return (
     <Drawn
       className="rk-icon"
-      data-mirror={MIRRORED_ICONS.has(name) || undefined}
+      data-mirror={(known && MIRRORED_ICONS.has(name)) || undefined}
+      data-fallback={!known || undefined}
       width={px ?? "1em"}
       height={px ?? "1em"}
-      strokeWidth={2.25}
+      strokeWidth={known ? 2.25 : 2}
       {...(named ? { role: "img", "aria-label": named } : { "aria-hidden": true })}
     />
   );
 }
 
 export function Glyph({ name }: { name: unknown }) {
-  return isPageIcon(name) ? (
+  return hasIconName(name) ? (
     <span className="rk-glyph">
       <Icon name={name} />
     </span>
@@ -311,6 +318,7 @@ export function Glyph({ name }: { name: unknown }) {
 
 export const ICON_CSS = `
 .rk-icon{flex:none;display:inline-block;vertical-align:-.125em}
+.rk-icon[data-fallback]{opacity:.55}
 [dir="rtl"] .rk-icon[data-mirror]{transform:scaleX(-1)}
 .rk-glyph{display:inline-flex;margin-inline-end:.4rem;font-size:1rem;color:var(--rk-secondary);vertical-align:-.1875em}
 `;

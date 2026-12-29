@@ -123,6 +123,9 @@ export type PageIconName = (typeof PAGE_ICON_GROUPS)[keyof typeof PAGE_ICON_GROU
 
 export const PAGE_ICONS: readonly PageIconName[] = Object.values(PAGE_ICON_GROUPS).flat();
 
+/** Neutral fallback icon used when a requested app icon name is not in the kit. */
+export const DEFAULT_PAGE_ICON: PageIconName = "sparkles";
+
 const ICONS: ReadonlySet<string> = new Set(PAGE_ICONS);
 
 export const isPageIcon = (name: unknown): name is PageIconName =>
