@@ -535,13 +535,8 @@ export class PiAgentRuntime implements AgentRuntime {
             };
           },
           onSwitch: async (target, backupReason) => {
-            await request.onModelChange?.(
-              target.config.provider,
-              target.config.id,
-              undefined,
-              backupReason,
-              target.config.connectionId,
-            );
+            await request.onModelChange?.(target.config.provider, target.config.id);
+            await request.onBackupSwitch?.(backupReason);
             activeStreamTarget = target;
             contextPolicy = contextPolicyFor(target);
             host.activeModel = target;
@@ -859,6 +854,11 @@ export class PiAgentRuntime implements AgentRuntime {
           if (
             kind === "spending" &&
             status === 429 &&
+            // Before any response, surface an exhausted subscription so the user can choose a model.
+            (last.content.length > 0 ||
+              !/\busage_limit_reached\b|you have hit your chatgpt usage limit/i.test(
+                last.errorMessage,
+              )) &&
             retryAt &&
             // Longer delays overflow the run starter timer and fire immediately.
             retryAt - Date.now() <= 2_147_483_647

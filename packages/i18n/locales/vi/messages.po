@@ -26620,3 +26620,30 @@ msgstr "Không có mạng. Tin nhắn nháp vẫn còn ở đây."
 
 msgid "Choice not found."
 msgstr "Không tìm thấy lựa chọn này."
+
+msgid "The main AI reached its limit. Using your backup AI."
+msgstr "AI chính đã hết hạn mức. Đang dùng AI dự phòng."
+
+msgid "The main AI is unavailable. Using your backup AI."
+msgstr "AI chính tạm gián đoạn. Đang dùng AI dự phòng."
+
+msgid "Yesterday at {time}"
+msgstr "Hôm qua {time}"
+
+msgid "Today at {time}"
+msgstr "Hôm nay {time}"
+
+msgid "{date} at {time}"
+msgstr "{date} lúc {time}"
+
+msgid "{when}, “{name}” didn’t run because the computer was off. Run it now?"
+msgstr "{when} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
+
+msgid "Run"
+msgstr "Chạy"
+
+msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
+msgstr "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này."
+
+msgid "I paused the **{name}** routine. {reason}"
+msgstr "Tôi đã tạm dừng tác vụ **{name}**. {reason}"

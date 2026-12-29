@@ -157,6 +157,7 @@ export async function startTurnModel(
     : Promise.resolve();
   return {
     scripted,
+    backupReason: started.start.backupReason,
     backups,
     runModelProvider,
     runModelId,

@@ -293,6 +293,49 @@ describe("tickRoutineWatch", () => {
     return { deps, routine, updateMany, messages };
   }
 
+  it.each([
+    ["vi", "Tôi đã tạm dừng", "cấp quyền"],
+    ["en", "I paused", "give it access"],
+  ])("uses the owner's %s locale after an app grant is removed", async (locale, paused, action) => {
+    const { deps, routine, updateMany, messages } = setup({});
+    Object.assign(deps.prisma, {
+      user: { findUnique: async () => ({ locale }) },
+      connection: {
+        findMany: async () => [
+          {
+            id: "app",
+            connectorId: "fixture",
+            provider: "calendar",
+            status: "connected",
+            allBots: false,
+            assignments: [],
+          },
+        ],
+      },
+    });
+    vi.mocked(deps.connector!.discoverTools).mockResolvedValue([]);
+    await tickRoutineWatch(deps, routine, target, scheduledAt);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          watchState: expect.objectContaining({
+            retrying: true,
+            detail: expect.stringContaining(action),
+          }),
+        }),
+      }),
+    );
+    await tickRoutineWatch(
+      deps,
+      { ...routine, watchState: { ...routine.watchState, outcome: "failed", retrying: true } },
+      target,
+      scheduledAt,
+    );
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.blocks).toEqual([{ kind: "text", text: expect.stringContaining(paused) }]);
+    expect(messages[0]?.blocks).toEqual([{ kind: "text", text: expect.stringContaining(action) }]);
+  });
+
   it("keeps the configured interval between MCP event batches", async () => {
     const { deps, routine } = setup(
       {},

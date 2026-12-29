@@ -26617,3 +26617,33 @@ msgstr "Message not sent"
 
 msgid "No internet connection. Your draft is still here."
 msgstr "No internet connection. Your draft is still here."
+
+msgid "Choice not found."
+msgstr "Choice not found."
+
+msgid "The main AI reached its limit. Using your backup AI."
+msgstr "The main AI reached its limit. Using your backup AI."
+
+msgid "The main AI is unavailable. Using your backup AI."
+msgstr "The main AI is unavailable. Using your backup AI."
+
+msgid "Yesterday at {time}"
+msgstr "Yesterday at {time}"
+
+msgid "Today at {time}"
+msgstr "Today at {time}"
+
+msgid "{date} at {time}"
+msgstr "{date} at {time}"
+
+msgid "{when}, “{name}” didn’t run because the computer was off. Run it now?"
+msgstr "{when}, “{name}” didn’t run because the computer was off. Run it now?"
+
+msgid "Run"
+msgstr "Run"
+
+msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
+msgstr "This bot needs access to the app. Ask the person who manages the app to give it access."
+
+msgid "I paused the **{name}** routine. {reason}"
+msgstr "I paused the **{name}** routine. {reason}"

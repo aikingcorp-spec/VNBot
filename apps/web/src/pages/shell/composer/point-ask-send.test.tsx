@@ -1,10 +1,21 @@
 // @vitest-environment jsdom
-import type { Bot, Me, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type { Bot, Me } from "@rakazo/contracts";
 import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {rpc, latest, navigate, root,Harness,switchChat,botsRef,pageSession,activeChat,uploadArtifactFile,fixture,remount,pinned} from "./composer-actions.test-support";
 import { loadPointAskUi } from "../point-ask/point-ask-lazy";
+import {
+  botsRef,
+  fixture,
+  Harness,
+  latest,
+  remount,
+  root,
+  rpc,
+  switchChat,
+  uploadArtifactFile,
+} from "./composer-actions.test-support";
+
 describe("in the Point and Ask window", () => {
   const sources = [
     { key: "k1", source: { app: "Mail", role: "message", label: "Invoice from Acme" } },
@@ -156,4 +167,3 @@ describe("in the Point and Ask window", () => {
     expect(rpc.threads.send.mock.calls[0]![0].pointSources).toBeUndefined();
   });
 });
-

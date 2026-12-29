@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import type { Bot, ComputerStatus, Me, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type { Bot, ComputerStatus, Me, ThreadSnapshot } from "@rakazo/contracts";
 
 import { act } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
@@ -15,7 +15,10 @@ import { useComposerActions } from "./use-composer-actions";
 vi.mock("../../../lib/query/rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/query/rpc")>()),
   rpcForSpace: () => rpc,
-  createSpaceRpc: (spaceId:string,userId:string)=> {pinned(spaceId,userId); return rpc;},
+  createSpaceRpc: (spaceId: string, userId: string) => {
+    pinned(spaceId, userId);
+    return rpc;
+  },
 }));
 vi.mock("../../../lib/composer/prepare-image", () => ({
   canPrepareImage: () => false,
@@ -39,21 +42,24 @@ type Rpc = {
   };
 };
 
-export const pinned=vi.fn();
+export const pinned = vi.fn();
 let rpc: Rpc;
 
-export const fixture: {me:Me|null; activeSnapshot:ThreadSnapshot|null; refreshThread:(id:string)=>Promise<ThreadSnapshot>} = {me:null,activeSnapshot:null,refreshThread:async()=>({}) as ThreadSnapshot};
+export const fixture: {
+  me: Me | null;
+  activeSnapshot: ThreadSnapshot | null;
+  refreshThread: (id: string) => Promise<ThreadSnapshot>;
+} = { me: null, activeSnapshot: null, refreshThread: async () => ({}) as ThreadSnapshot };
 let navigate: ReturnType<typeof vi.fn<(path: string) => void>>;
 let root: ReturnType<typeof createQueryRoot>;
-export function remount(extras?:Record<string,unknown>){
- act(()=>root.unmount());
- root=createQueryRoot(document.createElement("div"));
- act(()=>root.render(<Harness extras={extras}/>));
+export function remount(extras?: Record<string, unknown>) {
+  act(() => root.unmount());
+  root = createQueryRoot(document.createElement("div"));
+  act(() => root.render(<Harness extras={extras} />));
 }
 let latest: ReturnType<typeof useComposerActions>;
 let pageSession: PageSession;
 let activeChat: string;
-
 
 // One stable ref object per value, like the real Shell: a fresh object per
 // render would leave stale closures reading the previous chat. The same goes
@@ -77,7 +83,12 @@ function ref<T>(current: T) {
 function Harness({ extras }: { extras?: Record<string, unknown> }) {
   latest = useComposerActions({
     ...extras,
-    pointAsk: usePointAsk({ bots: botsRef.current, activeBotId: activeChat, navigate, me:fixture.me }),
+    pointAsk: usePointAsk({
+      bots: botsRef.current,
+      activeBotId: activeChat,
+      navigate,
+      me: fixture.me,
+    }),
     rpc: rpc as unknown as ReturnType<typeof createSpaceRpc>,
     queries: spaceQueries(fixture.me?.userId ?? null, fixture.me?.spaceId ?? null),
     spaceId: fixture.me?.spaceId ?? null,
@@ -89,7 +100,7 @@ function Harness({ extras }: { extras?: Record<string, unknown> }) {
     activeGroupId,
     botsRef,
     bootstrapMe: fixture.me,
-    activeSnapshot:fixture.activeSnapshot,
+    activeSnapshot: fixture.activeSnapshot,
     navigate: navigate as never,
     refreshBots,
     refreshThreadRef,
@@ -148,5 +159,15 @@ afterEach(() => {
   localStorage.clear();
 });
 
-
-export {rpc,latest,navigate,root,Harness,switchChat,botsRef,pageSession,activeChat,uploadArtifactFile};
+export {
+  activeChat,
+  botsRef,
+  Harness,
+  latest,
+  navigate,
+  pageSession,
+  root,
+  rpc,
+  switchChat,
+  uploadArtifactFile,
+};

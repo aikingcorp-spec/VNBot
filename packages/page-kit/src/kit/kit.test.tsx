@@ -522,7 +522,14 @@ describe("page kit", () => {
         />
         <Grid columns={3}>
           <Section span={2} icon="chart-column" heading="Biểu đồ" subtitle="Nghìn đồng">
-            <Sparkline values={[1, 3, 2, 5]} area color="#0284c7" width={80} height={24} label="Xu hướng" />
+            <Sparkline
+              values={[1, 3, 2, 5]}
+              area
+              color="#0284c7"
+              width={80}
+              height={24}
+              label="Xu hướng"
+            />
             <Progress value={75} max={100} label="Mục tiêu" showValue color="#0d9488" size="sm" />
             <Status color="#7c3aed" dot={false}>
               VIP

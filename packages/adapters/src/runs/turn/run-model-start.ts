@@ -207,6 +207,7 @@ export async function startRunModel(
   } else if (await modelAccessDenied()) {
     return { failure: { message: MISSING_MODEL_RUN_ERROR, accountFailure: true } };
   }
+  const backupReason = start ? undefined : primaryReason;
   if (!selected.fixedPersonalConnection)
     start ??= await backups.startOnBackup({
       provider: selected.provider,
@@ -220,6 +221,7 @@ export async function startRunModel(
   return {
     start: {
       ...start,
+      backupReason,
       resolved: { ...start.resolved, fixedPersonalConnection: selected.fixedPersonalConnection },
     },
   };

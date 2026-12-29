@@ -18,7 +18,10 @@ import {
   RoutineSchema,
   RoutineWatchSettingsSchema,
 } from "./routine.js";
-import { StoredRoutineSubscriptionsSchema, RoutineSubscriptionsSchema } from "./routine-subscriptions.js";
+import {
+  RoutineSubscriptionsSchema,
+  StoredRoutineSubscriptionsSchema,
+} from "./routine-subscriptions.js";
 import { McpRoutineEventTypeSchema } from "./routine-watch.js";
 
 export const routinesRpc = {

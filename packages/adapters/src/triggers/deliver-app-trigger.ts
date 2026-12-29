@@ -1,7 +1,13 @@
 import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
 import { StoredRoutineSubscriptionsSchema } from "@rakazo/contracts";
 import { routinesMatchingAppTrigger } from "@rakazo/core";
-import { accountDeactivated, spacePaused, triggerAccountAccess } from "@rakazo/db";
+import {
+  accountDeactivated,
+  lockSpacePolicy,
+  SendClaimLostError,
+  spacePaused,
+  triggerAccountAccess,
+} from "@rakazo/db";
 import { linkedChatThread } from "../threads/linked-chat-thread.js";
 import type { WebhookDeliveryDeps } from "../webhooks/deliver-webhook-event.js";
 import { deliverWebhookEvent } from "../webhooks/deliver-webhook-event.js";
@@ -88,7 +94,17 @@ export async function deliverAppTrigger(
         source: "app_trigger",
         idempotencyKey: event.idempotencyKey,
         ownerChat: true,
+        // The grant may change while another bot receives the same event.
+        claim: async (tx) => {
+          await lockSpacePolicy(tx, event.spaceId);
+          await tx.$queryRaw`SELECT id FROM connections WHERE "spaceId" = ${event.spaceId}
+            AND "userId" = ${event.userId} AND "connectorId" = ${account.provider}
+            AND lower(provider) = lower(${account.app}) FOR SHARE`;
+          return (await triggerAccountAccess(tx, event))(account, botId);
+        },
       },
-    );
+    ).catch((error: unknown) => {
+      if (!(error instanceof SendClaimLostError)) throw error;
+    });
   }
 }

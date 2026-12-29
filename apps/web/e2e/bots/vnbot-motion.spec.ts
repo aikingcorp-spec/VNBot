@@ -38,9 +38,7 @@ test("each VNBot mascot state has its own motion and non-color indicators for wa
   expect(new Set(animations.values()).size).toBe(STATES.length);
 
   // Waiting and error show distinct non-color, non-motion corner badges.
-  const waitingBadge = page.locator(
-    '[data-state-card="waiting"] [data-avatar-badge="waiting"]',
-  );
+  const waitingBadge = page.locator('[data-state-card="waiting"] [data-avatar-badge="waiting"]');
   const errorBadge = page.locator('[data-state-card="error"] [data-avatar-badge="error"]');
   await expect(waitingBadge).toBeVisible();
   await expect(errorBadge).toBeVisible();
@@ -101,7 +99,10 @@ test("reduced motion stops every VNBot state animation while keeping waiting and
     const root = page.locator(`[data-state-card="${state}"] .rakazo-bot-avatar`);
     await expect(root).toBeVisible();
     const names = await root.evaluate((el) =>
-      [el, ...el.querySelectorAll("[data-vnbot-avatar], [data-avatar-gaze], .rakazo-bot-avatar-ring")]
+      [
+        el,
+        ...el.querySelectorAll("[data-vnbot-avatar], [data-avatar-gaze], .rakazo-bot-avatar-ring"),
+      ]
         .map((node) => getComputedStyle(node).animationName)
         .filter((name) => name !== "none"),
     );
@@ -111,7 +112,5 @@ test("reduced motion stops every VNBot state animation while keeping waiting and
   await expect(
     page.locator('[data-state-card="waiting"] [data-avatar-badge="waiting"]'),
   ).toBeVisible();
-  await expect(
-    page.locator('[data-state-card="error"] [data-avatar-badge="error"]'),
-  ).toBeVisible();
+  await expect(page.locator('[data-state-card="error"] [data-avatar-badge="error"]')).toBeVisible();
 });

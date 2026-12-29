@@ -43,9 +43,10 @@ import {
   legacyRoutineFromSubscriptions,
   patchLegacySubscriptions,
   ROUTINE_TRIGGER_REQUIRED,
-  RoutineSubscriptionsSchema, StoredRoutineSubscriptionsSchema,
+  RoutineSubscriptionsSchema,
   routineEventFiltersIssue,
   routineWatchNarrowable,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
@@ -112,6 +113,8 @@ async function assertRoutineWatch(
     { ...actor, botId: bot.id },
     bot.computer,
   ).catch((error: unknown) => {
+    if (error instanceof RoutineWatchError && error.message === APP_ACCESS_REFUSAL)
+      throw new ClientRefusal("FORBIDDEN", APP_ACCESS_REFUSAL, "APP_ACCESS_REQUIRED");
     if (error instanceof RoutineWatchError) throw new ClientError("BAD_REQUEST", error.message);
     throw error;
   });
@@ -161,7 +164,8 @@ async function assertAppTriggerSubscriptions(
         "TRIGGER_ACCOUNT_MISSING",
       );
     }
-    if (!allowed(account, botId)) throw new ClientError("FORBIDDEN", APP_ACCESS_REFUSAL);
+    if (!allowed(account, botId))
+      throw new ClientRefusal("FORBIDDEN", APP_ACCESS_REFUSAL, "APP_ACCESS_REQUIRED");
   }
 }
 

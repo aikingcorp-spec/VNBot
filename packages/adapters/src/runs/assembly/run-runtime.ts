@@ -341,8 +341,11 @@ type SetByRunRuntime =
 
 export function runHostingMode(central: boolean, env = process.env): "hosted" | "self-hosted" {
   if (env.RAKAZO_DESKTOP_STACK_TOKEN) return "self-hosted";
-  return central || env.VNBOT_HOSTED_ACCOUNT_SERVICES?.trim() || env.VNBOT_HOSTED_PREPAID?.trim() === "1"
-    ? "hosted" : "self-hosted";
+  return central ||
+    env.VNBOT_HOSTED_ACCOUNT_SERVICES?.trim() ||
+    env.VNBOT_HOSTED_PREPAID?.trim() === "1"
+    ? "hosted"
+    : "self-hosted";
 }
 
 /** The run executor and the background job handlers that drive it. */

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -7,6 +7,8 @@ import {
   createGroupRepos,
   createRepos,
   createThreadMessage,
+  LocalKeyProvider,
+  masterKeysFromEnv,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
@@ -24,7 +26,13 @@ describe.skipIf(!enabled)("dashboard list (PostgreSQL)", () => {
   let identity: Awaited<ReturnType<typeof provisionMessagingIdentity>>;
 
   beforeAll(() => {
-    const db = createDb(databaseUrl!);
+    const db = createDb(databaseUrl!, {
+      encryptContent: true,
+      keyProvider: new LocalKeyProvider([
+        { id: "dashboard-test", key: randomBytes(32) },
+        ...masterKeysFromEnv(),
+      ]),
+    });
     prisma = db.prisma;
     system = asSystem(prisma);
     close = async () => {
@@ -51,6 +59,39 @@ describe.skipIf(!enabled)("dashboard list (PostgreSQL)", () => {
     await system.messagingIdentity.deleteMany({ where: { userId } });
     await system.organization.deleteMany({ where: { id: spaceId } });
     await system.user.deleteMany({ where: { id: userId } });
+  });
+
+  it("finds an older question behind a full page of sealed finished choices", async () => {
+    const actor: Actor = { ...identity, email: "fixture@example.test", isDeploymentOwner: false };
+    await runAsTenant(actor, async () => {
+      const message = { threadId: identity.threadId, role: "bot", botId: identity.botId };
+      const ask = await createThreadMessage(prisma, {
+        ...message,
+        role: "bot",
+        blocks: [{ kind: "ask", text: "Continue?", status: "pending" }],
+      });
+      await prisma.message.createMany({
+        data: Array.from({ length: 500 }, (_, i) => ({
+          ...message,
+          seq: ask.seq + i + 1,
+          createdAt: new Date(ask.createdAt.getTime() + 1),
+          blocks: [
+            {
+              kind: "choice",
+              question: "Choose",
+              options: [{ id: "a", letter: "A", label: "Used" }],
+              answerId: "a",
+            },
+          ],
+        })),
+      });
+      const pending = await listDashboardCards(prisma, actor);
+      expect(pending.pendingCount).toBe(1);
+      expect(pending.items.map((item) => item.messageId)).toEqual([ask.id]);
+      const resolved = await listDashboardCards(prisma, actor, { status: "resolved", limit: 1 });
+      expect(resolved.pendingCount).toBe(1);
+      expect(resolved.items[0]?.status).toBe("resolved");
+    });
   });
 
   it("lists cards whose messages have a runId and keeps run owner answer rules", async () => {
@@ -143,10 +184,29 @@ describe.skipIf(!enabled)("dashboard list (PostgreSQL)", () => {
         ],
       });
 
+      const groupChoice = await createThreadMessage(prisma, {
+        threadId: groupThreadId,
+        role: "bot",
+        botId: peer.id,
+        blocks: [
+          {
+            kind: "choice",
+            question: "Run now?",
+            options: [{ id: "run", letter: "A", label: "Run" }],
+          },
+        ],
+      });
       const pending = await listDashboardCards(prisma, actor, { status: "pending", limit: 50 });
-      expect(pending.pendingCount).toBe(4);
-      expect(pending.items).toHaveLength(4);
-      expect(pending.bots.map((bot) => bot.id).sort()).toEqual([identity.botId, speaker.id].sort());
+      expect(pending.pendingCount).toBe(5);
+      expect(pending.items).toHaveLength(5);
+      expect(pending.items.find((item) => item.messageId === groupChoice.id)).toMatchObject({
+        botId: peer.id,
+        groupId: group.id,
+        runId: null,
+      });
+      expect(pending.bots.map((bot) => bot.id).sort()).toEqual(
+        [identity.botId, speaker.id, peer.id].sort(),
+      );
 
       const ownerCard = pending.items.find((item) => item.messageId === ownerAsk.id);
       expect(ownerCard).toMatchObject({
@@ -187,7 +247,7 @@ describe.skipIf(!enabled)("dashboard list (PostgreSQL)", () => {
       });
 
       const resolved = await listDashboardCards(prisma, actor, { status: "resolved", limit: 50 });
-      expect(resolved.pendingCount).toBe(4);
+      expect(resolved.pendingCount).toBe(5);
       expect(resolved.items).toEqual([]);
     });
   });

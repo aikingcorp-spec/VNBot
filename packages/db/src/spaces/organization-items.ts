@@ -76,30 +76,6 @@ export function connectionForBot(scope: { spaceId: string; botId?: string | null
 export const APP_ACCESS_REFUSAL =
   "This app is connected, but this bot cannot use it. Ask the person who manages the connection to select this bot in the app's settings.";
 
-/** Trigger accounts have their own local IDs. Match the credential at the provider,
- * leaving independently authorized triggers alone and treating unpinned apps conservatively. */
-export async function triggerAccountAccess(db: Pick<PrismaClient, "connection">, scope: Scope) {
-  const restrictions = await db.connection.findMany({
-    where: { spaceId: scope.spaceId, userId: scope.userId, allBots: false },
-    select: {
-      connectorId: true,
-      provider: true,
-      providerRef: true,
-      assignments: { where: { spaceId: scope.spaceId }, select: { botId: true } },
-    },
-  });
-  return (account: { provider: string; app: string; externalAccountId: string }, botId: string) =>
-    !restrictions.some(
-      (row) =>
-        row.connectorId === account.provider &&
-        row.provider.toLowerCase() === account.app.toLowerCase() &&
-        (!row.providerRef ||
-          row.providerRef === row.provider ||
-          row.providerRef === account.externalAccountId) &&
-        !row.assignments.some((grant) => grant.botId === botId),
-    );
-}
-
 // The plugin policy also applies to guests, even though they cannot use shared items.
 async function sharingContext(db: Pick<PrismaClient, "space">, scope: Scope) {
   const space = await db.space.findFirst({

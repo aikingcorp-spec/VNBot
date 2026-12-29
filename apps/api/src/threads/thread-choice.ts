@@ -23,14 +23,27 @@ export async function sendChoiceOption(
   actor: Actor,
   input: { botId: string; messageId: string; optionId: string },
 ): Promise<{ alreadySent: boolean }> {
-  const missed = input.optionId.startsWith("routine-missed-run:") || input.optionId.startsWith("routine-missed-skip:");
-  const card = missed ? await deps.prisma.message.findFirst({
-    where: { id: input.messageId, botId: input.botId, role: "bot", thread: { spaceId: actor.spaceId } },
-    select: { thread: { select: { groupId: true } } },
-  }) : undefined;
+  const missed =
+    input.optionId.startsWith("routine-missed-run:") ||
+    input.optionId.startsWith("routine-missed-skip:");
+  const card = missed
+    ? await deps.prisma.message.findFirst({
+        where: {
+          id: input.messageId,
+          botId: input.botId,
+          role: "bot",
+          thread: { spaceId: actor.spaceId },
+        },
+        select: { thread: { select: { groupId: true } } },
+      })
+    : undefined;
   if (missed && !card) throw new ClientError("NOT_FOUND", "Choice not found.");
   const groupId = card?.thread.groupId;
-  const target = await resolveThreadTarget(deps.prisma, actor, groupId ? {groupId} : { botId: input.botId });
+  const target = await resolveThreadTarget(
+    deps.prisma,
+    actor,
+    groupId ? { groupId } : { botId: input.botId },
+  );
   if (target.kind === "group" && !target.memberBotIds.includes(input.botId))
     throw new ClientError("NOT_FOUND", "Choice not found.");
   const claimed = await withTransactionRetry(() =>

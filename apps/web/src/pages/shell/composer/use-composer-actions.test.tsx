@@ -1,12 +1,28 @@
 // @vitest-environment jsdom
-import type { Bot, Me, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
-import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
-import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import {rpc, latest, navigate, root,Harness,switchChat,botsRef,pageSession,activeChat,uploadArtifactFile,fixture,remount,pinned} from "./composer-actions.test-support";
+import type { Me, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
+import { deferred, flush as flushTimer } from "@rakazo/core/test-async";
 import { sendRaces } from "@rakazo/core/test-send";
-import {clearComposerDrafts,composerHoldsUnsavedWork,forgetUnsavedDrafts} from "../../../lib/composer/composer-draft";
+import { act } from "react";
+import { expect, it, vi } from "vitest";
+import {
+  clearComposerDrafts,
+  composerHoldsUnsavedWork,
+  forgetUnsavedDrafts,
+} from "../../../lib/composer/composer-draft";
+import {
+  activeChat,
+  fixture,
+  Harness,
+  latest,
+  navigate,
+  pageSession,
+  root,
+  rpc,
+  switchChat,
+  uploadArtifactFile,
+} from "./composer-actions.test-support";
+
 async function flush() {
   await act(async () => {
     for (let i = 0; i < 20; i++) await flushTimer();
@@ -798,7 +814,8 @@ it.each(sendRaces)(
     act(() => {
       sent = latest.sendMessage("hello there", [], "nonce-1");
     });
-    const visible = () => latest.transcriptProps.transcript?.messages ?? fixture.activeSnapshot?.messages;
+    const visible = () =>
+      latest.transcriptProps.transcript?.messages ?? fixture.activeSnapshot?.messages;
     expect(visible()).toMatchObject([{ id: "pending:nonce-1", blocks: [{ text: "hello there" }] }]);
     for (const event of events) {
       if (event === "echo") {
@@ -895,4 +912,3 @@ it("refuses text over the message limit before any request and keeps the draft",
   expect(accepted).toBe(true);
   expect(rpc.threads.send).toHaveBeenCalledTimes(1);
 });
-

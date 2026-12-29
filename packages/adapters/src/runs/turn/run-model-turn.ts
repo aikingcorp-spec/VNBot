@@ -42,7 +42,6 @@ import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { bindRunShutdown } from "../lifecycle/run-attempt.js";
 import { completeRun } from "../lifecycle/run-complete.js";
 import { failRun, handoffEndedTurn, requeueRunAfterDatabaseOutage } from "../lifecycle/run-fail.js";
-import { announceBackup } from "./backup-status.js";
 import { searchRunTools } from "../tools/run-tool-search.js";
 import {
   COMPUTER_TOOL_NAMES,
@@ -50,6 +49,7 @@ import {
   offeredFleetTools,
 } from "../tools/run-tool-selection.js";
 import { applyTool } from "../tools/run-tools.js";
+import { announceBackup } from "./backup-status.js";
 import { responseTiming } from "./response-timing.js";
 import { consumeRunEvents } from "./run-turn.js";
 import { claimRunSteering } from "./run-turn-images.js";
@@ -133,6 +133,7 @@ export async function runModelTurn(
     request.routineScript = await prepareRoutineScript(ctx, request, turn.prompt.basePrompt);
     request.recordCodeMode = codeModeRecorder(deps.prisma, ctx.run, workerId, fence);
     request.onResponseStage = timing.mark;
+    if (turn.model.backupReason) await request.onBackupSwitch?.(turn.model.backupReason);
     timing.mark("context_ready");
     const runtimeEvents = deps.runtime.run(request, {
       ...context,
@@ -432,7 +433,12 @@ function modelTurnRequest(
             );
           }
         : undefined,
-    onModelChange: async (provider, modelId, computerMode, backupReason, connectionId) => {
+    onBackupSwitch: async (reason) => {
+      if (announcedBackupSwitch) return;
+      announcedBackupSwitch = true;
+      await bestEffort("announce backup model switch", announceBackup(ctx, reason ?? ""));
+    },
+    onModelChange: async (provider, modelId, computerMode) => {
       const roleModel =
         [mainRunModel, computerModel].some(
           (model) => model?.provider === provider && model.id === modelId,
@@ -453,12 +459,6 @@ function modelTurnRequest(
         });
         if (updated.count !== 1) {
           throw new Error("Run lease was lost before the backup model could be used");
-        }
-        if (backupReason && !announcedBackupSwitch &&
-          (provider !== mainRunModel.provider || modelId !== mainRunModel.id ||
-            connectionId !== mainRunModel.connectionId)) {
-          announcedBackupSwitch = true;
-          await bestEffort("announce backup model switch", announceBackup(ctx, backupReason));
         }
       }
       activeModel["model.provider"] = provider;

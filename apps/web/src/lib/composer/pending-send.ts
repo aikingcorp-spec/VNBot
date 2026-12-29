@@ -14,7 +14,7 @@ export type PendingSend = SendState & {
   afterSeq: number;
   /** True while queued locally awaiting network connectivity. */
   waitingForNetwork?: boolean;
-  offline?: { retry:()=>void; discard:()=>void; error?:string; sending:boolean };
+  offline?: { retry: () => void; discard: () => void; error?: string; sending: boolean };
   replyToMessageId?: string;
   replyQuote?: string;
   replyQuotes?: ReplyQuote[];
@@ -48,7 +48,7 @@ export function withPendingSends(
         ? `pending:offline:${send.clientNonce}`
         : `pending:${send.clientNonce}`,
       threadId,
-      ...(send.offline ? {offline:send.offline}:{}),
+      ...(send.offline ? { offline: send.offline } : {}),
       seq: ++seq,
       role: "user" as const,
       blocks: send.text ? [{ kind: "text" as const, text: send.text }] : [],

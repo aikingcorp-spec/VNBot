@@ -22,10 +22,11 @@ import {
   RoutineEventContainsSchema,
   RoutineEventFilterSchema,
   RoutineEventWhereSchema,
-  RoutineSubscriptionsSchema, StoredRoutineSubscriptionsSchema,
+  RoutineSubscriptionsSchema,
   RoutineWatchSchema,
   routineWatchNarrowable,
   SpaceEventTopicSchema,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import type { RoutineEvent } from "@rakazo/core";
 import {
@@ -58,7 +59,9 @@ export function captureRoutineCreated(
   origin: RoutineCreated["origin"],
 ): void {
   if (!analytics) return;
-  const kinds = new Set(StoredRoutineSubscriptionsSchema.parse(row.subscriptions).map((sub) => sub.kind));
+  const kinds = new Set(
+    StoredRoutineSubscriptionsSchema.parse(row.subscriptions).map((sub) => sub.kind),
+  );
   const triggerKind: RoutineCreated["triggerKind"] = kinds.has("webhook")
     ? "webhook"
     : kinds.has("git")

@@ -711,11 +711,13 @@ function classifyRunError(
     payload.code === "usage_limit_reached" || payload.type === "usage_limit_reached";
   // A 429 that resets hours from now is a quota to wait out, not a short rate window.
   const anchor = failedAt ? Date.parse(failedAt) : now;
-  const reset = status === 429 || explicitUsageLimitCode
-    ? providerRateLimitResetAt(trimmed, anchor) : undefined;
+  const reset =
+    status === 429 || explicitUsageLimitCode
+      ? providerRateLimitResetAt(trimmed, anchor)
+      : undefined;
   const rateResetAt = reset !== undefined && reset > now ? reset : undefined;
-  const quotaResetAt = status === 429 && rateResetAt !== undefined
-    ? providerQuotaResetAt(trimmed, anchor) : undefined;
+  const quotaResetAt =
+    status === 429 && rateResetAt !== undefined ? providerQuotaResetAt(trimmed, anchor) : undefined;
   if (status === 429 && payload.code === "model_cooldown") {
     kind = "rate";
     resetAt = rateResetAt;
@@ -814,7 +816,8 @@ function classifyRunError(
       resetAt = quotaResetAt ?? rateResetAt;
       if (resetAt !== undefined) {
         const date = new Date(resetAt);
-        resetHasTime = explicitUsageLimitCode || date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0;
+        resetHasTime =
+          explicitUsageLimitCode || date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0;
       }
     }
     if (resetAt !== undefined) {

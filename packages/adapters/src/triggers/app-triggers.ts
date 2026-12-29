@@ -6,19 +6,14 @@ import type {
   JobPublisher,
   NormalizedAppTriggerEvent,
 } from "@rakazo/adapter-kit";
-import type { AppTriggerRoutineSubscription } from "@rakazo/contracts";
-import {
-  AppTriggerConfigSchema,
-  appTriggerConfigHash,
-  appTriggerKey,
-  StoredRoutineSubscriptionsSchema,
-} from "@rakazo/contracts";
+import { AppTriggerConfigSchema, appTriggerKey } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   assertLeaseHeld,
   assertSpaceNotPaused,
   LeaseHeldError,
+  Prisma,
   readJsonColumn,
   runAsSystem,
   runAsTenant,
@@ -30,7 +25,7 @@ import { z } from "zod";
 import type { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 import type { ExternalAccount } from "./trigger-account.js";
-import { grantLeaseKey, secretContext } from "./trigger-account.js";
+import { grantLeaseKey, secretContext, wantedAppTriggers } from "./trigger-account.js";
 
 const OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
 const RENEW_BEFORE_MS = 24 * 60 * 60 * 1000;
@@ -436,11 +431,7 @@ export class AppTriggerService {
    * Must be called outside any Prisma transaction (performs provider HTTP calls).
    */
   async reconcileForOwner(spaceId: string, userId: string): Promise<void> {
-    const [routines, existingTriggers, accounts] = await Promise.all([
-      this.prisma.routine.findMany({
-        where: { spaceId, userId, active: true, bot: { archivedAt: null } },
-        select: { botId: true, subscriptions: true },
-      }),
+    const [existingTriggers, accounts] = await Promise.all([
       this.prisma.externalTrigger.findMany({
         where: { spaceId, userId },
         include: { account: true },
@@ -451,24 +442,7 @@ export class AppTriggerService {
     ]);
 
     const accountById = new Map(accounts.map((a) => [a.id, a]));
-    const allowed =
-      accounts.length && routines.length
-        ? await triggerAccountAccess(this.prisma, { spaceId, userId })
-        : undefined;
-    const wanted = new Map<string, { sub: AppTriggerRoutineSubscription; configHash: string }>();
-    for (const routine of routines) {
-      const parsed = StoredRoutineSubscriptionsSchema.safeParse(routine.subscriptions);
-      if (!parsed.success) continue;
-      for (const sub of parsed.data) {
-        if (sub.kind !== "app") continue;
-        const account = accountById.get(sub.accountId);
-        if (!account || !allowed?.(account, routine.botId)) continue;
-        const configHash = appTriggerConfigHash(sub.config);
-        const key = appTriggerKey(sub);
-        if (!wanted.has(key)) wanted.set(key, { sub, configHash });
-      }
-    }
-
+    const wanted = await wantedAppTriggers(this.prisma, { spaceId, userId }, accounts);
     const existingByKey = new Map(existingTriggers.map((t) => [appTriggerKey(t), t]));
     let changed = false;
     // Subscribe newly needed triggers
@@ -477,8 +451,7 @@ export class AppTriggerService {
       if (existing?.status === "active" && existing.lastError !== "renewal") continue;
       const provider = this.registry.get(sub.provider);
       const account = accountById.get(sub.accountId);
-      if (!provider || !account || account.provider !== sub.provider || account.app !== sub.app)
-        continue;
+      if (!provider || !account) continue;
       const identity = {
         spaceId,
         userId,
@@ -580,6 +553,10 @@ export class AppTriggerService {
         const provider = this.registry.get(trigger.provider);
         if (!provider?.renew) continue;
         try {
+          const wanted = await runAsSystem("check expiring app trigger", () =>
+            wantedAppTriggers(this.prisma, trigger, [trigger.account]),
+          );
+          if (!wanted.has(appTriggerKey(trigger))) continue;
           const credentials = await this.unsealCredentials(
             trigger.spaceId,
             trigger.userId,
@@ -677,8 +654,13 @@ export class AppTriggerService {
             },
             include: { account: true },
           });
+          const active = [];
+          for (const trigger of triggers) {
+            const wanted = await wantedAppTriggers(this.prisma, trigger, [trigger.account]);
+            if (wanted.has(appTriggerKey(trigger))) active.push(trigger);
+          }
           return Promise.all(
-            triggers.map(async (t) => ({
+            active.map(async (t) => ({
               accountId: t.accountId,
               spaceId: t.spaceId,
               userId: t.userId,
@@ -801,7 +783,7 @@ export class AppTriggerService {
    * Recover any active app-triggered routines whose initial upstream subscribe failed transiently,
    * and stop watches whose last routine went with its bot.
    */
-  async reconcileMissingTriggers(): Promise<void> {
+  async reconcileMissingTriggers(spaceId?: string): Promise<void> {
     let space = "";
     let user = "";
     for (;;) {
@@ -812,9 +794,11 @@ export class AppTriggerService {
           SELECT r."spaceId", r."userId" FROM routines r JOIN bots b ON b.id = r."botId"
           WHERE r.active AND b."archivedAt" IS NULL AND r.subscriptions @> '[{"kind":"app"}]'::jsonb
             AND (r."spaceId", r."userId") > (${space}, ${user})
+            ${spaceId === undefined ? Prisma.empty : Prisma.sql`AND r."spaceId" = ${spaceId}`}
           UNION
           SELECT "spaceId", "userId" FROM external_triggers
           WHERE ("spaceId", "userId") > (${space}, ${user})
+            ${spaceId === undefined ? Prisma.empty : Prisma.sql`AND "spaceId" = ${spaceId}`}
           ORDER BY 1, 2 LIMIT 100`,
       );
       for (const owner of owners) {

@@ -1,8 +1,7 @@
 import type { ConnectedCalendarOperation } from "@rakazo/adapter-kit";
 import type { CalendarResponse } from "@rakazo/contracts";
 import { CalendarOperation, CalendarResults, calendarOperationSource } from "@rakazo/contracts";
-import { connectionForBot, connectionIn } from "@rakazo/db";
-import { connectedContext } from "../integrations/connection-context.js";
+import { withAllowedConnections } from "../integrations/connection-context.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import type { ToolHandler } from "../runs/tools/run-tool-gate.js";
 import { userTimeZone } from "../tools/schedule/schedule-timezone.js";
@@ -29,19 +28,10 @@ async function connectedCalendar(
 
   const input = operation.input;
   const accountId = "calendar" in input ? input.calendar.accountId : input.accountId;
-  const authorizedIds = ctx.context.connectedConnections?.map(({ id }) => id) ?? [];
-  if (!authorizedIds.length || (accountId && !authorizedIds.includes(accountId)))
-    return { status: "unavailable" };
-  const rows = await deps.prisma.connection.findMany({
-    where: {
-      id: { in: accountId ? [accountId] : authorizedIds },
-      ...connectionIn(run),
-      ...connectionForBot(run),
-      status: "connected",
-    },
-    orderBy: { id: "asc" },
-  });
-  const accounts = connectedContext(rows).connectedConnections ?? [];
+  const current = await withAllowedConnections(deps.prisma, ctx.context);
+  const accounts =
+    current.connectedConnections?.filter((account) => !accountId || account.id === accountId) ?? [];
+  if (!accounts.length) return { status: "unavailable" };
   const providers = accounts.flatMap((connection) => {
     const provider = deps.connectors?.managed(connection.connectorId)?.calendarProvider;
     return provider?.supportsCalendar(connection) ? [{ connection, provider }] : [];
@@ -53,7 +43,7 @@ async function connectedCalendar(
       selected.connection,
       operation,
       calendarWriteKey(run.id, operation),
-      ctx.context,
+      current,
     );
   }
   // Discovery returns account-level outcomes so an unavailable connection cannot
@@ -62,7 +52,7 @@ async function connectedCalendar(
     providers.map(async ({ connection, provider }) => ({
       accountId: connection.id,
       accountName: connection.displayName,
-      response: await provider.calendar(connection, operation, run.id, ctx.context),
+      response: await provider.calendar(connection, operation, run.id, current),
     })),
   );
   const calendars = results.flatMap(({ response }) =>

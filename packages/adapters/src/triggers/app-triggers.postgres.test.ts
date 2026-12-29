@@ -4,6 +4,7 @@ import { deferred } from "@rakazo/core/test-async";
 import {
   asSystem,
   createDb,
+  createThreadEvents,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
@@ -12,12 +13,13 @@ import { expect, it, vi } from "vitest";
 import { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 import { AppTriggerService } from "./app-triggers.js";
+import { deliverAppTrigger } from "./deliver-app-trigger.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const KEY = "test-only-encryption-key-for-app-triggers";
 
 it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
-  "stops watching a mailbox once the bot that listened to it is gone",
+  "stops app deliveries and watches when access ends or the listening bot is gone",
   async () => {
     const { prisma, pool } = createDb(databaseUrl!);
     const system = asSystem(prisma);
@@ -145,6 +147,51 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1" || !databaseUrl)(
       await service.reconcileMissingTriggers();
       expect(unsubscribe).not.toHaveBeenCalled();
 
+      const events = createThreadEvents(prisma);
+      let revokeDuringSend = false;
+      const sendUserMessage = vi.fn(async (input: Parameters<typeof events.sendUserMessage>[0]) => {
+        if (!revokeDuringSend) return { messageId: "msg", runId: null, seq: 1 };
+        await system.spacePolicy.create({
+          data: { spaceId, restrictTools: true, allowedTools: [] },
+        });
+        return events.sendUserMessage(input);
+      });
+      const dispatch = () =>
+        runAsTenant(owner, () =>
+          deliverAppTrigger(
+            {
+              prisma,
+              events: { sendUserMessage },
+              jobs: { enqueue: async () => {} },
+            },
+            {
+              ...event,
+              ...owner,
+              accountId: account.id,
+              fields: {},
+              payload: {},
+              summaryText: "Mail",
+              idempotencyKey: "delivery",
+            },
+          ),
+        );
+      await dispatch();
+      expect(sendUserMessage).toHaveBeenCalledOnce();
+      const before = await system.run.count({ where: owner });
+      revokeDuringSend = true;
+      await dispatch();
+      expect(sendUserMessage).toHaveBeenCalledTimes(2);
+      expect(await system.run.count({ where: owner })).toBe(before);
+      await dispatch();
+      expect(sendUserMessage).toHaveBeenCalledTimes(2);
+      await service.reconcileMissingTriggers(spaceId);
+      expect(unsubscribe).toHaveBeenCalledOnce();
+      expect(await system.externalTrigger.count({ where: owner })).toBe(0);
+      await system.spacePolicy.delete({ where: { spaceId } });
+      await system.externalTrigger.create({
+        data: { ...owner, ...event, accountId: account.id, externalId: mailbox },
+      });
+      unsubscribe.mockClear();
       await system.bot.delete({ where: { id: botId } });
       await service.reconcileMissingTriggers();
       expect(unsubscribe).toHaveBeenCalledExactlyOnceWith(

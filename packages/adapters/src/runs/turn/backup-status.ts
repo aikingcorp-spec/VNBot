@@ -4,8 +4,10 @@ import { showNarrationStatus } from "../lifecycle/run-progress.js";
 
 const catalog = {
   vi: {
-    "The main AI reached its limit. Using your backup AI.": "AI chính đã hết hạn mức. Đang dùng AI dự phòng.",
-    "The main AI is unavailable. Using your backup AI.": "AI chính tạm gián đoạn. Đang dùng AI dự phòng.",
+    "The main AI reached its limit. Using your backup AI.":
+      "AI chính đã hết hạn mức. Đang dùng AI dự phòng.",
+    "The main AI is unavailable. Using your backup AI.":
+      "AI chính tạm gián đoạn. Đang dùng AI dự phòng.",
   },
 };
 
@@ -13,11 +15,22 @@ export async function announceBackup(ctx: RunContext, reason: string) {
   const { run, bot, thread } = ctx;
   if (run.trigger !== "user" || thread.groupId || bot.userId !== run.userId) return;
   // A shared working line is visible to everyone with access to the chat.
-  if (thread.memberUserId ? thread.memberUserId !== run.userId :
-    await ctx.deps.prisma.spaceMember.count({ where: { spaceId: run.spaceId } }) !== 1) return;
+  if (
+    thread.memberUserId
+      ? thread.memberUserId !== run.userId
+      : (await ctx.deps.prisma.spaceMember.count({ where: { spaceId: run.spaceId } })) !== 1
+  )
+    return;
   const kind = normalizeRunError(reason).kind;
   const limited = kind === "credit" || kind === "spending" || /usage[_ ]limit/i.test(reason);
-  await showNarrationStatus(ctx, translateServerCopy(ctx.userLocale, catalog, limited
-    ? "The main AI reached its limit. Using your backup AI."
-    : "The main AI is unavailable. Using your backup AI."));
+  await showNarrationStatus(
+    ctx,
+    translateServerCopy(
+      ctx.userLocale,
+      catalog,
+      limited
+        ? "The main AI reached its limit. Using your backup AI."
+        : "The main AI is unavailable. Using your backup AI.",
+    ),
+  );
 }

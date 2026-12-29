@@ -145,7 +145,9 @@ describe("ChoiceCard", () => {
       root = createRoot(container);
     }
     act(() => {
-      root?.render(<ChoiceCard messageId="card" botId="bot-1" block={block} onDismissed={onDismissed} />);
+      root?.render(
+        <ChoiceCard messageId="card" botId="bot-1" block={block} onDismissed={onDismissed} />,
+      );
     });
     return container;
   }
@@ -192,11 +194,19 @@ describe("ChoiceCard", () => {
   });
 
   it("answers the exact missed routine card without dismissing onboarding", async () => {
-    rpc.mockResolvedValue({alreadySent:false});
-    const view = render({...choice,sendOnClick:true,options:[{id:"routine-missed-run:task",letter:"A",label:"Run"}]});
+    rpc.mockResolvedValue({ alreadySent: false });
+    const view = render({
+      ...choice,
+      sendOnClick: true,
+      options: [{ id: "routine-missed-run:task", letter: "A", label: "Run" }],
+    });
     expect(view.querySelector("[data-testid='choice-card-dismiss']")).toBeNull();
     await act(async () => button(view, "Run").click());
-    expect(rpc).toHaveBeenCalledWith("threads/sendChoice",{botId:"bot-1",messageId:"card",optionId:"routine-missed-run:task"},pinned);
+    expect(rpc).toHaveBeenCalledWith(
+      "threads/sendChoice",
+      { botId: "bot-1", messageId: "card", optionId: "routine-missed-run:task" },
+      pinned,
+    );
   });
 
   it("dismisses through onboarding/dismissFocus and hides the card", async () => {

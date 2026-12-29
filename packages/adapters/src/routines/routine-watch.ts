@@ -31,6 +31,7 @@ import {
   isAbortError,
   READ_ONLY_GIT_ENVIRONMENT,
   resolveActionApprovalDetail,
+  translateServerCopy,
   watchToolRefusal,
 } from "@rakazo/core";
 import { urlSite } from "@rakazo/core/egress";
@@ -57,6 +58,7 @@ import {
   withAllowedConnections,
 } from "../integrations/connection-context.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
+import { readUserLocale } from "../runs/lifecycle/run-notifications.js";
 import {
   loadLoginPasswordRedactions,
   shellCommandEnvironment,
@@ -134,6 +136,13 @@ const WORKSPACE = "/home/aiking";
 /** A busy or still-booting computer is tried again this soon, not counted as a failure. */
 const RETRY_AFTER_MS = 60_000;
 const MAX_REMOTE_RETRY_MINUTES = 6 * 60;
+const APP_ACCESS_CATALOGS = {
+  vi: {
+    "This bot needs access to the app. Ask the person who manages the app to give it access.":
+      "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này.",
+    "I paused the **{name}** routine. {reason}": "Tôi đã tạm dừng tác vụ **{name}**. {reason}",
+  },
+};
 
 export type RoutineWatchDeps = {
   prisma: PrismaClient;
@@ -673,6 +682,22 @@ export async function tickRoutineWatch(
       watch?.kind === "mcp" && !corruptState ? storedRoutineWatchState(routine)?.mcp : undefined;
     const toolState =
       watch?.kind === "tool" && !corruptState ? storedRoutineWatchState(routine) : undefined;
+    const accessDenied =
+      error instanceof RoutineWatchToolFailure && error.message === APP_ACCESS_REFUSAL;
+    const locale = accessDenied
+      ? await readUserLocale(
+          deps.prisma,
+          routine.memberUserId ?? routine.userId,
+          "routine watch user locale",
+        )
+      : undefined;
+    const refusal = accessDenied
+      ? translateServerCopy(
+          locale,
+          APP_ACCESS_CATALOGS,
+          "This bot needs access to the app. Ask the person who manages the app to give it access.",
+        )
+      : undefined;
     // Defer a key outage instead of pausing the routine.
     if (shouldRetry) {
       if (error instanceof VaultKeyUnavailableError)
@@ -708,7 +733,7 @@ export async function tickRoutineWatch(
                   ...(toolState?.routeKey ? { routeKey: toolState.routeKey } : {}),
                   ...(oneMoreCheck && previous?.entries ? { entries: previous.entries } : {}),
                   ...(previous?.restock ? { restock: previous.restock } : {}),
-                  detail: error.message,
+                  detail: refusal ?? error.message,
                 } satisfies StoredRoutineWatchState,
               }
             : {}),
@@ -729,11 +754,13 @@ export async function tickRoutineWatch(
       }
       return { run: false };
     }
-    const reason = corruptState
-      ? "The saved MCP event cursor is invalid."
-      : error instanceof Error
-        ? error.message
-        : String(error);
+    const reason =
+      refusal ??
+      (corruptState
+        ? "The saved MCP event cursor is invalid."
+        : error instanceof Error
+          ? error.message
+          : String(error));
     const paused = await deps.prisma.routine.updateMany({
       where: scheduledWatch(routine, scheduledAt),
       data: {
@@ -758,7 +785,14 @@ export async function tickRoutineWatch(
         spaceId: routine.spaceId,
         ...target,
         role: "bot",
-        text: `I paused the **${routine.name}** routine because its change check failed: ${reason}\n\nReply here and I'll help fix it.`,
+        text: refusal
+          ? translateServerCopy(
+              locale,
+              APP_ACCESS_CATALOGS,
+              "I paused the **{name}** routine. {reason}",
+              { name: routine.name, reason },
+            )
+          : `I paused the **${routine.name}** routine because its change check failed: ${reason}\n\nReply here and I'll help fix it.`,
       });
     }
     return { run: false };

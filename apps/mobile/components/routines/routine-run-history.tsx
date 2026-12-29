@@ -87,7 +87,7 @@ function RunRow({
 }) {
   const { t } = useLingui();
   const dateLocale = useDateLocale();
-  const failure = useRunError(error,true,run.completedAt);
+  const failure = useRunError(error, true, run.completedAt);
   const title = formatRoutineRunAt(run, dateLocale);
   return (
     <SettingsRow

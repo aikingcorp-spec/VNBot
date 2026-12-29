@@ -50,7 +50,8 @@ export function ChoiceCard({
   const choice = useSave({
     save: async (optionId: string, send) => {
       if (block.sendOnClick) await send("threads/sendChoice", { botId, messageId, optionId });
-      else if (optionId === DISMISSED_CHOICE_ANSWER_ID) await send("onboarding/dismissFocus", { botId });
+      else if (optionId === DISMISSED_CHOICE_ANSWER_ID)
+        await send("onboarding/dismissFocus", { botId });
       else await send("onboarding/choose", { botId, optionId });
     },
     onSaved: (_, optionId) => {
@@ -101,7 +102,8 @@ export function ChoiceCard({
       </View>
       <View style={styles.options}>
         {choiceCardOptions({ ...block, answerId }).map((option) => {
-          const chosen = option.id === answerId || Boolean(block.sentOptionIds?.includes(option.id));
+          const chosen =
+            option.id === answerId || Boolean(block.sentOptionIds?.includes(option.id));
           return (
             <AskOptionRow
               key={option.id}

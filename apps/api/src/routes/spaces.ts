@@ -39,7 +39,7 @@ import {
   spaceSettingOverrides,
   teamComputerUserId,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { hasChatHistory } from "../account/first-bot.js";
 import { rosterAvatarFile } from "../bots/bot-avatar-file.js";
 import { otherSpaceOfBot, otherSpaceOfGroup } from "../bots/bot-space.js";
@@ -196,6 +196,11 @@ export function spacesRoutes(ctx: RouterContext) {
           () => ctx.chatCatalog(actor, "runnable"),
         );
         await saveSpacePolicy(deps.prisma, actor, policy);
+        if (deps.appTriggers)
+          void bestEffort(
+            "update app triggers after changing Space policy",
+            deps.appTriggers.reconcileMissingTriggers(actor.spaceId),
+          );
         // Members' open chats read the policy for their limits.
         await deps.events.publishSpaceChange?.(actor.spaceId, "capabilities");
         return spacePolicyView(deps.prisma, context.actor);

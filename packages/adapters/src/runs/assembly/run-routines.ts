@@ -32,6 +32,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { routineRunModelPin } from "../../models/model-selection.js";
 import { protectedComputerLifecycleRefusal } from "../../providers/computer/desktop/desktop-command-guard.js";
+import { askMissedRoutine, timerRunData } from "../../routines/missed-routine.js";
 import { findPendingRoutineTick, routineTimerNonce } from "../../routines/routine-coalescing.js";
 import {
   deleteEndedRoutine,
@@ -39,7 +40,6 @@ import {
   endRoutinePastItsEnd,
   runBeforeEnd,
 } from "../../routines/routine-end.js";
-import { askMissedRoutine, timerRunData } from "../../routines/missed-routine.js";
 import { missedRoutineDueAt } from "../../routines/routine-lateness.js";
 import { routineHomeThreadId } from "../../routines/routine-thread.js";
 import {
@@ -315,10 +315,25 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     return;
   }
   const now = deps.now?.() ?? new Date();
-  if (deps.hostingMode === "self-hosted" && routine.watch == null && !isOneShotRoutineCrons(routine.crons)) {
+  if (
+    deps.hostingMode === "self-hosted" &&
+    routine.watch == null &&
+    !isOneShotRoutineCrons(routine.crons)
+  ) {
+    if (routine.endsAt && routine.endsAt < now)
+      return void (await endRoutinePastItsEnd(deps, routine, scheduledAt));
     const dueAt = missedRoutineDueAt(scheduledAt, routine, now);
-    if (dueAt) return askMissedRoutine(deps, routine, thread.id, occurrence(), dueAt, now,
-      runBeforeEnd(nextScheduledRunAt(routine, scheduledAt), routine.endsAt));
+    if (dueAt)
+      return askMissedRoutine(
+        deps,
+        routine,
+        thread.id,
+        occurrence(),
+        dueAt,
+        now,
+        // Leave a final question actionable until the end. The next wake retires the schedule.
+        nextScheduledRunAt(routine, scheduledAt),
+      );
   }
   const watch = parseRoutineWatch(routine.watch);
   const mcpEvent = watch?.kind === "mcp" ? watch.mcpEvent : undefined;

@@ -341,7 +341,11 @@ it("reminds self-hosted owners when the computer must be on at save time", async
   );
   await act(async () => {
     expect(await activateUiLocale("vi")).toBe("vi");
-    root.render(<I18nProvider i18n={i18n}><Harness editing={routine} selfHosted /></I18nProvider>);
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <Harness editing={routine} selfHosted />
+      </I18nProvider>,
+    );
   });
   expect(host.querySelector('[data-testid="routine-machine-on-note"]')?.textContent).toBe(
     "Máy này phải bật lúc 9:00.",

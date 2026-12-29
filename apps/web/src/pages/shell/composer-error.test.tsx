@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { i18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
+import { I18nProvider } from "@lingui/react";
 import type { BillingStatus } from "@rakazo/contracts";
 import { COMPUTER_PROVIDER_UNAVAILABLE_ERROR } from "@rakazo/contracts";
-import { I18nProvider } from "@lingui/react";
 import { act, createRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
@@ -67,17 +67,19 @@ function renderError(runError: string | null) {
   const onOpenBilling = vi.fn();
   act(() => {
     root?.render(
-      <I18nProvider i18n={i18n}><Notice
-        sendError={null}
-        runError={runError}
-        runErrorId="failed-run"
-        onRunErrorPresented={() => {}}
-        onOpenModels={onOpenModels}
-        onOpenConnections={onOpenConnections}
-        onOpenBilling={onOpenBilling}
-        onDismissError={onDismissError}
-        textareaRef={createRef()}
-      /></I18nProvider>,
+      <I18nProvider i18n={i18n}>
+        <Notice
+          sendError={null}
+          runError={runError}
+          runErrorId="failed-run"
+          onRunErrorPresented={() => {}}
+          onOpenModels={onOpenModels}
+          onOpenConnections={onOpenConnections}
+          onOpenBilling={onOpenBilling}
+          onDismissError={onDismissError}
+          textareaRef={createRef()}
+        />
+      </I18nProvider>,
     );
   });
   return { onDismissError, onOpenConnections, onOpenModels, onOpenBilling };
@@ -225,7 +227,9 @@ it("shows who can fix AI errors and never uses the generic message for connectio
   const owner = container?.querySelector('[data-testid="composer-error-owner"]');
   expect(owner?.textContent).toContain("Người xử lý: Bạn.");
   renderError("This model provider is not allowed on this server.");
-  expect(container?.querySelector('[data-testid="composer-error-owner"]')?.textContent).toContain("Chủ Không gian");
+  expect(container?.querySelector('[data-testid="composer-error-owner"]')?.textContent).toContain(
+    "Chủ Không gian",
+  );
   expect(container?.textContent).not.toContain("Đã có lỗi xảy ra");
 
   renderError('500: {"error":{"type":"server_error","message":"boom"}}');

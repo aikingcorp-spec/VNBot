@@ -8,10 +8,11 @@ import type {
   MessageBlock,
 } from "@rakazo/contracts";
 import { DASHBOARD_CARD_KINDS, GROUP_MEMBER_MIN } from "@rakazo/contracts";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
 import {
   businessVisibleWhere,
   memberVisibleWhere,
+  Prisma,
   safeIsSpaceOwner,
   storedMessageBlocks,
   visibleBotWhere,
@@ -30,6 +31,7 @@ type DashboardMessageSource = {
   runId: string | null;
   createdAt: Date;
   blocks: unknown;
+  authorBot?: DashboardBotSummary;
   run: {
     status: string;
     trigger: string;
@@ -76,7 +78,9 @@ function classifyDashboardBlock(
     }
     case "choice": {
       if (block.answerId === "_dismissed") return null;
-      const status: DashboardCardStatus = block.answerId ? "resolved" : "pending";
+      const sent = new Set(block.sentOptionIds);
+      const finished = block.sendOnClick && block.options.every((option) => sent.has(option.id));
+      const status: DashboardCardStatus = block.answerId || finished ? "resolved" : "pending";
       return {
         kind: "choice",
         status,
@@ -124,7 +128,8 @@ export function extractDashboardCardsFromMessage(
   message: DashboardMessageSource,
   viewerUserId: string,
 ): DashboardCardItem[] {
-  const bot = message.run?.bot ?? message.thread.bot ?? message.thread.memberBot ?? null;
+  const bot =
+    message.run?.bot ?? message.authorBot ?? message.thread.bot ?? message.thread.memberBot ?? null;
   if (!bot || !canReadThreadBlocks(message.blocks, viewerUserId)) return [];
   const blocks = storedMessageBlocks(message);
   const items: DashboardCardItem[] = [];
@@ -164,6 +169,7 @@ export function extractDashboardCardsFromMessage(
 }
 
 const MESSAGE_SELECT = {
+  botId: true,
   id: true,
   seq: true,
   threadId: true,
@@ -231,7 +237,7 @@ export async function listDashboardCards(
         select: {
           members: {
             where: { bot: { archivedAt: null } },
-            select: { botId: true },
+            select: { bot: { select: { id: true, name: true, color: true } } },
           },
         },
       },
@@ -246,79 +252,90 @@ export async function listDashboardCards(
   const threadIds = openableThreads.map((row) => row.id);
   const kinds = [...DASHBOARD_CARD_KINDS];
 
-  // Query pending candidates directly by unencrypted JSONB kind/status so older pending cards
-  // are never crowded out by newer answered cards, then load through Prisma for decryption/RLS.
-  const pendingRows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT m.id
-    FROM messages m
-    WHERE m."threadId" = ANY(${threadIds}::text[])
-      AND m.role = 'bot'
-      AND jsonb_typeof(m.blocks::jsonb) = 'array'
-      AND EXISTS (
-        SELECT 1
-        FROM jsonb_array_elements(m.blocks::jsonb) AS blk
-        WHERE blk->>'kind' = ANY(${kinds}::text[])
-          AND COALESCE(blk->>'status', 'pending') = 'pending'
-          AND blk->>'answerId' IS NULL
-          AND COALESCE(blk->>'expired', 'false') <> 'true'
-          AND COALESCE(blk->>'dismissed', 'false') <> 'true'
-      )
-    ORDER BY m."createdAt" DESC, m.seq DESC
-    LIMIT ${PENDING_MESSAGE_SCAN}
-  `;
-
-  const resolvedRows =
-    statusFilter === "resolved"
-      ? await prisma.$queryRaw<Array<{ id: string }>>`
-          SELECT m.id
-          FROM messages m
-          WHERE m."threadId" = ANY(${threadIds}::text[])
-            AND m.role = 'bot'
-            AND jsonb_typeof(m.blocks::jsonb) = 'array'
-            AND EXISTS (
-              SELECT 1
-              FROM jsonb_array_elements(m.blocks::jsonb) AS blk
-              WHERE blk->>'kind' = ANY(${kinds}::text[])
-            )
-          ORDER BY m."createdAt" DESC, m.seq DESC
-          LIMIT ${RESOLVED_MESSAGE_SCAN}
-        `
-      : [];
-
-  const candidateIds = [...new Set([...pendingRows, ...resolvedRows].map((row) => row.id))];
-  if (candidateIds.length === 0) return { items: [], pendingCount: 0, bots: [] };
-
-  const messages = await prisma.message.findMany({
-    where: { id: { in: candidateIds } },
-    orderBy: [{ createdAt: "desc" }, { seq: "desc" }],
-    select: MESSAGE_SELECT,
-  });
-
-  const runIds = [
-    ...new Set(messages.flatMap((message) => (message.runId ? [message.runId] : []))),
-  ];
-  const runs =
-    runIds.length === 0
-      ? []
-      : await prisma.run.findMany({
-          where: { id: { in: runIds } },
-          select: RUN_SELECT,
-        });
-  const runById = new Map(runs.map((run) => [run.id, run]));
-
+  const authors = new Map(
+    openableThreads.map((thread) => [
+      thread.id,
+      new Map(thread.group?.members.map(({ bot }) => [bot.id, bot])),
+    ]),
+  );
   let pendingCount = 0;
+  let pendingMessages = 0;
+  let resolvedMessages = 0;
   const items: DashboardCardItem[] = [];
   const botsById = new Map<string, string>();
-  for (const message of messages) {
-    const run = message.runId ? (runById.get(message.runId) ?? null) : null;
-    const cards = extractDashboardCardsFromMessage({ ...message, run }, actor.userId);
-    for (const card of cards) {
-      if (card.status === "pending") pendingCount += 1;
-      if (card.status !== statusFilter) continue;
-      if (!botsById.has(card.botId)) botsById.set(card.botId, card.botName);
-      if (botIdFilter && card.botId !== botIdFilter) continue;
-      if (items.length < limit) items.push(card);
+  type Candidate = { id: string; createdAt: Date; seq: number };
+  let cursor: Candidate | undefined;
+  // Choice answers and ask dismissal are sealed. Page through candidates until
+  // enough visible messages actually qualify, including on older encrypted rows.
+  while (
+    pendingMessages < PENDING_MESSAGE_SCAN ||
+    (statusFilter === "resolved" && resolvedMessages < RESOLVED_MESSAGE_SCAN)
+  ) {
+    const pendingOnly = statusFilter === "pending" || resolvedMessages >= RESOLVED_MESSAGE_SCAN;
+    const rows: Candidate[] = await prisma.$queryRaw<Candidate[]>`
+      SELECT m.id, m."createdAt", m.seq
+      FROM messages m
+      WHERE m."threadId" = ANY(${threadIds}::text[])
+        AND m.role = 'bot'
+        ${cursor ? Prisma.sql`AND (m."createdAt",m.seq,m.id) < (${cursor.createdAt},${cursor.seq},${cursor.id})` : Prisma.empty}
+        AND jsonb_typeof(m.blocks::jsonb) = 'array'
+        AND EXISTS (
+          SELECT 1 FROM jsonb_array_elements(m.blocks::jsonb) AS blk
+          WHERE blk->>'kind' = ANY(${kinds}::text[])
+            ${
+              pendingOnly
+                ? Prisma.sql`AND COALESCE(blk->>'status','pending') = 'pending'
+              AND blk->>'answerId' IS NULL
+              AND COALESCE(blk->>'expired','false') <> 'true'
+              AND COALESCE(blk->>'dismissed','false') <> 'true'`
+                : Prisma.empty
+            }
+        )
+      ORDER BY m."createdAt" DESC, m.seq DESC, m.id DESC
+      LIMIT ${PENDING_MESSAGE_SCAN}
+    `;
+    if (!rows.length) break;
+    const messages = await prisma.message.findMany({
+      where: { id: { in: rows.map((row) => row.id) } },
+      orderBy: [{ createdAt: "desc" }, { seq: "desc" }, { id: "desc" }],
+      select: MESSAGE_SELECT,
+    });
+    const runIds = [
+      ...new Set(messages.flatMap((message) => (message.runId ? [message.runId] : []))),
+    ];
+    const runs = runIds.length
+      ? await prisma.run.findMany({
+          where: { id: { in: runIds } },
+          select: RUN_SELECT,
+        })
+      : [];
+    const runById = new Map(runs.map((run) => [run.id, run]));
+    for (const message of messages) {
+      const run = message.runId ? (runById.get(message.runId) ?? null) : null;
+      const authorBot = message.botId
+        ? authors.get(message.threadId)?.get(message.botId)
+        : undefined;
+      const cards = extractDashboardCardsFromMessage({ ...message, run, authorBot }, actor.userId);
+      const pending = cards.filter((card) => card.status === "pending");
+      const resolved = cards.filter((card) => card.status === "resolved");
+      if (pending.length && ++pendingMessages <= PENDING_MESSAGE_SCAN)
+        pendingCount += pending.length;
+      if (resolved.length) resolvedMessages++;
+      const showPending = statusFilter === "pending";
+      if (
+        showPending
+          ? pendingMessages > PENDING_MESSAGE_SCAN
+          : resolvedMessages > RESOLVED_MESSAGE_SCAN
+      )
+        continue;
+      for (const card of showPending ? pending : resolved) {
+        botsById.set(card.botId, card.botName);
+        if (botIdFilter && card.botId !== botIdFilter) continue;
+        if (items.length < limit) items.push(card);
+      }
     }
+    if (rows.length < PENDING_MESSAGE_SCAN) break;
+    cursor = rows.at(-1);
   }
 
   const bots = [...botsById.entries()].map(([id, name]) => ({ id, name }));

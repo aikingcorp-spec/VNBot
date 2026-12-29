@@ -460,7 +460,14 @@ function MobileDashboardCard({
   const { block, botId, threadId, messageId, runId, canAnswer } = item;
 
   if (block.kind === "choice") {
-    return <ChoiceCard messageId={messageId} botId={botId} block={block} onDismissed={() => void onDone()} />;
+    return (
+      <ChoiceCard
+        messageId={messageId}
+        botId={botId}
+        block={block}
+        onDismissed={() => void onDone()}
+      />
+    );
   }
   if (block.kind === "mcp_approval") {
     return (

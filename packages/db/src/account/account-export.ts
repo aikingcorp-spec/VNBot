@@ -115,42 +115,67 @@ export async function readAccountExport(
   return {
     userId,
     user,
-    spaces: memberships.map(({ role, space }) => {
-      const tenant = { spaceId: space.id, userId };
-      const written: Written = { artifacts: [], botIds: [] };
-      return {
-        id: space.id,
-        name: space.name,
-        createdAt: space.createdAt.toISOString(),
-        records: () =>
-          runGeneratorAsTenant(
-            tenant,
-            spaceRecords(prisma, tenant, { owner: role === "owner", written }),
-          ),
-        artifacts: async function* () {
-          yield* written.artifacts;
-        },
-        homes: () =>
-          runAsTenant(tenant, async () => {
-            const bots = await prisma.bot.findMany({
-              where: { ...tenant, id: { in: written.botIds }, computerId: { not: null } },
-              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-              select: { id: true, computer: { select: { homeKey: true, scope: true } } },
-            });
-            return bots.flatMap((bot) =>
-              bot.computer
-                ? [
-                    {
-                      botId: bot.id,
-                      homeKey: bot.computer.homeKey,
-                      computerScope: bot.computer.scope,
-                    },
-                  ]
-                : [],
-            );
+    spaces: await Promise.all(
+      memberships.map(async ({ role, space }) => {
+        const tenant = { spaceId: space.id, userId };
+        const apps = await runAsTenant(tenant, () =>
+          prisma.connection.findMany({
+            where: { ...tenant, status: { not: "revoked" } },
+            orderBy: { id: "asc" },
+            select: {
+              id: true,
+              provider: true,
+              displayName: true,
+              allBots: true,
+              assignments: {
+                where: { spaceId: space.id, bot: { userId } },
+                select: { botId: true },
+                orderBy: { botId: "asc" },
+              },
+            },
           }),
-      };
-    }),
+        );
+        const written: Written = { artifacts: [], botIds: [] };
+        return {
+          id: space.id,
+          name: space.name,
+          createdAt: space.createdAt.toISOString(),
+          ...(apps.length && {
+            connectionAccess: apps.map(({ assignments, ...app }) => ({
+              ...app,
+              botIds: assignments.map(({ botId }) => botId),
+            })),
+          }),
+          records: () =>
+            runGeneratorAsTenant(
+              tenant,
+              spaceRecords(prisma, tenant, { owner: role === "owner", written }),
+            ),
+          artifacts: async function* () {
+            yield* written.artifacts;
+          },
+          homes: () =>
+            runAsTenant(tenant, async () => {
+              const bots = await prisma.bot.findMany({
+                where: { ...tenant, id: { in: written.botIds }, computerId: { not: null } },
+                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+                select: { id: true, computer: { select: { homeKey: true, scope: true } } },
+              });
+              return bots.flatMap((bot) =>
+                bot.computer
+                  ? [
+                      {
+                        botId: bot.id,
+                        homeKey: bot.computer.homeKey,
+                        computerScope: bot.computer.scope,
+                      },
+                    ]
+                  : [],
+              );
+            }),
+        };
+      }),
+    ),
   };
 }
 
@@ -263,25 +288,6 @@ async function* spaceRecords(
       replyMode: bot.replyMode === "messages" ? "messages" : "chat",
       conversationMode: conversationModeOf(bot),
       createdAt: iso(bot.createdAt),
-    };
-
-  // Like browser pairings, these settings are informative only. Credentials stay here.
-  const apps = await prisma.connection.findMany({
-    where: { ...tenant, status: { not: "revoked" } },
-    orderBy: { id: "asc" },
-    select: {
-      id: true,
-      provider: true,
-      displayName: true,
-      allBots: true,
-      assignments: { where: { spaceId }, select: { botId: true }, orderBy: { botId: "asc" } },
-    },
-  });
-  for (const { assignments, ...app } of apps)
-    yield {
-      type: "connection_access",
-      ...app,
-      botIds: assignments.map(({ botId }) => botId).filter((id) => botIds.has(id)),
     };
 
   const groups = await prisma.chatGroup.findMany({

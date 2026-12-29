@@ -313,7 +313,8 @@ export const StoredRoutineSubscriptionsSchema = z
     }
   });
 
-export const RoutineSubscriptionsSchema = StoredRoutineSubscriptionsSchema.max(ROUTINE_SUBSCRIPTIONS_MAX);
+export const RoutineSubscriptionsSchema =
+  StoredRoutineSubscriptionsSchema.max(ROUTINE_SUBSCRIPTIONS_MAX);
 
 function filterParts(filter: RoutineEventFilter | undefined): {
   contains?: string[];

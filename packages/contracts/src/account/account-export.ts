@@ -71,21 +71,31 @@ export const AccountExportManifestSchema = z.object({
       .nullable()
       .optional(),
   }),
-  spaces: z.array(z.object({ id: Id, name: z.string(), createdAt: IsoDate })),
+  spaces: z.array(
+    z.object({
+      id: Id,
+      name: z.string(),
+      createdAt: IsoDate,
+      // Informational only. Older v1 importers ignore extra manifest fields.
+      connectionAccess: z
+        .array(
+          z.object({
+            id: Id,
+            provider: z.string(),
+            displayName: z.string(),
+            allBots: z.boolean(),
+            botIds: z.array(Id),
+          }),
+        )
+        .optional(),
+    }),
+  ),
 });
 export type AccountExportManifest = z.infer<typeof AccountExportManifestSchema>;
 
 const json = z.json();
 
 export const AccountExportRecordSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("connection_access"),
-    id: Id,
-    provider: z.string(),
-    displayName: z.string(),
-    allBots: z.boolean(),
-    botIds: z.array(Id),
-  }),
   z.object({
     type: z.literal("browser_sync_connection"),
     id: Id,

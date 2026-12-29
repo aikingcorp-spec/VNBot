@@ -258,6 +258,16 @@ function parseSecrets(raw: string): { secrets: NativeSecrets; backfilled: boolea
   return { secrets, backfilled: false };
 }
 
+/** Older Mac hosts own a live listener without holding the profile lock. */
+export async function nativeProfileInUse(profile: string) {
+  const root = path.join(profile, CURRENT_NATIVE_DIRECTORY);
+  const port = Number(await readPrivateFile(path.join(root, "web-port"), 16));
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) return false;
+  const saved = await readPrivateFile(path.join(root, "credentials.json"), 4096);
+  if (!saved) return false;
+  return verifyNativeStackOrigin(`http://127.0.0.1:${port}`, parseSecrets(saved).secrets.token);
+}
+
 /**
  * Creates the current layout only. An upgrade passes the keys its copied rows were
  * written with; a layout saved with other keys is never reused for that copy.

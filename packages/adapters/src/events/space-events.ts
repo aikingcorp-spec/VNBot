@@ -1,8 +1,8 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import {
-  StoredRoutineSubscriptionsSchema,
   SPACE_EVENT_MAX_BYTES,
   SpaceEventTopicSchema,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import {
   botMessageHopExhausted,

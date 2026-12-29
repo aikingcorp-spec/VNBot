@@ -17,7 +17,14 @@ const STATES: {
   color: string;
   detail: string;
 }[] = [
-  { key: "idle", label: "Rảnh", activity: "idle", shapeIndex: 0, color: "#93A460", detail: "Chờ lệnh" },
+  {
+    key: "idle",
+    label: "Rảnh",
+    activity: "idle",
+    shapeIndex: 0,
+    color: "#93A460",
+    detail: "Chờ lệnh",
+  },
   {
     key: "thinking",
     label: "Đang nghĩ",
@@ -104,10 +111,7 @@ function MotionFixture() {
       <div className="mx-auto flex max-w-5xl flex-col gap-6 p-4 md:p-6">
         <section>
           <h1 className="mb-3 text-heading2 font-medium">Bảng trạng thái mascot VNBot</h1>
-          <div
-            data-testid="state-grid"
-            className="grid grid-cols-3 gap-3 md:grid-cols-5"
-          >
+          <div data-testid="state-grid" className="grid grid-cols-3 gap-3 md:grid-cols-5">
             {STATES.map((state) => (
               <div
                 key={state.key}
@@ -155,10 +159,7 @@ function MotionFixture() {
             </div>
             <div data-testid="sidebar-preview" className="flex flex-col gap-0.5">
               {STATES.slice(0, 6).map((state) => (
-                <div
-                  key={state.key}
-                  className="flex items-center gap-3 rounded-xl px-2.5 py-2"
-                >
+                <div key={state.key} className="flex items-center gap-3 rounded-xl px-2.5 py-2">
                   <BotAvatar
                     avatarSet="vnbot"
                     color={`${state.color}::shape_${state.shapeIndex}`}
@@ -225,7 +226,9 @@ function MotionFixture() {
                     size={34}
                   />
                   <span className="flex min-w-0 flex-col text-start">
-                    <span className="truncate text-body-lg font-medium leading-tight">Trợ lý bán hàng</span>
+                    <span className="truncate text-body-lg font-medium leading-tight">
+                      Trợ lý bán hàng
+                    </span>
                     <span className="truncate text-label leading-tight text-muted-foreground">
                       Đang soạn tin trả lời khách
                     </span>

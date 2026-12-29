@@ -199,6 +199,35 @@ export async function loadUsableBotMcpServers(
   );
 }
 
+/** Trigger accounts have their own local IDs. Match the credential at the provider,
+ * leaving independently authorized triggers alone and treating unpinned apps conservatively. */
+export async function triggerAccountAccess(
+  db: Pick<PrismaClient, "connection" | "spacePolicy">,
+  scope: SpaceRef,
+) {
+  const { allowedTools } = await readSpacePolicy(db, scope.spaceId);
+  const restrictions = await db.connection.findMany({
+    where: { spaceId: scope.spaceId, userId: scope.userId, allBots: false },
+    select: {
+      connectorId: true,
+      provider: true,
+      providerRef: true,
+      assignments: { where: { spaceId: scope.spaceId }, select: { botId: true } },
+    },
+  });
+  return (account: { provider: string; app: string; externalAccountId: string }, botId: string) =>
+    spaceToolAllowed(allowedTools, [spaceToolKey("app", account.app)]) &&
+    !restrictions.some(
+      (row) =>
+        row.connectorId === account.provider &&
+        row.provider.toLowerCase() === account.app.toLowerCase() &&
+        (!row.providerRef ||
+          row.providerRef === row.provider ||
+          row.providerRef === account.externalAccountId) &&
+        !row.assignments.some((grant) => grant.botId === botId),
+    );
+}
+
 /** The app connections the Space's policy lets its runs use. */
 export async function allowedConnections<Row extends { provider: string }>(
   db: PolicyDb,

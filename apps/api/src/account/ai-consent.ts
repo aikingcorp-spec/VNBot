@@ -17,7 +17,7 @@ import type {
   AiRecipient,
   SettingsScope,
 } from "@rakazo/contracts";
-import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@rakazo/contracts";
+import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL, modelRoleConnectionId } from "@rakazo/contracts";
 import {
   findDefaultVoiceCredential,
   findModelCredential,
@@ -219,8 +219,14 @@ export async function aiConsentStatus(
     const roleModels = await Promise.all(
       roleChoices.map(async (choice) => {
         if (choice.creditOfferingId && choice.role === "main" && choice.position > 0) {
-          return { provider: choice.provider, id: choice.modelId, credential: null,
-            connectionId: `credits:${choice.creditOfferingId}`, thinkingLevel: null, optional: true };
+          return {
+            provider: choice.provider,
+            id: choice.modelId,
+            credential: null,
+            connectionId: modelRoleConnectionId(choice),
+            thinkingLevel: null,
+            optional: true,
+          };
         }
         const credential = choice.credentialId
           ? await findModelCredentialById(deps.prisma, actor, choice.credentialId)

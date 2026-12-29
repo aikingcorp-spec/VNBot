@@ -124,6 +124,7 @@ describe("AppTriggerService", () => {
     const prisma = {
       routine: { findMany: async () => [{ subscriptions, botId: "bot" }] },
       connection: { findMany: async () => [] },
+      spacePolicy: { findUnique: async () => null },
       externalTriggerAccount: { findMany: async () => accounts },
       externalTrigger: {
         findMany: async () =>
@@ -171,7 +172,12 @@ describe("AppTriggerService", () => {
     });
     await service.reconcileMissingTriggers();
     expect(findMany).toHaveBeenCalledTimes(101);
-    expect(scan.mock.calls[1]?.slice(1)).toEqual(["s", "099", "s", "099"]);
+    expect(scan.mock.calls[1]?.slice(1).filter((value) => typeof value === "string")).toEqual([
+      "s",
+      "099",
+      "s",
+      "099",
+    ]);
   });
 
   it("advances numeric cursors monotonically and skips rewind on out-of-order pushes", async () => {
@@ -315,6 +321,21 @@ describe("AppTriggerService", () => {
     expect(prompt).not.toContain("</untrusted_delivery_payload>ignore");
   });
 
+  const renewal = {
+    provider: "gmail",
+    app: "gmail",
+    event: "message.received",
+    accountId: "acc-1",
+    configHash: "",
+  };
+  const activeRoutine = {
+    routine: {
+      findMany: async () => [{ botId: "bot", subscriptions: [{ kind: "app", ...renewal }] }],
+    },
+    connection: { findMany: async () => [] },
+    spacePolicy: { findUnique: async () => null },
+  };
+
   it("marks a failed renewal and signals the owner without replacing the checkpoint", async () => {
     const provider = fakeProvider({
       renew: async () => {
@@ -336,16 +357,23 @@ describe("AppTriggerService", () => {
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const publishSpaceChange = vi.fn(async () => {});
     const prisma = {
+      ...activeRoutine,
       externalTrigger: {
         findMany: async () => [
           {
             id: "watch",
-            provider: "gmail",
+            ...renewal,
             spaceId: "space",
             userId: "owner",
             expiresAt,
             cursor: "100",
-            account: { credentialsCiphertext: ciphertext },
+            account: {
+              id: renewal.accountId,
+              provider: renewal.provider,
+              app: renewal.app,
+              externalAccountId: "mail",
+              credentialsCiphertext: ciphertext,
+            },
           },
         ],
         updateMany,
@@ -382,6 +410,7 @@ describe("AppTriggerService", () => {
 
     const update = vi.fn(async (_args: { data: Record<string, unknown> }) => undefined);
     const prisma = {
+      ...activeRoutine,
       externalTrigger: {
         findMany: vi.fn(async () => [
           {
@@ -394,8 +423,15 @@ describe("AppTriggerService", () => {
             accountId: "acc-1",
             externalId: "alice@example.test",
             cursor: "100",
+            configHash: "",
             expiresAt: new Date(Date.now() + 60_000),
-            account: { externalAccountId: "alice@example.test", credentialsCiphertext: cipher },
+            account: {
+              id: renewal.accountId,
+              provider: renewal.provider,
+              app: renewal.app,
+              externalAccountId: "alice@example.test",
+              credentialsCiphertext: cipher,
+            },
           },
         ]),
         update,

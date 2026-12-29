@@ -70,7 +70,12 @@ import type { ComposerActions } from "./composer-actions-types";
 import type { RetryTarget } from "./composer-transcript-props";
 import { useComposerReply } from "./use-composer-reply";
 import { useFocusPrompt } from "./use-focus-prompt";
-import { isBrowserOffline, isNetworkTransportError, recordSentRun, useOfflineSends } from "./use-offline-sends";
+import {
+  isBrowserOffline,
+  isNetworkTransportError,
+  recordSentRun,
+  useOfflineSends,
+} from "./use-offline-sends";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
@@ -297,8 +302,17 @@ export function useComposerActions({
   }, []);
 
   const enqueueOffline = useOfflineSends({
-    activeBotId, refreshBots, refreshGroupThreadRef,refreshThreadRef,terminalRunReceipts,updateSnapshot,
-    setPendingSends, sentRunIds,userId:meId,spaceId,sideThreadId,
+    activeBotId,
+    refreshBots,
+    refreshGroupThreadRef,
+    refreshThreadRef,
+    terminalRunReceipts,
+    updateSnapshot,
+    setPendingSends,
+    sentRunIds,
+    userId: meId,
+    spaceId,
+    sideThreadId,
   });
   const { startFocusPrompt, focusPromptBotIdRef, cancelFocusPrompt } = useFocusPrompt({
     rpc,
@@ -502,11 +516,13 @@ export function useComposerActions({
         return false;
       }
       // The chat on screen: a bot that has since switched between shared and private chats refuses it.
-      const expectedThreadId = shownBotThreadId(
-        botTarget,
-        activeSnapshot,
-        botsRef.current.find((bot) => bot.id === botTarget)?.threadId,
-      );
+      const expectedThreadId =
+        sideThreadId ??
+        shownBotThreadId(
+          botTarget,
+          activeSnapshot,
+          botsRef.current.find((bot) => bot.id === botTarget)?.threadId,
+        );
       const stillCurrent = () =>
         !pointSend ||
         (originStillOpen() &&
@@ -644,7 +660,15 @@ export function useComposerActions({
           const limit = new Intl.NumberFormat(i18n.locale).format(THREAD_MESSAGE_TEXT_MAX_LENGTH);
           throw new Error(t`Messages can be up to ${limit} characters.`);
         }
-        if(isBrowserOffline() && (attachments.length || pointPicks || sentQuotes.length || !trimmed || plan.shouldRunRoutines || reroutedToGroup)) {
+        if (
+          isBrowserOffline() &&
+          (attachments.length ||
+            pointPicks ||
+            sentQuotes.length ||
+            !trimmed ||
+            plan.shouldRunRoutines ||
+            reroutedToGroup)
+        ) {
           settlePendingSend();
           setSendError(t`No internet connection. Your draft is still here.`);
           return false;
@@ -713,11 +737,14 @@ export function useComposerActions({
           !reroutedToGroup &&
           attachments.length === 0 &&
           !pointPicks &&
-          trimmed && !sentQuotes.length && fits;
+          trimmed &&
+          !sentQuotes.length &&
+          fits;
         const queueForNetwork = () => {
           if (!canQueueOffline || !enqueueOffline(payload)) {
             settlePendingSend();
-            if(originStillOpen())setSendError(t`No internet connection. Your draft is still here.`);
+            if (originStillOpen())
+              setSendError(t`No internet connection. Your draft is still here.`);
             return false;
           }
           uploadedSendArtifacts.current.delete(clientNonce);
@@ -737,7 +764,7 @@ export function useComposerActions({
           if (isNetworkTransportError(sendFailure)) return queueForNetwork();
           throw sendFailure;
         }
-        recordSentRun(sent,clientNonce,botTarget,sentRunIds.current,sendStarted);
+        recordSentRun(sent, clientNonce, botTarget, sentRunIds.current, sendStarted);
         accepted = true;
         if (pointSend && sent) pointSend.sent(sent.seq);
         settlePendingSend(sent?.seq);
@@ -773,9 +800,11 @@ export function useComposerActions({
         // Offer the file resend only for the unchanged draft this send carried.
         const confirmation = isConfirmation && draftEdits.current === editsAtSend;
         const failure = {
-          message: isNetworkTransportError(error) ? t`No internet connection. Your draft is still here.` : isTimeoutError(error)
-            ? t`Sending timed out. Check your connection and try again.`
-            : errorText(error, t`Failed to send message`),
+          message: isNetworkTransportError(error)
+            ? t`No internet connection. Your draft is still here.`
+            : isTimeoutError(error)
+              ? t`Sending timed out. Check your connection and try again.`
+              : errorText(error, t`Failed to send message`),
           imageConfirmation: confirmation,
         };
         if (reroutedToGroup && originStillOpen()) {

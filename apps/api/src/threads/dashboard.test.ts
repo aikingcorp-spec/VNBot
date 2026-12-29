@@ -59,6 +59,31 @@ describe("extractDashboardCardsFromMessage", () => {
     expect(answered[0]).toMatchObject({ status: "resolved", canAnswer: false });
   });
 
+  it("settles click-to-send cards only once every option was sent", () => {
+    const choice = {
+      kind: "choice",
+      sendOnClick: true,
+      question: "Try one",
+      options: [
+        { id: "a", letter: "A", label: "First" },
+        { id: "b", letter: "B", label: "Second" },
+      ],
+    };
+    const cards = extractDashboardCardsFromMessage(
+      makeMessage({
+        blocks: [
+          { ...choice, sentOptionIds: ["a", "a"] },
+          { ...choice, sentOptionIds: ["b", "a"] },
+        ],
+      }),
+      "user-1",
+    );
+    expect(cards.map(({ status, canAnswer }) => [status, canAnswer])).toEqual([
+      ["pending", true],
+      ["resolved", false],
+    ]);
+  });
+
   it("extracts choice, mcp_approval, app_connect, and tool_question cards and skips dismissed choices", () => {
     const cards = extractDashboardCardsFromMessage(
       makeMessage({

@@ -3,10 +3,10 @@ import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { computerHoursOut, creditsExhausted, spendableCredits } from "@rakazo/contracts";
 import {
-  isModelRequiredSendError,
   HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
-  MODEL_CREDITS_EXHAUSTED_ERROR,
+  isModelRequiredSendError,
   MODEL_ACCESS_REQUIRED_RUN_ERROR,
+  MODEL_CREDITS_EXHAUSTED_ERROR,
   normalizeRunError,
   runErrorFixBy,
   runErrorOffersModelFallback,
@@ -187,8 +187,10 @@ export function ComposerError({
     ? normalizeRunError(runError, translateRunError, i18n.locale || "en", Date.now(), runFailedAt)
     : null;
   const rawFixBy = normalizedRunError ? runErrorFixBy(normalizedRunError) : undefined;
-  const sharedFunding = runError === HOSTED_MODEL_CREDITS_REQUIRED_ERROR ||
-    runError === MODEL_CREDITS_EXHAUSTED_ERROR || runError === MODEL_ACCESS_REQUIRED_RUN_ERROR;
+  const sharedFunding =
+    runError === HOSTED_MODEL_CREDITS_REQUIRED_ERROR ||
+    runError === MODEL_CREDITS_EXHAUSTED_ERROR ||
+    runError === MODEL_ACCESS_REQUIRED_RUN_ERROR;
   const effectiveFixBy = sharedFunding && billing && !canPay ? "spaceOwner" : rawFixBy;
   const fixByLabel =
     !sendError && effectiveFixBy

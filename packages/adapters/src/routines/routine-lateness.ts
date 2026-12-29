@@ -24,7 +24,11 @@ export function lateRoutineRunDueAt(
   return missedRoutineDueAt(scheduledFor, routine, now);
 }
 
-export function missedRoutineDueAt(scheduledFor: Date, routine: {crons: string[]; timezone: string}, now: Date) {
+export function missedRoutineDueAt(
+  scheduledFor: Date,
+  routine: { crons: string[]; timezone: string },
+  now: Date,
+) {
   if (now.getTime() - scheduledFor.getTime() < LATE_ROUTINE_RUN_MS) return undefined;
   const nextAfter = (from: number) =>
     nextRoutineRunDateAcross(
@@ -79,14 +83,17 @@ function localParts(date: Date, timezone: string): { dayKey: string; clock: stri
   };
 }
 
-export const missedCatalog = {vi: {
-  "Yesterday at {time}": "Hôm qua {time}",
-  "Today at {time}": "Hôm nay {time}",
-  "{date} at {time}": "{date} lúc {time}",
-  "{when}, “{name}” didn’t run because the computer was off. Run it now?": "{when} máy tắt nên chưa chạy “{name}”. Chạy bù không?",
-  "Run": "Chạy",
-  "Skip": "Bỏ qua",
-}};
+export const missedCatalog = {
+  vi: {
+    "Yesterday at {time}": "Hôm qua {time}",
+    "Today at {time}": "Hôm nay {time}",
+    "{date} at {time}": "{date} lúc {time}",
+    "{when}, “{name}” didn’t run because the computer was off. Run it now?":
+      "{when} máy tắt nên chưa chạy “{name}”. Chạy bù không?",
+    Run: "Chạy",
+    Skip: "Bỏ qua",
+  },
+};
 export function missedRoutineQuestion(
   name: string,
   dueAt: Date,
@@ -106,9 +113,20 @@ export function missedRoutineQuestion(
   const today = localParts(now, safeZone);
   const yesterday = localParts(new Date(now.getTime() - 24 * 60 * 60_000), safeZone);
   const date = `${Number(due.dayKey.slice(8, 10))}/${Number(due.dayKey.slice(5, 7))}`;
-  const when = translateServerCopy(locale, missedCatalog, due.dayKey === yesterday.dayKey
-    ? "Yesterday at {time}" : due.dayKey === today.dayKey
-    ? "Today at {time}" : "{date} at {time}", {date, time: due.clock});
-  return translateServerCopy(locale, missedCatalog,
-    "{when}, “{name}” didn’t run because the computer was off. Run it now?", {when, name});
+  const when = translateServerCopy(
+    locale,
+    missedCatalog,
+    due.dayKey === yesterday.dayKey
+      ? "Yesterday at {time}"
+      : due.dayKey === today.dayKey
+        ? "Today at {time}"
+        : "{date} at {time}",
+    { date, time: due.clock },
+  );
+  return translateServerCopy(
+    locale,
+    missedCatalog,
+    "{when}, “{name}” didn’t run because the computer was off. Run it now?",
+    { when, name },
+  );
 }

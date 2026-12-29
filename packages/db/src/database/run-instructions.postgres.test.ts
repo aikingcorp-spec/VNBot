@@ -71,10 +71,14 @@ it.runIf(process.env.VERIFY_DATABASE === "1" && !!process.env.DATABASE_URL)(
         firstDay: true,
       });
       await client.query(migration("20270320000109_retire_tasks"));
-      expect((await client.query(`SELECT "taskId", prompt, status, "completedAt" IS NOT NULL AS settled
-        FROM runs WHERE "taskId" IN ('in-flight','orphan') ORDER BY "taskId"`)).rows).toEqual([
-        {taskId:"in-flight", prompt:"still writing", status:"queued", settled:false},
-        {taskId:"orphan", prompt:"rkz1:unpaired", status:"cancelled", settled:true},
+      expect(
+        (
+          await client.query(`SELECT "taskId", prompt, status, "completedAt" IS NOT NULL AS settled
+        FROM runs WHERE "taskId" IN ('in-flight','orphan') ORDER BY "taskId"`)
+        ).rows,
+      ).toEqual([
+        { taskId: "in-flight", prompt: "still writing", status: "queued", settled: false },
+        { taskId: "orphan", prompt: "rkz1:unpaired", status: "cancelled", settled: true },
       ]);
       await client.query(`DELETE FROM "user" WHERE id='owner'`);
       expect(await prior()).toMatchObject({ codeModeActivity: null, helperReport: "waiting" });

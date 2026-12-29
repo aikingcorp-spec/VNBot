@@ -2,7 +2,7 @@ import { release, userInfo } from "node:os";
 import path from "node:path";
 import { stagingUserDataDir } from "../../public-distribution.js";
 import { nativeStackEligible } from "../mac-runtime.js";
-import { NativeStackController } from "../native-stack.js";
+import { NativeStackController, nativeProfileInUse } from "../native-stack.js";
 import { localRegistration } from "./auth.js";
 import type { Host } from "./protocol.js";
 
@@ -19,13 +19,20 @@ export async function createHost(resourcesPath: string): Promise<Host | null> {
     appData,
     path.join,
   );
-  const controller = new NativeStackController({
+  return createProfileHost({
     profile: staging ?? path.join(appData, "VNBot"),
     bundle: path.join(resourcesPath, "..", "native"),
     issuerPin,
     env: { HOME: user.homedir, TMPDIR: process.env.TMPDIR },
     onState() {},
   });
+}
+
+export async function createProfileHost(
+  input: ConstructorParameters<typeof NativeStackController>[0],
+): Promise<Host | null> {
+  if (await nativeProfileInUse(input.profile)) return null;
+  const controller = new NativeStackController(input);
   return {
     async start() {
       if (controller.state().phase !== "ready" && (await controller.start()).phase !== "ready")

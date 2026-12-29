@@ -531,7 +531,8 @@ function cellContent(cell: TableCell): ReactNode {
 }
 
 // Amounts written as text ("$1,200", "450.000₫", "4.8%", "12k") read as figures too.
-const FIGURE = /^[-+\u2212\u00b1]?[$\u20ac\u00a3\u00a5\u20b9\u20ab]?\d[\d,.]*(%|[kKMB]|\s?\u20ab)?$/;
+const FIGURE =
+  /^[-+\u2212\u00b1]?[$\u20ac\u00a3\u00a5\u20b9\u20ab]?\d[\d,.]*(%|[kKMB]|\s?\u20ab)?$/;
 
 /** A single word or a time, up to this long, lines up with the figures. */
 const SHORT_WORD = 16;

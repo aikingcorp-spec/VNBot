@@ -11,6 +11,7 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { calendarTool } from "../personal-calendar/run-calendar-tool.js";
 import { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import type { RoutineWatchDeps } from "../routines/routine-watch.js";
 import { checkRoutineWatch } from "../routines/routine-watch.js";
@@ -173,6 +174,56 @@ describe.skipIf(!url || process.env.VERIFY_DATABASE !== "1")("app access during 
         expect(executed).toHaveLength(before);
       } finally {
         await db.prisma.botConnection.create({ data: grant });
+      }
+    }));
+
+  it("stops calendar reads after the Space removes the app or the account changes", () =>
+    runAsTenant(owner, async () => {
+      const { context } = await assemble(chosen, "user");
+      let reads = 0;
+      const calendarProvider = {
+        supportsCalendar: () => true,
+        calendar: async () => {
+          reads++;
+          return { status: "ok", data: { calendars: [] } };
+        },
+      };
+      const ctx = {
+        context,
+        run: { ...owner, botId: chosen, trigger: "user", id: "run" },
+        bot: { userId: owner.userId },
+        thread: {},
+        source: { ownerStartedRun: true },
+        trust: { receivedOutsideMessage: async () => false },
+        deps: { prisma: db.prisma, connectors: { managed: () => ({ calendarProvider }) } },
+      } as unknown as RunContext;
+      const read = () =>
+        calendarTool(ctx, {
+          name: "list_calendars",
+          args: { source: "connected", accountId: connectionId },
+          finish: (result: unknown) => result,
+        } as unknown as ToolCall);
+      await expect(read()).resolves.toMatchObject({ status: "ok" });
+      const system = asSystem(db.prisma);
+      const where = { spaceId: owner.spaceId };
+      await system.spacePolicy.create({
+        data: { ...where, restrictTools: true, allowedTools: [] },
+      });
+      try {
+        await expect(read()).resolves.toMatchObject({ status: "unavailable" });
+        await system.spacePolicy.delete({ where });
+        await system.connection.update({
+          where: { id: connectionId },
+          data: { providerRef: "replacement" },
+        });
+        await expect(read()).resolves.toMatchObject({ status: "unavailable" });
+        expect(reads).toBe(1);
+      } finally {
+        await system.spacePolicy.deleteMany({ where });
+        await system.connection.update({
+          where: { id: connectionId },
+          data: { providerRef: app.providerRef },
+        });
       }
     }));
 

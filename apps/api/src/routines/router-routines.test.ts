@@ -187,6 +187,15 @@ describe("routines.list", () => {
     return { routines: await client.routines.list({ botId: "bot-1" }), findOwners };
   };
 
+  it("lists a full legacy event list plus a webhook without dropping the routine", async () => {
+    const subscriptions = [
+      { kind: "webhook" },
+      ...Array.from({ length: 20 }, (_, i) => ({ kind: "event", topic: `topic-${i}` })),
+    ];
+    const { routines } = await list([{ ...row("legacy", actor.userId), subscriptions }], {});
+    expect(routines).toMatchObject([{ id: "legacy", active: true, subscriptions }]);
+  });
+
   it("identifies only the owner’s active app sources missing a matching watch", async () => {
     const source = { kind: "app", provider: "test", app: "mail", event: "new", accountId: "acc" };
     const filtered = { ...source, config: { folder: "inbox" } };
@@ -1113,6 +1122,17 @@ describe("creator-only inbound event triggers", () => {
         botEmailAddress: {
           findUnique: vi.fn(async () => ({ name: "scout" })),
         },
+        externalTriggerAccount: {
+          findMany: async () => [
+            { id: "account", provider: "fixture", app: "mail", externalAccountId: "mailbox" },
+          ],
+        },
+        connection: {
+          findMany: async () => [
+            { connectorId: "fixture", provider: "mail", providerRef: "mailbox", assignments: [] },
+          ],
+        },
+        spacePolicy: { findUnique: async () => null },
         routine: {
           findFirst: vi.fn(async () => existing),
           create,
@@ -1173,6 +1193,25 @@ describe("creator-only inbound event triggers", () => {
       expect(creator.update).toHaveBeenCalledOnce();
     },
   );
+
+  it("identifies the app access refusal when the creator saves a trigger after losing the bot grant", async () => {
+    const { client, update } = fixture("user-1", "user-1");
+    await expect(
+      client.routines.update({
+        routineId: "routine-1",
+        subscriptions: [
+          {
+            kind: "app",
+            provider: "fixture",
+            app: "mail",
+            event: "new",
+            accountId: "account",
+          },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN", reason: "APP_ACCESS_REQUIRED" });
+    expect(update).not.toHaveBeenCalled();
+  });
 
   it("reports canUseInboundTriggers from bot ownership independently of routine editability", async () => {
     const legacyMemberRow = {

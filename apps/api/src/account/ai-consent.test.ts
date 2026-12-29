@@ -313,6 +313,30 @@ describe("consent grants", () => {
       expect.objectContaining({ name: "OpenAI", use: "model", allowed: false, optional: true }),
     ]);
   });
+  it("discloses an optional credit backup with no personal provider key", async () => {
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.userModelRoleChoice.findMany).mockResolvedValue([
+      {
+        role: "main",
+        position: 1,
+        provider: "anthropic",
+        modelId: "fixture",
+        creditOfferingId: "offering",
+        credentialId: null,
+        thinkingLevel: null,
+      },
+    ] as never);
+    const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+    expect(status.recipients).toContainEqual(
+      expect.objectContaining({
+        name: "Anthropic",
+        use: "model",
+        optional: true,
+        allowed: false,
+      }),
+    );
+  });
   it("includes every purpose's selected models in the provider-sharing disclosure until each is allowed", async () => {
     const { deps, actor } = setup();
     deps.env.agentRuntime = "pi";
