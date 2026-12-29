@@ -328,7 +328,17 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
           prisma.botConnection.count({ where: { connectionId: shared.id } }),
         ),
       ).resolves.toBe(0);
+      await expect(
+        runAsTenant(identity("member"), () =>
+          prisma.botConnection.deleteMany({ where: { connectionId: shared.id } }),
+        ),
+      ).resolves.toEqual({ count: 0 });
       await member.setAccess(choose);
+      await expect(
+        runAsTenant(identity("owner"), () =>
+          prisma.botConnection.count({ where: { connectionId: personal.id } }),
+        ),
+      ).resolves.toBe(0);
       expect(await member.list()).toContainEqual(
         expect.objectContaining({
           id: personal.id,
@@ -685,7 +695,11 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
       state: "replacement-request",
     });
     const admin = client("admin", second);
+    await admin.setAccess({ connectionId: sharedId, allBots: false, botIds: [] });
     const { connectionId } = await admin.reconnectOrganization({ connectionId: sharedId });
+    expect(await admin.list()).toContainEqual(
+      expect.objectContaining({ id: sharedId, allBots: false, botIds: [] }),
+    );
     expect(connectionId).toBe(sharedId);
     expect(connector.revoke).toHaveBeenCalledWith(
       "fixture-account",

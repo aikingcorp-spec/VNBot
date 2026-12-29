@@ -137,6 +137,19 @@ describePostgres("account export (PostgreSQL)", () => {
           data: { id, spaceId, userId, name: id, color: "blue", conversationMode },
         });
       await bot(`mine-${suffix}`, ownedSpace, exporter, "private");
+      await prisma.connection.create({
+        data: {
+          spaceId: ownedSpace,
+          userId: exporter,
+          provider: "files",
+          connectorId: "fixture",
+          displayName: "Personal files",
+          providerRef: "private-provider-reference",
+          status: "connected",
+          allBots: false,
+          assignments: { create: { botId: `mine-${suffix}`, spaceId: ownedSpace } },
+        },
+      });
       await prisma.bot.update({
         where: { id: `mine-${suffix}` },
         data: { speakInInternalMeetings: true, speakInExternalMeetings: true },
@@ -515,6 +528,7 @@ describePostgres("account export (PostgreSQL)", () => {
     expect(owned.map((record) => record.type)).toEqual([
       "browser_sync_connection",
       "bot",
+      "connection_access",
       "page",
       "page_version",
       "page_version",
@@ -561,6 +575,10 @@ describePostgres("account export (PostgreSQL)", () => {
     // A page's link belongs to this install, so nothing of it leaves.
     expect(decode(accountExportPaths.records(ownedSpace))).not.toContain(`share-hash-${suffix}`);
     const archive = decode(accountExportPaths.records(ownedSpace));
+    expect(owns("connection_access")).toMatchObject([
+      { allBots: false, botIds: [`mine-${suffix}`] },
+    ]);
+    expect(archive).not.toContain("private-provider-reference");
     expect(archive).toContain("return 492");
     expect(archive).toContain("Team reply");
     expect(archive).not.toContain("Private reply");
@@ -856,6 +874,7 @@ describePostgres("account export (PostgreSQL)", () => {
       expect(importedRecords.some((record) => record.type === "browser_sync_connection")).toBe(
         false,
       );
+      expect(importedRecords.some((record) => record.type === "connection_access")).toBe(false);
       expect(importedRecords.find((record) => record.type === "bot")).toMatchObject({
         speakInInternalMeetings: true,
         speakInExternalMeetings: true,
