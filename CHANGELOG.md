@@ -6,9 +6,46 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
+### Trước khi nâng cấp bản tự cài đặt
+
+- Sao lưu trước. Sau khi chạy 0.8.0, muốn quay về bản cũ thì khôi phục từ bản sao lưu, đừng chỉ cài lại ứng dụng bản cũ.
+
+### Bảo mật
+
+- Khi bạn rút lại việc cho phép chia sẻ dữ liệu với một AI, các yêu cầu đang chờ duyệt vì quyết định đó cũng bị hủy trên mọi thiết bị.
+- Bot chỉ thấy và dùng được ứng dụng mà bạn cho nó dùng, kể cả trong quy trình tự chạy và sự kiện ứng dụng.
+
 ### Mới
 
+- **Tích hợp có trang mới:** chia theo việc của cửa hàng, tìm bằng tiếng Việt có dấu hay không dấu. Mỗi ứng dụng có trang riêng, nói rõ dùng để làm gì và cách kết nối.
+- **Bot nào được dùng:** với từng ứng dụng, chọn cho mọi bot hoặc chỉ vài bot dùng.
+- **Zalo:** bot trả lời khách nhắn vào Zalo Bot, Zalo OA hoặc một số Zalo cá nhân. Khách nhắn liền mấy tin thì bot đọc hết rồi trả lời một lần. Kết nối số cá nhân là plugin cộng đồng, có thể khiến Zalo khóa số, nên hãy dùng số riêng của cửa hàng. Mặc định bot không đọc, không lưu và không trả lời bạn bè, người thân của số đó; trong nhóm, bot chỉ trả lời khi bạn bật lên và có người gọi tên nó.
+- **Khách hàng:** xem mọi cuộc trò chuyện với khách ở một nơi, tự trả lời ngay trong VNBot, rồi giao lại cho bot khi xong. Lúc bạn đang trả lời, bot đứng yên.
+- **Bot sống động hơn:** hình bot lớn hơn, mỗi trạng thái (đang nghĩ, đang làm, chờ bạn, gặp lỗi) có cử động riêng. Máy bật giảm chuyển động thì hình đứng yên.
+- **Trang đẹp hơn:** bot làm được bảng điều khiển có ô số liệu, thanh tiến độ, biểu đồ nhỏ và nhãn màu.
+- **Bot chính:** chọn một bot riêng làm bot chính ở phần Quyền, và bật gợi ý chủ động nếu muốn. Gợi ý tắt sẵn.
+- **Dashboard** trong Labs gom mọi thẻ chờ duyệt, câu hỏi và kết nối của các bot vào một chỗ.
+- Phòng chat chung có mục chọn người khác được dùng gì của bot: chỉ trong phòng, thêm kiến thức, hay thêm cả ứng dụng.
 - **Live mở nhạc, phim:** nói "mở nhạc Trịnh" hay "bật bài Nối vòng tay lớn" là VNBot tìm trên YouTube rồi mở kết quả đầu tiên. Nói thêm "trên Spotify" hoặc "trên Zing MP3" để đổi chỗ nghe.
+
+### Thay đổi
+
+- Mất mạng vẫn nhắn được: tin chờ trên máy, có nhãn đang chờ, và gửi đúng một lần khi có mạng lại.
+- Gói ChatGPT hết lượt thì bot chuyển sang AI dự phòng và báo một dòng. AI dự phòng tính tiền thì hỏi bạn trước.
+- Lỗi AI nói rõ vì sao, khi nào dùng lại được và ai là người sửa.
+- Máy tắt làm lỡ quy trình thì khi mở lại, VNBot hỏi một câu có chạy bù không.
+- Mở ứng dụng, đổi cuộc trò chuyện và đánh dấu đã đọc nhanh hơn; bộ cài nhẹ hơn.
+- Tài khoản mới bắt đầu với một bot riêng, người khác trong Không gian không thấy. Bot có từ trước giữ nguyên quyền cũ.
+- Dùng VNBot Cloud thì mục Cài đặt có nút xóa tài khoản.
+
+### Đã sửa
+
+- **Windows:** ứng dụng không còn tự tắt khi mở lại ngay sau khi thoát hoặc lúc đang cài bản cập nhật.
+- **macOS:** bấm **Kiểm tra kết nối** với máy chủ nằm sau cổng bảo vệ không còn làm tắt ứng dụng.
+- Cuộc trò chuyện vẫn đứng ở cuối khi ảnh hoặc bản xem trước tải xong và cao thêm.
+- Bot không còn chép mã trang nội bộ vào câu trả lời sau khi sửa trang.
+- Sau cuộc gọi, bot làm việc tiếp theo ngay, không chờ lượt thử lại.
+- Câu trả lời nhắc nhiều bot có tên gần giống nhau thì gắn liên kết đúng bot.
 
 ## [0.7.2] - 2026-12-28
 
