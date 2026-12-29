@@ -18,15 +18,26 @@ export const ZaloErrorSchema = z.enum([
   "unavailable",
 ]);
 export type ZaloError = z.infer<typeof ZaloErrorSchema>;
+/** Whom a personal account answers. Friends and family are never read unless everyone is chosen. */
+export const ZaloAudienceSchema = z.object({
+  people: z.enum(["strangers", "everyone"]),
+  /** Group chats, and there only when the account is mentioned. */
+  groups: z.boolean(),
+});
+export type ZaloAudience = z.infer<typeof ZaloAudienceSchema>;
+export const ZALO_DEFAULT_AUDIENCE: ZaloAudience = { people: "strangers", groups: false };
 export const ZaloConnectionSchema = z.object({
   id: Id,
   way: ZaloWaySchema,
   botId: Id,
-  status: z.enum(["setup", "starting", "connected", "error"]),
+  /** "scan": a personal account waits for its code to be scanned, also when reconnecting. */
+  status: z.enum(["setup", "scan", "starting", "connected", "error"]),
   lastError: ZaloErrorSchema.nullable(),
   webhookUrl: z.string().url().optional(),
   callbackUrl: z.string().url().optional(),
   authorizationUrl: z.string().url().optional(),
+  /** Personal accounts only. */
+  audience: ZaloAudienceSchema.optional(),
   pausedThreadIds: z.array(Id),
 });
 export type ZaloConnection = z.infer<typeof ZaloConnectionSchema>;
@@ -64,10 +75,15 @@ export type ZaloSubmit = z.infer<typeof ZaloSubmitSchema>;
 /** Begin shows OA URLs before submit, or starts personal QR login immediately. */
 export const zaloRpc = {
   list: oc.output(ZaloStatusSchema),
-  begin: oc.input(z.object({ way: ZaloWaySchema, botId: Id })).output(ZaloConnectionSchema),
+  begin: oc
+    .input(z.object({ way: ZaloWaySchema, botId: Id, audience: ZaloAudienceSchema.optional() }))
+    .output(ZaloConnectionSchema),
   submit: oc.input(ZaloSubmitSchema).output(ZaloConnectionSchema),
   pollQr: oc.input(connection).output(ZaloQrSchema),
   changeBot: oc.input(connection.extend({ botId: Id })).output(ZaloConnectionSchema),
+  setAudience: oc
+    .input(connection.extend({ audience: ZaloAudienceSchema }))
+    .output(ZaloConnectionSchema),
   setPaused: oc
     .input(connection.extend({ threadId: Id, paused: z.boolean() }))
     .output(ZaloConnectionSchema),
