@@ -12,6 +12,8 @@ export type PendingSend = SendState & {
   text: string;
   /** The chat's newest message seq when the send began. */
   afterSeq: number;
+  /** True while queued locally awaiting network connectivity. */
+  waitingForNetwork?: boolean;
   replyToMessageId?: string;
   replyQuote?: string;
   replyQuotes?: ReplyQuote[];
@@ -41,7 +43,9 @@ export function withPendingSends(
   return [
     ...messages,
     ...unmatched.map((send) => ({
-      id: `pending:${send.clientNonce}`,
+      id: send.waitingForNetwork
+        ? `pending:offline:${send.clientNonce}`
+        : `pending:${send.clientNonce}`,
       threadId,
       seq: ++seq,
       role: "user" as const,
