@@ -3223,7 +3223,7 @@ msgstr "बॉट से पूछ रहे हैं"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "दुकान से पूछ रहा है"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4754,7 +4754,7 @@ msgstr "बदलाव अगली बार कंप्यूटर शु�
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "ग्राहक सेवा बदल रहा है"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5062,7 +5062,7 @@ msgstr "शेड्यूल जांच रहे हैं"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "दुकान की जांच कर रहा है"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14355,7 +14355,7 @@ msgstr "छह लोगों के लिए सरल व्यंजन ख
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "दुकान के उत्पाद देख रहा है"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16580,7 +16580,7 @@ msgstr "जब \"{title}\" फिर से स्टॉक में आए त
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "ग्राहक की जरूरत नोट कर रहा है"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18628,7 +18628,7 @@ msgstr "चैट इतिहास पढ़ रहे हैं"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "ग्राहक सेवा पढ़ रहा है"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18669,7 +18669,7 @@ msgstr "स्किल पढ़ रहे हैं: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "ग्राहक की फ़ाइल पढ़ रहा है"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21257,7 +21257,7 @@ msgstr "संदेश भेज रहे हैं"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "दुकान की फ़ाइल भेज रहा है"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

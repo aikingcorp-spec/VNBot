@@ -3217,7 +3217,7 @@ msgstr "Bertanya kepada bot"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "Menanyakan ke toko"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4748,7 +4748,7 @@ msgstr "Perubahan berlaku saat komputer dinyalakan berikutnya. Browser opsional 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "Mengubah layanan pelanggan"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5056,7 +5056,7 @@ msgstr "Memeriksa jadwal"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "Memeriksa toko"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14349,7 +14349,7 @@ msgstr "Mencari hidangan sederhana untuk enam orang…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "Mencari produk toko"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16574,7 +16574,7 @@ msgstr "Beri tahu saya saat \"{title}\" tersedia kembali: {url}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "Mencatat kebutuhan pelanggan"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18622,7 +18622,7 @@ msgstr "Membaca riwayat obrolan"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "Membaca layanan pelanggan"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18663,7 +18663,7 @@ msgstr "Membaca keahlian: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "Membaca file pelanggan"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21251,7 +21251,7 @@ msgstr "Mengirim pesan"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "Mengirim file toko"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

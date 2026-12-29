@@ -3223,7 +3223,7 @@ msgstr "봇에게 질문 중"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "매장에 문의하는 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4754,7 +4754,7 @@ msgstr "변경 사항은 컴퓨터가 다음에 시작될 때 적용됩니다. �
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "고객 지원을 변경하는 중"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5062,7 +5062,7 @@ msgstr "일정 확인 중"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "매장을 확인하는 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14355,7 +14355,7 @@ msgstr "6인분 간단한 요리 찾는 중…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "매장 상품을 찾는 중"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16580,7 +16580,7 @@ msgstr "\"{title}\"이(가) 재입고되면 알려 주세요: {url}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "고객 요청 사항을 메모하는 중"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18628,7 +18628,7 @@ msgstr "채팅 기록 읽는 중"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "고객 지원을 읽는 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18669,7 +18669,7 @@ msgstr "스킬 읽는 중: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "고객 파일을 읽는 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21257,7 +21257,7 @@ msgstr "메시지 보내는 중"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "매장 파일을 보내는 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

@@ -3217,7 +3217,7 @@ msgstr "กำลังถามบอท"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "กำลังสอบถามร้านค้า"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4748,7 +4748,7 @@ msgstr "การเปลี่ยนแปลงจะมีผลเมื่
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "กำลังปรับการดูแลลูกค้า"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5056,7 +5056,7 @@ msgstr "กำลังตรวจสอบกำหนดการ"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "กำลังตรวจสอบร้านค้า"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14349,7 +14349,7 @@ msgstr "กำลังค้นหาเมนูง่ายๆ สำหร�
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "กำลังค้นหาสินค้าของร้าน"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16574,7 +16574,7 @@ msgstr "แจ้งเตือนฉันเมื่อ \"{title}\" กล�
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "กำลังจดสิ่งที่ลูกค้าต้องการ"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18622,7 +18622,7 @@ msgstr "กำลังอ่านประวัติแชท"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "กำลังอ่านข้อมูลการดูแลลูกค้า"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18663,7 +18663,7 @@ msgstr "กำลังอ่านสกิล: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "กำลังอ่านไฟล์ของลูกค้า"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21251,7 +21251,7 @@ msgstr "กำลังส่งข้อความ"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "กำลังส่งไฟล์ของร้าน"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

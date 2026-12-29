@@ -3218,7 +3218,7 @@ msgstr "Звертання до бота"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "Запитує у магазину"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4749,7 +4749,7 @@ msgstr "Зміни набудуть чинності під час наступ�
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "Змінює підтримку клієнтів"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5057,7 +5057,7 @@ msgstr "Перевірка розкладу"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "Перевіряє магазин"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14350,7 +14350,7 @@ msgstr "Пошук простих страв для шістьох…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "Шукає товари магазину"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16575,7 +16575,7 @@ msgstr "Повідом мене, коли «{title}» знову буде в н�
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "Занотовує, що потрібно клієнту"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18623,7 +18623,7 @@ msgstr "Читання історії чату"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "Читає підтримку клієнтів"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18664,7 +18664,7 @@ msgstr "Читання навички: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "Читає файл клієнта"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21252,7 +21252,7 @@ msgstr "Надсилання повідомлення"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "Надсилає файл магазину"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

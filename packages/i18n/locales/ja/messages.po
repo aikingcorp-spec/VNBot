@@ -3223,7 +3223,7 @@ msgstr "ボットに質問中"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "店舗に問い合わせ中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4754,7 +4754,7 @@ msgstr "変更はコンピューターの次回起動時に適用されます。
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "カスタマーケアを変更中"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5062,7 +5062,7 @@ msgstr "スケジュールを確認中"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "店舗を確認中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14355,7 +14355,7 @@ msgstr "6人分の簡単な料理を検索中…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "店舗の商品を検索中"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16580,7 +16580,7 @@ msgstr "「{title}」が再入荷したら通知してください: {url}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "お客様の要望を記録中"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18628,7 +18628,7 @@ msgstr "チャット履歴を読み込み中"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "カスタマーケアを読み込み中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18669,7 +18669,7 @@ msgstr "スキルを読み込み中: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "お客様のファイルを読み込み中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21257,7 +21257,7 @@ msgstr "メッセージを送信中"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "店舗のファイルを送信中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

@@ -3224,7 +3224,7 @@ msgstr "正在詢問機器人"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "正在詢問商店"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4755,7 +4755,7 @@ msgstr "變更會在電腦下次啟動時套用。選用的瀏覽器會在首次
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "正在修改客服設定"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5063,7 +5063,7 @@ msgstr "正在檢查排程"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "正在檢查商店"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14356,7 +14356,7 @@ msgstr "正在尋找六人份的簡單菜譜…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "正在查詢商店商品"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16581,7 +16581,7 @@ msgstr "「{title}」補貨時通知我：{url}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "正在記錄客戶需求"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18629,7 +18629,7 @@ msgstr "正在讀取聊天歷史"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "正在讀取客服資訊"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18670,7 +18670,7 @@ msgstr "正在讀取技能：{detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "正在讀取客戶檔案"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21258,7 +21258,7 @@ msgstr "正在傳送訊息"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "正在傳送商店檔案"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

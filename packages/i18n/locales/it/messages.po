@@ -3217,7 +3217,7 @@ msgstr "Consultazione del bot"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "Chiede al negozio"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4748,7 +4748,7 @@ msgstr "Le modifiche si applicano al prossimo avvio del computer. I browser faco
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "Modifica l'assistenza clienti"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5056,7 +5056,7 @@ msgstr "Controllo della pianificazione"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "Controlla il negozio"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14349,7 +14349,7 @@ msgstr "Ricerca di piatti semplici per sei…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "Cerca i prodotti del negozio"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16574,7 +16574,7 @@ msgstr "Avvisami quando \"{title}\" torna disponibile: {url}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "Annota ciò di cui ha bisogno il cliente"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18622,7 +18622,7 @@ msgstr "Lettura cronologia chat"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "Legge l'assistenza clienti"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18663,7 +18663,7 @@ msgstr "Lettura competenza: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "Legge il file del cliente"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21251,7 +21251,7 @@ msgstr "Invio messaggio"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "Invia un file del negozio"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

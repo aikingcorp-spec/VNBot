@@ -3223,7 +3223,7 @@ msgstr "שואל את הבוט"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking the shop"
-msgstr ""
+msgstr "שואל את החנות"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
@@ -4754,7 +4754,7 @@ msgstr "השינויים יחולו בהפעלה הבאה של המחשב. דפ�
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
-msgstr ""
+msgstr "מעדכן את שירות הלקוחות"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -5062,7 +5062,7 @@ msgstr "בודק את התזמון"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking the shop"
-msgstr ""
+msgstr "בודק את החנות"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14355,7 +14355,7 @@ msgstr "מחפש מנות פשוטות לשישה…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking up the shop's products"
-msgstr ""
+msgstr "מחפש את מוצרי החנות"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -16580,7 +16580,7 @@ msgstr "תעדכן אותי כש-\"{title}\" חוזר למלאי: {url}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Noting what the customer needs"
-msgstr ""
+msgstr "רושם את מה שהלקוח צריך"
 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
@@ -18628,7 +18628,7 @@ msgstr "קורא היסטוריית צ׳אט"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading customer care"
-msgstr ""
+msgstr "קורא את שירות הלקוחות"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
@@ -18669,7 +18669,7 @@ msgstr "קורא מיומנות: {detail}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading the customer's file"
-msgstr ""
+msgstr "קורא את הקובץ של הלקוח"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21257,7 +21257,7 @@ msgstr "שולח הודעה"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a shop file"
-msgstr ""
+msgstr "שולח קובץ מהחנות"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
