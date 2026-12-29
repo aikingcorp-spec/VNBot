@@ -169,6 +169,16 @@ export function useTranscriptView({
       answerableAskIds,
       dismissableAskIds,
       running: workingRuns.length > 0,
+      emptyBot:
+        !inGroup && active
+          ? {
+              id: active.id,
+              name: active.name,
+              color: active.color,
+              avatarSet: active.avatarSet,
+              status: active.status,
+            }
+          : undefined,
       workingBots,
       workingRoutine: workingRoutineName(workingRuns),
       memberName: resolveMemberName,

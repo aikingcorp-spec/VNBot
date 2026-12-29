@@ -10,7 +10,7 @@ import {
   isComposingProgress,
   isOwnMessage,
   isPeerReceiptBlocks,
-  liveActivityLine,
+  isRunWaitingOnUser,
   otherAuthor,
   peerExchangeLines,
   projectBotMentions,
@@ -20,9 +20,7 @@ import {
   unreadDividerMessageId,
   voiceChatHoldsMessage,
 } from "@rakazo/core";
-import { modelRetryLabel } from "@rakazo/i18n/run-error";
-import { workingLabel as genericWorkingLabel, workingFallback } from "@rakazo/i18n/working-label";
-import { Button, Spinner } from "@rakazo/ui-web";
+import { BotAvatar, Button, Spinner } from "@rakazo/ui-web";
 import { ArrowDown, Reply } from "lucide-react";
 import type { CSSProperties } from "react";
 import {
@@ -44,7 +42,8 @@ import {
   lastSelectedText,
   quoteDraftForSelection,
 } from "../../../lib/chat/quote-selection";
-import { currentWork, messageHasVisibleBlocks } from "../../../lib/chat/tool-activity-view";
+import { compactRosterStatusLabel } from "../../../lib/chat/roster-status";
+import { messageHasVisibleBlocks } from "../../../lib/chat/tool-activity-view";
 import { TRANSCRIPT_CONTENT_PADDING } from "../../../lib/chat/transcript-layout";
 import {
   firstReplyRow,
@@ -53,17 +52,10 @@ import {
   transcriptMovedDown,
 } from "../../../lib/chat/transcript-scroll";
 import { projectPageCards } from "../../../lib/pages/page-cards";
-import {
-  failedRecordedStep,
-  finishedRecordedStep,
-  stoppedRecordedStep,
-  toolActivityLine,
-  usingKnownTool,
-  usingRecordedStep,
-} from "../../../lib/tool-activity-label";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { PointPanelContext } from "../point-ask/point-panel-context";
 import { isEditableTarget } from "../shell-shortcuts";
+import { chatWorkingState } from "./chat-activity-label";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import { helperRowKey } from "./helper-details";
 import type { GalleryImage } from "./image-gallery";
@@ -97,6 +89,7 @@ export const Transcript = memo(function Transcript({
   answerableAskIds,
   dismissableAskIds,
   running,
+  emptyBot,
   workingBots,
   workingRoutine,
   userBubble,
@@ -305,31 +298,11 @@ export const Transcript = memo(function Transcript({
     unreadDividerId,
     (message) => !isHandoff(message),
   );
-  const work = currentWork(messages, showToolActivity);
-  const activity = liveActivityLine(messages);
-  const retrying = activity?.modelRetry;
-  const retryLabel = modelRetryLabel(activity);
-  const activityText = activity?.text.trim();
-  const workingLabel =
-    retryLabel ??
-    (work.kind === "detail"
-      ? toolActivityLine(work.line, work.toolId)
-      : work.kind === "tool"
-        ? usingKnownTool(work.toolId, activityText)
-        : work.kind === "step"
-          ? usingRecordedStep(work.label, activityText)
-          : work.kind === "finished"
-            ? finishedRecordedStep(work.label)
-            : work.kind === "failed"
-              ? failedRecordedStep(work.label)
-              : work.kind === "stopped"
-                ? stoppedRecordedStep(work.label)
-                : activityText && !workingRoutine
-                  ? genericWorkingLabel()
-                  : workingFallback(messages, workingRoutine));
-  const activityLine =
-    retryLabel ??
-    (work.kind === "detail" ? work.line : work.kind === "tool" ? workingLabel : undefined);
+  const { activity, retrying, workingLabel, activityLine } = chatWorkingState(
+    messages,
+    showToolActivity,
+    workingRoutine,
+  );
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;
@@ -902,6 +875,36 @@ export const Transcript = memo(function Transcript({
               </Fragment>
             );
           })}
+          {!pointPanel && olderCursor == null && shownItems.length === 0 && !running && emptyBot ? (
+            <div
+              data-testid="empty-chat-mascot"
+              className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-8 text-center"
+            >
+              <BotAvatar
+                avatarSet={emptyBot.avatarSet}
+                color={emptyBot.color}
+                identity={emptyBot.id}
+                size={88}
+                status={emptyBot.status}
+              />
+              <div className="space-y-1">
+                <p dir="auto" className="text-heading3 font-medium text-foreground">
+                  {emptyBot.name}
+                </p>
+                <p
+                  className={`text-body-sm ${
+                    emptyBot.status === "failed"
+                      ? "font-medium text-destructive"
+                      : isRunWaitingOnUser(emptyBot.status)
+                        ? "font-medium text-warning"
+                        : "text-muted-foreground"
+                  }`}
+                >
+                  {compactRosterStatusLabel(emptyBot.status ?? "") ?? t`Nhắn gì đó để bắt đầu`}
+                </p>
+              </div>
+            </div>
+          ) : null}
           {running && activity?.quotaRetryAt !== undefined ? (
             <div role="status" className="px-1 text-body text-muted-foreground">
               {activityLine}

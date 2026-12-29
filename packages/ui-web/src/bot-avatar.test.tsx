@@ -291,3 +291,49 @@ it("marks only the proactive avatar across changes to the account's set", () => 
     expect(avatar(false)).not.toContain(proactiveStar.path);
   }
 });
+
+it("shows non-color badges for waiting and error states on readable VNBot sizes and marks completed runs done", () => {
+  const waiting = renderToString(
+    <BotAvatar
+      color="#C8322B::shape_6"
+      avatarSet="vnbot"
+      identity="wait-bot"
+      activity="waiting"
+      size={38}
+    />,
+  );
+  expect(waiting).toContain('data-avatar-badge="waiting"');
+
+  const error = renderToString(
+    <BotAvatar
+      color="#F2B705::shape_7"
+      avatarSet="vnbot"
+      identity="err-bot"
+      activity="error"
+      size={38}
+    />,
+  );
+  expect(error).toContain('data-avatar-badge="error"');
+
+  const tiny = renderToString(
+    <BotAvatar
+      color="#F2B705::shape_7"
+      avatarSet="vnbot"
+      identity="tiny-bot"
+      activity="error"
+      size={18}
+    />,
+  );
+  expect(tiny).not.toContain("data-avatar-badge");
+
+  const done = renderToString(
+    <BotAvatar
+      color="#1FA7A0::shape_0"
+      avatarSet="vnbot"
+      identity="done-bot"
+      status="completed"
+      size={38}
+    />,
+  );
+  expect(done).toContain('data-done="true"');
+});
