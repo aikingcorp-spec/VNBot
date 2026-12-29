@@ -178,3 +178,21 @@ it("keeps the English summary of an internal server error when nothing is transl
     "Something went wrong. Try again.",
   );
 });
+
+it("translates new AI connection, model, and provider-down errors into Vietnamese without generic fallback", async () => {
+  await loadViCatalog();
+  for (const raw of [
+    "Connect that model provider first",
+    "Unknown model for that provider",
+    "This model provider is not allowed on this server.",
+    "Sign-in expired.",
+    '500: {"error":{"type":"server_error","message":"boom"}}',
+  ]) {
+    const result = normalizeRunError(raw, translateRunError, i18n.locale);
+    expect(result.summary).not.toBe("Đã có lỗi xảy ra. Hãy thử lại.");
+  }
+  expect(
+    normalizeRunError('500: {"error":{"type":"server_error","message":"boom"}}', translateRunError, i18n.locale)
+      .summary,
+  ).toContain("đang gặp sự cố tạm thời");
+});

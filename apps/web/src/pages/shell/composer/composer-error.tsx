@@ -180,6 +180,24 @@ export function ComposerError({
   const normalizedRunError = runError
     ? normalizeRunError(runError, translateRunError, i18n.locale || "en")
     : null;
+  const effectiveFixBy = normalizedRunError?.fixBy
+    ? normalizedRunError.fixBy === "user" &&
+      billing &&
+      !billing.canManage &&
+      (normalizedRunError.kind === "credit" ||
+        normalizedRunError.kind === "spending" ||
+        normalizedRunError.recovery === "connection")
+      ? "spaceOwner"
+      : normalizedRunError.fixBy
+    : undefined;
+  const fixByLabel =
+    !sendError && effectiveFixBy
+      ? effectiveFixBy === "provider"
+        ? t`Người xử lý: Nhà cung cấp AI.`
+        : effectiveFixBy === "spaceOwner"
+          ? t`Người xử lý: Chủ Không gian.`
+          : t`Người xử lý: Bạn.`
+      : null;
   const creditFailureRunId =
     !sendError &&
     runErrorId &&
@@ -360,6 +378,14 @@ export function ComposerError({
           null)
         )}
         {hoursOut && !canPay && <> {t`Ask your organization owner or an admin.`}</>}
+        {fixByLabel ? (
+          <span
+            data-testid="composer-error-owner"
+            className="ms-1 text-muted-foreground"
+          >
+            {fixByLabel}
+          </span>
+        ) : null}
         {warning && onSendAsFile ? (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
