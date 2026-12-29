@@ -143,7 +143,7 @@ function SalesTodayPage() {
         { value: d.news, label: "Khách mới", delta: "+24%", icon: "user-plus", color: dark ? "#c084fc" : "#7c3aed", trend: [2, 3, 2, 4, 5, 6] },
       ]} />
       <Grid columns={3}>
-        <Section span={2} icon="chart-column" heading={period === "today" ? "Doanh thu theo giờ" : "Doanh thu theo ngày"} subtitle="Đơn vị: nghìn đồng (VNĐ)">
+        <Section span={2} icon="chart-column" heading={period === "today" ? "Doanh thu theo giờ" : "Doanh thu theo ngày"}>
           <Columns points={d.hours} />
         </Section>
         <Section icon="target" heading="Mục tiêu & Thanh toán">

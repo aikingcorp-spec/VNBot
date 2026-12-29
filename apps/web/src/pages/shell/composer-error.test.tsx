@@ -246,7 +246,7 @@ it("offers adding a backup AI when ChatGPT allowance ends with no model picker b
   const action = container?.querySelector<HTMLButtonElement>(
     '[data-testid="composer-error-action"]',
   );
-  expect(action?.textContent).toBe("Thêm AI dự phòng");
+  expect(action?.textContent).toBe("Add a backup AI");
   act(() => action?.click());
   expect(onOpenConnections).toHaveBeenCalledOnce();
 });

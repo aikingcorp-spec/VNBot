@@ -1,16 +1,16 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { pageViewerCode } from "../../../../packages/page-kit/src/compile";
-import { PAGE_KIT_GUIDE } from "../../../../packages/page-kit/src/guide.prompt";
-import { buildPageRuntime } from "../../../../packages/page-kit/src/runtime-build";
+import { pageViewerCode } from "@rakazo/page-kit/compile";
+import { PAGE_KIT_GUIDE } from "@rakazo/page-kit/guide";
+import { buildPageRuntime } from "@rakazo/page-kit/runtime-build";
 
-const EXAMPLES = [...PAGE_KIT_GUIDE.matchAll(/### Example: ([^\n]+)\n```jsx\n([\s\S]*?)\n```/g)].map(
-  (match) => ({
-    slug: match[1]!.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-    name: match[1]!,
-    source: match[2]!,
-  }),
-);
+const EXAMPLES = [
+  ...PAGE_KIT_GUIDE.matchAll(/### Example: ([^\n]+)\n```jsx\n([\s\S]*?)\n```/g),
+].map((match) => ({
+  slug: match[1]!.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  name: match[1]!,
+  source: match[2]!,
+}));
 
 let runtime = "";
 test.beforeAll(async () => {
@@ -47,7 +47,10 @@ for (const theme of ["light", "dark"] as const) {
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
-        expect(overflow, `${example.slug} ${theme} ${width}px horizontal overflow`).toBeLessThanOrEqual(1);
+        expect(
+          overflow,
+          `${example.slug} ${theme} ${width}px horizontal overflow`,
+        ).toBeLessThanOrEqual(1);
         const file = testInfo.outputPath(`dashboard-${example.slug}-${theme}-${width}.png`);
         await page.screenshot({ path: file, fullPage: true, caret: "hide" });
         await testInfo.attach(`${example.slug}-${theme}-${width}`, {

@@ -74,13 +74,14 @@ export function ChatHeader({
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
   const waiting = !inGroup && Boolean(active && isRunWaitingOnUser(active.status));
   const failed = !inGroup && active?.status === "failed";
-  const headerStatusText = !inGroup && active
-    ? running && activityLabel
-      ? activityLabel
-      : waiting || failed
-        ? compactRosterStatusLabel(active.status)
-        : null
-    : null;
+  const headerStatusText =
+    !inGroup && active
+      ? running && activityLabel
+        ? activityLabel
+        : waiting || failed
+          ? compactRosterStatusLabel(active.status)
+          : null
+      : null;
   const emphasized = !inGroup && Boolean(headerStatusText);
   const botAvatarSize = emphasized ? (phone ? 30 : 34) : 26;
   return (
@@ -112,7 +113,9 @@ export function ChatHeader({
           variant="floating"
           size="lg"
           data-testid="bot-settings-trigger"
-          data-bot-status={headerStatusText ? (failed ? "error" : waiting ? "waiting" : "working") : undefined}
+          data-bot-status={
+            headerStatusText ? (failed ? "error" : waiting ? "waiting" : "working") : undefined
+          }
           aria-expanded={panelOpen}
           onClick={onTogglePanel}
           className={cn(

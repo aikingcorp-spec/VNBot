@@ -17,7 +17,7 @@ export function serverAdminCopy(
     detail: first
       ? t`An admin can set up chat apps and the default model for everyone.`
       : isMachineOwner
-        ? t`Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt.`
+        ? t`Admin access is not on for this computer yet. Open the guide to turn it on.`
         : t`Ask your server operator for access to shared settings.`,
     action: first ? t`Set up admin` : t`How to get access`,
     instructions: setup.needsVerification

@@ -195,10 +195,10 @@ export function ComposerError({
   const fixByLabel =
     !sendError && effectiveFixBy
       ? effectiveFixBy === "provider"
-        ? t`Người xử lý: Nhà cung cấp AI.`
+        ? t`Who can fix it: the AI provider.`
         : effectiveFixBy === "spaceOwner"
-          ? t`Người xử lý: Chủ Không gian.`
-          : t`Người xử lý: Bạn.`
+          ? t`Who can fix it: the Space owner.`
+          : t`Who can fix it: you.`
       : null;
   const creditFailureRunId =
     !sendError &&
@@ -242,8 +242,8 @@ export function ComposerError({
     recovery === "model"
       ? normalizedRunError?.kind === "credit" || normalizedRunError?.kind === "spending"
         ? canSwitchModelOnError && onSwitchModel
-          ? { label: t`Đổi AI`, onClick: onSwitchModel }
-          : { label: t`Thêm AI dự phòng`, onClick: onOpenConnections }
+          ? { label: t`Switch AI`, onClick: onSwitchModel }
+          : { label: t`Add a backup AI`, onClick: onOpenConnections }
         : {
             label: canSwitchModelOnError ? t`Switch model` : t`Choose a model`,
             onClick: canSwitchModelOnError && onSwitchModel ? onSwitchModel : onOpenModels,

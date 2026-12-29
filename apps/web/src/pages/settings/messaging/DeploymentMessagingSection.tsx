@@ -56,7 +56,7 @@ export function DeploymentMessagingSection({
       <p className="mt-1 text-body">{status.setupApps.join(", ")}</p>
       <p className="mt-1 text-body-sm text-muted-foreground">
         {isMachineOwner ? (
-          <Trans>Bật quyền quản trị để tự thiết lập các ứng dụng này.</Trans>
+          <Trans>Turn on admin access to set these apps up yourself.</Trans>
         ) : (
           <Trans>Ask your server operator to enable these apps.</Trans>
         )}{" "}

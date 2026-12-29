@@ -519,13 +519,13 @@ export function RoutineEditor({
                   const hhmm = localizedClock(preset.time, "en-GB").padStart(5, "0");
                   return hhmm.startsWith("0") ? hhmm.slice(1) : hhmm;
                 });
-              const uniqueTimes = [...new Set(times)];
-              return uniqueTimes.length > 0 ? (
+              const onAt = [...new Set(times)].join(", ");
+              return onAt ? (
                 <p
                   data-testid="routine-machine-on-note"
                   className="mb-2 text-body-sm text-muted-foreground"
                 >
-                  {t`Máy này phải bật lúc ${uniqueTimes.join(", ")}.`}
+                  {t`This computer must be on at ${onAt}.`}
                 </p>
               ) : null;
             })()

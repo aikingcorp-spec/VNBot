@@ -221,7 +221,7 @@ export function PersonalLinqDialog({
 
           <Field>
             <FieldLabel htmlFor={`${idPrefix}-secret`}>
-              <Trans>Mã xác thực ký</Trans>
+              <Trans>Signing code</Trans>
             </FieldLabel>
             <Input
               id={`${idPrefix}-secret`}
