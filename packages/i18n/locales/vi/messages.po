@@ -27660,8 +27660,8 @@ msgid "Zalo community"
 msgstr "Cộng đồng Zalo"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Zalo did not accept this. Check that you pasted all of it."
-msgstr "Zalo không nhận mã này. Xem lại đã dán đủ chưa."
+msgid "Zalo did not accept this code. Copy it again, or get a new one: a newer code may have replaced it."
+msgstr "Zalo không nhận mã này. Hãy chép lại, hoặc lấy mã mới: có thể mã này đã bị mã mới hơn thay thế."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."

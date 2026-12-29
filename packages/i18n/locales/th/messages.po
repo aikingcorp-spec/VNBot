@@ -27654,8 +27654,8 @@ msgid "Zalo community"
 msgstr "ชุมชน Zalo"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Zalo did not accept this. Check that you pasted all of it."
-msgstr "Zalo ไม่ยอมรับข้อมูลนี้ ตรวจสอบว่าคุณวางครบทั้งหมดแล้ว"
+msgid "Zalo did not accept this code. Copy it again, or get a new one: a newer code may have replaced it."
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."

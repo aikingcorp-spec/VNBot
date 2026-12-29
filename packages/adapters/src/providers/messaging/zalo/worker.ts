@@ -376,6 +376,7 @@ export class ChannelWorker {
       // A downloaded release that never got going may be the one at fault; the packaged one decides.
       const conclusive = answered || scanning || release.version === packaged;
       if (stopped && terminal(stopped) && conclusive) {
+        getLogger().warn("channel stopped", { provider, way: row.channelWay, reason: stopped });
         await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");
         return;
       }

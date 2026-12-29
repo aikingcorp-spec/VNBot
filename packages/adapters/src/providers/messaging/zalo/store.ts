@@ -32,6 +32,7 @@ import {
   recordSecretCleanup,
   savedSecretIn,
 } from "../../../secrets/secret-cleanup.js";
+import { pastedToken } from "./bot.js";
 import { Credentials } from "./protocol.js";
 
 export const provider = "zalo";
@@ -294,7 +295,7 @@ export class ZaloConnections {
     await this.replace(
       row,
       input.way === "bot"
-        ? { way: "bot", token: input.token }
+        ? { way: "bot", token: pastedToken(input.token) }
         : {
             way: "oa",
             appId: input.appId,

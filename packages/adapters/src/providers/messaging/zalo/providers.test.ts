@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { deferred } from "@rakazo/core/test-async";
 import { expect, it, vi } from "vitest";
 import type { API, Zalo } from "zca-js";
-import { Bot } from "./bot.js";
+import { Bot, pastedToken } from "./bot.js";
 import { OfficialAccount } from "./oa.js";
 import { Personal } from "./personal.js";
 import type { Event, Send } from "./protocol.js";
@@ -230,6 +230,14 @@ it("keeps personal QR and session in memory, listens for self messages and space
   ]);
   personal.stop();
   expect(listener.stop).toHaveBeenCalledOnce();
+});
+
+it.each([
+  "123456789:AbC_dEf-123456",
+  "  123456789:AbC_dEf-123456\u200b ",
+  "Tạo bot thành công! Bot Token: 123456789:AbC_dEf-123456 Hãy giữ kín mã này.",
+])("finds Zalo's code in what was pasted: %s", (pasted) => {
+  expect(pastedToken(pasted)).toBe("123456789:AbC_dEf-123456");
 });
 
 it("keeps a saved sign-in when Zalo cannot be reached, and drops one Zalo refuses", async () => {

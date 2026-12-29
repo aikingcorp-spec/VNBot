@@ -3,6 +3,11 @@ import { fields, media, responseFields, str, timestamp, upload } from "./common.
 import type { Emit, Send } from "./protocol.js";
 import { ChannelFailure, Inbound, splitText } from "./protocol.js";
 
+/** The code inside what was pasted: people copy the whole message Zalo sent them. */
+export function pastedToken(text: string): string {
+  return /\d{5,}:[A-Za-z0-9_-]{8,}/.exec(text)?.[0] ?? text.replace(/[\s\u200b-\u200d\ufeff]/g, "");
+}
+
 export function botMessage(update: unknown) {
   const envelope = fields(update);
   const message = fields(envelope.message);

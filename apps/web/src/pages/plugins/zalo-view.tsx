@@ -171,7 +171,7 @@ function useZaloError(): (error: ZaloError) => string {
   const { t } = useLingui();
   const messages: Record<ZaloError, string> = {
     public_address_required: t`Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot.`,
-    invalid_credentials: t`Zalo did not accept this. Check that you pasted all of it.`,
+    invalid_credentials: t`Zalo did not accept this code. Copy it again, or get a new one: a newer code may have replaced it.`,
     webhook_in_use: t`This Zalo Bot is already connected to another service. Disconnect it there, then reconnect.`,
     login_required: t`Zalo signed this account out. Connect it again.`,
     account_in_use: t`This account is open on Zalo Web somewhere else. Close it there, then reconnect.`,
