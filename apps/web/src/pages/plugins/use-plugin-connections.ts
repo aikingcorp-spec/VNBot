@@ -19,7 +19,6 @@ import { fetchFresh, writeSaved } from "@rakazo/core/query";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { watchAppDenial } from "../../lib/integrations/app-authorization";
 import { optionalCatalogFeedProbe } from "../../lib/integrations/optional-catalog-feed";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
@@ -235,6 +234,11 @@ export function usePluginConnections({
     },
   });
 
+  const accessSave = useSave({
+    save: (input: { connectionId: string; allBots: boolean; botIds: string[] }, client) =>
+      client.connections.setAccess(input),
+    stale: [...stale, queries.connections.list.key()],
+  });
   const revokeSave = useSave({
     save: (row: Connection, client) => client.connections.revoke({ connectionId: row.id }),
     stale,
@@ -264,26 +268,31 @@ export function usePluginConnections({
   });
   const pending =
     sourcePending ??
-    (connectSave.pending && connectSave.input
-      ? catalogItemKey(connectSave.input.item)
-      : revokeSave.pending && revokeSave.input
-        ? revokeSave.input.id
-        : renameSave.pending && renameSave.input
-          ? `rename:${renameSave.input.row.id}`
-          : uninstallSave.pending && uninstallSave.input
-            ? `uninstall:${catalogItemKey(uninstallSave.input)}`
-            : null);
+    (accessSave.pending && accessSave.input
+      ? `access:${accessSave.input.connectionId}`
+      : connectSave.pending && connectSave.input
+        ? catalogItemKey(connectSave.input.item)
+        : revokeSave.pending && revokeSave.input
+          ? revokeSave.input.id
+          : renameSave.pending && renameSave.input
+            ? `rename:${renameSave.input.row.id}`
+            : uninstallSave.pending && uninstallSave.input
+              ? `uninstall:${catalogItemKey(uninstallSave.input)}`
+              : null);
   const catalogError =
     notice ??
-    (connectSave.error
-      ? errorText(connectSave.error, t`Could not connect`)
-      : renameSave.error
-        ? errorText(renameSave.error, t`Could not rename connection`)
-        : revokeSave.error || uninstallSave.error
-          ? errorText(revokeSave.error ?? uninstallSave.error, t`Could not revoke connection`)
-          : null);
+    (accessSave.error
+      ? errorText(accessSave.error, t`Could not change which bots can use this app`)
+      : connectSave.error
+        ? errorText(connectSave.error, t`Could not connect`)
+        : renameSave.error
+          ? errorText(renameSave.error, t`Could not rename connection`)
+          : revokeSave.error || uninstallSave.error
+            ? errorText(revokeSave.error ?? uninstallSave.error, t`Could not revoke connection`)
+            : null);
   function setCatalogError(message: string | null) {
     setNotice(message);
+    accessSave.reset();
     connectSave.reset();
     revokeSave.reset();
     uninstallSave.reset();
@@ -292,6 +301,10 @@ export function usePluginConnections({
   function connect(item: ConnectionCatalogItem, target: CatalogConnectionTarget = "me") {
     setCatalogError(null);
     connectSave.run({ item, target });
+  }
+  function setAccess(row: Connection, access: { allBots: boolean; botIds: string[] }) {
+    setCatalogError(null);
+    accessSave.run({ connectionId: row.id, ...access });
   }
   function revokeAccount(row: Connection) {
     setCatalogError(null);
@@ -347,6 +360,7 @@ export function usePluginConnections({
     setCatalogError,
     itemConnected,
     connect,
+    setAccess,
     revokeAccount,
     uninstall,
     renameAccount,

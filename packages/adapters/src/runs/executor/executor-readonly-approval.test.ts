@@ -546,12 +546,13 @@ function fixture({
     connection: {
       findMany: vi.fn(async () =>
         connectedApps.map((provider) => ({
-          id: `conn-${provider}`,
-          connectorId: "composio",
+          id: route?.connectionId ?? `conn-${provider}`,
+          connectorId: route?.connectionId ? route.connectorId : "composio",
           provider,
           providerRef: null,
           displayName: provider,
           status: "connected",
+          allBots: true,
         })),
       ),
     },
@@ -1549,6 +1550,7 @@ describe("connector read-only metadata and approval enforcement", () => {
       const f = fixture({
         catalog,
         name: "demo_send_message__account",
+        connectedApps: ["demo"],
         route: {
           connectorId: "demo",
           resourceId: "resource-1",

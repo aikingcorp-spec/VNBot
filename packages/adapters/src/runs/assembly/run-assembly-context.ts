@@ -407,7 +407,10 @@ export async function buildTurnPrompt(
   } = parts.capabilities;
   const { approvedEffects, tools } = parts.tools;
   const { ctx } = parts;
-  const pluginLine = connectedPluginsInstruction(connectedPlugins);
+  const pluginLine = connectedPluginsInstruction(
+    connectedPlugins,
+    parts.connected.context.restrictedApps,
+  );
   const runSavedSkills = nonOwnerChatRun ? [] : savedSkills;
   const runAgentSkills = nonOwnerChatRun ? builtinAgentSkillRecords() : agentSkills;
   const taughtSkillIndex = runSavedSkills.slice(0, 20);

@@ -436,6 +436,8 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
         status: "connected",
         secretId: connectionSecret.id,
         providerRef: "remote-account-1",
+        allBots: false,
+        assignments: { create: { botId: bot.id, spaceId: seeded.team } },
       },
     });
     const modelSecret = await sourceSecrets.put(`${SECRET}-model`, context, { ephemeral: true });
@@ -781,6 +783,14 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
         where: { serverId, spaceId: seeded.team },
       }),
     ).toBe(1);
+    expect(
+      await asSystem(destination.prisma).botConnection.count({
+        where: {
+          spaceId: seeded.team,
+          connection: { allBots: false, secretId: seeded.connectionSecretId },
+        },
+      }),
+    ).toBe(1);
     expect(await dangling(destinationPool)).toEqual([]);
     expect(
       await asSystem(destination.prisma).space.count({ where: { id: seeded.elsewhere } }),
@@ -981,6 +991,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     expect(
       await source.space.count({ where: { id: { in: [seeded.team, seeded.defaultSpace] } } }),
     ).toBe(0);
+    expect(await source.botConnection.count({ where: { spaceId: seeded.team } })).toBe(0);
     expect(await source.spaceInvite.count({ where: { spaceId: seeded.team } })).toBe(0);
     expect(
       await source.mcpServer.findUniqueOrThrow({

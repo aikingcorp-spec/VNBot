@@ -5,6 +5,7 @@ import type {
   ConnectorEvent,
   ConnectorTool,
 } from "@rakazo/adapter-kit";
+import { APP_ACCESS_REFUSAL } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { catalogToolPrefix } from "../../../approvals/approval-effect.js";
 import {
@@ -46,7 +47,11 @@ function scopedAccounts(context: AdapterContext) {
   const accounts = (context.connectedConnections ?? []).filter(
     (account) => account.connectorId === "composio",
   );
+  // A single remaining account must stay pinned when a sibling is hidden from this bot.
   const personalCounts = new Map<string, number>();
+  for (const app of context.restrictedApps ?? []) {
+    if (app.connectorId === "composio") personalCounts.set(composioSlugKey(app.externalId), 1);
+  }
   for (const account of accounts) {
     if (account.organizationId) continue;
     const app = account.externalId.toLowerCase();
@@ -99,6 +104,10 @@ export function scopedAccountCallError(
   call: ConnectorCall,
   context: AdapterContext,
 ): string | undefined {
+  const restricted = context.restrictedApps?.filter((app) => app.connectorId === "composio") ?? [];
+  const all = [...personalComposioConnections(context), ...restricted].map((app) => app.externalId);
+  if (restricted.some((app) => callUsesToolkit(call, app.externalId, all)))
+    return APP_ACCESS_REFUSAL;
   const scoped = scopedAccounts(context);
   if (scoped.length === 0) return undefined;
   const connections = personalSessionConnections(context, scoped);

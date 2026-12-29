@@ -122,7 +122,8 @@ describe("AppTriggerService", () => {
     const watches = new Map<string, Watch>();
     const remove = vi.fn(async () => {});
     const prisma = {
-      routine: { findMany: async () => [{ subscriptions }] },
+      routine: { findMany: async () => [{ subscriptions, botId: "bot" }] },
+      connection: { findMany: async () => [] },
       externalTriggerAccount: { findMany: async () => accounts },
       externalTrigger: {
         findMany: async () =>

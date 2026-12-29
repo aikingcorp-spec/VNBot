@@ -78,8 +78,8 @@ const McpCardDecisionInput = z.object({
   messageId: Id.optional(),
 });
 
-/** Which agents can use an MCP server: all of them, or only `botIds`. */
-const McpServerAccessInput = z.object({
+/** Which agents can use a connection: all of them, or only `botIds`. */
+const BotAccessInput = z.object({
   allBots: z.boolean(),
   botIds: z.array(Id).max(500).default([]),
 });
@@ -233,15 +233,13 @@ export const integrationsRpc = {
         .input(
           z.object({
             config: McpServerConfigInput,
-            access: McpServerAccessInput,
+            access: BotAccessInput,
             spaceIds: z.array(Id).min(1),
           }),
         )
         .output(McpServerSchema),
       createForBots: oc
-        .input(
-          z.object({ config: McpServerConfigInput, botIds: McpServerAccessInput.shape.botIds }),
-        )
+        .input(z.object({ config: McpServerConfigInput, botIds: BotAccessInput.shape.botIds }))
         .output(McpServerSchema),
       /** `create` owned by the organization, for its owner and admins. Every member's agents in
        * each of its Spaces can use it. */
@@ -287,9 +285,7 @@ export const integrationsRpc = {
         )
         .output(McpServerSchema),
       /** `update` with which agents can use the server, saved in one transaction. */
-      save: oc
-        .input(McpServerEditInput.extend({ access: McpServerAccessInput }))
-        .output(McpServerSchema),
+      save: oc.input(McpServerEditInput.extend({ access: BotAccessInput })).output(McpServerSchema),
       remove: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
       /** Launch the server once (installing a stdio package if needed), list its tools, close it. */
       test: oc.input(z.object({ id: Id })).output(McpServerSchema),
@@ -306,7 +302,7 @@ export const integrationsRpc = {
         .output(z.object({ ok: z.literal(true) })),
       /** Which agents can use the server: all of them, or only `botIds`. */
       agents: oc
-        .input(z.object({ id: Id }).merge(McpServerAccessInput))
+        .input(z.object({ id: Id }).merge(BotAccessInput))
         .output(z.object({ server: McpServerSchema, assignments: z.array(BotMcpServerSchema) })),
     },
     /** Admin-only: OAuth clients every user's remote servers can sign in with. */
@@ -373,6 +369,7 @@ export const integrationsRpc = {
     list: oc.output(z.array(ConnectionSchema)),
     begin: oc.input(ConnectionBeginInput).output(ConnectionBeginOutput),
     beginForOrganization: oc.input(ConnectionBeginInput).output(ConnectionBeginOutput),
+    setAccess: oc.input(BotAccessInput.extend({ connectionId: Id })).output(ConnectionSchema),
     reconnectOrganization: oc.input(z.object({ connectionId: Id })).output(ConnectionBeginOutput),
     complete: oc
       .input(z.object({ connectionId: Id, code: z.string().optional() }))

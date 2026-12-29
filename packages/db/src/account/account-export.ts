@@ -264,6 +264,25 @@ async function* spaceRecords(
       createdAt: iso(bot.createdAt),
     };
 
+  // Like browser pairings, these settings are informative only. Credentials stay here.
+  const apps = await prisma.connection.findMany({
+    where: { ...tenant, status: { not: "revoked" } },
+    orderBy: { id: "asc" },
+    select: {
+      id: true,
+      provider: true,
+      displayName: true,
+      allBots: true,
+      assignments: { where: { spaceId }, select: { botId: true }, orderBy: { botId: "asc" } },
+    },
+  });
+  for (const { assignments, ...app } of apps)
+    yield {
+      type: "connection_access",
+      ...app,
+      botIds: assignments.map(({ botId }) => botId).filter((id) => botIds.has(id)),
+    };
+
   const groups = await prisma.chatGroup.findMany({
     where: tenant,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],

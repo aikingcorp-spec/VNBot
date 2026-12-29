@@ -1,6 +1,7 @@
 import type { ConnectorCall, ConnectorTool } from "@rakazo/adapter-kit";
 import type { batchActions } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
+import { withAllowedConnections } from "../../integrations/connection-context.js";
 import { CATALOG_LOAD, CATALOG_SEARCH } from "../../tools/lazy-tool-catalog.js";
 import type { RunContext } from "../assembly/run-context.js";
 
@@ -37,7 +38,11 @@ export async function connectorReads(
     !approvalScope && batch?.complete && batch.actions.length && deps.connector?.declaredReads
       ? await bestEffort(
           "connector.declared_reads",
-          deps.connector.declaredReads(connectorCall, batch.actions, context),
+          deps.connector.declaredReads(
+            connectorCall,
+            batch.actions,
+            await withAllowedConnections(deps.prisma, context),
+          ),
         )
       : undefined;
   // A batch action is vetted only by the batch's own provider, never by a same-named tool elsewhere.

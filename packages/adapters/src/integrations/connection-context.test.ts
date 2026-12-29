@@ -156,6 +156,7 @@ it("drops apps the Space stopped allowing from a call's connections", async () =
   const policy = { restrictTools: true, allowedTools: ["app:github"] };
   const prisma = {
     spacePolicy: { findUnique: async () => policy },
+    connection: { findMany: async () => [{ id: "GitHub" }, { id: "slack" }] },
   } as unknown as PrismaClient;
   const connection = (externalId: string) => ({
     id: externalId,
@@ -165,10 +166,12 @@ it("drops apps the Space stopped allowing from a call's connections", async () =
   });
   const context = {
     spaceId: "space",
+    userId: "user",
     connectedConnections: [connection("GitHub"), connection("slack")],
   };
   await expect(withAllowedConnections(prisma, context)).resolves.toEqual({
     spaceId: "space",
+    userId: "user",
     connectedConnections: [connection("GitHub")],
   });
   policy.restrictTools = false;

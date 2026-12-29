@@ -17,6 +17,7 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  APP_ACCESS_REFUSAL,
   allowedCapabilityInstallWhere,
   appendEventInTransaction,
   assertToolAllowed,
@@ -30,7 +31,7 @@ import {
   usableMcpServerIn,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
-import { loadOrganizationReconnectCheck } from "./connection-context.js";
+import { appRestricted, loadOrganizationReconnectCheck } from "./connection-context.js";
 import { DEFAULT_CONNECTOR_ID } from "./connector-registry.js";
 
 type PresetDb = Pick<PrismaClient, "capabilityInstall" | "mcpServer" | "space" | "spacePolicy">;
@@ -215,6 +216,7 @@ export async function connectApp(
     if (error instanceof ToolNotAllowedError) return { error: error.message };
     throw error;
   }
+  if (appRestricted(context, entry.connectorId, entry.slug)) return { error: APP_ACCESS_REFUSAL };
   const provider = providers.find((provider) => provider.describe().id === entry.connectorId);
   const matching = context.connectedConnections?.filter(
     (row) =>

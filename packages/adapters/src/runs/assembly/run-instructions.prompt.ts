@@ -459,14 +459,25 @@ function toolUsageLine(parts: {
 /** Names connected plugins and points the run at each plugin's own tools, rather than a connector catalog or the browser. */
 export function connectedPluginsInstruction(
   plugins: readonly { displayName: string; connectorId: string; provider: string }[],
+  restrictedApps: readonly { externalId: string }[] = [],
 ): string {
   const names = plugins
     .map((row) => `${row.displayName} (${row.connectorId}:${row.provider})`)
     .sort()
     .join(", ");
-  return names
+  const available = names
     ? `Connected plugins: ${names}. Find and run their actions with each plugin's own tools; a connector search only covers the sources it lists. Prefer those plugin tools over the computer browser or web search when reading app data (repos, releases, mail, calendar, and similar).`
-    : "No plugins are connected yet.";
+    : restrictedApps.length
+      ? ""
+      : "No plugins are connected yet.";
+  if (!restrictedApps.length) return available;
+  const restricted = [...new Set(restrictedApps.map(({ externalId }) => externalId))].sort();
+  return [
+    available,
+    `Some connected accounts are unavailable to this bot for these apps: ${JSON.stringify(restricted)}. Only use the accounts listed as available. If the person needs a restricted account, ask them to select this bot in the app's settings. Do not reconnect or work around this restriction.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function taughtSkillsInstruction(

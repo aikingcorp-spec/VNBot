@@ -268,6 +268,104 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
     }
   });
 
+  it("limits app grants to managers and visible bots, and removes grants with the bot", async () => {
+    const { personal, shared, allowed, another, hidden, foreign } = await runAsSystem(
+      "seed app access",
+      async () => {
+        const app = {
+          connectorId: "fixture",
+          provider: "files",
+          displayName: "Files",
+          status: "connected",
+        };
+        const bot = (spaceId: string, userId: string, access = "space") =>
+          prisma.bot.create({ data: { spaceId, userId, name: "Helper", color: "blue", access } });
+        return {
+          personal: await prisma.connection.create({
+            data: { ...app, spaceId: main, userId: user("member") },
+          }),
+          shared: await prisma.connection.create({ data: { ...app, organizationId: team } }),
+          allowed: await bot(main, user("member")),
+          another: await bot(main, user("owner")),
+          hidden: await bot(main, user("owner"), "selected"),
+          foreign: await bot(outside, user("outsider")),
+        };
+      },
+    );
+    try {
+      const member = client("member");
+      const owner = client("owner");
+      const choose = {
+        connectionId: personal.id,
+        allBots: false,
+        botIds: [allowed.id, another.id],
+      };
+      expect(await member.list()).toContainEqual(
+        expect.objectContaining({ id: personal.id, allBots: true, botIds: [] }),
+      );
+      await expect(owner.setAccess(choose)).rejects.toMatchObject({ name: "IsolationError" });
+      await expect(member.setAccess({ ...choose, connectionId: shared.id })).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+      for (const id of [hidden.id, foreign.id, "absent"]) {
+        await expect(
+          member.setAccess({ ...choose, botIds: [allowed.id, id] }),
+        ).rejects.toMatchObject({ name: "IsolationError" });
+      }
+      await expect(
+        owner.setAccess({ ...choose, connectionId: shared.id, botIds: [foreign.id] }),
+      ).rejects.toMatchObject({ name: "IsolationError" });
+      await owner.setAccess({
+        ...choose,
+        connectionId: shared.id,
+        botIds: [hidden.id, allowed.id],
+      });
+      expect(await member.list()).toContainEqual(
+        expect.objectContaining({ id: shared.id, allBots: false, botIds: [allowed.id] }),
+      );
+      await expect(
+        runAsTenant(identity("outsider", outside), () =>
+          prisma.botConnection.count({ where: { connectionId: shared.id } }),
+        ),
+      ).resolves.toBe(0);
+      await expect(
+        runAsTenant(identity("member"), () =>
+          prisma.botConnection.deleteMany({ where: { connectionId: shared.id } }),
+        ),
+      ).resolves.toEqual({ count: 0 });
+      await member.setAccess(choose);
+      await expect(
+        runAsTenant(identity("owner"), () =>
+          prisma.botConnection.count({ where: { connectionId: personal.id } }),
+        ),
+      ).resolves.toBe(0);
+      expect(await member.list()).toContainEqual(
+        expect.objectContaining({
+          id: personal.id,
+          allBots: false,
+          botIds: [...choose.botIds].sort(),
+        }),
+      );
+      await runAsSystem("delete chosen bot", () =>
+        prisma.bot.delete({ where: { id: allowed.id } }),
+      );
+      expect(await member.list()).toContainEqual(
+        expect.objectContaining({ id: personal.id, botIds: [another.id] }),
+      );
+      await member.setAccess({ ...choose, allBots: true, botIds: [] });
+      expect(await member.list()).toContainEqual(
+        expect.objectContaining({ id: personal.id, allBots: true, botIds: [] }),
+      );
+    } finally {
+      await runAsSystem("remove app access fixtures", async () => {
+        await prisma.connection.deleteMany({ where: { id: { in: [personal.id, shared.id] } } });
+        await prisma.bot.deleteMany({
+          where: { id: { in: [allowed.id, another.id, hidden.id, foreign.id] } },
+        });
+      });
+    }
+  });
+
   it("keeps a shared messaging app recognizable when the connector catalog is unavailable", async () => {
     const row = await runAsSystem("create shared messaging app fixture", () =>
       prisma.connection.create({
@@ -597,7 +695,11 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
       state: "replacement-request",
     });
     const admin = client("admin", second);
+    await admin.setAccess({ connectionId: sharedId, allBots: false, botIds: [] });
     const { connectionId } = await admin.reconnectOrganization({ connectionId: sharedId });
+    expect(await admin.list()).toContainEqual(
+      expect.objectContaining({ id: sharedId, allBots: false, botIds: [] }),
+    );
     expect(connectionId).toBe(sharedId);
     expect(connector.revoke).toHaveBeenCalledWith(
       "fixture-account",

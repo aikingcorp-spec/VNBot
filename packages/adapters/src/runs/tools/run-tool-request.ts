@@ -25,6 +25,10 @@ import { validCloudAgentArgs } from "../../cloud-agents/cloud-agent-tools.js";
 import { externalLoginUseRefusal } from "../../credential-providers/external-login-use.js";
 import { preparePhoneUsage } from "../../devices/tools/phone-app-usage.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
+import {
+  connectionCallRefusal,
+  withAllowedConnections,
+} from "../../integrations/connection-context.js";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
 import { paidRequestEffect, restorePaidRequest } from "../../payments/paid-request.js";
 import type { PurchaseApproval, UncheckedPress } from "../../payments/purchase-gate.js";
@@ -174,7 +178,10 @@ export async function resolveToolRequest(
   let effectRequest: unknown = name === "paid_request" ? paidRequestEffect(args) : args;
   if (connectorCall.route && deps.connector?.resolveCall) {
     try {
-      const resolved = await deps.connector.resolveCall(connectorCall, context);
+      const current = await withAllowedConnections(deps.prisma, context);
+      const denied = connectionCallRefusal(current, connectorCall);
+      if (denied) return { error: denied };
+      const resolved = await deps.connector.resolveCall(connectorCall, current);
       if (resolved) {
         name = dispatchToolName(resolved.tool) ?? "";
         if (!name) {
