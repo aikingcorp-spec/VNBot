@@ -27,6 +27,7 @@ import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-defini
 import { selectMemoryTools } from "../../memory/memory-tools.js";
 import {
   customerTools,
+  MAKE_CUSTOMER_IMAGE,
   shopOwnerTools,
 } from "../../messaging/customers/customer-tools.tool-definition.js";
 import {
@@ -316,6 +317,8 @@ export function selectBuiltinToolsForRun(options: {
   /** The run's user connected a payment wallet. */
   paymentWalletEnabled?: boolean;
   mediaImagesEnabled?: boolean;
+  /** The shop's owner lets the bot make pictures for customers. */
+  customerImages?: boolean;
   mediaVideoEnabled?: boolean;
   /** The deployment configured paid data services. */
   paidServicesEnabled?: boolean;
@@ -434,7 +437,9 @@ export function selectBuiltinToolsForRun(options: {
         tool.name !== "suggest_approval_rule") &&
       (options.createBotsAllowed !== false || tool.name !== "spawn_bot") &&
       (options.paymentWalletEnabled || !PURCHASE_TOOL_NAMES.has(tool.name)) &&
-      (options.mediaImagesEnabled || tool.name !== "generate_image") &&
+      (options.mediaImagesEnabled ||
+        (tool.name !== "generate_image" && tool.name !== MAKE_CUSTOMER_IMAGE)) &&
+      (options.customerImages || tool.name !== MAKE_CUSTOMER_IMAGE) &&
       (options.mediaVideoEnabled || tool.name !== "generate_video") &&
       (options.paidServicesEnabled || tool.name !== "service_call") &&
       // Whoever approves the sign-up picks where this bot's calls go, so only the owner sees its

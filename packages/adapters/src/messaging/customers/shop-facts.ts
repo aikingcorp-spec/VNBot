@@ -1,6 +1,7 @@
 import { ClientError, unlistedFigures } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  aboutCustomer,
   customerCare,
   listCollectionRecords,
   readCollectionFields,
@@ -50,9 +51,10 @@ export async function heldFigures(
   text: string,
 ): Promise<string[]> {
   if (unlistedFigures(text, []).length === 0) return [];
-  const [care, products, approved] = await Promise.all([
+  const [care, products, about, approved] = await Promise.all([
     customerCare(prisma, chat),
     shopProducts(prisma, chat),
+    aboutCustomer(prisma, chat.id),
     prisma.customerAction.findMany({
       where: { externalConversationId: chat.id, status: "sent", decidedAt: { not: null } },
       orderBy: { createdAt: "desc" },
@@ -62,6 +64,7 @@ export async function heldFigures(
   ]);
   return unlistedFigures(text, [
     care.guide,
+    about ?? "",
     ...care.answers.map(({ answer }) => answer),
     ...products.flatMap((record) => Object.values(record).map(String)),
     ...approved.flatMap((action) => action.text ?? []),

@@ -1560,6 +1560,15 @@ msgstr "כ-{kb} KB של זיכרון כבר לא מגיעים לבוט."
 msgid "About {label}"
 msgstr "על {label}"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "About this customer"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "עליך"
@@ -1781,6 +1790,7 @@ msgstr "מבצע הפעולה"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add"
 msgstr "הוספה"
 
@@ -2258,6 +2268,15 @@ msgstr "AI כלול"
 msgid "AI models"
 msgstr "מודלי AI"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "AI pictures for customers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "AI pictures for customers"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -2697,6 +2716,10 @@ msgstr "חשבון ללא תוכנית ענן פועל באפליקציית VNBo
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "מנהל יכול להגדיר אפליקציות צ׳אט ואת מודל ברירת המחדל עבור כולם."
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "an AI picture"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
 msgstr "אירוע מאפליקציה מחוברת"
@@ -2772,6 +2795,10 @@ msgstr "לענות ללקוחות בלי לשאול אותי"
 msgid "Answer in groups when someone calls its name"
 msgstr "לענות בקבוצות כשקוראים בשמו"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answer new customers right away"
+msgstr ""
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2832,6 +2859,10 @@ msgstr "כל מי שרואה את מסך הבית שלכם יכול לראות �
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Anyone with the link"
 msgstr "כל מי שיש לו את הקישור"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Anything {botName} should know about this customer alone?"
+msgstr ""
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3249,6 +3280,10 @@ msgstr "מבקש הנחה"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "שואל משהו שהבוט לא יודע"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asks you first"
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4500,6 +4535,7 @@ msgstr "לא ניתן לקרוא תמונות"
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Cancel"
 msgstr "ביטול"
 
@@ -4704,9 +4740,17 @@ msgstr "החלפת בוט"
 msgid "Change customer care"
 msgstr "שינוי שירות לקוחות"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Change how one customer is treated"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
 msgstr "לשנות את הדרך שבה הבוט מטפל בלקוחות?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Change how your bot treats this customer?"
+msgstr ""
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4755,6 +4799,11 @@ msgstr "השינויים יחולו בהפעלה הבאה של המחשב. דפ�
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
 msgstr "מעדכן את שירות הלקוחות"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing how one customer is treated"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -7028,6 +7077,7 @@ msgid "Could not change which bots can use this app"
 msgstr "לא ניתן לשנות אילו בוטים יכולים להשתמש באפליקציה הזו"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not change who answers"
 msgstr "לא ניתן לשנות מי עונה"
 
@@ -8251,6 +8301,7 @@ msgstr "לא ניתן להריץ את הרוטינה"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
 msgstr "השמירה נכשלה"
 
@@ -9525,6 +9576,7 @@ msgstr "שרת מותאם {host}"
 msgid "Custom…"
 msgstr "מותאם אישית…"
 
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
@@ -10533,6 +10585,10 @@ msgstr "קורא קצת"
 msgid "Don’t have an account?"
 msgstr "אין חשבון?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Don't make any"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "לא לשלוח"
@@ -10811,6 +10867,7 @@ msgstr "חברים מוקדמים (דוגמה)"
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Edit"
 msgstr "עריכה"
 
@@ -11477,6 +11534,10 @@ msgstr "דוגמה: מעיל כחול 245.000 đ, מידות S עד L. משלו�
 msgid "Example: getting ready for Sunday"
 msgstr "דוגמה: מתכוננים ליום ראשון"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -12064,6 +12125,10 @@ msgstr "מ-{0}"
 msgid "From GitHub"
 msgstr "מ-GitHub"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "From this chat"
+msgstr ""
+
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "From VNBot"
@@ -12375,6 +12440,10 @@ msgstr "Grok Bot"
 msgid "Group"
 msgstr "קבוצה"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group chat"
+msgstr ""
+
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
 msgstr "שם הקבוצה"
@@ -12395,6 +12464,10 @@ msgstr "הגדרות קבוצה"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "עדכוני קבוצה"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group. The bot answers when someone calls its name."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -12817,6 +12890,7 @@ msgid "I use another AI"
 msgstr "אני משתמש ב-AI אחר"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "אני אענה"
 
@@ -13830,6 +13904,10 @@ msgstr "הושמט עבור {customer}: {thing}"
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "פקודת התקנה לשרת Linux"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Let {botName} answer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
 msgstr "אפשר לבוטים לקרוא נתוני שימוש באפליקציות"
@@ -14133,6 +14211,10 @@ msgstr "טוען עמוד…"
 msgid "Loading pages…"
 msgstr "טוען עמודים…"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Loading picture…"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
 msgstr "טוען תוספים"
@@ -14435,6 +14517,10 @@ msgstr "יצירת קוד חדש"
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
 msgstr "צור עמוד \"היום בחנות\" מרשימות החנות החיות שלי: לקוחות שממתינים, מה כל אחד צריך, מה שלחת ומה דורש אותי."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Make a picture for a customer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make admin"
@@ -14476,6 +14562,11 @@ msgstr "הפיכה למשותף"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "מבצע בקשה בתשלום"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Making a picture for the customer"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15554,6 +15645,7 @@ msgstr "לא נעשה שימוש"
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/space/Calendar.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "New"
 msgstr "חדש"
 
@@ -15590,6 +15682,16 @@ msgstr "כרטיס חדש"
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New contact"
 msgstr "איש קשר חדש"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "New customers wait for you"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16623,6 +16725,10 @@ msgstr "חיבור OAuth נכשל"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "כבוי"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
@@ -17894,6 +18000,11 @@ msgstr "יש לבחור אירוע MCP"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "יש לבחור שרת MCP"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -20389,6 +20500,7 @@ msgstr "לאחר התשלום, VNBot יפתח מחדש את הקישור הזה 
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Save"
 msgstr "שמירה"
 
@@ -21845,6 +21957,10 @@ msgstr "הצג פחות"
 msgid "Show list"
 msgstr "הצגת רשימה"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Show me each one before it goes out"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -22890,6 +23006,10 @@ msgstr "עוצמת מחשב"
 msgid "Success"
 msgstr "הצלחה"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "הצעת כלל אישור"
@@ -23369,6 +23489,11 @@ msgstr "העוזר יריץ את הפקודה למטה."
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "מודל הגיבוי לא הצליח לענות. יש לבדוק את הקרדיטים שלו או לעבור למודל אחר."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "The bot answers"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
 msgstr "הבוט שואל אותך לפני שהוא אומר את זה ללקוח."
@@ -23397,6 +23522,10 @@ msgstr "הבוט לא הצליח לענות כי הספק שלו הגיע למג
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "הבוט לא הצליח לענות כי הספק שלו הגיע למגבלה השבועית."
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot made this picture for them"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"

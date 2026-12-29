@@ -17,7 +17,7 @@ import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";
 import type { CustomerActionChat } from "./customer-chats.js";
-import { CUSTOMER_NOTE, customerChatWhere } from "./customer-chats.js";
+import { CUSTOMER_ABOUT, CUSTOMER_NOTE, customerChatWhere } from "./customer-chats.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 type ChannelKey = { provider: string; workspaceId: string };
@@ -202,6 +202,7 @@ const ACTION = {
   messageId: true,
   dueAt: true,
   createdAt: true,
+  botId: true,
   externalConversationId: true,
   externalConversation: {
     select: { provider: true, displayName: true, participantNames: true, conversationId: true },
@@ -253,7 +254,7 @@ export async function listCustomerActions(
   const where = {
     spaceId: actor.spaceId,
     userId: actor.userId,
-    kind: { not: CUSTOMER_NOTE },
+    kind: { notIn: [CUSTOMER_NOTE, CUSTOMER_ABOUT] },
     ...(id && { id }),
   } satisfies Prisma.CustomerActionWhereInput;
   const since = new Date(Date.now() - PENDING_DAYS * 24 * 60 * 60_000);
@@ -292,6 +293,7 @@ export async function listCustomerActions(
     customer:
       row.externalConversation.displayName ?? row.externalConversation.participantNames[0] ?? "",
     provider: row.externalConversation.provider,
+    botId: row.botId,
     botName: row.bot.name,
     kind: CustomerActionKindSchema.catch("other").parse(row.kind),
     status:
@@ -301,7 +303,11 @@ export async function listCustomerActions(
     reason: row.reason as CustomerAction["reason"],
     summary: row.summary,
     text: row.text,
-    fileName: files.find((file) => file.id === row.artifactId)?.name ?? null,
+    fileName:
+      row.kind === "image"
+        ? null
+        : (files.find((file) => file.id === row.artifactId)?.name ?? null),
+    pictureId: row.kind === "image" ? row.artifactId : null,
     // A message goes to the outbox only once the bot's turn ends.
     delivery: row.messageId ? (deliveries.get(row.messageId) ?? "sending") : undefined,
     dueAt: row.dueAt?.toISOString() ?? null,

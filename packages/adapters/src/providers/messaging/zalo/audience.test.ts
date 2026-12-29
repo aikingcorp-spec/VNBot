@@ -11,7 +11,9 @@ it("checks friendship and explicit account mentions before reading any personal 
   const read = vi.fn(() => "hello");
   const accepted: string[] = [];
   const emit = async (event: Event) => {
-    if (event.type === "inbound") accepted.push(event.message.event);
+    if (event.type !== "inbound") return;
+    accepted.push(event.message.event);
+    expect(event.message.groupName).toBe(event.message.group ? "Nhóm sỉ" : undefined);
   };
   const connect = async (audience?: { people: "everyone" | "strangers"; groups: boolean }) => {
     const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
@@ -19,6 +21,7 @@ it("checks friendship and explicit account mentions before reading any personal 
       listener,
       getOwnId: () => "shop",
       getAllFriends: friends,
+      getGroupInfo: async (id) => ({ gridInfoMap: { [id]: { name: "Nhóm sỉ" } } }),
       sendMessage: vi.fn(),
     };
     const personal = new Personal(emit, async () => {}, audience);

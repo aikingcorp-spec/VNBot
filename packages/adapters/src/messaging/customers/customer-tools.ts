@@ -14,21 +14,26 @@ import type { RunContext } from "../../runs/assembly/run-context.js";
 import { publishMessage } from "../../runs/assembly/run-messages.js";
 import type { ToolHandlers } from "../../runs/tools/run-tool-gate.js";
 import { readCustomerFile } from "./customer-files.js";
+import { makeCustomerImage } from "./customer-images.js";
 import {
   ASK_SHOP,
   askShopArgs,
+  MAKE_CUSTOMER_IMAGE,
+  makeCustomerImageArgs,
   NOTE_CUSTOMER,
   noteCustomerArgs,
   READ_CUSTOMER_FILE,
   readCustomerFileArgs,
   SEND_SHOP_FILE,
   SHOP_CARE,
+  SHOP_CUSTOMER,
   SHOP_OVERVIEW,
   SHOP_PRODUCTS,
   SHOP_SETUP,
   sendShopFileArgs,
   shopProductsArgs,
 } from "./customer-tools.tool-definition.js";
+import { applyShopCustomer, PreparedShopCustomer } from "./shop-customer.js";
 import { shopProducts } from "./shop-facts.js";
 import { PreparedShopSetup } from "./shop-setup.js";
 
@@ -198,6 +203,23 @@ export const customerToolHandlers: ToolHandlers = {
     );
   },
 
+  [MAKE_CUSTOMER_IMAGE]: async (ctx, call) => {
+    const input = makeCustomerImageArgs.safeParse(call.args);
+    const chat = await customerChat(ctx);
+    if (!chat || !input.success) return call.finish(refused);
+    const made = await makeCustomerImage(ctx, call, chat, input.data);
+    if ("error" in made) return call.finish(made);
+    await changed(ctx);
+    if (!made.ask) return call.finish({ ok: true, sends: "with your reply" });
+    return call.finish(
+      await askOwner(ctx, chat, {
+        kind: "image",
+        summary: redactSecrets(input.data.prompt.slice(0, 600), ctx.secrets),
+        artifactId: made.artifactId,
+      }),
+    );
+  },
+
   [NOTE_CUSTOMER]: async (ctx, call) => {
     const input = noteCustomerArgs.safeParse(call.args);
     const chat = await customerChat(ctx);
@@ -229,8 +251,11 @@ export const customerToolHandlers: ToolHandlers = {
         files: care.files.map(({ name }) => name),
         productList: care.products,
         ownerReadsReplies: care.replies === "review",
+        newCustomers: care.newCustomers,
         heldPrices: care.guardPrices,
         suggestsFollowUps: care.followUps,
+        pictures: care.images,
+        picturesADay: care.imagesADay,
         repliesADay: care.dailyReplies,
       })),
     });
@@ -242,6 +267,13 @@ export const customerToolHandlers: ToolHandlers = {
     await saveCustomerCare(ctx.deps.prisma, actor, prepared.channelId, prepared.care);
     await changed(ctx);
     return call.finish({ ok: true, saved: "In use from the next customer message." });
+  },
+
+  [SHOP_CUSTOMER]: async (ctx, call) => {
+    const change = PreparedShopCustomer.parse(call.args);
+    await applyShopCustomer(ctx, change);
+    await changed(ctx);
+    return call.finish({ ok: true, customer: change.name });
   },
 
   [SHOP_OVERVIEW]: async (ctx, call) => {
@@ -269,6 +301,7 @@ export const customerToolHandlers: ToolHandlers = {
         channel: chat.provider,
         answering: chat.paused ? "owner" : chat.botName,
         lastAt: chat.updatedAt,
+        ...(chat.about && { about: chat.about }),
         ...chat.note,
       })),
       waiting: actions

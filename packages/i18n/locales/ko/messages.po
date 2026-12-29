@@ -1560,6 +1560,15 @@ msgstr "약 {kb}KB의 기억이 더 이상 봇에 전달되지 않습니다."
 msgid "About {label}"
 msgstr "{label} 정보"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "About this customer"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "나에 대한 정보"
@@ -1781,6 +1790,7 @@ msgstr "실행자"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add"
 msgstr "추가"
 
@@ -2258,6 +2268,15 @@ msgstr "AI 포함"
 msgid "AI models"
 msgstr "AI 모델"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "AI pictures for customers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "AI pictures for customers"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -2697,6 +2716,10 @@ msgstr "Cloud 요금제가 없는 계정은 호스팅된 웹 워크스페이스�
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "관리자는 모든 사용자를 위한 채팅 앱과 기본 모델을 설정할 수 있습니다."
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "an AI picture"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
 msgstr "연결된 앱의 이벤트"
@@ -2772,6 +2795,10 @@ msgstr "확인 없이 고객에게 답변하기"
 msgid "Answer in groups when someone calls its name"
 msgstr "그룹에서 이름을 부르면 답변하기"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answer new customers right away"
+msgstr ""
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2832,6 +2859,10 @@ msgstr "홈 화면을 볼 수 있는 사람은 누구나 이 값과 이후의 �
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Anyone with the link"
 msgstr "링크가 있는 모든 사용자"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Anything {botName} should know about this customer alone?"
+msgstr ""
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3249,6 +3280,10 @@ msgstr "할인 요청"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "봇이 모르는 질문"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asks you first"
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4500,6 +4535,7 @@ msgstr "이미지를 읽을 수 없음"
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Cancel"
 msgstr "취소"
 
@@ -4704,9 +4740,17 @@ msgstr "봇 변경"
 msgid "Change customer care"
 msgstr "고객 응대 변경"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Change how one customer is treated"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
 msgstr "봇의 고객 응대 방식을 변경할까요?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Change how your bot treats this customer?"
+msgstr ""
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4755,6 +4799,11 @@ msgstr "변경 사항은 컴퓨터가 다음에 시작될 때 적용됩니다. �
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
 msgstr "고객 지원을 변경하는 중"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing how one customer is treated"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -7028,6 +7077,7 @@ msgid "Could not change which bots can use this app"
 msgstr "이 앱을 사용할 수 있는 봇을 변경할 수 없습니다"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not change who answers"
 msgstr "답변 담당자를 변경할 수 없습니다"
 
@@ -8251,6 +8301,7 @@ msgstr "루틴을 실행할 수 없습니다"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
 msgstr "저장하지 못했습니다."
 
@@ -9525,6 +9576,7 @@ msgstr "사용자 지정 서버 {host}"
 msgid "Custom…"
 msgstr "사용자 지정…"
 
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
@@ -10533,6 +10585,10 @@ msgstr "자료를 읽는 중"
 msgid "Don’t have an account?"
 msgstr "계정이 없나요?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Don't make any"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "보내지 않기"
@@ -10811,6 +10867,7 @@ msgstr "초기 멤버 (샘플)"
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Edit"
 msgstr "편집"
 
@@ -11477,6 +11534,10 @@ msgstr "예: 파란색 재킷 245,000 đ, 사이즈 S~L. 시내 배송 30,000 đ
 msgid "Example: getting ready for Sunday"
 msgstr "예시: 일요일 준비하기"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -12064,6 +12125,10 @@ msgstr "{0}부터"
 msgid "From GitHub"
 msgstr "GitHub에서"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "From this chat"
+msgstr ""
+
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "From VNBot"
@@ -12375,6 +12440,10 @@ msgstr "Grok Bot"
 msgid "Group"
 msgstr "그룹"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group chat"
+msgstr ""
+
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
 msgstr "그룹 이름"
@@ -12395,6 +12464,10 @@ msgstr "그룹 설정"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "업데이트 묶기"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group. The bot answers when someone calls its name."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -12817,6 +12890,7 @@ msgid "I use another AI"
 msgstr "다른 AI를 사용합니다"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "제가 답변할게요"
 
@@ -13830,6 +13904,10 @@ msgstr "{customer}에게 보내지 않음: {thing}"
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Linux 서버용 설치 명령어"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Let {botName} answer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
 msgstr "봇이 앱 사용량을 읽도록 허용"
@@ -14133,6 +14211,10 @@ msgstr "페이지 불러오는 중…"
 msgid "Loading pages…"
 msgstr "페이지 불러오는 중…"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Loading picture…"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
 msgstr "플러그인 불러오는 중"
@@ -14435,6 +14517,10 @@ msgstr "새 코드 만들기"
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
 msgstr "실시간 가게 목록으로 \"오늘의 가게\" 페이지를 만들어 주세요: 대기 중인 고객, 각 고객이 필요한 것, 보낸 내용, 제가 확인해야 할 사항."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Make a picture for a customer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make admin"
@@ -14476,6 +14562,11 @@ msgstr "공유로 전환"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "유료 요청 보내는 중"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Making a picture for the customer"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15554,6 +15645,7 @@ msgstr "사용 안 함"
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/space/Calendar.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "New"
 msgstr "새로 만들기"
 
@@ -15590,6 +15682,16 @@ msgstr "새 카드"
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New contact"
 msgstr "새 연락처"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "New customers wait for you"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16623,6 +16725,10 @@ msgstr "OAuth 연결 실패"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "꺼짐"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
@@ -17894,6 +18000,11 @@ msgstr "MCP 이벤트를 선택하세요"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "MCP 서버를 선택하세요"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -20389,6 +20500,7 @@ msgstr "결제 후 VNBot이 봇을 받을 수 있도록 이 링크를 다시 엽
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Save"
 msgstr "저장"
 
@@ -21845,6 +21957,10 @@ msgstr "간략히 보기"
 msgid "Show list"
 msgstr "목록 표시"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Show me each one before it goes out"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -22890,6 +23006,10 @@ msgstr "머신 성능"
 msgid "Success"
 msgstr "성공"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "승인 규칙 제안"
@@ -23369,6 +23489,11 @@ msgstr "어시스턴트가 아래 명령을 실행합니다."
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "백업 모델이 응답하지 못했습니다. 크레딧을 확인하거나 모델을 전환하세요."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "The bot answers"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
 msgstr "봇이 고객에게 말하기 전에 먼저 물어봅니다."
@@ -23397,6 +23522,10 @@ msgstr "제공업체의 사용 한도에 도달해 봇이 답변하지 못했습
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "제공업체의 주간 한도에 도달해 봇이 답변하지 못했습니다."
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot made this picture for them"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"

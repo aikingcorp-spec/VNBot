@@ -1560,6 +1560,15 @@ msgstr "Environ {kb} Ko de mémoire ne parviennent plus au bot."
 msgid "About {label}"
 msgstr "À propos de {label}"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "About this customer"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "À propos de vous"
@@ -1781,6 +1790,7 @@ msgstr "Auteur"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add"
 msgstr "Ajouter"
 
@@ -2258,6 +2268,15 @@ msgstr "IA incluse"
 msgid "AI models"
 msgstr "Modèles d'IA"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "AI pictures for customers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "AI pictures for customers"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -2697,6 +2716,10 @@ msgstr "Un compte sans forfait Cloud fonctionne dans l’application de bureau V
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "Un administrateur peut configurer les applications de discussion et le modèle par défaut pour tout le monde."
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "an AI picture"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
 msgstr "Un événement d’une application connectée"
@@ -2772,6 +2795,10 @@ msgstr "Répondre aux clients sans me demander"
 msgid "Answer in groups when someone calls its name"
 msgstr "Répondre dans les groupes quand on l'appelle par son nom"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answer new customers right away"
+msgstr ""
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2832,6 +2859,10 @@ msgstr "Toute personne qui voit votre écran d’accueil peut voir ces valeurs e
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Anyone with the link"
 msgstr "Toute personne disposant du lien"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Anything {botName} should know about this customer alone?"
+msgstr ""
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3249,6 +3280,10 @@ msgstr "Demande une remise"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "Pose une question que le bot ne connaît pas"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asks you first"
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4500,6 +4535,7 @@ msgstr "Ne peut pas lire les images"
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -4704,9 +4740,17 @@ msgstr "Changer de bot"
 msgid "Change customer care"
 msgstr "Modifier la relation client"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Change how one customer is treated"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
 msgstr "Modifier la façon dont votre bot s'occupe des clients ?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Change how your bot treats this customer?"
+msgstr ""
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4755,6 +4799,11 @@ msgstr "Les modifications s’appliquent au prochain démarrage de l’ordinateu
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
 msgstr "Modifie le service client"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing how one customer is treated"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -7028,6 +7077,7 @@ msgid "Could not change which bots can use this app"
 msgstr "Impossible de modifier quels bots peuvent utiliser cette app"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not change who answers"
 msgstr "Impossible de changer qui répond"
 
@@ -8251,6 +8301,7 @@ msgstr "Impossible d'exécuter la routine"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
 msgstr "Impossible d'enregistrer"
 
@@ -9525,6 +9576,7 @@ msgstr "Serveur personnalisé {host}"
 msgid "Custom…"
 msgstr "Personnalisé…"
 
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
@@ -10533,6 +10585,10 @@ msgstr "Lecture en cours"
 msgid "Don’t have an account?"
 msgstr "Vous n'avez pas de compte ?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Don't make any"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "Ne pas envoyer"
@@ -10811,6 +10867,7 @@ msgstr "Premiers membres (exemple)"
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Edit"
 msgstr "Modifier"
 
@@ -11477,6 +11534,10 @@ msgstr "Exemple : Veste bleue 245.000 đ, tailles S à L. Livraison en ville 30.
 msgid "Example: getting ready for Sunday"
 msgstr "Exemple : préparer dimanche"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -12064,6 +12125,10 @@ msgstr "Du {0}"
 msgid "From GitHub"
 msgstr "Depuis GitHub"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "From this chat"
+msgstr ""
+
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "From VNBot"
@@ -12375,6 +12440,10 @@ msgstr "Grok Bot"
 msgid "Group"
 msgstr "Groupe"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group chat"
+msgstr ""
+
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
 msgstr "Nom du groupe"
@@ -12395,6 +12464,10 @@ msgstr "Paramètres du groupe"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "Mises à jour du groupe"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group. The bot answers when someone calls its name."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -12817,6 +12890,7 @@ msgid "I use another AI"
 msgstr "J’utilise une autre IA"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "Je vais répondre"
 
@@ -13830,6 +13904,10 @@ msgstr "Omis pour {customer} : {thing}"
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Commande d’installation pour serveur Linux"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Let {botName} answer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
 msgstr "Autoriser les bots à lire l'utilisation des apps"
@@ -14133,6 +14211,10 @@ msgstr "Chargement de la page…"
 msgid "Loading pages…"
 msgstr "Chargement des pages…"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Loading picture…"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
 msgstr "Chargement des plugins"
@@ -14435,6 +14517,10 @@ msgstr "Créer un nouveau code"
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
 msgstr "Créez une page \"Aujourd'hui à la boutique\" à partir de mes listes en direct : clients en attente, besoin de chacun, ce que vous avez envoyé et ce qui m'attend."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Make a picture for a customer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make admin"
@@ -14476,6 +14562,11 @@ msgstr "Rendre partagé"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "Envoi d’une requête payante"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Making a picture for the customer"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15554,6 +15645,7 @@ msgstr "Jamais utilisée"
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/space/Calendar.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "New"
 msgstr "Nouveau"
 
@@ -15590,6 +15682,16 @@ msgstr "Nouvelle carte"
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New contact"
 msgstr "Nouveau contact"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "New customers wait for you"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16623,6 +16725,10 @@ msgstr "Échec de la connexion OAuth"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "Désactivé"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
@@ -17894,6 +18000,11 @@ msgstr "Choisissez un événement MCP"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "Choisissez un serveur MCP"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -20389,6 +20500,7 @@ msgstr "Après paiement, VNBot rouvrira ce lien pour que vous puissiez récupér
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -21845,6 +21957,10 @@ msgstr "Afficher moins"
 msgid "Show list"
 msgstr "Afficher la liste"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Show me each one before it goes out"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -22890,6 +23006,10 @@ msgstr "Puissance de l’ordinateur"
 msgid "Success"
 msgstr "Succès"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "Suggérer une règle d’approbation"
@@ -23369,6 +23489,11 @@ msgstr "L’assistant va exécuter la commande ci-dessous."
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "Le modèle de secours n'a pas pu répondre. Vérifiez ses crédits ou changez de modèle."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "The bot answers"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
 msgstr "Le bot vous demande avant de le dire à un client."
@@ -23397,6 +23522,10 @@ msgstr "Le bot n'a pas pu répondre car la limite d'utilisation de son fournisse
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "Le bot n'a pas pu répondre car la limite hebdomadaire de son fournisseur a été atteinte."
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot made this picture for them"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"

@@ -44,9 +44,16 @@ export async function gateCustomerReply(
     },
   });
   if (!chat) return { files };
-  const care = await customerCare(prisma, chat);
+  const [care, pictures] = await Promise.all([
+    customerCare(prisma, chat),
+    // Pictures this run made for this customer, once the shop lets them go out unasked.
+    prisma.customerAction.findMany({
+      where: { runId: run.id, externalConversationId: chat.id, kind: "image", status: "sent" },
+      select: { artifactId: true },
+    }),
+  ]);
   const allowed = files.filter(({ artifactId }) =>
-    care.files.some((file) => file.artifactId === artifactId),
+    [...care.files, ...pictures].some((file) => file.artifactId === artifactId),
   );
   if (!body || run.status !== "completed") return { files: allowed };
   const review = care.replies === "review";

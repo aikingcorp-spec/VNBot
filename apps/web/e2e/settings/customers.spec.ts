@@ -26,11 +26,15 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     unread: minutes < 5,
     paused: false,
     note: null,
+    group: id === "c2",
+    isNew: id === "c3",
+    about: null,
     updatedAt: new Date(now - minutes * 60_000).toISOString(),
   });
   const chats = [
     chat("c1", "Lan Anh", "Áo này còn size M không ạ?", 2),
     chat("c2", "Minh Quân", "Cảm ơn shop", 45),
+    chat("c3", "Hải Yến", "Shop có bán sỉ không ạ?", 60),
   ];
   const line = (seq: number, from: CustomerMessage["from"], text: string): CustomerMessage => ({
     id: `m${seq}`,
@@ -65,12 +69,20 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     summary: "Mua 2 cái bớt cho chị nha em?",
     text: null,
     fileName: null,
+    pictureId: null,
+    botId: bot!.id,
     dueAt: null,
     createdAt: new Date(now - 3 * 60_000).toISOString(),
     ...patch,
   });
   let actions = [
     action("a1", { reason: "unlisted_price", text: "Dạ 2 cái em để chị 450.000 đ nha." }),
+    action("a4", {
+      chatId: "c3",
+      customer: "Hải Yến",
+      kind: "new_customer",
+      summary: "Shop có bán sỉ không ạ?",
+    }),
     action("a2", {
       chatId: "c2",
       customer: "Minh Quân",
@@ -92,7 +104,12 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     const name = new URL(route.request().url()).pathname.split("/").at(-1)!;
     const input = route.request().postDataJSON()?.json ?? {};
     const row = chats.find(({ id }) => id === input.chatId);
-    if (name === "setPaused") row!.paused = input.paused;
+    if (name === "setPaused") {
+      row!.paused = input.paused;
+      row!.isNew = false;
+      actions = actions.filter((entry) => entry.id !== "a4" || input.chatId !== "c3");
+    }
+    if (name === "setAbout") row!.about = input.about;
     if (name === "reply") messages.push({ ...line(4, "shop", input.text), delivery: "failed" });
     if (name === "saveCare") channel.care = { ...channel.care, ...input.care };
     if (name === "decide") {
@@ -112,7 +129,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
       ? others[name]
       : name === "list"
         ? chats
-        : name === "setPaused"
+        : name === "setPaused" || name === "setAbout"
           ? row
           : name === "reply"
             ? row
@@ -127,6 +144,10 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await expect(waiting).toContainText("Bot định báo giá hoặc ưu đãi bạn chưa cho");
   await expect(view.getByTestId("shop-journal")).toHaveCount(2);
   await captureScreenshot(page, testInfo, "shop-today");
+  const fresh = view.getByTestId("shop-new-customer");
+  await expect(fresh).toContainText("Shop có bán sỉ không ạ?");
+  await fresh.getByRole("button", { name: /^Cho .+ trả lời$/ }).click();
+  await expect(fresh).toHaveCount(0);
   await waiting.getByRole("textbox").fill("Dạ 2 cái em bớt còn 470.000 đ ạ.");
   await waiting.getByRole("checkbox").click();
   await waiting.getByRole("button", { name: "Gửi khách", exact: true }).click();
@@ -155,8 +176,12 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await view.getByRole("tab", { name: "Trang", exact: true }).click();
   await captureScreenshot(page, testInfo, "shop-pages");
   await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
-  await expect(view.getByTestId("customer-row")).toHaveCount(2);
+  await expect(view.getByTestId("customer-row")).toHaveCount(3);
   await view.getByRole("button", { name: /Lan Anh/ }).click();
+  await view.getByRole("button", { name: "Thêm", exact: true }).click();
+  await view.getByRole("textbox", { name: "Về khách này" }).fill("Khách sỉ, áo khoác 180.000 đ.");
+  await view.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(view.getByText("Khách sỉ, áo khoác 180.000 đ.")).toBeVisible();
   await expect(view.getByTestId("customer-messages")).toContainText("245.000 đ");
   const answering = view.getByTestId("customer-answering");
   await expect(answering.getByRole("status")).toContainText("đang trả lời khách này");

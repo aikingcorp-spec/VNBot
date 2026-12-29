@@ -53,6 +53,16 @@ export class Personal {
       });
     return !(await this.friends).has(person);
   }
+  private groupNames = new Map<string, string>();
+  /** A group's name, asked for once a connection; a group without one still gets its answer. */
+  private async groupName(api: API, id: string) {
+    const known = this.groupNames.get(id);
+    if (known !== undefined) return known;
+    const info = await api.getGroupInfo(id).catch(() => undefined);
+    const name = str(fields(info?.gridInfoMap[id]).name).slice(0, 150);
+    if (info) this.groupNames.set(id, name);
+    return name;
+  }
   private async receive(api: API, event: Message) {
     const data = event.data;
     if (!data || typeof data !== "object" || !("uidFrom" in data)) return;
@@ -77,6 +87,7 @@ export class Personal {
     if (!(await this.allowed(person))) return;
     const message = personalMessage(event);
     if (!message) return;
+    if (message.group) message.groupName = (await this.groupName(api, message.chat)) || undefined;
     // A self echo can arrive before sendMessage returns the provider handle.
     if (message.self) await sending;
     await this.emit({ type: "inbound", message });

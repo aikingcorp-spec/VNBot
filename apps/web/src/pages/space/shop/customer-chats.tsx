@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
 import type { CustomerChat, CustomerMessage, MessageBlock } from "@rakazo/contracts";
-import { CUSTOMER_REPLY_MAX } from "@rakazo/contracts";
+import { CUSTOMER_ABOUT_MAX, CUSTOMER_REPLY_MAX } from "@rakazo/contracts";
 import { copyableMessageText, messagingProviderName } from "@rakazo/core";
 import {
   Badge,
@@ -18,13 +18,15 @@ import {
   Textarea,
 } from "@rakazo/ui-web";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Hand, Store } from "lucide-react";
+import { ChevronLeft, Hand, Store, Users } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../components/Notice";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { ZaloIcon } from "../../plugins/zalo-view";
+import { ChatPicture } from "./chat-picture";
+import { WhoAnswers } from "./today";
 
 /** Every customer who wrote to a bot from outside, and who answers each of them. */
 export function CustomerChats({
@@ -102,7 +104,7 @@ const isZalo = (chat: CustomerChat) => chat.provider.startsWith("zalo");
 
 function useCustomerName() {
   const { t } = useLingui();
-  return (chat: CustomerChat) => chat.name || t`Customer`;
+  return (chat: CustomerChat) => chat.name || (chat.group ? t`Group chat` : t`Customer`);
 }
 
 function CustomerRow({
@@ -114,6 +116,7 @@ function CustomerRow({
   active: boolean;
   onOpen: () => void;
 }) {
+  const { t } = useLingui();
   const nameOf = useCustomerName();
   return (
     <button
@@ -143,7 +146,12 @@ function CustomerRow({
           </span>
         </span>
         <span className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
-          {chat.paused ? (
+          {chat.group ? <Users className="size-3.5 shrink-0" aria-label={t`Group chat`} /> : null}
+          {chat.isNew ? (
+            <Badge className="shrink-0">
+              <Trans>New</Trans>
+            </Badge>
+          ) : chat.paused ? (
             <Badge variant="secondary" className="shrink-0">
               <Trans>You answer</Trans>
             </Badge>
@@ -227,9 +235,16 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
           </SectionHeading>
           <p className="truncate text-body-sm text-muted-foreground">
             {isZalo(chat) ? "Zalo" : messagingProviderName(chat.provider)}
+            {chat.group ? (
+              <>
+                {" · "}
+                <Trans>Group. The bot answers when someone calls its name.</Trans>
+              </>
+            ) : null}
           </p>
         </div>
       </header>
+      <About chat={chat} />
       {chat.note ? (
         <p
           data-testid="customer-note"
@@ -291,21 +306,85 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
           />
         )}
         <p role="status" className="min-w-0 flex-1 text-body">
-          {chat.paused ? (
+          {chat.isNew ? (
+            <Trans>New customer. Who answers?</Trans>
+          ) : chat.paused ? (
             <Trans>You are answering this customer. {botName} is resting.</Trans>
           ) : (
             <Trans>{botName} is answering this customer.</Trans>
           )}
         </p>
-        <Button
-          variant={chat.paused ? "default" : "secondary"}
-          disabled={pause.pending}
-          onClick={() => pause.run(!chat.paused)}
-        >
-          {chat.paused ? <Trans>Let the bot answer again</Trans> : <Trans>I will answer</Trans>}
-        </Button>
+        {chat.isNew ? (
+          <WhoAnswers chatId={chat.id} botName={botName} />
+        ) : (
+          <Button
+            variant={chat.paused ? "default" : "secondary"}
+            disabled={pause.pending}
+            onClick={() => pause.run(!chat.paused)}
+          >
+            {chat.paused ? <Trans>Let the bot answer again</Trans> : <Trans>I will answer</Trans>}
+          </Button>
+        )}
       </footer>
     </>
+  );
+}
+
+/** What the bot should know about this one customer, in the owner's words. */
+function About({ chat }: { chat: CustomerChat }) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const [text, setText] = useState<string | null>(null);
+  const { botName } = chat;
+  const save = useSave({
+    save: (about: string, client) =>
+      client.messaging.customers.setAbout({ chatId: chat.id, about }),
+    stale: [queries.messaging.customers.list.key()],
+    onSaved: () => setText(null),
+    failed: t`Could not save`,
+  });
+  if (text === null)
+    return (
+      <div className="flex items-start gap-3 border-b border-border px-4 py-2 text-body-sm">
+        <p className="min-w-0 flex-1 whitespace-pre-wrap break-words" dir="auto">
+          {chat.about || (
+            <span className="text-muted-foreground">
+              <Trans>Anything {botName} should know about this customer alone?</Trans>
+            </span>
+          )}
+        </p>
+        <Button variant="link" size="xs" onClick={() => setText(chat.about ?? "")}>
+          {chat.about ? <Trans>Edit</Trans> : <Trans>Add</Trans>}
+        </Button>
+      </div>
+    );
+  return (
+    <form
+      className="space-y-2 border-b border-border px-4 py-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.run(text.trim());
+      }}
+    >
+      <Textarea
+        autoFocus
+        aria-label={t`About this customer`}
+        placeholder={t`Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan.`}
+        className="max-h-40 min-h-16 resize-none"
+        maxLength={CUSTOMER_ABOUT_MAX}
+        value={text}
+        disabled={save.pending}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={() => setText(null)}>
+          <Trans>Cancel</Trans>
+        </Button>
+        <Button type="submit" size="sm" disabled={save.pending}>
+          <Trans>Save</Trans>
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -366,14 +445,17 @@ function MessageBubble({ message, botId }: { message: CustomerMessage; botId: st
   const files = message.blocks.filter(
     (block): block is Extract<MessageBlock, { kind: "file" }> => block.kind === "file",
   );
+  const pictures = message.blocks.flatMap((block) =>
+    block.kind === "image" ? [block.artifactId] : [],
+  );
   const text = message.blocks
     .map((block) =>
       block.kind === "channel_message" || block.kind === "text" ? block.text : undefined,
     )
     .filter(Boolean)
     .join("\n\n");
-  const other = text || files.length ? "" : copyableMessageText(message);
-  if (!text && !files.length && !other) return null;
+  const other = text || files.length || pictures.length ? "" : copyableMessageText(message);
+  if (!text && !files.length && !pictures.length && !other) return null;
   return (
     <div
       data-from={message.from}
@@ -400,6 +482,9 @@ function MessageBubble({ message, botId }: { message: CustomerMessage; botId: st
           )}
         </div>
       ) : null}
+      {pictures.map((artifactId) => (
+        <ChatPicture key={artifactId} botId={botId} artifactId={artifactId} />
+      ))}
       <DeliveryNote delivery={message.delivery} />
       {files.map((file) => (
         <ArtifactFileCard

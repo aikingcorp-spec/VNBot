@@ -25,6 +25,8 @@ export const Inbound = z.object({
   text,
   self: z.boolean(),
   group: z.boolean().optional(),
+  /** What the group is called; absent when Zalo does not say. */
+  groupName: text.optional(),
   readyAt: z.number().int().positive().optional(),
   audienceChecked: z.boolean().optional(),
   human: z.boolean().optional(),

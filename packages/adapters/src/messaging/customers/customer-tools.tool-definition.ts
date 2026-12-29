@@ -5,10 +5,12 @@ export const SHOP_PRODUCTS = "shop_products";
 export const SEND_SHOP_FILE = "send_shop_file";
 export const ASK_SHOP = "ask_shop";
 export const READ_CUSTOMER_FILE = "read_customer_file";
+export const MAKE_CUSTOMER_IMAGE = "make_customer_image";
 export const NOTE_CUSTOMER = "note_customer";
 export const SHOP_OVERVIEW = "shop_overview";
 export const SHOP_CARE = "shop_care";
 export const SHOP_SETUP = "shop_setup";
+export const SHOP_CUSTOMER = "shop_customer";
 
 export const shopProductsArgs = z.object({ query: z.string().trim().max(200).optional() });
 export const sendShopFileArgs = z.object({ file: z.string().trim().min(1).max(255) });
@@ -19,6 +21,11 @@ export const askShopArgs = z.object({
   question: z.string().trim().min(1).max(600),
   draft: z.string().trim().min(1).max(4_000).optional(),
   send_at: z.iso.datetime({ offset: true }).optional(),
+});
+export const makeCustomerImageArgs = z.object({
+  prompt: z.string().trim().min(1).max(4_000),
+  use_their_photos: z.boolean().optional(),
+  shop_photos: z.array(z.string().trim().min(1).max(255)).max(2).optional(),
 });
 export const noteCustomerArgs = z.object({
   label: z.string().trim().min(1).max(30),
@@ -34,8 +41,16 @@ export const shopSetupArgs = z.object({
     .optional(),
   skills: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
   read_every_reply: z.boolean().optional(),
+  new_customers: z.enum(["answer", "wait"]).optional(),
   suggest_follow_ups: z.boolean().optional(),
+  pictures: z.enum(["off", "ask", "auto"]).optional(),
+  pictures_a_day: z.number().int().min(1).max(200).optional(),
   replies_a_day: z.number().int().min(1).max(2_000).optional(),
+});
+export const shopCustomerArgs = z.object({
+  customer: z.string().trim().min(1).max(150),
+  bot_answers: z.boolean().optional(),
+  about: z.string().trim().max(1_000).optional(),
 });
 const noArgs = z.object({});
 
@@ -70,6 +85,12 @@ const offered: ConnectorTool[] = [
     inputSchema: schema(askShopArgs),
   },
   {
+    name: MAKE_CUSTOMER_IMAGE,
+    description:
+      "Make one picture for this customer, such as the shop's product in their room or on them. use_their_photos: start from the photos they sent here. shop_photos: names of the shop's own photos to use. It goes out with your reply, or waits for the shop; the result says which.",
+    inputSchema: schema(makeCustomerImageArgs),
+  },
+  {
     name: NOTE_CUSTOMER,
     description:
       "Keep where this customer stands: a short label in the shop's language, what they need, and the next step. Use the labels your skills name, if any. Use it when that changes.",
@@ -99,8 +120,14 @@ const ownerTools: ConnectorTool[] = [
   {
     name: SHOP_SETUP,
     description:
-      "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. guide: everything a customer may hear, in the owner's facts only; it replaces the current one, so keep what still holds. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. Leave out what stays as it is.",
+      "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. guide: everything a customer may hear, in the owner's facts only; it replaces the current one, so keep what still holds. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. new_customers: wait makes everyone who writes for the first time wait until the owner lets you answer them. pictures: whether you may make AI pictures for customers; ask shows the owner each one first. Leave out what stays as it is.",
     inputSchema: schema(shopSetupArgs),
+  },
+  {
+    name: SHOP_CUSTOMER,
+    description:
+      "Change how you treat one customer when the owner asks: whether you answer them (bot_answers), and what the owner says about them (about), such as a wholesale price that is theirs alone. about replaces what was there; empty clears it. customer: their name as the owner says it.",
+    inputSchema: schema(shopCustomerArgs),
   },
 ];
 

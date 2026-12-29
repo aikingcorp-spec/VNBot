@@ -33,7 +33,8 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
       const { actor } = context;
       const [action] = await listCustomerActions(prisma, actor, input.actionId);
       if (!action) throw new ClientError("NOT_FOUND", "Request not found");
-      if (action.status !== "pending") throw gone();
+      // Who answers a new customer is chosen on the chat; there is nothing here to send.
+      if (action.status !== "pending" || action.kind === "new_customer") throw gone();
       const text = input.text ?? action.text ?? undefined;
       const mine = { id: action.id, userId: actor.userId, status: "pending" };
       if (!input.send) {
@@ -56,7 +57,8 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
       } else {
         const delivery = deps.messagingDelivery;
         if (!delivery) throw new ClientError("SERVICE_UNAVAILABLE", "Connection unavailable");
-        if (!text && !action.fileName) throw new ClientError("BAD_REQUEST", "Write what to send.");
+        if (!text && !action.fileName && !action.pictureId)
+          throw new ClientError("BAD_REQUEST", "Write what to send.");
         if (!(await sendCustomerAction({ prisma, delivery }, action.id, "pending", text)))
           throw gone();
       }

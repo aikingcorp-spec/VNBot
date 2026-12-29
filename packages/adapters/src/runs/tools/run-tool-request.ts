@@ -30,7 +30,11 @@ import {
   withAllowedConnections,
 } from "../../integrations/connection-context.js";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
-import { SHOP_SETUP } from "../../messaging/customers/customer-tools.tool-definition.js";
+import {
+  SHOP_CUSTOMER,
+  SHOP_SETUP,
+} from "../../messaging/customers/customer-tools.tool-definition.js";
+import { prepareShopCustomer } from "../../messaging/customers/shop-customer.js";
 import { prepareShopSetup } from "../../messaging/customers/shop-setup.js";
 import { paidRequestEffect, restorePaidRequest } from "../../payments/paid-request.js";
 import type { PurchaseApproval, UncheckedPress } from "../../payments/purchase-gate.js";
@@ -628,8 +632,11 @@ export async function prepareToolRequest(
     args = prepared.args;
     request.fleetSummary = prepared.summary;
   }
-  if (name === SHOP_SETUP && nextApprovedTool !== name) {
-    const prepared = await prepareShopSetup(ctx, args);
+  if ((name === SHOP_SETUP || name === SHOP_CUSTOMER) && nextApprovedTool !== name) {
+    const prepared = await (name === SHOP_SETUP ? prepareShopSetup : prepareShopCustomer)(
+      ctx,
+      args,
+    );
     if ("error" in prepared) return refusal("shop_setup_refused", prepared.error);
     args = prepared.args;
     request.fleetSummary = { ...prepared.summary, onceOnly: true };
@@ -789,6 +796,7 @@ export async function prepareToolRequest(
     name === "respond_agent_connection" ||
     name === SUGGEST_APPROVAL_RULE ||
     name === SHOP_SETUP ||
+    name === SHOP_CUSTOMER ||
     name === "update_bot" ||
     name === "schedule_create" ||
     name === "schedule_update" ||

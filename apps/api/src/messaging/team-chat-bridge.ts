@@ -154,6 +154,30 @@ async function dayUsedUp(
   return true;
 }
 
+/** Someone who never wrote before, on a channel whose owner picks who the bot answers. */
+async function waitsForOwner(
+  tx: Prisma.TransactionClient,
+  chat: { id: string; spaceId: string; userId: string; botId: string; workspaceId: string },
+  provider: string,
+  message: TeamChatInboundMessage,
+  jobs: Pick<JobPublisher, "enqueueIn">,
+): Promise<boolean> {
+  const care = await customerCare(tx, { provider, workspaceId: chat.workspaceId });
+  if (care.newCustomers !== "wait") return false;
+  const answered = await tx.externalMessage.findFirst({
+    where: { externalConversationId: chat.id, runId: { not: null } },
+    select: { id: true },
+  });
+  if (answered) return false;
+  const { id } = await createCustomerAction(tx, chat, {
+    kind: "new_customer",
+    status: "pending",
+    summary: message.content.slice(0, 600) || (message.attachments?.[0]?.name ?? ""),
+  });
+  await jobs.enqueueIn(tx, customerActionJob(id));
+  return true;
+}
+
 const CUSTOMER_MESSAGES_WITH_FILES = 200;
 /** What one bot keeps of strangers' files a day, so nobody can fill the shop's disk. */
 const CUSTOMER_BYTES_A_DAY = 1024 ** 3;
@@ -492,7 +516,13 @@ export class TeamChatBridge {
               (!current.channelPaused &&
                 !customer.human &&
                 (await needsTakeover(tx, conversation.id, message.conversationId))));
-          const paused = Boolean(current.channelPaused || takeover);
+          const isNew =
+            !quiet &&
+            !takeover &&
+            current.channelPaused === false &&
+            current.channelInboundAt === null &&
+            (await waitsForOwner(tx, conversation, this.deps.providerId, message, this.deps.jobs));
+          const paused = Boolean(current.channelPaused || takeover || isNew);
           quiet ||=
             paused || (await dayUsedUp(tx, conversation, this.deps.providerId, this.deps.jobs));
           await tx.externalConversation.update({

@@ -9,6 +9,8 @@ const CustomerChatSchema = z.object({
   id: Id,
   provider: z.string(),
   name: z.string(),
+  /** Several people write in it, and the bot answers when they call its name. */
+  group: z.boolean(),
   botId: Id,
   botName: z.string(),
   preview: z.string(),
@@ -24,6 +26,10 @@ const CustomerChatSchema = z.object({
       nextStep: z.string().optional(),
     })
     .nullable(),
+  /** Wrote for the first time and waits for the owner to say who answers. */
+  isNew: z.boolean(),
+  /** What the owner told the bot about this customer alone. */
+  about: z.string().nullable(),
   updatedAt: z.string(),
 });
 export type CustomerChat = z.infer<typeof CustomerChatSchema>;
@@ -43,6 +49,7 @@ const CustomerMessageSchema = z.object({
 export type CustomerMessage = z.infer<typeof CustomerMessageSchema>;
 
 export const CUSTOMER_REPLY_MAX = 8_000;
+export const CUSTOMER_ABOUT_MAX = 1_000;
 
 const target = z.object({ chatId: Id });
 
@@ -60,5 +67,8 @@ export const customerChatsRpc = {
     .input(target.extend({ text: z.string().trim().min(1).max(CUSTOMER_REPLY_MAX), nonce: Id }))
     .output(CustomerChatSchema),
   ...customerCareRpc,
+  setAbout: oc
+    .input(target.extend({ about: z.string().trim().max(CUSTOMER_ABOUT_MAX) }))
+    .output(CustomerChatSchema),
   setPaused: oc.input(target.extend({ paused: z.boolean() })).output(CustomerChatSchema),
 };

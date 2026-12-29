@@ -1,25 +1,29 @@
 import type { Actor, CustomerCare } from "@rakazo/contracts";
 import { CustomerCareSchema } from "@rakazo/contracts";
-import { ClientError, redactSecrets, unlistedContacts, unlistedFigures } from "@rakazo/core";
+import { ClientError, redactSecrets } from "@rakazo/core";
 import {
   listCustomerChannels,
   notFromCustomers,
   readCollectionFields,
   requireOwnedCare,
   requireVisibleCollection,
-  storedMessageBlocks,
 } from "@rakazo/db";
 import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
-import { SHOP_CARE, SHOP_SETUP, shopSetupArgs } from "./customer-tools.tool-definition.js";
-
-const OWNER_MESSAGES = 40;
+import {
+  SHOP_CARE,
+  SHOP_CUSTOMER,
+  SHOP_SETUP,
+  shopSetupArgs,
+} from "./customer-tools.tool-definition.js";
+import { notOwnersWords, ownerWords } from "./owner-words.js";
 
 /** Tools whose answers hold only the owner's words or VNBot's own; any other may carry a stranger's. */
 export const OWN_WORDS_TOOLS: ReadonlySet<string> = new Set([
   SHOP_CARE,
+  SHOP_CUSTOMER,
   SHOP_SETUP,
   "ask_user",
   "message_user",
@@ -61,7 +65,7 @@ export async function prepareShopSetup(
     channels.find(({ botId }) => botId === ctx.bot.id) ??
     channels[0];
   if (!channel) return { error: "No customer channel is connected." };
-  const [files, skills, said] = await Promise.all([
+  const [files, skills, words] = await Promise.all([
     wanted.files?.length
       ? prisma.artifact.findMany({
           where: { ...actor, name: { in: wanted.files }, ...notFromCustomers },
@@ -71,12 +75,7 @@ export async function prepareShopSetup(
         })
       : [],
     wanted.skills?.length ? listAgentSkillRecords(prisma, actor) : [],
-    prisma.message.findMany({
-      where: { threadId: ctx.thread.id, role: "user", authorUserId: actor.userId },
-      orderBy: { seq: "desc" },
-      take: OWNER_MESSAGES,
-      select: { id: true, blocks: true },
-    }),
+    ownerWords(ctx),
   ]);
   const absent = [
     ...(wanted.files ?? []).filter((name) => !files.some((file) => file.name === name)),
@@ -99,7 +98,12 @@ export async function prepareShopSetup(
     ...(wanted.read_every_reply !== undefined && {
       replies: wanted.read_every_reply ? ("review" as const) : ("auto" as const),
     }),
+    ...(wanted.new_customers && {
+      newCustomers: wanted.new_customers === "wait" ? ("wait" as const) : ("answer" as const),
+    }),
     ...(wanted.suggest_follow_ups !== undefined && { followUps: wanted.suggest_follow_ups }),
+    ...(wanted.pictures && { images: wanted.pictures }),
+    ...(wanted.pictures_a_day && { imagesADay: wanted.pictures_a_day }),
     ...(wanted.replies_a_day && { dailyReplies: wanted.replies_a_day }),
   };
   const care = { ...now, ...change };
@@ -117,11 +121,6 @@ export async function prepareShopSetup(
     if (error instanceof ClientError) return { error: error.message };
     throw error;
   }
-  const words = said.flatMap((message) =>
-    storedMessageBlocks(message).flatMap((block) =>
-      block.kind === "text" ? [block.text] : block.kind === "file" ? [block.name] : [],
-    ),
-  );
   const newFiles = care.files.filter(
     (file) => !now.files.some(({ artifactId }) => artifactId === file.artifactId),
   );
@@ -131,9 +130,7 @@ export async function prepareShopSetup(
       : [];
   const held =
     ctx.state.readOthers === true ||
-    unlistedFigures(care.guide, [now.guide, ...words]).length > 0 ||
-    repeatsOthers(care.guide, [now.guide, ...words], ctx.state.outsideText) ||
-    unlistedContacts(care.guide, [now.guide, ...words]).length > 0 ||
+    notOwnersWords(ctx, care.guide, [now.guide, ...words]) ||
     newFiles.some(({ name }) => !words.some((text) => text.includes(name))) ||
     // A list may also hold what the shop paid, so a field customers have not seen is always asked.
     shown.some(({ id }) => !shownBefore.includes(id));
@@ -148,26 +145,6 @@ export async function prepareShopSetup(
     },
     held,
   };
-}
-
-const RUN_OF_WORDS = 6;
-const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
-
-/** Whether `text` repeats a stretch of what others wrote that the owner's own words do not hold. */
-function repeatsOthers(text: string, own: readonly string[], others: string): boolean {
-  if (!others) return false;
-  const flat = (parts: readonly string[]) => ` ${parts.join(" ")} `;
-  const theirs = flat(wordsOf(others));
-  const mine = own.map((entry) => flat(wordsOf(entry)));
-  const words = wordsOf(text);
-  return words.some((_, start) => {
-    const stretch = flat(words.slice(start, start + RUN_OF_WORDS));
-    return (
-      start + RUN_OF_WORDS <= words.length &&
-      theirs.includes(stretch) &&
-      !mine.some((entry) => entry.includes(stretch))
-    );
-  });
 }
 
 /** What changes, one "Name: value" a line, which the card shows in the reader's language. */
@@ -186,7 +163,16 @@ function changes(
     ...(differs("products") ? [`Product details shown: ${names.fields.join(", ")}`] : []),
     ...(differs("skills") ? [`Skills: ${names.skills.join(", ") || "-"}`] : []),
     ...(differs("replies") ? [`You read every reply: ${yes(next.replies === "review")}`] : []),
+    ...(differs("newCustomers")
+      ? [`New customers wait for you: ${yes(next.newCustomers === "wait")}`]
+      : []),
     ...(differs("followUps") ? [`Suggests writing first: ${yes(next.followUps)}`] : []),
+    ...(differs("images")
+      ? [
+          `AI pictures for customers: ${{ off: "No", ask: "Asks you first", auto: "Yes" }[next.images]}`,
+        ]
+      : []),
+    ...(differs("imagesADay") ? [`Pictures a day: ${next.imagesADay}`] : []),
     ...(differs("dailyReplies") ? [`Replies a day: ${next.dailyReplies}`] : []),
     ...(differs("guide") ? [`Tells customers: ${next.guide}`] : []),
   ];

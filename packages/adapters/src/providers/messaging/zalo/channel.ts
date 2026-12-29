@@ -207,7 +207,7 @@ export class ZaloChannel extends ZaloConnections {
           conversationKey: key,
           conversationId,
           replyThreadId: null,
-          conversationName: m.self ? undefined : name,
+          conversationName: m.group ? m.groupName?.slice(0, 150) : m.self ? undefined : name,
           senderName: name,
           senderId: m.sender,
           eventId: `${row.id}:${key}:${m.event}`,

@@ -1555,6 +1555,15 @@ msgstr "Близько {kb} КБ пам'яті більше не потрапл�
 msgid "About {label}"
 msgstr "Про {label}"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "About this customer"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "Про вас"
@@ -1776,6 +1785,7 @@ msgstr "Виконавець"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add"
 msgstr "Додати"
 
@@ -2253,6 +2263,15 @@ msgstr "AI включено"
 msgid "AI models"
 msgstr "AI-моделі"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "AI pictures for customers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "AI pictures for customers"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -2692,6 +2711,10 @@ msgstr "Обліковий запис без хмарного тарифу пр�
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "Адміністратор може налаштувати застосунки для чату та модель за замовчуванням для всіх."
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "an AI picture"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
 msgstr "Подія з під'єднаного застосунку"
@@ -2767,6 +2790,10 @@ msgstr "Відповідати клієнтам без мого дозволу"
 msgid "Answer in groups when someone calls its name"
 msgstr "Відповідати в групах, коли кличуть на ім’я"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answer new customers right away"
+msgstr ""
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2827,6 +2854,10 @@ msgstr "Кожен, хто бачить ваш головний екран, ба
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Anyone with the link"
 msgstr "Будь-хто з посиланням"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Anything {botName} should know about this customer alone?"
+msgstr ""
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3244,6 +3275,10 @@ msgstr "Просить знижку"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "Питає те, чого бот не знає"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asks you first"
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4495,6 +4530,7 @@ msgstr "Не читає зображення"
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -4699,9 +4735,17 @@ msgstr "Змінити бота"
 msgid "Change customer care"
 msgstr "Змінити турботу про клієнтів"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Change how one customer is treated"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
 msgstr "Змінити те, як бот піклується про клієнтів?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Change how your bot treats this customer?"
+msgstr ""
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4750,6 +4794,11 @@ msgstr "Зміни набудуть чинності під час наступ�
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
 msgstr "Змінює підтримку клієнтів"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing how one customer is treated"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -7023,6 +7072,7 @@ msgid "Could not change which bots can use this app"
 msgstr "Не вдалося змінити список ботів, які мають доступ до цього застосунку"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not change who answers"
 msgstr "Не вдалося змінити, хто відповідає"
 
@@ -8246,6 +8296,7 @@ msgstr "Не вдалося запустити рутину"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
 msgstr "Не вдалося зберегти"
 
@@ -9520,6 +9571,7 @@ msgstr "Власний сервер {host}"
 msgid "Custom…"
 msgstr "Власний…"
 
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
@@ -10528,6 +10580,10 @@ msgstr "Читаю матеріали"
 msgid "Don’t have an account?"
 msgstr "Ще не маєте облікового запису?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Don't make any"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "Не надсилати"
@@ -10806,6 +10862,7 @@ msgstr "Перші учасники (приклад)"
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Edit"
 msgstr "Редагувати"
 
@@ -11472,6 +11529,10 @@ msgstr "Приклад: Синя куртка 245.000 đ, розміри S–L. 
 msgid "Example: getting ready for Sunday"
 msgstr "Приклад: підготовка до неділі"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -12059,6 +12120,10 @@ msgstr "Від {0}"
 msgid "From GitHub"
 msgstr "З GitHub"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "From this chat"
+msgstr ""
+
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "From VNBot"
@@ -12370,6 +12435,10 @@ msgstr "Grok Bot"
 msgid "Group"
 msgstr "Група"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group chat"
+msgstr ""
+
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
 msgstr "Назва групи"
@@ -12390,6 +12459,10 @@ msgstr "Налаштування групи"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "Оновлення групи"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group. The bot answers when someone calls its name."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -12812,6 +12885,7 @@ msgid "I use another AI"
 msgstr "Я користуюся іншим ШІ"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "Відповім я"
 
@@ -13825,6 +13899,10 @@ msgstr "Пропущено для {customer}: {thing}"
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Команда встановлення для сервера Linux"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Let {botName} answer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
 msgstr "Дозволити ботам читати статистику застосунків"
@@ -14128,6 +14206,10 @@ msgstr "Завантажуємо сторінку…"
 msgid "Loading pages…"
 msgstr "Завантаження сторінок…"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Loading picture…"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
 msgstr "Завантаження плагінів"
@@ -14430,6 +14512,10 @@ msgstr "Створити новий код"
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
 msgstr "Створи сторінку «Сьогодні в магазині» з моїх списків: клієнти, які чекають, що потрібно кожному, що надіслано і що потребує моєї участі."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Make a picture for a customer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make admin"
@@ -14471,6 +14557,11 @@ msgstr "Зробити спільним"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "Виконання платного запиту"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Making a picture for the customer"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15549,6 +15640,7 @@ msgstr "Не використовувалося"
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/space/Calendar.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "New"
 msgstr "Новий"
 
@@ -15585,6 +15677,16 @@ msgstr "Нова картка"
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New contact"
 msgstr "Новий контакт"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "New customers wait for you"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16618,6 +16720,10 @@ msgstr "Не вдалося під'єднати OAuth"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "Вимкнено"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
@@ -17889,6 +17995,11 @@ msgstr "Виберіть подію MCP"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "Виберіть сервер MCP"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -20384,6 +20495,7 @@ msgstr "Після оплати VNBot знову відкриє це посил�
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Save"
 msgstr "Зберегти"
 
@@ -21840,6 +21952,10 @@ msgstr "Показати менше"
 msgid "Show list"
 msgstr "Показати список"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Show me each one before it goes out"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -22885,6 +23001,10 @@ msgstr "Потужність комп'ютера"
 msgid "Success"
 msgstr "Успіх"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "Запропонувати правило підтвердження"
@@ -23364,6 +23484,11 @@ msgstr "Помічник виконає наведену нижче команд
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "Резервна модель не змогла відповісти. Перевірте її кредити або змініть модель."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "The bot answers"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
 msgstr "Бот питає вас, перш ніж сказати це клієнту."
@@ -23392,6 +23517,10 @@ msgstr "Бот не зміг відповісти, бо досягнуто лі�
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "Бот не зміг відповісти, бо досягнуто тижневого ліміту його постачальника."
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot made this picture for them"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"

@@ -26,6 +26,7 @@ declare module "zca-js" {
   export interface API {
     getOwnId(): string;
     getAllFriends(): Promise<{ userId: string }[]>;
+    getGroupInfo(groupId: string): Promise<{ gridInfoMap: Record<string, { name: string }> }>;
     listener: {
       on(name: "message", callback: (event: Message) => void): void;
       on(name: "closed" | "error", callback: () => void): void;

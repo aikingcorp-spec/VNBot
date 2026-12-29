@@ -17,6 +17,7 @@ import { Link } from "react-router-dom";
 import { Notice } from "../../../components/Notice";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
+import { ChatPicture } from "./chat-picture";
 
 /** What the owner is writing for one waiting customer. */
 export type Answer = { text: string; remember: boolean };
@@ -80,15 +81,19 @@ export function ShopToday({
           <Trans>Waiting for you</Trans>
         </SectionHeading>
         {waiting.length ? (
-          waiting.map((action) => (
-            <WaitingCard
-              key={action.id}
-              action={action}
-              answer={answers[action.id] ?? { text: action.text ?? "", remember: false }}
-              onAnswer={(answer) => onAnswer(action.id, answer)}
-              onOpenChat={onOpenChat}
-            />
-          ))
+          waiting.map((action) =>
+            action.kind === "new_customer" ? (
+              <NewCustomerCard key={action.id} action={action} onOpenChat={onOpenChat} />
+            ) : (
+              <WaitingCard
+                key={action.id}
+                action={action}
+                answer={answers[action.id] ?? { text: action.text ?? "", remember: false }}
+                onAnswer={(answer) => onAnswer(action.id, answer)}
+                onOpenChat={onOpenChat}
+              />
+            ),
+          )
         ) : (
           <p className="text-body text-muted-foreground">
             <Trans>Nothing right now.</Trans>
@@ -132,12 +137,88 @@ function useAsk(): (action: CustomerAction) => string {
         return t`Asks about delivery`;
       case "file":
         return t`Wants a file`;
+      case "image":
+        return t`The bot made this picture for them`;
       case "follow_up":
         return t`The bot suggests writing to them later`;
       default:
         return t`Asks something the bot does not know`;
     }
   };
+}
+
+/** Who answers someone who wrote for the first time. */
+export function WhoAnswers({ chatId, botName }: { chatId: string; botName: string }) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const choose = useSave({
+    save: (paused: boolean, client) => client.messaging.customers.setPaused({ chatId, paused }),
+    stale: [queries.messaging.customers.key()],
+    failed: t`Could not change who answers`,
+  });
+  return (
+    <>
+      <Button variant="secondary" disabled={choose.pending} onClick={() => choose.run(true)}>
+        <Trans>I will answer</Trans>
+      </Button>
+      <Button disabled={choose.pending} onClick={() => choose.run(false)}>
+        <Trans>Let {botName} answer</Trans>
+      </Button>
+    </>
+  );
+}
+
+function CardHead({ action }: { action: CustomerAction }) {
+  const customer = useCustomer()(action);
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <p className="min-w-0 truncate text-body font-medium">
+        {customer}
+        <span className="ms-2 text-body-sm font-normal text-muted-foreground">
+          {messagingProviderName(action.provider)}
+        </span>
+      </p>
+      <span className="shrink-0 text-label text-muted-foreground">
+        {formatRelativeTime(action.createdAt)}
+      </span>
+    </div>
+  );
+}
+
+function NewCustomerCard({
+  action,
+  onOpenChat,
+}: {
+  action: CustomerAction;
+  onOpenChat: (id: string) => void;
+}) {
+  return (
+    <article
+      data-testid="shop-new-customer"
+      className="space-y-3 rounded-2xl border border-border bg-card p-4"
+    >
+      <CardHead action={action} />
+      <div className="space-y-1">
+        <p className="text-body-sm text-muted-foreground">
+          <Trans>New customer. Who answers?</Trans>
+        </p>
+        <p className="line-clamp-4 whitespace-pre-wrap break-words text-body" dir="auto">
+          {action.summary}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="link"
+          size="sm"
+          className="me-auto px-0"
+          onClick={() => onOpenChat(action.chatId)}
+        >
+          <Trans>See the chat</Trans>
+        </Button>
+        <WhoAnswers chatId={action.chatId} botName={action.botName} />
+      </div>
+    </article>
+  );
 }
 
 function WaitingCard({
@@ -168,29 +249,24 @@ function WaitingCard({
     failed: t`Could not send. Try again.`,
   });
   const [question, ...details] = action.summary.split("\n");
-  const teaches = action.kind !== "file" && action.kind !== "follow_up";
+  const wordless = action.kind === "file" || action.kind === "image";
+  const teaches = !wordless && action.kind !== "follow_up";
   const due = action.dueAt && new Date(action.dueAt);
   return (
     <article
       data-testid="shop-waiting"
       className="space-y-3 rounded-2xl border border-border bg-card p-4"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate text-body font-medium">
-          {customer}
-          <span className="ms-2 text-body-sm font-normal text-muted-foreground">
-            {messagingProviderName(action.provider)}
-          </span>
-        </p>
-        <span className="shrink-0 text-label text-muted-foreground">
-          {formatRelativeTime(action.createdAt)}
-        </span>
-      </div>
+      <CardHead action={action} />
       <div className="space-y-1">
         <p className="text-body-sm text-muted-foreground">{ask}</p>
-        <p className="whitespace-pre-wrap break-words text-body" dir="auto">
-          {action.fileName ?? question}
-        </p>
+        {action.pictureId ? (
+          <ChatPicture botId={action.botId} artifactId={action.pictureId} />
+        ) : (
+          <p className="whitespace-pre-wrap break-words text-body" dir="auto">
+            {action.fileName ?? question}
+          </p>
+        )}
         {details.length ? (
           <p
             className="whitespace-pre-wrap break-words text-body-sm text-muted-foreground"
@@ -209,7 +285,7 @@ function WaitingCard({
           </p>
         ) : null}
       </div>
-      {action.kind === "file" ? null : (
+      {wordless ? null : (
         <Textarea
           aria-label={t`What ${customer} gets`}
           placeholder={t`Write your answer to ${customer}`}
@@ -246,7 +322,7 @@ function WaitingCard({
           <Trans>Don't send</Trans>
         </Button>
         <Button
-          disabled={decide.pending || (action.kind !== "file" && !text.trim())}
+          disabled={decide.pending || (!wordless && !text.trim())}
           onClick={() => decide.run(true)}
         >
           {due ? <Trans>Schedule it</Trans> : <Trans>Send to customer</Trans>}
@@ -265,7 +341,9 @@ function JournalRow({
 }) {
   const { t } = useLingui();
   const customer = useCustomer()(action);
-  const thing = action.fileName ?? action.text ?? action.summary.split("\n")[0];
+  const thing = action.pictureId
+    ? t`an AI picture`
+    : (action.fileName ?? action.text ?? action.summary.split("\n")[0]);
   const broken = action.delivery === "failed" || action.delivery === "unknown";
   const [Icon, what] =
     action.reason === "daily_limit"

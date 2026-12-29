@@ -191,6 +191,7 @@ it("keeps personal QR and session in memory, listens for self messages and space
     listener,
     getOwnId: () => "shop",
     getAllFriends: async () => [],
+    getGroupInfo: async () => ({ gridInfoMap: {} }),
     sendMessage: async (text) => {
       if (typeof text !== "string") throw new Error("Unexpected upload");
       sent.push(text);

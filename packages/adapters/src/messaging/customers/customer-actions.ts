@@ -63,7 +63,7 @@ export async function sendCustomerAction(
     }));
   if (!body && !artifact) return false;
   // Taken off the list since the bot asked: the owner no longer gives it to customers.
-  if (artifact) {
+  if (artifact && action.kind !== "image") {
     const { files } = await customerCare(prisma, chat);
     if (!files.some((file) => file.artifactId === artifact.id))
       throw new ClientError("CONFLICT", "This file is no longer on your list for customers.");

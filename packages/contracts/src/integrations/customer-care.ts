@@ -26,6 +26,8 @@ export const CustomerCareSchema = z.object({
   guardPrices: z.boolean(),
   /** "review": every reply waits for the owner. */
   replies: z.enum(["auto", "review"]),
+  /** "wait": the bot answers someone who writes for the first time once the owner lets it. */
+  newCustomers: z.enum(["answer", "wait"]),
   /** The list the bot looks products up in, and the fields a customer may hear. */
   products: z
     .object({ collectionId: Id, fieldIds: z.array(z.string().max(80)).min(1).max(60) })
@@ -33,6 +35,10 @@ export const CustomerCareSchema = z.object({
   /** The only files a customer can be sent. */
   files: z.array(z.object({ artifactId: Id, name: z.string().max(255) })).max(CUSTOMER_FILES_MAX),
   sendFiles: z.enum(["auto", "ask"]),
+  /** AI pictures the bot makes for a customer: never, after the owner sees each, or by itself. */
+  images: z.enum(["off", "ask", "auto"]),
+  /** They cost the owner, so a channel makes only this many a day. */
+  imagesADay: z.number().int().min(1).max(200),
   /** Whether the bot may propose writing to a customer first, later. Each one still waits. */
   followUps: z.boolean(),
   /** Replies a day on this channel before the bot stops and tells the owner. */
@@ -46,9 +52,12 @@ export const DEFAULT_CUSTOMER_CARE: CustomerCare = {
   skills: [],
   guardPrices: true,
   replies: "auto",
+  newCustomers: "answer",
   products: null,
   files: [],
   sendFiles: "auto",
+  images: "off",
+  imagesADay: 20,
   followUps: false,
   dailyReplies: 300,
 };
@@ -71,7 +80,9 @@ export const CustomerActionKindSchema = z.enum([
   "discount",
   "delivery",
   "file",
+  "image",
   "follow_up",
+  "new_customer",
   "other",
 ]);
 export type CustomerActionKind = z.infer<typeof CustomerActionKindSchema>;
@@ -81,6 +92,7 @@ const CustomerActionSchema = z.object({
   chatId: Id,
   customer: z.string(),
   provider: z.string(),
+  botId: Id,
   botName: z.string(),
   kind: CustomerActionKindSchema,
   /** pending waits for the owner; refused was stopped by the server; skipped lapsed. */
@@ -100,6 +112,8 @@ const CustomerActionSchema = z.object({
   /** The words waiting to go out, or those that did. */
   text: z.string().nullable(),
   fileName: z.string().nullable(),
+  /** A picture the bot made, for the owner to look at. */
+  pictureId: Id.nullable(),
   /** How far a sent one got; absent before. */
   delivery: z.enum(["sending", "sent", "failed", "unknown"]).optional(),
   dueAt: IsoDate.nullable(),

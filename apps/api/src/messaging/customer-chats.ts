@@ -1,15 +1,17 @@
+import { teamChatAmbientJob } from "@rakazo/adapter-kit";
 import type { Actor, CustomerMessage } from "@rakazo/contracts";
 import { ClientError, pollUntil } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
 import {
   CUSTOMER_REPLY_KEY,
   createThreadMessageInTransaction,
   customerChatWhere,
   customerDeliveries,
-  dropBotTurns,
+  handCustomerChat,
   isUniqueViolation,
   listCustomerChats,
   markThreadReadFor,
+  setAboutCustomer,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
@@ -87,16 +89,6 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
   return { messages, olderCursor: page.olderCursor, newestSeq: page.messages.at(-1)?.seq };
 }
 
-/** Gives the chat to a person or back to the bot. What waited for the bot is the person's now. */
-async function hand(tx: Prisma.TransactionClient, actor: Actor, chat: Chat, paused: boolean) {
-  const changed = await tx.externalConversation.updateMany({
-    where: { ...customerChatWhere(actor), id: chat.id },
-    data: { channelPaused: paused },
-  });
-  if (changed.count !== 1) throw notFound();
-  if (paused) await dropBotTurns(tx, chat);
-}
-
 async function handedOverSettled(prisma: PrismaClient, chat: Chat) {
   const inFlight = {
     threadId: chat.conversationId,
@@ -149,7 +141,7 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
       const lane = { identityId: null, threadId: chat.conversationId };
       await prisma
         .$transaction(async (tx) => {
-          await hand(tx, actor, chat, true);
+          await handCustomerChat(tx, actor, chat.id, true);
           const message = await createThreadMessageInTransaction(tx, {
             threadId: chat.threadId,
             // What the shop said is part of what its bot has said once it answers again.
@@ -180,9 +172,19 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
       await changed(actor, "integrations");
       return one(actor, chat.id);
     }),
+    setAbout: customers.setAbout.handler(async ({ context, input }) => {
+      await prisma.$transaction((tx) =>
+        setAboutCustomer(tx, context.actor, input.chatId, input.about),
+      );
+      await changed(context.actor, "integrations");
+      return one(context.actor, input.chatId);
+    }),
     setPaused: customers.setPaused.handler(async ({ context, input }) => {
       const chat = await ownChat(prisma, context.actor, input.chatId);
-      await prisma.$transaction((tx) => hand(tx, context.actor, chat, input.paused));
+      await prisma.$transaction(async (tx) => {
+        if (await handCustomerChat(tx, context.actor, chat.id, input.paused))
+          await deps.jobs.enqueueIn(tx, teamChatAmbientJob(chat.id, new Date()));
+      });
       if (input.paused) await handedOverSettled(prisma, chat);
       await changed(context.actor, "integrations");
       return one(context.actor, chat.id);

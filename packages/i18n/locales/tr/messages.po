@@ -1560,6 +1560,15 @@ msgstr "Yaklaşık {kb} KB hafıza artık bota ulaşmıyor."
 msgid "About {label}"
 msgstr "{label} hakkında"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "About this customer"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "Senin hakkında"
@@ -1781,6 +1790,7 @@ msgstr "Eylemi yapan"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add"
 msgstr "Ekle"
 
@@ -2258,6 +2268,15 @@ msgstr "Yapay zekâ dahil"
 msgid "AI models"
 msgstr "Yapay zekâ modelleri"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "AI pictures for customers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "AI pictures for customers"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -2697,6 +2716,10 @@ msgstr "Bulut planı olmayan bir hesap, barındırılan web çalışma alanında
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "Bir yönetici, herkes için sohbet uygulamalarını ve varsayılan modeli ayarlayabilir."
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "an AI picture"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
 msgstr "Bağlı bir uygulamadan gelen olay"
@@ -2772,6 +2795,10 @@ msgstr "Müşterilere bana sormadan yanıt ver"
 msgid "Answer in groups when someone calls its name"
 msgstr "Gruplarda adı geçtiğinde yanıt ver"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answer new customers right away"
+msgstr ""
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2832,6 +2859,10 @@ msgstr "Ana Ekranını görebilen herkes bu değerleri ve sayfanın sonraki gün
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Anyone with the link"
 msgstr "Bağlantıya sahip herkes"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Anything {botName} should know about this customer alone?"
+msgstr ""
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3249,6 +3280,10 @@ msgstr "İndirim istiyor"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "Botun bilmediği bir şey soruyor"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asks you first"
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4500,6 +4535,7 @@ msgstr "Görselleri okuyamaz"
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Cancel"
 msgstr "İptal"
 
@@ -4704,9 +4740,17 @@ msgstr "Botu değiştir"
 msgid "Change customer care"
 msgstr "Müşteri hizmetlerini değiştir"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Change how one customer is treated"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
 msgstr "Botun müşterilerle nasıl ilgilendiği değiştirilsin mi?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Change how your bot treats this customer?"
+msgstr ""
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4755,6 +4799,11 @@ msgstr "Değişiklikler bilgisayar bir sonraki başlatıldığında uygulanır. 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
 msgstr "Müşteri hizmetlerini değiştiriyor"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing how one customer is treated"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -7028,6 +7077,7 @@ msgid "Could not change which bots can use this app"
 msgstr "Bu uygulamayı hangi botların kullanabileceği değiştirilemedi"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not change who answers"
 msgstr "Kimin yanıt verdiği değiştirilemedi"
 
@@ -8251,6 +8301,7 @@ msgstr "Rutin çalıştırılamadı"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
 msgstr "Kaydedilemedi"
 
@@ -9525,6 +9576,7 @@ msgstr "Özel sunucu {host}"
 msgid "Custom…"
 msgstr "Özel…"
 
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
@@ -10533,6 +10585,10 @@ msgstr "Okuyor"
 msgid "Don’t have an account?"
 msgstr "Hesabın yok mu?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Don't make any"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "Gönderme"
@@ -10811,6 +10867,7 @@ msgstr "İlk üyeler (örnek)"
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Edit"
 msgstr "Düzenle"
 
@@ -11477,6 +11534,10 @@ msgstr "Örnek: Mavi ceket 245.000 đ, S–L bedenler. Şehir içi teslimat 30.0
 msgid "Example: getting ready for Sunday"
 msgstr "Örnek: Pazar gününe hazırlık"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -12064,6 +12125,10 @@ msgstr "Başlangıç: {0}"
 msgid "From GitHub"
 msgstr "GitHub'dan"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "From this chat"
+msgstr ""
+
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "From VNBot"
@@ -12375,6 +12440,10 @@ msgstr "Grok Bot"
 msgid "Group"
 msgstr "Grup"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group chat"
+msgstr ""
+
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
 msgstr "Grup adı"
@@ -12395,6 +12464,10 @@ msgstr "Grup ayarları"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "Grup güncellemeleri"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group. The bot answers when someone calls its name."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -12817,6 +12890,7 @@ msgid "I use another AI"
 msgstr "Başka bir yapay zeka kullanıyorum"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "Ben yanıtlayacağım"
 
@@ -13830,6 +13904,10 @@ msgstr "{customer} için çıkarıldı: {thing}"
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Linux sunucu kurulum komutu"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Let {botName} answer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
 msgstr "Botların uygulama kullanımını okumasına izin ver"
@@ -14133,6 +14211,10 @@ msgstr "Sayfa yükleniyor…"
 msgid "Loading pages…"
 msgstr "Sayfalar yükleniyor…"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Loading picture…"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
 msgstr "Eklentiler yükleniyor"
@@ -14435,6 +14517,10 @@ msgstr "Yeni kod oluştur"
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
 msgstr "Canlı mağaza listelerimden \"Bugün mağazada\" sayfası oluştur: bekleyen müşteriler, her birinin ihtiyacı, gönderdiklerin ve beni bekleyenler."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Make a picture for a customer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make admin"
@@ -14476,6 +14562,11 @@ msgstr "Paylaşımlı yap"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "Ücretli istek yapılıyor"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Making a picture for the customer"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15554,6 +15645,7 @@ msgstr "Hiç kullanılmadı"
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/space/Calendar.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "New"
 msgstr "Yeni"
 
@@ -15590,6 +15682,16 @@ msgstr "Yeni kart"
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New contact"
 msgstr "Yeni kişi"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "New customers wait for you"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16623,6 +16725,10 @@ msgstr "OAuth bağlantısı başarısız"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "Kapalı"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
@@ -17894,6 +18000,11 @@ msgstr "Bir MCP olayı seç"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "Bir MCP sunucusu seç"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -20389,6 +20500,7 @@ msgstr "Ödemeden sonra VNBot botu alabilmeniz için bu bağlantıyı yeniden a�
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Save"
 msgstr "Kaydet"
 
@@ -21845,6 +21957,10 @@ msgstr "Daha az göster"
 msgid "Show list"
 msgstr "Listeyi göster"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Show me each one before it goes out"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -22890,6 +23006,10 @@ msgstr "Bilgisayar gücü"
 msgid "Success"
 msgstr "Başarılı"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "Onay kuralı öner"
@@ -23369,6 +23489,11 @@ msgstr "Asistan aşağıdaki komutu çalıştıracak."
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "Yedek model yanıt veremedi. Kredilerini kontrol et veya model değiştir."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "The bot answers"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
 msgstr "Bot, bir müşteriye söylemeden önce size sorar."
@@ -23397,6 +23522,10 @@ msgstr "Sağlayıcısının kullanım sınırına ulaşıldığı için bot yan�
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "Sağlayıcısının haftalık sınırına ulaşıldığı için bot yanıt veremedi."
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot made this picture for them"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"

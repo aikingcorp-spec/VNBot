@@ -1561,6 +1561,15 @@ msgstr "約 {kb} KB 的記憶不再提供給機器人。"
 msgid "About {label}"
 msgstr "關於 {label}"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "About this customer"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "關於你"
@@ -1782,6 +1791,7 @@ msgstr "執行者"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
 #: apps/web/src/pages/space/ScratchpadSection.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add"
 msgstr "新增"
 
@@ -2259,6 +2269,15 @@ msgstr "含 AI"
 msgid "AI models"
 msgstr "AI 模型"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "AI pictures for customers"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "AI pictures for customers"
+msgstr ""
+
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -2698,6 +2717,10 @@ msgstr "未訂閱雲端方案的帳戶將在你電腦上的 VNBot 桌面應用�
 msgid "An admin can set up chat apps and the default model for everyone."
 msgstr "管理員可以為所有人設定聊天 App 和預設模型。"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "an AI picture"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An event from a connected app"
 msgstr "來自已連線應用程式的事件"
@@ -2773,6 +2796,10 @@ msgstr "無需詢問我即可回覆客戶"
 msgid "Answer in groups when someone calls its name"
 msgstr "在群組中被叫到名字時回覆"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answer new customers right away"
+msgstr ""
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -2833,6 +2860,10 @@ msgstr "任何能看到你主畫面的人，都能看到這些數值和日後的
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Anyone with the link"
 msgstr "任何擁有連結的人"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Anything {botName} should know about this customer alone?"
+msgstr ""
 
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
 msgid "Anything using this key stops working."
@@ -3250,6 +3281,10 @@ msgstr "要求折扣"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "詢問機器人不知道的問題"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Asks you first"
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4501,6 +4536,7 @@ msgstr "無法讀取影像"
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Cancel"
 msgstr "取消"
 
@@ -4705,9 +4741,17 @@ msgstr "更換機器人"
 msgid "Change customer care"
 msgstr "變更客服設定"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Change how one customer is treated"
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
 msgstr "變更機器人接待客戶的方式？"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Change how your bot treats this customer?"
+msgstr ""
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4756,6 +4800,11 @@ msgstr "變更會在電腦下次啟動時套用。選用的瀏覽器會在首次
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing customer care"
 msgstr "正在修改客服設定"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing how one customer is treated"
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -7029,6 +7078,7 @@ msgid "Could not change which bots can use this app"
 msgstr "無法變更哪些機器人可以使用此應用程式"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not change who answers"
 msgstr "無法變更回覆人"
 
@@ -8252,6 +8302,7 @@ msgstr "無法執行例行任務"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
 msgstr "無法儲存"
 
@@ -9526,6 +9577,7 @@ msgstr "自訂伺服器 {host}"
 msgid "Custom…"
 msgstr "自訂…"
 
+#: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
@@ -10534,6 +10586,10 @@ msgstr "正在查閱資料"
 msgid "Don’t have an account?"
 msgstr "還沒有帳號？"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Don't make any"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "不傳送"
@@ -10812,6 +10868,7 @@ msgstr "早期成員（範例）"
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Edit"
 msgstr "編輯"
 
@@ -11478,6 +11535,10 @@ msgstr "例如：藍色夾克 245,000 đ，尺寸 S 到 L。市內配送 30,000 
 msgid "Example: getting ready for Sunday"
 msgstr "範例：準備週日聚餐"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
+msgstr ""
+
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Excluded"
@@ -12065,6 +12126,10 @@ msgstr "自 {0} 起"
 msgid "From GitHub"
 msgstr "從 GitHub 新增"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "From this chat"
+msgstr ""
+
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "From VNBot"
@@ -12376,6 +12441,10 @@ msgstr "Grok Bot"
 msgid "Group"
 msgstr "群組"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group chat"
+msgstr ""
+
 #: apps/mobile/app/group-settings.tsx
 msgid "Group name"
 msgstr "群組名稱"
@@ -12396,6 +12465,10 @@ msgstr "群組設定"
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "Group updates"
 msgstr "群組更新"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Group. The bot answers when someone calls its name."
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -12818,6 +12891,7 @@ msgid "I use another AI"
 msgstr "我使用其他 AI"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "我來回覆"
 
@@ -13831,6 +13905,10 @@ msgstr "未向{customer}傳送：{thing}"
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Linux 伺服器安裝命令"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Let {botName} answer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
 msgstr "允許機器人讀取應用程式使用狀況"
@@ -14134,6 +14212,10 @@ msgstr "正在載入頁面…"
 msgid "Loading pages…"
 msgstr "正在載入頁面…"
 
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Loading picture…"
+msgstr ""
+
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
 msgstr "正在載入外掛"
@@ -14436,6 +14518,10 @@ msgstr "產生新代碼"
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
 msgstr "根據我的即時商店列表產生一個「商店今日動態」頁面：等待中的客戶、各自需求、已傳送內容以及需要我處理的事項。"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Make a picture for a customer"
+msgstr ""
+
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "Make admin"
@@ -14477,6 +14563,11 @@ msgstr "設為共享"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making a paid request"
 msgstr "正在發起付費請求"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Making a picture for the customer"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Making an authenticated request"
@@ -15555,6 +15646,7 @@ msgstr "從未使用"
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/space/Calendar.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "New"
 msgstr "新增"
 
@@ -15591,6 +15683,16 @@ msgstr "新增卡片"
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New contact"
 msgstr "新增聯絡人"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "New customers wait for you"
+msgstr ""
 
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "New email"
@@ -16624,6 +16726,10 @@ msgstr "OAuth 連線失敗"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "關閉"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
@@ -17895,6 +18001,11 @@ msgstr "請選擇 MCP 事件"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Pick an MCP server"
 msgstr "請選擇 MCP 伺服器"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -20390,6 +20501,7 @@ msgstr "付款後，VNBot 將重新開啟此連結以便你領取機器人。"
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Save"
 msgstr "儲存"
 
@@ -21846,6 +21958,10 @@ msgstr "顯示較少"
 msgid "Show list"
 msgstr "顯示清單"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Show me each one before it goes out"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -22891,6 +23007,10 @@ msgstr "機器效能"
 msgid "Success"
 msgstr "成功"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
 msgstr "建議核准規則"
@@ -23370,6 +23490,11 @@ msgstr "助手將執行以下指令。"
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "備援模型無法回應。請檢查其額度，或更換模型。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "The bot answers"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
 msgstr "機器人在告知客戶前會先詢問您。"
@@ -23398,6 +23523,10 @@ msgstr "機器人無法回覆，因為已達到其供應商的使用限額。"
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "機器人無法回覆，因為已達到其供應商的每週限額。"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot made this picture for them"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"

@@ -307,9 +307,17 @@ class UnreadablePictureError extends Error {
   }
 }
 
-/** Generate an image or video, or with recoverOnly, only resume a job an earlier attempt started. */
-export async function callMediaTool(ctx: RunContext, call: ToolCall, recoverOnly = false) {
-  const result = await mediaToolResult(ctx, call, recoverOnly);
+/**
+ * Generate an image or video, or with recoverOnly, only resume a job an earlier attempt started.
+ * `pictures` are files of the Space the server chose to edit, whatever the call names.
+ */
+export async function callMediaTool(
+  ctx: RunContext,
+  call: ToolCall,
+  recoverOnly = false,
+  pictures: string[] = [],
+) {
+  const result = await mediaToolResult(ctx, call, recoverOnly, pictures);
   return result && "artifactId" in result && result.artifactId
     ? { ...result, ...(await generatedFilePath(ctx, result.artifactId)) }
     : result;
@@ -334,7 +342,12 @@ async function generatedFilePath(ctx: RunContext, artifactId: string): Promise<{
   return { path: attachmentComputerPath(artifactId, row.mimeType) };
 }
 
-async function mediaToolResult(ctx: RunContext, call: ToolCall, recoverOnly: boolean) {
+async function mediaToolResult(
+  ctx: RunContext,
+  call: ToolCall,
+  recoverOnly: boolean,
+  pictures: string[],
+) {
   const { deps, run, thread, context } = ctx;
   const { name, args, executionId, applied } = call;
   if (
@@ -365,12 +378,16 @@ async function mediaToolResult(ctx: RunContext, call: ToolCall, recoverOnly: boo
   let images: MediaSourceImage[] | undefined;
   const named = name === "generate_image" && !recoverOnly ? namedPictures(args.images) : undefined;
   if (typeof named === "string") return { error: named };
-  if (name === "generate_image" && (named || args.use_attached_images === true) && !recoverOnly) {
+  if (
+    name === "generate_image" &&
+    (pictures.length || named || args.use_attached_images === true) &&
+    !recoverOnly
+  ) {
     if (!mediaGeneration.capabilities.imageEdits) return { error: IMAGE_EDITS_UNAVAILABLE };
     // Admission comes first: no picture is read for a service declined or a balance that cannot pay.
     if (await mediaRecipientDeclined(deps.prisma, run, source.record, mediaGeneration.id))
       return { error: MEDIA_UNAVAILABLE };
-    const pictureIds = named ?? (await attachedPictureIds(ctx));
+    const pictureIds = pictures.length ? pictures : (named ?? (await attachedPictureIds(ctx)));
     if (!pictureIds.length) return { error: "No picture is attached to this message." };
     const admitted = await hostedMediaPrice(deps.prisma, source, run.spaceId)?.(
       "image",

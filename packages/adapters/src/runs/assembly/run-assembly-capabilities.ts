@@ -17,6 +17,7 @@ import {
   nonOwnerChatPrivacyBlock,
 } from "@rakazo/core";
 import {
+  aboutCustomer,
   customerCare,
   mayBeChannelMessage,
   mayCreateBots,
@@ -438,9 +439,10 @@ export async function resolveRunCapabilities(
     customerRun && conversationThread.externalConversationId
       ? await deps.prisma.externalConversation.findUnique({
           where: { id: conversationThread.externalConversationId },
-          select: { provider: true, workspaceId: true },
+          select: { id: true, provider: true, workspaceId: true, externalKey: true },
         })
       : null;
+  const about = customer ? await aboutCustomer(deps.prisma, customer.id) : null;
   const care = customer ? await customerCare(deps.prisma, customer) : DEFAULT_CUSTOMER_CARE;
   const messagingContext =
     [
@@ -454,6 +456,9 @@ export async function resolveRunCapabilities(
         : customerRun
           ? customerCareBlock({
               ...care,
+              about,
+              pictures: care.images !== "off",
+              group: customer?.externalKey.startsWith("group:"),
               skills: agentSkills.filter((skill) => care.skills.includes(skill.id)),
             })
           : nonOwnerChatRun
@@ -578,6 +583,7 @@ export async function resolveRunCapabilities(
     botEmail,
     emailInbox,
     shopConnected: customerChannels.length > 0,
+    customerImages: care.images !== "off",
     ...(await parts.deviceAccess),
   };
 }
@@ -730,6 +736,7 @@ export async function selectRunTools(
       messagingChannelRun: nonOwnerChatRun,
       customerRun: parts.records.customerRun,
       shopConnected: parts.capabilities.shopConnected,
+      customerImages: parts.capabilities.customerImages,
       teamChatAccess: nonOwnerMessagingRun ? teamChatAccess : undefined,
       voiceCall,
       disabledBuiltinTools: bot.disabledBuiltinTools ?? [],

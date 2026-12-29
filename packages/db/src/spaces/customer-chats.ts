@@ -1,4 +1,5 @@
 import type { Actor, CustomerChat } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
@@ -31,6 +32,7 @@ export async function listCustomerChats(
       id: true,
       provider: true,
       displayName: true,
+      externalKey: true,
       participantNames: true,
       channelPaused: true,
       updatedAt: true,
@@ -41,25 +43,35 @@ export async function listCustomerChats(
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     take: LIST_SIZE,
   });
-  const [threads, notes] = await Promise.all([
+  const ids = rows.map((row) => row.id);
+  const [threads, notes, asides] = await Promise.all([
     withNewestThreadMessages(prisma, rows, 1),
-    customerNotes(
-      prisma,
-      rows.map((row) => row.id),
-    ),
+    customerNotes(prisma, ids),
+    prisma.customerAction.findMany({
+      where: {
+        externalConversationId: { in: ids },
+        OR: [{ kind: CUSTOMER_ABOUT }, { kind: NEW_CUSTOMER, status: "pending" }],
+      },
+      select: { externalConversationId: true, kind: true, summary: true },
+    }),
   ]);
+  const aside = (id: string, kind: string) =>
+    asides.find((row) => row.externalConversationId === id && row.kind === kind);
   return threads.flatMap((row) =>
     row.thread
       ? {
           id: row.id,
           provider: row.provider,
           name: row.displayName ?? row.participantNames[0] ?? "",
+          group: row.externalKey.startsWith("group:"),
           botId: row.botId,
           botName: row.bot.name,
           preview: previewFromBlocks(row.thread.messages[0]?.blocks),
           unread: unreadFor(row.thread),
           paused: Boolean(row.channelPaused),
           note: notes.get(row.id) ?? null,
+          isNew: aside(row.id, NEW_CUSTOMER) !== undefined,
+          about: aside(row.id, CUSTOMER_ABOUT)?.summary ?? null,
           updatedAt: row.updatedAt.toISOString(),
         }
       : [],
@@ -68,6 +80,10 @@ export async function listCustomerChats(
 
 /** The one row of a chat's journal that says where the customer stands. */
 export const CUSTOMER_NOTE = "note";
+/** The one row that holds what the owner told the bot about this customer. */
+export const CUSTOMER_ABOUT = "about";
+/** Someone who wrote for the first time, waiting for the owner to say who answers. */
+export const NEW_CUSTOMER = "new_customer";
 export type CustomerActionChat = { id: string; spaceId: string; userId: string; botId: string };
 
 /** Where a customer stands, one note a chat: `need` and `nextStep` are the bot's own words. */
@@ -91,6 +107,80 @@ export async function noteCustomer(
       text: note.nextStep ?? null,
     },
   });
+}
+
+export async function aboutCustomer(
+  prisma: Pick<PrismaClient, "customerAction">,
+  chatId: string,
+): Promise<string | null> {
+  const row = await prisma.customerAction.findFirst({
+    where: { externalConversationId: chatId, kind: CUSTOMER_ABOUT },
+    select: { summary: true },
+  });
+  return row?.summary ?? null;
+}
+
+async function ownChatIn(tx: Prisma.TransactionClient, actor: Actor, id: string) {
+  const chat = await tx.externalConversation.findFirst({
+    where: { ...customerChatWhere(actor), id },
+    select: { id: true, spaceId: true, userId: true, botId: true, conversationId: true },
+  });
+  if (!chat) throw new ClientError("NOT_FOUND", "Chat not found");
+  return chat;
+}
+
+/** Keeps the owner's words about one customer for the bot; empty clears them. */
+export async function setAboutCustomer(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  id: string,
+  about: string,
+) {
+  const chat = await ownChatIn(tx, actor, id);
+  await tx.customerAction.deleteMany({
+    where: { externalConversationId: id, kind: CUSTOMER_ABOUT },
+  });
+  if (!about) return;
+  const { spaceId, userId, botId } = chat;
+  await tx.customerAction.create({
+    data: {
+      spaceId,
+      userId,
+      botId,
+      externalConversationId: id,
+      kind: CUSTOMER_ABOUT,
+      status: CUSTOMER_ABOUT,
+      summary: about,
+    },
+  });
+}
+
+/**
+ * Gives the chat to a person or to the bot. What waited for the bot is the person's from then on,
+ * except for a new customer nobody has answered: letting the bot answer them starts with what they
+ * wrote. Returns whether the bot has such messages to answer now.
+ */
+export async function handCustomerChat(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  id: string,
+  paused: boolean,
+): Promise<boolean> {
+  const chat = await ownChatIn(tx, actor, id);
+  await tx.externalConversation.update({ where: { id }, data: { channelPaused: paused } });
+  const isNew = await tx.customerAction.deleteMany({
+    where: { externalConversationId: id, kind: NEW_CUSTOMER },
+  });
+  if (paused) {
+    await dropBotTurns(tx, chat);
+    return false;
+  }
+  if (isNew.count === 0) return false;
+  const waiting = await tx.externalMessage.updateMany({
+    where: { externalConversationId: id, status: "ignored", kind: "ambient", runId: null },
+    data: { status: "observed", judgedAt: null },
+  });
+  return waiting.count > 0;
 }
 
 async function customerNotes(

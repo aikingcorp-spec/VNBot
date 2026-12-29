@@ -31,6 +31,7 @@ export function botMessage(update: unknown) {
     name: str(from.display_name),
     self: false,
     group: chat.chat_type === "GROUP",
+    groupName: str(chat.chat_name) || str(chat.title) || undefined,
     text: unsupported ? "VNBot chưa hỗ trợ loại tin nhắn này." : text,
     unsupported,
     human: from.is_bot === false,

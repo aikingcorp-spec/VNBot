@@ -136,6 +136,12 @@ function CareForm({
         checked={care.replies === "auto"}
         onChange={(auto) => change({ replies: auto ? "auto" : "review" })}
       />
+      <Toggle
+        label={t`Answer new customers right away`}
+        about={t`Off: someone who writes for the first time waits until you say who answers them.`}
+        checked={care.newCustomers === "answer"}
+        onChange={(answer) => change({ newCustomers: answer ? "answer" : "wait" })}
+      />
       <Answers answers={care.answers} onChange={(answers) => change({ answers })} />
       <Disclosure
         summary={<Trans>More settings</Trans>}
@@ -149,6 +155,7 @@ function CareForm({
           checked={care.guardPrices}
           onChange={(guardPrices) => change({ guardPrices })}
         />
+        <Pictures care={care} onChange={change} />
         <Toggle
           label={t`Suggest writing to customers later`}
           about={t`You agree to each one. Never at night, and not once they write first.`}
@@ -433,6 +440,48 @@ function Files({
           </Radio>
         </RadioGroup>
       ) : null}
+    </section>
+  );
+}
+
+/** AI pictures cost the owner, so they start switched off and have a number a day. */
+function Pictures({
+  care,
+  onChange,
+}: {
+  care: CustomerCare;
+  onChange: (next: Partial<CustomerCare>) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <section className="space-y-3">
+      <div>
+        <SectionHeading as="h3">
+          <Trans>AI pictures for customers</Trans>
+        </SectionHeading>
+        <p className="text-body-sm text-muted-foreground">
+          <Trans>
+            Such as your sofa in the customer's room, from their photo and yours. Each one uses your
+            image AI; a customer gets 3 a day at most.
+          </Trans>
+        </p>
+      </div>
+      <RadioGroup
+        aria-label={t`AI pictures for customers`}
+        value={care.images}
+        onValueChange={(images) => onChange({ images: images as CustomerCare["images"] })}
+        className="gap-2"
+      >
+        <Radio value="off">
+          <Trans>Don't make any</Trans>
+        </Radio>
+        <Radio value="ask">
+          <Trans>Show me each one before it goes out</Trans>
+        </Radio>
+        <Radio value="auto">
+          <Trans>Send when a customer asks, and tell me</Trans>
+        </Radio>
+      </RadioGroup>
     </section>
   );
 }

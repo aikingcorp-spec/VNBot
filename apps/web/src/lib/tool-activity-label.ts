@@ -53,6 +53,10 @@ const APPROVAL_CARD_TITLES: readonly Line[] = [
     /^Change how your bot looks after customers\?$/u,
     () => t`Change how your bot looks after customers?`,
   ],
+  [
+    /^Change how your bot treats this customer\?$/u,
+    () => t`Change how your bot treats this customer?`,
+  ],
   [/^Schedule “(.+)” for (.+)\?$/su, (name, bot) => t`Schedule “${name}” for ${bot}?`],
   [/^Replace the instructions of (.+)\?$/su, (name) => t`Replace the instructions of ${name}?`],
 ];
@@ -126,6 +130,18 @@ function argumentName(name: string): string | undefined {
       return t({ message: "Subject", context: "approval card field" });
     case "Query":
       return t({ message: "Search for", context: "approval card field" });
+    case "Customer":
+      return t`Customer`;
+    case "The bot answers":
+      return t({ message: "The bot answers", context: "approval card field" });
+    case "About this customer":
+      return t({ message: "About this customer", context: "approval card field" });
+    case "New customers wait for you":
+      return t({ message: "New customers wait for you", context: "approval card field" });
+    case "AI pictures for customers":
+      return t({ message: "AI pictures for customers", context: "approval card field" });
+    case "Pictures a day":
+      return t({ message: "Pictures a day", context: "approval card field" });
     case "Tells customers":
       return t({ message: "Tells customers", context: "approval card field" });
     case "Files for customers":
@@ -149,6 +165,7 @@ function argumentName(name: string): string | undefined {
 function argumentValue(name: string, value: string): string {
   if (value === "Yes") return t`Yes`;
   if (value === "No") return t`No`;
+  if (value === "Asks you first") return t`Asks you first`;
   if (name === "Cron" && /^\S+( \S+){4}$/.test(value.trim()))
     return formatCron(value.trim(), cronLabels(i18n.locale || "en"));
   if (name === "Unit" && (value === "minutes" || value === "hours" || value === "days"))
@@ -364,12 +381,16 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Reading the customer's file`;
     case "ask_shop":
       return t`Asking the shop`;
+    case "make_customer_image":
+      return t`Making a picture for the customer`;
     case "note_customer":
       return t`Noting what the customer needs`;
     case "shop_overview":
       return t`Checking the shop`;
     case "shop_care":
       return t`Reading customer care`;
+    case "shop_customer":
+      return t`Changing how one customer is treated`;
     case "shop_setup":
       return t`Changing customer care`;
     case "update_bot":

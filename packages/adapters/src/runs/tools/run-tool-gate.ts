@@ -47,7 +47,10 @@ import { resolveBotWorkspacePath } from "../../computers/screens/computer-suppor
 import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
-import { SHOP_SETUP } from "../../messaging/customers/customer-tools.tool-definition.js";
+import {
+  SHOP_CUSTOMER,
+  SHOP_SETUP,
+} from "../../messaging/customers/customer-tools.tool-definition.js";
 import {
   findConnectedModelCredential,
   hasHostedModelCredits,
@@ -288,7 +291,7 @@ export async function gateToolCall(
   const gated = requiresApprovalByDefault;
   // In Ask and Auto these ask a person every time, whatever started the run.
   // Shop care is held only over words that may not be the owner's, which no rule or reviewer settles.
-  const shopSetupHeld = name === SHOP_SETUP && request.heldForApproval;
+  const shopSetupHeld = (name === SHOP_SETUP || name === SHOP_CUSTOMER) && request.heldForApproval;
   const mandatoryInAnyRun = personalDraft || paying || explicitApproval || shopSetupHeld;
   const [mode, rules] = await Promise.all([
     approvalModeForRunContext(ctx),
@@ -798,6 +801,7 @@ async function settleToolUncertainty(
   const native = await recoverNativeWrite(ctx, call);
   if (native && (await completeEffect(ctx.deps.prisma, effectId, "executing", native)))
     return native;
+  // A customer's picture is not made twice either: its own tool reports an uncertain one.
   if (call.name === "generate_image" || call.name === "generate_video") {
     const recovered = await callMediaTool(ctx, call, true);
     if (

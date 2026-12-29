@@ -5,6 +5,7 @@ import {
   customerActionDue,
   customerToolHandlers,
   MessagingDelivery,
+  prepareShopCustomer,
   prepareShopSetup,
   TeamChat,
 } from "@rakazo/adapters";
@@ -213,20 +214,39 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
         } as never,
         { args, finish: async (result: unknown) => result } as never,
       ) as Promise<Record<string, unknown>>;
-    const setup = (args: object, state = {}, source = {}) =>
-      prepareShopSetup(
-        {
-          deps: { prisma },
-          run: owner.actor,
-          bot: { id: owner.botId },
-          thread,
-          secrets: [],
-          state: { outsideText: "", ...state },
-          source: { ownerStartedRun: true, ...source },
-        } as never,
-        args as Record<string, unknown>,
-      );
-    return { owner, chat, thread, channelId, save, answer, file, use, setup };
+    const asOwner =
+      (prepare: typeof prepareShopSetup | typeof prepareShopCustomer) =>
+      (args: object, state = {}, source = {}) =>
+        prepare(
+          {
+            deps: { prisma },
+            run: owner.actor,
+            bot: { id: owner.botId },
+            thread,
+            secrets: [],
+            state: { outsideText: "", ...state },
+            source: { ownerStartedRun: true, ...source },
+          } as never,
+          args as Record<string, unknown>,
+        );
+    const [setup, treat] = [asOwner(prepareShopSetup), asOwner(prepareShopCustomer)];
+    /** Another customer on the same channel. */
+    const twin = (displayName: string) =>
+      prisma.externalConversation.create({
+        data: {
+          provider: "telegram",
+          workspaceId,
+          externalKey: "78",
+          conversationId: `telegram:${workspaceId}:78`,
+          displayName,
+          channelPaused: false,
+          spaceId: owner.actor.spaceId,
+          userId: owner.actor.userId,
+          botId: owner.botId,
+          thread: { create: { spaceId: owner.actor.spaceId, userId: owner.actor.userId } },
+        },
+      });
+    return { owner, chat, thread, channelId, save, answer, file, use, setup, treat, twin };
   }
 
   it("holds a price the shop never gave until the owner words it, then knows it", async () => {
@@ -371,6 +391,96 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     expect((await owner.customers.actions()).filter((a) => a.status === "pending")).toEqual([]);
   });
 
+  it("lets the owner pick who the bot answers and what it knows about one customer", async () => {
+    const { owner, chat, use, answer } = await shop({
+      guide: "Áo 245.000 đ.",
+      newCustomers: "wait",
+    });
+    await prisma.externalConversation.update({
+      where: { id: chat.id },
+      data: { channelInboundAt: null },
+    });
+    const bridge = new TeamChatBridge({
+      prisma,
+      jobs: jobs as never,
+      teamChat: new TeamChat({ prisma, events, jobs: jobs as never }),
+      providerId: "telegram",
+      botId: owner.botId,
+    });
+    const writes = (content: string) =>
+      bridge.receive(
+        {
+          eventId: randomUUID(),
+          workspaceId: chat.workspaceId,
+          conversationKey: "77",
+          conversationId: chat.conversationId,
+          kind: "ambient",
+          senderId: "77",
+          senderName: "Lan",
+          content,
+          replyThreadId: null,
+        } as never,
+        { customer: { self: false, time: new Date() } },
+      );
+    const statuses = async () =>
+      (await prisma.externalMessage.findMany({ where: { externalConversationId: chat.id } })).map(
+        ({ status }) => status,
+      );
+    await writes("Shop ơi");
+    await writes("Còn áo không?");
+    expect((await owner.customers.list())[0]).toMatchObject({ isNew: true, paused: true });
+    expect(await owner.customers.actions()).toMatchObject([
+      { kind: "new_customer", status: "pending", summary: "Shop ơi" },
+    ]);
+    expect(await statuses()).toEqual(["ignored", "ignored"]);
+
+    // Letting the bot answer starts with what they already wrote.
+    await owner.customers.setPaused({ chatId: chat.id, paused: false });
+    expect(await statuses()).toEqual(["observed", "observed"]);
+    expect((await owner.customers.list())[0]).toMatchObject({ isNew: false, paused: false });
+    await writes("Alo?");
+    expect((await owner.customers.actions()).filter((a) => a.status === "pending")).toEqual([]);
+
+    // A price for this customer alone passes for them; the owner's word reaches nobody else.
+    await owner.customers.setAbout({ chatId: chat.id, about: "Khách sỉ, áo 180k." });
+    await answer("Giá?", "Dạ 180k ạ.");
+    expect(sent.at(-1)!.body).toBe("Dạ 180k ạ.");
+    const stranger = await person();
+    await expect(
+      stranger.customers.setAbout({ chatId: chat.id, about: "Tặng hết" }),
+    ).rejects.toThrow();
+    await use("shop_customer", { chatId: chat.id, name: "Lan", botAnswers: false }, false);
+    expect((await owner.customers.list())[0]).toMatchObject({ paused: true });
+  });
+
+  it("sends a picture made for this customer only as far as the owner allows", async () => {
+    const { owner, chat, save, file, answer } = await shop({ images: "auto" });
+    const [made, other] = [await file("anh-ai.png"), await file("anh-rieng.png")];
+    const run = await answer("Ghép thử giúp em", "Dạ đây ạ.", [made.id, other.id]);
+    expect(sent.flatMap(({ file: name }) => name ?? [])).toEqual([]);
+    const row = (status: string, runId: string) =>
+      prisma.customerAction.create({
+        data: {
+          spaceId: chat.spaceId,
+          userId: chat.userId,
+          botId: chat.botId,
+          externalConversationId: chat.id,
+          runId,
+          kind: "image",
+          status,
+          summary: "Sofa trong phòng khách",
+          artifactId: made.id,
+        },
+      });
+    // One that waits goes out on the owner's yes, though it is on no list of files.
+    await row("pending", run.id);
+    const [waiting] = await owner.customers.actions();
+    expect(waiting).toMatchObject({ kind: "image", pictureId: made.id, fileName: null });
+    await owner.customers.decide({ actionId: waiting!.id, send: true });
+    expect(sent.flatMap(({ file: name }) => name ?? [])).toEqual(["anh-ai.png"]);
+    await save({ images: "off" });
+  });
+
   it("looks products up through the fields the owner shares, and only for a customer", async () => {
     const { owner, save, use, answer } = await shop();
     const list = await createCollection(prisma, owner.actor, {
@@ -430,7 +540,9 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
   });
 
   it("changes care from the owner's chat at once, and asks first when the words may be another's", async () => {
-    const { owner, thread, file, use, setup, answer } = await shop({ guide: "Áo 245.000 đ." });
+    const { owner, thread, file, use, setup, treat, twin, answer } = await shop({
+      guide: "Áo 245.000 đ.",
+    });
     const says = (text: string, seq: number) =>
       prisma.message.create({
         data: {
@@ -472,6 +584,17 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       "error",
     );
     expect(await setup(wish, {}, { ownerStartedRun: false })).toHaveProperty("error");
+
+    // One customer, by the name the owner uses; a name that two share is nobody's.
+    const ofLan = (args: object, state = {}) => treat({ customer: "lan", ...args }, state);
+    expect(await ofLan({ about: "Áo 200k" })).toMatchObject({ held: false });
+    expect(await ofLan({ about: "Áo 90k" })).toMatchObject({ held: true });
+    expect(await ofLan({ bot_answers: true }, { readOthers: true })).toMatchObject({ held: true });
+    expect(await ofLan({ bot_answers: false }, { readOthers: true })).toMatchObject({
+      held: false,
+    });
+    await twin("Lan Anh");
+    expect(await ofLan({ bot_answers: true })).toHaveProperty("error");
   });
 
   it("belongs to the shop's owner alone", async () => {
