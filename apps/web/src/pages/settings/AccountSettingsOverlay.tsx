@@ -329,7 +329,11 @@ export function GeneralSettingsPanels({
           />
         )}
         {me?.serverAdminSetup ? (
-          <ServerAdminRow setup={me.serverAdminSetup} email={me.email} />
+          <ServerAdminRow
+            setup={me.serverAdminSetup}
+            email={me.email}
+            isMachineOwner={isMachineOwner}
+          />
         ) : null}
       </SettingsGroup>
 

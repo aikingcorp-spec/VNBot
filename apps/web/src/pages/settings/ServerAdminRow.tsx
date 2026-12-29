@@ -10,14 +10,16 @@ import { SettingsRow } from "../../components/settings/SettingsRows";
 export function ServerAdminRow({
   setup,
   email,
+  isMachineOwner = false,
 }: {
   setup: NonNullable<Me["serverAdminSetup"]>;
   email: string;
+  isMachineOwner?: boolean;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [copied, copy] = useCopyText();
-  const info = serverAdminCopy(setup, email);
+  const info = serverAdminCopy(setup, email, isMachineOwner);
   const label = <span data-setting-label={t`Server admin`}>{info.title}</span>;
   const guide = (
     <a
