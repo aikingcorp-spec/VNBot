@@ -39,7 +39,6 @@ export const ZaloConnectionSchema = z.object({
   authorizationUrl: z.string().url().optional(),
   /** Personal accounts only. */
   audience: ZaloAudienceSchema.optional(),
-  pausedThreadIds: z.array(Id),
 });
 export type ZaloConnection = z.infer<typeof ZaloConnectionSchema>;
 const ZaloStatusSchema = z.object({
@@ -84,9 +83,6 @@ export const zaloRpc = {
   changeBot: oc.input(connection.extend({ botId: Id })).output(ZaloConnectionSchema),
   setAudience: oc
     .input(connection.extend({ audience: ZaloAudienceSchema }))
-    .output(ZaloConnectionSchema),
-  setPaused: oc
-    .input(connection.extend({ threadId: Id, paused: z.boolean() }))
     .output(ZaloConnectionSchema),
   reconnect: oc.input(connection).output(ZaloConnectionSchema),
   disconnect: oc.input(connection).output(z.object({ ok: z.literal(true) })),

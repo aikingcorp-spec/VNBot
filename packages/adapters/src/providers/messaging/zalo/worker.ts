@@ -213,16 +213,6 @@ export class ChannelWorker {
             return { error: "unavailable" };
           await current();
           if (payload.type === "webhook") return child.call(payload, 45000);
-          const chat = await prisma.externalConversation.findFirst({
-            where: {
-              ...businessScope(active),
-              botId: active.botId,
-              externalKey: `${payload.group ? "group" : "user"}:${payload.chat}`,
-              channelPaused: payload.byPerson ? { not: null } : false,
-            },
-            select: { channelInboundAt: true },
-          });
-          if (!chat) return { rejected: true };
           const deliver = async () => {
             const { outboundId, claimedAt, byPerson: _, ...command } = payload;
             const claim = new Date(claimedAt);
@@ -235,11 +225,26 @@ export class ChannelWorker {
               claimedAt: claim,
             };
             // Zalo has no idempotency key. A crash after this write must never replay the send.
-            const reserved = await prisma.messagingOutbound.updateMany({
-              where: { ...outbox, deliveryStatus: null },
-              data: { deliveryStatus: "unknown", updatedAt: claim },
+            // Holding the chat's row orders it with a takeover: one of the two sees the other.
+            const chat = await prisma.$transaction(async (tx) => {
+              const [open] = await tx.externalConversation.updateManyAndReturn({
+                where: {
+                  ...businessScope(active),
+                  botId: active.botId,
+                  externalKey: `${payload.group ? "group" : "user"}:${payload.chat}`,
+                  channelPaused: payload.byPerson ? { not: null } : false,
+                },
+                data: { botId: active.botId },
+                select: { channelInboundAt: true },
+              });
+              if (!open) return undefined;
+              const reserved = await tx.messagingOutbound.updateMany({
+                where: { ...outbox, deliveryStatus: null },
+                data: { deliveryStatus: "unknown", updatedAt: claim },
+              });
+              return reserved.count ? open : undefined;
             });
-            if (!reserved.count) return { rejected: true };
+            if (!chat) return { rejected: true };
             const result = await child
               .call({ ...command, lastInbound: chat.channelInboundAt?.getTime() }, 45000)
               .catch(() => ({ error: "unavailable" as const, handle: undefined }));
@@ -296,7 +301,9 @@ export class ChannelWorker {
         await unsubscribe?.();
       }
       lease.signal.throwIfAborted();
-      if (stopped && terminal(stopped)) {
+      // A downloaded release that never got going may be the one at fault; the packaged one decides.
+      const conclusive = ready || scanning || release.version === packaged;
+      if (stopped && terminal(stopped) && conclusive) {
         await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");
         return;
       }

@@ -14498,6 +14498,10 @@ msgstr "Komputer ini mati atau offline."
 msgid "Máy nhỏ"
 msgstr "Komputer kecil"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "May not have arrived. Check the chat in its own app."
+msgstr ""
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "Mungkin nanti"
@@ -16228,6 +16232,10 @@ msgstr "Tidak terkirim. Ketuk untuk opsi"
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "Tidak terkirim. Ketuk untuk coba lagi"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Not sent. The customer has not seen this."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts

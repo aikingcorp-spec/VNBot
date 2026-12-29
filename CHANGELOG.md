@@ -42,7 +42,6 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 - **Windows:** ứng dụng không còn tự tắt khi mở lại ngay sau khi thoát hoặc lúc đang cài bản cập nhật.
 - **macOS:** bấm **Kiểm tra kết nối** với máy chủ nằm sau cổng bảo vệ không còn làm tắt ứng dụng.
-- Cuộc trò chuyện vẫn đứng ở cuối khi ảnh hoặc bản xem trước tải xong và cao thêm.
 - Bot không còn chép mã trang nội bộ vào câu trả lời sau khi sửa trang.
 - Sau cuộc gọi, bot làm việc tiếp theo ngay, không chờ lượt thử lại.
 - Câu trả lời nhắc nhiều bot có tên gần giống nhau thì gắn liên kết đúng bot.

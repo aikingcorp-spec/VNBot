@@ -39,7 +39,8 @@ const KOFFI_TARGETS = [
 function foreignKoffiExcludes(electronPlatformName, arch) {
   const archName = typeof arch === "string" ? arch : ARCH_NAMES[arch];
   const allowed =
-    electronPlatformName === "darwin" && archName === "universal"
+    // A universal app is packed once per architecture, and both halves must hold the same files.
+    electronPlatformName === "darwin"
       ? new Set(["darwin-x64", "darwin-arm64"])
       : archName
         ? new Set([`${electronPlatformName}-${archName}`])

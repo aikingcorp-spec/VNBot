@@ -41,7 +41,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     const input = route.request().postDataJSON()?.json ?? {};
     const row = chats.find(({ id }) => id === input.chatId);
     if (name === "setPaused") row!.paused = input.paused;
-    if (name === "reply") messages.push(line(4, "shop", input.text));
+    if (name === "reply") messages.push({ ...line(4, "shop", input.text), delivery: "failed" });
     const answer =
       name === "list"
         ? chats

@@ -23,6 +23,7 @@ import { ChevronLeft, Hand, Store } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArtifactFileCard } from "../../components/messages/ArtifactFileCard";
+import { Notice } from "../../components/Notice";
 import { WindowChrome } from "../../components/WindowChrome";
 import { formatRelativeTime } from "../../lib/locale/relative-time";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -197,6 +198,11 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
       }),
       initialPageParam: undefined as number | undefined,
       getNextPageParam: (page) => page.olderCursor ?? undefined,
+      // A slow send settles without a new message to announce it.
+      refetchInterval: ({ state }) =>
+        state.data?.pages[0]?.messages.some(({ delivery }) => delivery === "sending")
+          ? 5_000
+          : false,
     }),
   );
   const pause = useSave({
@@ -401,6 +407,7 @@ function MessageBubble({ message, botId }: { message: CustomerMessage; botId: st
           )}
         </div>
       ) : null}
+      <DeliveryNote delivery={message.delivery} />
       {files.map((file) => (
         <ArtifactFileCard
           key={file.artifactId}
@@ -412,5 +419,25 @@ function MessageBubble({ message, botId }: { message: CustomerMessage; botId: st
         />
       ))}
     </div>
+  );
+}
+
+/** Says when words did not reach the customer; words that did need no mark. */
+function DeliveryNote({ delivery }: { delivery: CustomerMessage["delivery"] }) {
+  if (delivery === undefined || delivery === "sent") return null;
+  if (delivery === "sending")
+    return (
+      <span role="status" className="px-1 text-label text-muted-foreground">
+        <Trans>Sending…</Trans>
+      </span>
+    );
+  return (
+    <Notice tone={delivery === "failed" ? "error" : "warning"}>
+      {delivery === "failed" ? (
+        <Trans>Not sent. The customer has not seen this.</Trans>
+      ) : (
+        <Trans>May not have arrived. Check the chat in its own app.</Trans>
+      )}
+    </Notice>
   );
 }

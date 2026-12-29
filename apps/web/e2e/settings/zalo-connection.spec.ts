@@ -25,7 +25,6 @@ async function serveZalo(page: Page, bots: Bot[]) {
         status: input.way === "personal" ? "scan" : "setup",
         ...(input.way === "personal" && { audience: input.audience }),
         lastError: null,
-        pausedThreadIds: [],
       });
     if (name === "submit") Object.assign(row!, { status: "connected" });
     if (name === "changeBot") row!.botId = input.botId;

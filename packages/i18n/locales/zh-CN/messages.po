@@ -14504,6 +14504,10 @@ msgstr "此电脑已关机或离线。"
 msgid "Máy nhỏ"
 msgstr "小型电脑"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "May not have arrived. Check the chat in its own app."
+msgstr ""
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "以后再说"
@@ -16234,6 +16238,10 @@ msgstr "未发送。轻点查看选项"
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "未发送。轻点重试"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Not sent. The customer has not seen this."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts

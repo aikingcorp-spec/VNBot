@@ -364,7 +364,8 @@ test("a Page preview grows when an absolute item overflows the document body", a
 test("wheel scrolling within a Page preview keeps the chat following new messages", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 650 });
+  // Tall enough for the whole reply: a taller one is held at its first line instead of followed.
+  await page.setViewportSize({ width: 1280, height: 860 });
   const stamp = Date.now();
   await signup(page, `pages-follow-${stamp}@rakazo.test`, "password12", "Page Reader");
   await completeOnboarding(page);

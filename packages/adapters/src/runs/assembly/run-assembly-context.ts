@@ -419,7 +419,8 @@ export async function buildTurnPrompt(
   const { ctx } = parts;
   const pluginLine = connectedPluginsInstruction(
     connectedPlugins,
-    parts.connected.context.restrictedApps,
+    // Only its owner's own chat needs to hear which apps this bot was not given.
+    nonOwnerChatRun ? [] : parts.connected.context.restrictedApps,
   );
   const skillsHidden = nonOwnerChatRun && teamChatAccess === "channel";
   const runSavedSkills = skillsHidden ? [] : savedSkills;

@@ -554,7 +554,7 @@ export const Transcript = memo(function Transcript({
     width: number;
     value: number;
   } | null>(null);
-  const keepPlace = () => {
+  useLayoutEffect(() => {
     const element = scrollRef.current;
     const replyRow =
       element && following.current
@@ -592,35 +592,7 @@ export const Transcript = memo(function Transcript({
     else if (element) {
       setAtEnd(transcriptIsNearEnd(element) && !isHeld(element, heldAt.current));
     }
-  };
-  const keepPlaceRef = useRef(keepPlace);
-  useLayoutEffect(() => {
-    keepPlaceRef.current = keepPlace;
-  });
-  useLayoutEffect(() => keepPlaceRef.current(), [messages, running, showTail, besideComputer]);
-
-  // A row can grow after it is drawn: a preview or a picture loads, the working line gains one.
-  // None of that is a new message or a scroll, so a reader at the end is kept there here.
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-    const sizes = new ResizeObserver(() => {
-      if (following.current && !jumpScrolling.current && !autoScrolling.current)
-        keepPlaceRef.current();
-    });
-    for (const row of element.children) sizes.observe(row);
-    const rows = new MutationObserver((changes) => {
-      for (const change of changes) {
-        for (const node of change.addedNodes) if (node instanceof Element) sizes.observe(node);
-        for (const node of change.removedNodes) if (node instanceof Element) sizes.unobserve(node);
-      }
-    });
-    rows.observe(element, { childList: true });
-    return () => {
-      rows.disconnect();
-      sizes.disconnect();
-    };
-  }, [scrollRef]);
+  }, [messages, running, showTail, besideComputer, scrollRef, snapToEnd]);
 
   useLayoutEffect(() => {
     const button = jumpButtonRef.current;

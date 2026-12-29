@@ -60,6 +60,7 @@ vi.mock("./lib/query/rpc", () => {
     analytics: { screen: capability.screen },
     remoteHosts: { enter: capability.remoteEnter },
     collections: { list: vi.fn(async () => []), records: { list: vi.fn(async () => []) } },
+    messaging: { customers: { list: vi.fn(async () => []) } },
     bots: { list: vi.fn(async () => []) },
     dashboard: { list: capability.listCards },
     notifications: {

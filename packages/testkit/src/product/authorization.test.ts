@@ -1114,10 +1114,6 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ],
       ["messaging/zalo/pollQr", { connectionId: "missing-connection" }],
       ["messaging/zalo/changeBot", { connectionId: "missing-connection", botId: "missing-bot" }],
-      [
-        "messaging/zalo/setPaused",
-        { connectionId: "missing-connection", threadId: "missing-thread", paused: true },
-      ],
       ["messaging/zalo/reconnect", { connectionId: "missing-connection" }],
       ["messaging/zalo/disconnect", { connectionId: "missing-connection" }],
       ["messaging/configuration/list"],

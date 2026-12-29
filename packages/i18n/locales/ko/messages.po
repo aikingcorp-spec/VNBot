@@ -14504,6 +14504,10 @@ msgstr "이 컴퓨터가 꺼져 있거나 오프라인입니다."
 msgid "Máy nhỏ"
 msgstr "소형 컴퓨터"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "May not have arrived. Check the chat in its own app."
+msgstr ""
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "나중에"
@@ -16234,6 +16238,10 @@ msgstr "전송되지 않음. 탭하여 옵션 보기"
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "전송되지 않음. 탭하여 다시 시도"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Not sent. The customer has not seen this."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts

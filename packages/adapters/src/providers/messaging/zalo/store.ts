@@ -197,10 +197,6 @@ export class ZaloConnections {
     if (!bot) throw new ClientError("NOT_FOUND", "Bot not found");
   }
   private async dto(row: Row): Promise<ZaloConnection> {
-    const paused = await this.deps.prisma.externalConversation.findMany({
-      where: { ...businessScope(row), channelPaused: true },
-      select: { thread: { select: { id: true } } },
-    });
     const webhookUrl =
       row.channelWay === "oa" && this.origin
         ? `${this.origin}/api/v1/messaging/webhook/${provider}/${row.id}`
@@ -219,7 +215,6 @@ export class ZaloConnections {
           ? authorization(await this.read(row), callbackUrl)
           : undefined,
       audience: row.channelWay === "personal" ? await this.audience(row) : undefined,
-      pausedThreadIds: paused.flatMap((c) => (c.thread ? [c.thread.id] : [])),
     });
   }
   async list(actor: Actor, edition: PluginRuntime): Promise<ZaloStatus> {
@@ -377,27 +372,6 @@ export class ZaloConnections {
     // Rotate the session so an old receiver cannot deliver under the previous policy.
     await this.replace(row, { ...data, audience: input.audience }, row.channelState);
     return this.dto(await this.owned(actor, row.id));
-  }
-  async setPaused(
-    actor: Actor,
-    input: { connectionId: string; threadId: string; paused: boolean },
-  ) {
-    const row = await this.owned(actor, input.connectionId);
-    await this.deps.prisma.$transaction(async (tx) => {
-      const where = { ...businessScope(row), thread: { id: input.threadId } };
-      const updated = await tx.externalConversation.updateMany({
-        where,
-        data: { channelPaused: input.paused },
-      });
-      if (updated.count !== 1) throw unavailable();
-      if (input.paused)
-        await tx.externalMessage.updateMany({
-          where: { externalConversation: where, status: { in: ["observed", "received"] } },
-          data: { status: "ignored" },
-        });
-    });
-    await this.changed(row);
-    return this.dto(row);
   }
   async remove(row: Row) {
     const old = { kind: "messaging_installation" as const, recordId: row.id, ref: row.ciphertext };

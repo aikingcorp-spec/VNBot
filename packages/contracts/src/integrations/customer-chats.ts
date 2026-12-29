@@ -23,6 +23,8 @@ const CustomerMessageSchema = z.object({
   seq: z.number().int().nonnegative(),
   /** "shop": a person of the shop, here or in the customer's own app. */
   from: z.enum(["customer", "shop", "bot"]),
+  /** How far the shop's or bot's words got; "unknown" may have arrived. Absent on older ones. */
+  delivery: z.enum(["sending", "sent", "failed", "unknown"]).optional(),
   /** Who wrote it, in a group. */
   sender: z.string().optional(),
   blocks: z.array(MessageBlock),

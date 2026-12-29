@@ -14504,6 +14504,10 @@ msgstr "Máy này đang tắt hoặc mất mạng."
 msgid "Máy nhỏ"
 msgstr "Máy nhỏ"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "May not have arrived. Check the chat in its own app."
+msgstr "Có thể tin chưa tới khách. Hãy mở ứng dụng nhắn tin để xem lại."
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "Để sau"
@@ -16234,6 +16238,10 @@ msgstr "Chưa gửi. Chạm để xem tùy chọn"
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "Chưa gửi. Chạm để thử lại"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Not sent. The customer has not seen this."
+msgstr "Chưa gửi được. Khách chưa thấy tin này."
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts

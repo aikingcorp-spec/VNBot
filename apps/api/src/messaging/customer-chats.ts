@@ -1,21 +1,24 @@
-import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { Actor, CustomerMessage } from "@rakazo/contracts";
+import { ClientError, pollUntil } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  CUSTOMER_REPLY_KEY,
   createThreadMessageInTransaction,
   customerChatWhere,
+  dropBotTurns,
   isUniqueViolation,
   listCustomerChats,
+  markThreadReadFor,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 import { loadMessagePage } from "../threads/thread-message-pages.js";
-import { markThreadRead } from "../threads/thread-read-state.js";
 
 const PAGE_SIZE = 60;
 const notFound = () => new ClientError("NOT_FOUND", "Chat not found");
 
-const REPLY_NONCE = "customer-reply:";
+/** A send already handed to Zalo cannot be called back, so taking over waits for it this long. */
+const HANDED_OVER_WAIT_MS = 12_000;
 
 async function ownChat(prisma: PrismaClient, actor: Actor, id: string) {
   const row = await prisma.externalConversation.findFirst({
@@ -39,7 +42,7 @@ type Chat = Awaited<ReturnType<typeof ownChat>>;
 async function readPage(prisma: PrismaClient, chat: Chat, before: number | undefined) {
   const page = await loadMessagePage(prisma, chat.threadId, before, PAGE_SIZE);
   const ids = page.messages.map(({ id }) => id);
-  const [stored, written] = await Promise.all([
+  const [stored, written, sends] = await Promise.all([
     prisma.message.findMany({
       where: { id: { in: ids } },
       select: { id: true, clientNonce: true },
@@ -48,28 +51,34 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
       where: { externalConversationId: chat.id, threadMessageId: { in: ids } },
       select: { threadMessageId: true, senderId: true, senderName: true },
     }),
+    deliveries(prisma, chat, ids),
   ]);
   const nonces = new Map(stored.map((row) => [row.id, row.clientNonce ?? ""]));
   const senders = new Map(written.map((row) => [row.threadMessageId, row]));
   const [kind, customer] = chat.externalKey.split(":").slice(-2);
-  const messages = page.messages.flatMap(({ id, seq, role, blocks, createdAt }) => {
-    if (role === "bot") return [{ id, seq, from: "bot" as const, blocks, createdAt }];
-    if (nonces.get(id)?.startsWith(REPLY_NONCE))
-      return [{ id, seq, from: "shop" as const, blocks, createdAt }];
-    const sender = senders.get(id);
-    if (!sender) return [];
-    const group = kind === "group";
-    return [
-      {
-        id,
-        seq,
-        from: group || sender.senderId === customer ? ("customer" as const) : ("shop" as const),
-        ...(group && { sender: sender.senderName }),
-        blocks,
-        createdAt,
-      },
-    ];
-  });
+  const messages = page.messages.flatMap(
+    ({ id, seq, role, blocks, createdAt }): CustomerMessage[] => {
+      const delivery = sends.get(id);
+      // Notes on the way to an answer, and answers a person cut off, never went to the customer.
+      if (role === "bot" && !delivery) return [];
+      if (role === "bot") return [{ id, seq, from: "bot", delivery, blocks, createdAt }];
+      if (nonces.get(id)?.startsWith(CUSTOMER_REPLY_KEY))
+        return [{ id, seq, from: "shop", delivery, blocks, createdAt }];
+      const sender = senders.get(id);
+      if (!sender) return [];
+      const group = kind === "group";
+      return [
+        {
+          id,
+          seq,
+          from: group || sender.senderId === customer ? "customer" : "shop",
+          ...(group && { sender: sender.senderName }),
+          blocks,
+          createdAt,
+        },
+      ];
+    },
+  );
   return { messages, olderCursor: page.olderCursor, newestSeq: page.messages.at(-1)?.seq };
 }
 
@@ -80,11 +89,46 @@ async function hand(tx: Prisma.TransactionClient, actor: Actor, chat: Chat, paus
     data: { channelPaused: paused },
   });
   if (changed.count !== 1) throw notFound();
-  if (paused)
-    await tx.externalMessage.updateMany({
-      where: { externalConversationId: chat.id, status: { in: ["observed", "received"] } },
-      data: { status: "ignored" },
-    });
+  if (paused) await dropBotTurns(tx, chat);
+}
+
+async function handedOverSettled(prisma: PrismaClient, chat: Chat) {
+  const inFlight = {
+    threadId: chat.conversationId,
+    kind: "team",
+    status: "sent",
+    providerHandle: null,
+    claimedAt: { not: null },
+  };
+  await pollUntil(async () => (await prisma.messagingOutbound.count({ where: inFlight })) === 0, {
+    intervalMs: 250,
+    timeoutMs: HANDED_OVER_WAIT_MS,
+    onTimeout: () => undefined,
+  });
+}
+
+type Delivery = NonNullable<CustomerMessage["delivery"]>;
+
+/** How far each message got, from every piece of it in the outbox. */
+async function deliveries(prisma: PrismaClient, chat: Chat, ids: string[]) {
+  const rows = await prisma.messagingOutbound.findMany({
+    where: { threadId: chat.conversationId, kind: "team", sourceMessageId: { in: ids } },
+    select: { sourceMessageId: true, status: true, providerHandle: true, deliveryStatus: true },
+  });
+  const worst: Delivery[] = ["sent", "sending", "unknown", "failed"];
+  const result = new Map<string, Delivery>();
+  for (const row of rows) {
+    const state: Delivery = row.providerHandle
+      ? "sent"
+      : row.status !== "failed"
+        ? "sending"
+        : row.deliveryStatus === "unknown"
+          ? "unknown"
+          : "failed";
+    const known = result.get(row.sourceMessageId!) ?? "sent";
+    result.set(row.sourceMessageId!, worst.indexOf(state) > worst.indexOf(known) ? state : known);
+  }
+  return result;
 }
 
 export function customerChatRoutes({ deps, authed }: RouterContext) {
@@ -104,10 +148,9 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
       const chat = await ownChat(prisma, context.actor, input.chatId);
       const { newestSeq, ...page } = await readPage(prisma, chat, input.before);
       if (input.before === undefined && newestSeq !== undefined) {
-        const read = await markThreadRead(
+        const read = await markThreadReadFor(
           prisma,
-          context.actor,
-          { threadId: chat.threadId, botId: chat.botId },
+          { threadId: chat.threadId, spaceId: context.actor.spaceId, userId: context.actor.userId },
           { displayedSeq: newestSeq },
         );
         if (read.unreadAfterSeq !== null) await changed(context.actor, "runs");
@@ -119,7 +162,7 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
       const delivery = deps.messagingDelivery;
       if (!delivery) throw new ClientError("SERVICE_UNAVAILABLE", "Connection unavailable");
       const chat = await ownChat(prisma, actor, input.chatId);
-      const clientNonce = `${REPLY_NONCE}${actor.userId}:${input.nonce}`;
+      const clientNonce = `${CUSTOMER_REPLY_KEY}${actor.userId}:${input.nonce}`;
       const parts = await delivery.split(chat.provider, input.text);
       const lane = { identityId: null, threadId: chat.conversationId };
       await prisma
@@ -137,7 +180,7 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
             tx,
             lane,
             parts.map((body, index) => ({
-              idempotencyKey: `${REPLY_NONCE}${message.id}:${index}`,
+              idempotencyKey: `${CUSTOMER_REPLY_KEY}${message.id}:${index}`,
               kind: "team",
               threadId: chat.conversationId,
               body,
@@ -156,6 +199,7 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
     setPaused: customers.setPaused.handler(async ({ context, input }) => {
       const chat = await ownChat(prisma, context.actor, input.chatId);
       await prisma.$transaction((tx) => hand(tx, context.actor, chat, input.paused));
+      if (input.paused) await handedOverSettled(prisma, chat);
       await changed(context.actor, "integrations");
       return one(context.actor, chat.id);
     }),

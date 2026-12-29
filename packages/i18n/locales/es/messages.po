@@ -14504,6 +14504,10 @@ msgstr "Esta computadora está apagada o sin conexión."
 msgid "Máy nhỏ"
 msgstr "Computadora pequeña"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "May not have arrived. Check the chat in its own app."
+msgstr ""
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "Quizás más tarde"
@@ -16234,6 +16238,10 @@ msgstr "No enviado. Toca para ver opciones"
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "No enviado. Toca para reintentar"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Not sent. The customer has not seen this."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts

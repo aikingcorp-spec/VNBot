@@ -19,6 +19,8 @@ import { deadlineSignal, withAbort } from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
 import {
   businessChatMember,
+  CUSTOMER_REPLY_KEY,
+  dropBotTurns,
   isUniqueViolation,
   LeaseHeldError,
   spacePaused,
@@ -95,6 +97,7 @@ async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId:
       kind: "team",
       status: "sent",
       sourceMessageId: { not: null },
+      NOT: { idempotencyKey: { startsWith: CUSTOMER_REPLY_KEY } },
       createdAt: { gt: since },
     },
     distinct: ["sourceMessageId"],
@@ -431,13 +434,7 @@ export class TeamChatBridge {
             },
           });
           if (takeover) {
-            await tx.externalMessage.updateMany({
-              where: {
-                externalConversationId: conversation.id,
-                status: { in: ["observed", "received"] },
-              },
-              data: { status: "ignored" },
-            });
+            await dropBotTurns(tx, conversation);
           }
         }
         const live = {

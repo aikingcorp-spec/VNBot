@@ -727,9 +727,8 @@ function ConnectedZalo({
       {connection.way === "personal" ? (
         <AudiencePicker
           value={
-            changeAudience.pending
-              ? changeAudience.input
-              : (connection.audience ?? ZALO_DEFAULT_AUDIENCE)
+            (changeAudience.pending ? changeAudience.input : connection.audience) ??
+            ZALO_DEFAULT_AUDIENCE
           }
           disabled={busy}
           onChange={(audience) => changeAudience.run(audience)}

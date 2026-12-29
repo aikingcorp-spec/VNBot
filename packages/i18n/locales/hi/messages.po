@@ -14504,6 +14504,10 @@ msgstr "यह कंप्यूटर बंद है या ऑफ़ला�
 msgid "Máy nhỏ"
 msgstr "छोटा कंप्यूटर"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "May not have arrived. Check the chat in its own app."
+msgstr ""
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "शायद बाद में"
@@ -16234,6 +16238,10 @@ msgstr "नहीं भेजा गया। विकल्पों के �
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "नहीं भेजा गया। फिर कोशिश करने के लिए टैप करें"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Not sent. The customer has not seen this."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts

@@ -81,9 +81,6 @@ export function messagingRoutes(ctx: RouterContext) {
         setAudience: zalo.setAudience.handler(({ context, input }) =>
           channel().setAudience(context.actor, input),
         ),
-        setPaused: zalo.setPaused.handler(({ context, input }) =>
-          channel().setPaused(context.actor, input),
-        ),
       },
       customers: customerChatRoutes(ctx),
       installations: {

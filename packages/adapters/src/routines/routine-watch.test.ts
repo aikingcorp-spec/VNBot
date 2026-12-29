@@ -308,10 +308,10 @@ describe("tickRoutineWatch", () => {
             provider: "calendar",
             status: "connected",
             allBots: false,
-            assignments: [],
           },
         ],
       },
+      botConnection: { findMany: async () => [] },
     });
     vi.mocked(deps.connector!.discoverTools).mockResolvedValue([]);
     await tickRoutineWatch(deps, routine, target, scheduledAt);

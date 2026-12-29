@@ -14498,6 +14498,10 @@ msgstr "เครื่องนี้ปิดอยู่หรือขาด
 msgid "Máy nhỏ"
 msgstr "เครื่องขนาดเล็ก"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "May not have arrived. Check the chat in its own app."
+msgstr ""
+
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
 msgstr "ไว้ทีหลัง"
@@ -16228,6 +16232,10 @@ msgstr "ส่งไม่สำเร็จ แตะเพื่อดูต�
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Not sent. Tap to retry"
 msgstr "ส่งไม่สำเร็จ แตะเพื่อลองอีกครั้ง"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Not sent. The customer has not seen this."
+msgstr ""
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts

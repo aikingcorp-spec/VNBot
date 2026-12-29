@@ -8,9 +8,11 @@ const load = createRequire(import.meta.url);
 const { verifyPackagedResources } = load("../../scripts/verify-packaged-bundle.cjs") as {
   verifyPackagedResources(resourcesDir: string): Promise<void>;
 };
-const { foreignKoffiExcludes } = load("../../scripts/inspectable-unsigned-build.cjs") as {
+const beforePack = load("../../scripts/inspectable-unsigned-build.cjs") as {
+  (context: Record<string, unknown>): Promise<void>;
   foreignKoffiExcludes(platform: string, arch: number | string): string[];
 };
+const { foreignKoffiExcludes } = beforePack;
 
 function syntheticAsar(header: Record<string, unknown>) {
   const json = Buffer.from(JSON.stringify(header), "utf8");
@@ -79,5 +81,19 @@ describe("verifyPackagedResources", () => {
     expect(macUniversal).not.toContain("!node_modules/@koromix/koffi-darwin-x64/**");
     expect(macUniversal).not.toContain("!node_modules/@koromix/koffi-darwin-arm64/**");
     expect(macUniversal).toContain("!node_modules/@koromix/koffi-linux-x64/**");
+  });
+
+  it("packs one file set, the same for both halves of a universal Mac app", async () => {
+    const packager = { config: { files: [{ filter: ["dist/**", "!**/*.map"] }] } };
+    const pack = (arch: number) =>
+      beforePack({ packager, electronPlatformName: "darwin", arch, targets: [{}] });
+    await pack(1);
+    const [set, ...others] = packager.config.files;
+    expect(others).toEqual([]);
+    expect(set?.filter.slice(0, 2)).toEqual(["dist/**", "!**/*.map"]);
+    expect(set?.filter.some((pattern) => pattern.includes("koffi-darwin"))).toBe(false);
+    await pack(3);
+    expect(packager.config.files).toHaveLength(1);
+    expect(new Set(packager.config.files[0]?.filter)).toEqual(new Set(set?.filter));
   });
 });
