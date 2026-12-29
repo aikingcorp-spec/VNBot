@@ -902,6 +902,45 @@ describe("updater orchestration", () => {
       toTag: `sha-${targetCommit}`,
     });
   });
+
+  it("does not call a run finished while it still shows the tag the run replaced", async () => {
+    const fixture = await deployment("RAKAZO_IMAGE_TAG=v1.0.0\n");
+    await mkdir(path.join(fixture.deployDir, ".git"));
+    const looking = Promise.withResolvers<void>();
+    const look = Promise.withResolvers<void>();
+    let readingState = false;
+    const run: UpdaterCommandRunner = async (command, args) => {
+      if (command === "docker" && args.includes("ghcr.io/aikingcorp-spec/vnbot/app:edge")) {
+        looking.resolve();
+        await look.promise;
+        return ok(`${targetCommit}\n${targetCommit}\n`);
+      }
+      if (command === "git" && readingState) {
+        readingState = false;
+        look.resolve();
+        await app.waitForActiveRun();
+      }
+      return ok();
+    };
+    const app = createUpdaterApp(fixture.config, { run });
+    const applied = await request(app, "/apply?async=1", {
+      repoUrl: "https://github.com/aikingcorp-spec/vnbot",
+      branch: "main",
+      channel: "main",
+    });
+    expect(applied.status).toBe(202);
+
+    await looking.promise;
+    readingState = true;
+    const during = await app.request("/state", { headers: authorized });
+    await expect(during.json()).resolves.toMatchObject({ currentTag: "v1.0.0", running: true });
+
+    const after = await app.request("/state", { headers: authorized });
+    await expect(after.json()).resolves.toMatchObject({
+      currentTag: `sha-${targetCommit}`,
+      running: false,
+    });
+  });
 });
 
 describe("child process environment", () => {
