@@ -145,7 +145,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await expect(catalogSpinner).toBeHidden();
   await expect(page.getByPlaceholder("Search apps")).toBeEnabled();
   await expect(featured).toContainText(
-    /Gmail[\s\S]*Google Calendar[\s\S]*Google Drive[\s\S]*Slack[\s\S]*Notion/,
+    /Gmail[\s\S]*Google Calendar[\s\S]*Slack[\s\S]*Google Drive[\s\S]*Notion/,
   );
   await expect(page.getByText("GitHub", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add custom", exact: true })).toBeVisible();
@@ -158,6 +158,10 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     .getByText("Gmail", { exact: true })
     .locator("xpath=ancestor::*[.//button][1]");
   await gmailRow.getByRole("button", { name: "Add Gmail", exact: true }).click();
+  const gmailPage = page.getByTestId("connection-detail");
+  await gmailPage.getByRole("button", { name: "Connect Gmail", exact: true }).click();
+  await expect(gmailPage.getByRole("button", { name: "Add another", exact: true })).toBeVisible();
+  await gmailPage.getByRole("button", { name: "Back", exact: true }).click();
   await expect(gmailRow.getByRole("button", { name: "Added: Gmail", exact: true })).toBeVisible();
   await expect(page.getByTestId("connection-tile-gmail")).toBeVisible();
   await captureScreenshot(page, testInfo, "11a-connected-plugins");
@@ -237,12 +241,8 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   const linearRow = page
     .getByText("Linear", { exact: true })
     .locator("xpath=ancestor::*[.//button][1]");
-  const connectPopup = page.waitForEvent("popup");
   await linearRow.getByRole("button", { name: "Add Linear", exact: true }).click();
-  const popup = await connectPopup;
-  await popup.close();
-  await expect(linearRow.getByRole("button", { name: "Added: Linear", exact: true })).toBeVisible();
-  // This is Linear's first detail open, so a cached successful read cannot bypass the mock.
+  // Tools load first when Linear is connected, so no cached read can bypass the mock.
   const toolsRoute = "**/rpc/connections/tools";
   const toolsResponse = deferred<void>();
   await page.route(toolsRoute, async (route) => {
@@ -265,7 +265,10 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   });
   const linearDetail = page.getByTestId("connection-detail");
   try {
-    await linearRow.getByRole("button", { name: "Added: Linear", exact: true }).click();
+    const connectPopup = page.waitForEvent("popup");
+    await linearDetail.getByRole("button", { name: "Connect Linear", exact: true }).click();
+    const popup = await connectPopup;
+    await popup.close();
     await expect(
       linearDetail.getByRole("status", { name: "Loading tool permissions…" }),
     ).toBeVisible();

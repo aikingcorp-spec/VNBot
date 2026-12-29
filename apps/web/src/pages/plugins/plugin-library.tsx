@@ -114,7 +114,7 @@ export function PluginLibrary({
   const search = vi ? "Tìm plugin" : t`Search plugins`;
   return (
     <div className="space-y-4 py-4">
-      <ViewTitle title={vi ? "Plugins" : t`Plugins`} onBack={onBack} />
+      <ViewTitle title={t`From VNBot`} onBack={onBack} />
       <p className="text-body-sm text-muted-foreground">
         {vi
           ? "Thêm quy trình và kết nối ứng dụng cho bot. Chọn một plugin để xem cách dùng và quyền cần cấp."

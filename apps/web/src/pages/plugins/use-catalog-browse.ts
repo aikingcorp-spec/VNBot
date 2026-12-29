@@ -2,15 +2,11 @@ import { useLingui } from "@lingui/react/macro";
 import type { ConnectionCatalogItem, PluginMarketplaceEntry } from "@rakazo/contracts";
 import {
   browsablePlugins,
-  buildFeaturedConnectorTiles,
   CONNECTION_CATALOG_PAGE_SIZE,
   filterConnectionCatalogItems,
-  filterPluginBrands,
   filterPlugins,
   integrationCatalogsReady,
   matchesWordPrefixes,
-  pluginBrands,
-  pluginCategories,
 } from "@rakazo/core";
 import { pluginCategoryLabel } from "@rakazo/i18n/plugin-catalog";
 import { useMemo, useState } from "react";
@@ -22,7 +18,7 @@ export const PLUGIN_PAGE_SIZE = 24;
 export type CatalogBrowse = ReturnType<typeof useCatalogBrowse>;
 
 /**
- * The browse page's search, category, and paging, and what they pick from the app catalog and
+ * The page's search and paging, and what a search picks from the app catalog and
  * the plugin marketplace.
  */
 export function useCatalogBrowse({
@@ -38,23 +34,16 @@ export function useCatalogBrowse({
 }) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(CONNECTION_CATALOG_PAGE_SIZE);
-  const [category, setCategory] = useState<string | null>(null);
   const [pluginCount, setPluginCount] = useState(PLUGIN_PAGE_SIZE);
 
-  const featuredTiles = useMemo(() => buildFeaturedConnectorTiles(catalog), [catalog]);
-  const showFeatured = !query.trim();
-
+  const searching = query.trim().length > 0;
   const visible = useMemo(
-    () => (category ? [] : filterConnectionCatalogItems(catalog, query)),
-    [catalog, query, category],
+    () => (searching ? filterConnectionCatalogItems(catalog, query) : []),
+    [catalog, query, searching],
   );
   // Apps whose name starts with the query come before plugins; mid-word matches trail them.
-  const strongMatches = showFeatured
-    ? []
-    : visible.filter((item) => matchesWordPrefixes(item.name, query));
-  const weakMatches = showFeatured
-    ? visible
-    : visible.filter((item) => !matchesWordPrefixes(item.name, query));
+  const strongMatches = visible.filter((item) => matchesWordPrefixes(item.name, query));
+  const weakMatches = visible.filter((item) => !matchesWordPrefixes(item.name, query));
   const rendered = weakMatches.slice(0, visibleCount);
 
   const catalogEntries = pluginCatalog.data?.entries ?? NO_PLUGINS;
@@ -69,27 +58,18 @@ export function useCatalogBrowse({
     () => browsablePlugins(catalogEntries, catalog),
     [catalog, catalogEntries],
   );
-  const mergedBrands = pluginBrands(catalog, pluginForApp);
-  const categories: string[] = pluginCategories([
-    ...plugins,
-    ...mergedBrands.map(({ entry }) => entry),
-  ]);
-  const brandMatches = filterPluginBrands(mergedBrands, query, category, pluginCategoryLabel);
-  const searching = query.trim().length > 0;
   const { i18n } = useLingui();
-  const pluginMatches = filterPlugins(plugins, query, category, pluginCategoryLabel, i18n.locale);
+  const pluginMatches = searching
+    ? filterPlugins(plugins, query, null, pluginCategoryLabel, i18n.locale)
+    : NO_PLUGINS;
 
   return {
     query,
     setQuery,
     visibleCount,
     setVisibleCount,
-    category,
-    setCategory,
     pluginCount,
     setPluginCount,
-    featuredTiles,
-    showFeatured,
     visible,
     strongMatches,
     weakMatches,
@@ -98,9 +78,6 @@ export function useCatalogBrowse({
     catalogsReady,
     plugins,
     pluginForApp,
-    categoryLabel: pluginCategoryLabel,
-    categories,
-    brandMatches,
     searching,
     pluginMatches,
   };

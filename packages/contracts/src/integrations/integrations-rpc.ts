@@ -56,6 +56,7 @@ import {
   PluginUpdateCheckSchema,
   SkillDirectoryEntrySchema,
 } from "./plugins.js";
+import { zaloRpc } from "./zalo.js";
 
 const OAuthCard = z.object({ botId: Id, threadId: Id, messageId: Id });
 const AppOAuthCard = OAuthCard.extend({ appProvider: z.string().min(1).max(100) });
@@ -389,6 +390,7 @@ export const integrationsRpc = {
   },
   /** External messaging surface: link state, group channels, agent connections. */
   messaging: {
+    zalo: zaloRpc,
     configuration: {
       list: oc.output(
         z.object({

@@ -809,7 +809,7 @@ describe("integration fallback icons", () => {
     }
   });
 
-  it("names each Added button after its standalone plugin without changing the visible text", async () => {
+  it("names each row after its plugin and marks only the added ones", async () => {
     await act(async () =>
       root.render(
         <>
@@ -819,64 +819,40 @@ describe("integration fallback icons", () => {
         </>,
       ),
     );
-    const actions = [
-      ...container.querySelectorAll('[data-testid="plugin-row"] > button:last-child'),
-    ];
+    const actions = [...container.querySelectorAll('[data-testid="plugin-row"] > button')];
     expect(actions.map((node) => node.getAttribute("aria-label"))).toEqual([
       "Added: Notes Board",
       "Added: Checklist Pack",
       "Add Task Cards",
     ]);
-    expect(actions.map((node) => node.textContent)).toEqual(["Added", "Added", "Add"]);
+    expect(actions.map((node) => node.textContent?.endsWith("Added"))).toEqual([true, true, false]);
   });
 
-  it("names each Add button after its app and hides the decorative initial", async () => {
-    const item = { connectorId: "gm", slug: "gmail", name: "Gmail" } as never;
+  it("opens an app from its whole row and hides the decorative initial", async () => {
+    const item = { connectorId: "gm", slug: "orbit", name: "Orbit" } as never;
     const context = {
       connections: { connections: [], itemConnected: () => false, pending: null, connect: vi.fn() },
       pluginForApp: new Map(),
       onOpenApp: vi.fn(),
-      onOpenDetail: vi.fn(),
     } as unknown as TileContext;
     await act(async () =>
       root.render(
         <>
           <PluginRow name="Slack" description="" installed={false} onOpen={() => undefined} />
-          <CatalogTile item={item} label="Gmail" context={context} />
+          <CatalogTile item={item} context={context} />
         </>,
       ),
     );
     const buttons = [...container.querySelectorAll("button")];
     expect(buttons.map((node) => node.getAttribute("aria-label"))).toEqual([
-      null,
       "Add Slack",
-      "Add Gmail",
+      "Add Orbit",
     ]);
-    expect(buttons.slice(1).map((node) => node.textContent)).toEqual(["Add", "Add"]);
+    await act(async () => buttons[1]!.click());
+    expect(context.onOpenApp).toHaveBeenCalledWith(item);
     const initials = [...container.querySelectorAll(".place-items-center")];
     expect(initials).toHaveLength(2);
     for (const initial of initials) expect(initial.getAttribute("aria-hidden")).toBe("true");
-  });
-
-  it("opens the same destination from both a connected CatalogTile card and its Added button", async () => {
-    const item = { connectorId: "composio", slug: "postiz", name: "Postiz" } as never;
-    const onOpenApp = vi.fn();
-    const onOpenDetail = vi.fn();
-    const context = {
-      connections: { connections: [], itemConnected: () => true, pending: null, connect: vi.fn() },
-      pluginForApp: new Map(),
-      onOpenApp,
-      onOpenDetail,
-    } as unknown as TileContext;
-    await act(async () =>
-      root.render(<CatalogTile item={item} label="Postiz" context={context} />),
-    );
-    const [card, added] = [...container.querySelectorAll("button")];
-    expect(added?.getAttribute("aria-label")).toBe("Added: Postiz");
-    await act(async () => card?.click());
-    await act(async () => added?.click());
-    expect(onOpenApp).toHaveBeenCalledTimes(2);
-    expect(onOpenDetail).not.toHaveBeenCalled();
   });
 });
 

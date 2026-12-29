@@ -50,6 +50,12 @@ const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
     "onedrive",
     "sharepoint",
     "todoist",
+    "notion",
+    "airtable",
+    "asana",
+    "monday",
+    "clickup",
+    "dropbox",
     "taskaid",
     "calendly",
     "calcom",
@@ -78,6 +84,14 @@ const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
   communication: [
     "gmail",
     "outlook",
+    "slack",
+    "whatsapp",
+    "telegram",
+    "discord",
+    "facebook",
+    "instagram",
+    "line",
+    "zalo",
     "teams",
     "whatsapp-business",
     "ringcentral-phone",
@@ -101,6 +115,9 @@ const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
     "highlevel",
     "pitchbook",
     "shopify-store",
+    "shopify",
+    "woocommerce",
+    "pipedrive",
     "jobber",
   ],
   marketing: [
@@ -145,15 +162,22 @@ const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
   ],
   people: ["ashby", "greenhouse", "juicebox", "upwork", "workable", "workday", "gusto"],
   design: ["figma", "framer", "excalidraw", "canva", "videogen", "html-css-to-image"],
-  code: ["github", "playwright", "hydrafetch"],
+  code: ["github", "gitlab", "bitbucket", "linear", "jira", "playwright", "hydrafetch"],
   data: ["google-cloud-bigquery", "power-bi", "databricks-genie-one", "posthog-mcp", "statsig"],
   ops: ["vanta", "tailscale", "servicenow"],
 };
+
+const compactName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 const CATEGORY_BY_NAME = new Map(
   Object.entries(NAMED_CATEGORIES).flatMap(([category, names]) =>
     names.map((name) => [name, category as PluginCategory]),
   ),
+);
+
+/** The same names without separators, the way managed catalogs write their slugs. */
+const CATEGORY_BY_COMPACT_NAME = new Map(
+  [...CATEGORY_BY_NAME].map(([name, category]) => [compactName(name), category]),
 );
 
 /** Brands people look for first; plugins outside this list follow in catalog quality order. */
@@ -183,6 +207,15 @@ export function pluginCategory(entry: CategorySource): PluginCategory | null {
   return (
     CATEGORY_BY_NAME.get(entry.name) ??
     (entry.category ? REGISTRY_CATEGORIES[entry.category] : undefined) ??
+    null
+  );
+}
+
+/** What an app is for, by its name in whichever catalog lists it. */
+export function appCategory(app: { slug: string; name: string }): PluginCategory | null {
+  return (
+    CATEGORY_BY_COMPACT_NAME.get(compactName(app.slug)) ??
+    CATEGORY_BY_COMPACT_NAME.get(compactName(app.name)) ??
     null
   );
 }
