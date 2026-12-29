@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
 import { useSpaceQueries } from "../../lib/query/query";
+import { ZaloRow } from "./integrations-home";
 import type { TileContext } from "./parts";
 import { CatalogTile } from "./parts";
 import { lockedPlugin, UnavailablePlugin } from "./plugin-availability";
@@ -38,6 +39,7 @@ export function IntegrationSearch({
   onSearchPublic,
   onOpenPreset,
   onOpenMcp,
+  onOpenZalo,
 }: {
   browse: CatalogBrowse;
   state: PluginConnections;
@@ -47,6 +49,7 @@ export function IntegrationSearch({
   onSearchPublic: (term: string) => void;
   onOpenPreset: (preset: McpSourcePreset) => void;
   onOpenMcp: (server: CatalogMcpServer) => void;
+  onOpenZalo: () => void;
 }) {
   const { t } = useLingui();
   const { catalogLoaded, catalog, pluginCatalog, pluginInstalls, sourcePresets } = state;
@@ -89,8 +92,9 @@ export function IntegrationSearch({
       : [];
   const addedEndpoints = addedMcpEndpoints(state.sources, state.mcpServers);
   const waitingForPublic = searchingPublic && publicCatalog.isFetching;
+  const zalo = query.trim().length > 1 && "zalo".startsWith(query.trim().toLowerCase());
   const noLocalMatch =
-    catalogsReady && !presets.length && visible.length === 0 && !pluginMatches.length;
+    catalogsReady && !zalo && !presets.length && visible.length === 0 && !pluginMatches.length;
   const autoSearchPublic = browsePublic && noLocalMatch && !searchingPublic;
   const publicSearchBusy = waitingForPublic || autoSearchPublic;
   useTimeout(
@@ -173,6 +177,11 @@ export function IntegrationSearch({
 
   return (
     <div>
+      {zalo ? (
+        <div className="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ZaloRow onOpen={onOpenZalo} />
+        </div>
+      ) : null}
       {presets.length ? (
         <div className="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {presets.map((preset) => (

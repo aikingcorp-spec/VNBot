@@ -35,6 +35,7 @@ import { AppRow, CatalogTile, ConnectorIcon } from "./parts";
 import { advancedPlugin, lockedPlugin } from "./plugin-availability";
 import type { CatalogBrowse } from "./use-catalog-browse";
 import type { PluginConnections } from "./use-plugin-connections";
+import { ZaloIcon } from "./zalo-view";
 
 const APPS_SHOWN = 24;
 const OWN_SHOWN = 3;
@@ -59,6 +60,7 @@ export function IntegrationsHome({
   tileContext,
   onOpenPlugin,
   onOpenLibrary,
+  onOpenZalo,
   onOpenPreset,
 }: {
   browse: CatalogBrowse;
@@ -66,6 +68,7 @@ export function IntegrationsHome({
   tileContext: TileContext;
   onOpenPlugin: (selection: PluginSelection) => void;
   onOpenLibrary: () => void;
+  onOpenZalo: () => void;
   onOpenPreset: (preset: McpSourcePreset) => void;
 }) {
   const { t, i18n } = useLingui();
@@ -184,7 +187,14 @@ export function IntegrationsHome({
         ),
       };
     });
-  const everything = [...chatApps, ...managed, ...presets, ...plugins];
+  const zalo: HomeApp = {
+    key: "zalo",
+    slug: "zalo",
+    name: "Zalo",
+    group: "chat",
+    render: () => <ZaloRow key="zalo" onOpen={onOpenZalo} />,
+  };
+  const everything = [zalo, ...chatApps, ...managed, ...presets, ...plugins];
   const popular = popularApps(everything, market);
   // The top row has shown them already; a filter lists its whole group.
   const rest = group
@@ -314,6 +324,24 @@ export function IntegrationsHome({
         </div>
       ) : null}
     </div>
+  );
+}
+
+export function ZaloRow({ onOpen }: { onOpen: () => void }) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const added = useQuery(queries.messaging.zalo.list.queryOptions()).data?.connections.some(
+    ({ status }) => status !== "setup",
+  );
+  return (
+    <AppRow
+      icon={<ZaloIcon />}
+      name="Zalo"
+      description={t`Answer customers right in Zalo`}
+      label={added ? t`Added: Zalo` : t`Add Zalo`}
+      added={added}
+      onOpen={onOpen}
+    />
   );
 }
 

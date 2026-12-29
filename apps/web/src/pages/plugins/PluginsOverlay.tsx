@@ -58,8 +58,17 @@ import type { SourceKind } from "./source-form";
 import { SourceFormView, useSourceForm } from "./source-form";
 import { PLUGIN_PAGE_SIZE, useCatalogBrowse } from "./use-catalog-browse";
 import { usePluginConnections } from "./use-plugin-connections";
+import { ZaloView } from "./zalo-view";
 
-type OverlayView = "browse" | "plugins" | "manage" | "github" | "source" | "browseMcp" | "domain";
+type OverlayView =
+  | "browse"
+  | "plugins"
+  | "manage"
+  | "github"
+  | "source"
+  | "browseMcp"
+  | "domain"
+  | "zalo";
 
 export function PluginsOverlay({
   onConnectedAppsChange,
@@ -526,6 +535,8 @@ export function PluginsOverlay({
               onBack={() => closeDetail()}
               onOpenChatApp={onOpenMessaging}
             />
+          ) : view === "zalo" ? (
+            <ZaloView onBack={() => setView("browse")} />
           ) : view === "manage" ? (
             <ManageView
               state={state}
@@ -583,6 +594,7 @@ export function PluginsOverlay({
             </div>
           ) : searching ? (
             <IntegrationSearch
+              onOpenZalo={() => setView("zalo")}
               browse={browse}
               state={state}
               tileContext={tileContext}
@@ -599,6 +611,7 @@ export function PluginsOverlay({
               tileContext={tileContext}
               onOpenPlugin={openPlugin}
               onOpenLibrary={() => setView("plugins")}
+              onOpenZalo={() => setView("zalo")}
               onOpenPreset={(preset) => beginSource(preset.kind ?? "mcp", preset)}
             />
           )}
