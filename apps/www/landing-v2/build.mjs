@@ -32,43 +32,15 @@ import { productShowcase } from "./product-showcase.mjs";
 import { CLOUD_COMMERCIAL_ENABLED, desktopRelease, downloadOptions, serverRelease } from "./distribution.mjs";
 import { lucide, DEMO_ICON_MAP } from "./icons.mjs";
 import { esc } from "./html.mjs";
-import { planCredits, pricingBanner, pricingPlans, pricingStyles } from "./pricing-showcase.mjs";
+import { pricingBanner, pricingPlans, pricingStyles } from "./pricing-showcase.mjs";
+import { applyPlanTerms } from "./pricing-copy.mjs";
 import { en, vi } from "./content.mjs";
 import { enPages, viPages } from "./pages.mjs";
 
 vi.pages = viPages;
 en.pages = enPages;
 
-if (prepaid) {
-  const {trial} = prepaid;
-  for (const t of [vi, en]) {
-    const isVi = t.lang === "vi";
-    const price = amount => amount.toLocaleString(isVi ? "vi-VN" : "en-US") + "đ";
-    const pr = t.pages.pricing;
-    t.hero.startNote = isVi ? `${trial.days} ngày miễn phí · Không cần thẻ` : `${trial.days} days free · No card needed`;
-    t.closing.sub = t.pages.ctaBand.sub = t.closing.sub.replace("7", trial.days);
-    pr.yearlyNote = isVi ? "tặng 2 tháng" : "2 months free";
-    pr.trial.items[0] = t.hero.startNote;
-    pr.trial.items[2] = isVi
-      ? `${planCredits(prepaid, trial) ?? ""} credits máy bot và ${trial.storageGB} GB lưu trữ`.trim()
-      : `${planCredits(prepaid, trial) ?? ""} bot computer credits and ${trial.storageGB} GB of storage`.trim();
-    for (const item of pr.faq) item.a = item.a.replace(/7(?= ngày|-day)/, trial.days);
-    for (const plan of pr.plans) {
-      if (plan.key !== "starter" && plan.key !== "team") continue;
-      const tier = plan.key === "starter" ? "standard" : "pro";
-      const terms = prepaid[tier];
-      plan.name = tier === "standard" ? "Standard" : "Pro";
-      plan.monthlyVnd = terms.monthlyVnd;
-      plan.price = price(terms.monthlyVnd);
-      plan.priceYear = price(terms.monthlyVnd * 10);
-      plan.ctaLabel = (isVi ? "Chọn " : "Choose ") + plan.name;
-      plan.points = [
-        ...(planCredits(prepaid, terms) === undefined ? [] : [isVi ? `${planCredits(prepaid, terms).toLocaleString("vi-VN")} credits máy bot mỗi tháng` : `${planCredits(prepaid, terms).toLocaleString("en-US")} bot computer credits per month`]),
-        isVi ? `${terms.storageGB} GB lưu trữ tệp` : `${terms.storageGB} GB file storage`,
-      ];
-    }
-  }
-}
+if (prepaid) applyPlanTerms([vi, en], prepaid);
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "../../..");
