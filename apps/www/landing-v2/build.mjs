@@ -12,6 +12,7 @@ import {
   packages,
   avatarAssets,
   prepaid,
+  showcase,
   market,
   botPages,
 } from "./catalog.mjs";
@@ -31,6 +32,7 @@ import { productShowcase } from "./product-showcase.mjs";
 import { CLOUD_COMMERCIAL_ENABLED, desktopRelease, downloadOptions, serverRelease } from "./distribution.mjs";
 import { lucide, DEMO_ICON_MAP } from "./icons.mjs";
 import { esc } from "./html.mjs";
+import { planCredits, pricingBanner, pricingPlans, pricingStyles } from "./pricing-showcase.mjs";
 import { en, vi } from "./content.mjs";
 import { enPages, viPages } from "./pages.mjs";
 
@@ -48,8 +50,8 @@ if (prepaid) {
     pr.yearlyNote = isVi ? "tặng 2 tháng" : "2 months free";
     pr.trial.items[0] = t.hero.startNote;
     pr.trial.items[2] = isVi
-      ? `${trial.computerHours} giờ máy tính 2 vCPU, 4 GB RAM và ${trial.storageGB} GB lưu trữ tệp`
-      : `${trial.computerHours} hours on a 2 vCPU computer with 4 GB RAM and ${trial.storageGB} GB of file storage`;
+      ? `${planCredits(prepaid, trial) ?? ""} credits máy bot và ${trial.storageGB} GB lưu trữ`.trim()
+      : `${planCredits(prepaid, trial) ?? ""} bot computer credits and ${trial.storageGB} GB of storage`.trim();
     for (const item of pr.faq) item.a = item.a.replace(/7(?= ngày|-day)/, trial.days);
     for (const plan of pr.plans) {
       if (plan.key !== "starter" && plan.key !== "team") continue;
@@ -61,8 +63,7 @@ if (prepaid) {
       plan.priceYear = price(terms.monthlyVnd * 10);
       plan.ctaLabel = (isVi ? "Chọn " : "Choose ") + plan.name;
       plan.points = [
-        isVi ? `${terms.computerHours} giờ máy tính/tháng` : `${terms.computerHours} computer hours per month`,
-        "4 vCPU · 8 GB RAM",
+        ...(planCredits(prepaid, terms) === undefined ? [] : [isVi ? `${planCredits(prepaid, terms).toLocaleString("vi-VN")} credits máy bot mỗi tháng` : `${planCredits(prepaid, terms).toLocaleString("en-US")} bot computer credits per month`]),
         isVi ? `${terms.storageGB} GB lưu trữ tệp` : `${terms.storageGB} GB file storage`,
       ];
     }
@@ -78,7 +79,7 @@ const demoDir = join(here, "demo");
 const dist = join(here, "dist");
 
 const revision = (name) => createHash("sha256").update(readFileSync(join(here, name))).digest("hex").slice(0, 12);
-const stylesheet = ["styles.css", "market.css", "guides.css", "compare.css"].map(f => readFileSync(join(here, f),"utf8")).join("\n");
+const stylesheet = ["styles.css", "market.css", "guides.css", "compare.css"].map(f => readFileSync(join(here, f),"utf8")).concat(prepaid ? pricingStyles() : []).join("\n");
 const styleRevision = createHash("sha256").update(stylesheet).digest("hex").slice(0,12);
 const scriptRevision = revision("app.js");
 const demoPlayerPath = `demo/player-${revision("demo/demo.js")}.js`;
@@ -552,9 +553,8 @@ ${partnersStrip(t)}
   <div class="trust-list">${t.trust.items.map((it, i) => `<div class="trust-item rv"><span class="cap-icon">${[lucide("lock",18), lucide("shield-check",18), lucide("plug",18), lucide("file-input",18)][i]}</span><div><h3>${esc(it.title)}</h3><p>${esc(it.text)}</p></div></div>`).join("")}</div>
 </div></section>
 
-<section id="plans" class="alt"><div class="w">
+${prepaid ? cloudPlansHome(t) : `<section id="plans" class="alt"><div class="w">
   <div class="sec-head rv"><span class="kicker">${esc(t.plans.eyebrow)}</span><h2>${esc(t.plans.title)}</h2></div>
-  ${foundingOffer(t)}
   <div class="plans n${plans.length}">${plans
     .map(([k, hl]) => {
       const p = t.plans[k];
@@ -572,7 +572,7 @@ ${partnersStrip(t)}
     .join("")}
   </div>
   <p class="center"><a href="${href(t, t.lang === "vi" ? "bang-gia/" : "pricing/")}">${esc(t.plans.full)} ${lucide("arrow-right",18)}</a></p>
-</div></section>
+</div></section>`}
 
 ${downloadsBand(t)}
 
@@ -586,6 +586,18 @@ ${partnersSection(t, PREVIEW)}
 
 ${closingBand(t, t.closing.title, t.closing.sub)}`;
   return shell(t, { title: t.meta.title, description: t.meta.description, body });
+}
+
+/** Home: the Cloud plans, then the two ways to run VNBot without them. */
+function cloudPlansHome(t) {
+  const other = ["local", "self"].map((k) => {
+    const p = t.plans[k];
+    const link = k === "local" ? [t.path + "#tai-ve", t.lang === "vi" ? "Tải bản miễn phí" : "Download free"] : [href(t, p.slug), p.cta];
+    return `<div class="plan"><h3>${esc(p.name)}</h3><div class="price">${esc(p.price)}</div><p>${esc(p.text)}</p><a class="btn btn-ghost" href="${esc(link[0])}">${esc(link[1])} ${lucide("arrow-right",18)}</a></div>`;
+  });
+  return `<section id="plans" class="pricing-showcase">${cloudPlans(t, { title: t.plans.title })}
+  <div class="pricing-other">${other.join("")}</div>
+  <p class="center"><a href="${href(t, t.lang === "vi" ? "bang-gia/" : "pricing/")}">${esc(t.plans.full)} ${lucide("arrow-right",18)}</a></p></section>`;
 }
 
 function downloadsBand(t) {
@@ -649,15 +661,15 @@ function downloadsBand(t) {
 }
 
 // ---- Deep pages ----
-function foundingOffer(t) {
-  const offer = prepaid?.founding;
-  if (!offer || Date.parse(offer.endsAt) <= Date.now()) return "";
-  const isVi = t.lang === "vi";
-  const amount = n => commercialPrice(t, n);
-  const label = isVi ? "giá ưu đãi " + offer.months + " tháng đầu, chỉ gói tháng, nếu còn suất" : "first " + offer.months + " months on monthly plans only, subject to availability";
-  return `<p class="founding" data-founding="${esc(offer.endsAt)}" hidden><b>Founding</b> · ${label}<br>Standard ${amount(offer.monthlyVnd.standard)}<br>Pro ${amount(offer.monthlyVnd.pro)}<br>${isVi ? "Còn" : "Ends in"} <span role="timer"></span></p>`;
+const planUrl = (t) => (key) => {
+  const url = new URL(t.links.start);
+  url.searchParams.set("plan", key);
+  url.searchParams.set("interval", "month");
+  return url.href;
+};
+function cloudPlans(t, options = {}) {
+  return pricingPlans(t, prepaid, showcase[t.lang], { start: t.links.start, planUrl: planUrl(t), ...options });
 }
-
 function pricingPage(t, opts = {}) {
   const pr = t.pages.pricing;
   const slug = opts.slug ?? (t.lang === "vi" ? "bang-gia/" : "pricing/");
@@ -666,10 +678,15 @@ function pricingPage(t, opts = {}) {
   const toggle = hasYearly
     ? `<div class="billing" role="group" aria-label="${esc(pr.monthly)} / ${esc(pr.yearly)}"><button type="button" data-billing="month" aria-pressed="true">${esc(pr.monthly)}</button><button type="button" data-billing="year" aria-pressed="false">${esc(pr.yearly)} <span>${esc(pr.yearlyNote)}</span></button></div>`
     : "";
-  const body = `${pageHero(pr, toggle)}
+  const plans = prepaid
+    ? `<section class="pricing-showcase">${pricingBanner(t, prepaid, showcase[t.lang])}${cloudPlans(t)}</section>
 <section class="tight"><div class="w">
-  ${foundingOffer(t)}
-  <div class="pc-grid">${pr.plans.map((p) => priceCard(t, p)).join("")}</div>
+  <h2 class="tiers-title">${t.lang === "vi" ? "Cách khác để dùng VNBot" : "Other ways to use VNBot"}</h2>
+  <div class="pc-grid two">${pr.plans.filter((p) => p.key === "free" || p.key === "business").map((p) => priceCard(t, p)).join("")}</div>`
+    : `${pageHero(pr, toggle)}
+<section class="tight"><div class="w">
+  <div class="pc-grid">${pr.plans.map((p) => priceCard(t, p)).join("")}</div>`;
+  const body = `${plans}
   <div class="tiers rv"><h2 class="tiers-title">${esc(pr.tiers.title)}</h2><div class="tiers-cols">${pr.tiers.cols.filter(visible).map((c) => `<div><h3>${esc(c.title)}${tag(t, c)}</h3><ul>${c.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div></div>
 </div></section>
 <section class="alt"><div class="w two-col">
