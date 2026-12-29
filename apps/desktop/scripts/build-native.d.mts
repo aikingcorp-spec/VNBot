@@ -41,3 +41,11 @@ export function vendorWindowsRuntimeDlls(
 
 /** Store-package paths a bundled server file imports or requires. */
 export function importSpecifiers(source: string): string[];
+
+export function packageRunsOnTarget(
+  manifest: { os?: readonly string[]; cpu?: readonly string[] },
+  platform: NodeJS.Platform,
+  arch: string,
+): boolean;
+
+export function isUnusedRuntimeFile(filePath: string): boolean;

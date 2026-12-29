@@ -158,7 +158,10 @@ export async function assembleNativeBundle(input) {
     const server = await scanServer(request.repoRoot, request.platform);
     const databaseIds = await databasePackageIds(request.repoRoot);
     for (const id of databaseIds.values()) server.ids.add(id);
-    const closure = await pnpmClosure(request.repoRoot, server.ids);
+    const closure = await pnpmClosure(request.repoRoot, server.ids, {
+      platform: request.platform,
+      arch: request.arch,
+    });
     for (const id of closure)
       await copyPnpmPackage(request.repoRoot, staging, id, closure, windowsLinks);
     await bundlePrismaCli(request.repoRoot, staging, closure, windowsLinks);
@@ -174,6 +177,7 @@ export async function assembleNativeBundle(input) {
       await recordWindowsLinks(staging, windowsLinks);
       await assertWindowsPathLengths(staging);
     }
+    await assertNoDebugOrSourceMaps(staging);
     const manifest = nativeBundleManifest({
       platform: request.platform,
       arch: request.arch,
@@ -317,8 +321,37 @@ async function databasePackageIds(repoRoot) {
 const PRISMA_CLI = /^prisma@/;
 /** What the bundled migration CLI still loads from disk: its engines, and the config loader. */
 const PRISMA_CLI_RUNTIME = ["@prisma/engines", "jiti"];
+/** Peer type/compiler packages that Prisma and library manifests declare but never load at runtime. */
+const RUNTIME_SKIPPED_PACKAGES = /^(?:typescript|@types\+.+)@/;
 
-async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
+export function packageRunsOnTarget(manifest, platform, arch) {
+  const allowed = (list, candidates) => {
+    if (!list?.length) return true;
+    if (candidates.some((value) => list.includes(`!${value}`))) {
+      const only = list.filter((entry) => !entry.startsWith("!"));
+      if (only.length === 0) {
+        return candidates.some((value) => !list.includes(`!${value}`));
+      }
+    }
+    const only = list.filter((entry) => !entry.startsWith("!"));
+    if (only.length === 0) return candidates.some((value) => !list.includes(`!${value}`));
+    return candidates.some((value) => only.includes(value) && !list.includes(`!${value}`));
+  };
+  const arches = platform === "darwin" && arch === "universal" ? ["x64", "arm64"] : [arch];
+  return allowed(manifest.os, [platform]) && allowed(manifest.cpu, arches);
+}
+
+async function packageManifest(packageDir) {
+  const manifestFile = path.join(packageDir, "package.json");
+  if (!(await exists(manifestFile))) return null;
+  return JSON.parse(await readFile(manifestFile, "utf8"));
+}
+
+async function pnpmClosure(
+  repoRoot,
+  ids,
+  { trimPrismaCli = true, platform = process.platform, arch = process.arch } = {},
+) {
   const pnpmRoot = path.join(repoRoot, "node_modules", ".pnpm");
   const seen = new Set();
   const pending = [...ids.values()];
@@ -326,7 +359,11 @@ async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
     for (const id of ids.values()) {
       if (!PRISMA_CLI.test(id)) continue;
       // The CLI reaches the config loader through packages it now carries inside itself.
-      const full = await pnpmClosure(repoRoot, [id], { trimPrismaCli: false });
+      const full = await pnpmClosure(repoRoot, [id], {
+        trimPrismaCli: false,
+        platform,
+        arch,
+      });
       for (const name of PRISMA_CLI_RUNTIME) {
         const found = [...full].filter((other) => other.startsWith(`${name.replace("/", "+")}@`));
         if (found.length !== 1) throw new Error(`Missing native bundle dependency: ${name}`);
@@ -336,11 +373,18 @@ async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
   }
   while (pending.length > 0) {
     const id = pending.pop();
-    if (id === undefined || seen.has(id)) continue;
+    if (id === undefined || seen.has(id) || RUNTIME_SKIPPED_PACKAGES.test(id)) continue;
     const directory = path.join(pnpmRoot, id);
     if (!(await exists(directory))) throw new Error(`Missing native bundle dependency: ${id}`);
-    seen.add(id);
     const modules = path.join(directory, "node_modules");
+    if (await exists(modules)) {
+      const storePackage = await packageDirectoryInStore(modules);
+      if (storePackage) {
+        const manifest = await packageManifest(storePackage);
+        if (manifest && !packageRunsOnTarget(manifest, platform, arch)) continue;
+      }
+    }
+    seen.add(id);
     if (!(await exists(modules))) continue;
     for (const link of await dependencyLinks(modules)) {
       if (trimPrismaCli && PRISMA_CLI.test(id)) continue;
@@ -349,10 +393,29 @@ async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
       const [dependency, nested] = path.relative(pnpmRoot, target).split(path.sep);
       if (!dependency || dependency === ".." || nested !== "node_modules")
         throw new Error(`Unsupported native bundle import: ${target}`);
+      if (RUNTIME_SKIPPED_PACKAGES.test(dependency)) continue;
       pending.push(dependency);
     }
   }
   return seen;
+}
+
+async function packageDirectoryInStore(modulesDir) {
+  for (const name of await readdir(modulesDir)) {
+    const candidate = path.join(modulesDir, name);
+    const info = await lstat(candidate);
+    if (info.isSymbolicLink()) continue;
+    if (info.isDirectory() && name.startsWith("@")) {
+      for (const child of await readdir(candidate)) {
+        const nested = path.join(candidate, child);
+        const nestedInfo = await lstat(nested);
+        if (!nestedInfo.isSymbolicLink() && nestedInfo.isDirectory()) return nested;
+      }
+      continue;
+    }
+    if (info.isDirectory()) return candidate;
+  }
+  return null;
 }
 
 async function dependencyLinks(directory) {
@@ -564,13 +627,40 @@ async function copyPreservingStoreLinks(source, destination, store) {
       continue;
     }
     if (entry.isDirectory()) await copyPreservingStoreLinks(from, to, store);
-    else if (entry.isFile() && !(windowsLinks && BUILD_ONLY_FILE.test(entry.name)))
-      await cp(from, to);
+    else if (entry.isFile() && !isUnusedRuntimeFile(from)) await cp(from, to);
   }
 }
 
-/** Type declarations and source maps nothing reads at run time; Windows paths have no room. */
-const BUILD_ONLY_FILE = /\.(d\.[cm]?ts|map)$/;
+/** Type declarations, source maps, and non-PostgreSQL Prisma runtime/CLI files never read at run time. */
+const BUILD_ONLY_FILE = /\.(d\.[cm]?ts|map|pdb|dSYM)$/;
+const UNUSED_PRISMA_FILE =
+  /[\\/]@prisma[\\/]client[\\/]runtime[\\/](?:query_compiler_.*\.(?:cockroachdb|mysql|sqlite|sqlserver)\.|wasm-compiler-edge\.)|[\\/]prisma[\\/]build[\\/](?:cli\.js|child\.js|studio\.(?:js|css)|completion\.js|xdg-open|schema_engine_bg\.wasm|query_compiler_.*\.(?:cockroachdb|mysql|sqlite|sqlserver)\.)/;
+
+export function isUnusedRuntimeFile(filePath) {
+  return BUILD_ONLY_FILE.test(filePath) || UNUSED_PRISMA_FILE.test(filePath);
+}
+
+async function assertNoDebugOrSourceMaps(root) {
+  const violations = [];
+  const pending = [root];
+  while (pending.length > 0) {
+    const directory = pending.pop();
+    if (directory === undefined) continue;
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const full = path.join(directory, entry.name);
+      if (BUILD_ONLY_FILE.test(entry.name)) {
+        violations.push(path.relative(root, full).split(path.sep).join("/"));
+        continue;
+      }
+      if (entry.isDirectory()) pending.push(full);
+    }
+  }
+  if (violations.length > 0) {
+    throw new Error(
+      `Native bundle contains debug files or source maps (${violations.length}): ${violations.slice(0, 5).join(", ")}`,
+    );
+  }
+}
 
 async function writeServer(repoRoot, staging, files) {
   for (const file of files) {
@@ -657,24 +747,24 @@ async function copyRepoFile(repoRoot, staging, file) {
   await cp(real, destination);
 }
 
-async function copyDereferenced(source, destination, allowedRoot) {
+async function copyDereferenced(source, destination, allowedRoot, skipEntry = () => false) {
   if (!(await exists(source))) {
     throw new Error(`Missing native bundle source: ${path.relative(allowedRoot, source)}`);
   }
   await mkdir(destination, { recursive: true });
   for (const entry of await readdir(source, { withFileTypes: true })) {
-    if (entry.name.endsWith(".map")) continue;
+    if (BUILD_ONLY_FILE.test(entry.name) || skipEntry(entry)) continue;
     const from = path.join(source, entry.name);
     const to = path.join(destination, entry.name);
     if (entry.isSymbolicLink()) {
       const real = await realpath(from);
       if (!inside(allowedRoot, real)) throw new Error("Native bundle symlink escapes the bundle.");
       const info = await stat(real);
-      if (info.isDirectory()) await copyDereferenced(real, to, allowedRoot);
+      if (info.isDirectory()) await copyDereferenced(real, to, allowedRoot, skipEntry);
       else await cp(real, to);
       continue;
     }
-    if (entry.isDirectory()) await copyDereferenced(from, to, allowedRoot);
+    if (entry.isDirectory()) await copyDereferenced(from, to, allowedRoot, skipEntry);
     else if (entry.isFile()) await cp(from, to);
   }
 }
@@ -734,8 +824,21 @@ async function stagePostgres(request, staging) {
       }
     }
   }
-  await copyDereferenced(layout.lib, path.join(staging, "pg/lib"), request.postgresPrefix);
-  await copyDereferenced(layout.share, path.join(staging, "pg/share"), request.postgresPrefix);
+  await copyDereferenced(
+    layout.lib,
+    path.join(staging, "pg/lib"),
+    request.postgresPrefix,
+    (entry) =>
+      (entry.isDirectory() && entry.name === "bitcode") ||
+      entry.name === "llvmjit.so" ||
+      entry.name === "llvmjit_types.bc",
+  );
+  await copyDereferenced(
+    layout.share,
+    path.join(staging, "pg/share"),
+    request.postgresPrefix,
+    (entry) => entry.isDirectory() && (entry.name === "man" || entry.name === "doc"),
+  );
   if (request.platform === "win32") {
     await vendorWindowsRuntimeDlls(
       binaryDirectory,

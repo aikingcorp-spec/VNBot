@@ -83,9 +83,10 @@ function serverBundleOptions(outDir, inline) {
     platform: "node",
     format: "esm",
     target: "node24",
-    sourcemap: true,
+    sourcemap: !inline,
     // Stack traces need only the mappings; embedded sources would sit in every process's heap.
     sourcesContent: false,
+    ...(inline ? { minifyWhitespace: true, minifySyntax: true } : {}),
     define: {
       __RAKAZO_PROMPT_SOURCE_VERSION__: JSON.stringify(promptVersion),
       ...(!inline && pageRuntime !== null
