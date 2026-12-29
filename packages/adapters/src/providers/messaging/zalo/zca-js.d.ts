@@ -1,0 +1,48 @@
+// zca-js 2.4.0 re-exports a directory that NodeNext cannot resolve.
+declare module "zca-js" {
+  export interface Credentials {
+    imei: string;
+    cookie: unknown[];
+    userAgent: string;
+  }
+  type LoginEvent =
+    | { type: 0; data: { image: string }; actions: { abort(): void } }
+    | { type: 1 | 2 | 3; actions: { abort(): void } }
+    | { type: 4; data: Credentials };
+  export interface Message {
+    threadId: string;
+    isSelf: boolean;
+    type: 0 | 1;
+    data: unknown;
+  }
+  interface Upload {
+    msg: string;
+    attachments: {
+      data: Buffer;
+      filename: `${string}.${string}`;
+      metadata: { totalSize: number; width?: number; height?: number };
+    };
+  }
+  export interface API {
+    getOwnId(): string;
+    listener: {
+      on(name: "message", callback: (event: Message) => void): void;
+      on(name: "closed" | "error", callback: () => void): void;
+      start(): void;
+      stop(): void;
+    };
+    sendMessage(
+      content: string | Upload,
+      threadId: string,
+      type: 0 | 1,
+    ): Promise<{
+      message: { msgId: number } | null;
+      attachment: { msgId: number }[];
+    }>;
+  }
+  export class Zalo {
+    constructor(options: { selfListen: boolean; checkUpdate: boolean; logging: boolean });
+    login(credentials: Credentials): Promise<API>;
+    loginQR(options: Record<string, never>, callback: (event: LoginEvent) => void): Promise<API>;
+  }
+}

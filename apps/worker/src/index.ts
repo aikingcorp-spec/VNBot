@@ -51,6 +51,7 @@ import {
   createRoutineRetryNoticeReconciler,
   createRunReconciler,
   createRunRuntime,
+  runHostingMode,
   createRunSandbox,
   drainRunAttempts,
   emailProviderConfigFromEnv,
@@ -313,6 +314,7 @@ async function main() {
         })
       : undefined;
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {
+      hostingMode: runHostingMode(identityExchangeKind === "issuer" || (identityExchangeKind !== "local" && Boolean(process.env.RAKAZO_REMOTE_ACCESS?.trim()))),
     analytics,
     appTriggers,
     experiments,

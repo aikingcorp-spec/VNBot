@@ -39,7 +39,7 @@ import {
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 import { createRoutineTestRun, routineTestTarget } from "../routines/routines.js";
-import { deliverWebhookEvent, inboundRoutineOwnerWhere } from "../webhooks/webhook-inbound.js";
+import { deliverWebhookEvent, findInboundRoutines } from "../webhooks/webhook-inbound.js";
 import { requireBotThread } from "./bot-thread.js";
 
 // The runtime login applies row-level security as a deployment does; the owner login seeds.
@@ -611,8 +611,8 @@ describe.skipIf(!enabled)("private chats per member (API, PostgreSQL)", () => {
       const threadId = (await chatOf(alice))!;
       const trigger =
         source === "email"
-          ? { kind: "email", senders: "owner" }
-          : { kind: source === "github" ? "git" : "webhook" };
+          ? ({ kind: "email", senders: "owner" } as const)
+          : ({ kind: source === "github" ? "git" : "webhook" } as const);
       const routine = await system.routine.create({
         data: {
           spaceId,
@@ -627,16 +627,14 @@ describe.skipIf(!enabled)("private chats per member (API, PostgreSQL)", () => {
           subscriptions: [trigger],
         },
       });
-      const lookup = (id: string) =>
-        system.routine.findMany({
-          where: {
-            id: routine.id,
-            botId,
-            active: true,
-            subscriptions: { array_contains: [trigger] },
-            ...inboundRoutineOwnerWhere(alice, id),
-          },
-        });
+      const lookup = async (id: string) => {
+        const matches = await findInboundRoutines(
+          system,
+          { bot: { id: botId, spaceId, userId: alice }, threadId: id },
+          trigger.kind === "email" ? { kind: "email", senders: [trigger.senders] } : trigger,
+        );
+        return matches.filter((match) => match.id === routine.id);
+      };
       const routines = await lookup(threadId);
       expect(routines).toHaveLength(1);
       await setMode(alice, "shared");

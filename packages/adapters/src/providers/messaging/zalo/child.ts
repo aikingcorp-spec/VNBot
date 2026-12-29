@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { withAbort } from "@rakazo/core";
 import { Bot } from "./bot.js";
+import { deferred } from "./deferred.js";
 import { OfficialAccount } from "./oa.js";
 import { Personal } from "./personal.js";
 import type { Command, Emit, Result } from "./protocol.js";
@@ -9,7 +10,7 @@ import { failure, ToChild } from "./protocol.js";
 const pending = new Map<string, (ok: boolean) => void>();
 const emit: Emit = async (event) => {
   const id = randomUUID();
-  const ack = Promise.withResolvers<boolean>();
+  const ack = deferred<boolean>();
   pending.set(id, ack.resolve);
   try {
     process.send!({ v: 1, id, event });

@@ -39,7 +39,8 @@ import {
   endRoutinePastItsEnd,
   runBeforeEnd,
 } from "../../routines/routine-end.js";
-import { LATE_ROUTINE_RUN_MS, missedRoutineQuestion } from "../../routines/routine-lateness.js";
+import { askMissedRoutine, timerRunData } from "../../routines/missed-routine.js";
+import { missedRoutineDueAt } from "../../routines/routine-lateness.js";
 import { routineHomeThreadId } from "../../routines/routine-thread.js";
 import {
   nextRoutineWatchAt,
@@ -314,85 +315,10 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     return;
   }
   const now = deps.now?.() ?? new Date();
-  if (
-    deps.askOnMissedRoutine === true &&
-    routine.watch == null &&
-    !isOneShotRoutineCrons(routine.crons) &&
-    now.getTime() - scheduledAt.getTime() >= LATE_ROUTINE_RUN_MS
-  ) {
-    const nextRunAt = runBeforeEnd(nextScheduledRunAt(routine, scheduledAt), routine.endsAt);
-    const threadId = thread.id;
-    const missedPrefix = `routine-missed:${routine.id}:`;
-    const event = await deps.prisma.$transaction(async (tx) => {
-      if (!(await spaceTakesWork(tx, routine.spaceId))) return;
-      const claimed = await tx.routine.updateMany({
-        where: {
-          id: routine.id,
-          userId: routine.userId,
-          active: true,
-          nextRunAt: scheduledAt,
-          bot: { archivedAt: null },
-        },
-        data: { nextRunAt, ...(nextRunAt ? {} : { active: false }) },
-      });
-      if (!claimed.count) return;
-      await assertBotChatOpen(tx, threadId);
-      // At most one missed-run question per routine across any number of missed ticks.
-      const existing = await tx.message.findFirst({
-        where: { threadId, clientNonce: { startsWith: missedPrefix } },
-        orderBy: { createdAt: "desc" },
-        select: { blocks: true },
-      });
-      const hasUnanswered =
-        existing &&
-        Array.isArray(existing.blocks) &&
-        existing.blocks.some(
-          (block) =>
-            block &&
-            typeof block === "object" &&
-            (block as { kind?: unknown }).kind === "choice" &&
-            !(block as { answerId?: unknown }).answerId,
-        );
-      if (hasUnanswered) return null;
-      const blocks = [
-        {
-          kind: "choice" as const,
-          sendOnClick: true as const,
-          question: missedRoutineQuestion(routine.name, scheduledAt, now, routine.timezone),
-          options: [
-            {
-              id: `routine-missed-run:${routine.id}`,
-              letter: "A",
-              label: "Chạy",
-              prompt: `Chạy bù lịch “${routine.name}”`,
-            },
-            {
-              id: `routine-missed-skip:${routine.id}`,
-              letter: "B",
-              label: "Bỏ qua",
-            },
-          ],
-        },
-      ];
-      const message = await createThreadMessageInTransaction(tx, {
-        threadId,
-        botId: bot.id,
-        role: "bot",
-        clientNonce: `${missedPrefix}${scheduledFor}`,
-        blocks,
-      });
-      return appendEventInTransaction(tx, {
-        spaceId: routine.spaceId,
-        threadId,
-        botId: bot.id,
-        type: "thread.message.created",
-        payload: { messageId: message.id, role: "bot", blocks },
-      });
-    }, THREAD_LOCK_TRANSACTION_OPTIONS);
-    if (event !== undefined && nextRunAt)
-      await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
-    if (event) await deps.events.notify(threadId, event.seq);
-    return;
+  if (deps.hostingMode === "self-hosted" && routine.watch == null && !isOneShotRoutineCrons(routine.crons)) {
+    const dueAt = missedRoutineDueAt(scheduledAt, routine, now);
+    if (dueAt) return askMissedRoutine(deps, routine, thread.id, occurrence(), dueAt, now,
+      runBeforeEnd(nextScheduledRunAt(routine, scheduledAt), routine.endsAt));
   }
   const watch = parseRoutineWatch(routine.watch);
   const mcpEvent = watch?.kind === "mcp" ? watch.mcpEvent : undefined;
@@ -519,18 +445,8 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
     await assertBotChatOpen(tx, thread.id);
     const run = await tx.run.create({
       data: {
-        spaceId: routine.spaceId,
-        botId: bot.id,
-        threadId: thread.id,
+        ...timerRunData(routine, current, thread.id, timerNonce),
         prompt: routinePrompt,
-        routinePromptPluginFree: true,
-        routinePromptLength: current.prompt.length,
-        userId: routine.userId,
-        status: "queued",
-        trigger: "routine",
-        routineId: routine.id,
-        clientNonce: timerNonce,
-        ...routineRunModelPin(current),
       },
     });
     return { ...run, coalesced: false, superseded };

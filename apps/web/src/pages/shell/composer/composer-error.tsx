@@ -4,6 +4,9 @@ import { useLingui } from "@lingui/react/macro";
 import { computerHoursOut, creditsExhausted, spendableCredits } from "@rakazo/contracts";
 import {
   isModelRequiredSendError,
+  HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
+  MODEL_CREDITS_EXHAUSTED_ERROR,
+  MODEL_ACCESS_REQUIRED_RUN_ERROR,
   normalizeRunError,
   runErrorFixBy,
   runErrorOffersModelFallback,
@@ -43,6 +46,7 @@ export type ComposerErrorProps = {
   onSendAsFile?: () => void;
   runError: string | null;
   runErrorId: string | null;
+  runFailedAt?: string | null;
   /** The viewer's connection behind an expired sign-in, once known. */
   modelSignIn?: ModelSignInRecovery | null;
   /** Bot target for one-click backup switch+retry when the composer model picker is on. */
@@ -81,6 +85,7 @@ export function ComposerError({
   onSendAsFile,
   runError,
   runErrorId,
+  runFailedAt,
   modelSignIn,
   modelFallback,
   onSwitchModel,
@@ -179,19 +184,12 @@ export function ComposerError({
     return cleanup;
   }, [onRunErrorPresented, runError, runErrorId]);
   const normalizedRunError = runError
-    ? normalizeRunError(runError, translateRunError, i18n.locale || "en")
+    ? normalizeRunError(runError, translateRunError, i18n.locale || "en", Date.now(), runFailedAt)
     : null;
   const rawFixBy = normalizedRunError ? runErrorFixBy(normalizedRunError) : undefined;
-  const effectiveFixBy = rawFixBy
-    ? rawFixBy === "user" &&
-      billing &&
-      !billing.canManage &&
-      (normalizedRunError?.kind === "credit" ||
-        normalizedRunError?.kind === "spending" ||
-        normalizedRunError?.recovery === "connection")
-      ? "spaceOwner"
-      : rawFixBy
-    : undefined;
+  const sharedFunding = runError === HOSTED_MODEL_CREDITS_REQUIRED_ERROR ||
+    runError === MODEL_CREDITS_EXHAUSTED_ERROR || runError === MODEL_ACCESS_REQUIRED_RUN_ERROR;
+  const effectiveFixBy = sharedFunding && billing && !canPay ? "spaceOwner" : rawFixBy;
   const fixByLabel =
     !sendError && effectiveFixBy
       ? effectiveFixBy === "provider"

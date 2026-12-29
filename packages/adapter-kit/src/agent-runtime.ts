@@ -303,6 +303,7 @@ export interface AgentRunRequest {
     modelId: string,
     computerMode?: boolean,
     backupReason?: string,
+    connectionId?: string,
   ) => Promise<void>;
   /** Resolve an explicitly requested helper model within the active user and space scope. */
   resolveModel?: (provider: string, modelId: string) => Promise<AgentRunModel>;

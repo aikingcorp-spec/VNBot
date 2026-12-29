@@ -1,4 +1,4 @@
-import { nextRoutineRunDateAcross } from "@rakazo/core";
+import { nextRoutineRunDateAcross, translateServerCopy } from "@rakazo/core";
 import { routineTimerScheduledFor } from "./routine-coalescing.js";
 
 /**
@@ -21,6 +21,10 @@ export function lateRoutineRunDueAt(
   if (!run.routineId) return undefined;
   const scheduledFor = routineTimerScheduledFor(run.routineId, run.clientNonce);
   if (!scheduledFor) return undefined;
+  return missedRoutineDueAt(scheduledFor, routine, now);
+}
+
+export function missedRoutineDueAt(scheduledFor: Date, routine: {crons: string[]; timezone: string}, now: Date) {
   if (now.getTime() - scheduledFor.getTime() < LATE_ROUTINE_RUN_MS) return undefined;
   const nextAfter = (from: number) =>
     nextRoutineRunDateAcross(
@@ -75,12 +79,20 @@ function localParts(date: Date, timezone: string): { dayKey: string; clock: stri
   };
 }
 
-/** Vietnamese one-line catch-up question shown when a self-hosted machine was off at a routine's time. */
+export const missedCatalog = {vi: {
+  "Yesterday at {time}": "Hôm qua {time}",
+  "Today at {time}": "Hôm nay {time}",
+  "{date} at {time}": "{date} lúc {time}",
+  "{when}, “{name}” didn’t run because the computer was off. Run it now?": "{when} máy tắt nên chưa chạy “{name}”. Chạy bù không?",
+  "Run": "Chạy",
+  "Skip": "Bỏ qua",
+}};
 export function missedRoutineQuestion(
   name: string,
   dueAt: Date,
   now: Date,
   timezone: string,
+  locale?: string | null,
 ): string {
   const safeZone = (() => {
     try {
@@ -93,11 +105,10 @@ export function missedRoutineQuestion(
   const due = localParts(dueAt, safeZone);
   const today = localParts(now, safeZone);
   const yesterday = localParts(new Date(now.getTime() - 24 * 60 * 60_000), safeZone);
-  const when =
-    due.dayKey === yesterday.dayKey
-      ? `Hôm qua ${due.clock}`
-      : due.dayKey === today.dayKey
-        ? `Hôm nay ${due.clock}`
-        : `${Number(due.dayKey.slice(8, 10))}/${Number(due.dayKey.slice(5, 7))} lúc ${due.clock}`;
-  return `${when} máy tắt nên chưa chạy “${name}”. Chạy bù không?`;
+  const date = `${Number(due.dayKey.slice(8, 10))}/${Number(due.dayKey.slice(5, 7))}`;
+  const when = translateServerCopy(locale, missedCatalog, due.dayKey === yesterday.dayKey
+    ? "Yesterday at {time}" : due.dayKey === today.dayKey
+    ? "Today at {time}" : "{date} at {time}", {date, time: due.clock});
+  return translateServerCopy(locale, missedCatalog,
+    "{when}, “{name}” didn’t run because the computer was off. Run it now?", {when, name});
 }

@@ -4,6 +4,7 @@ import { runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import * as z from "zod";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
+import { deferred } from "./deferred.js";
 import { Inbound, Result, Send, Webhook } from "./protocol.js";
 import type { ChannelDeps, Row } from "./store.js";
 import { provider } from "./store.js";
@@ -38,7 +39,7 @@ export class ChannelRelay {
       },
       { recordId: id },
     );
-    const answer = Promise.withResolvers<Result>();
+    const answer = deferred<Result>();
     const unsubscribe = await realtime.subscribe(response(id), (raw) => {
       try {
         answer.resolve(Result.parse(JSON.parse(raw)));

@@ -85,7 +85,7 @@ function RunRow({ run }: { run: RoutineRun }) {
   const locale = i18n.locale || "en";
   const failure =
     run.status === "failed" && run.error
-      ? normalizeRunError(run.error, translateRunError, locale)
+      ? normalizeRunError(run.error, translateRunError, locale, Date.now(), run.completedAt)
       : null;
   const at = routineRunAt(run);
   const lateLabel = routineRunLateLabel(run);

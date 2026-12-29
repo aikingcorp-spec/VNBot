@@ -339,6 +339,12 @@ type SetByRunRuntime =
   | "messaging"
   | "messagingDelivery";
 
+export function runHostingMode(central: boolean, env = process.env): "hosted" | "self-hosted" {
+  if (env.RAKAZO_DESKTOP_STACK_TOKEN) return "self-hosted";
+  return central || env.VNBOT_HOSTED_ACCOUNT_SERVICES?.trim() || env.VNBOT_HOSTED_PREPAID?.trim() === "1"
+    ? "hosted" : "self-hosted";
+}
+
 /** The run executor and the background job handlers that drive it. */
 export function createRunRuntime(
   env: RunRuntimeEnv,
@@ -457,7 +463,6 @@ export function createRunRuntime(
     },
     deploymentModelKey: env.deploymentModelKey,
     deploymentModelConfigured: env.deploymentModelConfigured,
-    askOnMissedRoutine: deps.billingEnabled === false,
     dataDir: env.dataDir,
     deploymentLabs: env.deploymentLabs,
     phoneCallsEnabled: env.phoneCallsEnabled,

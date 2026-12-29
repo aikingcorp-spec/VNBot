@@ -905,7 +905,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         modelFocusRequest={modelFocusRequest}
         dialogs={dialogs}
       />
-      {hasOpenShellDialog(dialogs, Boolean(deleteRoutineDialogProps.routine)) ? (
+      {hasOpenShellDialog(dialogs, deleteRoutineDialogProps !== null) ? (
         <ShellDialogs
           dialogs={dialogs}
           rpc={rpc}

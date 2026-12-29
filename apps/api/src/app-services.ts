@@ -18,6 +18,7 @@ import {
   createPushDelivery,
   createRunReconciler,
   createRunRuntime,
+  runHostingMode,
   createRunSandbox,
   deliverStorageWarning,
   drainRunAttempts,
@@ -520,6 +521,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   const phoneCalls = await apiPhoneCalls({ ...foundation, jobs, notifications, env });
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {
+      hostingMode: runHostingMode(env.identityExchange?.kind === "issuer" || Boolean(env.remoteAccess)),
       billingEnabled: modelCreditsEnabled,
       phoneCalls: phoneCalls.service,
       analytics,

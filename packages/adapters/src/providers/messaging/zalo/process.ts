@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { deadlineSignal, withAbort } from "@rakazo/core";
+import { deferred } from "./deferred.js";
 import type { Command, Emit, Result } from "./protocol.js";
 import { ChannelFailure, FromChild } from "./protocol.js";
 
@@ -22,7 +23,7 @@ export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
       windowsHide: true,
     },
   );
-  const done = Promise.withResolvers<void>();
+  const done = deferred<void>();
   const requests = new Map<string, (result: Result) => void>();
   const stop = () => {
     child.kill("SIGKILL");
@@ -62,7 +63,7 @@ export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
   async function call(command: Command, timeout = 25000) {
     if (!child.connected || signal.aborted) throw new ChannelFailure("unavailable");
     const id = randomUUID();
-    const answer = Promise.withResolvers<Result>();
+    const answer = deferred<Result>();
     requests.set(id, answer.resolve);
     try {
       child.send({ v: 1, id, command }, (error) => {

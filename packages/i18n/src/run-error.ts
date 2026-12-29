@@ -343,21 +343,13 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         values,
       });
     case "Unknown model for that provider":
-      return i18n.locale?.startsWith("vi")
-        ? "Không tìm thấy mô hình này ở nhà cung cấp đã chọn. Hãy chọn mô hình khác."
-        : message;
+      return i18n._({id:"Unknown model for that provider",message:"Unknown model for that provider",values});
     case "This model is not available with your current sign-in. Choose another model in Settings.":
-      return i18n.locale?.startsWith("vi")
-        ? "Mô hình này không dùng được với tài khoản AI hiện tại. Hãy chọn mô hình khác."
-        : message;
+      return i18n._({id:"This model is not available with your current sign-in. Choose another model in Settings.",message:"This model is not available with your current sign-in. Choose another model in Settings.",values});
     case "This model provider is not allowed on this server.":
-      return i18n.locale?.startsWith("vi")
-        ? "Máy chủ này chưa cho phép nhà cung cấp AI đã chọn. Hãy nhờ chủ Không gian kiểm tra."
-        : message;
+      return i18n._({id:"This model provider is not allowed on this server.",message:"This model provider is not allowed on this server.",values});
     case "{provider} is temporarily unavailable. Try again in a moment.":
-      return i18n.locale?.startsWith("vi")
-        ? `${values?.provider ?? "Nhà cung cấp AI"} đang gặp sự cố tạm thời. Hãy thử lại sau ít phút.`
-        : message.replace("{provider}", String(values?.provider ?? "Your model provider"));
+      return i18n._({id:"{provider} is temporarily unavailable. Try again in a moment.",message:"{provider} is temporarily unavailable. Try again in a moment.",values});
     default:
       return message;
   }

@@ -386,6 +386,7 @@ function formatResetDate(resetAt: number, locale: string, showTime: boolean): st
     minute: "2-digit",
     hour12: false,
     timeZone: "UTC",
+    timeZoneName: "short",
   }).format(resetAt);
 }
 
@@ -431,12 +432,14 @@ export function normalizeRunError(
   translate: RunErrorTranslator = english,
   locale = "en-US",
   now = Date.now(),
+  failedAt?: string | null,
 ): ReturnType<typeof classifyRunError> {
   const result = classifyRunError(
     details.replaceAll(LEGACY_MISSING_MODEL_ERROR, MISSING_MODEL_RUN_ERROR),
     translate,
     locale,
     now,
+    failedAt,
   );
   return {
     ...result,
@@ -455,6 +458,7 @@ function classifyRunError(
   translate: RunErrorTranslator = english,
   locale = "en-US",
   now = Date.now(),
+  failedAt?: string | null,
 ): {
   summary: string;
   details: string;
@@ -509,6 +513,7 @@ function classifyRunError(
       translate,
       locale,
       now,
+      failedAt,
     );
     const failed = fallback.backups.some((item) => item.status === "failed");
     const skipped = fallback.backups.some((item) => item.status === "skipped");
@@ -705,8 +710,12 @@ function classifyRunError(
   const explicitUsageLimitCode =
     payload.code === "usage_limit_reached" || payload.type === "usage_limit_reached";
   // A 429 that resets hours from now is a quota to wait out, not a short rate window.
-  const quotaResetAt = status === 429 ? providerQuotaResetAt(trimmed, now) : undefined;
-  const rateResetAt = status === 429 ? providerRateLimitResetAt(trimmed, now) : undefined;
+  const anchor = failedAt ? Date.parse(failedAt) : now;
+  const reset = status === 429 || explicitUsageLimitCode
+    ? providerRateLimitResetAt(trimmed, anchor) : undefined;
+  const rateResetAt = reset !== undefined && reset > now ? reset : undefined;
+  const quotaResetAt = status === 429 && rateResetAt !== undefined
+    ? providerQuotaResetAt(trimmed, anchor) : undefined;
   if (status === 429 && payload.code === "model_cooldown") {
     kind = "rate";
     resetAt = rateResetAt;
@@ -735,11 +744,9 @@ function classifyRunError(
     resetAt = rateResetAt;
     summary = translate("{provider} is rate limiting requests. Try again shortly.", { provider });
     if (resetAt !== undefined) {
-      const resetDate = new Date(resetAt);
-      const showTime = resetDate.getUTCHours() !== 0 || resetDate.getUTCMinutes() !== 0;
       summary = translate("{summary} Resets {date}.", {
         summary,
-        date: formatResetDate(resetAt, locale, showTime),
+        date: formatResetDate(resetAt, locale, true),
       });
     }
   } else if (
@@ -806,8 +813,7 @@ function classifyRunError(
     if (resetAt === undefined) {
       resetAt = quotaResetAt ?? rateResetAt;
       if (resetAt !== undefined) {
-        const date = new Date(resetAt);
-        resetHasTime = date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0;
+        resetHasTime = true;
       }
     }
     if (resetAt !== undefined) {

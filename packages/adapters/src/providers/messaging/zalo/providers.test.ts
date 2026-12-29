@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { deferred } from "@rakazo/core/test-async";
 import { expect, it, vi } from "vitest";
-import type { Zalo } from "zca-js";
+import type { API, Zalo } from "zca-js";
 import { Bot } from "./bot.js";
 import { OfficialAccount } from "./oa.js";
 import { Personal } from "./personal.js";
@@ -157,22 +157,25 @@ it("keeps personal QR and session in memory, listens for self messages and space
   const { events, emit } = sink();
   const sent: string[] = [];
   const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
-  const api = {
+  const api: API = {
     listener,
     getOwnId: () => "shop",
-    sendMessage: async (text: string) => {
+    sendMessage: async (text) => {
+      if (typeof text !== "string") throw new Error("Unexpected upload");
       sent.push(text);
-      return { message: { msgId: 5 } };
+      return { message: { msgId: 5 }, attachment: [] };
     },
   };
-  const client = {
-    loginQR: async (_: unknown, callback: (data: unknown) => void) => {
-      callback({ type: 0, data: { image: "eA==" } });
-      callback({ type: 2 });
+  const client: Zalo = {
+    login: async () => api,
+    loginQR: async (_, callback) => {
+      const actions = { abort: vi.fn() };
+      callback({ type: 0, actions, data: { image: "eA==" } });
+      callback({ type: 2, actions });
       callback({ type: 4, data: { imei: "test", cookie: [], userAgent: "test" } });
       return api;
     },
-  } as unknown as Zalo;
+  };
   const wait = vi.fn(async () => {});
   const personal = new Personal(emit, wait);
   await personal.start(undefined, client);

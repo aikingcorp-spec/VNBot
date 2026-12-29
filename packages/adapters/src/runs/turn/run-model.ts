@@ -40,6 +40,7 @@ import {
 } from "../../models/endpoints/cloudflare-ai-gateway.js";
 import { resolveCodexCyberAccessProgram } from "../../models/endpoints/codex-model-fields.js";
 import { assertAllowedOpenAiCompatibleUrl } from "../../models/endpoints/openai-compatible-url.js";
+import { assertBackupChoice } from "../../models/model-ai-recipient.js";
 import { readModelCredential } from "../../models/model-credential-read.js";
 import {
   kickModelCredentialRefresh,
@@ -717,6 +718,8 @@ export async function resolveConnectedModelKey(
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
     throw new UnavailableModelForAuthError(MODEL_PROVIDER_NOT_ALLOWED_ERROR);
   }
+  const backup = connectionSource === "main-backup";
+  if (backup) await assertBackupChoice(deps.prisma, scope, provider, modelId, credentialId);
   if (credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX))
     return {
       credential: null,
@@ -745,20 +748,19 @@ export async function resolveConnectedModelKey(
   }
   const billingEnabled = await modelCreditBillingEnabled(deps);
   const hostedProvider = billingEnabled ? resolveDeploymentModel().provider : undefined;
-  const allowInheritedMainBackup = connectionSource === "main-backup";
   const validationError = await validateConnectedModelChoice(
     deps.prisma,
     deps.secretStore,
     scope,
     provider,
     modelId,
-    { hostedProvider, credentialId, allowInheritedMainBackup, codexCatalog: deps.codexCatalog },
+    { hostedProvider, credentialId, actorOnly: backup, codexCatalog: deps.codexCatalog },
   );
   if (validationError === PINNED_PROVIDER_NOT_CONNECTED && !credentialId && !billingEnabled) {
     const adminSettings = await deps.prisma.deploymentSettings.findUnique({
       where: { id: "default" },
     });
-    if (matchingAdminDeploymentModel(adminSettings, provider, modelId)) {
+    if (!backup && matchingAdminDeploymentModel(adminSettings, provider, modelId)) {
       const resolved = await resolveModelKey(
         deps,
         scope.userId,
@@ -779,9 +781,10 @@ export async function resolveConnectedModelKey(
     scope,
     provider,
     modelId,
-    { credentialId, allowInheritedMainBackup },
+    { credentialId, actorOnly: backup },
   );
-  if (credentialId && !credential) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
+  // Automatic or personal connections may never turn into a credits purchase.
+  if ((credentialId || backup) && !credential) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
   if (!credential && provider !== hostedProvider && !approvedModelCreditOffering(provider, modelId))
     throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
   const resolved = await resolveModelKey(

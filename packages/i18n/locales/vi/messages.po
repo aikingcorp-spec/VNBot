@@ -26590,3 +26590,33 @@ msgstr "Không lưu giữ dữ liệu"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Mã bưu chính"
+
+msgid "Unknown model for that provider"
+msgstr "Không tìm thấy mô hình này ở nhà cung cấp đã chọn. Hãy chọn mô hình khác."
+
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr "Mô hình này không dùng được với tài khoản AI hiện tại. Hãy chọn mô hình khác."
+
+msgid "This model provider is not allowed on this server."
+msgstr "Máy chủ này chưa cho phép nhà cung cấp AI đã chọn. Hãy nhờ chủ Không gian kiểm tra."
+
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr "{provider} đang gặp sự cố tạm thời. Hãy thử lại sau ít phút."
+
+msgid "Waiting for network"
+msgstr "Đang chờ mạng"
+
+msgid "Send again"
+msgstr "Gửi lại"
+
+msgid "Discard message"
+msgstr "Bỏ"
+
+msgid "Message not sent"
+msgstr "Chưa gửi được tin nhắn"
+
+msgid "No internet connection. Your draft is still here."
+msgstr "Không có mạng. Tin nhắn nháp vẫn còn ở đây."
+
+msgid "Choice not found."
+msgstr "Không tìm thấy lựa chọn này."

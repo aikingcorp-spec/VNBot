@@ -1,3 +1,4 @@
+import { answerMissedRoutine, wakeRun } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import {
@@ -22,8 +23,16 @@ export async function sendChoiceOption(
   actor: Actor,
   input: { botId: string; messageId: string; optionId: string },
 ): Promise<{ alreadySent: boolean }> {
-  const target = await resolveThreadTarget(deps.prisma, actor, { botId: input.botId });
-  if (target.kind !== "bot") throw new ClientError("NOT_FOUND", "Không tìm thấy lựa chọn này.");
+  const missed = input.optionId.startsWith("routine-missed-run:") || input.optionId.startsWith("routine-missed-skip:");
+  const card = missed ? await deps.prisma.message.findFirst({
+    where: { id: input.messageId, botId: input.botId, role: "bot", thread: { spaceId: actor.spaceId } },
+    select: { thread: { select: { groupId: true } } },
+  }) : undefined;
+  if (missed && !card) throw new ClientError("NOT_FOUND", "Choice not found.");
+  const groupId = card?.thread.groupId;
+  const target = await resolveThreadTarget(deps.prisma, actor, groupId ? {groupId} : { botId: input.botId });
+  if (target.kind === "group" && !target.memberBotIds.includes(input.botId))
+    throw new ClientError("NOT_FOUND", "Choice not found.");
   const claimed = await withTransactionRetry(() =>
     deps.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
@@ -31,7 +40,7 @@ export async function sendChoiceOption(
         where: { id: input.messageId, threadId: target.threadId, role: "bot" },
       });
       if (!message) {
-        throw new ClientError("NOT_FOUND", "Không tìm thấy lựa chọn này.");
+        throw new ClientError("NOT_FOUND", "Choice not found.");
       }
       const blocks = storedMessageBlocks(message);
       const choice = blocks.find(
@@ -41,15 +50,12 @@ export async function sendChoiceOption(
           block.options.some((option) => option.id === input.optionId),
       );
       if (choice?.kind !== "choice") {
-        throw new ClientError("NOT_FOUND", "Không tìm thấy lựa chọn này.");
+        throw new ClientError("NOT_FOUND", "Choice not found.");
       }
       if (choice.answerId || choice.sentOptionIds?.includes(input.optionId)) {
         return { alreadySent: true as const };
       }
       const option = choice.options.find((entry) => entry.id === input.optionId)!;
-      const isMissedRoutine =
-        option.id.startsWith("routine-missed-run:") || option.id.startsWith("routine-missed-skip:");
-      const isSkip = option.id.startsWith("routine-missed-skip:");
       const next = changeMessageBlocks(message, (block) => {
         if (
           block.kind !== "choice" ||
@@ -63,24 +69,24 @@ export async function sendChoiceOption(
         return {
           ...block,
           sentOptionIds: [...sent, input.optionId],
-          ...(isMissedRoutine ? { answerId: input.optionId } : {}),
+          ...(missed ? { answerId: input.optionId } : {}),
         };
       });
       if (!next) {
         return { alreadySent: true as const };
       }
+      const runId = missed ? await answerMissedRoutine(tx, actor, message, option.id) : undefined;
       await tx.message.update({ where: { id: message.id }, data: { blocks: next.stored } });
       const event = await appendEventInTransaction(tx, {
         spaceId: actor.spaceId,
         threadId: target.threadId,
-        botId: target.botId,
+        botId: input.botId,
         type: "thread.message.updated",
         payload: { messageId: message.id, role: "bot", blocks: next.blocks },
       });
       return {
         alreadySent: false as const,
-        skipSend: isSkip,
-        isMissedRoutine,
+        runId,
         prompt: option.prompt ?? option.label,
         eventSeq: event.seq,
       };
@@ -91,12 +97,13 @@ export async function sendChoiceOption(
     return { alreadySent: true };
   }
 
+  if (claimed.runId) await wakeRun(deps.jobs, claimed.runId);
   await bestEffort(
     "notify choice button sent",
     deps.events.notify(target.threadId, claimed.eventSeq),
   );
 
-  if (claimed.skipSend) {
+  if (missed) {
     return { alreadySent: false };
   }
 
@@ -104,9 +111,7 @@ export async function sendChoiceOption(
     await sendAsUser(deps, actor, {
       botId: input.botId,
       text: claimed.prompt,
-      clientNonce: claimed.isMissedRoutine
-        ? `routine-missed-run:${input.messageId}`
-        : `first-day-action:${input.messageId}:${input.optionId}`,
+      clientNonce: `first-day-action:${input.messageId}:${input.optionId}`,
     });
   } catch (error) {
     await bestEffort(
@@ -132,7 +137,7 @@ export async function sendChoiceOption(
           const event = await appendEventInTransaction(tx, {
             spaceId: actor.spaceId,
             threadId: target.threadId,
-            botId: target.botId,
+            botId: input.botId,
             type: "thread.message.updated",
             payload: { messageId: message.id, role: "bot", blocks: next.blocks },
           });

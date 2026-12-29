@@ -336,7 +336,7 @@ it("reminds self-hosted owners when the computer must be on at save time", async
     ),
   );
   expect(host.querySelector('[data-testid="routine-machine-on-note"]')?.textContent).toBe(
-    "Máy này phải bật lúc 9:00.",
+    "This computer must be on at 9:00.",
   );
   await act(async () =>
     root.render(

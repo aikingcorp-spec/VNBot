@@ -218,6 +218,10 @@ export async function aiConsentStatus(
     // Every purpose's models, fallbacks included, can receive a run's content.
     const roleModels = await Promise.all(
       roleChoices.map(async (choice) => {
+        if (choice.creditOfferingId && choice.role === "main" && choice.position > 0) {
+          return { provider: choice.provider, id: choice.modelId, credential: null,
+            connectionId: `credits:${choice.creditOfferingId}`, thinkingLevel: null, optional: true };
+        }
         const credential = choice.credentialId
           ? await findModelCredentialById(deps.prisma, actor, choice.credentialId)
           : await findModelCredential(deps.prisma, actor, choice.provider, choice.modelId);

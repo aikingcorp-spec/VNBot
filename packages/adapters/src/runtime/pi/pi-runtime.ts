@@ -540,6 +540,7 @@ export class PiAgentRuntime implements AgentRuntime {
               target.config.id,
               undefined,
               backupReason,
+              target.config.connectionId,
             );
             activeStreamTarget = target;
             contextPolicy = contextPolicyFor(target);

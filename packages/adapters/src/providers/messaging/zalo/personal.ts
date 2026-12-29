@@ -5,7 +5,7 @@ import { fields, media, str, timestamp } from "./common.js";
 import type { Emit, Send } from "./protocol.js";
 import { ChannelFailure, Inbound, splitText } from "./protocol.js";
 
-function personalMessage(event: Pick<Message, "threadId" | "isSelf" | "type"> & { data: unknown }) {
+function personalMessage(event: Message) {
   const data = fields(event.data);
   const content = fields(data.content);
   const files = media(content, data.msgType === "chat.photo");
