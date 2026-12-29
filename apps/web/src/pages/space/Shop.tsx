@@ -99,7 +99,12 @@ export function ShopPage() {
             <Trans>Shop</Trans>
           </SectionHeading>
         </div>
-        <Tabs value={tab} onValueChange={(next) => setParams({ tab: next as Tab })}>
+        <Tabs
+          // On a phone the tabs take a row of their own, under the title and the switch.
+          className="max-md:order-last"
+          value={tab}
+          onValueChange={(next) => setParams({ tab: next as Tab })}
+        >
           <TabsList aria-label={t`Shop`}>
             <TabsTrigger value="today">
               <Trans>Today</Trans>

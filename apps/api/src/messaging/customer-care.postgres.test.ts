@@ -626,7 +626,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     expect(either).toMatchObject({ error: expect.stringContaining(workspaceId) });
     const channel = `telegram/${workspaceId}`;
     expect(await setup({ channel, guide: "Mở cửa 8 giờ." })).toMatchObject({
-      args: { channelId: channel },
+      args: { channelIds: [channel] },
     });
     expect(await setup({ channel: "telegram/la", guide: "x" })).toHaveProperty("error");
   });

@@ -1127,6 +1127,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["messaging/customers/actions"],
       ["messaging/customers/decide", { actionId: "missing-action", send: false }],
       ["messaging/customers/pages"],
+      ["messaging/customers/setAnswering", { on: false }],
       ["messaging/customers/pinPage", { pageId: "missing-page", pinned: true }],
       ["messaging/customers/setAbout", { chatId: "missing-chat", about: "Test" }],
       ["messaging/customers/setPaused", { chatId: "missing-chat", paused: true }],

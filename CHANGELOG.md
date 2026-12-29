@@ -25,6 +25,9 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - **Cửa hàng:** nối kênh khách rồi thì có thêm mục Cửa hàng, ai không nối thì không thấy. Trong đó có việc đang chờ bạn, nhật ký bot đã gửi gì cho khách, mọi cuộc trò chuyện với khách và các trang của cửa hàng. Bạn tự trả lời lúc nào cũng được, lúc đó bot đứng yên.
 - **Bạn chọn bot được làm gì với khách:** cho biết gì về cửa hàng, gửi tệp nào, tra danh sách hàng nào, trả lời tối đa mấy lần một ngày. Không cần vào Cài đặt: nhắn bot trong chat như dặn một người ("áo xanh giờ còn 200.000 đ") là bot tự đổi rồi báo lại. Lúc bot vừa đọc chữ của người khác, hoặc định ghi một giá, số tài khoản hay tệp bạn chưa nhắc, bot hiện thẻ cho bạn bấm đồng ý trước. Khách không đổi được gì. Giá và ưu đãi bạn chưa cho thì tin nằm chờ bạn. Khách nhắn gì cũng không mở được tệp, trí nhớ, ứng dụng hay máy tính của bạn.
 - **Bot trả lời ai:** trả lời ngay khách mới, hoặc để khách mới chờ bạn cho phép từng người. Tắt bot với riêng một khách hay một nhóm lúc nào cũng được. Dặn riêng cho từng khách, ví dụ giá sỉ, thì bot chỉ dùng với đúng người đó.
+- **Một công tắc cho cả cửa hàng:** tắt là bot im trên mọi tài khoản, bật lại thì từng tài khoản trả lời như cũ. Nhắn bot "đừng trả lời khách nữa" cũng được.
+- **Nhiều tài khoản, một hộp thư:** khách của Zalo cá nhân, Zalo Bot, Zalo OA và Telegram nằm chung một danh sách, có ghi tài khoản nào và lọc được.
+- **Nhờ bot gửi cho khách:** "gửi ảnh này cho chị Lan" là bot gửi lời nhắn, ảnh hoặc tệp. Bot chỉ gửi khi bạn bảo. Tự gõ trong Cửa hàng cũng đính kèm được ảnh và tệp.
 - **Ảnh AI cho khách:** bật lên thì bot ghép được sản phẩm của bạn vào ảnh khách gửi. Bạn chọn xem trước từng ảnh hay cho bot tự gửi, và mỗi ngày được bao nhiêu ảnh. Mặc định tắt.
 - **Nối Zalo ngay trong chat:** nhắn bot "nối Zalo" là có thẻ để bấm.
 - **Tệp khách gửi:** bot xem được ảnh, nghe được tin thoại và đọc được Word, Excel, PowerPoint, văn bản. Tệp chạy được, tệp nén, trang web và Office đời cũ bị bỏ qua ngay từ đầu.
@@ -49,6 +52,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Đã sửa
 
+- **Tin nhắn chờ khi mất mạng lâu** tự gửi khi có mạng lại, không còn phải bấm gửi lại từng tin.
+- Trang cập nhật máy chủ không còn báo xong kèm số bản cũ.
 - **Thẻ bị mất sau cuộc gọi:** trong lúc gọi, thẻ kết nối ứng dụng, ô nhập khóa, câu hỏi chưa trả lời, tệp, ảnh và trang bot làm ra không còn bị gập mất vào cuộc gọi.
 - Khi dải gợi ý hoặc ô nhập tin cao lên, phần cuối câu trả lời không còn bị che.
 - **Máy chủ tự cài:** trang Tích hợp và thẻ trong chat nói rõ cần khóa Composio để làm gì và lấy ở đâu.

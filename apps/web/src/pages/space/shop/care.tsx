@@ -62,7 +62,7 @@ export function ShopCare({
           aria-label={t`Channel`}
           value={channel.id}
           options={channels.map((each) => {
-            const name = `${nameOf(each)} · ${each.botName}`;
+            const name = `${nameOf(each)} (${each.botName})`;
             return {
               value: each.id,
               label: each.care.replies === "off" ? t`${name}, off` : name,
