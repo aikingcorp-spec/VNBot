@@ -31,6 +31,8 @@ export interface AdapterContext {
   organizationId?: string;
   /** Connected external accounts available to this run, including their owning connector. */
   connectedConnections?: ConnectedConnector[];
+  /** App names only, so a refusal can explain access without exposing account details. */
+  restrictedApps?: { connectorId: string; externalId: string }[];
   /** Scoped workspace file access for connectors that stage uploads or save downloads. */
   workspaceFiles?: ConnectorWorkspaceFiles;
 }

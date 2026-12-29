@@ -35,6 +35,7 @@ import {
 import { urlSite } from "@rakazo/core/egress";
 import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  APP_ACCESS_REFUSAL,
   appendEventInTransaction,
   createThreadMessageInTransaction,
   findAutoReviewPreference,
@@ -49,7 +50,11 @@ import { getLogger } from "@rakazo/logging";
 import { privateChatComputer } from "../computers/member-computers.js";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import { teamBotWorkspaceDirectory } from "../computers/screens/computer-support.js";
-import { connectedContextFor } from "../integrations/connection-context.js";
+import {
+  connectedContextFor,
+  connectionCallRefusal,
+  withAllowedConnections,
+} from "../integrations/connection-context.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
 import {
   loadLoginPasswordRedactions,
@@ -515,7 +520,11 @@ async function readTool(
     throw new RoutineWatchRetry();
   // An integration that could not list its tools leaves them out, so a missing tool can pass.
   if (!resolved) {
-    throw new RoutineWatchToolFailure(`No connected integration has a tool named ${toolName}.`);
+    throw new RoutineWatchToolFailure(
+      ctx.restrictedApps?.length
+        ? APP_ACCESS_REFUSAL
+        : `No connected integration has a tool named ${toolName}.`,
+    );
   }
   const installId =
     resolved.call.route?.connectorId === "installed" ? resolved.call.route.resourceId : undefined;
@@ -551,8 +560,11 @@ async function readTool(
   }
   let data: unknown;
   let failure: string | null = null;
+  const current = await withAllowedConnections(deps.prisma, ctx);
+  const denied = connectionCallRefusal(current, resolved.call);
+  if (denied) throw new RoutineWatchToolFailure(denied);
   try {
-    for await (const event of connector.execute(resolved.call, ctx)) {
+    for await (const event of connector.execute(resolved.call, current)) {
       if (event.type === "result") data = event.data;
       else if (event.type === "error") failure = event.message;
     }
@@ -862,7 +874,12 @@ export async function validateRoutineWatch(
       throw new RoutineWatchError("Could not look up the integration's tool.");
     }
   }
-  if (!tool) throw new RoutineWatchError(`No connected integration has a tool named ${name}.`);
+  if (!tool)
+    throw new RoutineWatchError(
+      ctx.restrictedApps?.length
+        ? APP_ACCESS_REFUSAL
+        : `No connected integration has a tool named ${name}.`,
+    );
   assertWatchToolReadOnly(name, declaredRead(tool));
   if (!tool.route) return;
   if (tool.route.connectorId === "installed") {

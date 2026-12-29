@@ -137,7 +137,9 @@ export * from "./integrations/connection-cleanup.js";
 export {
   connectedContext,
   connectedContextFor,
+  connectionCallRefusal,
   loadOrganizationReconnectCheck,
+  withAllowedConnections,
 } from "./integrations/connection-context.js";
 export * from "./integrations/connector-catalog.js";
 export * from "./integrations/connector-registry.js";

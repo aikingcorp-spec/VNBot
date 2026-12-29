@@ -5,7 +5,12 @@ import type {
   ConnectorProvider,
   ConnectorTool,
 } from "@rakazo/adapter-kit";
-import { connectedContextFor, declaredRead } from "@rakazo/adapters";
+import {
+  connectedContextFor,
+  connectionCallRefusal,
+  declaredRead,
+  withAllowedConnections,
+} from "@rakazo/adapters";
 import type {
   PageLiveBinding,
   PageSourceError,
@@ -35,6 +40,7 @@ import { windowCounter } from "../http/window-counter.js";
 import { readPageReview } from "./page-collaboration.js";
 
 type Viewer = { userId: string; spaceId: string };
+type StoredBinding = PageLiveBinding & { sourceBotId?: string };
 
 const READ_TIMEOUT_MS = 20_000;
 /** Per viewer and page, so one open page cannot use up the reads of another. */
@@ -66,20 +72,29 @@ function refuse(error: PageSourceError): ClientError {
  * taken from it. Null when the version or source has no valid declaration. Writes nothing.
  */
 export function storedPageBinding(prisma: PrismaClient) {
-  return async (viewer: Viewer, input: PageSourceReadInput): Promise<PageLiveBinding | null> => {
+  return async (viewer: Viewer, input: PageSourceReadInput): Promise<StoredBinding | null> => {
     const stored = await readPageReview(prisma, viewer, input.pageId, async (tx, access) => {
       const version = input.version ?? access.page.currentVersion;
       if (version < (access.grant?.firstVersion ?? access.shared?.firstVersion ?? 1))
         throw new IsolationError();
-      return tx.pageVersion.findUnique({
+      const row = await tx.pageVersion.findUnique({
         where: { pageId_version: { pageId: input.pageId, version } },
         select: { source: true },
       });
+      const bot = access.page.bot;
+      return (
+        row && {
+          ...row,
+          sourceBotId: bot?.spaceId === viewer.spaceId && !bot.archivedAt ? bot.id : undefined,
+        }
+      );
     });
     if (!stored) return null;
     try {
       const bindings = pageLiveBindings(stored.source);
-      return Object.hasOwn(bindings, input.sourceId) ? bindings[input.sourceId]! : null;
+      if (!Object.hasOwn(bindings, input.sourceId)) return null;
+      const { tool, args, refreshSeconds } = bindings[input.sourceId]!;
+      return { tool, args, refreshSeconds, sourceBotId: stored.sourceBotId };
     } catch {
       return null;
     }
@@ -90,9 +105,12 @@ type Reader = Pick<ConnectorProvider, "discoverTools" | "execute" | "resolveCall
 
 type PageSourceDeps = {
   connector: Reader;
-  binding: (viewer: Viewer, input: PageSourceReadInput) => Promise<PageLiveBinding | null>;
+  binding: (viewer: Viewer, input: PageSourceReadInput) => Promise<StoredBinding | null>;
   /** The connected apps the viewer may use in their own Space. */
-  context: (viewer: Viewer) => Promise<Pick<AdapterContext, "connectedConnections">>;
+  context: (
+    viewer: Viewer & { botId?: string },
+  ) => Promise<Pick<AdapterContext, "connectedConnections" | "restrictedApps">>;
+  prisma?: PrismaClient;
   /** The viewer's own approval rules. */
   rules: (viewer: Viewer) => Promise<ActionApprovalRule[]>;
 };
@@ -114,12 +132,17 @@ export function createPageSourceReader(
   async function run(
     viewer: Viewer,
     input: PageSourceReadInput,
-    binding: PageLiveBinding,
+    binding: StoredBinding,
   ): Promise<PageSourceRead> {
     const operationId = `page-source:${input.pageId}:${Date.now()}`;
     const signal = deadlineSignal(timeoutMs);
-    const connected = await deps.context(viewer);
-    if (!connected.connectedConnections?.length) throw refuse("not_connected");
+    const connected = await deps.context({
+      userId: viewer.userId,
+      spaceId: viewer.spaceId,
+      botId: binding.sourceBotId,
+    });
+    if (!connected.connectedConnections?.length)
+      throw refuse(connected.restrictedApps?.length ? "forbidden" : "not_connected");
     const ctx: AdapterContext = {
       operationId,
       traceId: operationId,
@@ -173,6 +196,17 @@ export function createPageSourceReader(
     });
     if (refusal) throw refuse("forbidden");
     const target = resolved.call;
+    if (deps.prisma) {
+      // The bot scopes app access only. A page never receives its bot's other tools.
+      const current = await withAllowedConnections(deps.prisma, {
+        ...ctx,
+        botId: binding.sourceBotId,
+      });
+      if (!current.connectedConnections?.length || connectionCallRefusal(current, target))
+        throw refuse("forbidden");
+      ctx.connectedConnections = current.connectedConnections;
+      ctx.restrictedApps = current.restrictedApps;
+    }
     let data: unknown;
     let failed = false;
     try {
@@ -224,6 +258,7 @@ export function createPageSourceReader(
       input.pageId,
       input.version ?? null,
       input.sourceId,
+      binding.sourceBotId,
       createHash("sha256")
         .update(JSON.stringify([binding.tool, binding.args ?? {}]))
         .digest("hex"),
@@ -246,6 +281,7 @@ export function pageSourceReader(deps: { prisma: PrismaClient; connectors: Reade
   let reader = readers.get(deps.prisma);
   if (!reader) {
     reader = createPageSourceReader({
+      prisma: deps.prisma,
       connector: deps.connectors,
       binding: storedPageBinding(deps.prisma),
       context: (viewer) => connectedContextFor(deps.prisma, viewer),

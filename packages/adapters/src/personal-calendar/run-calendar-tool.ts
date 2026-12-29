@@ -1,7 +1,7 @@
 import type { ConnectedCalendarOperation } from "@rakazo/adapter-kit";
 import type { CalendarResponse } from "@rakazo/contracts";
 import { CalendarOperation, CalendarResults, calendarOperationSource } from "@rakazo/contracts";
-import { connectionIn } from "@rakazo/db";
+import { connectionForBot, connectionIn } from "@rakazo/db";
 import { connectedContext } from "../integrations/connection-context.js";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import type { ToolHandler } from "../runs/tools/run-tool-gate.js";
@@ -36,6 +36,7 @@ async function connectedCalendar(
     where: {
       id: { in: accountId ? [accountId] : authorizedIds },
       ...connectionIn(run),
+      ...connectionForBot(run),
       status: "connected",
     },
     orderBy: { id: "asc" },
