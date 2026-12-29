@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CustomerAction, CustomerChannel } from "@rakazo/contracts";
 import { CUSTOMER_TEXT_MAX } from "@rakazo/contracts";
-import { messagingProviderName } from "@rakazo/core";
 import {
   Button,
   Checkbox,
@@ -17,6 +16,7 @@ import { Link } from "react-router-dom";
 import { Notice } from "../../../components/Notice";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
+import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
 
 /** What the owner is writing for one waiting customer. */
@@ -43,6 +43,7 @@ export function ShopToday({
   onAnswer: (id: string, answer: Answer) => void;
 }) {
   const { t } = useLingui();
+  const nameOf = useChannelNames(channels);
   if (failed)
     return (
       <p role="alert" className="text-body text-muted-foreground">
@@ -53,6 +54,8 @@ export function ShopToday({
       </p>
     );
   if (!actions) return <Spinner className="mx-auto size-5" aria-label={t`Loading your shop…`} />;
+  const accountOf = (action: CustomerAction) =>
+    nameOf({ id: action.channelId, provider: action.provider });
   const waiting = actions.filter(({ status }) => status === "pending");
   const recent = actions.filter(({ status }) => status !== "pending");
   const offline = channels.find(({ connected }) => !connected);
@@ -64,8 +67,7 @@ export function ShopToday({
       {offline ? (
         <Notice tone="warning">
           <Trans>
-            {messagingProviderName(offline.provider)} is not connected, so {offline.botName} answers
-            nobody there.
+            {nameOf(offline)} is not connected, so {offline.botName} answers nobody there.
           </Trans>{" "}
           <Link
             to={offline.provider === "zalo" ? "/app?integrations=zalo" : "/app?settings=messaging"}
@@ -94,11 +96,9 @@ export function ShopToday({
               <NewCustomerCard
                 key={action.id}
                 action={action}
+                account={accountOf(action)}
                 off={channels.some(
-                  ({ botId, provider, care }) =>
-                    botId === action.botId &&
-                    provider === action.provider &&
-                    care.replies === "off",
+                  ({ id, care }) => id === action.channelId && care.replies === "off",
                 )}
                 onOpenChat={onOpenChat}
               />
@@ -106,6 +106,7 @@ export function ShopToday({
               <WaitingCard
                 key={action.id}
                 action={action}
+                account={accountOf(action)}
                 answer={answers[action.id] ?? { text: action.text ?? "", remember: false }}
                 onAnswer={(answer) => onAnswer(action.id, answer)}
                 onOpenChat={onOpenChat}
@@ -197,15 +198,13 @@ export function WhoAnswers({
   );
 }
 
-function CardHead({ action }: { action: CustomerAction }) {
+function CardHead({ action, account }: { action: CustomerAction; account: string }) {
   const customer = useCustomer()(action);
   return (
     <div className="flex items-baseline justify-between gap-3">
       <p className="min-w-0 truncate text-body font-medium">
         {customer}
-        <span className="ms-2 text-body-sm font-normal text-muted-foreground">
-          {messagingProviderName(action.provider)}
-        </span>
+        <span className="ms-2 text-body-sm font-normal text-muted-foreground">{account}</span>
       </p>
       <span className="shrink-0 text-label text-muted-foreground">
         {formatRelativeTime(action.createdAt)}
@@ -216,10 +215,12 @@ function CardHead({ action }: { action: CustomerAction }) {
 
 function NewCustomerCard({
   action,
+  account,
   off,
   onOpenChat,
 }: {
   action: CustomerAction;
+  account: string;
   off: boolean;
   onOpenChat: (id: string) => void;
 }) {
@@ -228,7 +229,7 @@ function NewCustomerCard({
       data-testid="shop-new-customer"
       className="space-y-3 rounded-2xl border border-border bg-card p-4"
     >
-      <CardHead action={action} />
+      <CardHead action={action} account={account} />
       <div className="space-y-1">
         <p className="text-body-sm text-muted-foreground">
           <Trans>New customer. Who answers?</Trans>
@@ -254,11 +255,13 @@ function NewCustomerCard({
 
 function WaitingCard({
   action,
+  account,
   answer: { text, remember },
   onAnswer,
   onOpenChat,
 }: {
   action: CustomerAction;
+  account: string;
   answer: Answer;
   onAnswer: (answer: Answer) => void;
   onOpenChat: (id: string) => void;
@@ -290,7 +293,7 @@ function WaitingCard({
       data-testid="shop-waiting"
       className="space-y-3 rounded-2xl border border-border bg-card p-4"
     >
-      <CardHead action={action} />
+      <CardHead action={action} account={account} />
       <div className="space-y-1">
         <p className="text-body-sm text-muted-foreground">{ask}</p>
         {action.pictureId ? (

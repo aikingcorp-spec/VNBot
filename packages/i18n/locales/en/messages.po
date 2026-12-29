@@ -345,7 +345,7 @@ msgstr "{0} in credits added"
 msgid "{0} is calling you"
 msgstr "{0} is calling you"
 
-#. placeholder {0}: messagingProviderName(offline.provider)
+#. placeholder {0}: nameOf(offline)
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
@@ -360,12 +360,6 @@ msgstr "{0} is not working"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "{0} is running"
 msgstr "{0} is running"
-
-#. placeholder {0}: off.botName
-#. placeholder {1}: messagingProviderName(off.provider)
-#: apps/web/src/pages/space/Shop.tsx
-msgid "{0} is switched off on {1} and answers no customers there."
-msgstr "{0} is switched off on {1} and answers no customers there."
 
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
@@ -534,6 +528,10 @@ msgstr "{app} group"
 #: packages/i18n/src/routine-event.ts
 msgid "{app} message"
 msgstr "{app} message"
+
+#: apps/web/src/pages/space/shop/channel-names.ts
+msgid "{app}, disconnected"
+msgstr "{app}, disconnected"
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "{bot} here."
@@ -967,6 +965,10 @@ msgstr "{name}, {price} / month"
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "{name}, {price} / year"
 msgstr "{name}, {price} / year"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "{name}, off"
+msgstr "{name}, off"
 
 #: apps/mobile/lib/routines/routine.ts
 msgid "{name}, Off"
@@ -1639,6 +1641,7 @@ msgstr "Accessory"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Account"
 msgstr "Account"
 
@@ -3909,6 +3912,10 @@ msgstr "Bot"
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Bot actions"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Bot answers customers"
+msgstr "Bot answers customers"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers in this group"
@@ -11465,6 +11472,10 @@ msgstr "every {n} {unit}"
 msgid "Every {n} hours at :{minute}"
 msgstr "Every {n} hours at :{minute}"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Every account"
+msgstr "Every account"
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "Every bot in a space reads its memory and keeps it up to date."
@@ -16456,8 +16467,8 @@ msgid "No website and password columns found."
 msgstr "No website and password columns found."
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Nobody. I answer myself"
-msgstr "Nobody. I answer myself"
+msgid "Nobody on this account. I answer myself"
+msgstr "Nobody on this account. I answer myself"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -17949,6 +17960,7 @@ msgid "Personal connection unavailable. Bulk changes skip this bot."
 msgstr "Personal connection unavailable. Bulk changes skip this bot."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
+#: apps/web/src/pages/space/shop/channel-names.ts
 msgid "Personal Zalo"
 msgstr "Personal Zalo"
 
@@ -23602,6 +23614,15 @@ msgstr "The bot couldn't reply because its provider's usage limit was reached."
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "The bot couldn't reply because its provider's weekly limit was reached."
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "The bot is off and answers no customers. You answer them yourself."
+msgstr "The bot is off and answers no customers. You answer them yourself."
+
+#. placeholder {0}: silent.map(nameOf).join(", ")
+#: apps/web/src/pages/space/Shop.tsx
+msgid "The bot is off only on: {0}."
+msgstr "The bot is off only on: {0}."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"

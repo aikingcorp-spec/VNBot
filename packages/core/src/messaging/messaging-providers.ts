@@ -28,6 +28,14 @@ export function messagingProviderName(provider: string): string {
   return PROVIDER_NAMES[provider] ?? provider;
 }
 
+/** An account customers write to: a shop can have several Zalo ones, of different kinds. */
+export function shopChannelName({ provider, way }: { provider: string; way: string | null }) {
+  const name = messagingProviderName(provider);
+  if (way === "bot") return `${name} Bot`;
+  if (way === "oa") return `${name} OA`;
+  return way === "personal" ? `${name} (personal)` : name;
+}
+
 /** A chat app one of the person's bots answers: their own link, or a workspace's channels. */
 export type BotChatConnection = { botId: string; provider: string; replyOnly?: boolean };
 

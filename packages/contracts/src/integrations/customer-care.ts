@@ -2,6 +2,7 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { PageIconColorSchema } from "../artifacts/pages.js";
 import { Id, IsoDate } from "../ids.js";
+import { ZaloWaySchema } from "./zalo.js";
 
 export const CUSTOMER_GUIDE_MAX = 8_000;
 export const CUSTOMER_FILES_MAX = 20;
@@ -26,6 +27,8 @@ export const CustomerCareSchema = z.object({
   guardPrices: z.boolean(),
   /** "review": every reply waits for the owner. "off": the bot answers nobody on this channel. */
   replies: z.enum(["auto", "review", "off"]),
+  /** What `replies` goes back to when the bot is switched on again. */
+  repliesWhenOn: z.enum(["auto", "review"]),
   /** "wait": the bot answers someone who writes for the first time once the owner lets it. */
   newCustomers: z.enum(["answer", "wait"]),
   /** The list the bot looks products up in, and the fields a customer may hear. */
@@ -53,6 +56,7 @@ export const DEFAULT_CUSTOMER_CARE: CustomerCare = {
   skills: [],
   guardPrices: true,
   replies: "auto",
+  repliesWhenOn: "auto",
   newCustomers: "answer",
   products: null,
   files: [],
@@ -68,6 +72,8 @@ const CustomerChannelSchema = z.object({
   /** Names the channel's chats: `<provider>/<workspace>`. */
   id: z.string().max(300),
   provider: z.string(),
+  /** Which kind of Zalo account it is; null elsewhere, and once it was disconnected. */
+  way: ZaloWaySchema.nullable(),
   botId: Id,
   botName: z.string(),
   connected: z.boolean(),
@@ -94,6 +100,8 @@ const CustomerActionSchema = z.object({
   chatId: Id,
   customer: z.string(),
   provider: z.string(),
+  /** The shop channel they wrote to. */
+  channelId: z.string(),
   botId: Id,
   botName: z.string(),
   kind: CustomerActionKindSchema,
@@ -140,6 +148,8 @@ export const customerCareRpc = {
   saveCare: oc
     .input(z.object({ channelId: z.string().max(300), care: CustomerCareSchema.partial() }))
     .output(CustomerChannelSchema),
+  /** The shop's one switch: every channel stops answering, or goes back to how it answered. */
+  setAnswering: oc.input(z.object({ on: z.boolean() })).output(z.array(CustomerChannelSchema)),
   /** What waits for the owner first, then what happened lately. */
   actions: oc.output(z.array(CustomerActionSchema)),
   decide: oc

@@ -13,7 +13,7 @@ export function teamChatMirrorLeaseKey(externalMessageId: string): string {
  * When the last mirror lease held on any of these messages lapses unless renewed, or nothing
  * when no process is mirroring them.
  */
-export async function mirroredBy(
+export async function mirrorsLapseAt(
   prisma: PrismaClient,
   externalMessageIds: string[],
 ): Promise<Date | undefined> {

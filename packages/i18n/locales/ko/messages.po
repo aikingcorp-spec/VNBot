@@ -345,7 +345,7 @@ msgstr "{0} 크레딧이 추가되었습니다"
 msgid "{0} is calling you"
 msgstr "{0}에게서 전화가 왔습니다"
 
-#. placeholder {0}: messagingProviderName(offline.provider)
+#. placeholder {0}: nameOf(offline)
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
@@ -360,12 +360,6 @@ msgstr "{0}이(가) 작동하지 않습니다"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "{0} is running"
 msgstr "{0}이(가) 실행 중입니다"
-
-#. placeholder {0}: off.botName
-#. placeholder {1}: messagingProviderName(off.provider)
-#: apps/web/src/pages/space/Shop.tsx
-msgid "{0} is switched off on {1} and answers no customers there."
-msgstr "{0}은(는) {1}에서 꺼져 있어 그곳 고객에게 응답하지 않습니다."
 
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
@@ -534,6 +528,10 @@ msgstr "{app} 그룹"
 #: packages/i18n/src/routine-event.ts
 msgid "{app} message"
 msgstr "{app} 메시지"
+
+#: apps/web/src/pages/space/shop/channel-names.ts
+msgid "{app}, disconnected"
+msgstr ""
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "{bot} here."
@@ -967,6 +965,10 @@ msgstr "{name}, 월 {price}"
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "{name}, {price} / year"
 msgstr "{name}, 연 {price}"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "{name}, off"
+msgstr ""
 
 #: apps/mobile/lib/routines/routine.ts
 msgid "{name}, Off"
@@ -1639,6 +1641,7 @@ msgstr "액세서리"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Account"
 msgstr "계정"
 
@@ -3909,6 +3912,10 @@ msgstr "Bot"
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "봇 작업"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Bot answers customers"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers in this group"
@@ -11465,6 +11472,10 @@ msgstr "{n} {unit}마다"
 msgid "Every {n} hours at :{minute}"
 msgstr "{n}시간마다 {minute}분"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Every account"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "스페이스의 모든 봇이 이 기억을 읽고 최신 상태로 유지합니다."
@@ -16456,8 +16467,8 @@ msgid "No website and password columns found."
 msgstr "웹사이트와 비밀번호 열을 찾을 수 없습니다."
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Nobody. I answer myself"
-msgstr "없음. 직접 응답합니다"
+msgid "Nobody on this account. I answer myself"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -17949,6 +17960,7 @@ msgid "Personal connection unavailable. Bulk changes skip this bot."
 msgstr "개인 연결을 사용할 수 없습니다. 일괄 변경 시 이 봇을 건너뜁니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
+#: apps/web/src/pages/space/shop/channel-names.ts
 msgid "Personal Zalo"
 msgstr "개인 Zalo"
 
@@ -23602,6 +23614,15 @@ msgstr "제공업체의 사용 한도에 도달해 봇이 답변하지 못했습
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "제공업체의 주간 한도에 도달해 봇이 답변하지 못했습니다."
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "The bot is off and answers no customers. You answer them yourself."
+msgstr ""
+
+#. placeholder {0}: silent.map(nameOf).join(", ")
+#: apps/web/src/pages/space/Shop.tsx
+msgid "The bot is off only on: {0}."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"

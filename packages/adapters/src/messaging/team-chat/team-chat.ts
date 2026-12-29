@@ -35,7 +35,7 @@ import {
   tellDaySpent,
 } from "../customers/customer-day.js";
 import { unavailableFileLine } from "../intake/settle-inbound.js";
-import { mirroredBy, teamChatMirrorLeaseKey } from "./mirror-lease.js";
+import { mirrorsLapseAt, teamChatMirrorLeaseKey } from "./mirror-lease.js";
 import { mentionEditFileKey, teamChatAttachmentNonce, transcriptFiles } from "./team-chat-files.js";
 import type { TeamChatEngagementJudge } from "./team-chat-judge.js";
 import type { TranscriptFiles, WithVoiceTranscripts } from "./voice-transcripts.js";
@@ -465,7 +465,7 @@ export class TeamChat {
         return;
       }
       // The process mirroring it answers it; this job is back for when that process stops.
-      const mirroredBy = await this.mirroredBy([message.id]);
+      const mirroredBy = await mirrorsLapseAt(this.deps.prisma, [message.id]);
       if (mirroredBy) {
         await this.deps.prisma.$transaction((tx) =>
           this.deps.jobs.enqueueIn(tx, teamChatEngageJob(message.id, mirroredBy)),
@@ -535,7 +535,7 @@ export class TeamChat {
         // A message still being stored and transcribed elsewhere would be judged without its
         // voice notes' words. Its mirror schedules the decision when it finishes; this one runs
         // only if that process stops and its lease lapses.
-        const mirroredBy = await mirroredBy(
+        const mirroredBy = await mirrorsLapseAt(
           this.deps.prisma,
           observed.map(({ id }) => id),
         );

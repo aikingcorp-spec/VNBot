@@ -18,6 +18,7 @@ import {
   createCollection,
   createDb,
   createThreadEvents,
+  inheritCustomerCare,
   provisionMessagingIdentity,
   runAsSystem,
   saveCollectionRecord,
@@ -780,6 +781,67 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       args: { care: { replies: "review" } },
       summary: { lines: ["The bot answers: Yes", "You read every reply: Yes"] },
     });
+  });
+
+  it("switches the bot off on every account at once, and back to how each answered", async () => {
+    const { owner, chat, setup, use } = await shop({ replies: "review" });
+    const second = `biz:${randomUUID()}`;
+    await prisma.externalConversation.create({
+      data: {
+        provider: "telegram",
+        workspaceId: second,
+        externalKey: "80",
+        conversationId: `telegram:${second}:80`,
+        displayName: "Minh",
+        channelPaused: false,
+        spaceId: chat.spaceId,
+        userId: chat.userId,
+        botId: chat.botId,
+        thread: { create: { spaceId: chat.spaceId, userId: chat.userId } },
+      },
+    });
+    const replies = async () =>
+      (await owner.customers.channels()).map(({ care }) => care.replies).toSorted();
+    // Said in chat without naming an account, it means all of them.
+    const off = await setup({ answer_customers: false }, { readOthers: true });
+    expect(off).toMatchObject({ held: false, args: { answering: false } });
+    await use("shop_setup", (off as { args: object }).args, false);
+    expect(await replies()).toEqual(["off", "off"]);
+    expect((await owner.customers.list()).every(({ shopOff }) => shopOff)).toBe(true);
+    await owner.customers.setAnswering({ on: true });
+    expect(await replies()).toEqual(["auto", "review"]);
+  });
+
+  it("keeps an account connected later quiet while the shop is switched off", async () => {
+    const owner = await person();
+    const connect = async (account: string) => {
+      const id = randomUUID();
+      const { spaceId, userId } = owner.actor;
+      await prisma.messagingInstallation.create({
+        data: {
+          id,
+          provider: "zalo",
+          workspaceId: account,
+          workspaceName: "Zalo",
+          channelWay: "bot",
+          channelState: "connected",
+          ciphertext: "sealed",
+          botId: owner.botId,
+          spaceId,
+          userId,
+        },
+      });
+      const channel = { provider: "zalo", workspaceId: `biz:${id}`, spaceId, userId };
+      await prisma.$transaction((tx) => inheritCustomerCare(tx, channel));
+    };
+    const replies = async () => (await owner.customers.channels()).map(({ care }) => care.replies);
+    await connect(`bot:${randomUUID()}`);
+    expect(await replies()).toEqual(["auto"]);
+    await owner.customers.setAnswering({ on: false });
+    await connect(`bot:${randomUUID()}`);
+    expect(await replies()).toEqual(["off", "off"]);
+    await owner.customers.setAnswering({ on: true });
+    expect(await replies()).toEqual(["auto", "auto"]);
   });
 
   it("leaves someone who writes for the very first time to the owner", async () => {

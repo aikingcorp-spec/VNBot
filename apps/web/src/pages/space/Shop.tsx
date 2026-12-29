@@ -1,6 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CustomerCare } from "@rakazo/contracts";
-import { messagingProviderName } from "@rakazo/core";
 import {
   Badge,
   Button,
@@ -11,21 +10,25 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  Field,
+  FieldLabel,
   SectionHeading,
   Spinner,
+  Switch,
   Tabs,
   TabsList,
   TabsTrigger,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Store } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Notice } from "../../components/Notice";
 import { WindowChrome } from "../../components/WindowChrome";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useAppRail } from "../shell/app-rail";
 import { ShopCare } from "./shop/care";
+import { useChannelNames } from "./shop/channel-names";
 import type { ReplyDraft } from "./shop/customer-chats";
 import { CustomerChats } from "./shop/customer-chats";
 import { ShopPages } from "./shop/pages";
@@ -38,6 +41,7 @@ type Tab = (typeof TABS)[number];
 /** The owner's shop: what waits for them, their customers, and what each bot may do for one. */
 export function ShopPage() {
   const { t } = useLingui();
+  const switchId = useId();
   const rail = useAppRail();
   const queries = useSpaceQueries();
   const [params, setParams] = useSearchParams();
@@ -50,16 +54,18 @@ export function ShopPage() {
   const [edits, setEdits] = useState<Record<string, Partial<CustomerCare>>>({});
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>({});
-  const off = channels.data?.find(({ care }) => care.replies === "off");
-  const switchOn = useSave({
-    save: (channelId: string, client) =>
-      client.messaging.customers.saveCare({ channelId, care: { replies: "auto" } }),
+  const nameOf = useChannelNames(channels.data ?? []);
+  const silent = channels.data?.filter(({ care }) => care.replies === "off") ?? [];
+  const answering = Boolean(channels.data && silent.length < channels.data.length);
+  const answer = useSave({
+    save: (on: boolean, client) => client.messaging.customers.setAnswering({ on }),
+    write: (saved, _, set) => set(queries.messaging.customers.channels.queryKey(), () => saved),
     stale: [queries.messaging.customers.key()],
-    onSaved: (_, id) =>
-      setEdits((now) => {
-        const { replies: _replies, ...rest } = now[id] ?? {};
-        return { ...now, [id]: rest };
-      }),
+    // An unsaved choice of who the bot answers was made for how it was before.
+    onSaved: () =>
+      setEdits((now) =>
+        Object.fromEntries(Object.entries(now).map(([id, { replies: _, ...rest }]) => [id, rest])),
+      ),
     failed: t`Could not save`,
   });
   const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
@@ -110,18 +116,32 @@ export function ShopPage() {
             </TabsTrigger>
           </TabsList>
         </Tabs>
+        {channels.data?.length ? (
+          <Field orientation="horizontal" className="ms-auto w-fit gap-2">
+            <FieldLabel htmlFor={switchId} className="font-normal">
+              <Trans>Bot answers customers</Trans>
+            </FieldLabel>
+            <Switch
+              id={switchId}
+              checked={answering}
+              disabled={answer.pending}
+              onCheckedChange={(on) => answer.run(on)}
+            />
+          </Field>
+        ) : null}
       </header>
-      {off ? (
+      {silent.length ? (
         <Notice tone="warning" className="mx-4 mt-4">
-          <Trans>
-            {off.botName} is switched off on {messagingProviderName(off.provider)} and answers no
-            customers there.
-          </Trans>{" "}
+          {answering ? (
+            <Trans>The bot is off only on: {silent.map(nameOf).join(", ")}.</Trans>
+          ) : (
+            <Trans>The bot is off and answers no customers. You answer them yourself.</Trans>
+          )}{" "}
           <Button
             variant="link"
             size="xs"
-            disabled={switchOn.pending}
-            onClick={() => switchOn.run(off.id)}
+            disabled={answer.pending}
+            onClick={() => answer.run(true)}
           >
             <Trans>Switch it on</Trans>
           </Button>
@@ -160,6 +180,7 @@ export function ShopPage() {
         </Empty>
       ) : tab === "chats" ? (
         <CustomerChats
+          channels={channels.data}
           openId={chatId}
           onOpen={openChat}
           drafts={drafts}

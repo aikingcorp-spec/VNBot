@@ -1,6 +1,6 @@
 import type { Actor } from "@rakazo/contracts";
 import type { ShopChannelNote } from "@rakazo/core";
-import { messagingProviderName } from "@rakazo/core";
+import { shopChannelName } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { hasCustomerChannel, isPrivateBot, listCustomerChannels } from "@rakazo/db";
 
@@ -30,7 +30,7 @@ export function createMessagingContextLoader(prisma: PrismaClient) {
       const actor = { spaceId: bot.spaceId, userId } as Actor;
       if (!(await hasCustomerChannel(prisma, actor))) return [];
       return (await listCustomerChannels(prisma, actor)).map((channel) => ({
-        name: messagingProviderName(channel.provider),
+        name: shopChannelName(channel),
         connected: channel.connected,
         answeredBy: channel.botId === bot.id ? null : channel.botName,
       }));

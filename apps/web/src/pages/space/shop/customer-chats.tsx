@@ -1,12 +1,17 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { CustomerChat, CustomerMessage, MessageBlock } from "@rakazo/contracts";
+import type {
+  CustomerChannel,
+  CustomerChat,
+  CustomerMessage,
+  MessageBlock,
+} from "@rakazo/contracts";
 import {
   CUSTOMER_ABOUT_MAX,
   CUSTOMER_REPLY_FILES_MAX,
   CUSTOMER_REPLY_MAX,
 } from "@rakazo/contracts";
-import { copyableMessageText, messagingProviderName } from "@rakazo/core";
+import { copyableMessageText } from "@rakazo/core";
 import {
   Badge,
   BotAvatar,
@@ -19,6 +24,7 @@ import {
   EmptyTitle,
   Field,
   FieldLabel,
+  OptionSelect,
   SectionHeading,
   Spinner,
   Switch,
@@ -34,6 +40,7 @@ import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import { ZaloIcon } from "../../plugins/zalo-view";
+import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
 import { WhoAnswers } from "./today";
 
@@ -47,11 +54,13 @@ type ReplyDraftProps = {
 
 /** Every customer who wrote to a bot from outside, and who answers each of them. */
 export function CustomerChats({
+  channels,
   openId,
   onOpen,
   drafts,
   onDraft,
 }: {
+  channels: CustomerChannel[];
   openId: string | null;
   onOpen: (id?: string) => void;
   drafts: Record<string, ReplyDraft>;
@@ -64,6 +73,12 @@ export function CustomerChats({
     refetchOnWindowFocus: "always",
   });
   const open = chats.data?.find(({ id }) => id === openId);
+  const nameOf = useChannelNames(channels);
+  const accountOf = (chat: CustomerChat) => nameOf({ id: chat.channelId, provider: chat.provider });
+  // Every account's customers in one list; only a shop with several needs to tell them apart.
+  const accounts = new Map((chats.data ?? []).map((chat) => [chat.channelId, accountOf(chat)]));
+  const [only, setOnly] = useState("");
+  const shown = (chats.data ?? []).filter(({ channelId }) => !only || channelId === only);
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_minmax(0,1fr)]">
       <section
@@ -105,17 +120,33 @@ export function CustomerChats({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col gap-0.5" aria-label={t`Customers`}>
-            {chats.data.map((chat) => (
-              <li key={chat.id}>
-                <CustomerRow
-                  chat={chat}
-                  active={chat.id === open?.id}
-                  onOpen={() => onOpen(chat.id)}
+          <>
+            {accounts.size > 1 ? (
+              <div className="mb-2 px-1">
+                <OptionSelect
+                  aria-label={t`Account`}
+                  value={only}
+                  options={[
+                    { value: "", label: t`Every account` },
+                    ...[...accounts].map(([value, label]) => ({ value, label })),
+                  ]}
+                  onValueChange={setOnly}
                 />
-              </li>
-            ))}
-          </ul>
+              </div>
+            ) : null}
+            <ul className="flex flex-col gap-0.5" aria-label={t`Customers`}>
+              {shown.map((chat) => (
+                <li key={chat.id}>
+                  <CustomerRow
+                    chat={chat}
+                    account={accounts.size > 1 ? accountOf(chat) : null}
+                    active={chat.id === open?.id}
+                    onOpen={() => onOpen(chat.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
       <section className={cn("min-h-0 min-w-0 flex-col", open ? "flex" : "hidden md:flex")}>
@@ -123,6 +154,7 @@ export function CustomerChats({
           <CustomerThread
             key={open.id}
             chat={open}
+            account={accountOf(open)}
             onBack={() => onOpen()}
             draft={drafts[open.id]}
             onDraft={(update) => onDraft(open.id, update)}
@@ -146,10 +178,12 @@ function useCustomerName() {
 
 function CustomerRow({
   chat,
+  account,
   active,
   onOpen,
 }: {
   chat: CustomerChat;
+  account: string | null;
   active: boolean;
   onOpen: () => void;
 }) {
@@ -182,6 +216,9 @@ function CustomerRow({
             {formatRelativeTime(chat.updatedAt)}
           </span>
         </span>
+        {account ? (
+          <span className="block truncate text-label text-muted-foreground">{account}</span>
+        ) : null}
         <span className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
           {chat.group ? <Users className="size-3.5 shrink-0" aria-label={t`Group chat`} /> : null}
           {chat.isNew ? (
@@ -214,10 +251,11 @@ function CustomerRow({
 
 function CustomerThread({
   chat,
+  account,
   onBack,
   draft,
   onDraft,
-}: ReplyDraftProps & { chat: CustomerChat; onBack: () => void }) {
+}: ReplyDraftProps & { chat: CustomerChat; account: string; onBack: () => void }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const nameOf = useCustomerName();
@@ -276,9 +314,7 @@ function CustomerThread({
           <SectionHeading as="h2" className="truncate">
             {nameOf(chat)}
           </SectionHeading>
-          <p className="truncate text-body-sm text-muted-foreground">
-            {isZalo(chat) ? "Zalo" : messagingProviderName(chat.provider)}
-          </p>
+          <p className="truncate text-body-sm text-muted-foreground">{account}</p>
           {chat.group ? (
             <p className="truncate text-body-sm text-muted-foreground">
               <Trans>Group. The bot answers when someone calls its name.</Trans>

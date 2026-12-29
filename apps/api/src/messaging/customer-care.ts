@@ -8,6 +8,7 @@ import {
   listShopPages,
   rememberCustomerAnswer,
   saveCustomerCare,
+  setShopAnswering,
 } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 
@@ -27,6 +28,11 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
       const saved = await saveCustomerCare(prisma, context.actor, input.channelId, input.care);
       await changed(context.actor);
       return saved;
+    }),
+    setAnswering: customers.setAnswering.handler(async ({ context, input }) => {
+      const channels = await setShopAnswering(prisma, context.actor, input.on);
+      await changed(context.actor);
+      return channels;
     }),
     actions: customers.actions.handler(({ context }) => listCustomerActions(prisma, context.actor)),
     decide: customers.decide.handler(async ({ context, input }) => {

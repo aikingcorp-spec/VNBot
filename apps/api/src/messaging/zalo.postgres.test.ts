@@ -163,7 +163,7 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
           { id: shop.botId, spaceId: shop.spaceId },
           shop.userId,
         ),
-      ).toEqual([{ name: "Zalo", connected: true, answeredBy: null }]);
+      ).toEqual([{ name: "Zalo Bot", connected: true, answeredBy: null }]);
       const said = async (userId: string) => {
         const own = await prisma.thread.findFirstOrThrow({ where: { botId: shop.botId } });
         const found = await searchHistory(

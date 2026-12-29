@@ -346,7 +346,7 @@ msgstr "已加入 {0} 額度"
 msgid "{0} is calling you"
 msgstr "{0} 正在打給你"
 
-#. placeholder {0}: messagingProviderName(offline.provider)
+#. placeholder {0}: nameOf(offline)
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
@@ -361,12 +361,6 @@ msgstr "{0} 無法正常工作"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "{0} is running"
 msgstr "{0} 正在執行"
-
-#. placeholder {0}: off.botName
-#. placeholder {1}: messagingProviderName(off.provider)
-#: apps/web/src/pages/space/Shop.tsx
-msgid "{0} is switched off on {1} and answers no customers there."
-msgstr "{0} 在 {1} 上已關閉，不會在那裡回覆客戶。"
 
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
@@ -535,6 +529,10 @@ msgstr "{app} 群組"
 #: packages/i18n/src/routine-event.ts
 msgid "{app} message"
 msgstr "{app} 訊息"
+
+#: apps/web/src/pages/space/shop/channel-names.ts
+msgid "{app}, disconnected"
+msgstr ""
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "{bot} here."
@@ -968,6 +966,10 @@ msgstr "{name}，每月 {price}"
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "{name}, {price} / year"
 msgstr "{name}，每年 {price}"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "{name}, off"
+msgstr ""
 
 #: apps/mobile/lib/routines/routine.ts
 msgid "{name}, Off"
@@ -1640,6 +1642,7 @@ msgstr "配件"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/settings/settings-search.ts
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Account"
 msgstr "帳號"
 
@@ -3910,6 +3913,10 @@ msgstr "機器人"
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "機器人操作"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Bot answers customers"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers in this group"
@@ -11466,6 +11473,10 @@ msgstr "每 {n} {unit}"
 msgid "Every {n} hours at :{minute}"
 msgstr "每 {n} 小時 {minute} 分"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Every account"
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "空間中的每個機器人都會讀取其記憶並保持更新。"
@@ -16457,8 +16468,8 @@ msgid "No website and password columns found."
 msgstr "找不到網站欄和密碼欄。"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Nobody. I answer myself"
-msgstr "沒有人，我自己回覆"
+msgid "Nobody on this account. I answer myself"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -17950,6 +17961,7 @@ msgid "Personal connection unavailable. Bulk changes skip this bot."
 msgstr "個人連線不可用，批次變更將跳過此機器人。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
+#: apps/web/src/pages/space/shop/channel-names.ts
 msgid "Personal Zalo"
 msgstr "個人 Zalo"
 
@@ -23603,6 +23615,15 @@ msgstr "機器人無法回覆，因為已達到其供應商的使用限額。"
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "機器人無法回覆，因為已達到其供應商的每週限額。"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "The bot is off and answers no customers. You answer them yourself."
+msgstr ""
+
+#. placeholder {0}: silent.map(nameOf).join(", ")
+#: apps/web/src/pages/space/Shop.tsx
+msgid "The bot is off only on: {0}."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"

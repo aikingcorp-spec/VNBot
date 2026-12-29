@@ -28,6 +28,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     note: null,
     group: id === "c2",
     shopOff: false,
+    channelId: id === "c2" ? "zalo/bot" : "zalo/sample",
     isNew: id === "c3",
     about: null,
     updatedAt: new Date(now - minutes * 60_000).toISOString(),
@@ -54,15 +55,18 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     provider: "zalo",
     botId: bot!.id,
     botName: bot!.name,
+    way: "personal",
     connected: true,
     chats: 2,
     care: DEFAULT_CUSTOMER_CARE,
   };
+  const other: CustomerChannel = { ...channel, id: "zalo/bot", way: "bot", chats: 1 };
   const action = (id: string, patch: Partial<CustomerAction>): CustomerAction => ({
     id,
     chatId: "c1",
     customer: "Lan Anh",
     provider: "zalo",
+    channelId: "zalo/sample",
     botName: bot!.name,
     kind: "reply",
     status: "pending",
@@ -112,6 +116,9 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     }
     if (name === "setAbout") row!.about = input.about;
     if (name === "reply") messages.push({ ...line(4, "shop", input.text), delivery: "failed" });
+    if (name === "setAnswering")
+      for (const each of [channel, other])
+        each.care = { ...each.care, replies: input.on ? "review" : "off" };
     if (name === "saveCare") channel.care = { ...channel.care, ...input.care };
     if (name === "decide") {
       decided.push(input);
@@ -120,7 +127,8 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
       );
     }
     const others: Record<string, unknown> = {
-      channels: [channel],
+      channels: [channel, other],
+      setAnswering: [channel, other],
       saveCare: channel,
       actions,
       decide: actions[0],
@@ -176,11 +184,18 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
       guide: "Áo khoác 245.000 đ.",
       replies: "review",
     });
-  await view.getByRole("radio", { name: "Tắt, tôi tự trả lời" }).click();
-  await view.getByRole("button", { name: "Lưu", exact: true }).click();
-  await view.getByRole("button", { name: "Bật lại", exact: true }).scrollIntoViewIfNeeded();
+  // Two accounts never read the same, and one switch stops the bot on both.
+  await view.getByRole("combobox", { name: "Kênh" }).click();
+  await expect(page.getByRole("option")).toHaveText([/^Zalo cá nhân/, /^Zalo Bot/]);
+  await captureScreenshot(page, testInfo, "shop-accounts");
+  await page.keyboard.press("Escape");
+  const all = view.getByRole("switch", { name: "Bot trả lời khách", exact: true });
+  await all.click();
+  await expect(view.getByText("Bot đang tắt")).toBeVisible();
+  expect([channel, other].map(({ care }) => care.replies)).toEqual(["off", "off"]);
   await captureScreenshot(page, testInfo, "shop-off");
   await view.getByRole("button", { name: "Bật lại", exact: true }).click();
+  await expect(all).toBeChecked();
   await expect(view.getByRole("button", { name: "Bật lại", exact: true })).toHaveCount(0);
   await view.getByRole("tab", { name: "Trang", exact: true }).click();
   await captureScreenshot(page, testInfo, "shop-pages");

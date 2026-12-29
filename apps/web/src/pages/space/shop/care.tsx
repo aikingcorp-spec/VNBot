@@ -25,6 +25,7 @@ import { useNavigate } from "react-router-dom";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { selectedSpaceId } from "../../../lib/query/rpc";
+import { useChannelNames } from "./channel-names";
 
 const FILE_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -52,6 +53,7 @@ export function ShopCare({
   onEdit: (id: string, update: (edit: Edit) => Edit) => void;
 }) {
   const { t } = useLingui();
+  const nameOf = useChannelNames(channels);
   const channel = channels.find(({ id }) => id === chosen) ?? channels[0]!;
   return (
     <div className="space-y-6">
@@ -59,16 +61,20 @@ export function ShopCare({
         <OptionSelect
           aria-label={t`Channel`}
           value={channel.id}
-          options={channels.map(({ id, provider, botName }) => ({
-            value: id,
-            label: `${messagingProviderName(provider)} (${botName})`,
-          }))}
+          options={channels.map((each) => {
+            const name = `${nameOf(each)} · ${each.botName}`;
+            return {
+              value: each.id,
+              label: each.care.replies === "off" ? t`${name}, off` : name,
+            };
+          })}
           onValueChange={onChoose}
         />
       ) : null}
       <CareForm
         key={channel.id}
         channel={channel}
+        alone={channels.length === 1}
         edit={edits[channel.id] ?? {}}
         onEdit={(update) => onEdit(channel.id, update)}
       />
@@ -78,10 +84,13 @@ export function ShopCare({
 
 function CareForm({
   channel,
+  alone,
   edit,
   onEdit,
 }: {
   channel: CustomerChannel;
+  /** The shop has no other account, so its switch at the top says it all. */
+  alone: boolean;
   edit: Edit;
   onEdit: (update: (edit: Edit) => Edit) => void;
 }) {
@@ -144,7 +153,7 @@ function CareForm({
       </div>
       <Guide channel={channel} guide={care.guide} onChange={(guide) => change({ guide })} />
       <Files channel={channel} care={care} onChange={change} />
-      <Answering care={care} onChange={change} />
+      <Answering care={care} alone={alone} onChange={change} />
       <Disclosure
         summary={<Trans>More settings</Trans>}
         summaryClassName="text-body text-muted-foreground"
@@ -461,13 +470,17 @@ function Files({
 /** The one question about answering: everyone, people the owner lets in, or nobody unread. */
 function Answering({
   care,
+  alone,
   onChange,
 }: {
   care: CustomerCare;
+  alone: boolean;
   onChange: (next: Partial<CustomerCare>) => void;
 }) {
   const { t } = useLingui();
-  const now = care.replies === "auto" ? care.newCustomers : care.replies;
+  const off = care.replies === "off";
+  const replies = off && alone ? care.repliesWhenOn : care.replies;
+  const now = replies === "auto" ? care.newCustomers : replies;
   return (
     <section className="space-y-3">
       <SectionHeading as="h2">
@@ -476,6 +489,7 @@ function Answering({
       <RadioGroup
         aria-label={t`Who does the bot answer?`}
         value={now}
+        disabled={off && alone}
         onValueChange={(next) =>
           onChange(
             next === "review" || next === "off"
@@ -494,9 +508,11 @@ function Answering({
         <Radio value="review">
           <Trans>Everyone, but I read each reply first</Trans>
         </Radio>
-        <Radio value="off">
-          <Trans>Nobody. I answer myself</Trans>
-        </Radio>
+        {alone ? null : (
+          <Radio value="off">
+            <Trans>Nobody on this account. I answer myself</Trans>
+          </Radio>
+        )}
       </RadioGroup>
       <p className="text-body-sm text-muted-foreground">
         <Trans>You can take over a single customer or group in Customers.</Trans>

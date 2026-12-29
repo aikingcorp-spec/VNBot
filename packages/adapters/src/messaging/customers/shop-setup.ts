@@ -1,6 +1,6 @@
 import type { Actor, CustomerCare } from "@rakazo/contracts";
 import { CustomerCareSchema } from "@rakazo/contracts";
-import { ClientError, messagingProviderName, redactSecrets } from "@rakazo/core";
+import { ClientError, redactSecrets, shopChannelName } from "@rakazo/core";
 import {
   listCustomerChannels,
   readCollectionFields,
@@ -17,6 +17,9 @@ import { filesHere, notOwnersWords, ownerWords, plainName } from "./owner-words.
 export const NO_CHANNEL =
   "No customer channel yet. Show the card to connect Zalo with connect_app (app: zalo).";
 
+const TITLE = "Change how your bot looks after customers?";
+const UNCHANGED = "Nothing to change: it is set that way already.";
+
 /** Tools whose answers hold only the owner's words or VNBot's own; any other may carry a stranger's. */
 export const OWN_WORDS_TOOLS: ReadonlySet<string> = new Set([
   SHOP_CARE,
@@ -29,7 +32,9 @@ export const OWN_WORDS_TOOLS: ReadonlySet<string> = new Set([
 
 /** The change the handler saves: worked out before the gate, so a card shows exactly this. */
 export const PreparedShopSetup = z.object({
-  channelId: z.string(),
+  channelIds: z.array(z.string()).min(1),
+  /** Only the switch: each channel goes back to how it answered before. */
+  answering: z.boolean().optional(),
   care: CustomerCareSchema.partial(),
 });
 
@@ -66,12 +71,31 @@ export async function prepareShopSetup(
       ? own
       : channels;
   const [channel] = meant;
+  const asked = Object.entries(wanted).filter(
+    ([key, value]) => value !== undefined && key !== "channel",
+  );
+  // "Stop answering customers" is about all of the bot's channels unless the owner names one.
+  if (channel && asked.length === 1 && wanted.answer_customers !== undefined) {
+    const on = wanted.answer_customers;
+    const changing = meant.filter(({ care }) => (care.replies === "off") === on);
+    if (changing.length === 0) return { error: UNCHANGED };
+    return {
+      args: { channelIds: changing.map(({ id }) => id), answering: on, care: {} },
+      summary: {
+        title: TITLE,
+        lines: [
+          `Channel: ${changing.map(shopChannelName).join(", ")}`,
+          `The bot answers: ${on ? "Yes" : "No"}`,
+        ],
+      },
+      // Going quiet is always safe to do at once.
+      held: on && ctx.state.readOthers === true,
+    };
+  }
   if (!channel || meant.length > 1)
     return {
       error: `Say which channel, by its id: ${channels
-        .map(
-          ({ id, provider, botName }) => `${id} (${messagingProviderName(provider)}, ${botName})`,
-        )
+        .map((each) => `${each.id} (${shopChannelName(each)}, ${each.botName})`)
         .join("; ")}. Ask the owner if you cannot tell.`,
     };
   const [here, skills, words] = await Promise.all([
@@ -132,7 +156,7 @@ export async function prepareShopSetup(
       : wanted.read_every_reply !== undefined
         ? { replies: wanted.read_every_reply ? ("review" as const) : ("auto" as const) }
         : wanted.answer_customers && now.replies === "off"
-          ? { replies: "auto" as const }
+          ? { replies: now.repliesWhenOn }
           : {}),
     ...(wanted.new_customers && {
       newCustomers: wanted.new_customers === "wait" ? ("wait" as const) : ("answer" as const),
@@ -185,14 +209,14 @@ export async function prepareShopSetup(
     fields: shown.map(({ name }) => name),
     skills: skills.filter(({ id }) => care.skills.includes(id)).map(({ name }) => name),
   });
-  if (lines.length === 0) return { error: "Nothing to change: it is set that way already." };
+  if (lines.length === 0) return { error: UNCHANGED };
   return {
-    args: { channelId: channel.id, care: change },
+    args: { channelIds: [channel.id], care: change },
     summary: {
-      title: "Change how your bot looks after customers?",
+      title: TITLE,
       lines: [
         ...(channels.length > 1
-          ? [`Channel: ${messagingProviderName(channel.provider)} (${channel.botName})`]
+          ? [`Channel: ${shopChannelName(channel)} (${channel.botName})`]
           : []),
         ...lines,
       ],

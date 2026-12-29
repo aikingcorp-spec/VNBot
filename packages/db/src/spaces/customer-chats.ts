@@ -138,6 +138,7 @@ export async function listCustomerChats(
             (channel) =>
               channel.provider === row.provider && channel.workspaceId === row.workspaceId,
           ),
+          channelId: `${row.provider}/${row.workspaceId}`,
           isNew: aside(row.id, NEW_CUSTOMER) !== undefined,
           about: aside(row.id, CUSTOMER_ABOUT)?.summary ?? null,
           updatedAt: row.updatedAt.toISOString(),

@@ -10,6 +10,7 @@ import {
   CustomerActionKindSchema,
   CustomerCareSchema,
   DEFAULT_CUSTOMER_CARE,
+  ZaloWaySchema,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { requireVisibleCollection } from "../artifacts/collections.js";
@@ -76,7 +77,7 @@ export async function listCustomerChannels(
     prisma.messagingInstallation.findMany({
       where: { ...own, channelState: { not: null }, bot },
       orderBy: { createdAt: "asc" },
-      select: { id: true, provider: true, botId: true, channelState: true },
+      select: { id: true, provider: true, botId: true, channelState: true, channelWay: true },
     }),
     prisma.externalConversation.groupBy({
       by: ["provider", "workspaceId", "botId"],
@@ -86,20 +87,19 @@ export async function listCustomerChannels(
       orderBy: { _max: { updatedAt: "desc" } },
     }),
   ]);
-  const channels = new Map<
-    string,
-    ChannelKey & { botId: string; connected: boolean; chats: number }
-  >();
+  type Found = ChannelKey & Pick<CustomerChannel, "way" | "botId" | "connected" | "chats">;
+  const channels = new Map<string, Found>();
   for (const row of installed) {
     const key = { provider: row.provider, workspaceId: `biz:${row.id}` };
     channels.set(channelId(key), {
       ...key,
+      way: ZaloWaySchema.nullable().catch(null).parse(row.channelWay),
       botId: row.botId,
       connected: row.channelState === "connected",
       chats: 0,
     });
   }
-  let left: (ChannelKey & { botId: string; connected: boolean; chats: number }) | undefined;
+  let left: Found | undefined;
   for (const { provider, workspaceId, botId, _count } of groups) {
     const key = channelId({ provider, workspaceId });
     const known = channels.get(key);
@@ -108,8 +108,23 @@ export async function listCustomerChannels(
       // An account that was disconnected keeps its chats, and has nothing left to look after.
       const installationId = provider === "zalo" ? workspaceId.slice(4) : undefined;
       if (!installationId)
-        channels.set(key, { provider, workspaceId, botId, connected: true, chats: _count._all });
-      else left ??= { provider, workspaceId, botId, connected: false, chats: _count._all };
+        channels.set(key, {
+          provider,
+          workspaceId,
+          way: null,
+          botId,
+          connected: true,
+          chats: _count._all,
+        });
+      else
+        left ??= {
+          provider,
+          workspaceId,
+          way: null,
+          botId,
+          connected: false,
+          chats: _count._all,
+        };
     }
   }
   // With nothing connected any more, the last account keeps the shop and its history in reach.
@@ -135,6 +150,7 @@ export async function listCustomerChannels(
   return rows.map((row, index) => ({
     id: channelId(row),
     provider: row.provider,
+    way: row.way,
     botId: row.botId,
     botName: names.find(({ id }) => id === row.botId)?.name ?? "",
     connected: row.connected,
@@ -173,7 +189,12 @@ export async function saveCustomerCare(
   const care = await prisma.$transaction(async (tx) => {
     const key = { provider, workspaceId };
     await lockCustomerChannel(tx, key);
-    const next = { ...(await customerCare(tx, key)), ...change };
+    const now = await customerCare(tx, key);
+    const next = {
+      ...now,
+      ...(change.replies === "off" && now.replies !== "off" && { repliesWhenOn: now.replies }),
+      ...change,
+    };
     const { spaceId, userId } = actor;
     await tx.customerChannel.upsert({
       where: { provider_workspaceId: key },
@@ -183,6 +204,19 @@ export async function saveCustomerCare(
     return next;
   });
   return { ...channel, care };
+}
+
+/** Switches the bot off for customers, or back to how it answered, on `ids` or everywhere. */
+export async function setShopAnswering(
+  prisma: PrismaClient,
+  actor: Actor,
+  on: boolean,
+  ids?: readonly string[],
+): Promise<CustomerChannel[]> {
+  for (const { id, care } of await listCustomerChannels(prisma, actor))
+    if ((!ids || ids.includes(id)) && (care.replies === "off") === on)
+      await saveCustomerCare(prisma, actor, id, { replies: on ? care.repliesWhenOn : "off" });
+  return listCustomerChannels(prisma, actor);
 }
 
 /** What someone sent in a chat app is a private copy of theirs, whatever it is called. */
@@ -202,7 +236,8 @@ async function channelAccount(tx: Db, { provider, workspaceId }: ChannelKey) {
 
 /**
  * An account connected again gets a new channel id. What its owner taught the bot there comes
- * back with it; another account starts with nothing, for it may be another shop.
+ * back with it; another account starts with nothing, for it may be another shop. Either way it
+ * stays quiet while the owner keeps every other channel of theirs switched off.
  */
 export async function inheritCustomerCare(
   tx: Prisma.TransactionClient,
@@ -218,19 +253,38 @@ export async function inheritCustomerCare(
   const last = await tx.customerChannel.findFirst({
     where: { provider, account, spaceId, userId },
     orderBy: { updatedAt: "desc" },
-    select: { care: true },
+    select: { workspaceId: true },
   });
-  if (last)
-    await tx.customerChannel.create({
-      data: {
-        provider,
-        workspaceId,
-        spaceId,
-        userId,
-        account,
-        care: last.care as Prisma.InputJsonValue,
+  const others = await tx.messagingInstallation.findMany({
+    where: {
+      spaceId,
+      userId,
+      channelState: { not: null },
+      id: { not: workspaceId.replace(/^biz:/, "") },
+    },
+    select: { id: true, provider: true },
+  });
+  const cares = await Promise.all(
+    others.map((row) => customerCare(tx, { provider: row.provider, workspaceId: `biz:${row.id}` })),
+  );
+  const quiet = cares.length > 0 && cares.every(({ replies }) => replies === "off");
+  if (!last && !quiet) return;
+  const care = last
+    ? await customerCare(tx, { provider, workspaceId: last.workspaceId })
+    : DEFAULT_CUSTOMER_CARE;
+  await tx.customerChannel.create({
+    data: {
+      provider,
+      workspaceId,
+      spaceId,
+      userId,
+      account,
+      care: {
+        ...care,
+        ...(quiet && care.replies !== "off" && { replies: "off", repliesWhenOn: care.replies }),
       },
-    });
+    },
+  });
 }
 
 /** Refuses care that hands out a file or list which is not this person's. */
@@ -292,7 +346,13 @@ const ACTION = {
   botId: true,
   externalConversationId: true,
   externalConversation: {
-    select: { provider: true, displayName: true, participantNames: true, conversationId: true },
+    select: {
+      provider: true,
+      workspaceId: true,
+      displayName: true,
+      participantNames: true,
+      conversationId: true,
+    },
   },
   bot: { select: { name: true } },
 } satisfies Prisma.CustomerActionSelect;
@@ -354,6 +414,7 @@ export async function listCustomerActions(
     customer:
       row.externalConversation.displayName ?? row.externalConversation.participantNames[0] ?? "",
     provider: row.externalConversation.provider,
+    channelId: channelId(row.externalConversation),
     botId: row.botId,
     botName: row.bot.name,
     kind: CustomerActionKindSchema.catch("other").parse(row.kind),
