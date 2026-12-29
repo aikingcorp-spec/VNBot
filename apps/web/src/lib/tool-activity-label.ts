@@ -140,6 +140,10 @@ function argumentName(name: string): string | undefined {
       return t({ message: "New customers wait for you", context: "approval card field" });
     case "AI pictures for customers":
       return t({ message: "AI pictures for customers", context: "approval card field" });
+    case "Pictures a day for one customer":
+      return t({ message: "Pictures a day for one customer", context: "approval card field" });
+    case "Asks before sending a file":
+      return t({ message: "Asks before sending a file", context: "approval card field" });
     case "Pictures a day":
       return t({ message: "Pictures a day", context: "approval card field" });
     case "Tells customers":

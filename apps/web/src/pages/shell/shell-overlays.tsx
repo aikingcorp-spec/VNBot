@@ -93,6 +93,7 @@ export function AppOverlays({
     <>
       {overlay?.kind === "integrations" ? (
         <PluginsOverlay
+          startOn={overlay.app}
           onConnectedAppsChange={onConnectedAppsChange}
           activeBotId={activeBotId}
           onClose={() => setOverlay(null)}

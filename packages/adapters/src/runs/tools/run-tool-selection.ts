@@ -276,7 +276,8 @@ export function selectBuiltinToolsForRun(options: {
   /** The run answers a customer of the owner's shop. */
   customerRun?: boolean;
   /** This bot answers the owner's customers on some channel. */
-  shopConnected?: boolean;
+  /** The owner's own chat; without a channel yet its tools are found by search, not listed. */
+  shop?: { connected: boolean };
   calendarEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   /** place_call: the owner's own chat, with telephony and a realtime voice connection. */
@@ -487,7 +488,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.teamChatCapabilities?.messageLinks || tool.name !== GET_TEAM_CHAT_MESSAGE_LINK) &&
       (options.teamChatCapabilities?.deleteOwnMessage || tool.name !== DELETE_TEAM_CHAT_MESSAGE) &&
       (options.customerRun ? CUSTOMER_TOOLS.has(tool.name) : !CUSTOMER_ONLY_TOOLS.has(tool.name)) &&
-      (options.shopConnected || !SHOP_OWNER_TOOLS.has(tool.name)) &&
+      (options.shop || !SHOP_OWNER_TOOLS.has(tool.name)) &&
       (!options.messagingChannelRun ||
         CUSTOMER_TOOLS.has(tool.name) ||
         NON_OWNER_CHAT_ALLOWED_TOOLS.has(tool.name) ||
@@ -500,7 +501,11 @@ export function selectBuiltinToolsForRun(options: {
           tool.name === "schedule_create" ? scheduleCreateWithTeammates : tool,
         )
       : offered;
-  return withShellScreenTool(routed);
+  return withShellScreenTool(
+    options.shop?.connected === false
+      ? routed.map((tool) => (SHOP_OWNER_TOOLS.has(tool.name) ? { ...tool, deferred: true } : tool))
+      : routed,
+  );
 }
 
 /** Tools that open this bot's own screen, in the order the shell names them. */

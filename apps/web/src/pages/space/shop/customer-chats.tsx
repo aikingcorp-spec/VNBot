@@ -235,13 +235,12 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
           </SectionHeading>
           <p className="truncate text-body-sm text-muted-foreground">
             {isZalo(chat) ? "Zalo" : messagingProviderName(chat.provider)}
-            {chat.group ? (
-              <>
-                {" · "}
-                <Trans>Group. The bot answers when someone calls its name.</Trans>
-              </>
-            ) : null}
           </p>
+          {chat.group ? (
+            <p className="truncate text-body-sm text-muted-foreground">
+              <Trans>Group. The bot answers when someone calls its name.</Trans>
+            </p>
+          ) : null}
         </div>
       </header>
       <About chat={chat} />

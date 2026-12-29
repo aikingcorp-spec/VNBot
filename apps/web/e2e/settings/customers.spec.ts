@@ -158,7 +158,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
 
   await view.getByRole("tab", { name: "Cách chăm khách" }).click();
   await view.getByRole("textbox", { name: /biết gì về cửa hàng/ }).fill("Áo khoác 245.000 đ.");
-  await view.getByRole("switch", { name: "Trả lời khách mà không cần hỏi tôi" }).click();
+  await view.getByRole("radio", { name: "Tất cả, nhưng tôi đọc trước từng câu" }).click();
   // Looking elsewhere and coming back keeps what was not saved yet.
   await view.getByRole("tab", { name: "Trang", exact: true }).click();
   await view.getByRole("tab", { name: "Cách chăm khách" }).click();
@@ -166,6 +166,8 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     "Áo khoác 245.000 đ.",
   );
   await captureScreenshot(page, testInfo, "shop-care");
+  await view.getByRole("button", { name: "Cài đặt thêm" }).click();
+  await captureScreenshot(page, testInfo, "shop-care-more");
   await view.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect
     .poll(() => channel.care)

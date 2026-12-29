@@ -2231,10 +2231,6 @@ msgctxt "approval card field"
 msgid "After (seconds)"
 msgstr "Sau (giây)"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr "Đủ số này, khách chờ bạn trả lời đến hết ngày để không tốn quá nhiều lượt AI."
-
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
 msgstr "Lịch trình"
@@ -2784,20 +2780,13 @@ msgid "Answer"
 msgstr "Nghe máy"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 msgid "Answer customers right in Zalo"
 msgstr "Trả lời khách ngay trong Zalo"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer customers without asking me"
-msgstr "Trả lời khách mà không cần hỏi tôi"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
 msgstr "Trả lời trong nhóm khi có người gọi tên"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer new customers right away"
-msgstr "Trả lời ngay khách mới"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3178,8 +3167,8 @@ msgid "Ask first"
 msgstr "Hỏi trước"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me each time"
-msgstr "Hỏi tôi từng lần"
+msgid "Ask me before sending a file"
+msgstr "Hỏi tôi trước khi gửi tệp"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3267,6 +3256,11 @@ msgstr "Đang nhờ bạn thao tác tiếp"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
 msgstr "Hỏi về giao hàng"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks before sending a file"
+msgstr "Hỏi trước khi gửi tệp"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -6254,6 +6248,7 @@ msgstr "Xác nhận bằng khóa truy cập"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -6480,6 +6475,7 @@ msgstr "Đã kết nối"
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
@@ -10585,10 +10581,6 @@ msgstr "Đang đọc tài liệu"
 msgid "Don’t have an account?"
 msgstr "Chưa có tài khoản?"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Don't make any"
-msgstr "Không tạo ảnh"
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "Không gửi"
@@ -11506,9 +11498,17 @@ msgstr "Mọi thành viên trong không gian của bot này đều đọc đư�
 msgid "Everyone in this Space"
 msgstr "Mọi người trong không gian này"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone who writes"
+msgstr "Tất cả mọi người"
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "Tất cả ai nhắn tới số này"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone, but I read each reply first"
+msgstr "Tất cả, nhưng tôi đọc trước từng câu"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -12783,10 +12783,6 @@ msgstr "Nhóm của bạn có bao nhiêu người?"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How did you hear about us?"
 msgstr "Bạn biết đến VNBot qua đâu?"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "How files go out"
-msgstr "Cách gửi tệp"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -15390,10 +15386,6 @@ msgstr "Điểm tin buổi sáng"
 msgid "Most popular"
 msgstr "Phổ biến nhất"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Most replies a day"
-msgstr "Số lần trả lời tối đa mỗi ngày"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
@@ -15687,6 +15679,10 @@ msgstr "Liên hệ mới"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
 msgstr "Khách mới. Ai trả lời?"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "New customers once I let it"
+msgstr "Khách mới thì chờ tôi cho phép"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -16727,12 +16723,8 @@ msgid "Off"
 msgstr "Tắt"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: someone who writes for the first time waits until you say who answers them."
-msgstr "Tắt thì người nhắn lần đầu sẽ chờ bạn chọn ai trả lời."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: you read every reply before it goes out."
-msgstr "Tắt thì bạn đọc từng câu trước khi gửi."
+msgid "Off: it sends a file from the list when a customer asks, and tells you."
+msgstr "Tắt thì khách xin tệp nào có trong danh sách, bot gửi luôn rồi báo bạn."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16929,6 +16921,7 @@ msgstr "Chỉ bạn có thể dùng kết nối này. Để chia sẻ với các
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
 #: apps/web/src/components/pages/PagesList.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -18005,6 +17998,11 @@ msgstr "Chọn một máy chủ MCP"
 msgctxt "approval card field"
 msgid "Pictures a day"
 msgstr "Số ảnh mỗi ngày"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day for one customer"
+msgstr "Số ảnh mỗi ngày cho một khách"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -21347,10 +21345,6 @@ msgstr "Gửi bản chép lời"
 msgid "Send us the receipt"
 msgstr "Gửi ảnh bill cho VNBot"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Send when a customer asks, and tell me"
-msgstr "Khách hỏi thì gửi, rồi báo tôi"
-
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21956,10 +21950,6 @@ msgstr "Thu gọn"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "Hiện danh sách"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Show me each one before it goes out"
-msgstr "Cho tôi xem từng ảnh trước khi gửi"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23007,8 +22997,8 @@ msgid "Success"
 msgstr "Thành công"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
-msgstr "Ví dụ ghép ghế của bạn vào ảnh phòng của khách. Mỗi ảnh tốn một lượt AI tạo ảnh của bạn, mỗi khách tối đa 3 ảnh một ngày."
+msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
+msgstr "Ví dụ ghép ghế của bạn vào ảnh phòng của khách. Bạn xem từng ảnh trước khi gửi. Muốn bot tự gửi hay giới hạn số ảnh, cứ nhắn bot."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23703,6 +23693,10 @@ msgstr "Chủ trang có thể đã tắt liên kết hoặc xóa trang."
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
 msgstr "Chủ máy chưa thêm key Composio."
+
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
+msgid "The owner of this Space connects it."
+msgstr "Chủ Không gian này mới kết nối được."
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -26607,6 +26601,10 @@ msgstr "Ai được dùng bot"
 msgid "Who can view"
 msgstr "Ai có thể xem"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who does the bot answer?"
+msgstr "Bot trả lời ai?"
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
 msgstr "Trả lời những ai?"
@@ -26890,6 +26888,10 @@ msgstr "Bạn có thể đóng cửa sổ này."
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "Bạn có thể đăng nhập cùng lúc tối đa {MAX_SIGNED_IN_ACCOUNTS} tài khoản. Thêm tài khoản khác sẽ đăng xuất tài khoản bạn lâu nhất chưa dùng."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "You can take over a single customer or group in Customers."
+msgstr "Muốn tự trả lời riêng một khách hay một nhóm, vào mục Khách hàng."
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

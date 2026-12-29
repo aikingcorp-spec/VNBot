@@ -23,6 +23,7 @@ import type {
   WebProvider,
 } from "@rakazo/adapter-kit";
 import type { IntegrationCatalogResult, LabFeature, McpSourcePreset } from "@rakazo/contracts";
+import type { ShopChannelNote } from "@rakazo/core";
 import type { PrismaClient, RunLease, ThreadEvents } from "@rakazo/db";
 import type { Experiments } from "../../analytics/experiments.js";
 import type {
@@ -137,8 +138,11 @@ export interface ExecutorDeps {
       bot: { id: string; userId: string; conversationMode: string },
       privateMemberUserId: string | null,
     ): Promise<boolean>;
-    /** The channels where this bot answers its owner's customers, as people name them. */
-    customerChannels?(bot: { id: string; spaceId: string }, userId: string): Promise<string[]>;
+    /** This person's shop channels, whichever of their bots answers there. */
+    customerChannels?(
+      bot: { id: string; spaceId: string },
+      userId: string,
+    ): Promise<ShopChannelNote[]>;
     /** Names of the chat apps people can connect on this deployment. */
     chatApps?(): string[];
     /** The chat apps themselves, for the tools that act in a team chat conversation. */

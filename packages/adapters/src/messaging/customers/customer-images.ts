@@ -5,8 +5,6 @@ import type { ToolCall } from "../../runs/tools/run-tool-gate.js";
 import { callMediaTool } from "../../runs/tools/run-tools-files.js";
 import type { makeCustomerImageArgs } from "./customer-tools.tool-definition.js";
 
-/** Each picture costs the owner, and a customer can ask for as many as they like. */
-const IMAGES_PER_CUSTOMER_A_DAY = 3;
 const CUSTOMER_PHOTOS = 2;
 
 export const isImage = (mimeType: string) =>
@@ -45,7 +43,7 @@ export async function makeCustomerImage(
       },
     }),
   ]);
-  if (forThem >= IMAGES_PER_CUSTOMER_A_DAY || forAll >= care.imagesADay)
+  if (forThem >= care.imagesPerCustomer || forAll >= care.imagesADay)
     return { error: "No more pictures today. Offer to make one tomorrow." };
   const names = (wanted.shop_photos ?? []).map((name) => name.toLowerCase());
   const listed = care.files.filter(({ name }) => names.includes(name.toLowerCase()));

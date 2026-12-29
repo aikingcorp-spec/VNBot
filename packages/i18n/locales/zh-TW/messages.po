@@ -2232,10 +2232,6 @@ msgctxt "approval card field"
 msgid "After (seconds)"
 msgstr "延遲（秒）"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr "超過後，客戶將等待您到隔天，以免耗盡您的 AI 用量。"
-
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
 msgstr "行程"
@@ -2785,20 +2781,13 @@ msgid "Answer"
 msgstr "接聽"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 msgid "Answer customers right in Zalo"
 msgstr "直接在 Zalo 中回覆客戶"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer customers without asking me"
-msgstr "無需詢問我即可回覆客戶"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
 msgstr "在群組中被叫到名字時回覆"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer new customers right away"
-msgstr ""
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3179,8 +3168,8 @@ msgid "Ask first"
 msgstr "先詢問"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me each time"
-msgstr "每次詢問我"
+msgid "Ask me before sending a file"
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3268,6 +3257,11 @@ msgstr "正在請求你接管操作"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
 msgstr "詢問配送"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks before sending a file"
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -6255,6 +6249,7 @@ msgstr "使用通行金鑰確認"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -6481,6 +6476,7 @@ msgstr "已連線"
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
@@ -10586,10 +10582,6 @@ msgstr "正在查閱資料"
 msgid "Don’t have an account?"
 msgstr "還沒有帳號？"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Don't make any"
-msgstr ""
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "不傳送"
@@ -11507,9 +11499,17 @@ msgstr "此機器人空間中的每個人都能閱讀它從 {app} 收到的聊�
 msgid "Everyone in this Space"
 msgstr "此空間中的所有人"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone who writes"
+msgstr ""
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "所有聯繫此號碼的人"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone, but I read each reply first"
+msgstr ""
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -12784,10 +12784,6 @@ msgstr "你的團隊有多大？"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How did you hear about us?"
 msgstr "你是如何知道我們的？"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "How files go out"
-msgstr "檔案傳送方式"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -15391,10 +15387,6 @@ msgstr "晨間簡報"
 msgid "Most popular"
 msgstr "最受歡迎"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Most replies a day"
-msgstr "每日最多回覆數"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
@@ -15687,6 +15679,10 @@ msgstr "新增聯絡人"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "New customers once I let it"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -16728,12 +16724,8 @@ msgid "Off"
 msgstr "關閉"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgid "Off: it sends a file from the list when a customer asks, and tells you."
 msgstr ""
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: you read every reply before it goes out."
-msgstr "關閉：每則回覆傳送前均由您審核。"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16930,6 +16922,7 @@ msgstr "僅你可以使用此連線。如需與空間成員分享，請先中斷
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
 #: apps/web/src/components/pages/PagesList.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -18005,6 +17998,11 @@ msgstr "請選擇 MCP 伺服器"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day for one customer"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21348,10 +21346,6 @@ msgstr "傳送文字紀錄"
 msgid "Send us the receipt"
 msgstr "傳送收據給我們"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Send when a customer asks, and tell me"
-msgstr "客戶詢問時傳送並通知我"
-
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21957,10 +21951,6 @@ msgstr "顯示較少"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "顯示清單"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Show me each one before it goes out"
-msgstr ""
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23008,7 +22998,7 @@ msgid "Success"
 msgstr "成功"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
 msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
@@ -23704,6 +23694,10 @@ msgstr "擁有者可能已關閉連結或刪除了它。"
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
 msgstr "此電腦的所有者尚未新增 Composio 金鑰。"
+
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
+msgid "The owner of this Space connects it."
+msgstr ""
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -26608,6 +26602,10 @@ msgstr "誰可以使用"
 msgid "Who can view"
 msgstr "誰可以檢視"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who does the bot answer?"
+msgstr ""
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
 msgstr "應該回覆誰？"
@@ -26891,6 +26889,10 @@ msgstr "可以關閉此視窗。"
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "你最多可同時登入 {MAX_SIGNED_IN_ACCOUNTS} 個帳號。新增其他帳號時，會登出最久未使用的帳號。"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "You can take over a single customer or group in Customers."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

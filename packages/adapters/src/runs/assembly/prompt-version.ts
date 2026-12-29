@@ -90,7 +90,8 @@ export function promptVersionParts() {
         followUps: false,
         skills: [],
       }),
-      customerChannelNote(["Zalo"]),
+      customerChannelNote([]),
+      customerChannelNote([{ name: "Zalo", connected: true, answeredBy: null }]),
     ],
     voiceCall: [
       ...toolSets.map((disabled) => voiceCallInstruction(disabled, true)),

@@ -20,6 +20,9 @@ import {
 } from "./customer-tools.tool-definition.js";
 import { notOwnersWords, ownerWords } from "./owner-words.js";
 
+export const NO_CHANNEL =
+  "No customer channel yet. Show the card to connect Zalo with connect_app (app: zalo).";
+
 /** Tools whose answers hold only the owner's words or VNBot's own; any other may carry a stranger's. */
 export const OWN_WORDS_TOOLS: ReadonlySet<string> = new Set([
   SHOP_CARE,
@@ -64,7 +67,7 @@ export async function prepareShopSetup(
     channels.find(({ id }) => id === wanted.channel) ??
     channels.find(({ botId }) => botId === ctx.bot.id) ??
     channels[0];
-  if (!channel) return { error: "No customer channel is connected." };
+  if (!channel) return { error: NO_CHANNEL };
   const [files, skills, words] = await Promise.all([
     wanted.files?.length
       ? prisma.artifact.findMany({
@@ -102,8 +105,12 @@ export async function prepareShopSetup(
       newCustomers: wanted.new_customers === "wait" ? ("wait" as const) : ("answer" as const),
     }),
     ...(wanted.suggest_follow_ups !== undefined && { followUps: wanted.suggest_follow_ups }),
+    ...(wanted.ask_before_files !== undefined && {
+      sendFiles: wanted.ask_before_files ? ("ask" as const) : ("auto" as const),
+    }),
     ...(wanted.pictures && { images: wanted.pictures }),
     ...(wanted.pictures_a_day && { imagesADay: wanted.pictures_a_day }),
+    ...(wanted.pictures_per_customer && { imagesPerCustomer: wanted.pictures_per_customer }),
     ...(wanted.replies_a_day && { dailyReplies: wanted.replies_a_day }),
   };
   const care = { ...now, ...change };
@@ -167,10 +174,16 @@ function changes(
       ? [`New customers wait for you: ${yes(next.newCustomers === "wait")}`]
       : []),
     ...(differs("followUps") ? [`Suggests writing first: ${yes(next.followUps)}`] : []),
+    ...(differs("sendFiles")
+      ? [`Asks before sending a file: ${yes(next.sendFiles === "ask")}`]
+      : []),
     ...(differs("images")
       ? [
           `AI pictures for customers: ${{ off: "No", ask: "Asks you first", auto: "Yes" }[next.images]}`,
         ]
+      : []),
+    ...(differs("imagesPerCustomer")
+      ? [`Pictures a day for one customer: ${next.imagesPerCustomer}`]
       : []),
     ...(differs("imagesADay") ? [`Pictures a day: ${next.imagesADay}`] : []),
     ...(differs("dailyReplies") ? [`Replies a day: ${next.dailyReplies}`] : []),

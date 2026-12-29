@@ -80,7 +80,9 @@ export function PluginsOverlay({
   onOpenRemote,
   onOpenCustomers,
   activeBotId,
+  startOn = "browse",
 }: {
+  startOn?: "browse" | "zalo";
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onClose: () => void;
   onOpenMcp?: () => void;
@@ -109,7 +111,7 @@ export function PluginsOverlay({
   const spaceCount = useOwnSpaces().length;
   const [sourceError, setSourceError] = useState<string | null>(null);
   const sourceAction = useRef(0);
-  const [view, setView] = useState<OverlayView>("browse");
+  const [view, setView] = useState<OverlayView>(startOn);
   const [publicTerm, setPublicTerm] = useState("");
   // Where a source form returns: the domain search that prefilled it, or browse.
   const [sourceBack, setSourceBack] = useState<OverlayView>("browse");

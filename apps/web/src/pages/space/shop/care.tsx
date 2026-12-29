@@ -9,7 +9,6 @@ import {
   Field,
   FieldDescription,
   FieldLabel,
-  Input,
   OptionSelect,
   RadioGroup,
   RadioGroupItem,
@@ -20,7 +19,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { FileText, ShieldCheck, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
@@ -128,26 +127,14 @@ function CareForm({
         </Button>
       </div>
       <Guide channel={channel} guide={care.guide} onChange={(guide) => change({ guide })} />
-      <Products value={care.products} onChange={(products) => change({ products })} />
       <Files channel={channel} care={care} onChange={change} />
-      <Toggle
-        label={t`Answer customers without asking me`}
-        about={t`Off: you read every reply before it goes out.`}
-        checked={care.replies === "auto"}
-        onChange={(auto) => change({ replies: auto ? "auto" : "review" })}
-      />
-      <Toggle
-        label={t`Answer new customers right away`}
-        about={t`Off: someone who writes for the first time waits until you say who answers them.`}
-        checked={care.newCustomers === "answer"}
-        onChange={(answer) => change({ newCustomers: answer ? "answer" : "wait" })}
-      />
-      <Answers answers={care.answers} onChange={(answers) => change({ answers })} />
+      <Answering care={care} onChange={change} />
       <Disclosure
         summary={<Trans>More settings</Trans>}
         summaryClassName="text-body text-muted-foreground"
         contentClassName="space-y-6 pt-4"
       >
+        <Products value={care.products} onChange={(products) => change({ products })} />
         <Skills chosen={care.skills} onChange={(skills) => change({ skills })} />
         <Toggle
           label={t`Hold prices and offers I have not listed`}
@@ -155,35 +142,45 @@ function CareForm({
           checked={care.guardPrices}
           onChange={(guardPrices) => change({ guardPrices })}
         />
-        <Pictures care={care} onChange={change} />
+        {care.files.length ? (
+          <Toggle
+            label={t`Ask me before sending a file`}
+            about={t`Off: it sends a file from the list when a customer asks, and tells you.`}
+            checked={care.sendFiles === "ask"}
+            onChange={(asks) => change({ sendFiles: asks ? "ask" : "auto" })}
+          />
+        ) : null}
+        <Toggle
+          label={t`AI pictures for customers`}
+          about={t`Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat.`}
+          checked={care.images !== "off"}
+          onChange={(on) => change({ images: on ? "ask" : "off" })}
+        />
         <Toggle
           label={t`Suggest writing to customers later`}
           about={t`You agree to each one. Never at night, and not once they write first.`}
           checked={care.followUps}
           onChange={(followUps) => change({ followUps })}
         />
-        <Daily value={care.dailyReplies} onChange={(dailyReplies) => change({ dailyReplies })} />
+        <Answers answers={care.answers} onChange={(answers) => change({ answers })} />
       </Disclosure>
-      <p className="flex gap-2.5 rounded-2xl bg-muted/50 p-4 text-body-sm text-muted-foreground">
+      <p className="flex gap-2.5 text-body-sm text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <Trans>
           Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or
           other chats for them. Skills change how it talks, never that.
         </Trans>
       </p>
-      <div className="sticky -bottom-6 -mx-4 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={!dirty || save.pending}
-          onClick={() => onEdit({})}
-        >
-          <Trans>Undo changes</Trans>
-        </Button>
-        <Button type="submit" disabled={!dirty || save.pending}>
-          {save.pending ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}
-        </Button>
-      </div>
+      {dirty || save.pending ? (
+        <div className="sticky -bottom-6 -mx-4 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
+          <Button type="button" variant="ghost" disabled={save.pending} onClick={() => onEdit({})}>
+            <Trans>Undo changes</Trans>
+          </Button>
+          <Button type="submit" disabled={save.pending}>
+            {save.pending ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}
+          </Button>
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -423,29 +420,12 @@ function Files({
           </Trans>
         </p>
       )}
-      {care.files.length ? (
-        <RadioGroup
-          aria-label={t`How files go out`}
-          value={care.sendFiles}
-          onValueChange={(sendFiles) =>
-            onChange({ sendFiles: sendFiles === "ask" ? "ask" : "auto" })
-          }
-          className="gap-2"
-        >
-          <Radio value="auto">
-            <Trans>Send when a customer asks, and tell me</Trans>
-          </Radio>
-          <Radio value="ask">
-            <Trans>Ask me each time</Trans>
-          </Radio>
-        </RadioGroup>
-      ) : null}
     </section>
   );
 }
 
-/** AI pictures cost the owner, so they start switched off and have a number a day. */
-function Pictures({
+/** The one question about answering: everyone, people the owner lets in, or nobody unread. */
+function Answering({
   care,
   onChange,
 }: {
@@ -453,35 +433,37 @@ function Pictures({
   onChange: (next: Partial<CustomerCare>) => void;
 }) {
   const { t } = useLingui();
+  const now = care.replies === "review" ? "review" : care.newCustomers;
   return (
     <section className="space-y-3">
-      <div>
-        <SectionHeading as="h3">
-          <Trans>AI pictures for customers</Trans>
-        </SectionHeading>
-        <p className="text-body-sm text-muted-foreground">
-          <Trans>
-            Such as your sofa in the customer's room, from their photo and yours. Each one uses your
-            image AI; a customer gets 3 a day at most.
-          </Trans>
-        </p>
-      </div>
+      <SectionHeading as="h2">
+        <Trans>Who does the bot answer?</Trans>
+      </SectionHeading>
       <RadioGroup
-        aria-label={t`AI pictures for customers`}
-        value={care.images}
-        onValueChange={(images) => onChange({ images: images as CustomerCare["images"] })}
+        aria-label={t`Who does the bot answer?`}
+        value={now}
+        onValueChange={(next) =>
+          onChange(
+            next === "review"
+              ? { replies: "review" }
+              : { replies: "auto", newCustomers: next === "wait" ? "wait" : "answer" },
+          )
+        }
         className="gap-2"
       >
-        <Radio value="off">
-          <Trans>Don't make any</Trans>
+        <Radio value="answer">
+          <Trans>Everyone who writes</Trans>
         </Radio>
-        <Radio value="ask">
-          <Trans>Show me each one before it goes out</Trans>
+        <Radio value="wait">
+          <Trans>New customers once I let it</Trans>
         </Radio>
-        <Radio value="auto">
-          <Trans>Send when a customer asks, and tell me</Trans>
+        <Radio value="review">
+          <Trans>Everyone, but I read each reply first</Trans>
         </Radio>
       </RadioGroup>
+      <p className="text-body-sm text-muted-foreground">
+        <Trans>You can take over a single customer or group in Customers.</Trans>
+      </p>
     </section>
   );
 }
@@ -547,38 +529,6 @@ function Toggle({
         <FieldDescription>{about}</FieldDescription>
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onChange} />
-    </Field>
-  );
-}
-
-function Daily({ value, onChange }: { value: number; onChange: (value: number) => void }) {
-  const id = useId();
-  const [text, setText] = useState(String(value));
-  return (
-    <Field orientation="horizontal" className="justify-between gap-4">
-      <div className="min-w-0">
-        <FieldLabel htmlFor={id}>
-          <Trans>Most replies a day</Trans>
-        </FieldLabel>
-        <FieldDescription>
-          <Trans>
-            After that customers wait for you until the next day, so your AI is not used up.
-          </Trans>
-        </FieldDescription>
-      </div>
-      <Input
-        id={id}
-        inputMode="numeric"
-        className="w-24 shrink-0"
-        value={text}
-        onChange={(event) => {
-          const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
-          setText(digits);
-          const next = Number(digits);
-          if (next >= 1 && next <= 2_000) onChange(next);
-        }}
-        onBlur={() => setText(String(value))}
-      />
     </Field>
   );
 }

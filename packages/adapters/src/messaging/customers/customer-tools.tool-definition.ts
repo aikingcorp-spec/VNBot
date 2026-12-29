@@ -43,8 +43,10 @@ export const shopSetupArgs = z.object({
   read_every_reply: z.boolean().optional(),
   new_customers: z.enum(["answer", "wait"]).optional(),
   suggest_follow_ups: z.boolean().optional(),
+  ask_before_files: z.boolean().optional(),
   pictures: z.enum(["off", "ask", "auto"]).optional(),
-  pictures_a_day: z.number().int().min(1).max(200).optional(),
+  pictures_a_day: z.number().int().min(1).max(2_000).optional(),
+  pictures_per_customer: z.number().int().min(1).max(2_000).optional(),
   replies_a_day: z.number().int().min(1).max(2_000).optional(),
 });
 export const shopCustomerArgs = z.object({
@@ -120,7 +122,7 @@ const ownerTools: ConnectorTool[] = [
   {
     name: SHOP_SETUP,
     description:
-      "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. guide: everything a customer may hear, in the owner's facts only; it replaces the current one, so keep what still holds. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. new_customers: wait makes everyone who writes for the first time wait until the owner lets you answer them. pictures: whether you may make AI pictures for customers; ask shows the owner each one first. Leave out what stays as it is.",
+      "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. guide: everything a customer may hear, in the owner's facts only; it replaces the current one, so keep what still holds. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. new_customers: wait makes everyone who writes for the first time wait until the owner lets you answer them. pictures: whether you may make AI pictures for customers; ask shows the owner each one first. pictures_a_day and pictures_per_customer: how many a day, for the whole channel and for one customer. Leave out what stays as it is.",
     inputSchema: schema(shopSetupArgs),
   },
   {

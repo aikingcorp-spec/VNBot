@@ -2231,10 +2231,6 @@ msgctxt "approval card field"
 msgid "After (seconds)"
 msgstr "후 (초)"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr "그 이후에는 AI가 소진되지 않도록 다음 날까지 고객이 대기합니다."
-
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
 msgstr "일정 목록"
@@ -2784,20 +2780,13 @@ msgid "Answer"
 msgstr "답변"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 msgid "Answer customers right in Zalo"
 msgstr "Zalo에서 고객에게 바로 응답"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer customers without asking me"
-msgstr "확인 없이 고객에게 답변하기"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
 msgstr "그룹에서 이름을 부르면 답변하기"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer new customers right away"
-msgstr ""
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3178,8 +3167,8 @@ msgid "Ask first"
 msgstr "먼저 묻기"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me each time"
-msgstr "매번 물어보기"
+msgid "Ask me before sending a file"
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3267,6 +3256,11 @@ msgstr "제어 인계 요청 중"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
 msgstr "배송 문의"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks before sending a file"
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -6254,6 +6248,7 @@ msgstr "패스키로 확인"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -6480,6 +6475,7 @@ msgstr "연결됨"
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
@@ -10585,10 +10581,6 @@ msgstr "자료를 읽는 중"
 msgid "Don’t have an account?"
 msgstr "계정이 없나요?"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Don't make any"
-msgstr ""
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "보내지 않기"
@@ -11506,9 +11498,17 @@ msgstr "이 봇의 스페이스에 있는 모든 사람이 {app}에서 받은 �
 msgid "Everyone in this Space"
 msgstr "이 스페이스의 모든 사용자"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone who writes"
+msgstr ""
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "이 번호로 연락하는 모든 사람"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone, but I read each reply first"
+msgstr ""
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -12783,10 +12783,6 @@ msgstr "팀 규모는 어떻게 되나요?"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How did you hear about us?"
 msgstr "VNBot를 어떻게 알게 되셨나요?"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "How files go out"
-msgstr "파일 전송 방식"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -15390,10 +15386,6 @@ msgstr "아침 브리핑"
 msgid "Most popular"
 msgstr "가장 인기"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Most replies a day"
-msgstr "하루 최대 답변 수"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
@@ -15686,6 +15678,10 @@ msgstr "새 연락처"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "New customers once I let it"
 msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
@@ -16727,12 +16723,8 @@ msgid "Off"
 msgstr "꺼짐"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: someone who writes for the first time waits until you say who answers them."
+msgid "Off: it sends a file from the list when a customer asks, and tells you."
 msgstr ""
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: you read every reply before it goes out."
-msgstr "끄기: 보내기 전에 모든 답변을 직접 확인합니다."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16929,6 +16921,7 @@ msgstr "이 연결은 나만 사용할 수 있습니다. 스페이스 멤버와 
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
 #: apps/web/src/components/pages/PagesList.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -18004,6 +17997,11 @@ msgstr "MCP 서버를 선택하세요"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day for one customer"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -21347,10 +21345,6 @@ msgstr "대화 기록 보내기"
 msgid "Send us the receipt"
 msgstr "영수증을 보내 주세요"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Send when a customer asks, and tell me"
-msgstr "고객이 요청하면 보내고 알려주기"
-
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21956,10 +21950,6 @@ msgstr "간략히 보기"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "목록 표시"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Show me each one before it goes out"
-msgstr ""
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23007,7 +22997,7 @@ msgid "Success"
 msgstr "성공"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
 msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
@@ -23703,6 +23693,10 @@ msgstr "소유자가 링크를 끄거나 페이지를 삭제했을 수 있습니
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
 msgstr "이 컴퓨터의 소유자가 아직 Composio 키를 추가하지 않았습니다."
+
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
+msgid "The owner of this Space connects it."
+msgstr ""
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -26607,6 +26601,10 @@ msgstr "사용할 수 있는 사람"
 msgid "Who can view"
 msgstr "보기 권한"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who does the bot answer?"
+msgstr ""
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
 msgstr "누구에게 답변할까요?"
@@ -26890,6 +26888,10 @@ msgstr "이 창을 닫아도 됩니다."
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "최대 {MAX_SIGNED_IN_ACCOUNTS}개 계정에 로그인된 상태를 유지할 수 있습니다. 계정을 더 추가하면 가장 오래전에 사용한 계정에서 로그아웃됩니다."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "You can take over a single customer or group in Customers."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

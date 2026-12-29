@@ -117,7 +117,7 @@ export function ShopPage() {
                 answers them.
               </Trans>
             </EmptyDescription>
-            <Link to="/app?integrations" className={buttonVariants()}>
+            <Link to="/app?integrations=zalo" className={buttonVariants()}>
               <Trans>Connect Zalo</Trans>
             </Link>
           </EmptyHeader>

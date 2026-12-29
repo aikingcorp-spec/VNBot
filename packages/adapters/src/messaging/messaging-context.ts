@@ -1,6 +1,8 @@
+import type { Actor } from "@rakazo/contracts";
+import type { ShopChannelNote } from "@rakazo/core";
 import { messagingProviderName } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { isPrivateBot } from "@rakazo/db";
+import { isPrivateBot, listCustomerChannels } from "@rakazo/db";
 
 /**
  * Executor dep answering "does this chat reach a chat app?" — one indexed query
@@ -24,27 +26,13 @@ export function createMessagingContextLoader(prisma: PrismaClient) {
     customerChannels: async (
       bot: { id: string; spaceId: string },
       userId: string,
-    ): Promise<string[]> => {
-      const own = { botId: bot.id, spaceId: bot.spaceId, userId };
-      const [installed, written] = await Promise.all([
-        prisma.messagingInstallation.findMany({
-          where: { ...own, channelState: "connected" },
-          distinct: ["provider"],
-          select: { provider: true },
-        }),
-        prisma.externalConversation.findMany({
-          // An installed channel names its installation there and is listed above while connected.
-          where: {
-            ...own,
-            channelPaused: { not: null },
-            NOT: { conversationId: { contains: "~" } },
-          },
-          distinct: ["provider"],
-          select: { provider: true },
-        }),
-      ]);
-      const providers = new Set([...installed, ...written].map((row) => row.provider));
-      return [...providers].map(messagingProviderName);
+    ): Promise<ShopChannelNote[]> => {
+      const actor = { spaceId: bot.spaceId, userId } as Actor;
+      return (await listCustomerChannels(prisma, actor)).map((channel) => ({
+        name: messagingProviderName(channel.provider),
+        connected: channel.connected,
+        answeredBy: channel.botId === bot.id ? null : channel.botName,
+      }));
     },
   };
 }

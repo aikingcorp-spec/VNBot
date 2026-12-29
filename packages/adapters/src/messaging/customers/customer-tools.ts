@@ -35,7 +35,7 @@ import {
 } from "./customer-tools.tool-definition.js";
 import { applyShopCustomer, PreparedShopCustomer } from "./shop-customer.js";
 import { shopProducts } from "./shop-facts.js";
-import { PreparedShopSetup } from "./shop-setup.js";
+import { NO_CHANNEL, PreparedShopSetup } from "./shop-setup.js";
 
 /** One customer can keep this many things waiting; more is somebody playing with the bot. */
 const PENDING_PER_CHAT = 5;
@@ -241,14 +241,17 @@ export const customerToolHandlers: ToolHandlers = {
       return call.finish({ error: "Only the shop's owner can see this." });
     const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
     const channels = await listCustomerChannels(ctx.deps.prisma, actor);
+    if (channels.length === 0) return call.finish({ channels, note: NO_CHANNEL });
     return call.finish({
-      channels: channels.map(({ id, provider, botName, care }) => ({
+      channels: channels.map(({ id, provider, botName, connected, care }) => ({
         id,
         provider,
         bot: botName,
+        connected,
         guide: care.guide,
         answers: care.answers,
         files: care.files.map(({ name }) => name),
+        asksBeforeFiles: care.sendFiles === "ask",
         productList: care.products,
         ownerReadsReplies: care.replies === "review",
         newCustomers: care.newCustomers,
@@ -256,6 +259,7 @@ export const customerToolHandlers: ToolHandlers = {
         suggestsFollowUps: care.followUps,
         pictures: care.images,
         picturesADay: care.imagesADay,
+        picturesPerCustomerADay: care.imagesPerCustomer,
         repliesADay: care.dailyReplies,
       })),
     });

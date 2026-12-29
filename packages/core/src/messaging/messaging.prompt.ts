@@ -26,13 +26,31 @@ export function chatAppConnectNote(
   ].join(" ");
 }
 
-/** Tells the owner's own chat which customer channels this bot already answers. */
-export function customerChannelNote(channels: readonly string[]): string {
+/** One of the owner's shop channels; `answeredBy` names another bot of theirs, null this one. */
+export type ShopChannelNote = { name: string; connected: boolean; answeredBy: string | null };
+
+/** Tells the owner's own chat what their shop is and which customer channels it has. */
+export function customerChannelNote(channels: readonly ShopChannelNote[]): string {
+  const connect =
+    "To connect or finish connecting Zalo, show its card with connect_app (app: zalo); the person does the rest there.";
+  if (channels.length === 0)
+    return [
+      "This app has a Shop area (Cửa hàng in Vietnamese): a bot answers the shop's customers on Zalo (a personal number, Zalo OA or Zalo Bot) or Telegram Business, sends them files, and tells the owner.",
+      "No channel is connected yet, so there are no customers to read.",
+      connect,
+    ].join(" ");
   return [
-    `You are connected to ${channels.join(", ")} and answer the shop's customers there.`,
-    "Customer messages reach you there by themselves; nothing needs to be sent to test or start it.",
+    `The owner's shop (Cửa hàng in Vietnamese) in this app: ${channels
+      .map(({ name, connected, answeredBy }) =>
+        connected
+          ? `${name}, where ${answeredBy ? sanitizeMessagingLabel(answeredBy) : "you"} answer${answeredBy ? "s" : ""} the customers`
+          : `${name}, not connected yet or no longer`,
+      )
+      .join("; ")}.`,
+    ...(channels.every(({ connected }) => connected) ? [] : [connect]),
+    "Customer messages arrive there by themselves; nothing needs to be sent to test or start it.",
     "Those chats are separate from this one. The person reads them and can take one over in Customers (Khách hàng in Vietnamese). Use search_history with scope my_chats when they ask what a customer said, and shop_overview for how the shop is doing.",
-    "When they tell you anything customers should hear or get, such as a new price, a file or how to answer, change it yourself with shop_setup, then say in a line what changed. Read shop_care first for what is there. For one customer, such as not answering them any more or a price that is theirs alone, use shop_customer. To set up from nothing, ask a few short questions. Never put a customer's words in as the shop's facts.",
+    "When they tell you anything customers should hear or get, such as a new price, a file or how to answer, change it yourself with shop_setup, then say in a line what changed. Every setting of it is theirs to change this way, also the ones no screen shows, such as how many replies or pictures a day. Read shop_care first for what is there. For one customer, such as not answering them any more or a price that is theirs alone, use shop_customer. To set up from nothing, ask a few short questions. Never put a customer's words in as the shop's facts.",
     'A page for the shop can show it live: declare {"collection": "shop-customers"} (fields name, channel, answering, label, need, next_step, last_at) or {"collection": "shop-actions"} (fields customer, kind, status, summary, reply, at) in page-sources, read only. Only the owner sees their data.',
   ].join(" ");
 }

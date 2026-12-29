@@ -1,6 +1,6 @@
 import type { ToolSearchRequest, ToolSearchResult } from "@rakazo/adapter-kit";
 import { organizationPolicyForSpace } from "@rakazo/db";
-import { mcpPresetCatalogItems } from "../../integrations/connect-app.js";
+import { mcpPresetCatalogItems, zaloCatalogItem } from "../../integrations/connect-app.js";
 import {
   connectableApps,
   connectionCallRefusal,
@@ -116,16 +116,14 @@ async function runSearchSources(
     );
   const apps = deps.connectors?.managedProviders?.() ?? [];
   const loadPresets = deps.mcpSourcePresets;
-  if ((apps.length || loadPresets) && offered("connect_app"))
+  if (offered("connect_app"))
     sources.push(
-      appCatalogSource(
-        apps,
-        context,
-        await connectableApps(deps.prisma, context),
-        loadPresets
-          ? async () => mcpPresetCatalogItems(deps.prisma, context, await loadPresets())
-          : undefined,
-      ),
+      appCatalogSource(apps, context, await connectableApps(deps.prisma, context), async () => [
+        await zaloCatalogItem(deps.prisma, context),
+        ...(loadPresets
+          ? await mcpPresetCatalogItems(deps.prisma, context, await loadPresets())
+          : []),
+      ]),
     );
   if (paidSource) sources.push(paidSource);
   return sources;

@@ -37,8 +37,9 @@ export const CustomerCareSchema = z.object({
   sendFiles: z.enum(["auto", "ask"]),
   /** AI pictures the bot makes for a customer: never, after the owner sees each, or by itself. */
   images: z.enum(["off", "ask", "auto"]),
-  /** They cost the owner, so a channel makes only this many a day. */
-  imagesADay: z.number().int().min(1).max(200),
+  /** They cost the owner, who sets how many a day the channel makes, and for one customer. */
+  imagesADay: z.number().int().min(1).max(2_000),
+  imagesPerCustomer: z.number().int().min(1).max(2_000),
   /** Whether the bot may propose writing to a customer first, later. Each one still waits. */
   followUps: z.boolean(),
   /** Replies a day on this channel before the bot stops and tells the owner. */
@@ -58,6 +59,7 @@ export const DEFAULT_CUSTOMER_CARE: CustomerCare = {
   sendFiles: "auto",
   images: "off",
   imagesADay: 20,
+  imagesPerCustomer: 3,
   followUps: false,
   dailyReplies: 300,
 };

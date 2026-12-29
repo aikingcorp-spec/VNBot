@@ -83,7 +83,7 @@ export const CUSTOMER_NOTE = "note";
 /** The one row that holds what the owner told the bot about this customer. */
 export const CUSTOMER_ABOUT = "about";
 /** Someone who wrote for the first time, waiting for the owner to say who answers. */
-export const NEW_CUSTOMER = "new_customer";
+const NEW_CUSTOMER = "new_customer";
 export type CustomerActionChat = { id: string; spaceId: string; userId: string; botId: string };
 
 /** Where a customer stands, one note a chat: `need` and `nextStep` are the bot's own words. */

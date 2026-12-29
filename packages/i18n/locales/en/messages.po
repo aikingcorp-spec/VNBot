@@ -2231,10 +2231,6 @@ msgctxt "approval card field"
 msgid "After (seconds)"
 msgstr "After (seconds)"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr "After that customers wait for you until the next day, so your AI is not used up."
-
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
 msgstr "Agenda"
@@ -2784,20 +2780,13 @@ msgid "Answer"
 msgstr "Answer"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 msgid "Answer customers right in Zalo"
 msgstr "Answer customers right in Zalo"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer customers without asking me"
-msgstr "Answer customers without asking me"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
 msgstr "Answer in groups when someone calls its name"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Answer new customers right away"
-msgstr "Answer new customers right away"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3178,8 +3167,8 @@ msgid "Ask first"
 msgstr "Ask first"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me each time"
-msgstr "Ask me each time"
+msgid "Ask me before sending a file"
+msgstr "Ask me before sending a file"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3267,6 +3256,11 @@ msgstr "Asking you to take over"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
 msgstr "Asks about delivery"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks before sending a file"
+msgstr "Asks before sending a file"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -6254,6 +6248,7 @@ msgstr "Confirm with a passkey"
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -6480,6 +6475,7 @@ msgstr "Connected"
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
@@ -10585,10 +10581,6 @@ msgstr "Doing some reading"
 msgid "Don’t have an account?"
 msgstr "Don’t have an account?"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Don't make any"
-msgstr "Don't make any"
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
 msgstr "Don't send"
@@ -11506,9 +11498,17 @@ msgstr "Everyone in this bot's space can read the chats it gets from {app}."
 msgid "Everyone in this Space"
 msgstr "Everyone in this Space"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone who writes"
+msgstr "Everyone who writes"
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "Everyone who writes to this number"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Everyone, but I read each reply first"
+msgstr "Everyone, but I read each reply first"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -12783,10 +12783,6 @@ msgstr "How big is your team?"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How did you hear about us?"
 msgstr "How did you hear about us?"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "How files go out"
-msgstr "How files go out"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -15390,10 +15386,6 @@ msgstr "Morning briefing"
 msgid "Most popular"
 msgstr "Most popular"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Most replies a day"
-msgstr "Most replies a day"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
@@ -15687,6 +15679,10 @@ msgstr "New contact"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
 msgstr "New customer. Who answers?"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "New customers once I let it"
+msgstr "New customers once I let it"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -16727,12 +16723,8 @@ msgid "Off"
 msgstr "Off"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: someone who writes for the first time waits until you say who answers them."
-msgstr "Off: someone who writes for the first time waits until you say who answers them."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: you read every reply before it goes out."
-msgstr "Off: you read every reply before it goes out."
+msgid "Off: it sends a file from the list when a customer asks, and tells you."
+msgstr "Off: it sends a file from the list when a customer asks, and tells you."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16929,6 +16921,7 @@ msgstr "Only you can use this connection. To share it with Space members, discon
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
 #: apps/web/src/components/pages/PagesList.tsx
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
 #: apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -18005,6 +17998,11 @@ msgstr "Pick an MCP server"
 msgctxt "approval card field"
 msgid "Pictures a day"
 msgstr "Pictures a day"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Pictures a day for one customer"
+msgstr "Pictures a day for one customer"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -21347,10 +21345,6 @@ msgstr "Send transcript"
 msgid "Send us the receipt"
 msgstr "Send us the receipt"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Send when a customer asks, and tell me"
-msgstr "Send when a customer asks, and tell me"
-
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21956,10 +21950,6 @@ msgstr "Show less"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "Show list"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Show me each one before it goes out"
-msgstr "Show me each one before it goes out"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23007,8 +22997,8 @@ msgid "Success"
 msgstr "Success"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
-msgstr "Such as your sofa in the customer's room, from their photo and yours. Each one uses your image AI; a customer gets 3 a day at most."
+msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
+msgstr "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23703,6 +23693,10 @@ msgstr "The owner may have turned off its link or deleted it."
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
 msgstr "The owner of this computer has not added a Composio key yet."
+
+#: apps/web/src/pages/plugins/zalo-connect-card.tsx
+msgid "The owner of this Space connects it."
+msgstr "The owner of this Space connects it."
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -26607,6 +26601,10 @@ msgstr "Who can use"
 msgid "Who can view"
 msgstr "Who can view"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who does the bot answer?"
+msgstr "Who does the bot answer?"
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
 msgstr "Whom should it answer?"
@@ -26890,6 +26888,10 @@ msgstr "You can close this window."
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "You can take over a single customer or group in Customers."
+msgstr "You can take over a single customer or group in Customers."
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

@@ -58,9 +58,10 @@ export class Personal {
   private async groupName(api: API, id: string) {
     const known = this.groupNames.get(id);
     if (known !== undefined) return known;
-    const info = await api.getGroupInfo(id).catch(() => undefined);
-    const name = str(fields(info?.gridInfoMap[id]).name).slice(0, 150);
-    if (info) this.groupNames.set(id, name);
+    const [info] = await Promise.allSettled([api.getGroupInfo(id)]);
+    if (info.status === "rejected") return "";
+    const name = str(fields(info.value.gridInfoMap[id]).name).slice(0, 150);
+    this.groupNames.set(id, name);
     return name;
   }
   private async receive(api: API, event: Message) {

@@ -26,6 +26,7 @@ import {
   personColors,
   productOffset,
   splitMentionText,
+  ZALO_CONNECTOR_ID,
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
@@ -65,6 +66,7 @@ import { useAppTheme, useOpenPage } from "../../../lib/pages/pages";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { replyRendered } from "../../../lib/platform/reply-timing";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
+import { ZaloConnectCard } from "../../plugins/zalo-connect-card";
 import { AvatarDownloadMenu } from "../bots/avatar-download-menu";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { ImportSetupCard } from "../bots/import-setup-card";
@@ -638,6 +640,7 @@ export const MessageView = memo(function MessageView({
           if (block.kind === "app_connect") {
             const botId = "botId" in artifactTarget ? artifactTarget.botId : message.botId;
             if (!botId) return null;
+            if (block.connectorId === ZALO_CONNECTOR_ID) return <ZaloConnectCard key={i} />;
             return (
               <div key={i} className="flex justify-start">
                 <AppConnectCard

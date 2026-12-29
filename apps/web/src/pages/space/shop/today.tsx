@@ -62,7 +62,10 @@ export function ShopToday({
             {messagingProviderName(offline.provider)} is not connected, so {offline.botName} answers
             nobody there.
           </Trans>{" "}
-          <Link to="/app?integrations" className="underline underline-offset-4">
+          <Link
+            to={offline.provider === "zalo" ? "/app?integrations=zalo" : "/app?settings=messaging"}
+            className="underline underline-offset-4"
+          >
             <Trans>Connect it</Trans>
           </Link>
         </Notice>

@@ -4,7 +4,7 @@ import { isBackgroundRunTrigger, productLinkHref, redactSecrets } from "@rakazo/
 import { getLogger } from "@rakazo/logging";
 import { executeCloudAgentTool } from "../../cloud-agents/cloud-agent-service.js";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
-import { connectApp } from "../../integrations/connect-app.js";
+import { connectApp, isZaloApp } from "../../integrations/connect-app.js";
 import {
   connectionCallRefusal,
   withAllowedConnections,
@@ -266,7 +266,7 @@ export const integrationTools: ToolHandlers = {
     await flushProgress(ctx);
     await showNarrationStatus(ctx, await publishMidTurnNarration(ctx, "connect_card"));
     const providers = deps.connectors?.managedProviders?.() ?? [];
-    if (!isBackgroundRunTrigger(run.trigger)) {
+    if (!isBackgroundRunTrigger(run.trigger) && !isZaloApp(args.app)) {
       const missing = await needsPersonalIntegrationKey(providers, context);
       const rejected = !missing && (await personalKeyRejected(providers, context));
       if ((missing || rejected) && !(await canManageIntegrationKey(providers, context))) {

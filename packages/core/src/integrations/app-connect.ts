@@ -13,6 +13,9 @@ import { MCP_SOURCE_PRESETS, publicSourcePreset } from "./mcp-source-presets.js"
 /** Synthetic connector id for inline `app_connect` cards backed by a built-in MCP preset. */
 export const MCP_PRESET_CONNECTOR_ID = "mcp_preset";
 
+/** Connector id of the card that opens VNBot's own Zalo page; no app catalog has it. */
+export const ZALO_CONNECTOR_ID = "zalo";
+
 export type AppConnectBlock = Extract<MessageBlock, { kind: "app_connect" }>;
 
 /** Built-in MCP preset for an `app_connect` block, when the card is preset-backed. */

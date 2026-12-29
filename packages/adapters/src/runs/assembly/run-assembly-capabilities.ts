@@ -432,9 +432,11 @@ export async function resolveRunCapabilities(
     !nonOwnerChatRun
       ? [...new Set(deps.messaging?.chatApps?.() ?? [])]
       : [];
-  const customerChannels = chatApps.length
-    ? ((await deps.messaging?.customerChannels?.(bot, run.userId)) ?? [])
-    : [];
+  // The owner's own runs know their shop, a routine that reports on it included.
+  const shopChannels =
+    messagingChannelRun || nonOwnerChatRun
+      ? undefined
+      : await deps.messaging?.customerChannels?.(bot, run.userId);
   const customer =
     customerRun && conversationThread.externalConversationId
       ? await deps.prisma.externalConversation.findUnique({
@@ -450,7 +452,7 @@ export async function resolveRunCapabilities(
       chatApps.length > 0
         ? chatAppConnectNote(chatApps, !bot.disabledBuiltinTools?.includes("connect_app"))
         : null,
-      customerChannels.length > 0 ? customerChannelNote(customerChannels) : null,
+      shopChannels ? customerChannelNote(shopChannels) : null,
       messagingChannelRun
         ? messagingChannelPrivacyBlock()
         : customerRun
@@ -582,7 +584,7 @@ export async function resolveRunCapabilities(
     emailName,
     botEmail,
     emailInbox,
-    shopConnected: customerChannels.length > 0,
+    shop: shopChannels && { connected: shopChannels.length > 0 },
     customerImages: care.images !== "off",
     ...(await parts.deviceAccess),
   };
@@ -735,7 +737,7 @@ export async function selectRunTools(
       paymentWalletEnabled,
       messagingChannelRun: nonOwnerChatRun,
       customerRun: parts.records.customerRun,
-      shopConnected: parts.capabilities.shopConnected,
+      shop: parts.capabilities.shop,
       customerImages: parts.capabilities.customerImages,
       teamChatAccess: nonOwnerMessagingRun ? teamChatAccess : undefined,
       voiceCall,
