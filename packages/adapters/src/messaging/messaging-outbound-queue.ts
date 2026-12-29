@@ -570,9 +570,8 @@ export class MessagingOutboundQueue {
         data,
       });
       // Zalo's worker records the handle itself, so that a crash right after cannot send twice.
-      const recorded = async () =>
-        outcome.kind === "sent" && (await handleKept(tx, row.id, outcome.handle));
-      if (settled.count !== 1 && !(await recorded())) return false;
+      const kept = async () => outcome.kind === "sent" && handleKept(tx, row.id, outcome.handle);
+      if (settled.count !== 1 && !(await kept())) return false;
       if (consumedReceiptId) {
         await tx.messagingDeliveryReceipt.delete({ where: { id: consumedReceiptId } });
       }

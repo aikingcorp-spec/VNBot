@@ -19,6 +19,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Mới
 
+- **Bot dẫn bạn đi một vòng:** bot của bạn mở từng chỗ, khoanh đúng cái nút và nói nó để làm gì. Có vòng Cơ bản, Nâng cao và Cửa hàng, bỏ qua lúc nào cũng được. Muốn đi lại thì bấm tên bạn, chọn **VNBot làm được gì**.
 - **Tích hợp có trang mới:** chia theo việc của cửa hàng, tìm bằng tiếng Việt có dấu hay không dấu. Mỗi ứng dụng có trang riêng, nói rõ dùng để làm gì và cách kết nối.
 - **Bot nào được dùng:** với từng ứng dụng, chọn cho mọi bot hoặc chỉ vài bot dùng.
 - **Zalo:** bot trả lời khách nhắn vào Zalo Bot, Zalo OA hoặc một số Zalo cá nhân. Telegram Business cũng vào chung chỗ này. Khách nhắn liền mấy tin thì bot đọc hết rồi trả lời một lần. Hỏi bot trong VNBot thì bot biết mình đang nối Zalo và xem lại được khách đã nói gì. Kết nối số cá nhân là plugin cộng đồng, có thể khiến Zalo khóa số, nên hãy dùng số riêng của cửa hàng. Mặc định bot không đọc, không lưu và không trả lời bạn bè, người thân của số đó; trong nhóm, bot chỉ trả lời khi bạn bật lên và có người gọi tên nó.

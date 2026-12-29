@@ -3,7 +3,7 @@ import type { Bot } from "@rakazo/contracts";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 
 /** Whether this person was offered the walk on this device; `answered` records that they were. */
-export function tourOffered(userId: string | undefined, answered = false): boolean {
+export function tourOffered(userId: string | null | undefined, answered = false): boolean {
   const key = `rakazo:tour-offered:${userId}`;
   try {
     if (answered) localStorage.setItem(key, "1");

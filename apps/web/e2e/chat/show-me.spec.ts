@@ -68,17 +68,34 @@ for (const width of [390, 1280]) {
     // The bot walks through every basic button, each ringed and none of it covered by the bubble.
     await guide.getByRole("button", { name: "Dẫn tôi đi: Cơ bản" }).click();
     const tour = page.locator("[data-tour]");
+    const arrived = () =>
+      tour.evaluate((el) => Promise.all(el.getAnimations().map((move) => move.finished)));
     for (const [index, id] of ["message", "model", "bot", "app", "routine"].entries()) {
       await expect(tour).toHaveAttribute("data-tour", id);
       await expect(tour).toContainText(`${index + 1}/5`);
       await expect(page.locator(`[data-tour-ring="${id}"]`)).toBeVisible();
-      await page.waitForTimeout(700);
+      await arrived();
       await expect(tour).toBeInViewport({ ratio: 1 });
       await shot(`tour-${id}`);
       await tour.getByRole("button", { name: index === 4 ? "Xong" : "Tiếp", exact: true }).click();
     }
     await expect(tour).toHaveAttribute("data-tour", "end");
     await shot("tour-end");
+    // The advanced walk goes on from there; how many buttons it has depends on what is allowed.
+    await tour.getByRole("button", { name: "Nâng cao", exact: true }).click();
+    const walked: string[] = [];
+    while (walked.length < 8) {
+      await expect(tour).not.toHaveAttribute("data-tour", walked.at(-1) ?? "end");
+      const id = (await tour.getAttribute("data-tour"))!;
+      if (id === "end") break;
+      walked.push(id);
+      await expect(page.locator(`[data-tour-ring="${id}"]`)).toBeVisible();
+      await arrived();
+      await expect(tour).toBeInViewport({ ratio: 1 });
+      await captureScreenshot(page, testInfo, `${width}-tour-${id}`);
+      await tour.getByRole("button", { name: /^(Tiếp|Xong)$/ }).click();
+    }
+    expect(walked.slice(0, 4)).toEqual(["skills", "mcp", "memory", "confirmations"]);
     await tour.getByRole("button", { name: "Đóng", exact: true }).click();
     await expect(tour).toHaveCount(0);
     await openGuide();

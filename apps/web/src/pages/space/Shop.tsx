@@ -237,6 +237,7 @@ export function ShopPage() {
           onClose={() => {
             shopTourSeen(userId, true);
             setToured(true);
+            setParams({ tab: "today" }, { replace: true });
           }}
         />
       ) : null}

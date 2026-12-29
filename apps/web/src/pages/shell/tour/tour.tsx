@@ -1,10 +1,11 @@
 import { Trans } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
-import { BotAvatar, Button } from "@rakazo/ui-web";
+import { BotAvatar, Button, SectionHeading } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { placeBubble } from "./place-bubble";
+import { useFollow } from "./use-follow";
 import "./tour.css";
 
 export type TourStep = {
@@ -18,22 +19,6 @@ export type TourStep = {
   show: () => void;
   find: () => HTMLElement | null | undefined;
 };
-
-type Rect = { left: number; top: number; right: number; bottom: number };
-const LOOK_EVERY_MS = 150;
-
-const visible = (el: HTMLElement | null | undefined) =>
-  el?.getClientRects().length && !el.closest('[inert],[aria-hidden="true"],[hidden]') ? el : null;
-
-/** An open dialog makes the page behind it inert, so the guide has to stand inside it. */
-function standIn(target: HTMLElement | null): HTMLElement {
-  const own = target?.closest<HTMLElement>('[role="dialog"]:not([data-tour])');
-  if (own) return own;
-  const open = [...document.querySelectorAll<HTMLElement>('[role="dialog"]:not([data-tour])')];
-  return (
-    open.findLast((el) => visible(el) && !el.hasAttribute("data-ending-style")) ?? document.body
-  );
-}
 
 /**
  * The person's own bot walks them from button to button: it opens each place, rings what it talks
@@ -59,47 +44,15 @@ export function Tour({
   const headingId = useId();
   const [at, setAt] = useState(0);
   const step = steps[at];
-  const [stand, setStand] = useState<HTMLElement>(() => document.body);
-  const [rect, setRect] = useState<Rect | null>(null);
   const layer = useRef<HTMLDivElement>(null);
   const bubble = useRef<HTMLElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const [spot, setSpot] = useState({ left: 12, top: 12 });
 
-  const begin = useEffectEvent(() => (step ? step.show() : onEnd?.()));
-  const seen = useEffectEvent((id: string) => onSeen?.(id));
-  const find = useEffectEvent(() => visible(step?.find()));
-  useEffect(() => {
-    let found: HTMLElement | null = null;
-    begin();
-    const look = () => {
-      const target = find();
-      if (target && target !== found) {
-        target.scrollIntoView?.({ block: "center", inline: "nearest" });
-        seen(steps[at]!.id);
-      }
-      found = target;
-      setStand(standIn(target));
-      const now = target?.getBoundingClientRect();
-      setRect((was) =>
-        was?.left === now?.left &&
-        was?.top === now?.top &&
-        was?.right === now?.right &&
-        was?.bottom === now?.bottom
-          ? was
-          : now
-            ? { left: now.left, top: now.top, right: now.right, bottom: now.bottom }
-            : null,
-      );
-    };
-    look();
-    const timer = window.setInterval(look, LOOK_EVERY_MS);
-    window.addEventListener("resize", look);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("resize", look);
-    };
-  }, [at]);
+  const { stand, rect } = useFollow(at, () => step?.find(), {
+    begin: () => (step ? step.show() : onEnd?.()),
+    onFound: () => step && onSeen?.(step.id),
+  });
 
   // The top layer keeps it over dialogs, and lets it stand inside one without being clipped.
   useLayoutEffect(() => {
@@ -110,7 +63,7 @@ export function Tour({
     if (!size) return;
     setSpot(
       placeBubble(
-        rect,
+        rect?.title ? null : rect,
         { width: size.offsetWidth, height: size.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight },
       ),
@@ -159,9 +112,9 @@ export function Tour({
           />
         </span>
         <div className="min-w-0 flex-1 space-y-2 rounded-2xl rounded-es-sm border border-border bg-popover p-3.5 shadow-lg">
-          <h2 id={headingId} className="text-body font-medium">
+          <SectionHeading as="h2" id={headingId}>
             {step?.title ?? end.title}
-          </h2>
+          </SectionHeading>
           <p className="text-body-sm">{step?.about ?? end.about}</p>
           {step?.example ? (
             <p className="text-body-sm text-muted-foreground">{step.example}</p>

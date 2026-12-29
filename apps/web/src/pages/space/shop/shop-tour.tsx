@@ -4,7 +4,7 @@ import type { TourStep } from "../../shell/tour/tour";
 import { Tour } from "../../shell/tour/tour";
 
 /** Whether this person has walked through the shop on this device; `done` records that they have. */
-export function shopTourSeen(userId: string | undefined, done = false): boolean {
+export function shopTourSeen(userId: string | null | undefined, done = false): boolean {
   const key = `rakazo:tour-shop:${userId}`;
   try {
     if (done) localStorage.setItem(key, "1");
