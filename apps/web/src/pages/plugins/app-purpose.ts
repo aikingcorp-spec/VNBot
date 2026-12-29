@@ -1,5 +1,6 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { PAYMENT_APPS } from "@rakazo/core";
 
 /** What people use the best-known apps for. Catalogs describe them in English and at length. */
 const PURPOSES: Record<string, MessageDescriptor> = {
@@ -27,8 +28,7 @@ const PURPOSES: Record<string, MessageDescriptor> = {
   outlook: msg`Read and draft email`,
   shopify: msg`Orders and products`,
   slack: msg`Read and send messages`,
-  square: msg`Payments and invoices`,
-  stripe: msg`Payments and invoices`,
+  ...Object.fromEntries(PAYMENT_APPS.map((name) => [name, msg`Payments and invoices`])),
   trello: msg`Follow tasks and projects`,
   whatsappbusiness: msg`Customer conversations`,
 };

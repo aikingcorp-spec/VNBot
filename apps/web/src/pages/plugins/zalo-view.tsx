@@ -282,15 +282,15 @@ function Choice({
 }) {
   const id = useId();
   return (
-    <label
+    <FieldLabel
       htmlFor={id}
-      className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl border bg-background text-body transition-colors ${
+      className={`flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl border bg-background text-body transition-colors ${
         compact ? "px-3 py-2" : "px-4 py-3"
       } ${checked ? "border-primary ring-1 ring-primary" : "border-border hover:border-foreground/30"}`}
     >
       <RadioGroupItem id={id} value={value} />
       <span className="min-w-0 flex-1">{children}</span>
-    </label>
+    </FieldLabel>
   );
 }
 
@@ -427,6 +427,7 @@ function SetupForm({ connection }: { connection: ZaloConnection }) {
       {connection.lastError ? <Notice tone="error">{explain(connection.lastError)}</Notice> : null}
       {connection.authorizationUrl ? (
         <Button
+          type="button"
           size="xl"
           className="w-full"
           onClick={() => window.open(connection.authorizationUrl, "_blank", "noopener,noreferrer")}
@@ -552,24 +553,26 @@ function ConnectedZalo({ connection, bots }: { connection: ZaloConnection; bots:
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-foreground">{ways[connection.way].name}</span>
-        <span
-          role="status"
-          className={`text-body-sm ${
-            connection.status === "connected"
-              ? "text-success"
-              : connection.status === "error"
-                ? "text-destructive"
-                : "text-muted-foreground"
-          }`}
-        >
-          {connection.status === "connected" ? (
-            <Trans>Ready to answer</Trans>
-          ) : connection.status === "error" ? (
+        {connection.status === "error" ? (
+          <Notice tone="error">
             <Trans>Needs you</Trans>
-          ) : (
-            <Trans>Connecting…</Trans>
-          )}
-        </span>
+          </Notice>
+        ) : (
+          <span
+            role="status"
+            className={
+              connection.status === "connected"
+                ? "text-body-sm text-success"
+                : "text-body-sm text-muted-foreground"
+            }
+          >
+            {connection.status === "connected" ? (
+              <Trans>Ready to answer</Trans>
+            ) : (
+              <Trans>Connecting…</Trans>
+            )}
+          </span>
+        )}
         <div className="ms-auto flex gap-1">
           {connection.status === "error" ? (
             <Button size="sm" disabled={busy} onClick={() => reconnect.run(undefined)}>

@@ -110,12 +110,14 @@ export interface BotAvatarProps {
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
   if (!props.isPrimary) return <AvatarFace {...props} />;
   const size = proactiveStar.size(props.size ?? 36);
+  // The other corner belongs to the badge that asks for the person.
+  const badged = props.activity === "waiting" || props.activity === "error";
   return (
     <div className="relative shrink-0 w-fit">
       <AvatarFace {...props} />
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute -right-px -bottom-px"
+        className={`pointer-events-none absolute -bottom-px ${badged ? "-start-px" : "-end-px"}`}
         width={size}
         height={size}
         viewBox={proactiveStar.viewBox}

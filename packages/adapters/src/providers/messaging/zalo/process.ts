@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { withAbort } from "@rakazo/core";
+import { deadlineSignal, withAbort } from "@rakazo/core";
 import type { Command, Emit, Result } from "./protocol.js";
 import { ChannelFailure, FromChild } from "./protocol.js";
 
@@ -68,10 +68,7 @@ export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
       child.send({ v: 1, id, command }, (error) => {
         if (error) stop();
       });
-      return await withAbort(
-        answer.promise,
-        AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
-      );
+      return await withAbort(answer.promise, deadlineSignal(timeout, signal));
     } catch {
       stop();
       throw new ChannelFailure("unavailable");

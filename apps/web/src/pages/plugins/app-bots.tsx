@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Connection } from "@rakazo/contracts";
-import { BotAvatar, Checkbox, SectionHeading } from "@rakazo/ui-web";
+import { BotAvatar, Checkbox, FieldLabel, SectionHeading } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useSpaceQueries } from "../../lib/query/query";
 
@@ -76,14 +76,13 @@ function Option({
   children: React.ReactNode;
 }) {
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is the control
-    <label
-      className={`flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border bg-background px-3 py-2 text-body text-foreground transition-colors ${
+    <FieldLabel
+      className={`flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl border bg-background px-3 py-2 text-body text-foreground transition-colors ${
         checked ? "border-primary ring-1 ring-primary" : "border-border hover:border-foreground/30"
       }`}
     >
       <Checkbox checked={checked} disabled={disabled} onCheckedChange={onToggle} />
       <span className="min-w-0 flex-1">{children}</span>
-    </label>
+    </FieldLabel>
   );
 }

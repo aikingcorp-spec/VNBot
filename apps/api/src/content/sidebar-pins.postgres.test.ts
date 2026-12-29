@@ -109,7 +109,7 @@ describe.skipIf(!enabled)("sidebar pins (PostgreSQL)", () => {
       // A client using the sidebar-only API still writes to the existing list.
       await pinPage(prisma, actor, page.id, true);
       const second = await createPage(owner, "Metrics");
-      const secondPin = await pinSidebarPage(prisma, actor, second.id);
+      const secondPin = await pinSidebarTarget(prisma, actor, { pageId: second.id });
       const pagePin = (await listSidebarPins(prisma, actor)).find(
         (entry) => entry.page?.id === page.id,
       )!;

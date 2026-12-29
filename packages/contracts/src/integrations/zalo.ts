@@ -30,7 +30,7 @@ export const ZaloConnectionSchema = z.object({
   pausedThreadIds: z.array(Id),
 });
 export type ZaloConnection = z.infer<typeof ZaloConnectionSchema>;
-export const ZaloStatusSchema = z.object({
+const ZaloStatusSchema = z.object({
   canManage: z.boolean(),
   edition: PluginRuntimeSchema,
   ways: z.array(z.object({ way: ZaloWaySchema, unavailableReason: ZaloErrorSchema.nullable() })),
@@ -50,7 +50,7 @@ export type ZaloQr = z.infer<typeof ZaloQrSchema>;
 
 const connection = z.object({ connectionId: Id });
 const field = z.string().trim().min(1).max(4096);
-export const ZaloSubmitSchema = z.discriminatedUnion("way", [
+const ZaloSubmitSchema = z.discriminatedUnion("way", [
   connection.extend({ way: z.literal("bot"), token: field }),
   connection.extend({
     way: z.literal("oa"),

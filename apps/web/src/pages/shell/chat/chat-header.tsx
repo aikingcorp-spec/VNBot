@@ -165,14 +165,14 @@ export function ChatHeader({
                 className={cn(
                   "flex min-w-0 items-center gap-1 text-label leading-tight",
                   failed
-                    ? "font-medium text-destructive"
+                    ? "font-medium text-foreground"
                     : waiting
                       ? "font-medium text-warning"
                       : "text-muted-foreground",
                 )}
               >
                 {failed ? (
-                  <CircleAlert size={12} className="shrink-0" aria-hidden="true" />
+                  <CircleAlert size={12} className="shrink-0 text-destructive" aria-hidden="true" />
                 ) : waiting ? (
                   <CircleHelp size={12} className="shrink-0" aria-hidden="true" />
                 ) : null}

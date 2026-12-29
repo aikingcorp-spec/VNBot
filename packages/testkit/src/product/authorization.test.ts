@@ -1610,19 +1610,30 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const ownerScope = { userId: ownerActor.userId, spaceId: ownerActor.spaceId };
     const otherScope = { userId: otherActor.userId, spaceId: otherActor.spaceId };
     const version = AI_DISCLOSURE_VERSION;
+    const choices = [
+      { recipientKey: "model:test", decision: "ALLOWED" },
+      { recipientKey: "voice:test", decision: "DECLINED" },
+    ] as const;
     for (const scope of [ownerScope, otherScope]) {
-      await db.aiDataConsent.create({ data: { ...scope, recipientKey: "model:test", version } });
-      await db.aiDataDecline.create({ data: { ...scope, recipientKey: "voice:test", version } });
+      await db.aiDataDecision.createMany({
+        data: choices.map((choice) => ({ ...scope, ...choice, version, revision: 1 })),
+      });
     }
+    const decisions = (where: typeof ownerScope) =>
+      db.aiDataDecision.findMany({
+        where,
+        select: { recipientKey: true, decision: true },
+        orderBy: { recipientKey: "asc" },
+      });
 
     const input = { key: null };
     expect((await raw(app, other, "aiConsent/status", {}, ownerScope.spaceId)).status).toBe(401);
     expect((await raw(app, other, "aiConsent/revoke", input, ownerScope.spaceId)).status).toBe(401);
     await rpc(app, other, "aiConsent/revoke", input);
-    await expect(db.aiDataConsent.count({ where: otherScope })).resolves.toBe(0);
-    await expect(db.aiDataDecline.count({ where: otherScope })).resolves.toBe(0);
-    await expect(db.aiDataConsent.count({ where: ownerScope })).resolves.toBe(1);
-    await expect(db.aiDataDecline.count({ where: ownerScope })).resolves.toBe(1);
+    await expect(decisions(otherScope)).resolves.toEqual(
+      choices.map(({ recipientKey }) => ({ recipientKey, decision: "UNANSWERED" })),
+    );
+    await expect(decisions(ownerScope)).resolves.toEqual(choices);
   });
 
   it("hands a device's push token to the account that registers it last", async () => {

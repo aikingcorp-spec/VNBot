@@ -24,7 +24,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { PersonalComposio } from "../../components/integrations/personal-composio";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
 import { catalogDescription, isForeignProductName } from "../../lib/catalog-text";
@@ -55,6 +54,7 @@ const Grid = ({ children }: { children: ReactNode }) => (
 
 /** Integrations before a search: popular apps, VNBot's own plugins, then every other app. */
 export function IntegrationsHome({
+  personalSetup,
   browse,
   state,
   tileContext,
@@ -63,6 +63,7 @@ export function IntegrationsHome({
   onOpenZalo,
   onOpenPreset,
 }: {
+  personalSetup: ReactNode;
   browse: CatalogBrowse;
   state: PluginConnections;
   tileContext: TileContext;
@@ -298,9 +299,7 @@ export function IntegrationsHome({
             </Button>
           </div>
         ) : null}
-        <div className="mt-6 px-2.5">
-          <PersonalComposio onSaved={state.refresh} />
-        </div>
+        <div className="mt-6 px-2.5">{personalSetup}</div>
       </section>
 
       {catalogLoaded ? (

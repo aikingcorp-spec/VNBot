@@ -3513,7 +3513,7 @@ msgid "Bạn cần xác minh email để nhận bot từ link này."
 msgstr ""
 
 #: packages/i18n/src/account/server-admin.ts
-msgid "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt."
+msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
 msgstr ""
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
@@ -3594,7 +3594,7 @@ msgid "Basics"
 msgstr ""
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
-msgid "Bật quyền quản trị để tự thiết lập các ứng dụng này."
+msgid "Turn on admin access to set these apps up yourself."
 msgstr ""
 
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -10351,7 +10351,7 @@ msgid "Đổi"
 msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Đổi AI"
+msgid "Switch AI"
 msgstr ""
 
 #: apps/web/src/pages/auth/Auth.tsx
@@ -14121,7 +14121,7 @@ msgid "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết m
 msgstr ""
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
-msgid "Mã xác thực ký"
+msgid "Signing code"
 msgstr ""
 
 #: apps/mobile/app/artifacts.tsx
@@ -14437,7 +14437,7 @@ msgstr ""
 
 #. placeholder {0}: uniqueTimes.join(", ")
 #: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Máy này phải bật lúc {0}."
+msgid "This computer must be on at {onAt}."
 msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
@@ -15514,15 +15514,15 @@ msgid "Người được mời cũng nhận {welcome} credits khi mua gói đầ
 msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Bạn."
+msgid "Who can fix it: you."
 msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Chủ Không gian."
+msgid "Who can fix it: the Space owner."
 msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Nhà cung cấp AI."
+msgid "Who can fix it: the AI provider."
 msgstr ""
 
 #: apps/web/src/pages/shell/bots/bot-file-import.tsx
@@ -22985,7 +22985,7 @@ msgid "The connection to the call was lost"
 msgstr "Utracono połączenie z rozmową"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "The customer last wrote more than 48 hours ago, so Zalo charges for this message."
+msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
 msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
@@ -23205,7 +23205,7 @@ msgid "Them"
 msgstr "Rozmówca"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Thêm AI dự phòng"
+msgid "Add a backup AI"
 msgstr ""
 
 #: apps/mobile/app/index.tsx

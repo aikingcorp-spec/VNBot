@@ -20,7 +20,7 @@ import {
   unreadDividerMessageId,
   voiceChatHoldsMessage,
 } from "@rakazo/core";
-import { BotAvatar, Button, Spinner } from "@rakazo/ui-web";
+import { Badge, BotAvatar, Button, Spinner } from "@rakazo/ui-web";
 import { ArrowDown, Reply } from "lucide-react";
 import type { CSSProperties } from "react";
 import {
@@ -891,18 +891,20 @@ export const Transcript = memo(function Transcript({
                 <p dir="auto" className="text-heading3 font-medium text-foreground">
                   {emptyBot.name}
                 </p>
-                <p
-                  className={`text-body-sm ${
-                    emptyBot.status === "failed"
-                      ? "font-medium text-destructive"
-                      : isRunWaitingOnUser(emptyBot.status)
-                        ? "font-medium text-warning"
-                        : "text-muted-foreground"
-                  }`}
-                >
-                  {compactRosterStatusLabel(emptyBot.status ?? "") ??
-                    t`Say something to get started`}
-                </p>
+                {emptyBot.status === "failed" ? (
+                  <Badge variant="destructive">{compactRosterStatusLabel(emptyBot.status)}</Badge>
+                ) : (
+                  <p
+                    className={
+                      isRunWaitingOnUser(emptyBot.status)
+                        ? "text-body-sm font-medium text-warning"
+                        : "text-body-sm text-muted-foreground"
+                    }
+                  >
+                    {compactRosterStatusLabel(emptyBot.status ?? "") ??
+                      t`Say something to get started`}
+                  </p>
+                )}
               </div>
             </div>
           ) : null}

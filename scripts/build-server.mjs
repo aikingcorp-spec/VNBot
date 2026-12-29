@@ -11,7 +11,6 @@ import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
-import { channelBuildOptions } from "../packages/adapters/src/providers/messaging/zalo/builtin.ts";
 import { promptSourceVersion } from "../packages/core/src/node/prompt-source-version.ts";
 import { buildChartRuntime, buildPageRuntime } from "../packages/page-kit/src/runtime-build.ts";
 
@@ -107,6 +106,9 @@ function serverBundleOptions(outDir, inline) {
           builder.onLoad(
             { filter: /[\\/]messaging[\\/]zalo[\\/]builtin\.ts$/ },
             async ({ path: file }) => {
+              const { channelBuildOptions } = createRequire(
+                path.join(repoRoot, "apps/api/package.json"),
+              )("@rakazo/adapters/channel-build");
               const result = await build(
                 channelBuildOptions(path.join(path.dirname(file), "child.ts")),
               );

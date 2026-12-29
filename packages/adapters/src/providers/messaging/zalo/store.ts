@@ -51,7 +51,7 @@ const identity = (actor: Pick<Actor, "userId" | "spaceId">) => ({
 export function businessScope(row: Pick<Row, "id" | "spaceId" | "userId">) {
   return { provider, workspaceId: `biz:${row.id}`, ...identity(row) };
 }
-export function publicAddress(value: string | undefined) {
+function publicAddress(value: string | undefined) {
   const url = value ? URL.parse(value) : null;
   return url?.protocol === "https:" &&
     !url.username &&

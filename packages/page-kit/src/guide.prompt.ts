@@ -128,7 +128,7 @@ function SalesTodayPage() {
         <div style={{ minWidth: 180 }}>
           <div style={{ fontSize: 13, opacity: 0.9 }}>{period === "today" ? "Tổng doanh thu hôm nay" : "Tổng doanh thu 7 ngày"}</div>
           <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>{d.rev}</div>
-          <div style={{ fontSize: 13, opacity: 0.9 }}>Đạt {pct}% mục tiêu · {d.orders} đơn</div>
+          <div style={{ fontSize: 13, opacity: 0.9 }}>Đạt {pct}% mục tiêu với {d.orders} đơn</div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {[["today", "Hôm nay"], ["week", "7 ngày"]].map(([id, label]) => (

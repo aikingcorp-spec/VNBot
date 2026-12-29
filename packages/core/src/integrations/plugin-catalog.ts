@@ -39,6 +39,8 @@ const REGISTRY_CATEGORIES: Record<string, PluginCategory> = {
   finance: "finance",
 };
 
+export const PAYMENT_APPS = ["stripe", "square"] as const;
+
 const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
   productivity: [
     "google-drive",
@@ -142,7 +144,7 @@ const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
     "godaddy",
   ],
   finance: [
-    "stripe",
+    ...PAYMENT_APPS,
     "navan",
     "brex",
     "xero",
@@ -157,7 +159,6 @@ const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
     "x-money",
     "quickbooks-online",
     "zoho-books",
-    "square",
     "finary",
   ],
   people: ["ashby", "greenhouse", "juicebox", "upwork", "workable", "workday", "gusto"],

@@ -3,11 +3,10 @@ import { shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
-import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { LazyCallCard } from "../components/call/LazyCallCard";
 import { LazyIncomingCall } from "../components/call/LazyIncomingCall";
-import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
 import { PageLoading } from "../components/PageLoading";
 import { PageViewHost } from "../components/pages/PageViewHost";
 import { authClient } from "../lib/auth/auth";
@@ -17,7 +16,7 @@ import { composerEnterToSendPreference } from "../lib/composer/composer-enter-to
 import { PagesProvider, usePagesForChat } from "../lib/pages/pages";
 import { desktopBridge } from "../lib/platform/desktop";
 import { useDesktopMacApps } from "../lib/platform/desktop-mac-apps";
-import { lazyComponent, usePreloadRecoveryState } from "../lib/platform/preload-recovery";
+import { usePreloadRecoveryState } from "../lib/platform/preload-recovery";
 import { botsSidebarDensityPreference } from "../lib/preferences/bots-sidebar-density-pref";
 import { chatPreferencesQuery, useChatPreferences } from "../lib/preferences/chat-preferences";
 import { queryClient, spaceQueries } from "../lib/query/query";
@@ -51,10 +50,16 @@ import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-s
 import { ShellComputerPanel } from "./shell/computers/shell-computer-panel";
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
 import { useComputerChat, usePanelBehindComputer } from "./shell/computers/use-computer-chat";
-import { LazyHostComputerPrompt } from "./shell/lazy-host-computer-prompt";
+import {
+  AppOverlays,
+  ComputerOverlay,
+  SettingsOverlays,
+  ShellDialogs,
+  ShellShortcuts,
+} from "./shell/overlays/lazy-overlays";
+import { ShellPrompts } from "./shell/overlays/shell-prompts";
 import { usePointAsk } from "./shell/point-ask/use-point-ask";
 import { chatSettingsOpener } from "./shell/right-panel-state";
-import { isApplePlatform } from "./shell/shell-shortcuts";
 import { useSideChats } from "./shell/side-chat/use-side-chats";
 import { ShellSidePanel } from "./shell/side-panel";
 import { PutAwayChats } from "./shell/sidebar/put-away-chats";
@@ -73,7 +78,6 @@ import {
   useSpaceRoster,
   useSpaceRosterSeed,
 } from "./shell/sidebar/use-space-roster";
-import { TimezonePrompt, withSavedTimezone } from "./shell/timezone-prompt";
 import { useActiveChat } from "./shell/use-active-chat";
 import { useBotCall } from "./shell/use-bot-call";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
@@ -83,7 +87,7 @@ import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRoutineEditor } from "./shell/use-routine-editor";
 import { useRoutineList } from "./shell/use-routine-list";
-import { hasOpenShellDialog, KeyboardShortcuts, useShellDialogs } from "./shell/use-shell-dialogs";
+import { hasOpenShellDialog, useShellDialogs } from "./shell/use-shell-dialogs";
 import { chatAlertRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useShellReadyMarks } from "./shell/use-shell-ready-marks";
 import { useShellSettings } from "./shell/use-shell-settings";
@@ -91,19 +95,6 @@ import { useShellShortcutActions } from "./shell/use-shell-shortcut-actions";
 import { useShellStatus } from "./shell/use-shell-status";
 import { useSpaceActions } from "./shell/use-space-actions";
 import { useOpenSpaceChat } from "./shell/use-space-switch";
-
-const ShellDialogs = lazyComponent(() =>
-  import("./shell/shell-dialogs").then((module) => module.ShellDialogs),
-);
-const AppOverlays = lazyComponent(() =>
-  import("./shell/shell-overlays").then((module) => module.AppOverlays),
-);
-const SettingsOverlays = lazyComponent(() =>
-  import("./shell/shell-overlays").then((module) => module.SettingsOverlays),
-);
-const ComputerOverlay = lazyComponent(() =>
-  import("./shell/shell-overlays").then((module) => module.ComputerOverlay),
-);
 
 export function ShellPage() {
   const spaceEpoch = useSpaceEpoch();
@@ -736,28 +727,16 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-background text-foreground/90 [&[data-resizing-sidebar]_*[data-slot=sidebar-gap]]:transition-none [&[data-resizing-sidebar]_*[data-slot=sidebar-container]]:transition-none"
       {...swipeHandlers}
     >
-      <ComputerUpdateProgress
+      <ShellPrompts
+        userId={userId}
+        bootstrapMe={bootstrapMe}
+        me={me}
+        queries={queries}
+        setBootstrapMe={setBootstrapMe}
         onCompleted={() => {
           if (active) void refreshThread(active.id);
         }}
       />
-      {bootstrapMe !== undefined ? (
-        <LazyHostComputerPrompt
-          initialMe={me ?? bootstrapMe ?? undefined}
-          onMeUpdated={(update) => {
-            setBootstrapMe(update);
-            queryClient.setQueryData<Me | null>(queries.me.queryOptions().queryKey, update);
-          }}
-        />
-      ) : null}
-      {userId && bootstrapMe ? (
-        <TimezonePrompt
-          key={userId}
-          userId={userId}
-          timezone={bootstrapMe.timezone}
-          onSaved={(me, adopted) => setBootstrapMe((prev) => withSavedTimezone(prev, me, adopted))}
-        />
-      ) : null}
       <ShellSidebar
         openSpaceChat={openSpaceChat}
         scrollRef={inbox.scrollRef}
@@ -927,96 +906,87 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         dialogs={dialogs}
       />
       {hasOpenShellDialog(dialogs, Boolean(deleteRoutineDialogProps.routine)) ? (
-        <Suspense fallback={null}>
-          <ShellDialogs
-            dialogs={dialogs}
-            rpc={rpc}
-            bots={bots}
-            activeId={active?.id}
-            activeGroupId={activeGroup?.id}
-            alive={alive}
-            navigate={navigate}
-            setPanel={setPanel}
-            openAgentImport={openAgentImport}
-            refreshBots={refreshBots}
-            closeMobileSidebar={() => setMobileSidebarOpen(false)}
-            createBot={createBot}
-            me={bootstrapMe}
-            spaces={spaces}
-            discardChatAttachments={composer.discardThreadAttachments}
-            clearOpenThread={thread.clearOpenThread}
-            deleteRoutineDialogProps={deleteRoutineDialogProps}
-            paletteActions={paletteActions}
-          />
-        </Suspense>
+        <ShellDialogs
+          dialogs={dialogs}
+          rpc={rpc}
+          bots={bots}
+          activeId={active?.id}
+          activeGroupId={activeGroup?.id}
+          alive={alive}
+          navigate={navigate}
+          setPanel={setPanel}
+          openAgentImport={openAgentImport}
+          refreshBots={refreshBots}
+          closeMobileSidebar={() => setMobileSidebarOpen(false)}
+          createBot={createBot}
+          me={bootstrapMe}
+          spaces={spaces}
+          discardChatAttachments={composer.discardThreadAttachments}
+          clearOpenThread={thread.clearOpenThread}
+          deleteRoutineDialogProps={deleteRoutineDialogProps}
+          paletteActions={paletteActions}
+        />
       ) : null}
       {overlay && overlay.kind !== "settings" ? (
-        <Suspense fallback={null}>
-          <AppOverlays
-            overlay={overlay}
-            setOverlay={setOverlay}
-            activeBotId={active?.id}
-            activeBot={active}
-            activeGroupId={inGroup ? groupId : undefined}
-            activeThreadId={shownBotThreadId(active?.id, activeSnapshot, active?.threadId)}
-            stdioEnabled={bootstrapMe?.mcpStdioEnabled === true}
-            messagingEnabled={messagingSurfaceEnabled}
-            onConnectedAppsChange={setFooterLogos}
-            onOpenBot={openAndRefreshBot}
-          />
-        </Suspense>
+        <AppOverlays
+          overlay={overlay}
+          setOverlay={setOverlay}
+          activeBotId={active?.id}
+          activeBot={active}
+          activeGroupId={inGroup ? groupId : undefined}
+          activeThreadId={shownBotThreadId(active?.id, activeSnapshot, active?.threadId)}
+          stdioEnabled={bootstrapMe?.mcpStdioEnabled === true}
+          messagingEnabled={messagingSurfaceEnabled}
+          onConnectedAppsChange={setFooterLogos}
+          onOpenBot={openAndRefreshBot}
+        />
       ) : null}
       {overlay?.kind === "settings" || peerConversation ? (
-        <Suspense fallback={null}>
-          <SettingsOverlays
-            rpc={rpc}
-            queries={queries}
-            overlay={overlay}
-            setOverlay={setOverlay}
-            settingsSpace={settingsSpace}
-            showSettings={settingsSpaceId === null || Boolean(settingsSpace)}
-            spaces={spaces}
-            renameSpace={renameSpace}
-            removeSpace={removeSpace}
-            leftSpace={leftSpace}
-            refreshSpaces={() => refreshBots()}
-            alive={alive}
-            user={session.data?.user}
-            refetchSession={() => session.refetch({ query: { disableCookieCache: true } })}
-            bootstrapMe={bootstrapMe}
-            setBootstrapMe={setBootstrapMe}
-            messagingEnabled={messagingSurfaceEnabled}
-            peerConversation={peerConversation}
-            setPeerConversation={setPeerConversation}
-            active={active}
-            peerBot={view.resolveBot}
-            openNewSpace={(spaceId) => dialogs.setNewSpaceOpen({ spaceId })}
-            onOpenBot={openAndRefreshBot}
-          />
-        </Suspense>
+        <SettingsOverlays
+          rpc={rpc}
+          queries={queries}
+          overlay={overlay}
+          setOverlay={setOverlay}
+          settingsSpace={settingsSpace}
+          showSettings={settingsSpaceId === null || Boolean(settingsSpace)}
+          spaces={spaces}
+          renameSpace={renameSpace}
+          removeSpace={removeSpace}
+          leftSpace={leftSpace}
+          refreshSpaces={() => refreshBots()}
+          alive={alive}
+          user={session.data?.user}
+          refetchSession={() => session.refetch({ query: { disableCookieCache: true } })}
+          bootstrapMe={bootstrapMe}
+          setBootstrapMe={setBootstrapMe}
+          messagingEnabled={messagingSurfaceEnabled}
+          peerConversation={peerConversation}
+          setPeerConversation={setPeerConversation}
+          active={active}
+          peerBot={view.resolveBot}
+          openNewSpace={(spaceId) => dialogs.setNewSpaceOpen({ spaceId })}
+          onOpenBot={openAndRefreshBot}
+        />
       ) : null}
-      <KeyboardShortcuts
+      <ShellShortcuts
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
-        host={{ desktop: Boolean(desktopBridge()), apple: isApplePlatform() }}
         dictation={Boolean(bootstrapMe?.phoneCallsEnabled)}
         modelPicker={chatPreferences.composerModelPicker}
       />
       {overlayProps ? (
-        <Suspense fallback={null}>
-          <ComputerOverlay
-            {...overlayProps}
-            {...computerChat.overlayProps}
-            recordingSkill={recordingSkill}
-            teachBusy={teachBusy}
-            composerRunning={composerRunning}
-            stopping={composer.stopping}
-            sendError={composer.sendError}
-            onStopTeaching={stopTeaching}
-            onStopRun={() => void composer.stopRun()}
-            onRefreshTeaching={refreshActiveTeaching}
-          />
-        </Suspense>
+        <ComputerOverlay
+          {...overlayProps}
+          {...computerChat.overlayProps}
+          recordingSkill={recordingSkill}
+          teachBusy={teachBusy}
+          composerRunning={composerRunning}
+          stopping={composer.stopping}
+          sendError={composer.sendError}
+          onStopTeaching={stopTeaching}
+          onStopRun={() => void composer.stopRun()}
+          onRefreshTeaching={refreshActiveTeaching}
+        />
       ) : null}
     </BotsSidebarLayout>
   );

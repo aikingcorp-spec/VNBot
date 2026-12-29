@@ -33,6 +33,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { IntegrationSetup } from "../../components/integrations/IntegrationSetup";
+import { PersonalComposio } from "../../components/integrations/personal-composio";
 import type {
   ManagedAppLink,
   PluginSelection,
@@ -606,6 +607,7 @@ export function PluginsOverlay({
             />
           ) : (
             <IntegrationsHome
+              personalSetup={<PersonalComposio onSaved={state.refresh} />}
               browse={browse}
               state={state}
               tileContext={tileContext}

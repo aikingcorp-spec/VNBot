@@ -562,7 +562,7 @@ export const areas = [
       {
         id: "board",
         name: "Board",
-        web: [],
+        web: ["/app/board"],
         mobile: [],
         mobileGap: "Moved to Collections.",
         exact: ["route:board", "route:archivedTickets", "route:ticket", "route:newTicket"],
@@ -571,8 +571,8 @@ export const areas = [
       {
         id: "collections",
         name: "Lists and records",
-        web: ["/app/board", "/app/collections", "/app/collections/:collectionId"],
-        mobile: ["collections/index"],
+        web: ["/app/collections", "/app/collections/:collectionId"],
+        mobile: ["collections/index", "new-section"],
         exact: [],
         status: "missing",
       },

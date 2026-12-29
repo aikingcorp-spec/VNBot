@@ -1,6 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
-  AdapterContext,
   AppTriggerDescriptor,
   AppTriggerProvider,
   BackgroundJobPayloads,
@@ -30,28 +29,11 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import type { AppTriggerRegistry } from "../providers/triggers/configured.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
+import type { ExternalAccount } from "./trigger-account.js";
+import { grantLeaseKey, secretContext } from "./trigger-account.js";
 
 const OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
 const RENEW_BEFORE_MS = 24 * 60 * 60 * 1000;
-
-type ExternalAccount = { provider: string; app: string; externalAccountId: string };
-
-function grantLeaseKey({ provider, app, externalAccountId }: ExternalAccount) {
-  const digest = createHash("sha256")
-    .update(JSON.stringify([provider, app, externalAccountId]))
-    .digest("hex");
-  return `app-trigger-grant:${digest}`;
-}
-
-function secretContext(spaceId: string, userId: string): AdapterContext {
-  return {
-    operationId: `app-trigger:${spaceId}:${userId}`,
-    traceId: `app-trigger:${spaceId}:${userId}`,
-    spaceId,
-    userId,
-    signal: new AbortController().signal,
-  };
-}
 
 function isGreaterCursor(next: string, current: string | null): boolean {
   if (!current) return true;

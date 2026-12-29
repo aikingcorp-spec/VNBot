@@ -43,7 +43,6 @@ import {
   setComposerUnsavedWork,
   syncDraftDeletions,
 } from "../../../lib/composer/composer-draft";
-import { scheduleFocusPrompt } from "../../../lib/composer/focus-prompt";
 import {
   revokePendingAttachmentPreviews,
   usePendingAttachmentPreviewCleanup,
@@ -65,39 +64,20 @@ import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { clearActiveThreadRuns, threadRunError } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
-import { takeFocusPrompt } from "../bots/create-bot-in-space";
 import type { PendingAttachment } from "../chat/chat-shared";
 import { spokenAsk } from "../point-ask/spoken-ask";
 import type { usePointAsk } from "../point-ask/use-point-ask";
 import type { useShellNavigation } from "../use-shell-navigation";
-
 import type { ComposerActions } from "./composer-actions-types";
 import type { RetryTarget } from "./composer-transcript-props";
 import { useComposerReply } from "./use-composer-reply";
+import { useFocusPrompt } from "./use-focus-prompt";
+import { isBrowserOffline, isNetworkTransportError, useOfflineSends } from "./use-offline-sends";
 
 type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
 
 const NO_SENDS: ReadonlyMap<string, readonly string[]> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
-
-type OfflineQueuedSend = {
-  clientNonce: string;
-  originThreadKey: string;
-  botTarget: string | undefined;
-  groupTarget: string | undefined;
-  payload: Parameters<ReturnType<typeof createSpaceRpc>["threads"]["send"]>[0];
-};
-
-function isBrowserOffline(): boolean {
-  return typeof navigator !== "undefined" && navigator.onLine === false;
-}
-
-function isNetworkTransportError(error: unknown): boolean {
-  if (isBrowserOffline()) return true;
-  return (
-    error instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(error.message)
-  );
-}
 
 /**
  * What the composer sends and the chat actions beside it: attachments, replies, send, stop,
@@ -169,9 +149,6 @@ export function useComposerActions({
     useState<ReadonlyMap<string, readonly string[]>>(NO_SENDS);
   const [stoppingThreads, setStoppingThreads] = useState<ReadonlySet<string>>(NO_IDS);
   const [pendingSends, setPendingSends] = useState<PendingSend[]>([]);
-  const offlineQueueRef = useRef(new Map<string, OfflineQueuedSend>());
-  const inFlightOfflineRef = useRef(new Set<string>());
-  const flushingOfflineRef = useRef(false);
   const activeThreadKey = inGroup ? groupId : activeId;
   const sendingAttachmentIds = activeThreadKey ? sendingThreads.get(activeThreadKey) : undefined;
   const sending = sendingAttachmentIds !== undefined;
@@ -259,8 +236,6 @@ export function useComposerActions({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dismissedRunErrorIds, setDismissedRunErrorIds] =
     useState<ReadonlySet<string>>(readSeenRunErrorIds);
-  const focusPromptAbortRef = useRef<AbortController | null>(null);
-  const focusPromptBotIdRef = useRef<string | null>(null);
 
   const activePendingAttachments = useMemo(
     () =>
@@ -323,65 +298,7 @@ export function useComposerActions({
     rememberSeenRunErrorId(runId);
   }, []);
 
-  const flushOfflineQueue = useCallback(async () => {
-    if (flushingOfflineRef.current || isBrowserOffline()) return;
-    flushingOfflineRef.current = true;
-    try {
-      for (const [nonce, queued] of Array.from(offlineQueueRef.current.entries())) {
-        if (isBrowserOffline()) break;
-        if (inFlightOfflineRef.current.has(nonce)) continue;
-        inFlightOfflineRef.current.add(nonce);
-        try {
-          const sent = await rpc.threads.send(queued.payload);
-          offlineQueueRef.current.delete(nonce);
-          setPendingSends((current) =>
-            current.flatMap((pending) => {
-              if (pending.clientNonce !== nonce) return [pending];
-              const next = transitionSend(
-                pending,
-                sent?.seq === undefined ? { type: "fail" } : { type: "accept", seq: sent.seq },
-              );
-              return next.state === "accepted"
-                ? [{ ...pending, ...next, waitingForNetwork: false }]
-                : [];
-            }),
-          );
-          if (
-            sent?.runId &&
-            sent.taskId &&
-            queued.botTarget &&
-            activeBotId.current === queued.botTarget
-          ) {
-            const receipt = { botId: queued.botTarget, runId: sent.runId, taskId: sent.taskId };
-            updateSnapshot((current) =>
-              applyThreadSendReceipt(current, receipt, terminalRunReceipts.current),
-            );
-          }
-          void refreshBots().catch(() => undefined);
-          if (queued.groupTarget)
-            void refreshGroupThreadRef.current(queued.groupTarget).catch(() => undefined);
-          else if (queued.botTarget)
-            void refreshThreadRef.current(queued.botTarget).catch(() => undefined);
-        } catch (error) {
-          if (isNetworkTransportError(error)) {
-            break;
-          }
-          offlineQueueRef.current.delete(nonce);
-          setPendingSends((current) => current.filter((pending) => pending.clientNonce !== nonce));
-          if (
-            (queued.groupTarget && activeGroupId.current === queued.groupTarget) ||
-            (queued.botTarget && activeBotId.current === queued.botTarget)
-          ) {
-            setSendError(errorText(error, t`Failed to send message`));
-          }
-        } finally {
-          inFlightOfflineRef.current.delete(nonce);
-        }
-      }
-    } finally {
-      flushingOfflineRef.current = false;
-    }
-  }, [
+  const offlineQueueRef = useOfflineSends({
     activeBotId,
     activeGroupId,
     refreshBots,
@@ -389,70 +306,17 @@ export function useComposerActions({
     refreshThreadRef,
     rpc,
     setSendError,
-    t,
     terminalRunReceipts,
     updateSnapshot,
-  ]);
-
-  useEffect(() => {
-    const onOnline = () => {
-      void flushOfflineQueue();
-    };
-    window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
-  }, [flushOfflineQueue]);
-
-  function cancelFocusPrompt() {
-    focusPromptAbortRef.current?.abort();
-    focusPromptAbortRef.current = null;
-    focusPromptBotIdRef.current = null;
-  }
-
-  /** Starts a new bot's onboarding, then offers its focus card unless the user engages first. */
-  async function startFocusPrompt(botId: string) {
-    // Register cancellation before awaiting start so leaving the bot during
-    // startup cannot miss the abort and still schedule a late focus card.
-    cancelFocusPrompt();
-    const controller = new AbortController();
-    focusPromptAbortRef.current = controller;
-    focusPromptBotIdRef.current = botId;
-    const started = await bestEffort("start bot onboarding", rpc.onboarding.start({ botId }));
-    if (!started || controller.signal.aborted || focusPromptBotIdRef.current !== botId) {
-      if (focusPromptAbortRef.current === controller) {
-        focusPromptAbortRef.current = null;
-        focusPromptBotIdRef.current = null;
-      }
-      return;
-    }
-    void scheduleFocusPrompt({
-      immediate: started.firstBot,
-      signal: controller.signal,
-      shouldSkip: () =>
-        sendingThreadsRef.current.has(botId) || stoppingThreadsRef.current.has(botId),
-      prompt: async () => {
-        if (focusPromptBotIdRef.current !== botId || activeBotId.current !== botId) return;
-        await rpc.onboarding.promptFocus({ botId }).catch(() => undefined);
-      },
-    }).finally(() => {
-      if (focusPromptAbortRef.current === controller) {
-        focusPromptAbortRef.current = null;
-        focusPromptBotIdRef.current = null;
-      }
-    });
-  }
-
-  useEffect(() => {
-    if (focusPromptBotIdRef.current && focusPromptBotIdRef.current !== activeId) {
-      cancelFocusPrompt();
-    }
-  }, [activeId]);
-
-  useEffect(() => {
-    if (activeId && takeFocusPrompt(activeId)) void startFocusPrompt(activeId);
-  }, [activeId]);
-
-  useEffect(() => () => cancelFocusPrompt(), []);
-
+    setPendingSends,
+  });
+  const { startFocusPrompt, focusPromptBotIdRef, cancelFocusPrompt } = useFocusPrompt({
+    rpc,
+    activeId,
+    activeBotId,
+    sendingThreadsRef,
+    stoppingThreadsRef,
+  });
   const inChain = Boolean(chainMessages || chainReplyId);
   // Switching chats keeps other chats' pending attachments with their previews;
   // only the open chat's files are shown and sent (activePendingAttachments). A bot moving
@@ -780,9 +644,9 @@ export function useComposerActions({
           }
           // The routine is saved; live events reconcile a failed refresh.
           if (groupTarget && activeGroupId.current === groupTarget) {
-            void refreshGroupThreadRef.current(groupTarget).catch(() => undefined);
+            void bestEffort("refresh chat", refreshGroupThreadRef.current(groupTarget));
           } else if (botTarget && activeBotId.current === botTarget) {
-            void refreshThreadRef.current(botTarget).catch(() => undefined);
+            void bestEffort("refresh chat", refreshThreadRef.current(botTarget));
           }
           return true;
         }
@@ -922,15 +786,16 @@ export function useComposerActions({
           current.filter((attachment) => !attachments.includes(attachment)),
         );
         // Refresh sidebar status even when a bot→group reroute navigates away below.
-        void refreshBots().catch(() => undefined);
+        void bestEffort("refresh bots", refreshBots());
         if (reroutedToGroup && groupTarget) {
           if (originStillOpen()) navigate(`/app/g/${groupTarget}`);
           return true;
         }
         if (groupTarget && activeGroupId.current === groupTarget) setAttachmentNotice(null);
         if (botTarget && activeBotId.current === botTarget) setAttachmentNotice(null);
-        if (groupTarget) void refreshGroupThreadRef.current(groupTarget).catch(() => undefined);
-        else if (botTarget) void refreshThreadRef.current(botTarget).catch(() => undefined);
+        if (groupTarget)
+          void bestEffort("refresh chat", refreshGroupThreadRef.current(groupTarget));
+        else if (botTarget) void bestEffort("refresh chat", refreshThreadRef.current(botTarget));
         return true;
       } catch (error) {
         settlePendingSend();
@@ -1007,7 +872,7 @@ export function useComposerActions({
             prev && prev.groupId === groupTarget ? clearActiveThreadRuns(prev) : prev,
           );
         }
-        await refreshGroupThreadRef.current(groupTarget).catch(() => undefined);
+        await bestEffort("refresh chat", refreshGroupThreadRef.current(groupTarget));
         return;
       }
       if (!botTarget) return;
@@ -1032,7 +897,7 @@ export function useComposerActions({
           commitComputer({ ...currentComputer, busyBotName: null });
         }
       }
-      await refreshThreadRef.current(botTarget).catch(() => undefined);
+      await bestEffort("refresh chat", refreshThreadRef.current(botTarget));
     } finally {
       const next = new Set(stoppingThreadsRef.current);
       next.delete(threadKey);

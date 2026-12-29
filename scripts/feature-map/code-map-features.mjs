@@ -2,7 +2,7 @@ import { areas } from "./feature-map.mjs";
 
 /**
  * Vietnamese + English search words and desktop window mappings for every feature in `areas`,
- * plus VNBot features (desktop windows, mail, calendar, collections, etc.) outside Exact parity.
+ * plus VNBot features (desktop windows and activity logs) outside Exact parity.
  */
 export const FEATURE_SEARCH_WORDS = {
   "sign-in-password": [
@@ -134,6 +134,14 @@ export const FEATURE_SEARCH_WORDS = {
   pages: ["trang của bot", "trang web", "in trang", "pages", "page app"],
   "page-sharing": ["chia sẻ trang", "duyệt trang", "trang được chia sẻ", "page share", "review"],
   artifacts: ["tệp đã tạo", "tài liệu", "artifacts", "files"],
+  mail: ["thư", "email", "hộp thư", "gửi thư", "mail", "inbox"],
+  calendar: ["lịch", "lịch hẹn", "sự kiện", "calendar", "schedule"],
+  collections: ["bộ sưu tập", "bảng dữ liệu", "danh sách", "collections", "records"],
+  "side-chat": ["trò chuyện phụ", "hỏi nhanh bên cạnh", "side chat", "panel"],
+  "helper-panel": ["trợ lý phụ", "tác vụ con", "helper", "subagent"],
+  dashboard: ["tổng quan", "dashboard"],
+  "live-settings": ["cài đặt trực tiếp", "live settings"],
+  "send-feedback": ["gửi phản hồi", "send feedback"],
   board: ["bảng công việc", "board", "kanban"],
   dictation: ["nói thành văn bản", "thu âm", "nhập giọng nói", "dictation", "hold to talk"],
   calls: ["gọi cho bot", "cuộc gọi thoại", "call", "voice call"],
@@ -226,35 +234,6 @@ export const DESKTOP_OVERRIDES = {
 
 export const EXTRA_AREAS = [
   {
-    area: "Workspace apps",
-    features: [
-      {
-        id: "mail",
-        name: "Bot mail inbox and compose",
-        keywords: ["thư", "email", "hộp thư", "gửi thư", "mail", "inbox"],
-        web: ["/app/mail"],
-        mobile: ["mail/index"],
-        desktop: [],
-      },
-      {
-        id: "calendar",
-        name: "Calendar and schedule",
-        keywords: ["lịch", "lịch hẹn", "sự kiện", "calendar", "schedule"],
-        web: ["/app/calendar"],
-        mobile: ["calendar/index"],
-        desktop: [],
-      },
-      {
-        id: "collections",
-        name: "Collections and structured tables",
-        keywords: ["bộ sưu tập", "bảng dữ liệu", "danh sách", "collections", "records"],
-        web: ["/app/collections", "/app/collections/:collectionId"],
-        mobile: ["collections/index", "new-section"],
-        desktop: [],
-      },
-    ],
-  },
-  {
     area: "Sharing, payments and remote",
     features: [
       {
@@ -309,22 +288,6 @@ export const EXTRA_AREAS = [
   {
     area: "Panels and settings",
     features: [
-      {
-        id: "side-chat",
-        name: "Side chat thread panel",
-        keywords: ["trò chuyện phụ", "hỏi nhanh bên cạnh", "side chat", "panel"],
-        web: ["panel:side-chat"],
-        mobile: [],
-        desktop: [],
-      },
-      {
-        id: "helper-panel",
-        name: "Helper subagent details panel",
-        keywords: ["trợ lý phụ", "tác vụ con", "helper", "subagent"],
-        web: ["panel:helper"],
-        mobile: [],
-        desktop: [],
-      },
       {
         id: "activity-log",
         name: "Organization activity and audit log",

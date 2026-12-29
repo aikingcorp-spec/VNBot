@@ -1,4 +1,5 @@
 import type { Me } from "@rakazo/contracts";
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { Suspense, useEffect, useState } from "react";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
 import { desktopBridge } from "../../lib/platform/desktop";
@@ -32,16 +33,16 @@ export function LazyHostComputerPrompt({
   useEffect(
     () =>
       desktop?.computer?.onConfigure(() => {
-        void rpc
-          .me()
-          .then((me) => {
+        void bestEffort(
+          "open host computer settings",
+          rpc.me().then((me) => {
             setActiveMe(me);
             if (me.canChooseHostComputer) {
               setConfiguring(me.computerHost != null);
               setOpen(true);
             }
-          })
-          .catch(() => undefined);
+          }),
+        );
       }),
     [desktop],
   );

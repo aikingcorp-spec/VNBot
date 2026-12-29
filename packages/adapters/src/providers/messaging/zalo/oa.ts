@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { retry } from "@rakazo/core";
 import { fields, media, responseFields, str, timestamp, upload } from "./common.js";
 import type { Credentials, Emit, Send } from "./protocol.js";
 import { ChannelFailure, Inbound, splitText } from "./protocol.js";
@@ -125,33 +126,38 @@ export class OfficialAccount {
   }
   private async post(path: string, body: FormData | Record<string, unknown>) {
     let token = await this.access();
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await this.request(api + path, {
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(15000),
-        headers: {
-          access_token: token,
-          ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
-        },
-        body: body instanceof FormData ? body : JSON.stringify(body),
-      });
-      const result: Record<string, unknown> =
-        res.status === 401 ? { error: -216 } : await responseFields(res);
-      const error = Number(result.error ?? 0);
-      if (!error) return fields(result.data);
-      if ([-124, -216].includes(error)) {
-        if (!attempt) {
+    const rejected = new ChannelFailure("login_required");
+    return retry(
+      async () => {
+        const res = await this.request(api + path, {
+          method: "POST",
+          redirect: "error",
+          signal: AbortSignal.timeout(15000),
+          headers: {
+            access_token: token,
+            ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+          },
+          body: body instanceof FormData ? body : JSON.stringify(body),
+        });
+        const result: Record<string, unknown> =
+          res.status === 401 ? { error: -216 } : await responseFields(res);
+        const error = Number(result.error ?? 0);
+        if (!error) return fields(result.data);
+        if ([-124, -216].includes(error)) throw rejected;
+        if ([-213, -214].includes(error)) throw new ChannelFailure("window_closed");
+        if (error === -210) throw new ChannelFailure("quota_exceeded");
+        throw new ChannelFailure("unavailable");
+      },
+      {
+        attempts: 2,
+        delayMs: 0,
+        retryable: async (error) => {
+          if (error !== rejected) return false;
           token = await this.access(token);
-          continue;
-        }
-        throw new ChannelFailure("login_required");
-      }
-      if ([-213, -214].includes(error)) throw new ChannelFailure("window_closed");
-      if (error === -210) throw new ChannelFailure("quota_exceeded");
-      throw new ChannelFailure("unavailable");
-    }
-    throw new ChannelFailure("login_required");
+          return true;
+        },
+      },
+    );
   }
   async send(input: Send) {
     const age = Date.now() - (input.lastInbound ?? 0);

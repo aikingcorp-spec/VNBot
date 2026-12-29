@@ -34,7 +34,9 @@ const api = vi.hoisted(() => ({
   agentSkills: { list: vi.fn() },
   mcp: { servers: { list: vi.fn() }, assignments: { list: vi.fn() } },
   marketplace: { catalog: vi.fn() },
+  bots: { list: async () => [] },
   messaging: {
+    zalo: { list: async () => ({ connections: [] }) },
     status: vi.fn(async () => ({ enabled: true, providers: ["telegram"], identities: [] })),
   },
   me: vi.fn(),

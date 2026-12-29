@@ -773,7 +773,7 @@ export function SidebarRoster({
                                 dir="auto"
                                 className={`line-clamp-2 text-body-sm ${
                                   rowError
-                                    ? "text-destructive"
+                                    ? "font-medium text-foreground"
                                     : workStatusLabel
                                       ? "font-medium text-status-working"
                                       : compactStatusLabel

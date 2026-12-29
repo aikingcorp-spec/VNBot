@@ -3,7 +3,7 @@ import { normalizeConnectorKey } from "./featured-connectors.js";
 import type { PluginCategory } from "./plugin-catalog.js";
 
 /** The filters over all apps on the Integrations page, in the order shown. */
-export const APP_GROUPS = ["chat", "sell", "work", "build"] as const;
+const APP_GROUPS = ["chat", "sell", "work", "build"] as const;
 export type AppGroup = (typeof APP_GROUPS)[number];
 
 const GROUP_OF_CATEGORY: Record<PluginCategory, AppGroup> = {
@@ -23,7 +23,7 @@ export function appGroup(category: string | null): AppGroup | null {
   return GROUP_OF_CATEGORY[category as PluginCategory] ?? null;
 }
 
-export type AppMarket = "vietnam" | "world";
+type AppMarket = "vietnam" | "world";
 
 /** Where a person most likely runs their shop. A Vietnamese screen abroad still counts. */
 export function appMarket(locale: string, timeZone: string): AppMarket {
@@ -32,7 +32,7 @@ export function appMarket(locale: string, timeZone: string): AppMarket {
     : "world";
 }
 
-export const POPULAR_APP_COUNT = 6;
+const POPULAR_APP_COUNT = 6;
 
 /** More than the count shown, so an app this deployment lacks leaves no gap. */
 const POPULAR: Record<AppMarket, readonly string[]> = {

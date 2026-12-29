@@ -36,7 +36,12 @@ export function upload(attachment: NonNullable<Send["attachment"]>, max: number,
 }
 export async function responseFields(res: Response) {
   if (res.status === 429) {
-    const body = fields(await res.json().catch(() => null));
+    let body: Record<string, unknown>;
+    try {
+      body = fields(await res.json());
+    } catch {
+      throw new ChannelFailure("rate_limited");
+    }
     throw new ChannelFailure(
       /quota|hạn mức/i.test(str(body.description)) ? "quota_exceeded" : "rate_limited",
     );
