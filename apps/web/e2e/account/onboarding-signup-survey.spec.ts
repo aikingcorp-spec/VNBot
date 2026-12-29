@@ -133,10 +133,15 @@ for (const width of [390, 1280]) {
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
       await shotBoth("09-starters");
       const next = page.getByRole("region", { name: "Gợi ý bước tiếp theo" });
+      const invite = page.getByRole("region", { name: "Đi một vòng" });
       await page.getByRole("button", { name: /Lên thực đơn trong tuần/ }).click();
       await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
         "lên thực đơn",
       );
+      await expect(invite).toHaveCount(1);
+      await shotBoth("10a-tour-invite");
+      await invite.getByRole("button", { name: "Để sau" }).click();
+      await expect(invite).toHaveCount(0);
       await expect(next).toHaveCount(1);
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
       await expect(

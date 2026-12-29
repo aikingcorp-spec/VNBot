@@ -20,10 +20,19 @@ type Routing = {
   dialogs: { setCreateBotOpen: (open: boolean) => void };
 };
 type Request = { place: Place; seen?: () => void; serverId?: string };
-type Navigation = { scope: PlaceScope; open: (request: Request) => void; current?: Request };
+type Navigation = {
+  scope: PlaceScope;
+  /** Goes to a place and rings it for a moment. */
+  open: (request: Request) => void;
+  /** Only goes there, in place of whatever is open. */
+  visit: (place: Place) => void;
+  /** Back to the plain chat. */
+  leave: () => void;
+  current?: Request;
+};
 export const ShowMeContext = createContext<Navigation | null>(null);
 
-function targetFor({ place, serverId }: Request) {
+export function targetFor({ place, serverId }: Request) {
   if (serverId) {
     const form = document.querySelector<HTMLElement>('[data-testid="mcp-servers"] [data-mcp-edit]');
     if (form?.dataset.mcpEdit !== serverId) return;
@@ -134,59 +143,80 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
   }, [current]);
 
   if (!scope) return null;
-  return {
+  const leave = () => {
+    routing.setOverlay(null);
+    routing.rightPanel.setPanel(null);
+    routing.dialogs.setCreateBotOpen(false);
+  };
+  const navigation: Navigation = {
     scope,
     current,
+    leave,
+    visit(place) {
+      setCurrent(undefined);
+      // One thing at a time: only the message box is on the plain chat, the rest opens over it.
+      routing.dialogs.setCreateBotOpen(false);
+      if (place.id === "message") return leave();
+      if (["group", "routine", "bot-computer", "model", "instructions", "bot"].includes(place.id))
+        routing.setOverlay(null);
+      if (place.id === "bot") routing.rightPanel.setPanel(null);
+      go({ place });
+    },
     open(request) {
-      const { place, serverId } = request;
-      if (!place.allowed) return;
-      const { setPanel, setModelFocusRequest } = routing.rightPanel;
-      if (place.section)
-        routing.setOverlay({ kind: "settings", section: place.section, spaceId: null });
-      else
-        switch (place.id) {
-          case "space":
-            routing.setOverlay({ kind: "settings", section: "space", spaceId: scope.me.spaceId });
-            break;
-          case "message":
-            setPanel(null);
-            break;
-          case "bot":
-            routing.dialogs.setCreateBotOpen(true);
-            break;
-          case "app":
-            routing.setOverlay({ kind: "integrations" });
-            break;
-          case "mcp":
-            routing.setOverlay({ kind: "mcp", serverId });
-            break;
-          case "skills":
-            routing.setOverlay({ kind: "skills" });
-            break;
-          case "group":
-            setPanel("create-group");
-            break;
-          case "routine":
-            setPanel("routines");
-            break;
-          case "bot-computer":
-            setPanel("settings");
-            break;
-          case "model":
-          case "instructions":
-            setPanel("settings");
-            setModelFocusRequest((value) => value + 1);
-            break;
-          case "install":
-            window.open(VNBOT_DOWNLOAD_URL, "_blank", "noopener,noreferrer");
-            request.seen?.();
-            return;
-          default:
-            return;
-        }
-      setCurrent(request);
+      if (request.place.allowed && go(request)) setCurrent(request);
     },
   };
+  return navigation;
+
+  function go(request: Request): boolean {
+    if (!scope) return false;
+    const { place, serverId } = request;
+    const { setPanel, setModelFocusRequest } = routing.rightPanel;
+    if (place.section)
+      routing.setOverlay({ kind: "settings", section: place.section, spaceId: null });
+    else
+      switch (place.id) {
+        case "space":
+          routing.setOverlay({ kind: "settings", section: "space", spaceId: scope.me.spaceId });
+          break;
+        case "message":
+          setPanel(null);
+          break;
+        case "bot":
+          routing.dialogs.setCreateBotOpen(true);
+          break;
+        case "app":
+          routing.setOverlay({ kind: "integrations" });
+          break;
+        case "mcp":
+          routing.setOverlay({ kind: "mcp", serverId });
+          break;
+        case "skills":
+          routing.setOverlay({ kind: "skills" });
+          break;
+        case "group":
+          setPanel("create-group");
+          break;
+        case "routine":
+          setPanel("routines");
+          break;
+        case "bot-computer":
+          setPanel("settings");
+          break;
+        case "model":
+        case "instructions":
+          setPanel("settings");
+          setModelFocusRequest((value) => value + 1);
+          break;
+        case "install":
+          window.open(VNBOT_DOWNLOAD_URL, "_blank", "noopener,noreferrer");
+          request.seen?.();
+          return false;
+        default:
+          return false;
+      }
+    return true;
+  }
 }
 
 const PlaceButtons = lazyComponent(() =>

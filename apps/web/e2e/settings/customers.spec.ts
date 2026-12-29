@@ -148,6 +148,15 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
   await page.goto("/app/customers");
   const view = page.getByTestId("customers-page");
+  // The first visit offers a walk, which can be sent away at any step and does not come back.
+  const tour = page.locator("[data-tour]");
+  await expect(tour).toContainText("1/5");
+  await captureScreenshot(page, testInfo, "shop-tour");
+  await tour.getByRole("button", { name: "Tiếp", exact: true }).click();
+  await expect(tour).toContainText("2/5");
+  await tour.getByRole("button", { name: "Để sau" }).click();
+  await expect(tour).toHaveCount(0);
+  await page.reload();
   const waiting = view.getByTestId("shop-waiting");
   await expect(waiting).toHaveCount(1);
   await expect(waiting).toContainText("Bot định báo giá hoặc ưu đãi bạn chưa cho");

@@ -1501,6 +1501,10 @@ msgstr "7 днів"
 msgid "A bit of everything"
 msgstr "Потроху всього"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A bot for each kind of work"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "A command's output"
 msgstr "Вивід команди"
@@ -1516,6 +1520,10 @@ msgstr "Посилання від бота може вести не туди, к
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "A list that is no longer there"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "A look around"
 msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
@@ -1541,6 +1549,10 @@ msgstr "Не вдалося імпортувати один із вибрани�
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "A separate Space for each department"
 msgstr "Окремий Простір для кожного відділу"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A skill is a way of working written down once. Every bot you allow uses it again and again."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
@@ -2226,6 +2238,7 @@ msgstr "Доступ адміністратора на цьому комп’ю�
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "Advanced"
 msgstr "Додатково"
 
@@ -2404,6 +2417,10 @@ msgstr "Усі статуси"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "All time"
 msgstr "За весь час"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "All your accounts share this list. Open a chat to read it, answer yourself, or switch me off for that customer."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
@@ -3186,6 +3203,14 @@ msgstr "Спершу питати"
 msgid "Ask me before sending a file"
 msgstr "Питати перед надсиланням файлу"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Ask me in the chat whenever you forget where something is."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
 msgstr "Попросіть творця бота додати цей тригер до рутини."
@@ -3534,6 +3559,7 @@ msgstr "Поза домом"
 #: apps/web/src/pages/shell/chat/chat-header.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -5451,6 +5477,10 @@ msgstr "Виберіть модель ШІ, яку цей бот викорис�
 msgid "Choose the region shown in your account."
 msgstr "Виберіть регіон, указаний у вашому обліковому записі."
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Choose what I may do by myself and what waits for your yes."
+msgstr ""
+
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "Виберіть, куди ви встановили VNBot."
@@ -5711,6 +5741,7 @@ msgstr "Секрет клієнта (необов'язково)"
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "Закрити"
@@ -6484,6 +6515,10 @@ msgstr "Під'єднайте свій AI"
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Connect your AI account"
 msgstr "Під'єднайте ваш обліковий запис ШІ"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Connect your apps"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Connect your own free Linq account in the web or desktop app."
@@ -10666,6 +10701,7 @@ msgstr "Готово"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Done"
@@ -10861,6 +10897,14 @@ msgstr "наприклад, Робота"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Each app event can only be added once."
 msgstr "Кожну подію застосунку можна додати лише один раз."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot keeps its own chat, memory and way of working, so work does not get mixed up."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot thinks with an AI you choose. A light one is cheaper, a strong one handles hard work better."
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -11479,6 +11523,10 @@ msgstr "Кожен бот у просторі читає його пам'ять 
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "Кожен бот читає цю пам'ять і підтримує її актуальною."
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Every customer in one place"
+msgstr ""
+
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/lib/routines/cron.ts
 #: packages/i18n/src/cron.ts
@@ -12051,6 +12099,34 @@ msgstr "Для номера, яким користується лише мага
 msgid "For businesses"
 msgstr "Для бізнесу"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "For example “the blue jacket is 200.000 đ now”."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example every morning at 8, a summary of new mail."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example how your shop answers a complaint."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one finds the news, one writes, one checks."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one that answers customers and one that writes posts."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example read Gmail, add to your calendar, or answer customers on Zalo."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example sending mail, spending money or deleting files."
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "Примусовий перезапуск"
@@ -12426,6 +12502,14 @@ msgstr "Дайте новому боту власне завдання."
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Give a task and attach files"
 msgstr "Поставте завдання й прикріпіть файли"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me something real to do. You find this walk again under your name, What VNBot can do."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me work here"
+msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Give your bot workflows and app connections. Choose a plugin to see how it works and what access it needs."
@@ -13088,6 +13172,10 @@ msgstr "Імпортуємо…"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Imports into your current Space without secrets, connections, or chat history from the creator."
 msgstr "Імпортується у ваш поточний Простір без секретів, підключень та історії чатів від творця."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "In a chat, just say “remember that I close on Sundays”."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "In call · {clock}"
@@ -13935,6 +14023,10 @@ msgstr "Вийти з {name}?"
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Leave blank if buying as an individual"
 msgstr "Залиште порожнім, якщо купуєте як фізична особа"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Leave it as it is if you are not sure. You can change it at any time."
+msgstr ""
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -14857,6 +14949,8 @@ msgid "May not have reached {customer}: {thing}"
 msgstr "Могло не дійти до {customer}: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 msgid "Maybe later"
 msgstr "Можливо, пізніше"
 
@@ -14867,6 +14961,10 @@ msgstr "Клієнт MCP"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 msgid "MCP clients"
 msgstr "Клієнти MCP"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "MCP connects a tool its maker or your technician gives you an address for. Skip it if you have none."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
@@ -15514,9 +15612,17 @@ msgstr "Вимкнути звук"
 msgid "Muted"
 msgstr "Без звуку"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My brain"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "My family is coming over on Sunday. Can you help me get ready?"
 msgstr "У неділю до мене прийдуть рідні. Допоможеш підготуватися?"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My own computer"
+msgstr ""
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Năm"
@@ -15895,6 +16001,7 @@ msgstr "Найновіші коментарі"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/new-group.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Next"
 msgstr "Далі"
@@ -16747,6 +16854,10 @@ msgstr "Повідом мене, коли «{title}» знову буде в н�
 msgid "Noting what the customer needs"
 msgstr "Занотовує, що потрібно клієнту"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Now you know every corner"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "Число"
@@ -16788,6 +16899,10 @@ msgstr "Не вдалося під'єднати OAuth"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "Вимкнено"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: it sends a file from the list when a customer asks, and tells you."
@@ -16865,6 +16980,10 @@ msgstr "У вашому магазині"
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "Транскрипція на пристрої недоступна. Перевірте мову мовлення на вашому Mac або вимкніть локальну транскрипцію в керуванні Live."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Once an app is connected I work in it for you. Until then I can only give advice."
+msgstr ""
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -17564,6 +17683,10 @@ msgstr "Заголовок сторінки"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Pages"
 msgstr "Сторінки"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Pages of your shop"
+msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -18396,6 +18519,10 @@ msgstr "відповіді про ціну, нотатки до замовлен
 msgid "Prices exclude VAT (+{vat}%)."
 msgstr "Ціни без VAT (+{vat}%)."
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Prices, delivery, files. You need not fill this in: tell me in our chat and I change it."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Primary bot"
@@ -18583,6 +18710,10 @@ msgstr "Pull-запит"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Purchased credits left"
 msgstr "Залишок куплених кредитів"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Put bots together and they hand work to each other, while you watch and step in."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Put your bots to work"
@@ -20793,6 +20924,10 @@ msgstr "Зберігаємо…"
 msgid "Say something to get started"
 msgstr "Скажіть щось, щоб почати"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Say the result you want, the way you would tell a person. The + adds pictures and files."
+msgstr ""
+
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Скажіть «так» або «ні» чи дайте відповідь реченням."
@@ -21625,6 +21760,10 @@ msgstr "Задати інструкції дочірнього бота"
 msgid "Set date"
 msgstr "Вказати дату"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Set it once and I do it on time, then tell you."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
 msgstr "Налаштувати в чаті"
@@ -21757,6 +21896,14 @@ msgstr "Посібник із налаштування"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Setup is busy. Try again shortly."
 msgstr "Налаштування зайняті. Спробуйте трохи згодом."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Several bots in one chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Shall I show you around? Five buttons, about a minute."
+msgstr ""
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
@@ -21940,6 +22087,8 @@ msgstr "Команди оболонки"
 msgid "Shell on your computer"
 msgstr "Командний рядок на вашому комп'ютері"
 
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
@@ -22042,6 +22191,19 @@ msgstr "Показати менше"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "Показати список"
+
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Show me around"
+msgstr ""
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around the shop"
+msgstr ""
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around: {title}"
+msgstr ""
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23418,6 +23580,10 @@ msgstr "Податковий номер"
 msgid "Teach a task"
 msgstr "Навчити завдання"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Teach me your way"
+msgstr ""
+
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
 msgstr "Навчіть бота способу роботи, який він зможе повторювати."
@@ -23449,6 +23615,10 @@ msgstr "Технічна робота"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
 msgstr "Розкажіть про магазин"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Tell me about your shop in our chat, and I start from there."
+msgstr ""
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
@@ -23527,6 +23697,10 @@ msgstr "Це не схоже на посилання для спарювання
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "That group is busy. Try again in a moment."
 msgstr "Ця група зайнята. Спробуйте ще раз за мить."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "That is all you need to begin"
+msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a bot export from VNBot."
@@ -23799,6 +23973,10 @@ msgstr "Новий тариф почне діяти одразу після пі
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
 msgstr "Новий тариф починається зараз; ви сплачуєте різницю за цей період."
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "The one switch"
+msgstr ""
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -24870,6 +25048,10 @@ msgstr "Інструменти й команди"
 msgid "Tools for your bot."
 msgstr "Інструменти для вашого бота."
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Tools outside the app list"
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
 msgstr "Поповніть обліковий запис для зустрічей і спробуйте ще раз."
@@ -25129,6 +25311,10 @@ msgstr "Спробуйте: напишіть йому з іншого акаун
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
 msgstr "Спробувати з кредитами VNBot"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Try: “Read this file and list what I have to do this week.”"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "Tuesday"
@@ -26362,6 +26548,10 @@ msgstr "Хочете, щоб наступного разу бот зробив �
 msgid "Wants a file"
 msgstr "Просить файл"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Watch what I am clicking here, and take the mouse back whenever you want."
+msgstr ""
+
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
 msgstr "Ми перевіряємо ваш переказ"
@@ -26501,6 +26691,14 @@ msgstr "Що можуть робити всі в цьому просторі"
 msgid "What happened or what would you like to see?"
 msgstr "Що сталося або що б ви хотіли побачити?"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What I may say"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What I remember"
+msgstr ""
+
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "What it adds"
 msgstr "Що він додає"
@@ -26553,6 +26751,10 @@ msgstr "За чим стежити"
 msgid "What VNBot can do"
 msgstr "Що вміє VNBot"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What waits for you"
+msgstr ""
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "Що ви отримаєте"
@@ -26560,6 +26762,10 @@ msgstr "Що ви отримаєте"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
 msgstr "Що продаєте, ціни, доставка, повернення, години роботи. Бот каже клієнтам лише це, не додавайте особисте."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What you told me to remember is here. Read it, correct it or make me forget it."
+msgstr ""
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26611,6 +26817,14 @@ msgstr "Коли боти питають вас, перш ніж діяти."
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "When enabled, audio stays on this Mac. Your voice provider receives text and screen context."
 msgstr "Якщо ввімкнено, аудіо залишається на цьому Mac. Ваш постачальник голосу отримує текст і контекст екрана."
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "When I am not sure of a price or a promise, I hold the answer here until you say yes."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "When I have to ask you first"
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "When it finishes or needs input"
@@ -26767,6 +26981,10 @@ msgstr "Прокинувся"
 #: packages/i18n/src/account/signup-survey.ts
 msgid "Work"
 msgstr "Робота"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Work that repeats by itself"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
@@ -27352,6 +27570,10 @@ msgstr "Ваші записи надсилаються для транскрип
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 msgid "Your session expired"
 msgstr "Ваш сеанс завершився"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Your shop is ready"
+msgstr ""
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"

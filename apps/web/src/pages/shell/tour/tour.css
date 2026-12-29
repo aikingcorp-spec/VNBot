@@ -1,0 +1,32 @@
+/* The guide hops to each button; the hop plays again whenever it moves. */
+.tour-hop {
+  animation: tour-hop 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-move {
+  transition:
+    left 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tour-hop {
+  0% {
+    transform: translateY(0) scaleY(0.9);
+  }
+
+  40% {
+    transform: translateY(-14px) scaleY(1.06);
+  }
+
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-hop,
+  .tour-move {
+    animation: none;
+    transition: none;
+  }
+}

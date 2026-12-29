@@ -22,16 +22,17 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Store } from "lucide-react";
 import { useId, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Notice } from "../../components/Notice";
 import { WindowChrome } from "../../components/WindowChrome";
-import { useSave, useSpaceQueries } from "../../lib/query/query";
+import { useQueryUserId, useSave, useSpaceQueries } from "../../lib/query/query";
 import { useAppRail } from "../shell/app-rail";
 import { ShopCare } from "./shop/care";
 import { useChannelNames } from "./shop/channel-names";
 import type { ReplyDraft } from "./shop/customer-chats";
 import { CustomerChats } from "./shop/customer-chats";
 import { ShopPages } from "./shop/pages";
+import { ShopTour, shopTourSeen } from "./shop/shop-tour";
 import type { Answer } from "./shop/today";
 import { ShopToday } from "./shop/today";
 
@@ -41,6 +42,9 @@ type Tab = (typeof TABS)[number];
 /** The owner's shop: what waits for them, their customers, and what each bot may do for one. */
 export function ShopPage() {
   const { t } = useLingui();
+  const location = useLocation();
+  const userId = useQueryUserId();
+  const [toured, setToured] = useState(() => !location.state?.tour && shopTourSeen(userId));
   const switchId = useId();
   const rail = useAppRail();
   const queries = useSpaceQueries();
@@ -50,6 +54,7 @@ export function ShopPage() {
     ...queries.messaging.customers.actions.queryOptions(),
     refetchOnWindowFocus: "always",
   });
+  const bots = useQuery(queries.bots.list.queryOptions());
   // Kept here so that looking at another tab loses nothing.
   const [edits, setEdits] = useState<Record<string, Partial<CustomerCare>>>({});
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
@@ -105,7 +110,7 @@ export function ShopPage() {
           value={tab}
           onValueChange={(next) => setParams({ tab: next as Tab })}
         >
-          <TabsList aria-label={t`Shop`}>
+          <TabsList aria-label={t`Shop`} data-testid="shop-tabs">
             <TabsTrigger value="today">
               <Trans>Today</Trans>
               {waiting ? <Badge>{waiting}</Badge> : null}
@@ -122,7 +127,11 @@ export function ShopPage() {
           </TabsList>
         </Tabs>
         {channels.data?.length ? (
-          <Field orientation="horizontal" className="ms-auto w-fit gap-2">
+          <Field
+            orientation="horizontal"
+            className="ms-auto w-fit gap-2"
+            data-testid="shop-answering"
+          >
             <FieldLabel htmlFor={switchId} className="font-normal">
               <Trans>Bot answers customers</Trans>
             </FieldLabel>
@@ -221,6 +230,16 @@ export function ShopPage() {
           </div>
         </main>
       )}
+      {channels.data?.length && !chatId && !toured ? (
+        <ShopTour
+          guide={bots.data?.find(({ id }) => id === channels.data[0]?.botId)}
+          onTab={(next) => setParams({ tab: next }, { replace: true })}
+          onClose={() => {
+            shopTourSeen(userId, true);
+            setToured(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

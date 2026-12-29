@@ -11,12 +11,19 @@ import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useSpacePolicy } from "../../lib/spaces/space-policy";
 import { placeReply } from "../settings/places/place-match";
+import { useSidebarApps } from "./app-rail";
 import { OnboardingNextStep } from "./onboarding-next-step";
 import type { ShellOverlay } from "./shell-overlay-url";
 import { ShowMeContext, useShowMe } from "./show-me";
+import type { TourChapter } from "./tour/shell-tour";
+import { TourInvite, tourOffered } from "./tour/tour-invite";
 
 const FeatureList = lazyComponent(() =>
   import("./feature-list").then((module) => module.FeatureList),
+);
+
+const ShellTour = lazyComponent(() =>
+  import("./tour/shell-tour").then((module) => module.ShellTour),
 );
 
 type GuideStatus = NonNullable<Awaited<ReturnType<RpcClient["onboarding"]["guideStatus"]>>>;
@@ -142,6 +149,10 @@ export function useOnboardingGuide({
   const nav = useShowMe(me ? { me, messaging, canEdit, canGroup, botChat: ready } : null, routing);
   const [requested, setRequested] = useState<string>();
   const manual = Boolean(botId && requested === botId);
+  const [tour, setTour] = useState<TourChapter>();
+  const [invited, setInvited] = useState(() => tourOffered(userId));
+  const hasShop = useSidebarApps().some(({ id }) => id === "customers");
+  const openShopTour = () => navigate("/app/customers", { state: { tour: true } });
   const [followedFirstDayHere, setFollowedFirstDayHere] = useState(false);
   const guideQuery = queries.onboarding.guideStatus.queryOptions();
   const status = useQuery({ ...guideQuery, enabled: ready && Boolean(userId) }).data;
@@ -197,7 +208,26 @@ export function useOnboardingGuide({
         {children}
         {manual && ready && nav ? (
           <Suspense fallback={null}>
-            <FeatureList nav={nav} completed={completed} close={() => setRequested(undefined)} />
+            <FeatureList
+              nav={nav}
+              completed={completed}
+              close={() => setRequested(undefined)}
+              onTour={setTour}
+              onShop={hasShop ? openShopTour : undefined}
+            />
+          </Suspense>
+        ) : null}
+        {tour && nav ? (
+          <Suspense fallback={null}>
+            <ShellTour
+              key={tour}
+              chapter={tour}
+              nav={nav}
+              guide={active}
+              onChapter={setTour}
+              onShop={hasShop ? openShopTour : undefined}
+              onClose={() => setTour(undefined)}
+            />
           </Suspense>
         ) : null}
       </ShowMeContext>
@@ -211,7 +241,16 @@ export function useOnboardingGuide({
       : undefined,
     /** What the slot above the composer shows, or `otherwise` when the guide has nothing. */
     offer: (otherwise: (paused: boolean) => React.ReactNode) =>
-      visible && auto && snapshot && userId && botId && status && checklist.data ? (
+      visible && auto && status?.completedRunId && !invited && !tour ? (
+        <TourInvite
+          guide={active}
+          onAnswer={(accepted) => {
+            setInvited(true);
+            tourOffered(userId, true);
+            if (accepted) setTour("basic");
+          }}
+        />
+      ) : visible && auto && snapshot && userId && botId && status && checklist.data ? (
         <OnboardingNextStep
           key={`${userId}:${botId}`}
           botId={botId}

@@ -1506,6 +1506,10 @@ msgstr "7일"
 msgid "A bit of everything"
 msgstr "이것저것 모두"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A bot for each kind of work"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "A command's output"
 msgstr "명령 출력"
@@ -1521,6 +1525,10 @@ msgstr "봇이 보낸 링크는 표시된 주소와 다른 곳으로 연결될 �
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "A list that is no longer there"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "A look around"
 msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
@@ -1546,6 +1554,10 @@ msgstr "선택한 워크스페이스 파일 중 가져올 수 없는 파일이 �
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "A separate Space for each department"
 msgstr "부서별 별도 스페이스"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A skill is a way of working written down once. Every bot you allow uses it again and again."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
@@ -2231,6 +2243,7 @@ msgstr "이 컴퓨터에 아직 관리자 권한이 켜져 있지 않습니다. 
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "Advanced"
 msgstr "고급 설정"
 
@@ -2409,6 +2422,10 @@ msgstr "모든 상태"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "All time"
 msgstr "전체 기간"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "All your accounts share this list. Open a chat to read it, answer yourself, or switch me off for that customer."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
@@ -3191,6 +3208,14 @@ msgstr "먼저 묻기"
 msgid "Ask me before sending a file"
 msgstr "파일을 보내기 전에 물어보기"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Ask me in the chat whenever you forget where something is."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
 msgstr "봇 작성자에게 이 트리거를 루틴에 추가하도록 요청하세요."
@@ -3539,6 +3564,7 @@ msgstr "외부에서 접속"
 #: apps/web/src/pages/shell/chat/chat-header.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -5456,6 +5482,10 @@ msgstr "이 봇이 응답에 사용할 AI 모델을 선택합니다."
 msgid "Choose the region shown in your account."
 msgstr "계정에 표시된 지역을 선택하세요."
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Choose what I may do by myself and what waits for your yes."
+msgstr ""
+
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "VNBot를 설치한 곳을 선택하세요."
@@ -5716,6 +5746,7 @@ msgstr "클라이언트 시크릿(선택 사항)"
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "닫기"
@@ -6489,6 +6520,10 @@ msgstr "AI 연결하기"
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Connect your AI account"
 msgstr "AI 계정 연결"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Connect your apps"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Connect your own free Linq account in the web or desktop app."
@@ -10671,6 +10706,7 @@ msgstr "완료"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Done"
@@ -10866,6 +10902,14 @@ msgstr "예: 업무"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Each app event can only be added once."
 msgstr "각 앱 이벤트는 한 번만 추가할 수 있습니다."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot keeps its own chat, memory and way of working, so work does not get mixed up."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot thinks with an AI you choose. A light one is cheaper, a strong one handles hard work better."
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -11484,6 +11528,10 @@ msgstr "스페이스의 모든 봇이 이 기억을 읽고 최신 상태로 유�
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "모든 봇이 이 기억을 읽고 최신 상태로 유지합니다."
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Every customer in one place"
+msgstr ""
+
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/lib/routines/cron.ts
 #: packages/i18n/src/cron.ts
@@ -12056,6 +12104,34 @@ msgstr "가게 전용 번호용입니다."
 msgid "For businesses"
 msgstr "비즈니스용"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "For example “the blue jacket is 200.000 đ now”."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example every morning at 8, a summary of new mail."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example how your shop answers a complaint."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one finds the news, one writes, one checks."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one that answers customers and one that writes posts."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example read Gmail, add to your calendar, or answer customers on Zalo."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example sending mail, spending money or deleting files."
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "강제 다시 시작"
@@ -12431,6 +12507,14 @@ msgstr "새 봇에게 고유한 역할을 맡기세요."
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Give a task and attach files"
 msgstr "작업을 지시하고 파일 첨부"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me something real to do. You find this walk again under your name, What VNBot can do."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me work here"
+msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Give your bot workflows and app connections. Choose a plugin to see how it works and what access it needs."
@@ -13093,6 +13177,10 @@ msgstr "가져오는 중…"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Imports into your current Space without secrets, connections, or chat history from the creator."
 msgstr "작성자의 시크릿, 연결 및 채팅 기록 없이 현재 스페이스로 가져옵니다."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "In a chat, just say “remember that I close on Sundays”."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "In call · {clock}"
@@ -13940,6 +14028,10 @@ msgstr "{name}에서 나갈까요?"
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Leave blank if buying as an individual"
 msgstr "개인 구매인 경우 비워 두세요"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Leave it as it is if you are not sure. You can change it at any time."
+msgstr ""
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -14862,6 +14954,8 @@ msgid "May not have reached {customer}: {thing}"
 msgstr "{customer}에게 전달되지 않았을 수 있습니다: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 msgid "Maybe later"
 msgstr "나중에"
 
@@ -14872,6 +14966,10 @@ msgstr "MCP 클라이언트"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 msgid "MCP clients"
 msgstr "MCP 클라이언트"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "MCP connects a tool its maker or your technician gives you an address for. Skip it if you have none."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
@@ -15519,9 +15617,17 @@ msgstr "음소거"
 msgid "Muted"
 msgstr "음소거됨"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My brain"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "My family is coming over on Sunday. Can you help me get ready?"
 msgstr "일요일에 가족이 옵니다. 준비하는 걸 도와줄 수 있나요?"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My own computer"
+msgstr ""
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Năm"
@@ -15900,6 +16006,7 @@ msgstr "최신 댓글"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/new-group.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Next"
 msgstr "다음"
@@ -16752,6 +16859,10 @@ msgstr "\"{title}\"이(가) 재입고되면 알려 주세요: {url}"
 msgid "Noting what the customer needs"
 msgstr "고객 요청 사항을 메모하는 중"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Now you know every corner"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "번호"
@@ -16793,6 +16904,10 @@ msgstr "OAuth 연결 실패"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "꺼짐"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: it sends a file from the list when a customer asks, and tells you."
@@ -16870,6 +16985,10 @@ msgstr "내 가게"
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "기기 내 받아쓰기를 사용할 수 없습니다. Mac의 음성 언어를 확인하거나 실시간 제어에서 로컬 받아쓰기를 끄세요."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Once an app is connected I work in it for you. Until then I can only give advice."
+msgstr ""
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -17569,6 +17688,10 @@ msgstr "페이지 제목"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Pages"
 msgstr "페이지"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Pages of your shop"
+msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -18401,6 +18524,10 @@ msgstr "가격 답변, 주문 메모"
 msgid "Prices exclude VAT (+{vat}%)."
 msgstr "가격은 부가세 별도입니다 (+{vat}%)."
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Prices, delivery, files. You need not fill this in: tell me in our chat and I change it."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Primary bot"
@@ -18588,6 +18715,10 @@ msgstr "풀 리퀘스트"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Purchased credits left"
 msgstr "남은 구매 크레딧"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Put bots together and they hand work to each other, while you watch and step in."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Put your bots to work"
@@ -20798,6 +20929,10 @@ msgstr "저장 중…"
 msgid "Say something to get started"
 msgstr "시작하려면 아무 말이나 해보세요"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Say the result you want, the way you would tell a person. The + adds pictures and files."
+msgstr ""
+
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
 msgstr "예 또는 아니요로 답하거나 문장으로 답해 주세요."
@@ -21630,6 +21765,10 @@ msgstr "하위 지침 설정"
 msgid "Set date"
 msgstr "날짜 설정"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Set it once and I do it on time, then tell you."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
 msgstr "채팅으로 설정하기"
@@ -21762,6 +21901,14 @@ msgstr "설정 가이드"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Setup is busy. Try again shortly."
 msgstr "설정이 진행 중입니다. 잠시 후 다시 시도하세요."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Several bots in one chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Shall I show you around? Five buttons, about a minute."
+msgstr ""
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
@@ -21945,6 +22092,8 @@ msgstr "셸 명령"
 msgid "Shell on your computer"
 msgstr "내 컴퓨터의 셸"
 
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
@@ -22047,6 +22196,19 @@ msgstr "간략히 보기"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "목록 표시"
+
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Show me around"
+msgstr ""
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around the shop"
+msgstr ""
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around: {title}"
+msgstr ""
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23423,6 +23585,10 @@ msgstr "세금 ID"
 msgid "Teach a task"
 msgstr "작업 가르치기"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Teach me your way"
+msgstr ""
+
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
 msgstr "봇이 재사용할 수 있는 작업 방식을 가르치세요."
@@ -23454,6 +23620,10 @@ msgstr "기술 작업"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
 msgstr "가게 정보 알려주기"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Tell me about your shop in our chat, and I start from there."
+msgstr ""
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
@@ -23532,6 +23702,10 @@ msgstr "VNBot 페어링 링크가 아닌 것 같습니다."
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "That group is busy. Try again in a moment."
 msgstr "해당 그룹이 사용 중입니다. 잠시 후 다시 시도하세요."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "That is all you need to begin"
+msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a bot export from VNBot."
@@ -23804,6 +23978,10 @@ msgstr "VNBot이 전체 결제를 확인하면 새 요금제가 즉시 시작됩
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
 msgstr "새 요금제는 지금 시작되며 이번 기간의 차액을 결제합니다."
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "The one switch"
+msgstr ""
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -24875,6 +25053,10 @@ msgstr "도구 및 명령"
 msgid "Tools for your bot."
 msgstr "봇을 위한 도구입니다."
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Tools outside the app list"
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
 msgstr "회의 계정을 충전한 후 다시 시도하세요."
@@ -25134,6 +25316,10 @@ msgstr "해보기: 다른 Zalo 계정에서 메시지를 보내 보세요."
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
 msgstr "VNBot 크레딧으로 체험하기"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Try: “Read this file and list what I have to do this week.”"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "Tuesday"
@@ -26367,6 +26553,10 @@ msgstr "다음번에 봇이 다르게 행동하길 원하시나요?"
 msgid "Wants a file"
 msgstr "파일 요청"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Watch what I am clicking here, and take the mouse back whenever you want."
+msgstr ""
+
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
 msgstr "이체 내역을 확인하고 있습니다"
@@ -26506,6 +26696,14 @@ msgstr "이 스페이스의 모든 사용자에게 허용되는 작업"
 msgid "What happened or what would you like to see?"
 msgstr "무슨 일이 있었나요? 또는 어떤 기능을 원하시나요?"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What I may say"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What I remember"
+msgstr ""
+
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "What it adds"
 msgstr "추가되는 항목"
@@ -26558,6 +26756,10 @@ msgstr "감시 대상"
 msgid "What VNBot can do"
 msgstr "VNBot이 할 수 있는 일"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What waits for you"
+msgstr ""
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "결과물"
@@ -26565,6 +26767,10 @@ msgstr "결과물"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
 msgstr "판매 상품, 가격, 배송, 반품, 영업시간. 봇은 고객에게 이 내용만 안내하므로 비공개 정보는 제외하세요."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What you told me to remember is here. Read it, correct it or make me forget it."
+msgstr ""
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26616,6 +26822,14 @@ msgstr "봇이 실행 전에 확인을 받는 경우."
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "When enabled, audio stays on this Mac. Your voice provider receives text and screen context."
 msgstr "사용하면 오디오는 이 Mac에만 남습니다. 음성 서비스에는 텍스트와 화면 컨텍스트가 전달됩니다."
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "When I am not sure of a price or a promise, I hold the answer here until you say yes."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "When I have to ask you first"
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "When it finishes or needs input"
@@ -26772,6 +26986,10 @@ msgstr "다시 표시됨"
 #: packages/i18n/src/account/signup-survey.ts
 msgid "Work"
 msgstr "업무"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Work that repeats by itself"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
@@ -27357,6 +27575,10 @@ msgstr "녹음은 텍스트 변환을 위해 전송되고, 재생하는 텍스�
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 msgid "Your session expired"
 msgstr "세션이 만료되었습니다"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Your shop is ready"
+msgstr ""
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"

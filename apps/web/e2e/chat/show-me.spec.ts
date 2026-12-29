@@ -65,6 +65,24 @@ for (const width of [390, 1280]) {
     });
     await openGuide();
     await shot("features");
+    // The bot walks through every basic button, each ringed and none of it covered by the bubble.
+    await guide.getByRole("button", { name: "Dẫn tôi đi: Cơ bản" }).click();
+    const tour = page.locator("[data-tour]");
+    for (const [index, id] of ["message", "model", "bot", "app", "routine"].entries()) {
+      await expect(tour).toHaveAttribute("data-tour", id);
+      await expect(tour).toContainText(`${index + 1}/5`);
+      await expect(page.locator(`[data-tour-ring="${id}"]`)).toBeVisible();
+      await page.waitForTimeout(700);
+      await expect(tour).toBeInViewport({ ratio: 1 });
+      await shot(`tour-${id}`);
+      await tour.getByRole("button", { name: index === 4 ? "Xong" : "Tiếp", exact: true }).click();
+    }
+    await expect(tour).toHaveAttribute("data-tour", "end");
+    await shot("tour-end");
+    await tour.getByRole("button", { name: "Đóng", exact: true }).click();
+    await expect(tour).toHaveCount(0);
+    await openGuide();
+    await expect(topic("routine")).toHaveAttribute("data-seen", "true");
     await topic("message").click();
     await expect(guide).toHaveCount(0);
     await ring("message");

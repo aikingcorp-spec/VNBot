@@ -1500,6 +1500,10 @@ msgstr "7 วัน"
 msgid "A bit of everything"
 msgstr "ครบทุกด้าน"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A bot for each kind of work"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "A command's output"
 msgstr "ผลลัพธ์ของคำสั่ง"
@@ -1515,6 +1519,10 @@ msgstr "ลิงก์จากบอทอาจพาไปยังที่
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "A list that is no longer there"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "A look around"
 msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
@@ -1540,6 +1548,10 @@ msgstr "นำเข้าไฟล์เวิร์กสเปซที่เ
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "A separate Space for each department"
 msgstr "แยกสเปซอิสระสำหรับแต่ละแผนก"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A skill is a way of working written down once. Every bot you allow uses it again and again."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
@@ -2225,6 +2237,7 @@ msgstr "สิทธิ์ผู้ดูแลระบบยังไม่ไ
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "Advanced"
 msgstr "ขั้นสูง"
 
@@ -2403,6 +2416,10 @@ msgstr "สถานะทั้งหมด"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "All time"
 msgstr "ทุกช่วงเวลา"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "All your accounts share this list. Open a chat to read it, answer yourself, or switch me off for that customer."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
@@ -3185,6 +3202,14 @@ msgstr "ถามก่อน"
 msgid "Ask me before sending a file"
 msgstr "ถามฉันก่อนส่งไฟล์"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Ask me in the chat whenever you forget where something is."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
 msgstr "ขอให้ผู้สร้างบอทเพิ่มทริกเกอร์นี้ในรูทีน"
@@ -3533,6 +3558,7 @@ msgstr "นอกบ้าน"
 #: apps/web/src/pages/shell/chat/chat-header.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -5450,6 +5476,10 @@ msgstr "เลือกโมเดล AI ที่บอทนี้ใช้�
 msgid "Choose the region shown in your account."
 msgstr "เลือกภูมิภาคที่แสดงในบัญชีของคุณ"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Choose what I may do by myself and what waits for your yes."
+msgstr ""
+
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "เลือกแหล่งที่คุณติดตั้ง VNBot"
@@ -5710,6 +5740,7 @@ msgstr "Client secret (ไม่บังคับ)"
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "ปิด"
@@ -6483,6 +6514,10 @@ msgstr "เชื่อมต่อ AI"
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Connect your AI account"
 msgstr "เชื่อมต่อบัญชี AI"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Connect your apps"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Connect your own free Linq account in the web or desktop app."
@@ -10665,6 +10700,7 @@ msgstr "เสร็จสิ้น"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Done"
@@ -10860,6 +10896,14 @@ msgstr "เช่น งาน"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Each app event can only be added once."
 msgstr "เพิ่มเหตุการณ์ของแอปแต่ละรายการได้เพียงครั้งเดียว"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot keeps its own chat, memory and way of working, so work does not get mixed up."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot thinks with an AI you choose. A light one is cheaper, a strong one handles hard work better."
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -11478,6 +11522,10 @@ msgstr "บอททุกตัวในสเปซจะอ่านควา
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "บอททุกตัวจะอ่านความจำนี้และอัปเดตให้เป็นปัจจุบันอยู่เสมอ"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Every customer in one place"
+msgstr ""
+
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/lib/routines/cron.ts
 #: packages/i18n/src/cron.ts
@@ -12050,6 +12098,34 @@ msgstr "สำหรับเบอร์ที่ใช้เฉพาะร้
 msgid "For businesses"
 msgstr "สำหรับธุรกิจ"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "For example “the blue jacket is 200.000 đ now”."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example every morning at 8, a summary of new mail."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example how your shop answers a complaint."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one finds the news, one writes, one checks."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one that answers customers and one that writes posts."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example read Gmail, add to your calendar, or answer customers on Zalo."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example sending mail, spending money or deleting files."
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "บังคับรีสตาร์ท"
@@ -12425,6 +12501,14 @@ msgstr "มอบหมายงานเฉพาะให้บอทใหม
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Give a task and attach files"
 msgstr "มอบหมายงานและแนบไฟล์"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me something real to do. You find this walk again under your name, What VNBot can do."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me work here"
+msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Give your bot workflows and app connections. Choose a plugin to see how it works and what access it needs."
@@ -13087,6 +13171,10 @@ msgstr "กำลังนำเข้า…"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Imports into your current Space without secrets, connections, or chat history from the creator."
 msgstr "นำเข้ามายังสเปซปัจจุบันของคุณโดยไม่มีข้อมูลลับ การเชื่อมต่อ หรือประวัติแชทจากผู้สร้าง"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "In a chat, just say “remember that I close on Sundays”."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "In call · {clock}"
@@ -13934,6 +14022,10 @@ msgstr "ออกจาก {name} ไหม"
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Leave blank if buying as an individual"
 msgstr "เว้นว่างไว้หากซื้อในนามบุคคลธรรมดา"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Leave it as it is if you are not sure. You can change it at any time."
+msgstr ""
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -14856,6 +14948,8 @@ msgid "May not have reached {customer}: {thing}"
 msgstr "อาจส่งไม่ถึง {customer}: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 msgid "Maybe later"
 msgstr "ไว้ทีหลัง"
 
@@ -14866,6 +14960,10 @@ msgstr "ไคลเอนต์ MCP"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 msgid "MCP clients"
 msgstr "ไคลเอนต์ MCP"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "MCP connects a tool its maker or your technician gives you an address for. Skip it if you have none."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
@@ -15513,9 +15611,17 @@ msgstr "ปิดเสียง"
 msgid "Muted"
 msgstr "ปิดเสียงแล้ว"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My brain"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "My family is coming over on Sunday. Can you help me get ready?"
 msgstr "วันอาทิตย์นี้ครอบครัวจะมาบ้าน ช่วยเตรียมตัวหน่อยได้ไหม?"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My own computer"
+msgstr ""
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Năm"
@@ -15894,6 +16000,7 @@ msgstr "ความคิดเห็นล่าสุด"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/new-group.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Next"
 msgstr "ถัดไป"
@@ -16746,6 +16853,10 @@ msgstr "แจ้งเตือนฉันเมื่อ \"{title}\" กล�
 msgid "Noting what the customer needs"
 msgstr "กำลังจดสิ่งที่ลูกค้าต้องการ"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Now you know every corner"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "หมายเลข"
@@ -16787,6 +16898,10 @@ msgstr "การเชื่อมต่อ OAuth ล้มเหลว"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "ปิด"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: it sends a file from the list when a customer asks, and tells you."
@@ -16864,6 +16979,10 @@ msgstr "ร้านของคุณ"
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "ไม่สามารถใช้การถอดเสียงบนอุปกรณ์ได้ ตรวจสอบภาษาเสียงพูดของ Mac หรือปิดการถอดเสียงในเครื่องในการควบคุม Live"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Once an app is connected I work in it for you. Until then I can only give advice."
+msgstr ""
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -17563,6 +17682,10 @@ msgstr "ชื่อเพจ"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Pages"
 msgstr "เพจ"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Pages of your shop"
+msgstr ""
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -18395,6 +18518,10 @@ msgstr "ตอบราคา, บันทึกคำสั่งซื้อ"
 msgid "Prices exclude VAT (+{vat}%)."
 msgstr "ราคายังไม่รวม VAT (+{vat}%)"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Prices, delivery, files. You need not fill this in: tell me in our chat and I change it."
+msgstr ""
+
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Primary bot"
@@ -18582,6 +18709,10 @@ msgstr "Pull request"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Purchased credits left"
 msgstr "เครดิตที่ซื้อคงเหลือ"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Put bots together and they hand work to each other, while you watch and step in."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Put your bots to work"
@@ -20792,6 +20923,10 @@ msgstr "กำลังบันทึก…"
 msgid "Say something to get started"
 msgstr "พูดอะไรสักอย่างเพื่อเริ่มต้น"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Say the result you want, the way you would tell a person. The + adds pictures and files."
+msgstr ""
+
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
 msgstr "ตอบใช่หรือไม่ หรือตอบเป็นประโยคก็ได้"
@@ -21624,6 +21759,10 @@ msgstr "ตั้งค่าคำสั่งย่อย"
 msgid "Set date"
 msgstr "ตั้งวันที่"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Set it once and I do it on time, then tell you."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
 msgstr "ตั้งค่าผ่านแชท"
@@ -21756,6 +21895,14 @@ msgstr "คู่มือการตั้งค่า"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Setup is busy. Try again shortly."
 msgstr "การตั้งค่ากำลังทำงานอยู่ ลองอีกครั้งในอีกสักครู่"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Several bots in one chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Shall I show you around? Five buttons, about a minute."
+msgstr ""
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
@@ -21939,6 +22086,8 @@ msgstr "คำสั่ง Shell"
 msgid "Shell on your computer"
 msgstr "Shell บนคอมพิวเตอร์ของคุณ"
 
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
@@ -22041,6 +22190,19 @@ msgstr "แสดงน้อยลง"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "แสดงรายการ"
+
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Show me around"
+msgstr ""
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around the shop"
+msgstr ""
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around: {title}"
+msgstr ""
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23417,6 +23579,10 @@ msgstr "เลขประจำตัวผู้เสียภาษี"
 msgid "Teach a task"
 msgstr "สอนงาน"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Teach me your way"
+msgstr ""
+
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
 msgstr "สอนวิธีการทำงานที่บอทสามารถนำกลับมาใช้ซ้ำได้"
@@ -23448,6 +23614,10 @@ msgstr "งานเทคนิค"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
 msgstr "บอกข้อมูลร้านให้บอทรู้"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Tell me about your shop in our chat, and I start from there."
+msgstr ""
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
@@ -23526,6 +23696,10 @@ msgstr "ลิงก์นี้ดูเหมือนจะไม่ใช่
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "That group is busy. Try again in a moment."
 msgstr "กลุ่มนั้นไม่ว่างในขณะนี้ โปรดลองอีกครั้งในอีกสักครู่"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "That is all you need to begin"
+msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a bot export from VNBot."
@@ -23798,6 +23972,10 @@ msgstr "แพ็กเกจใหม่จะเริ่มทันทีท
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
 msgstr "แพ็กเกจใหม่เริ่มทันที โดยคุณชำระเฉพาะส่วนต่างสำหรับรอบนี้"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "The one switch"
+msgstr ""
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -24869,6 +25047,10 @@ msgstr "เครื่องมือและคำสั่ง"
 msgid "Tools for your bot."
 msgstr "เครื่องมือสำหรับบอท"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Tools outside the app list"
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
 msgstr "เติมเงินบัญชีการประชุมของคุณแล้วลองอีกครั้ง"
@@ -25128,6 +25310,10 @@ msgstr "ลองดู: ทักไปจากบัญชี Zalo อื่�
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
 msgstr "ลองใช้ด้วยเครดิต VNBot"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Try: “Read this file and list what I have to do this week.”"
+msgstr ""
 
 #: packages/i18n/src/cron.ts
 msgid "Tuesday"
@@ -26361,6 +26547,10 @@ msgstr "ต้องการให้บอททำสิ่งต่างๆ
 msgid "Wants a file"
 msgstr "ต้องการไฟล์"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Watch what I am clicking here, and take the mouse back whenever you want."
+msgstr ""
+
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
 msgstr "เรากำลังตรวจสอบการโอนเงินของคุณ"
@@ -26500,6 +26690,14 @@ msgstr "สิ่งที่ทุกคนในสเปซนี้ทำไ
 msgid "What happened or what would you like to see?"
 msgstr "เกิดอะไรขึ้น หรือคุณอยากเห็นอะไร"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What I may say"
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What I remember"
+msgstr ""
+
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "What it adds"
 msgstr "สิ่งที่เพิ่มเข้ามา"
@@ -26552,6 +26750,10 @@ msgstr "สิ่งที่จะเฝ้าดู"
 msgid "What VNBot can do"
 msgstr "สิ่งที่ VNBot ทำได้"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What waits for you"
+msgstr ""
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "สิ่งที่จะได้รับ"
@@ -26559,6 +26761,10 @@ msgstr "สิ่งที่จะได้รับ"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
 msgstr "สิ่งที่คุณขาย ราคา การจัดส่ง การคืนสินค้า เวลาเปิดปิด บอทจะบอกลูกค้าเฉพาะข้อมูลนี้เท่านั้น กรุณาเว้นข้อมูลส่วนตัวไว้"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What you told me to remember is here. Read it, correct it or make me forget it."
+msgstr ""
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26610,6 +26816,14 @@ msgstr "เมื่อบอทขอยืนยันก่อนลงมื
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "When enabled, audio stays on this Mac. Your voice provider receives text and screen context."
 msgstr "เมื่อเปิดใช้ เสียงจะอยู่บน Mac เครื่องนี้ ผู้ให้บริการเสียงของคุณจะได้รับข้อความและบริบทของหน้าจอ"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "When I am not sure of a price or a promise, I hold the answer here until you say yes."
+msgstr ""
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "When I have to ask you first"
+msgstr ""
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "When it finishes or needs input"
@@ -26766,6 +26980,10 @@ msgstr "ปลุกแล้ว"
 #: packages/i18n/src/account/signup-survey.ts
 msgid "Work"
 msgstr "งาน"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Work that repeats by itself"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
@@ -27351,6 +27569,10 @@ msgstr "การบันทึกเสียงจะถูกส่งเพ
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 msgid "Your session expired"
 msgstr "เซสชันหมดอายุแล้ว"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Your shop is ready"
+msgstr ""
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"

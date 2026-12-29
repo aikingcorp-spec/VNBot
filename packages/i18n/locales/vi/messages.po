@@ -1506,6 +1506,10 @@ msgstr "7 ngày"
 msgid "A bit of everything"
 msgstr "Mỗi thứ một chút"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A bot for each kind of work"
+msgstr "Mỗi loại việc một bot"
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "A command's output"
 msgstr "Đầu ra của lệnh"
@@ -1522,6 +1526,10 @@ msgstr "Liên kết từ bot có thể dẫn đến một địa chỉ khác v�
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "A list that is no longer there"
 msgstr "Danh sách không còn nữa"
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "A look around"
+msgstr "Đi một vòng"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -1546,6 +1554,10 @@ msgstr "Không thể nhập một tệp không gian làm việc đã chọn. Hã
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "A separate Space for each department"
 msgstr "Mỗi phòng ban một không gian riêng"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "A skill is a way of working written down once. Every bot you allow uses it again and again."
+msgstr "Kỹ năng là cách làm được ghi lại một lần. Bot nào được phép thì dùng lại mãi."
 
 #: apps/mobile/app/paywall.tsx
 msgid "A subscription is required to use VNBot."
@@ -2231,6 +2243,7 @@ msgstr "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫ
 #: apps/web/src/pages/settings/settings-nav.ts
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "Advanced"
 msgstr "Nâng cao"
 
@@ -2409,6 +2422,10 @@ msgstr "Tất cả trạng thái"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "All time"
 msgstr "Từ trước đến nay"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "All your accounts share this list. Open a chat to read it, answer yourself, or switch me off for that customer."
+msgstr "Mọi tài khoản của bạn chung danh sách này. Mở một khách để đọc, tự trả lời, hoặc tắt mình với riêng khách đó."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
@@ -3191,6 +3208,14 @@ msgstr "Hỏi trước"
 msgid "Ask me before sending a file"
 msgstr "Hỏi tôi trước khi gửi tệp"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
+msgstr "Nhờ mình làm trang tự cập nhật, như trang khách đang chờ hôm nay."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Ask me in the chat whenever you forget where something is."
+msgstr "Quên chỗ nào thì cứ hỏi mình trong chat."
+
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
 msgstr "Hãy nhờ người tạo bot thêm điều kiện chạy này vào quy trình."
@@ -3539,6 +3564,7 @@ msgstr "Khi ở xa nhà"
 #: apps/web/src/pages/shell/chat/chat-header.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -5456,6 +5482,10 @@ msgstr "Chọn AI đứng sau câu trả lời của bot."
 msgid "Choose the region shown in your account."
 msgstr "Hãy chọn đúng khu vực hiển thị trong tài khoản của bạn."
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Choose what I may do by myself and what waits for your yes."
+msgstr "Chọn việc nào mình được tự làm, việc nào phải chờ bạn đồng ý."
+
 #: apps/mobile/lib/api/client-update.ts
 msgid "Choose where you installed VNBot."
 msgstr "Chọn nơi bạn đã cài VNBot."
@@ -5716,6 +5746,7 @@ msgstr "Client secret (tuỳ chọn)"
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Close"
 msgstr "Đóng"
@@ -6489,6 +6520,10 @@ msgstr "Kết nối AI của bạn"
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Connect your AI account"
 msgstr "Kết nối tài khoản AI của bạn"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Connect your apps"
+msgstr "Kết nối ứng dụng của bạn"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Connect your own free Linq account in the web or desktop app."
@@ -10671,6 +10706,7 @@ msgstr "Xong"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Done"
@@ -10866,6 +10902,14 @@ msgstr "Ví dụ: Công việc"
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Each app event can only be added once."
 msgstr "Mỗi sự kiện ứng dụng chỉ được thêm một lần."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot keeps its own chat, memory and way of working, so work does not get mixed up."
+msgstr "Mỗi bot có khung chat, trí nhớ và cách làm riêng nên việc không lẫn vào nhau."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Each bot thinks with an AI you choose. A light one is cheaper, a strong one handles hard work better."
+msgstr "Mỗi bot dùng một AI do bạn chọn. Loại nhẹ thì rẻ, loại mạnh làm việc khó tốt hơn."
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -11484,6 +11528,10 @@ msgstr "Mọi bot trong một không gian đều đọc bộ nhớ của không 
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "Mọi bot đều đọc bộ nhớ này và luôn cập nhật nó."
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Every customer in one place"
+msgstr "Mọi khách ở một chỗ"
+
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/lib/routines/cron.ts
 #: packages/i18n/src/cron.ts
@@ -12056,6 +12104,34 @@ msgstr "Dành cho số chỉ dùng cho shop."
 msgid "For businesses"
 msgstr "Doanh nghiệp"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "For example “the blue jacket is 200.000 đ now”."
+msgstr "Ví dụ “áo xanh giờ còn 200.000 đ”."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example every morning at 8, a summary of new mail."
+msgstr "Ví dụ 8 giờ mỗi sáng, tóm tắt thư mới."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example how your shop answers a complaint."
+msgstr "Ví dụ cách cửa hàng bạn trả lời khi khách phàn nàn."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one finds the news, one writes, one checks."
+msgstr "Ví dụ một bot tìm tin, một bot viết, một bot soát lại."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example one that answers customers and one that writes posts."
+msgstr "Ví dụ một bot trả lời khách, một bot viết bài."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example read Gmail, add to your calendar, or answer customers on Zalo."
+msgstr "Ví dụ đọc Gmail, thêm lịch, trả lời khách trên Zalo."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "For example sending mail, spending money or deleting files."
+msgstr "Ví dụ gửi thư, tiêu tiền hoặc xóa tệp."
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "Buộc khởi động lại"
@@ -12431,6 +12507,14 @@ msgstr "Mỗi bot lo một việc riêng."
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Give a task and attach files"
 msgstr "Giao việc và đính kèm tệp"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me something real to do. You find this walk again under your name, What VNBot can do."
+msgstr "Giao mình một việc thật đi. Muốn đi lại vòng này thì bấm tên bạn, chọn VNBot làm được gì."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Give me work here"
+msgstr "Giao việc cho mình ở đây"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Give your bot workflows and app connections. Choose a plugin to see how it works and what access it needs."
@@ -13093,6 +13177,10 @@ msgstr "Đang nhập…"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Imports into your current Space without secrets, connections, or chat history from the creator."
 msgstr "Nhập vào Space hiện tại của bạn mà không mang theo bí mật, kết nối hay lịch sử trò chuyện từ người tạo."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "In a chat, just say “remember that I close on Sundays”."
+msgstr "Trong chat cứ nói “nhớ là mình nghỉ Chủ nhật”."
 
 #: packages/i18n/src/phone-call.ts
 msgid "In call · {clock}"
@@ -13940,6 +14028,10 @@ msgstr "Rời khỏi {name}?"
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Leave blank if buying as an individual"
 msgstr "Bỏ trống nếu mua cho cá nhân"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Leave it as it is if you are not sure. You can change it at any time."
+msgstr "Chưa rõ thì cứ để vậy, lúc nào đổi cũng được."
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -14862,6 +14954,8 @@ msgid "May not have reached {customer}: {thing}"
 msgstr "Có thể chưa tới {customer}: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 msgid "Maybe later"
 msgstr "Để sau"
 
@@ -14872,6 +14966,10 @@ msgstr "Client MCP"
 #: apps/web/src/components/settings/McpClientsSettings.tsx
 msgid "MCP clients"
 msgstr "Client MCP"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "MCP connects a tool its maker or your technician gives you an address for. Skip it if you have none."
+msgstr "MCP nối công cụ mà nhà làm ra nó hoặc người kỹ thuật đưa cho bạn một địa chỉ. Không có thì bỏ qua."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "MCP endpoint"
@@ -15519,9 +15617,17 @@ msgstr "Tắt tiếng"
 msgid "Muted"
 msgstr "Đã tắt tiếng"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My brain"
+msgstr "Bộ não của mình"
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "My family is coming over on Sunday. Can you help me get ready?"
 msgstr "Chủ nhật nhà mình có khách. Bạn giúp mình chuẩn bị nhé?"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "My own computer"
+msgstr "Máy tính của mình"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Năm"
@@ -15900,6 +16006,7 @@ msgstr "Bình luận mới nhất"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/new-group.tsx
+#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Next"
 msgstr "Tiếp"
@@ -16752,6 +16859,10 @@ msgstr "Báo cho tôi khi \"{title}\" có hàng lại: {url}"
 msgid "Noting what the customer needs"
 msgstr "Đang ghi lại khách cần gì"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Now you know every corner"
+msgstr "Bạn biết hết các ngóc ngách rồi"
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "Số"
@@ -16793,6 +16904,10 @@ msgstr "Kết nối OAuth không thành công"
 #: packages/i18n/src/thinking-level.ts
 msgid "Off"
 msgstr "Tắt"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
+msgstr "Tắt thì mình không trả lời ai ở mọi tài khoản. Bật lại thì từng tài khoản về như cũ."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: it sends a file from the list when a customer asks, and tells you."
@@ -16870,6 +16985,10 @@ msgstr "Ghim ở cửa hàng"
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
 msgstr "Máy Mac này chưa chuyển được giọng nói thành chữ. Hãy kiểm tra ngôn ngữ giọng nói của máy, hoặc tắt chuyển giọng nói trên máy trong Điều khiển trực tiếp."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Once an app is connected I work in it for you. Until then I can only give advice."
+msgstr "Kết nối rồi thì mình làm thẳng trong ứng dụng đó. Chưa kết nối thì mình chỉ góp ý được thôi."
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -17569,6 +17688,10 @@ msgstr "Tên trang"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Pages"
 msgstr "Trang"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Pages of your shop"
+msgstr "Trang của cửa hàng"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/shared-pages.tsx
@@ -18401,6 +18524,10 @@ msgstr "trả lời giá, ghi đơn"
 msgid "Prices exclude VAT (+{vat}%)."
 msgstr "Giá chưa gồm VAT (+{vat}%)."
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Prices, delivery, files. You need not fill this in: tell me in our chat and I change it."
+msgstr "Giá, giao hàng, tệp. Không cần điền tay: nhắn mình trong chat là mình tự đổi."
+
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Primary bot"
@@ -18588,6 +18715,10 @@ msgstr "Yêu cầu hợp nhất"
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Purchased credits left"
 msgstr "Credits đã mua"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Put bots together and they hand work to each other, while you watch and step in."
+msgstr "Cho các bot vào chung, chúng tự chuyền việc cho nhau, bạn xem và chen vào lúc nào cũng được."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Put your bots to work"
@@ -20798,6 +20929,10 @@ msgstr "Đang lưu…"
 msgid "Say something to get started"
 msgstr "Nhắn gì đó để bắt đầu"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Say the result you want, the way you would tell a person. The + adds pictures and files."
+msgstr "Nói kết quả bạn muốn, như dặn một người. Bấm dấu + để thêm ảnh và tệp."
+
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Say yes or no, or answer in a sentence."
 msgstr "Bạn hãy nói có hoặc không, hoặc trả lời bằng một câu."
@@ -21630,6 +21765,10 @@ msgstr "Đặt hướng dẫn cho bot con"
 msgid "Set date"
 msgstr "Đặt ngày"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Set it once and I do it on time, then tell you."
+msgstr "Đặt một lần, tới giờ mình tự làm rồi báo bạn."
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
 msgstr "Cài bằng cách nhắn tin"
@@ -21762,6 +21901,14 @@ msgstr "Hướng dẫn thiết lập"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Setup is busy. Try again shortly."
 msgstr "Thiết lập đang bận. Thử lại sau chốc lát."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Several bots in one chat"
+msgstr "Nhiều bot trong một khung chat"
+
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Shall I show you around? Five buttons, about a minute."
+msgstr "Mình dẫn bạn đi một vòng nhé? Năm nút, chừng một phút."
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
@@ -21945,6 +22092,8 @@ msgstr "Lệnh đầu cuối"
 msgid "Shell on your computer"
 msgstr "Dòng lệnh trên máy của bạn"
 
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
@@ -22047,6 +22196,19 @@ msgstr "Thu gọn"
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "Hiện danh sách"
+
+#: apps/web/src/pages/shell/feature-list.tsx
+#: apps/web/src/pages/shell/tour/tour-invite.tsx
+msgid "Show me around"
+msgstr "Dẫn tôi đi"
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around the shop"
+msgstr "Dẫn tôi đi một vòng cửa hàng"
+
+#: apps/web/src/pages/shell/feature-list.tsx
+msgid "Show me around: {title}"
+msgstr "Dẫn tôi đi: {title}"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/pages.tsx
@@ -23423,6 +23585,10 @@ msgstr "Mã số thuế"
 msgid "Teach a task"
 msgstr "Dạy một việc"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Teach me your way"
+msgstr "Dạy mình cách bạn làm"
+
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
 msgstr "Dạy bot một cách làm để lần sau dùng lại."
@@ -23454,6 +23620,10 @@ msgstr "Việc kỹ thuật"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
 msgstr "Cho bot biết về cửa hàng"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Tell me about your shop in our chat, and I start from there."
+msgstr "Kể mình nghe về cửa hàng trong chat là mình bắt đầu được ngay."
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
@@ -23532,6 +23702,10 @@ msgstr "Đây có vẻ không phải liên kết ghép nối VNBot."
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "That group is busy. Try again in a moment."
 msgstr "Nhóm đó đang bận. Hãy thử lại sau giây lát."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "That is all you need to begin"
+msgstr "Vậy là đủ để bắt đầu rồi"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a bot export from VNBot."
@@ -23804,6 +23978,10 @@ msgstr "Gói mới bắt đầu ngay khi VNBot xác nhận đã nhận đủ ti�
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
 msgstr "Gói mới bắt đầu ngay; bạn trả phần chênh lệch của kỳ này."
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "The one switch"
+msgstr "Công tắc chung"
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -24875,6 +25053,10 @@ msgstr "Công cụ và lệnh"
 msgid "Tools for your bot."
 msgstr "Công cụ cho bot của bạn."
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Tools outside the app list"
+msgstr "Công cụ ngoài danh sách ứng dụng"
+
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
 msgstr "Tài khoản họp đã hết số dư. Hãy nạp thêm tiền rồi thử lại."
@@ -25134,6 +25316,10 @@ msgstr "Thử ngay: lấy một tài khoản Zalo khác nhắn vào."
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
 msgstr "Dùng thử bằng tín dụng VNBot"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Try: “Read this file and list what I have to do this week.”"
+msgstr "Thử câu: “Đọc tệp này rồi liệt kê việc mình phải làm tuần này.”"
 
 #: packages/i18n/src/cron.ts
 msgid "Tuesday"
@@ -26367,6 +26553,10 @@ msgstr "Chưa ưng chỗ nào? Dặn bot cách làm cho lần sau nhé."
 msgid "Wants a file"
 msgstr "Muốn nhận tệp"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Watch what I am clicking here, and take the mouse back whenever you want."
+msgstr "Xem mình đang bấm gì ở đây, và lấy lại chuột bất cứ lúc nào."
+
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
 msgstr "VNBot đang kiểm tra khoản tiền bạn chuyển"
@@ -26506,6 +26696,14 @@ msgstr "Mọi người trong không gian này có thể làm gì"
 msgid "What happened or what would you like to see?"
 msgstr "Bạn gặp chuyện gì, hoặc muốn có thêm gì?"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What I may say"
+msgstr "Mình được nói gì"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What I remember"
+msgstr "Những gì mình nhớ"
+
 #: apps/web/src/pages/bot-templates/SharedBotsPanel.tsx
 msgid "What it adds"
 msgstr "Những gì được thêm"
@@ -26558,6 +26756,10 @@ msgstr "Nội dung cần theo dõi"
 msgid "What VNBot can do"
 msgstr "VNBot làm được gì"
 
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What waits for you"
+msgstr "Việc đang chờ bạn"
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "Bạn nhận lại được gì"
@@ -26565,6 +26767,10 @@ msgstr "Bạn nhận lại được gì"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
 msgstr "Hàng bạn bán, giá, giao hàng, đổi trả, giờ mở cửa. Bot chỉ nói với khách những điều này, nên đừng ghi chuyện riêng."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What you told me to remember is here. Read it, correct it or make me forget it."
+msgstr "Điều bạn dặn mình nhớ nằm ở đây. Bạn xem, sửa hoặc bắt mình quên đều được."
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26616,6 +26822,14 @@ msgstr "Khi nào bot hỏi bạn trước khi làm."
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "When enabled, audio stays on this Mac. Your voice provider receives text and screen context."
 msgstr "Khi bật, âm thanh không rời máy Mac này. Nhà cung cấp giọng nói chỉ nhận chữ và nội dung trên màn hình."
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "When I am not sure of a price or a promise, I hold the answer here until you say yes."
+msgstr "Giá hay lời hứa nào mình không chắc thì mình giữ câu trả lời ở đây chờ bạn đồng ý."
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "When I have to ask you first"
+msgstr "Khi nào mình phải hỏi bạn trước"
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "When it finishes or needs input"
@@ -26772,6 +26986,10 @@ msgstr "Đã thức"
 #: packages/i18n/src/account/signup-survey.ts
 msgid "Work"
 msgstr "Công việc"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Work that repeats by itself"
+msgstr "Việc tự lặp lại"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
@@ -27357,6 +27575,10 @@ msgstr "Bản ghi âm của bạn được gửi để chuyển thành văn bả
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 msgid "Your session expired"
 msgstr "Phiên đăng nhập đã hết hạn"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Your shop is ready"
+msgstr "Cửa hàng sẵn sàng rồi"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"
