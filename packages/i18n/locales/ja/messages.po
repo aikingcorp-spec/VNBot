@@ -363,6 +363,11 @@ msgstr "{0}は実行中です"
 msgid "{0} KB"
 msgstr "{0} KB"
 
+#. placeholder {0}: untold.botName
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "{0} knows nothing about your shop yet, so it asks you about everything."
+msgstr ""
+
 #. placeholder {0}: usd(creditsUsd)
 #: apps/web/src/components/billing/PlanUsage.tsx
 msgid "{0} left"
@@ -538,7 +543,7 @@ msgstr "{bot}（{app}に連携済み）"
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, other {{name} と # 個のボットを削除しますか？}}"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
 msgstr ""
 
@@ -1823,6 +1828,10 @@ msgstr "コメントを追加"
 msgid "Add a device"
 msgstr "端末を追加"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Add a file"
+msgstr ""
+
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a file or folder to watch"
 msgstr "監視するファイルまたはフォルダーを追加"
@@ -2130,6 +2139,7 @@ msgstr "メモ帳に追加中"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
+#: apps/web/src/pages/space/shop/care.tsx
 msgid "Adding…"
 msgstr "追加中…"
 
@@ -2204,6 +2214,10 @@ msgstr "待機（分）"
 msgctxt "approval card field"
 msgid "After (seconds)"
 msgstr "待機（秒）"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "After that you answer. It keeps a prankster from using up your AI."
+msgstr ""
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2744,8 +2758,16 @@ msgstr "応答"
 msgid "Answer customers right in Zalo"
 msgstr "Zalo上で顧客に直接返信"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answer customers without asking me"
+msgstr ""
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Answer this way next time"
 msgstr ""
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
@@ -2760,6 +2782,10 @@ msgstr "回答済み"
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Answered: {answer}"
 msgstr "回答済み: {answer}"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Answers you taught it"
+msgstr ""
 
 #: packages/i18n/src/model-provider.ts
 msgid "Anthropic Messages"
@@ -3095,6 +3121,10 @@ msgstr "アジア（東京）"
 msgid "Ask"
 msgstr "確認"
 
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Ask {botName} for a page"
+msgstr ""
+
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
 msgid "Ask a bot"
@@ -3113,6 +3143,10 @@ msgstr "ボットに修正を依頼"
 #: packages/i18n/src/vault.ts
 msgid "Ask first"
 msgstr "事前に確認"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Ask me each time"
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3192,10 +3226,22 @@ msgstr "あなたに質問中"
 msgid "Asking you to take over"
 msgstr "操作を引き継ぐよう依頼中"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Asks about delivery"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
 msgstr "アプリでの送信、支払い、変更の前に確認します。"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Asks for a discount"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Asks something the bot does not know"
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -3455,8 +3501,8 @@ msgstr "{email}に戻る"
 msgid "Back to chat"
 msgstr "チャットに戻る"
 
-#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
+#: apps/web/src/pages/space/Shop.tsx
 msgid "Back to chats"
 msgstr "チャットに戻る"
 
@@ -3465,7 +3511,7 @@ msgstr "チャットに戻る"
 msgid "Back to comments"
 msgstr "コメントに戻る"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Back to customers"
 msgstr ""
 
@@ -4582,6 +4628,10 @@ msgstr "カード"
 msgid "Cards you approve or answer will appear here."
 msgstr "承認または回答するカードがここに表示されます。"
 
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Care"
+msgstr ""
+
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
 msgstr "カート"
@@ -4693,6 +4743,10 @@ msgstr "変更中…"
 #: packages/i18n/src/routine-event-messages.ts
 msgid "channel"
 msgstr "チャンネル"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Channel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -5134,7 +5188,7 @@ msgstr "音声設定で通話モデルを選択して再試行してください
 msgid "Choose a collection"
 msgstr "コレクションを選択"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Choose a customer to read the chat."
 msgstr ""
 
@@ -6328,6 +6382,10 @@ msgstr "Webまたはデスクトップアプリで、自分の無料Linqアカ�
 msgid "Connect Zalo"
 msgstr "Zaloを接続"
 
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Connect Zalo in Integrations. Customers who write there then show up here."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
 msgid "Connected"
@@ -6772,6 +6830,10 @@ msgstr "サポート情報をコピー"
 msgid "Copy text"
 msgstr "テキストをコピー"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Copy the bot's instructions"
+msgstr ""
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Copy the three codes from the app back here."
 msgstr "アプリから3つのコードをここにコピーしてください。"
@@ -6824,6 +6886,10 @@ msgstr "スキルを追加できませんでした"
 msgid "Could not add source"
 msgstr "ソースを追加できませんでした"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Could not add this file"
+msgstr ""
+
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
 msgstr "プラグインを承認できませんでした"
@@ -6842,6 +6908,10 @@ msgstr "このサーバーを承認できませんでした"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "ボットをアーカイブできませんでした"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Could not ask {botName}"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -6913,6 +6983,10 @@ msgstr "モデルを変更できませんでした。もう一度お試しくだ
 msgid "Could not change the plan"
 msgstr "プランを変更できませんでした"
 
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Could not change this page"
+msgstr ""
+
 #: apps/mobile/components/settings/space-availability.tsx
 #: apps/web/src/components/integrations/space-availability.tsx
 msgid "Could not change where this is available"
@@ -6922,7 +6996,7 @@ msgstr "利用可能な場所を変更できませんでした"
 msgid "Could not change which bots can use this app"
 msgstr "このアプリを使用できるボットを変更できませんでした"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not change who answers"
 msgstr ""
 
@@ -7731,7 +7805,7 @@ msgstr "このボットを読み込めませんでした"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load this chat."
 msgstr "このチャットを読み込めませんでした。"
 
@@ -7777,13 +7851,22 @@ msgstr "このスペースで利用できる項目を読み込めませんでし
 msgid "Could not load your account"
 msgstr "アカウントを読み込めませんでした"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load your customers right now."
+msgstr ""
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Could not load your pages right now."
 msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
 msgstr "録音を一覧表示できませんでした。"
+
+#: apps/web/src/pages/space/Shop.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Could not load your shop right now."
+msgstr ""
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -8136,6 +8219,7 @@ msgstr "ルーティンを実行できませんでした"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
+#: apps/web/src/pages/space/shop/care.tsx
 msgid "Could not save"
 msgstr "保存できませんでした"
 
@@ -8374,7 +8458,8 @@ msgstr "文字起こしを送信できませんでした"
 msgid "Could not send verification code"
 msgstr "確認コードを送信できませんでした"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not send. Try again."
 msgstr ""
 
@@ -9409,7 +9494,8 @@ msgstr "カスタムサーバー {host}"
 msgid "Custom…"
 msgstr "カスタム…"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
 msgstr ""
 
@@ -9423,8 +9509,8 @@ msgid "Customer support"
 msgstr "カスタマーサポート"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
-#: apps/web/src/pages/space/Customers.tsx
-#: packages/i18n/src/workspace-apps.ts
+#: apps/web/src/pages/space/Shop.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Customers"
 msgstr "顧客"
 
@@ -10148,6 +10234,10 @@ msgstr "音声入力に失敗しました: {code}"
 msgid "Dictation failed."
 msgstr "音声入力に失敗しました。"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not send {customer} “{thing}”: not on your list"
+msgstr ""
+
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
 msgstr "{email} のことですか？"
@@ -10411,6 +10501,10 @@ msgstr "調べています"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Don’t have an account?"
 msgstr "アカウントをお持ちでないですか？"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Don't send"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -11344,6 +11438,10 @@ msgstr "exact-model-id"
 msgid "Example"
 msgstr "例"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
 msgstr "例: 日曜日の準備"
@@ -11598,6 +11696,10 @@ msgstr "ボットファイルが大きすぎます。"
 msgid "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgstr "ファイルは保持されますが、実行中のプログラムは停止します。"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Files customers can get"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "コンピューター上のファイルまたはフォルダ"
@@ -11816,6 +11918,11 @@ msgstr "メモリを忘れる"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Forget secret"
 msgstr "シークレットを忘れる"
+
+#. placeholder {0}: entry.question
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Forget the answer to {0}"
+msgstr ""
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
@@ -12172,6 +12279,11 @@ msgstr "ホームへ"
 msgid "Go to bot"
 msgstr "ボットに移動"
 
+#. placeholder {0}: due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Goes out {0}, unless they write first"
+msgstr ""
+
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Gói của {organizationName}"
 msgstr "{organizationName}のプラン"
@@ -12502,6 +12614,10 @@ msgstr "Webhookキーを非表示"
 msgid "High"
 msgstr "高"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Hold prices and offers I have not listed"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
 msgstr "長押しで下書きに追加"
@@ -12554,6 +12670,10 @@ msgstr "チームの規模は？"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How did you hear about us?"
 msgstr "VNBotを何で知りましたか？"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "How files go out"
+msgstr ""
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -12656,7 +12776,7 @@ msgstr "VAT請求書が必要です"
 msgid "I use another AI"
 msgstr "別のAIを使っています"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "I will answer"
 msgstr ""
 
@@ -13186,6 +13306,10 @@ msgstr "開けませんでした。サイドバーからもう一度お試しく
 msgid "It may have been deleted, or it belongs to someone else."
 msgstr "削除されたか、別のユーザーのページの可能性があります。"
 
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "It shows your shop live. Your customers' details stay visible to you alone, even if you share the page."
+msgstr ""
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Item"
@@ -13595,6 +13719,10 @@ msgstr "最終同期: {synced}"
 msgid "Last used"
 msgstr "前回使用"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Lately"
+msgstr ""
+
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
 msgstr "後で"
@@ -13654,6 +13782,10 @@ msgstr "退出中…"
 msgid "Left"
 msgstr "左"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Left out for {customer}: {thing}"
+msgstr ""
+
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Linuxサーバー用インストールコマンド"
@@ -13667,7 +13799,7 @@ msgstr "ボットにアプリの使用状況の読み取りを許可"
 msgid "Let bots use this computer"
 msgstr "ボットにこのコンピューターの使用を許可"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Let the bot answer again"
 msgstr ""
 
@@ -13862,8 +13994,8 @@ msgstr "作業状況をライブ表示"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
-#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Load earlier messages"
 msgstr "以前のメッセージを読み込む"
 
@@ -13904,7 +14036,7 @@ msgstr "選択肢を読み込み中…"
 msgid "Loading collections…"
 msgstr "コレクションを読み込み中…"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading customers…"
 msgstr ""
 
@@ -13939,7 +14071,7 @@ msgstr "会議を読み込み中…"
 msgid "Loading memory settings…"
 msgstr "メモリ設定を読み込み中…"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading messages…"
 msgstr ""
 
@@ -13956,6 +14088,10 @@ msgstr "モデル名を読み込み中…"
 #: apps/web/src/components/pages/PageNotice.tsx
 msgid "Loading page…"
 msgstr "ページを読み込み中…"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Loading pages…"
+msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14000,6 +14136,11 @@ msgstr "使用量を読み込み中…"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Loading voice providers…"
 msgstr "音声プロバイダーを読み込み中…"
+
+#: apps/web/src/pages/space/Shop.tsx
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Loading your shop…"
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Loading Zalo…"
@@ -14244,6 +14385,10 @@ msgstr "このスペースにいる他のすべてのボット向けに、統一
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a new code"
 msgstr "新しいコードを作成"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
+msgstr ""
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14508,8 +14653,12 @@ msgstr "このコンピュータはオフラインまたは電源が切れてい
 msgid "Máy nhỏ"
 msgstr "小型コンピュータ"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "May not have arrived. Check the chat in its own app."
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "May not have reached {customer}: {thing}"
 msgstr ""
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -15100,6 +15249,10 @@ msgstr "朝のブリーフィング"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Most popular"
 msgstr "一番人気"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Most replies a day"
+msgstr ""
 
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-reorder-list.tsx
@@ -15756,11 +15909,15 @@ msgstr "接続なし"
 msgid "No conversations"
 msgstr "会話はありません"
 
+#: apps/web/src/pages/space/Shop.tsx
+msgid "No customer channel yet"
+msgstr ""
+
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
 msgstr "顧客が見つかりません。"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "No customers yet"
 msgstr ""
 
@@ -15803,6 +15960,10 @@ msgstr "項目はまだありません。"
 #: packages/i18n/src/account/member-usage.ts
 msgid "No limit"
 msgstr "上限なし"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "No list"
+msgstr ""
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -16109,6 +16270,11 @@ msgstr "なし"
 msgid "None"
 msgstr "なし"
 
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
+msgstr ""
+
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
 msgstr "有効なスキルではありません"
@@ -16243,7 +16409,7 @@ msgstr "未送信。タップしてオプションを表示"
 msgid "Not sent. Tap to retry"
 msgstr "未送信。タップして再試行"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Not sent. The customer has not seen this."
 msgstr ""
 
@@ -16299,6 +16465,10 @@ msgstr "ここであなたの対応を待っているものはありません。
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Nothing remembered yet"
 msgstr "記憶はまだありません"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Nothing right now. Your bot is looking after customers."
+msgstr ""
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -16391,6 +16561,10 @@ msgstr "OAuth接続に失敗しました"
 msgid "Off"
 msgstr "オフ"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: you read every reply before it goes out."
+msgstr ""
+
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
 msgstr "オフィスワーク"
@@ -16455,6 +16629,10 @@ msgstr "コンピューターで「設定 → コンピューターとスマー�
 #: apps/mobile/lib/pages/page-widget.tsx
 msgid "On your Home Screen, touch and hold, then choose Edit → Add Widget → VNBot → Page. Edit the widget to select this page."
 msgstr "ホーム画面を長押しし、「編集」→「ウィジェットを追加」→「VNBot」→「ページ」を選択します。ウィジェットを編集して、このページを選択してください。"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "On your shop"
+msgstr ""
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -17154,6 +17332,7 @@ msgstr "ページのタイトル"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
+#: apps/web/src/pages/space/Shop.tsx
 msgid "Pages"
 msgstr "ページ"
 
@@ -17668,6 +17847,11 @@ msgstr "パイロット"
 msgid "Pin"
 msgstr "ピン留め"
 
+#. placeholder {0}: page.title
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Pin {0}"
+msgstr ""
+
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Pin message"
@@ -18021,6 +18205,10 @@ msgstr "専用のボットとグループを持つ非公開のワークスペー
 msgid "Proactive suggestions"
 msgstr "能動的な提案"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Product list"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Productivity"
@@ -18029,6 +18217,10 @@ msgstr "生産性"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Products"
 msgstr "商品"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Products and prices"
+msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -18314,10 +18506,6 @@ msgstr "スキルを読む"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "使用量を読む"
-
-#: packages/i18n/src/workspace-apps.ts
-msgid "Read what customers write to your bots and answer them yourself"
-msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
@@ -19598,7 +19786,7 @@ msgstr "通知を再開"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Retry"
 msgstr "再試行"
 
@@ -20105,6 +20293,7 @@ msgstr "支払い後、VNBotはこのリンクを再び開いてボットを受�
 #: apps/web/src/pages/space/collection-dialogs.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
+#: apps/web/src/pages/space/shop/care.tsx
 msgid "Save"
 msgstr "保存"
 
@@ -20313,6 +20502,7 @@ msgstr "保存中…"
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
+#: apps/web/src/pages/space/shop/care.tsx
 msgid "Saving…"
 msgstr "保存中…"
 
@@ -20374,6 +20564,10 @@ msgstr "予定の実行が遅れています"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Schedule events"
 msgstr "予定をスケジュール"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Schedule it"
+msgstr ""
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Schedule work for your bot to do regularly."
@@ -20690,12 +20884,20 @@ msgstr "VNBotにできることをすべて見る"
 msgid "See other AI services"
 msgstr "他のAIサービスを見る"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "See the chat"
+msgstr ""
+
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "See the exact amount on the payment page."
 msgstr ""
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "See what your bot is doing on its computer."
+msgstr ""
+
+#: packages/i18n/src/workspace-apps.ts
+msgid "See your customers, answer them yourself and decide what your bots may do"
 msgstr ""
 
 #: apps/web/src/pages/shell/feature-list.tsx
@@ -20799,8 +21001,8 @@ msgstr ""
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
-#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Send"
 msgstr "送信"
 
@@ -20925,6 +21127,10 @@ msgstr "このプロンプトを{assistantName}に送信"
 msgid "Send this prompt to your assistant"
 msgstr "このプロンプトをアシスタントに送信"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Send to customer"
+msgstr ""
+
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 msgid "Send transcript"
@@ -20932,6 +21138,10 @@ msgstr "文字起こしを送信"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Send us the receipt"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Send when a customer asks, and tell me"
 msgstr ""
 
 #: apps/mobile/app/(settings)/general.tsx
@@ -20977,7 +21187,7 @@ msgstr "文字起こしの完了後に送信します…"
 #: apps/web/src/lib/tool-activity-label.ts
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Sending…"
 msgstr "送信中…"
 
@@ -20988,6 +21198,10 @@ msgstr "送信中…"
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Sent"
 msgstr "送信済み"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Sent to {customer}: {thing}"
+msgstr ""
 
 #: packages/i18n/src/approval-action.ts
 msgid "Separate email addresses with commas and delete any extra commas."
@@ -21418,6 +21632,11 @@ msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
+msgstr ""
+
+#: apps/web/src/pages/space/Shop.tsx
+#: packages/i18n/src/workspace-apps.ts
+msgid "Shop"
 msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
@@ -21867,6 +22086,14 @@ msgstr "スキル"
 #. placeholder {0}: primary.skills.length
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 msgid "Skills ({0})"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Skills with customers"
 msgstr ""
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
@@ -22430,6 +22657,11 @@ msgstr "停止済み"
 msgid "Stopped {tool}"
 msgstr ""
 
+#. placeholder {0}: action.summary
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Stopped for today after {0} replies. You answer {customer}."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Stopped."
@@ -22561,6 +22793,10 @@ msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Suggest writing to customers later"
 msgstr ""
 
 #: apps/mobile/app/(settings)/general.tsx
@@ -22790,6 +23026,16 @@ msgstr ""
 msgid "Tải VNBot"
 msgstr ""
 
+#. placeholder {0}: file.name
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Take {0} off the list"
+msgstr ""
+
+#. placeholder {0}: page.title
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Take {0} off your shop"
+msgstr ""
+
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
@@ -22883,6 +23129,10 @@ msgstr "技術的な詳細"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Technical work"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Tell it about your shop"
 msgstr ""
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -23030,6 +23280,14 @@ msgstr "プロバイダーの使用量上限に達したため、ボットは返
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "プロバイダーの週間上限に達したため、ボットは返信できませんでした。"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot suggests writing to them later"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot wanted to name a price or offer you have not listed"
+msgstr ""
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -23368,6 +23626,10 @@ msgstr "友だちは{weeks}週間無料で使えます。"
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "They lose access to all spaces in this organization. Any spaces they own pass to another member or to you."
 msgstr "この組織のすべてのスペースへのアクセス権を失います。所有しているスペースは、別のメンバーまたはあなたに引き継がれます。"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "They wait for you, even when a customer talks the bot into them."
+msgstr ""
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Thiết lập"
@@ -24155,8 +24417,13 @@ msgstr "宛先:"
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
+#: apps/web/src/pages/space/Shop.tsx
 msgid "Today"
 msgstr "今日"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Today at the shop"
+msgstr ""
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"
@@ -24604,6 +24871,10 @@ msgstr ""
 msgid "Undo"
 msgstr "元に戻す"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Undo changes"
+msgstr ""
+
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Ứng dụng đã thử khởi động Docker. Hãy mở Docker rồi khởi động lại ứng dụng."
 msgstr ""
@@ -24691,9 +24962,9 @@ msgstr "未読"
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
-#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Unread"
 msgstr "未読"
 
@@ -25676,6 +25947,10 @@ msgstr "このボットの応答を待っています。"
 msgid "Waiting for transfer confirmation…"
 msgstr ""
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Waiting for you"
+msgstr ""
+
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
 msgstr "ログインを待っています"
@@ -25730,6 +26005,10 @@ msgstr ""
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want your bot to do something differently next time?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Wants a file"
 msgstr ""
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
@@ -25832,6 +26111,19 @@ msgstr "VNBotへようこそ"
 msgid "What {0} can do"
 msgstr "{0}ができること"
 
+#. placeholder {0}: channel.botName
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What {0} knows about your shop"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What {botName} does by itself"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "What {customer} gets"
+msgstr ""
+
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
 msgstr "メモリはどうしますか？"
@@ -25839,6 +26131,10 @@ msgstr "メモリはどうしますか？"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "このスペースで何を使えますか？"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What customers may hear"
+msgstr ""
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "What do you most want VNBot to help with?"
@@ -25914,6 +26210,10 @@ msgstr ""
 msgid "What you get back"
 msgstr "得られる結果"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
+msgstr ""
+
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
 msgstr "チャット間でボットが記憶する内容。"
@@ -25928,6 +26228,10 @@ msgstr "最新情報"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "What’s taking most of your time these days?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or other chats for them. Skills change how it talks, never that."
 msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -25965,8 +26269,8 @@ msgstr "有効にすると、音声はこのMac内にとどまります。音声
 msgid "When it finishes or needs input"
 msgstr "完了時または入力が必要なとき"
 
-#: apps/web/src/pages/space/Customers.tsx
-msgid "When someone writes to your shop on Zalo, the chat shows here."
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "When someone writes to your shop, the chat shows here."
 msgstr ""
 
 #: apps/mobile/lib/routines/routine.ts
@@ -26067,6 +26371,10 @@ msgstr "閲覧できるユーザー"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Will write to {customer}: {thing}"
 msgstr ""
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -26200,13 +26508,17 @@ msgstr ""
 msgid "Write manually"
 msgstr "手動で作成"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
 msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "このルーティンで行うことを書いてください。"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Write your answer to {customer}"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
@@ -26306,16 +26618,20 @@ msgstr "昨日"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "あなた"
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "You agree to each one. Never at night, and not once they write first."
+msgstr ""
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You answer"
 msgstr ""
 
-#: apps/web/src/pages/space/Customers.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering this customer. {botName} is resting."
 msgstr ""
 
@@ -26365,6 +26681,14 @@ msgstr ""
 #: packages/i18n/src/integration-summary.ts
 msgid "You need an active Space in this organization to view integrations."
 msgstr "連携を表示するには、この組織に有効なスペースが必要です。"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "You read replies before they go out"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "You said no to {customer}: {thing}"
+msgstr ""
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "You're a server admin"
@@ -26595,6 +26919,10 @@ msgstr "お使いのOpenRouter"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
+msgstr ""
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Your other pages"
 msgstr ""
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx

@@ -1,0 +1,279 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { CustomerAction, CustomerChannel } from "@rakazo/contracts";
+import { CUSTOMER_TEXT_MAX } from "@rakazo/contracts";
+import { messagingProviderName } from "@rakazo/core";
+import {
+  Button,
+  Checkbox,
+  Field,
+  FieldLabel,
+  SectionHeading,
+  Spinner,
+  Textarea,
+} from "@rakazo/ui-web";
+import { CircleCheck, CircleSlash, CircleX, Clock } from "lucide-react";
+import { useId, useState } from "react";
+import { Notice } from "../../../components/Notice";
+import { formatRelativeTime } from "../../../lib/locale/relative-time";
+import { useSave, useSpaceQueries } from "../../../lib/query/query";
+
+/** What the shop's bots want a yes for, then what they did. */
+export function ShopToday({
+  actions,
+  failed,
+  channels,
+  onOpenChat,
+  onOpenCare,
+}: {
+  actions: CustomerAction[] | undefined;
+  failed: boolean;
+  channels: CustomerChannel[];
+  onOpenChat: (id: string) => void;
+  onOpenCare: () => void;
+}) {
+  const { t } = useLingui();
+  if (failed)
+    return (
+      <p role="alert" className="text-body text-muted-foreground">
+        <Trans>Could not load your shop right now.</Trans>
+      </p>
+    );
+  if (!actions) return <Spinner className="mx-auto size-5" aria-label={t`Loading your shop…`} />;
+  const waiting = actions.filter(({ status }) => status === "pending");
+  const recent = actions.filter(({ status }) => status !== "pending");
+  const untold = channels.find(
+    ({ connected, care }) => connected && !care.guide.trim() && care.answers.length === 0,
+  );
+  return (
+    <div className="space-y-8">
+      {untold ? (
+        <Notice tone="warning">
+          <Trans>
+            {untold.botName} knows nothing about your shop yet, so it asks you about everything.
+          </Trans>{" "}
+          <Button variant="link" size="xs" onClick={onOpenCare}>
+            <Trans>Tell it about your shop</Trans>
+          </Button>
+        </Notice>
+      ) : null}
+      <section className="space-y-3">
+        <SectionHeading as="h2">
+          <Trans>Waiting for you</Trans>
+        </SectionHeading>
+        {waiting.length ? (
+          waiting.map((action) => (
+            <WaitingCard key={action.id} action={action} onOpenChat={onOpenChat} />
+          ))
+        ) : (
+          <p className="text-body text-muted-foreground">
+            <Trans>Nothing right now. Your bot is looking after customers.</Trans>
+          </p>
+        )}
+      </section>
+      {recent.length ? (
+        <section className="space-y-1">
+          <SectionHeading as="h2">
+            <Trans>Lately</Trans>
+          </SectionHeading>
+          <ul>
+            {recent.map((action) => (
+              <li key={action.id}>
+                <JournalRow action={action} onOpenChat={onOpenChat} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function useCustomer() {
+  const { t } = useLingui();
+  return (action: CustomerAction) => action.customer || t`Customer`;
+}
+
+/** Why this one waits, in the owner's terms. */
+function useAsk(): (action: CustomerAction) => string {
+  const { t } = useLingui();
+  return (action) => {
+    if (action.reason === "unlisted_price")
+      return t`The bot wanted to name a price or offer you have not listed`;
+    if (action.reason === "review_replies") return t`You read replies before they go out`;
+    switch (action.kind) {
+      case "discount":
+        return t`Asks for a discount`;
+      case "delivery":
+        return t`Asks about delivery`;
+      case "file":
+        return t`Wants a file`;
+      case "follow_up":
+        return t`The bot suggests writing to them later`;
+      default:
+        return t`Asks something the bot does not know`;
+    }
+  };
+}
+
+function WaitingCard({
+  action,
+  onOpenChat,
+}: {
+  action: CustomerAction;
+  onOpenChat: (id: string) => void;
+}) {
+  const { t, i18n } = useLingui();
+  const queries = useSpaceQueries();
+  const id = useId();
+  const customer = useCustomer()(action);
+  const ask = useAsk()(action);
+  const [text, setText] = useState(action.text ?? "");
+  const [remember, setRemember] = useState(false);
+  const decide = useSave({
+    save: (send: boolean, client) =>
+      client.messaging.customers.decide({
+        actionId: action.id,
+        send,
+        ...(send && text.trim() && { text: text.trim() }),
+        ...(send && remember && { remember }),
+      }),
+    stale: [queries.messaging.customers.key()],
+    failed: t`Could not send. Try again.`,
+  });
+  const [question, ...details] = action.summary.split("\n");
+  const teaches = action.kind !== "file" && action.kind !== "follow_up";
+  const due = action.dueAt && new Date(action.dueAt);
+  return (
+    <article
+      data-testid="shop-waiting"
+      className="space-y-3 rounded-2xl border border-border bg-card p-4"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-body font-medium">
+          {customer}
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            · {messagingProviderName(action.provider)}
+          </span>
+        </p>
+        <span className="shrink-0 text-label text-muted-foreground">
+          {formatRelativeTime(action.createdAt)}
+        </span>
+      </div>
+      <div className="space-y-1">
+        <p className="text-body-sm text-muted-foreground">{ask}</p>
+        <p className="whitespace-pre-wrap break-words text-body" dir="auto">
+          {action.fileName ?? question}
+        </p>
+        {details.length ? (
+          <p
+            className="whitespace-pre-wrap break-words text-body-sm text-muted-foreground"
+            dir="auto"
+          >
+            {details.join("\n")}
+          </p>
+        ) : null}
+        {due ? (
+          <p className="text-body-sm text-muted-foreground">
+            <Trans>
+              Goes out{" "}
+              {due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })}, unless
+              they write first
+            </Trans>
+          </p>
+        ) : null}
+      </div>
+      {action.kind === "file" ? null : (
+        <Textarea
+          aria-label={t`What ${customer} gets`}
+          placeholder={t`Write your answer to ${customer}`}
+          className="max-h-60 min-h-20 resize-none bg-background"
+          maxLength={CUSTOMER_TEXT_MAX}
+          value={text}
+          disabled={decide.pending}
+          onChange={(event) => setText(event.target.value)}
+        />
+      )}
+      {teaches ? (
+        <Field orientation="horizontal" className="w-fit gap-2">
+          <Checkbox
+            id={id}
+            checked={remember}
+            disabled={decide.pending}
+            onCheckedChange={(checked) => setRemember(checked === true)}
+          />
+          <FieldLabel htmlFor={id} className="font-normal">
+            <Trans>Answer this way next time</Trans>
+          </FieldLabel>
+        </Field>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="link"
+          size="sm"
+          className="me-auto px-0"
+          onClick={() => onOpenChat(action.chatId)}
+        >
+          <Trans>See the chat</Trans>
+        </Button>
+        <Button variant="secondary" disabled={decide.pending} onClick={() => decide.run(false)}>
+          <Trans>Don't send</Trans>
+        </Button>
+        <Button
+          disabled={decide.pending || (action.kind !== "file" && !text.trim())}
+          onClick={() => decide.run(true)}
+        >
+          {due ? <Trans>Schedule it</Trans> : <Trans>Send to customer</Trans>}
+        </Button>
+      </div>
+    </article>
+  );
+}
+
+function JournalRow({
+  action,
+  onOpenChat,
+}: {
+  action: CustomerAction;
+  onOpenChat: (id: string) => void;
+}) {
+  const { t } = useLingui();
+  const customer = useCustomer()(action);
+  const thing = action.fileName ?? action.text ?? action.summary.split("\n")[0];
+  const broken = action.delivery === "failed" || action.delivery === "unknown";
+  const [Icon, what] =
+    action.reason === "daily_limit"
+      ? [CircleSlash, t`Stopped for today after ${action.summary} replies. You answer ${customer}.`]
+      : action.status === "refused"
+        ? [CircleSlash, t`Did not send ${customer} “${thing}”: not on your list`]
+        : action.status === "declined"
+          ? [CircleX, t`You said no to ${customer}: ${thing}`]
+          : action.status === "scheduled"
+            ? [Clock, t`Will write to ${customer}: ${thing}`]
+            : action.status === "skipped"
+              ? [CircleSlash, t`Left out for ${customer}: ${thing}`]
+              : broken
+                ? [CircleX, t`May not have reached ${customer}: ${thing}`]
+                : [CircleCheck, t`Sent to ${customer}: ${thing}`];
+  return (
+    <button
+      type="button"
+      data-testid="shop-journal"
+      onClick={() => onOpenChat(action.chatId)}
+      className="flex w-full items-start gap-2.5 rounded-xl px-2 py-2 text-start text-body hover:bg-accent/50"
+    >
+      <Icon
+        className={
+          broken
+            ? "mt-0.5 size-4 shrink-0 text-destructive"
+            : "mt-0.5 size-4 shrink-0 text-muted-foreground"
+        }
+        aria-hidden="true"
+      />
+      <span className="line-clamp-2 min-w-0 flex-1 break-words">{what}</span>
+      <span className="shrink-0 text-label text-muted-foreground">
+        {formatRelativeTime(action.createdAt)}
+      </span>
+    </button>
+  );
+}

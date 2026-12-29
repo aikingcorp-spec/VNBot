@@ -7,7 +7,6 @@ import {
   Badge,
   BotAvatar,
   Button,
-  buttonVariants,
   cn,
   Empty,
   EmptyDescription,
@@ -21,101 +20,80 @@ import {
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Store } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArtifactFileCard } from "../../components/messages/ArtifactFileCard";
-import { Notice } from "../../components/Notice";
-import { WindowChrome } from "../../components/WindowChrome";
-import { formatRelativeTime } from "../../lib/locale/relative-time";
-import { useSave, useSpaceQueries } from "../../lib/query/query";
-import { ZaloIcon } from "../plugins/zalo-view";
-import { useAppRail } from "../shell/app-rail";
+import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
+import { Notice } from "../../../components/Notice";
+import { formatRelativeTime } from "../../../lib/locale/relative-time";
+import { useSave, useSpaceQueries } from "../../../lib/query/query";
+import { ZaloIcon } from "../../plugins/zalo-view";
 
 /** Every customer who wrote to a bot from outside, and who answers each of them. */
-export function CustomersPage() {
+export function CustomerChats({
+  openId,
+  onOpen,
+}: {
+  openId: string | null;
+  onOpen: (id?: string) => void;
+}) {
   const { t } = useLingui();
-  const rail = useAppRail();
   const queries = useSpaceQueries();
-  const [params, setParams] = useSearchParams();
   const chats = useQuery({
     ...queries.messaging.customers.list.queryOptions(),
     refetchOnWindowFocus: "always",
   });
-  const open = chats.data?.find(({ id }) => id === params.get("chat"));
-  const show = (id?: string) => setParams(id ? { chat: id } : {}, { replace: !id });
-
+  const open = chats.data?.find(({ id }) => id === openId);
   return (
-    <div
-      data-testid="customers-page"
-      className="flex h-dvh min-w-0 flex-col overflow-hidden bg-background text-foreground"
-    >
-      {!rail ? <WindowChrome /> : null}
-      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_minmax(0,1fr)]">
-        <section
-          className={cn(
-            "min-h-0 flex-col border-e border-border bg-sidebar",
-            open ? "hidden md:flex" : "flex",
-          )}
-        >
-          <header className="flex items-center gap-2 px-3 py-3">
-            <Link
-              to="/app"
-              className={buttonVariants({ variant: "ghost", size: "icon" })}
-              aria-label={t`Back to chats`}
-            >
-              <ChevronLeft />
-            </Link>
-            <SectionHeading as="h1" variant="heading">
-              <Trans>Customers</Trans>
-            </SectionHeading>
-          </header>
-          <div className="rk-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-            {chats.isPending ? (
-              <div className="grid place-items-center py-10">
-                <Spinner className="size-5" aria-label={t`Loading customers…`} />
-              </div>
-            ) : chats.isError ? (
-              <p role="alert" className="p-3 text-body text-muted-foreground">
-                <Trans>Could not load your customers right now.</Trans>
-              </p>
-            ) : chats.data.length === 0 ? (
-              <Empty className="py-10">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Store />
-                  </EmptyMedia>
-                  <EmptyTitle>
-                    <Trans>No customers yet</Trans>
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    <Trans>When someone writes to your shop on Zalo, the chat shows here.</Trans>
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ul className="flex flex-col gap-0.5" aria-label={t`Customers`}>
-                {chats.data.map((chat) => (
-                  <li key={chat.id}>
-                    <CustomerRow
-                      chat={chat}
-                      active={chat.id === open?.id}
-                      onOpen={() => show(chat.id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
+    <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_minmax(0,1fr)]">
+      <section
+        className={cn(
+          "rk-scroll min-h-0 overflow-y-auto border-e border-border bg-sidebar px-2 py-3",
+          open && "hidden md:block",
+        )}
+      >
+        {chats.isPending ? (
+          <div className="grid place-items-center py-10">
+            <Spinner className="size-5" aria-label={t`Loading customers…`} />
           </div>
-        </section>
-        <section className={cn("min-h-0 min-w-0 flex-col", open ? "flex" : "hidden md:flex")}>
-          {open ? (
-            <CustomerThread key={open.id} chat={open} onBack={() => show()} />
-          ) : (
-            <div className="grid flex-1 place-items-center p-6 text-body text-muted-foreground">
-              <Trans>Choose a customer to read the chat.</Trans>
-            </div>
-          )}
-        </section>
-      </div>
+        ) : chats.isError ? (
+          <p role="alert" className="p-3 text-body text-muted-foreground">
+            <Trans>Could not load your customers right now.</Trans>
+          </p>
+        ) : chats.data.length === 0 ? (
+          <Empty className="py-10">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Store />
+              </EmptyMedia>
+              <EmptyTitle>
+                <Trans>No customers yet</Trans>
+              </EmptyTitle>
+              <EmptyDescription>
+                <Trans>When someone writes to your shop, the chat shows here.</Trans>
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="flex flex-col gap-0.5" aria-label={t`Customers`}>
+            {chats.data.map((chat) => (
+              <li key={chat.id}>
+                <CustomerRow
+                  chat={chat}
+                  active={chat.id === open?.id}
+                  onOpen={() => onOpen(chat.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className={cn("min-h-0 min-w-0 flex-col", open ? "flex" : "hidden md:flex")}>
+        {open ? (
+          <CustomerThread key={open.id} chat={open} onBack={() => onOpen()} />
+        ) : (
+          <div className="grid flex-1 place-items-center p-6 text-body text-muted-foreground">
+            <Trans>Choose a customer to read the chat.</Trans>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -168,6 +146,11 @@ function CustomerRow({
           {chat.paused ? (
             <Badge variant="secondary" className="shrink-0">
               <Trans>You answer</Trans>
+            </Badge>
+          ) : null}
+          {chat.note ? (
+            <Badge variant="outline" className="shrink-0">
+              {chat.note.label}
             </Badge>
           ) : null}
           <span className="truncate">{chat.preview}</span>
@@ -247,6 +230,16 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
           </p>
         </div>
       </header>
+      {chat.note ? (
+        <p
+          data-testid="customer-note"
+          className="border-b border-border bg-sidebar px-4 py-2 text-body-sm text-muted-foreground"
+          dir="auto"
+        >
+          {chat.note.need}
+          {chat.note.nextStep ? ` → ${chat.note.nextStep}` : ""}
+        </p>
+      ) : null}
       <div
         data-testid="customer-messages"
         className="rk-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4"

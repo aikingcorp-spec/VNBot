@@ -1,0 +1,335 @@
+import { randomUUID } from "node:crypto";
+import { createRouterClient } from "@orpc/server";
+import type { MessagingSurface } from "@rakazo/adapter-kit";
+import { customerActionDue, customerToolHandlers, MessagingDelivery } from "@rakazo/adapters";
+import type { Actor, CustomerCare } from "@rakazo/contracts";
+import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import {
+  asSystem,
+  createCollection,
+  createDb,
+  createThreadEvents,
+  provisionMessagingIdentity,
+  runAsSystem,
+  saveCollectionRecord,
+} from "@rakazo/db";
+import { MarkdownMemoryStore } from "@rakazo/memory";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RouterDeps } from "../router.js";
+import { createRouter } from "../router.js";
+
+const databaseUrl = process.env.DATABASE_URL;
+const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(databaseUrl);
+
+describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL)", () => {
+  let prisma: PrismaClient;
+  let close: () => Promise<void>;
+  let events: ThreadEvents;
+  let delivery: MessagingDelivery;
+  let router: ReturnType<typeof createRouter>;
+  const sent: { body: string; file?: string }[] = [];
+  const jobs = { enqueue: vi.fn(), enqueueIn: vi.fn(), cancel: vi.fn(), cancelIn: vi.fn() };
+
+  beforeAll(() => {
+    const db = createDb(databaseUrl!);
+    prisma = asSystem(db.prisma);
+    close = async () => {
+      await db.prisma.$disconnect();
+      await db.pool.end();
+    };
+    events = createThreadEvents(prisma);
+    const messaging = {
+      platforms: () => [
+        { provider: "telegram", capabilities: { files: true }, outbound: { maxTextLength: 4000 } },
+      ],
+      sendToThread: vi.fn(async ({ body, attachment }) => {
+        sent.push({ body, ...(attachment && { file: attachment.name }) });
+        return { handle: randomUUID() };
+      }),
+    } as unknown as MessagingSurface;
+    const artifacts = {
+      get: vi.fn(async () => new Uint8Array([1])),
+      put: vi.fn(),
+      remove: vi.fn(),
+    };
+    delivery = new MessagingDelivery({ prisma, messaging, events, jobs, artifacts } as never);
+    router = createRouter({
+      prisma,
+      events,
+      jobs,
+      messagingDelivery: delivery,
+      artifacts,
+      env: {},
+      memory: new MarkdownMemoryStore(prisma),
+      memoryProviders: { resolve: vi.fn(async () => null) },
+    } as unknown as RouterDeps);
+  });
+  afterAll(() => close?.());
+  beforeEach(() => {
+    sent.length = 0;
+    jobs.enqueueIn.mockClear();
+  });
+
+  async function person() {
+    const { spaceId, userId, botId } = await runAsSystem("test fixture", () =>
+      provisionMessagingIdentity(prisma, { provider: "test", address: `care-${randomUUID()}` }),
+    );
+    const actor = {
+      spaceId,
+      userId,
+      email: "shop@example.test",
+      isDeploymentOwner: false,
+    } as Actor;
+    const { customers } = createRouterClient(router, { context: { actor } }).messaging;
+    return { actor, botId, customers };
+  }
+
+  async function shop(care: Partial<CustomerCare> = {}) {
+    const owner = await person();
+    const workspaceId = `biz:${randomUUID()}`;
+    const chat = await prisma.externalConversation.create({
+      data: {
+        provider: "telegram",
+        workspaceId,
+        externalKey: "77",
+        conversationId: `telegram:${workspaceId}:77`,
+        displayName: "Lan",
+        channelPaused: false,
+        channelInboundAt: new Date(),
+        ...owner.actor,
+        email: undefined,
+        isDeploymentOwner: undefined,
+        botId: owner.botId,
+      } as never,
+    });
+    const thread = await prisma.thread.create({
+      data: {
+        spaceId: owner.actor.spaceId,
+        userId: owner.actor.userId,
+        externalConversationId: chat.id,
+      },
+    });
+    const channelId = `telegram/${workspaceId}`;
+    const save = (next: Partial<CustomerCare>) =>
+      owner.customers.saveCare({ channelId, care: { ...DEFAULT_CUSTOMER_CARE, ...next } });
+    await save(care);
+    let seq = 0;
+    /** A finished run that answered `asked` with `text`, and any files it attached. */
+    async function answer(asked: string, text: string, files: string[] = []) {
+      seq += 10;
+      const key = { spaceId: owner.actor.spaceId, botId: owner.botId, threadId: thread.id };
+      const run = await prisma.run.create({
+        data: {
+          ...key,
+          userId: owner.actor.userId,
+          prompt: asked,
+          status: "completed",
+          trigger: "messaging",
+        },
+      });
+      await prisma.externalMessage.create({
+        data: {
+          externalConversationId: chat.id,
+          providerEventId: randomUUID(),
+          kind: "ambient",
+          senderId: "77",
+          senderName: "Lan",
+          content: asked,
+          status: "running",
+          runId: run.id,
+        },
+      });
+      for (const [index, artifactId] of files.entries())
+        await prisma.message.create({
+          data: {
+            threadId: thread.id,
+            botId: owner.botId,
+            runId: run.id,
+            role: "bot",
+            seq: seq + index,
+            blocks: [{ kind: "file", artifactId, name: artifactId, mimeType: "x/y", size: 1 }],
+          },
+        });
+      await prisma.message.create({
+        data: {
+          threadId: thread.id,
+          botId: owner.botId,
+          runId: run.id,
+          role: "bot",
+          seq: seq + 9,
+          blocks: [{ kind: "text", text }],
+        },
+      });
+      await prisma.thread.update({
+        where: { id: thread.id },
+        data: { nextMessageSeq: seq + 10 },
+      });
+      await prisma.event.create({
+        data: {
+          ...key,
+          runId: run.id,
+          seq,
+          type: "run.completed",
+          payload: { explicitSilence: false },
+        },
+      });
+      await runAsSystem("deliver", () => delivery.deliverRun(run.id));
+      return run;
+    }
+    const file = (name: string, userId = owner.actor.userId) =>
+      prisma.artifact.create({
+        data: {
+          spaceId: owner.actor.spaceId,
+          userId,
+          botId: owner.botId,
+          name,
+          mimeType: "application/pdf",
+          size: 1,
+          storageKey: randomUUID(),
+          hash: "0",
+        } as never,
+      });
+    /** Runs one of the customer tools as the run that answers this chat. */
+    const use = (name: keyof typeof customerToolHandlers, args: object, customerRun = true) =>
+      customerToolHandlers[name]!(
+        {
+          deps: { prisma, events, jobs },
+          run: { ...owner.actor, id: "run", botId: owner.botId, threadId: thread.id },
+          runId: "run",
+          thread,
+          secrets: [],
+          source: { customerRun, messagingChannelRun: customerRun },
+        } as never,
+        { args, finish: async (result: unknown) => result } as never,
+      ) as Promise<Record<string, unknown>>;
+    return { owner, chat, channelId, save, answer, file, use };
+  }
+
+  it("holds a price the shop never gave until the owner words it, then knows it", async () => {
+    const { owner, answer } = await shop({ guide: "Áo khoác 245.000 đ." });
+    await answer("Áo bao nhiêu?", "Dạ áo 245k ạ.");
+    expect(sent.map(({ body }) => body)).toEqual(["Dạ áo 245k ạ."]);
+
+    await answer("Bớt đi em", "Dạ em để chị 150k nha.");
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.body).not.toContain("150");
+    const [held] = await owner.customers.actions();
+    expect(held).toMatchObject({
+      kind: "reply",
+      status: "pending",
+      reason: "unlisted_price",
+      summary: "Bớt đi em",
+      customer: "Lan",
+    });
+    const done = await owner.customers.decide({
+      actionId: held!.id,
+      send: true,
+      text: "Dạ áo này giảm còn 230.000 đ ạ.",
+      remember: true,
+    });
+    expect(done).toMatchObject({ status: "sent", delivery: "sent" });
+    expect(sent.at(-1)!.body).toBe("Dạ áo này giảm còn 230.000 đ ạ.");
+    await expect(owner.customers.decide({ actionId: held!.id, send: true })).rejects.toThrow(
+      "already decided",
+    );
+
+    await answer("Vậy giá sao?", "Dạ 230k ạ.");
+    expect(sent.at(-1)!.body).toBe("Dạ 230k ạ.");
+  });
+
+  it("sends a customer only the files on the shop's list", async () => {
+    const { owner, save, answer, file, use } = await shop();
+    const [prices, payroll] = [await file("Bang gia.pdf"), await file("Luong.xlsx")];
+    await save({ files: [{ artifactId: prices.id, name: prices.name }] });
+    await answer("Gửi chị file", "Dạ em gửi ạ.", [prices.id, payroll.id]);
+    expect(sent.flatMap(({ file: name }) => name ?? [])).toEqual(["Bang gia.pdf"]);
+
+    expect(await use("send_shop_file", { file: "Luong.xlsx" })).toHaveProperty("error");
+    expect((await owner.customers.actions())[0]).toMatchObject({
+      kind: "file",
+      status: "refused",
+      summary: "Luong.xlsx",
+    });
+    const stranger = await person();
+    const theirs = await file("Khac.pdf", stranger.actor.userId);
+    await expect(save({ files: [{ artifactId: theirs.id, name: "Khac.pdf" }] })).rejects.toThrow();
+  });
+
+  it("looks products up through the fields the owner shares, and only for a customer", async () => {
+    const { owner, save, use, answer } = await shop();
+    const list = await createCollection(prisma, owner.actor, {
+      name: "Hàng",
+      fields: [
+        { id: "name", name: "Tên", type: "text", primary: true },
+        { id: "price", name: "Giá", type: "number" },
+        { id: "cost", name: "Giá vốn", type: "number" },
+      ],
+    });
+    await saveCollectionRecord(prisma, owner.actor, {
+      collectionId: list.id,
+      values: { name: "Áo", price: 199000, cost: 90000 },
+    });
+    await save({ products: { collectionId: list.id, fieldIds: ["name", "price"] } });
+    expect(await use("shop_products", {})).toMatchObject({
+      products: [{ Tên: "Áo", Giá: 199000 }],
+    });
+    expect(await use("shop_products", {}, false)).toHaveProperty("error");
+    await answer("Giá?", "Dạ 199.000 đ ạ.");
+    expect(sent.at(-1)!.body).toBe("Dạ 199.000 đ ạ.");
+    // What the shop paid is not a price it gave.
+    await answer("Rẻ nhất?", "Dạ 90.000 đ ạ.");
+    expect(sent.at(-1)!.body).not.toContain("90.000");
+  });
+
+  it("keeps a follow-up for the owner and drops it once the customer writes", async () => {
+    const { owner, chat, save, use } = await shop();
+    const ask = {
+      kind: "follow_up",
+      need: "Áo size M",
+      question: "Nhắn lại?",
+      draft: "Áo size M vừa về ạ",
+      send_at: new Date(Date.now() + 26 * 60 * 60_000).toISOString(),
+    };
+    expect(await use("ask_shop", ask)).toHaveProperty("error");
+    await save({ followUps: true });
+    await use("ask_shop", ask);
+    const [action] = await owner.customers.actions();
+    await owner.customers.decide({ actionId: action!.id, send: true });
+    await prisma.externalConversation.update({
+      where: { id: chat.id },
+      data: { channelInboundAt: new Date(Date.now() + 1_000) },
+    });
+    const deps = { prisma, events, messagingDelivery: delivery };
+    await runAsSystem("due", () => customerActionDue(deps as never, action!.id));
+    expect(sent).toEqual([]);
+    expect((await owner.customers.actions())[0]).toMatchObject({
+      status: "skipped",
+      reason: "customer_wrote",
+    });
+  });
+
+  it("belongs to the shop's owner alone", async () => {
+    const { owner, channelId, use } = await shop();
+    await use("ask_shop", { kind: "question", need: "Ship tỉnh", question: "Có ship không?" });
+    const [action] = await owner.customers.actions();
+    const member = await person();
+    const { spaceId } = owner.actor;
+    const { organizationId } = await prisma.space.findUniqueOrThrow({ where: { id: spaceId } });
+    const joined = { userId: member.actor.userId, role: "owner", createdAt: new Date() };
+    await prisma.member.create({ data: { id: randomUUID(), organizationId, ...joined } });
+    await prisma.spaceMember.create({
+      data: { id: randomUUID(), spaceId, organizationId, ...joined },
+    });
+    const inside = createRouterClient(router, {
+      context: { actor: { ...member.actor, spaceId: owner.actor.spaceId } },
+    }).messaging.customers;
+    expect(await inside.actions()).toEqual([]);
+    expect(await inside.channels()).toEqual([]);
+    await expect(inside.decide({ actionId: action!.id, send: false })).rejects.toThrow();
+    await expect(inside.saveCare({ channelId, care: DEFAULT_CUSTOMER_CARE })).rejects.toThrow();
+    await expect(owner.customers.decide({ actionId: action!.id, send: true })).rejects.toThrow(
+      "Write what to send",
+    );
+  });
+});

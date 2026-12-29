@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import type { Bot, CustomerChat, CustomerMessage } from "@rakazo/contracts";
+import type {
+  Bot,
+  CustomerAction,
+  CustomerChannel,
+  CustomerChat,
+  CustomerMessage,
+} from "@rakazo/contracts";
+import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
 import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 test("the owner reads a customer's chat, takes it over and gives it back", async ({
@@ -18,6 +25,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     preview,
     unread: minutes < 5,
     paused: false,
+    note: null,
     updatedAt: new Date(now - minutes * 60_000).toISOString(),
   });
   const chats = [
@@ -36,14 +44,73 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     line(2, "bot", "Dạ áo khoác xanh còn **size M và L**, giá 245.000 đ ạ."),
     line(3, "customer", "Áo này còn size M không ạ?"),
   ];
+  const channel: CustomerChannel = {
+    id: "zalo/sample",
+    provider: "zalo",
+    botId: bot!.id,
+    botName: bot!.name,
+    connected: true,
+    chats: 2,
+    care: DEFAULT_CUSTOMER_CARE,
+  };
+  const action = (id: string, patch: Partial<CustomerAction>): CustomerAction => ({
+    id,
+    chatId: "c1",
+    customer: "Lan Anh",
+    provider: "zalo",
+    botName: bot!.name,
+    kind: "reply",
+    status: "pending",
+    reason: null,
+    summary: "Mua 2 cái bớt cho chị nha em?",
+    text: null,
+    fileName: null,
+    dueAt: null,
+    createdAt: new Date(now - 3 * 60_000).toISOString(),
+    ...patch,
+  });
+  let actions = [
+    action("a1", { reason: "unlisted_price", text: "Dạ 2 cái em để chị 450.000 đ nha." }),
+    action("a2", {
+      chatId: "c2",
+      customer: "Minh Quân",
+      kind: "file",
+      status: "sent",
+      delivery: "sent",
+      fileName: "Bảng giá.pdf",
+      summary: "Bảng giá.pdf",
+    }),
+    action("a3", {
+      kind: "file",
+      status: "refused",
+      reason: "not_allowed",
+      summary: "Danh sách khách.xlsx",
+    }),
+  ];
+  const decided: unknown[] = [];
   await page.route("**/rpc/messaging/customers/*", async (route) => {
     const name = new URL(route.request().url()).pathname.split("/").at(-1)!;
     const input = route.request().postDataJSON()?.json ?? {};
     const row = chats.find(({ id }) => id === input.chatId);
     if (name === "setPaused") row!.paused = input.paused;
     if (name === "reply") messages.push({ ...line(4, "shop", input.text), delivery: "failed" });
-    const answer =
-      name === "list"
+    if (name === "saveCare") channel.care = input.care;
+    if (name === "decide") {
+      decided.push(input);
+      actions = actions.map((entry) =>
+        entry.id === input.actionId ? { ...entry, status: "sent", text: input.text } : entry,
+      );
+    }
+    const others: Record<string, unknown> = {
+      channels: [channel],
+      saveCare: channel,
+      actions,
+      decide: actions[0],
+      pages: [],
+    };
+    const answer = others[name]
+      ? others[name]
+      : name === "list"
         ? chats
         : name === "setPaused"
           ? row
@@ -55,6 +122,33 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
   await page.goto("/app/customers");
   const view = page.getByTestId("customers-page");
+  const waiting = view.getByTestId("shop-waiting");
+  await expect(waiting).toHaveCount(1);
+  await expect(waiting).toContainText("Bot định báo giá hoặc ưu đãi bạn chưa cho");
+  await expect(view.getByTestId("shop-journal")).toHaveCount(2);
+  await captureScreenshot(page, testInfo, "shop-today");
+  await waiting.getByRole("textbox").fill("Dạ 2 cái em bớt còn 470.000 đ ạ.");
+  await waiting.getByRole("checkbox").click();
+  await waiting.getByRole("button", { name: "Gửi khách", exact: true }).click();
+  await expect(waiting).toHaveCount(0);
+  expect(decided).toEqual([
+    { actionId: "a1", send: true, text: "Dạ 2 cái em bớt còn 470.000 đ ạ.", remember: true },
+  ]);
+
+  await view.getByRole("tab", { name: "Cách chăm khách" }).click();
+  await view.getByRole("textbox", { name: /biết gì về cửa hàng/ }).fill("Áo khoác 245.000 đ.");
+  await view.getByRole("switch", { name: "Trả lời khách mà không cần hỏi tôi" }).click();
+  await captureScreenshot(page, testInfo, "shop-care");
+  await view.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect
+    .poll(() => channel.care)
+    .toMatchObject({
+      guide: "Áo khoác 245.000 đ.",
+      replies: "review",
+    });
+  await view.getByRole("tab", { name: "Trang", exact: true }).click();
+  await captureScreenshot(page, testInfo, "shop-pages");
+  await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
   await expect(view.getByTestId("customer-row")).toHaveCount(2);
   await view.getByRole("button", { name: /Lan Anh/ }).click();
   await expect(view.getByTestId("customer-messages")).toContainText("245.000 đ");

@@ -38,7 +38,7 @@ vi.mock("./lib/query/rpc", () => {
   const rpc = {
     analytics: { screen: vi.fn(async () => ({ ok: true })) },
     collections: { list: state.listCollections },
-    messaging: { customers: { list: vi.fn(async () => []) } },
+    messaging: { customers: { channels: vi.fn(async () => []) } },
   };
   return { selectedSpaceId: () => null, rpc, createSpaceRpc: () => rpc, rpcForSpace: () => rpc };
 });

@@ -5,7 +5,7 @@ import type { DashboardCardKind, WorkspaceAppId } from "@rakazo/contracts";
 export function workspaceAppLabel(id: WorkspaceAppId): string {
   switch (id) {
     case "customers":
-      return t`Customers`;
+      return t`Shop`;
     case "dashboard":
       return t`Dashboard`;
     case "mail":
@@ -21,7 +21,7 @@ export function labCopy() {
   const copy: Record<WorkspaceAppId, { title: string; description: string }> = {
     customers: {
       title: workspaceAppLabel("customers"),
-      description: t`Read what customers write to your bots and answer them yourself`,
+      description: t`See your customers, answer them yourself and decide what your bots may do`,
     },
     dashboard: {
       title: workspaceAppLabel("dashboard"),

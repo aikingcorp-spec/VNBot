@@ -101,7 +101,7 @@ function shownRecord(record: CollectionPageRecord, fields: readonly { id: string
 
 /** The fields a page sees, with a link naming the page's own source for the list it leads to. */
 function shownFields(
-  fields: Awaited<ReturnType<typeof readCollectionPage>>["fields"],
+  fields: readonly Awaited<ReturnType<typeof readCollectionPage>>["fields"][number][],
   binding: PageCollectionBinding,
   bindings: PageCollectionBindings,
 ): PageCollectionRead["fields"] {

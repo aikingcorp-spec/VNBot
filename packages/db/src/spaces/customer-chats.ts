@@ -86,7 +86,7 @@ export async function noteCustomer(
       botId: chat.botId,
       externalConversationId: chat.id,
       kind: CUSTOMER_NOTE,
-      status: note.heat,
+      status: note.label,
       summary: note.need,
       text: note.nextStep ?? null,
     },
@@ -105,7 +105,7 @@ async function customerNotes(
     rows.map((row) => [
       row.externalConversationId,
       {
-        heat: row.status as "hot" | "warm" | "cold",
+        label: row.status,
         need: row.summary,
         ...(row.text && { nextStep: row.text }),
       },

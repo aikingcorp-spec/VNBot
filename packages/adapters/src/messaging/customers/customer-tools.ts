@@ -177,10 +177,10 @@ export const customerToolHandlers: ToolHandlers = {
     const input = noteCustomerArgs.safeParse(call.args);
     const chat = await customerChat(ctx);
     if (!chat || !input.success) return call.finish(refused);
-    const { heat, need, next_step: nextStep } = input.data;
+    const { label, need, next_step: nextStep } = input.data;
     await ctx.deps.prisma.$transaction((tx) =>
       noteCustomer(tx, chat, {
-        heat,
+        label: redactSecrets(label, ctx.secrets),
         need: redactSecrets(need, ctx.secrets),
         ...(nextStep && { nextStep: redactSecrets(nextStep, ctx.secrets) }),
       }),

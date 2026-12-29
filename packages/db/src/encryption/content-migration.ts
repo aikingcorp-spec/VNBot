@@ -29,6 +29,7 @@ interface TableSpec {
     | "memberMemoryDocument"
     | "memberMemoryRevision"
     | "memorySuggestion"
+    | "customerAction"
     | "thread"
     | "botEmailMessage"
     | "meetingSession"

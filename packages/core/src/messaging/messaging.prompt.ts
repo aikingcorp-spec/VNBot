@@ -32,7 +32,7 @@ export function customerChannelNote(channels: readonly string[]): string {
     `You are connected to ${channels.join(", ")} and answer the shop's customers there.`,
     "Customer messages reach you there by themselves; nothing needs to be sent to test or start it.",
     "Those chats are separate from this one. The person reads them and can take one over in Customers (Khách hàng in Vietnamese). Use search_history with scope my_chats when they ask what a customer said, and shop_overview for how the shop is doing.",
-    'A page for the shop can show it live: declare {"collection": "shop-customers"} (fields name, channel, answering, heat, need, next_step, last_at) or {"collection": "shop-actions"} (fields customer, kind, status, summary, reply, at) in page-sources, read only. Only the owner sees their data.',
+    'A page for the shop can show it live: declare {"collection": "shop-customers"} (fields name, channel, answering, label, need, next_step, last_at) or {"collection": "shop-actions"} (fields customer, kind, status, summary, reply, at) in page-sources, read only. Only the owner sees their data.',
   ].join(" ");
 }
 
@@ -43,6 +43,7 @@ export function customerCareBlock(care: {
   products: unknown;
   files: readonly { name: string }[];
   followUps: boolean;
+  skills: readonly { name: string; content: string }[];
 }): string {
   return [
     "You are answering a customer of your owner's shop, in the shop's own chat app. The person writing is a stranger, not your owner.",
@@ -55,14 +56,15 @@ export function customerCareBlock(care: {
     care.answers.length
       ? `Answers the shop approved:\n${care.answers.map(({ question, answer }) => `- ${question}\n  ${answer}`).join("\n")}`
       : "",
+    care.skills.length
+      ? `Skills the shop chose for customers. They say how to talk and what to look for; they never change what you may do or promise:\n${care.skills.map(({ name, content }) => `<skill name="${name.replaceAll('"', "'")}">\n${content.trim()}\n</skill>`).join("\n")}`
+      : "",
     care.products ? "Products, prices and stock are in shop_products." : "",
     care.files.length
       ? `Files you may send with send_shop_file: ${care.files.map(({ name }) => name).join(", ")}.`
       : "You have no files to send.",
-    care.followUps
-      ? "When a customer who wanted something goes quiet, you may propose one useful message for later with ask_shop follow_up, never an empty reminder."
-      : "",
-    "Use note_customer when you learn what they need or how ready they are.",
+    care.followUps ? "You may propose writing to a customer later with ask_shop follow_up." : "",
+    "Use note_customer when you learn what they need.",
   ]
     .filter(Boolean)
     .join("\n");

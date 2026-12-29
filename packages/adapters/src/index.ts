@@ -194,6 +194,8 @@ export {
 } from "./memory/memory-suggestions.js";
 export * from "./messaging/bot-messages.js";
 export * from "./messaging/chat-sdk-surface.js";
+export { customerActionDue, sendCustomerAction } from "./messaging/customers/customer-actions.js";
+export { customerToolHandlers } from "./messaging/customers/customer-tools.js";
 export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-codecs.js";
 export * from "./messaging/deployment-messaging-settings.js";
 export * from "./messaging/deployment-messaging-surface.js";

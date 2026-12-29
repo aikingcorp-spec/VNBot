@@ -47,7 +47,8 @@ export async function gateCustomerReply(
   );
   if (!body || run.status !== "completed") return { files: allowed };
   const review = care.replies === "review";
-  if (!review && (await heldFigures(prisma, chat, body)).length === 0) return { files: allowed };
+  const unlisted = care.guardPrices && (await heldFigures(prisma, chat, body)).length > 0;
+  if (!review && !unlisted) return { files: allowed };
   const { thread, provider: _, workspaceId: __, ...owner } = chat;
   return {
     files: allowed,

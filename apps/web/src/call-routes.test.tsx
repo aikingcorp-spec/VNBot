@@ -75,7 +75,7 @@ vi.mock("./lib/query/rpc", () => {
       realtime: { status: async () => ({ enabled: false, credentialId: null }) },
     },
     collections: { list: vi.fn(async () => []) },
-    messaging: { customers: { list: vi.fn(async () => []) } },
+    messaging: { customers: { channels: vi.fn(async () => []) } },
   };
   const rpc = {
     ...client,

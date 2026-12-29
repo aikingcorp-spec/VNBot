@@ -17,7 +17,7 @@ export const askShopArgs = z.object({
   send_at: z.iso.datetime({ offset: true }).optional(),
 });
 export const noteCustomerArgs = z.object({
-  heat: z.enum(["hot", "warm", "cold"]),
+  label: z.string().trim().min(1).max(30),
   need: z.string().trim().min(1).max(400),
   next_step: z.string().trim().max(300).optional(),
 });
@@ -49,7 +49,7 @@ const offered: ConnectorTool[] = [
   {
     name: NOTE_CUSTOMER,
     description:
-      "Keep where this customer stands for the shop: hot (ready to buy), warm (interested) or cold, what they need, and the next step. Use it when that changes.",
+      "Keep where this customer stands: a short label in the shop's language, what they need, and the next step. Use the labels your skills name, if any. Use it when that changes.",
     inputSchema: schema(noteCustomerArgs),
   },
 ];

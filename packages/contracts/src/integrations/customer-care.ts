@@ -4,7 +4,8 @@ import { PageIconColorSchema } from "../artifacts/pages.js";
 import { Id, IsoDate } from "../ids.js";
 
 export const CUSTOMER_GUIDE_MAX = 8_000;
-const CUSTOMER_FILES_MAX = 20;
+export const CUSTOMER_FILES_MAX = 20;
+export const CUSTOMER_SKILLS_MAX = 6;
 const CUSTOMER_ANSWERS_MAX = 200;
 export const CUSTOMER_TEXT_MAX = 4_000;
 
@@ -16,6 +17,13 @@ export const CustomerCareSchema = z.object({
   answers: z
     .array(z.object({ question: z.string().max(500), answer: z.string().max(2_000) }))
     .max(CUSTOMER_ANSWERS_MAX),
+  /**
+   * The owner's skills this bot follows with customers: how to sell, teach or comfort is a pack's
+   * business, not VNBot's. They shape what it says and never widen what it may do.
+   */
+  skills: z.array(Id).max(CUSTOMER_SKILLS_MAX),
+  /** Whether a price or offer the shop never gave waits for the owner. */
+  guardPrices: z.boolean(),
   /** "review": every reply waits for the owner. */
   replies: z.enum(["auto", "review"]),
   /** The list the bot looks products up in, and the fields a customer may hear. */
@@ -35,6 +43,8 @@ export type CustomerCare = z.infer<typeof CustomerCareSchema>;
 export const DEFAULT_CUSTOMER_CARE: CustomerCare = {
   guide: "",
   answers: [],
+  skills: [],
+  guardPrices: true,
   replies: "auto",
   products: null,
   files: [],

@@ -18,7 +18,8 @@ const CustomerChatSchema = z.object({
   /** What the bot last noted about where this customer stands. */
   note: z
     .object({
-      heat: z.enum(["hot", "warm", "cold"]),
+      /** In the bot's or its skills' own terms, such as "Khách nóng" or "Chờ lịch hẹn". */
+      label: z.string(),
       need: z.string(),
       nextStep: z.string().optional(),
     })

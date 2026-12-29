@@ -82,7 +82,14 @@ export function promptVersionParts() {
       messagingDmSurfaceNote(),
       messagingChannelPrivacyBlock(),
       nonOwnerChatPrivacyBlock(),
-      customerCareBlock({ guide: "", answers: [], products: null, files: [], followUps: false }),
+      customerCareBlock({
+        guide: "",
+        answers: [],
+        products: null,
+        files: [],
+        followUps: false,
+        skills: [],
+      }),
       customerChannelNote(["Zalo"]),
     ],
     voiceCall: [

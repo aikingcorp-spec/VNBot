@@ -1,0 +1,138 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import {
+  Badge,
+  buttonVariants,
+  cn,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  SectionHeading,
+  Spinner,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@rakazo/ui-web";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft, Store } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { WindowChrome } from "../../components/WindowChrome";
+import { useSpaceQueries } from "../../lib/query/query";
+import { useAppRail } from "../shell/app-rail";
+import { ShopCare } from "./shop/care";
+import { CustomerChats } from "./shop/customer-chats";
+import { ShopPages } from "./shop/pages";
+import { ShopToday } from "./shop/today";
+
+const TABS = ["today", "chats", "care", "pages"] as const;
+type Tab = (typeof TABS)[number];
+
+/** The owner's shop: what waits for them, their customers, and what each bot may do for one. */
+export function ShopPage() {
+  const { t } = useLingui();
+  const rail = useAppRail();
+  const queries = useSpaceQueries();
+  const [params, setParams] = useSearchParams();
+  const channels = useQuery(queries.messaging.customers.channels.queryOptions());
+  const actions = useQuery({
+    ...queries.messaging.customers.actions.queryOptions(),
+    refetchOnWindowFocus: "always",
+  });
+  const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
+  const chatId = params.get("chat");
+  const asked = TABS.find((name) => name === params.get("tab"));
+  const tab: Tab = chatId ? "chats" : (asked ?? "today");
+  const openChat = (id?: string) =>
+    setParams(id ? { tab: "chats", chat: id } : { tab: "chats" }, { replace: !id });
+
+  return (
+    <div
+      data-testid="customers-page"
+      className="flex h-dvh min-w-0 flex-col overflow-hidden bg-background text-foreground"
+    >
+      {!rail ? <WindowChrome /> : null}
+      <header
+        className={cn(
+          "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-3 py-2.5",
+          chatId && "max-md:hidden",
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <Link
+            to="/app"
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+            aria-label={t`Back to chats`}
+          >
+            <ChevronLeft />
+          </Link>
+          <SectionHeading as="h1" variant="heading">
+            <Trans>Shop</Trans>
+          </SectionHeading>
+        </div>
+        <Tabs value={tab} onValueChange={(next) => setParams({ tab: next as Tab })}>
+          <TabsList aria-label={t`Shop`}>
+            <TabsTrigger value="today">
+              <Trans>Today</Trans>
+              {waiting ? <Badge>{waiting}</Badge> : null}
+            </TabsTrigger>
+            <TabsTrigger value="chats">
+              <Trans>Customers</Trans>
+            </TabsTrigger>
+            <TabsTrigger value="care">
+              <Trans>Care</Trans>
+            </TabsTrigger>
+            <TabsTrigger value="pages">
+              <Trans>Pages</Trans>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </header>
+      {channels.isPending ? (
+        <div className="grid flex-1 place-items-center">
+          <Spinner className="size-5" aria-label={t`Loading your shop…`} />
+        </div>
+      ) : channels.isError ? (
+        <p role="alert" className="p-6 text-body text-muted-foreground">
+          <Trans>Could not load your shop right now.</Trans>
+        </p>
+      ) : channels.data.length === 0 ? (
+        <Empty className="flex-1">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Store />
+            </EmptyMedia>
+            <EmptyTitle>
+              <Trans>No customer channel yet</Trans>
+            </EmptyTitle>
+            <EmptyDescription>
+              <Trans>
+                Connect Zalo in Integrations. Customers who write there then show up here.
+              </Trans>
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : tab === "chats" ? (
+        <CustomerChats openId={chatId} onOpen={openChat} />
+      ) : (
+        <main className="rk-scroll min-h-0 flex-1 overflow-y-auto px-4 py-6">
+          <div className="mx-auto max-w-2xl">
+            {tab === "today" ? (
+              <ShopToday
+                actions={actions.data}
+                failed={actions.isError}
+                channels={channels.data}
+                onOpenChat={openChat}
+                onOpenCare={() => setParams({ tab: "care" })}
+              />
+            ) : tab === "care" ? (
+              <ShopCare channels={channels.data} />
+            ) : (
+              <ShopPages channels={channels.data} />
+            )}
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}

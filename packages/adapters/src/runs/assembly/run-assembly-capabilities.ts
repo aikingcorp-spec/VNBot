@@ -374,6 +374,7 @@ export async function resolveRunCapabilities(
     nonOwnerChatRun,
     teamChatAccess,
     customerRun,
+    agentSkills,
     conversationRun,
     conversationThread,
     origin,
@@ -442,7 +443,10 @@ export async function resolveRunCapabilities(
       messagingChannelRun
         ? messagingChannelPrivacyBlock()
         : customerRun
-          ? customerCareBlock(care)
+          ? customerCareBlock({
+              ...care,
+              skills: agentSkills.filter((skill) => care.skills.includes(skill.id)),
+            })
           : nonOwnerChatRun
             ? nonOwnerChatPrivacyBlock(teamChatAccess)
             : null,

@@ -34,14 +34,15 @@ export async function customerCare(prisma: Db, channel: ChannelKey): Promise<Cus
     where: { provider_workspaceId: { provider, workspaceId } },
     select: { id: true, care: true },
   });
-  return row
-    ? readJsonColumn(
-        CustomerCareSchema,
-        row.care,
-        { table: "customer_channels", column: "care", id: row.id },
-        "reject",
-      )
-    : DEFAULT_CUSTOMER_CARE;
+  if (!row) return DEFAULT_CUSTOMER_CARE;
+  // A row saved before a setting existed takes that setting's default.
+  const saved = readJsonColumn(
+    CustomerCareSchema.partial(),
+    row.care,
+    { table: "customer_channels", column: "care", id: row.id },
+    "reject",
+  );
+  return { ...DEFAULT_CUSTOMER_CARE, ...saved };
 }
 
 /** Every channel this person's shop answers on, a connected one without customers included. */
