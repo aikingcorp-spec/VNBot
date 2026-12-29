@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import type { LinkFavicons } from "@rakazo/chat-ui/web";
-import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web";
+import type { LinkFavicons } from "@rakazo/chat-ui/markdown-context";
+import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/markdown-context";
 import {
   ACCOUNT_EXPORT_PAGE_PATH,
   ACCOUNT_IMPORT_PAGE_PATH,
@@ -34,7 +34,6 @@ import {
 } from "react-router-dom";
 import { SubscriptionGate, useCloudOffer } from "./components/billing/SubscriptionGate";
 import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
-import { CallLayout } from "./components/call/CallLayout";
 import { DesktopOnlyPage } from "./components/DesktopOnly";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LocalRemotePresence } from "./components/LocalRemotePresence";
@@ -97,6 +96,9 @@ import { AppRailLayout } from "./pages/shell/app-rail";
 import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
 import { AppFailed, SessionUnavailable } from "./SessionFallbacks";
 
+const CallLayout = lazyComponent(() =>
+  import("./components/call/CallLayout").then((module) => module.CallLayout),
+);
 const ShellPage = lazyComponent(() => import("./pages/Shell").then((module) => module.ShellPage));
 const WelcomePage = lazyComponent(() =>
   import("./pages/Welcome").then((module) => module.WelcomePage),

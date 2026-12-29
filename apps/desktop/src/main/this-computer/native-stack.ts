@@ -953,6 +953,8 @@ export class NativeStackController {
           "unix_socket_directories=",
           "-c",
           `dynamic_library_path=${path.join(bundle, "pg", "lib")}`,
+          "-c",
+          "jit=off",
         ],
         cwd: prepared.root,
         env: base,
