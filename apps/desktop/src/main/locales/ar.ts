@@ -1,4 +1,6 @@
 export const AR_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "أغلق تطبيق VNBot الآخر قبل تشغيل هذا الخادم.",
   "Can’t reach VNBot Cloud": "تعذّر الوصول إلى VNBot Cloud",
   "Can’t reach {host}": "تعذّر الوصول إلى {host}",
   "Reconnecting…": "جارٍ إعادة الاتصال…",

@@ -107,7 +107,7 @@ export function Page({
         palette
           .slice(0, 5)
           .map((color, index) => [`--rk-c${index + 1}`, safeCssColor(color)] as const)
-          .filter((entry): entry is readonly [string, string] => Boolean(entry[1])),
+          .filter(([, color]) => color !== undefined),
       )
     : undefined;
   return (

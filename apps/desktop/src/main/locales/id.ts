@@ -1,4 +1,6 @@
 export const ID_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "Tutup aplikasi VNBot yang lain sebelum menjalankan server ini.",
   "Can’t reach VNBot Cloud": "Tidak dapat menjangkau VNBot Cloud",
   "Can’t reach {host}": "Tidak dapat menjangkau {host}",
   "Reconnecting…": "Menyambungkan kembali…",

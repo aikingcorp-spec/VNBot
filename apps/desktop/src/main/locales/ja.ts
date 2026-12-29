@@ -1,4 +1,6 @@
 export const JA_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "このサーバーを起動する前に、もう一方の VNBot アプリを終了してください。",
   "Can’t reach VNBot Cloud": "VNBot Cloudに接続できません",
   "Can’t reach {host}": "{host}に接続できません",
   "Reconnecting…": "再接続しています…",

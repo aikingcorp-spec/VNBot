@@ -1,4 +1,6 @@
 export const HE_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "יש לסגור את אפליקציית VNBot האחרת לפני הפעלת השרת הזה.",
   "Can’t reach VNBot Cloud": "לא ניתן להתחבר אל VNBot Cloud",
   "Can’t reach {host}": "לא ניתן להתחבר אל {host}",
   "Reconnecting…": "מתחבר מחדש…",

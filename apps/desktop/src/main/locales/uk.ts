@@ -1,4 +1,6 @@
 export const UK_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "Закрийте інший застосунок VNBot, перш ніж запускати цей сервер.",
   "Can’t reach VNBot Cloud": "Не вдається підключитися до VNBot Cloud",
   "Can’t reach {host}": "Не вдається підключитися до {host}",
   "Reconnecting…": "Повторне підключення…",

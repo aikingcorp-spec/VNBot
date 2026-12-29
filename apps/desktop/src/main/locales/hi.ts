@@ -1,4 +1,6 @@
 export const HI_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "यह सर्वर शुरू करने से पहले दूसरा VNBot ऐप बंद करें।",
   "Can’t reach VNBot Cloud": "VNBot Cloud से कनेक्ट नहीं हो पा रहा",
   "Can’t reach {host}": "{host} से कनेक्ट नहीं हो पा रहा",
   "Reconnecting…": "फिर से कनेक्ट हो रहा है…",

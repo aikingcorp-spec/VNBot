@@ -9,7 +9,7 @@ import {
   toolActivityLine,
   usingKnownTool,
   usingRecordedStep,
-} from "../../../lib/tool-activity-label";
+} from "../tool-activity-label";
 import { currentWork } from "./tool-activity-view";
 
 /** Derives the live status line from the chat's real recorded work and activity events. */

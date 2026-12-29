@@ -1,4 +1,6 @@
 export const ES_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "Cierra la otra app de VNBot antes de iniciar este servidor.",
   "Can’t reach VNBot Cloud": "No se puede conectar con VNBot Cloud",
   "Can’t reach {host}": "No se puede conectar con {host}",
   "Reconnecting…": "Reconectando…",

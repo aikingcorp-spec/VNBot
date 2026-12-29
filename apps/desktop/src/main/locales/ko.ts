@@ -1,4 +1,6 @@
 export const KO_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "이 서버를 시작하기 전에 다른 VNBot 앱을 종료하세요.",
   "Can’t reach VNBot Cloud": "VNBot Cloud에 연결할 수 없습니다",
   "Can’t reach {host}": "{host}에 연결할 수 없습니다",
   "Reconnecting…": "다시 연결하는 중…",

@@ -1,4 +1,6 @@
 export const ZH_TW_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "啟動此伺服器前，請先結束另一個 VNBot 應用程式。",
   "Can’t reach VNBot Cloud": "無法連線至 VNBot Cloud",
   "Can’t reach {host}": "無法連線至 {host}",
   "Reconnecting…": "正在重新連線…",

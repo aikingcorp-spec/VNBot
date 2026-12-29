@@ -1,4 +1,6 @@
 export const TR_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "Bu sunucuyu başlatmadan önce diğer VNBot uygulamasını kapatın.",
   "Can’t reach VNBot Cloud": "VNBot Cloud adresine ulaşılamıyor",
   "Can’t reach {host}": "{host} adresine ulaşılamıyor",
   "Reconnecting…": "Yeniden bağlanılıyor…",

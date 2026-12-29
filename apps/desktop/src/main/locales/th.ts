@@ -1,4 +1,5 @@
 export const TH_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.": "ปิดแอป VNBot อีกตัวก่อนเริ่มเซิร์ฟเวอร์นี้",
   "Can’t reach VNBot Cloud": "ไม่สามารถเชื่อมต่อกับ VNBot Cloud ได้",
   "Can’t reach {host}": "ไม่สามารถเชื่อมต่อกับ {host} ได้",
   "Reconnecting…": "กำลังเชื่อมต่อใหม่…",
