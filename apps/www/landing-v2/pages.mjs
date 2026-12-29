@@ -100,7 +100,7 @@ export const viPages = {
             name: "Business",
             price: "Liên hệ",
             lead: "Khi doanh nghiệp cần hạ tầng riêng",
-            points: ["Máy Team trên máy chủ của bạn", "Bộ bot theo quy trình riêng", "Hợp đồng và hóa đơn"],
+            points: ["Triển khai trên máy chủ của bạn", "Bộ bot theo quy trình riêng", "Hợp đồng và hóa đơn"],
             cta: "aiking",
             ctaLabel: "Liên hệ AIKING",
           },
@@ -237,7 +237,7 @@ export const viPages = {
     needs: "Cần kết nối",
     schedule: "Lịch chạy",
     paused: "tạm dừng cho tới khi bạn bật",
-    plan: { free: "Miễn phí", starter: "gói Starter", pro: "gói Team" },
+    plan: CLOUD_COMMERCIAL_ENABLED ? { free: "Miễn phí", starter: "gói Standard", pro: "gói Pro" } : { free: "Miễn phí", starter: "gói Starter", pro: "gói Team" },
     install: "Thêm một bot vào đội của bạn",
     installHelp: "Trong app VNBot, mở Kho bot, chọn mẫu rồi bấm Tạo bot. Bạn quyết định khi nào bot bắt đầu chạy.",
     storeLine: "Tìm thêm skill, template và workflow trên AIKING Store",
@@ -247,7 +247,7 @@ export const viPages = {
     description: "Cả công ty một đội AI, mỗi phòng ban một không gian riêng.",
     eyebrow: "Cho doanh nghiệp",
     h1: "Cả công ty một đội AI",
-    sub: "Mỗi phòng ban một không gian riêng. Cả công ty dùng chung một hạ tầng hoặc gói Team khi VNBot Cloud ra mắt.",
+    sub: CLOUD_COMMERCIAL_ENABLED ? "Mỗi phòng ban một không gian riêng. Cả công ty dùng chung một hạ tầng hoặc gói Pro trên VNBot Cloud." : "Mỗi phòng ban một không gian riêng. Cả công ty dùng chung một hạ tầng hoặc gói Team khi VNBot Cloud ra mắt.",
     orgTitle: "Mỗi phòng ban một không gian làm việc",
     orgPoints: [
       { text: "Mời đồng nghiệp vào Organization bằng email." },
@@ -262,7 +262,7 @@ export const viPages = {
     ],
     plansTitle: "Gói cho đội",
     faq: [
-      { q: "Nhân viên có phải mua gói riêng không?", a: "Không. Với Docker tự vận hành hoặc gói Team khi Cloud ra mắt, nhân viên trong Organization dùng chung không gian làm việc." },
+      { q: "Nhân viên có phải mua gói riêng không?", a: "Không. Với Docker tự vận hành hoặc " + (CLOUD_COMMERCIAL_ENABLED ? "gói Pro trên VNBot Cloud" : "gói Team khi Cloud ra mắt") + ", nhân viên trong Organization dùng chung không gian làm việc." },
       { q: "Có hóa đơn cho công ty không?", a: "Có. AIKING xuất hóa đơn VAT cho doanh nghiệp ký hợp đồng Business." },
       { q: "Chúng tôi muốn chạy trên máy chủ riêng?", a: "Bạn có thể tự vận hành VNBot bằng Docker trên VPS Linux, kể cả với tài khoản chưa có gói Cloud. Nếu muốn AIKING triển khai cho doanh nghiệp, chọn Business." },
     ],
@@ -385,7 +385,7 @@ export const viPages = {
     eyebrow: "Pháp lý",
     h1: "Chính sách bảo mật",
     sub: "Dữ liệu làm việc thuộc về bạn. Trên VNBot Desktop và bản tự vận hành, dữ liệu ở ngay thiết bị hoặc máy chủ bạn chọn.",
-    updated: "Cập nhật lần cuối: 02/12/2026 · Đơn vị chịu trách nhiệm: AIKING",
+    updated: CLOUD_COMMERCIAL_ENABLED ? "Cập nhật lần cuối: 29/12/2026 · Đơn vị chịu trách nhiệm: AIKING" : "Cập nhật lần cuối: 02/12/2026 · Đơn vị chịu trách nhiệm: AIKING",
     sections: [
       {
         title: "1. Dữ liệu khi bạn dùng VNBot Desktop",
@@ -412,6 +412,24 @@ export const viPages = {
           "Bạn có thể xuất bot ra tệp sao lưu hoặc xóa dữ liệu cục bộ bất kỳ lúc nào ngay trên ứng dụng. Đối với dữ liệu tài khoản trực tuyến, bạn có thể gửi yêu cầu truy xuất hoặc xóa dữ liệu về email hello@vnbot.run.",
         ],
       },
+      ...(CLOUD_COMMERCIAL_ENABLED
+        ? [
+            {
+              title: "5. Dữ liệu khi bạn dùng VNBot Cloud",
+              paragraphs: [
+                "Cuộc trò chuyện, tệp, cấu hình bot và khóa kết nối của bạn được lưu trên hạ tầng do AIKING vận hành để bot làm việc cả khi bạn tắt máy. Số điện thoại chỉ dùng để xác minh lượt dùng thử qua Zalo.",
+                "Khi bạn giao việc, yêu cầu được gửi tới nhà cung cấp AI và ứng dụng bạn đã kết nối.",
+              ],
+            },
+            {
+              title: "6. Đo lượt truy cập trang vnbot.run",
+              paragraphs: [
+                "Chúng tôi đếm lượt xem trang, lượt bấm nút, quốc gia, loại thiết bị và trang web đã giới thiệu bạn tới. Số đếm không kèm tên, email hay địa chỉ IP của bạn.",
+                "Nếu bạn tới từ trang khác hoặc từ quảng cáo, trình duyệt giữ tên nguồn đó trong một cookie 30 ngày. Khi bạn tạo tài khoản, tên nguồn được lưu cùng tài khoản để chúng tôi biết kênh nào có ích.",
+              ],
+            },
+          ]
+        : []),
     ],
   },
   support: {
@@ -562,7 +580,7 @@ export const enPages = {
             name: "Business",
             price: "Contact us",
             lead: "When the company needs its own infrastructure",
-            points: ["A Team computer on your own server", "Bộ bot built around your process", "Contract and invoices"],
+            points: ["Deployed on your own server", "Bộ bot built around your process", "Contract and invoices"],
             cta: "aiking",
             ctaLabel: "Talk to AIKING",
           },
@@ -721,7 +739,7 @@ export const enPages = {
     needs: "Connects to",
     schedule: "Schedule",
     paused: "paused until you turn it on",
-    plan: { free: "Free", starter: "Starter", pro: "Team" },
+    plan: CLOUD_COMMERCIAL_ENABLED ? { free: "Free", starter: "Standard", pro: "Pro" } : { free: "Free", starter: "Starter", pro: "Team" },
     install: "Add a bot to your team",
     installHelp: "In the VNBot app, open Kho bot, choose a template and select Create bot. Turn on its schedule when you’re ready.",
     storeLine: "Find more skills, templates and workflows on AIKING Store",
@@ -731,7 +749,7 @@ export const enPages = {
     description: "One AI team for the company, one space per department.",
     eyebrow: "For business",
     h1: "One AI team for the whole company",
-    sub: "A space per department, whether self-hosted on your infrastructure or on VNBot Cloud when it launches.",
+    sub: "A space per department, whether self-hosted on your infrastructure or on VNBot Cloud" + (CLOUD_COMMERCIAL_ENABLED ? "." : " when it launches."),
     orgTitle: "A workspace for each department",
     orgPoints: [
       { text: "Invite colleagues to your Organization by email." },
@@ -746,7 +764,7 @@ export const enPages = {
     ],
     plansTitle: "Plans for teams",
     faq: [
-      { q: "Does every employee need a plan?", a: "No. Self-hosted team setups and the upcoming Team plan cover team members in one Organization." },
+      { q: "Does every employee need a plan?", a: "No. Self-hosted team setups and the " + (CLOUD_COMMERCIAL_ENABLED ? "Pro plan" : "upcoming Team plan") + " cover team members in one Organization." },
       { q: "Can we get a company invoice?", a: "Yes. AIKING issues invoices to companies on Business agreements." },
       { q: "We want to run it on our own servers.", a: "Self-host with Docker on your own Linux VPS, including with an account without a Cloud plan. Choose Business if you want AIKING to deploy it for your company." },
     ],
@@ -868,7 +886,7 @@ export const enPages = {
     eyebrow: "Legal",
     h1: "Privacy Policy",
     sub: "Your work belongs to you. With VNBot Desktop and self-hosting, your data stays on the machine you choose.",
-    updated: "Last updated: 2 December 2026 · Controller: AIKING",
+    updated: CLOUD_COMMERCIAL_ENABLED ? "Last updated: 29 December 2026 · Controller: AIKING" : "Last updated: 2 December 2026 · Controller: AIKING",
     sections: [
       {
         title: "1. Data on VNBot Desktop",
@@ -895,6 +913,24 @@ export const enPages = {
           "You can export bots to files or remove local data at any time inside the app. To request access or deletion for online account records, email hello@vnbot.run.",
         ],
       },
+      ...(CLOUD_COMMERCIAL_ENABLED
+        ? [
+            {
+              title: "5. Data on VNBot Cloud",
+              paragraphs: [
+                "Conversations, files, bot definitions and connection keys are stored on infrastructure run by AIKING, so bots keep working while your computer is off. Your phone number is used only to verify the trial through Zalo.",
+                "When you run tasks, requests go to the AI provider and the apps you connected.",
+              ],
+            },
+            {
+              title: "6. Measuring visits to vnbot.run",
+              paragraphs: [
+                "We count page views, button clicks, country, device type and the site that referred you. These counts carry no name, email or IP address.",
+                "If you arrive from another site or an ad, your browser keeps that source name in a cookie for 30 days. When you create an account, the source name is saved with it so we know which channels help.",
+              ],
+            },
+          ]
+        : []),
     ],
   },
   support: {

@@ -300,7 +300,7 @@ export const comparisons = [
       [
         ["Tên miền của máy và quyền Team", "A server address and a team subscription"],
         [
-          "Tên miền riêng dẫn đến máy chủ mà bạn quản trị. Cổng điều khiển từ xa của AIKING là một dịch vụ khác. Organization quản lý thành viên; quyền của gói Team đi theo gói. Nếu muốn cài trên VPS, xem trạng thái bản Docker trong hướng dẫn trước khi thuê máy.",
+          "Tên miền riêng dẫn đến máy chủ mà bạn quản trị. Cổng điều khiển từ xa của AIKING là một dịch vụ khác. Organization quản lý thành viên; quyền của gói Pro đi theo gói. Nếu muốn cài trên VPS, xem trạng thái bản Docker trong hướng dẫn trước khi thuê máy.",
           "A custom domain points to the server you administer. AIKING’s remote access portal is a separate service. An Organization manages members; Team entitlements come with the plan. For a VPS installation, check the Docker release status in the guide before renting a server.",
         ],
       ],

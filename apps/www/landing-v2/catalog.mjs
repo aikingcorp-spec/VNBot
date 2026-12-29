@@ -202,7 +202,7 @@ export function catalogShelf(t, preview) {
 function access(t, tpl) {
   if (tpl.access && tpl.access !== "free") {
     if (t.lang === "vi") return tpl.accessLabel;
-    return tpl.access.plans.map((p) => ({ standard: "Starter", pro: "Team" })[p]).join(" / ");
+    return tpl.access.plans.map((p) => ({ standard: CLOUD_COMMERCIAL_ENABLED ? "Standard" : "Starter", pro: CLOUD_COMMERCIAL_ENABLED ? "Pro" : "Team" })[p]).join(" / ");
   }
   return t.pages.kho.plan[tpl.requiredPlan ?? "free"];
 }
