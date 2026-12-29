@@ -115,6 +115,7 @@ export * from "./integrations/connected-apps.js";
 export * from "./integrations/connection-catalog.js";
 export * from "./integrations/featured-connectors.js";
 export * from "./integrations/integration-catalog.js";
+export * from "./integrations/integration-home.js";
 export * from "./integrations/integration-catalog-search.js";
 export * from "./integrations/mcp.js";
 export * from "./integrations/mcp-app.js";

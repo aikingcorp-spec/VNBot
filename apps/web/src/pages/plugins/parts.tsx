@@ -14,6 +14,8 @@ import {
   serviceIconFor,
 } from "../../components/integrations/plugin-marketplace";
 import { useCatalogIconVisibility } from "../../components/integrations/use-catalog-icon-visibility";
+import { catalogDescription } from "../../lib/catalog-text";
+import { appPurpose } from "./app-purpose";
 import type { PluginConnections } from "./use-plugin-connections";
 
 export function ConnectorIcon({ name, logo }: { name: string; logo?: string | null }) {
@@ -27,13 +29,13 @@ export function ConnectorIcon({ name, logo }: { name: string; logo?: string | nu
       alt=""
       decoding="async"
       onError={() => setFailedLogo(logo)}
-      className="h-9 w-9 shrink-0 rounded-xl bg-accent object-contain"
+      className="size-10 shrink-0 rounded-xl bg-accent object-contain"
     />
   ) : (
     <div
       ref={placeholderRef}
       aria-hidden="true"
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-body font-semibold text-foreground"
+      className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-body font-semibold text-foreground"
     >
       {ServiceIcon ? <ServiceIcon aria-hidden="true" className="size-4" /> : Array.from(name)[0]}
     </div>
@@ -95,73 +97,92 @@ export type TileContext = {
   /** Managed apps whose brand also has a plugin, keyed by catalog item. */
   pluginForApp: Map<string, PluginMarketplaceEntry>;
   onOpenApp: (item: ConnectionCatalogItem) => void;
-  organizationName?: string | null;
-  onOpenDetail: (item: ConnectionCatalogItem) => void;
   /** Opens where a chat app is set up; absent where that cannot be reached. */
   onOpenChatApp?: () => void;
 };
 
-/** An app in the catalog with its Add or Added button; a connected app opens its page. */
+/** One app in a list. The whole row opens its page; a quiet mark says it is already added. */
+export function AppRow({
+  icon,
+  name,
+  description,
+  label,
+  added,
+  busy,
+  testId,
+  onOpen,
+}: {
+  icon: ReactNode;
+  name: string;
+  description?: ReactNode;
+  label: string;
+  added?: boolean;
+  busy?: boolean;
+  testId?: string;
+  onOpen: () => void;
+}) {
+  return (
+    <div data-testid={testId} className={`${ROW_SHELL} ${ROW_HOVER}`}>
+      <button type="button" className={ROW_BUTTON} aria-label={label} onClick={onOpen}>
+        {icon}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body-lg font-medium text-foreground">{name}</span>
+          {description ? (
+            <span className="block truncate text-body-sm text-muted-foreground">{description}</span>
+          ) : null}
+        </span>
+        {busy || added ? (
+          <span className="flex shrink-0 items-center gap-1 text-body-sm text-muted-foreground">
+            {busy ? (
+              <Trans>Adding…</Trans>
+            ) : (
+              <>
+                <Check aria-hidden="true" className="size-3.5 text-success" />
+                <Trans>Added</Trans>
+              </>
+            )}
+          </span>
+        ) : null}
+      </button>
+    </div>
+  );
+}
+
+/** An app of the managed catalog; its page connects it, or manages it once connected. */
 export function CatalogTile({
   item,
-  label,
-  logo,
-  tileTestId: tileTestIdOption,
+  tileTestId = true,
   context,
 }: {
   item: ConnectionCatalogItem;
-  label: string;
-  logo?: string | null;
   tileTestId?: boolean;
   context: TileContext;
 }) {
-  const { connections, pluginForApp, onOpenApp, onOpenChatApp } = context;
+  const { t, i18n } = useLingui();
+  const { connections, onOpenApp } = context;
   const connected = connections.itemConnected(item);
-  const openable = connected || pluginForApp.has(catalogItemKey(item));
-  const tileTestId = tileTestIdOption !== false && connected;
-  const icon = <ConnectorIcon name={label} logo={logo} />;
-  const title = (
-    <div className="min-w-0 flex-1 text-start">
-      <div className="truncate text-body-lg font-medium text-foreground">{label}</div>
-      {catalogItemAccounts(connections.connections, item).some((row) => row.organization) ? (
-        <div className="text-body-sm text-muted-foreground">
-          <Trans>Organization</Trans>
-        </div>
-      ) : null}
-    </div>
-  );
-  const tile = (
-    <div
-      data-testid={tileTestId ? `connection-tile-${item.slug.toLowerCase()}` : undefined}
-      className={`${ROW_SHELL} self-start${openable ? ` ${ROW_HOVER}` : ""}`}
-    >
-      {openable ? (
-        <button type="button" className={ROW_BUTTON} onClick={() => onOpenApp(item)}>
-          {icon}
-          {title}
-        </button>
-      ) : (
-        <>
-          {icon}
-          {title}
-        </>
-      )}
-      <CatalogActions item={item} label={label} context={context} />
-    </div>
-  );
-  // Before connecting is when the two are mixed up; a connected app says it on its page.
-  if (!item.chatApp || connected || !onOpenChatApp) return tile;
+  const purpose = appPurpose(item);
+  const shared = catalogItemAccounts(connections.connections, item).some((row) => row.organization);
+  const { name } = item;
   return (
-    <div className="min-w-0">
-      {tile}
-      <p
-        data-testid="chat-app-hint"
-        className="-mt-1.5 flex flex-wrap gap-x-1.5 ps-14.5 pe-2.5 pb-2 text-body-sm text-muted-foreground"
-      >
-        <Trans>Tools for your bot.</Trans>
-        <ChatAppLink name={label} onOpen={onOpenChatApp} />
-      </p>
-    </div>
+    <AppRow
+      icon={<ConnectorIcon name={name} logo={item.logo} />}
+      name={name}
+      description={
+        shared ? (
+          <Trans>Organization</Trans>
+        ) : purpose ? (
+          i18n._(purpose)
+        ) : (
+          catalogDescription(item.description ?? "")
+        )
+      }
+      label={connected ? t`Added: ${name}` : t`Add ${name}`}
+      added={connected}
+      busy={connections.pending === catalogItemKey(item)}
+      testId={tileTestId && connected ? `connection-tile-${item.slug.toLowerCase()}` : undefined}
+      onOpen={() => onOpenApp(item)}
+    />
   );
 }
 
@@ -175,55 +196,5 @@ export function ChatAppLink({ name, onOpen }: { name: string; onOpen: () => void
     >
       <Trans>Chat from {name}</Trans>
     </button>
-  );
-}
-
-function CatalogActions({
-  item,
-  label,
-  context,
-}: {
-  item: ConnectionCatalogItem;
-  label: string;
-  context: TileContext;
-}) {
-  const { t } = useLingui();
-  const { connections, onOpenApp, onOpenDetail } = context;
-  const key = catalogItemKey(item);
-  const connected = connections.itemConnected(item);
-  const connecting = connections.pending === key;
-  const name = label;
-  if (connected) {
-    return (
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        aria-label={connecting ? undefined : t`Added: ${name}`}
-        disabled={connecting}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpenApp(item);
-        }}
-      >
-        {connecting ? <Trans>Adding…</Trans> : <Trans>Added</Trans>}
-      </Button>
-    );
-  }
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      aria-label={connecting ? undefined : t`Add ${label}`}
-      disabled={connecting}
-      onClick={(event) => {
-        event.stopPropagation();
-        if (context.organizationName) onOpenDetail(item);
-        else connections.connect(item);
-      }}
-    >
-      {connecting ? <Trans>Adding…</Trans> : <Trans>Add</Trans>}
-    </Button>
   );
 }

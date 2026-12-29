@@ -198,7 +198,12 @@ export function PluginRow({
   if (isForeignProductName(name)) return null;
   return (
     <div data-testid="plugin-row" className={`${ROW_SHELL} ${ROW_HOVER}`}>
-      <button type="button" onClick={onOpen} className={ROW_BUTTON}>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={ROW_BUTTON}
+        aria-label={installed ? t`Added: ${name}` : t`Add ${name}`}
+      >
         <PluginLogo
           name={name}
           logo={logo}
@@ -215,16 +220,13 @@ export function PluginRow({
             </span>
           ) : null}
         </span>
+        {installed ? (
+          <span className="flex shrink-0 items-center gap-1 text-body-sm text-muted-foreground">
+            <Check aria-hidden="true" className="size-3.5 text-success" />
+            <Trans>Added</Trans>
+          </span>
+        ) : null}
       </button>
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        aria-label={installed ? t`Added: ${name}` : t`Add ${name}`}
-        onClick={onOpen}
-      >
-        {installed ? <Trans>Added</Trans> : <Trans>Add</Trans>}
-      </Button>
     </div>
   );
 }

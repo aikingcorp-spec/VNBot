@@ -25994,3 +25994,90 @@ msgstr "Không lưu giữ dữ liệu"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Mã bưu chính"
+
+msgid "Popular"
+msgstr "Hay dùng"
+
+msgid "From VNBot"
+msgstr "Của VNBot"
+
+msgid "See all"
+msgstr "Xem tất cả"
+
+msgid "Included with a plan"
+msgstr "Có trong gói"
+
+msgid "On VNBot Cloud"
+msgstr "Có ở VNBot Cloud"
+
+msgid "Selling"
+msgstr "Bán hàng"
+
+msgid "Coding"
+msgstr "Lập trình"
+
+msgid "Message your bot from {name}"
+msgstr "Nhắn với bot từ {name}"
+
+msgid "Read and update tables"
+msgstr "Đọc và ghi bảng dữ liệu"
+
+msgid "Follow tasks and projects"
+msgstr "Theo dõi công việc và dự án"
+
+msgid "Find and edit designs"
+msgstr "Tìm và sửa thiết kế"
+
+msgid "Read and send messages"
+msgstr "Đọc và gửi tin nhắn"
+
+msgid "Find and save files"
+msgstr "Tìm và lưu tệp"
+
+msgid "Your shop's Page and messages"
+msgstr "Trang và tin nhắn của shop"
+
+msgid "Read designs"
+msgstr "Đọc bản thiết kế"
+
+msgid "Code and issues"
+msgstr "Mã nguồn và phiếu lỗi"
+
+msgid "Read and draft email"
+msgstr "Đọc và soạn thư"
+
+msgid "See and book appointments"
+msgstr "Xem và đặt lịch hẹn"
+
+msgid "Write and edit documents"
+msgstr "Viết và sửa tài liệu"
+
+msgid "Read and fill in spreadsheets"
+msgstr "Đọc và ghi bảng tính"
+
+msgid "Customers and deals"
+msgstr "Khách hàng và cơ hội bán"
+
+msgid "Posts and messages"
+msgstr "Bài đăng và tin nhắn"
+
+msgid "Notes and documents"
+msgstr "Ghi chú và tài liệu"
+
+msgid "Orders and products"
+msgstr "Đơn hàng và sản phẩm"
+
+msgid "Payments and invoices"
+msgstr "Thanh toán và hóa đơn"
+
+msgid "All plugins"
+msgstr "Tất cả plugin"
+
+msgid "Write and edit presentations"
+msgstr "Viết và sửa bài trình bày"
+
+msgid "Customer conversations"
+msgstr "Trò chuyện với khách"
+
+msgid "Facebook and Instagram ads"
+msgstr "Quảng cáo Facebook và Instagram"

@@ -25994,3 +25994,90 @@ msgstr "Zero data retention"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
+
+msgid "Popular"
+msgstr "Popular"
+
+msgid "From VNBot"
+msgstr "From VNBot"
+
+msgid "See all"
+msgstr "See all"
+
+msgid "Included with a plan"
+msgstr "Included with a plan"
+
+msgid "On VNBot Cloud"
+msgstr "On VNBot Cloud"
+
+msgid "Selling"
+msgstr "Selling"
+
+msgid "Coding"
+msgstr "Coding"
+
+msgid "Message your bot from {name}"
+msgstr "Message your bot from {name}"
+
+msgid "Read and update tables"
+msgstr "Read and update tables"
+
+msgid "Follow tasks and projects"
+msgstr "Follow tasks and projects"
+
+msgid "Find and edit designs"
+msgstr "Find and edit designs"
+
+msgid "Read and send messages"
+msgstr "Read and send messages"
+
+msgid "Find and save files"
+msgstr "Find and save files"
+
+msgid "Your shop's Page and messages"
+msgstr "Your shop's Page and messages"
+
+msgid "Read designs"
+msgstr "Read designs"
+
+msgid "Code and issues"
+msgstr "Code and issues"
+
+msgid "Read and draft email"
+msgstr "Read and draft email"
+
+msgid "See and book appointments"
+msgstr "See and book appointments"
+
+msgid "Write and edit documents"
+msgstr "Write and edit documents"
+
+msgid "Read and fill in spreadsheets"
+msgstr "Read and fill in spreadsheets"
+
+msgid "Customers and deals"
+msgstr "Customers and deals"
+
+msgid "Posts and messages"
+msgstr "Posts and messages"
+
+msgid "Notes and documents"
+msgstr "Notes and documents"
+
+msgid "Orders and products"
+msgstr "Orders and products"
+
+msgid "Payments and invoices"
+msgstr "Payments and invoices"
+
+msgid "All plugins"
+msgstr "All plugins"
+
+msgid "Write and edit presentations"
+msgstr "Write and edit presentations"
+
+msgid "Customer conversations"
+msgstr "Customer conversations"
+
+msgid "Facebook and Instagram ads"
+msgstr "Facebook and Instagram ads"

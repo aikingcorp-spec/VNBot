@@ -127,16 +127,25 @@ export function usePluginConnections({
   const loadError = integrations.error
     ? errorText(integrations.error, t`Could not load integrations`)
     : null;
+  // Before connecting there is nothing to allow or block.
+  const toolsKey =
+    detailKey &&
+    catalog.some(
+      (item) =>
+        item.connectorId === detailKey.connectorId &&
+        item.slug === detailKey.slug &&
+        isCatalogItemConnected(connections, item),
+    )
+      ? detailKey
+      : null;
   const toolsQuery = useQuery(
     queries.connections.tools.queryOptions({
-      input: detailKey
-        ? { connectorId: detailKey.connectorId, provider: detailKey.slug }
-        : skipToken,
+      input: toolsKey ? { connectorId: toolsKey.connectorId, provider: toolsKey.slug } : skipToken,
     }),
   );
-  const tools = (detailKey && toolsQuery.data) || [];
-  const toolsLoading = Boolean(detailKey) && toolsQuery.isLoading;
-  const toolsFailed = Boolean(detailKey) && toolsQuery.isError;
+  const tools = (toolsKey && toolsQuery.data) || [];
+  const toolsLoading = Boolean(toolsKey) && toolsQuery.isLoading;
+  const toolsFailed = Boolean(toolsKey) && toolsQuery.isError;
 
   function updateIntegrations(
     update: (

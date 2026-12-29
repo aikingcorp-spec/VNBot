@@ -3,12 +3,14 @@ import type { ConnectionCatalogItem } from "@rakazo/contracts";
 import { CONNECTION_LABEL_MAX_LENGTH } from "@rakazo/contracts";
 import type { ConnectionOwnerChoice } from "@rakazo/core";
 import { catalogItemAccounts, catalogItemKey } from "@rakazo/core";
-import { Button, FormActions, Input, Spinner } from "@rakazo/ui-web";
+import { Button, Input, Spinner } from "@rakazo/ui-web";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useState } from "react";
 import { ConnectionOwnerPicker } from "../../components/integrations/connection-owner-picker";
 import { serviceIconFor } from "../../components/integrations/plugin-marketplace";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
+import { catalogDescription } from "../../lib/catalog-text";
+import { appPurpose } from "./app-purpose";
 import { ChatAppLink } from "./parts";
 import { ToolPermissions } from "./tool-permissions";
 import type { PluginConnections } from "./use-plugin-connections";
@@ -27,7 +29,10 @@ export function ConnectorDetail({
   onBack: () => void;
   onOpenChatApp?: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const { name } = item;
+  const purpose = appPurpose(item);
+  const about = purpose ? i18n._(purpose) : catalogDescription(item.description ?? "");
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
   const ServiceIcon = serviceIconFor(item.name);
   const logoFailed = Boolean(item.logo) && failedLogo === item.logo;
@@ -55,15 +60,17 @@ export function ConnectorDetail({
   const connectButton = (
     <Button
       type="button"
-      variant="secondary"
+      variant={adding ? "default" : "secondary"}
+      size={adding ? "xl" : undefined}
+      className={adding ? "w-full" : undefined}
       disabled={connecting || uninstalling}
       onClick={() => connect(item, organizationName ? owner : "me")}
     >
-      <Plus data-icon="inline-start" />
+      {adding ? null : <Plus data-icon="inline-start" />}
       {connecting ? (
         <Trans>Adding…</Trans>
       ) : adding ? (
-        <Trans>Connect</Trans>
+        <Trans>Connect {name}</Trans>
       ) : (
         <Trans>Add another</Trans>
       )}
@@ -73,9 +80,9 @@ export function ConnectorDetail({
   const hasRows = accounts.length > 0 || Boolean(organizationName);
 
   return (
-    <div data-testid="connection-detail" className="space-y-5">
+    <div data-testid="connection-detail" className="mx-auto w-full max-w-2xl space-y-6 px-2">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
           <Button
             type="button"
             variant="ghost"
@@ -93,18 +100,23 @@ export function ConnectorDetail({
               loading="lazy"
               decoding="async"
               onError={() => setFailedLogo(item.logo ?? null)}
-              className="h-9 w-9 shrink-0 rounded-xl bg-accent object-contain"
+              className="size-12 shrink-0 rounded-2xl bg-accent object-contain"
             />
           ) : (
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-body font-semibold text-foreground">
+            <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent text-body font-semibold text-foreground">
               {ServiceIcon ? (
-                <ServiceIcon aria-hidden="true" className="size-4" />
+                <ServiceIcon aria-hidden="true" className="size-5" />
               ) : (
                 Array.from(item.name)[0]
               )}
             </div>
           )}
-          <div className="truncate text-heading3 font-medium text-foreground">{item.name}</div>
+          <div className="min-w-0">
+            <div className="truncate text-heading3 font-medium text-foreground">{item.name}</div>
+            {about ? (
+              <p className="line-clamp-2 text-body-sm text-muted-foreground">{about}</p>
+            ) : null}
+          </div>
         </div>
         {!shared && !adding ? (
           <Button
@@ -200,7 +212,7 @@ export function ConnectorDetail({
             ) : null}
           </SettingsGroup>
         ) : null}
-        {adding || !hasRows ? <FormActions>{connectButton}</FormActions> : null}
+        {adding || !hasRows ? connectButton : null}
       </section>
 
       {toolsFailed ? (
