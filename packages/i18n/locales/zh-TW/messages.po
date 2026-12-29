@@ -539,6 +539,10 @@ msgstr "{bot}，已連結至 {app}"
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {要刪除 {name} 及其 # 個機器人嗎？} other {要刪除 {name} 及其 # 個機器人嗎？}}"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "{botName} is answering this customer."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} 正在使用"
@@ -1075,6 +1079,10 @@ msgstr "{provider} 目前負載過高。請稍後再試。"
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is rate limiting requests. Try again shortly."
 msgstr "{provider} 正在限制請求頻率。請稍後重試。"
+
+#: packages/i18n/src/run-error.ts
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1795,6 +1803,10 @@ msgstr "新增 {name}"
 msgid "Add {title} to cart"
 msgstr "將 {title} 加入購物車"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Add a backup AI"
+msgstr ""
+
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
@@ -2149,6 +2161,10 @@ msgstr "將新增"
 #: packages/i18n/src/account/member-usage.ts
 msgid "Admin"
 msgstr "管理員"
+
+#: packages/i18n/src/account/server-admin.ts
+msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
+msgstr ""
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2728,6 +2744,10 @@ msgstr "接聽"
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Answer customers right in Zalo"
 msgstr "直接在 Zalo 中回覆客戶"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Answer in groups when someone calls its name"
+msgstr ""
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3432,6 +3452,7 @@ msgstr "返回 {email}"
 msgid "Back to chat"
 msgstr "返回聊天"
 
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Back to chats"
 msgstr "返回聊天"
@@ -3440,6 +3461,10 @@ msgstr "返回聊天"
 #: apps/web/src/components/pages/PageReviewHost.tsx
 msgid "Back to comments"
 msgstr "返回留言"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Back to customers"
+msgstr ""
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -3512,10 +3537,6 @@ msgstr "好友購買 Standard 方案"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Bạn cần xác minh email để nhận bot từ link này."
 msgstr "你需要驗證電子郵件才能透過此連結接收機器人。"
-
-#: packages/i18n/src/account/server-admin.ts
-msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr ""
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Bạn chưa cấp quyền cho ứng dụng."
@@ -3593,10 +3614,6 @@ msgstr "基本驗證（{username}）"
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Basics"
 msgstr "基礎"
-
-#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
-msgid "Turn on admin access to set these apps up yourself."
-msgstr ""
 
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
@@ -5114,6 +5131,10 @@ msgstr "請在語音設定中選擇通話模型後重試。"
 msgid "Choose a collection"
 msgstr "選擇集合"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Choose a customer to read the chat."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
 msgstr "請選擇不含隱私資訊的其他視窗並重新分享。"
@@ -5228,10 +5249,6 @@ msgstr "選擇備份"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose bot exports"
 msgstr "選擇機器人匯出檔"
-
-#: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Choose Create bot and give it your shop's name."
-msgstr "選擇「建立機器人」並填入你的商店名稱。"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Choose event"
@@ -6906,6 +6923,10 @@ msgstr "無法變更可用範圍"
 msgid "Could not change which bots can use this app"
 msgstr "無法變更哪些機器人可以使用此應用程式"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not change who answers"
+msgstr ""
+
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
 msgid "Could not change who can view this page. Try again."
@@ -7711,6 +7732,7 @@ msgstr "無法載入此機器人"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Could not load this chat."
 msgstr "無法載入此對話。"
 
@@ -7755,6 +7777,10 @@ msgstr "無法載入此空間可用的內容。"
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "無法載入你的帳戶"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not load your customers right now."
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -8269,6 +8295,10 @@ msgstr "無法儲存工具存取權"
 msgid "Could not save voice settings"
 msgstr "無法儲存語音設定"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Could not save whom it answers"
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
 msgstr "無法儲存你的 Composio 金鑰"
@@ -8344,6 +8374,10 @@ msgstr "無法傳送文字紀錄"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Could not send verification code"
 msgstr "無法傳送驗證碼"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not send. Try again."
+msgstr ""
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9376,6 +9410,10 @@ msgstr "自訂伺服器 {host}"
 msgid "Custom…"
 msgstr "自訂…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Customer"
+msgstr ""
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
 msgstr "客戶對話"
@@ -9386,6 +9424,8 @@ msgid "Customer support"
 msgstr "客戶支援"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/space/Customers.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "Customers"
 msgstr "客戶"
 
@@ -10146,6 +10186,10 @@ msgstr "捨棄"
 msgid "Discard changes?"
 msgstr "要捨棄變更嗎？"
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Discard message"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
 msgstr "捨棄錄製內容"
@@ -10350,10 +10394,6 @@ msgstr "文件已變更，請重新開啟以編輯最新版本。"
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Đổi"
 msgstr "變更"
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Switch AI"
-msgstr ""
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Đổi email khác"
@@ -11285,6 +11325,10 @@ msgstr "此機器人空間中的每個人都能閱讀它從 {app} 收到的聊�
 msgid "Everyone in this Space"
 msgstr "此空間中的所有人"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Everyone who writes to this number"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
 msgstr "所有人的電腦執行於"
@@ -11742,6 +11786,10 @@ msgstr "用於"
 msgid "for {trialDays} days"
 msgstr "共 {trialDays} 天"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "For a number only the shop uses."
+msgstr ""
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
 msgstr "企業適用"
@@ -11845,6 +11893,10 @@ msgstr "週五"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Friend, X, search…"
 msgstr "朋友、X、搜尋…"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Friends and family are never read, saved or answered."
+msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12604,6 +12656,10 @@ msgstr "我需要加值稅發票"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I use another AI"
 msgstr "我使用其他 AI"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "I will answer"
+msgstr ""
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13612,6 +13668,10 @@ msgstr "允許機器人讀取應用程式使用狀況"
 msgid "Let bots use this computer"
 msgstr "允許機器人使用這部電腦"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Let the bot answer again"
+msgstr ""
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "讓 VNBot 在你選取區域時附上圖片。即使沒有此權限，你仍可選取文字。"
@@ -13803,6 +13863,7 @@ msgstr "即時工作狀態"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Load earlier messages"
 msgstr "載入更早的訊息"
@@ -13844,6 +13905,10 @@ msgstr "正在載入選項…"
 msgid "Loading collections…"
 msgstr "正在載入合集…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading customers…"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
 msgstr "正在載入事件…"
@@ -13874,6 +13939,10 @@ msgstr "正在載入會議…"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
 msgstr "正在載入記憶設定…"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading messages…"
+msgstr ""
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14120,10 +14189,6 @@ msgstr "邀請碼或邀請連結"
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết mời."
 msgstr "此邀請碼無法使用，請檢查邀請碼或邀請連結。"
-
-#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
-msgid "Signing code"
-msgstr ""
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -14436,11 +14501,6 @@ msgstr "另一台電腦將中斷遠端連線。"
 msgid "Máy này đang tắt hoặc mất mạng."
 msgstr "此電腦已關機或離線。"
 
-#. placeholder {0}: uniqueTimes.join(", ")
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "This computer must be on at {onAt}."
-msgstr ""
-
 #: packages/i18n/src/computer-usage.ts
 msgid "Máy nhỏ"
 msgstr "小型電腦"
@@ -14691,6 +14751,10 @@ msgstr "來自其他代理程式的訊息"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr "向群組傳訊息"
+
+#: apps/web/src/pages/shell/composer/use-offline-sends.ts
+msgid "Message not sent"
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15514,18 +15578,6 @@ msgstr "離線"
 msgid "Người được mời cũng nhận {welcome} credits khi mua gói đầu tiên."
 msgstr "受邀好友首次購買方案時也將獲得 {welcome} 額度。"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: you."
-msgstr ""
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: the Space owner."
-msgstr ""
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: the AI provider."
-msgstr ""
-
 #: apps/web/src/pages/shell/bots/bot-file-import.tsx
 msgid "Nhận bot"
 msgstr "領取機器人"
@@ -15701,6 +15753,10 @@ msgstr "沒有對話"
 msgid "No customers found."
 msgstr "找不到客戶。"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "No customers yet"
+msgstr ""
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No events are arriving"
@@ -15723,6 +15779,10 @@ msgstr "無帽飾"
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 msgid "No integrations recorded"
 msgstr "沒有已記錄的整合"
+
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "No internet connection. Your draft is still here."
+msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -16428,6 +16488,10 @@ msgstr "僅限我"
 msgid "Only owners and admins can view integrations."
 msgstr "只有擁有者和管理員可以檢視整合。"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Only people who are not my Zalo friends"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
 msgstr "僅機器人擁有者與空間擁有者有權存取。"
@@ -16594,6 +16658,10 @@ msgstr "開啟電腦設定"
 msgid "Open conversation"
 msgstr "開啟對話"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Open customer chats"
+msgstr ""
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
 msgstr "開啟桌面應用程式"
@@ -16719,8 +16787,8 @@ msgid "Open Zalo on the phone with this number, tap the code scanner and scan."
 msgstr "在綁定此號碼的手機上開啟 Zalo，點擊掃碼器並掃描。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Open Zalo on your phone and search for “Zalo Bot Creator”."
-msgstr "在手機上開啟 Zalo，搜尋「Zalo Bot Creator」。"
+msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
+msgstr ""
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17786,6 +17854,10 @@ msgstr "正在準備建議"
 msgid "Preparing transcript…"
 msgstr "正在準備文字紀錄…"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
+msgstr ""
+
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
 msgstr "請按下按鍵…"
@@ -18222,6 +18294,10 @@ msgstr "讀取技能"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "讀取用量"
+
+#: packages/i18n/src/workspace-apps.ts
+msgid "Read what customers write to your bots and answer them yourself"
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
@@ -19502,6 +19578,7 @@ msgstr "恢復通知"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Retry"
 msgstr "重試"
 
@@ -20702,6 +20779,7 @@ msgstr ""
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
 msgstr "傳送"
@@ -20740,6 +20818,10 @@ msgstr ""
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
 msgstr "每個對話傳送固定的工作階段 ID"
+
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Send again"
+msgstr ""
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -20869,7 +20951,9 @@ msgstr "轉錄完成後傳送…"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/lib/tool-activity-label.ts
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Sending…"
 msgstr "正在傳送…"
 
@@ -21676,6 +21760,10 @@ msgstr "已簽署"
 #: apps/web/src/pages/settings/AccountDataPage.tsx
 msgid "Signed in as {email}"
 msgstr "已登入為 {email}"
+
+#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
+msgid "Signing code"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22546,6 +22634,10 @@ msgstr "切換"
 msgid "Switch accounts, signed in as {0}"
 msgstr "切換帳號，目前登入為 {0}"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Switch AI"
+msgstr ""
+
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
 msgstr "仍要切換"
@@ -23205,10 +23297,6 @@ msgstr "將清除機器人的個別模型設定。你可以隨時為各機器人
 msgid "Them"
 msgstr "對方"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Add a backup AI"
-msgstr ""
-
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
@@ -23363,6 +23451,10 @@ msgstr "此機器人無法使用此項目。請在保管庫中變更，或忽略
 msgid "This bot has no name. Review it to give it one."
 msgstr "此機器人沒有名稱。請檢查並為它命名。"
 
+#: packages/i18n/src/user-error.ts
+msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "此機器人執行在這臺電腦上，而不是 Linux 桌面。Shell 和檔案使用你的主目錄。"
@@ -23434,6 +23526,10 @@ msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
+msgstr ""
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "This computer must be on at {onAt}."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23584,10 +23680,18 @@ msgstr "此模型無法讀取圖片。請選擇支援圖片的模型。"
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "此模型無法讀取圖片。請選擇支援圖片的模型。"
 
+#: packages/i18n/src/run-error.ts
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model is temporarily unavailable. Try again after {time}."
 msgstr "此模型暫時無法使用。請在 {time} 後再試。"
+
+#: packages/i18n/src/run-error.ts
+msgid "This model provider is not allowed on this server."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23876,6 +23980,10 @@ msgstr ""
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
 msgstr "本週"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
+msgstr ""
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24365,7 +24473,7 @@ msgid "Try it"
 msgstr "試試看"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Try it: write to it from another Zalo account. The chat appears in your list here."
+msgid "Try it: write to it from another Zalo account."
 msgstr ""
 
 #: apps/mobile/app/paywall.tsx
@@ -24388,6 +24496,14 @@ msgstr "關閉"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Turn on"
 msgstr "開啟"
+
+#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
+msgid "Turn on admin access to set these apps up yourself."
+msgstr ""
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Turn on remote access"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -24487,6 +24603,10 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
+#: packages/i18n/src/run-error.ts
+msgid "Unknown model for that provider"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -24539,6 +24659,7 @@ msgstr "未讀"
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Unread"
@@ -25507,6 +25628,10 @@ msgstr ""
 msgid "Waiting for microphone audio…"
 msgstr ""
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Waiting for network"
+msgstr ""
+
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
 msgstr ""
@@ -25808,6 +25933,10 @@ msgstr "啟用後，音訊會保留在這台 Mac 上。你的語音供應商會�
 msgid "When it finishes or needs input"
 msgstr "完成任務或需要輸入時"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "When someone writes to your shop on Zalo, the chat shows here."
+msgstr ""
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -25874,6 +26003,18 @@ msgstr "你的機器人使用哪些 LLM。"
 msgid "Which one?"
 msgstr ""
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the AI provider."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the Space owner."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: you."
+msgstr ""
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "誰可以開啟此頁面"
@@ -25891,6 +26032,10 @@ msgstr "誰可以使用"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "誰可以檢視"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Whom should it answer?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26023,6 +26168,10 @@ msgstr ""
 msgid "Write manually"
 msgstr "手動撰寫"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Write to {name}"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "寫下此例行任務要做的事。"
@@ -26125,9 +26274,18 @@ msgstr "昨天"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "你"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You answer"
+msgstr ""
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You are answering this customer. {botName} is resting."
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -26372,6 +26530,10 @@ msgstr "你的免費試用已開始"
 msgid "Your model provider"
 msgstr "你的模型供應商"
 
+#: packages/i18n/src/run-error.ts
+msgid "Your model provider"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider signed you out. Sign in again to keep using it."
@@ -26591,30 +26753,3 @@ msgstr "零資料保留"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "郵遞區號"
-
-msgid "Unknown model for that provider"
-msgstr ""
-
-msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr ""
-
-msgid "This model provider is not allowed on this server."
-msgstr ""
-
-msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr ""
-
-msgid "Waiting for network"
-msgstr ""
-
-msgid "Send again"
-msgstr ""
-
-msgid "Discard message"
-msgstr ""
-
-msgid "Message not sent"
-msgstr ""
-
-msgid "No internet connection. Your draft is still here."
-msgstr ""

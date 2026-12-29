@@ -1,0 +1,87 @@
+import { EventEmitter } from "node:events";
+import { flush } from "@rakazo/core/test-async";
+import { expect, it, vi } from "vitest";
+import type { API } from "zca-js";
+import { botMessage } from "./bot.js";
+import { Personal } from "./personal.js";
+import type { Event } from "./protocol.js";
+
+it("checks friendship and explicit account mentions before reading any personal content", async () => {
+  const friends = vi.fn(async () => [{ userId: "friend" }]);
+  const read = vi.fn(() => "hello");
+  const accepted: string[] = [];
+  const emit = async (event: Event) => {
+    if (event.type === "inbound") accepted.push(event.message.event);
+  };
+  const connect = async (audience?: { people: "everyone" | "strangers"; groups: boolean }) => {
+    const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
+    const api: API = {
+      listener,
+      getOwnId: () => "shop",
+      getAllFriends: friends,
+      sendMessage: vi.fn(),
+    };
+    const personal = new Personal(emit, async () => {}, audience);
+    await personal.start("{}", {
+      login: async () => api,
+      loginQR: vi.fn(),
+    });
+    if (!audience) {
+      await expect(
+        personal.send({ type: "send", chat: "friend", group: false, text: "hello" }),
+      ).rejects.toMatchObject({ code: "unavailable" });
+      expect(api.sendMessage).not.toHaveBeenCalled();
+    }
+    return (msgId: string, uidFrom: string, mention?: string, isBot = false) =>
+      listener.emit("message", {
+        threadId: mention === undefined ? uidFrom : "group",
+        type: mention === undefined ? 0 : 1,
+        isSelf: false,
+        data: {
+          msgId,
+          uidFrom,
+          isBot,
+          mentions: [{ uid: mention }],
+          get content() {
+            return read();
+          },
+        },
+      });
+  };
+  const receive = await connect();
+  receive("family", "friend");
+  receive("group-off", "customer", "shop");
+  receive("automation", "customer", undefined, true);
+  await flush();
+  friends.mockRejectedValueOnce(new Error("offline"));
+  receive("unknown", "customer");
+  await flush();
+  expect(read).not.toHaveBeenCalled();
+  receive("direct", "customer");
+  await flush();
+  const group = await connect({ people: "strangers", groups: true });
+  group("wrong", "customer", "another");
+  group("friend-mention", "friend", "shop");
+  group("mention", "customer", "shop");
+  await flush();
+  const everyone = await connect({ people: "everyone", groups: false });
+  everyone("opted-in", "friend");
+  everyone("group-still-off", "customer", "shop");
+  await flush();
+  expect(accepted).toEqual(["direct", "mention", "opted-in"]);
+});
+
+it("keeps standalone voice and link events, flags unsupported content and skips bots", () => {
+  const parse = (type: string, data: Record<string, unknown>) =>
+    botMessage({
+      event_name: `message.${type}.received`,
+      message: { message_id: "m", chat: { id: "chat" }, from: { id: "sender" }, ...data },
+    });
+  const url = "https://example.test/note";
+  expect(parse("voice", { voice_url: url })).toMatchObject({
+    files: [{ url, mimeType: "audio/mp4" }],
+  });
+  expect(parse("link", { link_url: url, caption: "" })?.text).toBe(url);
+  expect(parse("unsupported", {})).toMatchObject({ unsupported: true, text: expect.any(String) });
+  expect(parse("text", { text: "hello", from: { id: "peer", is_bot: true } })).toBeUndefined();
+});

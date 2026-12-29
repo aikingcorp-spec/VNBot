@@ -73,7 +73,36 @@ export interface TeamChatBridgeDeps {
 }
 
 type TargetBot = { id: string; spaceId: string; userId: string };
-type CustomerDelivery = { self: boolean; time: Date };
+type CustomerDelivery = { self: boolean; time: Date; history?: boolean; human?: boolean };
+
+/** More answers than a person can read this fast: two bots are talking to each other. */
+const LOOP_REPLIES = 15;
+const LOOP_WINDOW_MS = 10 * 60_000;
+
+async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId: string) {
+  const lastTakeover = await tx.externalMessage.findFirst({
+    where: { externalConversationId: id, engagementReason: "customer_takeover" },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  const since = new Date(
+    Math.max(Date.now() - LOOP_WINDOW_MS, lastTakeover?.createdAt.getTime() ?? 0),
+  );
+  // Count replies, not chunks.
+  const sent = await tx.messagingOutbound.findMany({
+    where: {
+      threadId,
+      kind: "team",
+      status: "sent",
+      sourceMessageId: { not: null },
+      createdAt: { gt: since },
+    },
+    distinct: ["sourceMessageId"],
+    select: { sourceMessageId: true },
+    take: LOOP_REPLIES,
+  });
+  return sent.length === LOOP_REPLIES;
+}
 
 type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0] & {
   externalConversation: { workspaceId: string };
@@ -369,7 +398,8 @@ export class TeamChatBridge {
       return this.deps.prisma.$transaction(async (tx) => {
         // Only a new delivery can change takeover or the reply window. A replay after
         // the owner resumed the bot must not pause it again.
-        let quiet = false;
+        let quiet = Boolean(customer?.history);
+        let takeover = false;
         if (customer) {
           const current = await tx.externalConversation.update({
             where: {
@@ -377,22 +407,30 @@ export class TeamChatBridge {
               botId: conversation.botId,
               spaceId: conversation.spaceId,
             },
-            data: customer.self ? { channelPaused: true } : { updatedAt: new Date() },
+            data: { updatedAt: new Date() },
             select: { channelPaused: true, channelInboundAt: true },
           });
-          quiet = Boolean(current.channelPaused);
-          if (!customer.self) {
-            await tx.externalConversation.update({
-              where: { id: conversation.id },
-              data: {
-                channelPaused: quiet,
-                channelInboundAt:
-                  current.channelInboundAt && current.channelInboundAt > customer.time
-                    ? current.channelInboundAt
-                    : customer.time,
-              },
-            });
-          } else {
+          takeover =
+            !quiet &&
+            (customer.self ||
+              (!current.channelPaused &&
+                !customer.human &&
+                (await needsTakeover(tx, conversation.id, message.conversationId))));
+          const paused = Boolean(current.channelPaused || takeover);
+          quiet ||= paused;
+          await tx.externalConversation.update({
+            where: { id: conversation.id },
+            data: {
+              channelPaused: paused,
+              channelInboundAt:
+                customer.self ||
+                customer.history ||
+                (current.channelInboundAt && current.channelInboundAt > customer.time)
+                  ? current.channelInboundAt
+                  : customer.time,
+            },
+          });
+          if (takeover) {
             await tx.externalMessage.updateMany({
               where: {
                 externalConversationId: conversation.id,
@@ -426,6 +464,7 @@ export class TeamChatBridge {
               data: {
                 ...messageFields(conversation.id, message),
                 status: quiet ? "ignored" : status,
+                engagementReason: takeover ? "customer_takeover" : null,
               },
             });
         if (!quiet) await this.scheduleIn(tx, recorded.id, conversation.id, status, message);

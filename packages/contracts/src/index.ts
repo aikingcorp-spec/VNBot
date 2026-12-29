@@ -75,6 +75,7 @@ export * from "./integrations/approvals.js";
 export * from "./integrations/connection-setup-error.js";
 export * from "./integrations/connections.js";
 export * from "./integrations/connector-errors.js";
+export * from "./integrations/customer-chats.js";
 export * from "./integrations/integration-settings.js";
 export * from "./integrations/mcp.js";
 export * from "./integrations/mcp-app.js";

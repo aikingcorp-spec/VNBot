@@ -468,7 +468,19 @@ describe("dispatchTool audit outcomes", () => {
       yield { type: "result", data: { ok: true } };
     });
     const base = dispatchContext(false);
-    const ctx = { ...base, deps: { ...base.deps, connector: { execute } } };
+    const account = { id: "connection-1", connectorId: "remote", externalId: "calendar" };
+    const ctx = {
+      ...base,
+      deps: {
+        ...base.deps,
+        prisma: {
+          ...base.deps.prisma,
+          connection: { findMany: async () => [{ id: account.id, providerRef: null }] },
+        },
+        connector: { execute },
+      },
+      context: { ...base.context, connectedConnections: [account] },
+    };
     const route = {
       connectorId: "remote",
       resourceId: "server-1",

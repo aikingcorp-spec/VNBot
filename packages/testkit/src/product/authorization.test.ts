@@ -1102,6 +1102,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["integrationSetup/get"],
       ["integrationSetup/remove"],
       ["integrationSetup/save"],
+      ["messaging/customers/list"],
+      ["messaging/customers/messages", { chatId: "missing-chat" }],
+      ["messaging/customers/reply", { chatId: "missing-chat", text: "Hello", nonce: "nonce-1" }],
+      ["messaging/customers/setPaused", { chatId: "missing-chat", paused: true }],
       ["messaging/zalo/list"],
       ["messaging/zalo/begin", { way: "bot", botId: "missing-bot" }],
       [

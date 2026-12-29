@@ -38,6 +38,7 @@ import {
   ScrollText,
   Server,
   Settings,
+  Store,
   Table2,
   UserPlus,
   UserRound,
@@ -302,7 +303,9 @@ export function SidebarFooter({
                       className="w-full justify-start gap-2.5 font-normal md:hidden"
                       onClick={() => onWorkspaceApp(app)}
                     >
-                      {id === "dashboard" ? (
+                      {id === "customers" ? (
+                        <Store className="text-muted-foreground" strokeWidth={1.75} />
+                      ) : id === "dashboard" ? (
                         <LayoutDashboard className="text-muted-foreground" strokeWidth={1.75} />
                       ) : id === "mail" ? (
                         <Mail className="text-muted-foreground" strokeWidth={1.75} />

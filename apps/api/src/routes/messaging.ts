@@ -23,6 +23,7 @@ import {
 import { ZodError } from "zod";
 import { adminSelect, isVerifiedAdmin } from "../auth/admins.js";
 import { pluginEnvironment } from "../env.js";
+import { customerChatRoutes } from "../messaging/customer-chats.js";
 import type { RouterContext } from "./context.js";
 
 async function canManageMessaging(deps: RouterContext["deps"], userId: string) {
@@ -77,10 +78,14 @@ export function messagingRoutes(ctx: RouterContext) {
         changeBot: zalo.changeBot.handler(({ context, input }) =>
           channel().changeBot(context.actor, input.connectionId, input.botId),
         ),
+        setAudience: zalo.setAudience.handler(({ context, input }) =>
+          channel().setAudience(context.actor, input),
+        ),
         setPaused: zalo.setPaused.handler(({ context, input }) =>
           channel().setPaused(context.actor, input),
         ),
       },
+      customers: customerChatRoutes(ctx),
       installations: {
         list: authed.messaging.installations.list.handler(async ({ context }) => {
           if (!deps.messagingInstallations)

@@ -226,7 +226,12 @@ export async function createPushDelivery(input: {
  * that registers the inbound sink: Telegram allows a single getUpdates consumer.
  */
 export function configuredMessaging(input: {
-  channel?: { realtime: RealtimeFanout; encryptionKey: string; origin?: string };
+  channel?: {
+    realtime: RealtimeFanout;
+    encryptionKey: string;
+    origin?: string;
+    remoteOrigin?: () => string | undefined;
+  };
   prisma: PrismaClient;
   secrets: SecretStore;
   jobs: JobPublisher;

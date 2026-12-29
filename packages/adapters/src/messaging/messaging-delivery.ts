@@ -74,6 +74,11 @@ type ReplyRows = { parts: OutboundRow[]; files: OutboundRow[] };
 
 /** The outbound queue, plus turning what a run said into replies where its turn came from. */
 export class MessagingDelivery extends MessagingOutboundQueue {
+  /** A person's text in the pieces this provider takes. */
+  async split(provider: string, body: string): Promise<string[]> {
+    return splitOutboundBody((await this.resolvePlatform(provider))?.outbound, body);
+  }
+
   /**
    * Records and sends what a run said where its turn came from: a 1:1 chat or group, the
    * team-chat thread that started it, or the thread a delegation chain started in. `progress`

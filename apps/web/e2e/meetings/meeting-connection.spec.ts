@@ -1,12 +1,6 @@
 import type { Page, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import {
-  activeBotId,
-  captureScreenshot,
-  completeOnboarding,
-  rpc,
-  signup,
-} from "../helpers/helpers";
+import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 async function captureConnection(page: Page, testInfo: TestInfo, role: "owner" | "member") {
   // The E2E deployment has an offline meeting provider for other specs. Preserve the role
@@ -60,7 +54,11 @@ test("owners can set up a meeting connection and members see who can connect it"
   const stamp = Date.now();
   await signup(page, `owner-${stamp}@meeting.example.test`, "password12", "Meeting Owner");
   await completeOnboarding(page);
-  const botId = activeBotId(page);
+  // A person's own assistant stays private, so the member opens a bot made for the Space.
+  const { id: botId } = await rpc<{ id: string }>(page, "bots/create", {
+    name: "Scout",
+    computerMode: "team",
+  });
   const { current } = await rpc<{ current: { id: string } }>(page, "spaces/list", {});
   const { url } = await rpc<{ url: string }>(page, "spaces/invites/create", {
     spaceId: current.id,

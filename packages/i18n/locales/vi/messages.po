@@ -538,6 +538,10 @@ msgstr "{bot}, đã liên kết với {app}"
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Xóa {name} cùng # bot trong đó?} other {Xóa {name} cùng # bot trong đó?}}"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "{botName} is answering this customer."
+msgstr "{botName} đang trả lời khách này."
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} đang dùng nó"
@@ -1074,6 +1078,10 @@ msgstr "{provider} đang quá tải. Bạn hãy thử lại sau một lát."
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is rate limiting requests. Try again shortly."
 msgstr "{provider} đang giới hạn số yêu cầu. Bạn hãy thử lại sau một lát."
+
+#: packages/i18n/src/run-error.ts
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr "{provider} đang gặp sự cố tạm thời. Hãy thử lại sau ít phút."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1794,6 +1802,10 @@ msgstr "Thêm {name}"
 msgid "Add {title} to cart"
 msgstr "Thêm {title} vào giỏ hàng"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Add a backup AI"
+msgstr "Thêm AI dự phòng"
+
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
@@ -2083,6 +2095,11 @@ msgstr "Thêm điều kiện kích hoạt"
 msgid "Add workspace"
 msgstr "Thêm vùng làm việc"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Added"
+msgstr "Đã thêm"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
@@ -2090,11 +2107,6 @@ msgstr "Thêm vùng làm việc"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/parts.tsx
-msgid "Added"
-msgstr "Đã thêm"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
 msgid "Added"
 msgstr "Đã thêm"
 
@@ -2148,6 +2160,10 @@ msgstr "Thêm vào"
 #: packages/i18n/src/account/member-usage.ts
 msgid "Admin"
 msgstr "Quản trị viên"
+
+#: packages/i18n/src/account/server-admin.ts
+msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
+msgstr "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt."
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2338,11 +2354,6 @@ msgstr "Tất cả trạng thái"
 msgid "All time"
 msgstr "Từ trước đến nay"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr "Cho phép"
-
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
 #: apps/mobile/lib/settings/ai-consent.ts
@@ -2351,6 +2362,11 @@ msgstr "Cho phép"
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: packages/i18n/src/approval-action.ts
+msgid "Allow"
+msgstr "Cho phép"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Allow"
 msgstr "Cho phép"
 
@@ -2727,6 +2743,10 @@ msgstr "Nghe máy"
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Answer customers right in Zalo"
 msgstr "Trả lời khách ngay trong Zalo"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Answer in groups when someone calls its name"
+msgstr "Trả lời trong nhóm khi có người gọi tên"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3339,12 +3359,12 @@ msgstr "Lệnh shell có thể dùng qua {commandVariable}"
 msgid "Available with Pro"
 msgstr "Mở khi lên gói Pro"
 
-#: apps/web/src/pages/settings/settings-search.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Avatar"
 msgstr "Ảnh đại diện"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "Avatar"
 msgstr "Ảnh đại diện"
 
@@ -3431,6 +3451,7 @@ msgstr "Quay lại {email}"
 msgid "Back to chat"
 msgstr "Về cuộc trò chuyện"
 
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Back to chats"
 msgstr "Quay lại danh sách trò chuyện"
@@ -3439,6 +3460,10 @@ msgstr "Quay lại danh sách trò chuyện"
 #: apps/web/src/components/pages/PageReviewHost.tsx
 msgid "Back to comments"
 msgstr "Quay lại bình luận"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Back to customers"
+msgstr "Quay lại danh sách khách"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -3511,10 +3536,6 @@ msgstr "Bạn ấy mua gói Standard"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Bạn cần xác minh email để nhận bot từ link này."
 msgstr "Bạn cần xác minh email để nhận bot từ link này."
-
-#: packages/i18n/src/account/server-admin.ts
-msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Bạn chưa cấp quyền cho ứng dụng."
@@ -3593,10 +3614,6 @@ msgstr "Xác thực cơ bản ({username})"
 msgid "Basics"
 msgstr "Cơ bản"
 
-#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
-msgid "Turn on admin access to set these apps up yourself."
-msgstr "Bật quyền quản trị để tự thiết lập các ứng dụng này."
-
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
 msgstr "Bcc"
@@ -3606,12 +3623,12 @@ msgstr "Bcc"
 msgid "Bcc (send a hidden copy)"
 msgstr "Bcc (gửi bản sao ẩn)"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Beanie"
 msgstr "Mũ len"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Beanie"
 msgstr "Mũ len"
 
@@ -3683,13 +3700,13 @@ msgstr "Thiết lập phím tắt trên máy"
 msgid "Birds"
 msgstr "Chim"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Block"
 msgstr "Chặn"
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: packages/i18n/src/approval-action.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Block"
 msgstr "Chặn"
 
@@ -3718,13 +3735,13 @@ msgstr "Bảng việc"
 msgid "Board tickets"
 msgstr "Phiếu việc trên bảng"
 
-#: apps/mobile/components/thread/products-block.tsx
-#: apps/web/src/pages/shell/chat/products-block.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Book"
 msgstr "Sách"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/components/thread/products-block.tsx
+#: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Book"
 msgstr "Sách"
 
@@ -3742,6 +3759,12 @@ msgstr "Đang khởi động màn hình trực tiếp…"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 msgid "bot"
 msgstr "bot"
+
+#. js-lingui-explicit-id
+#: apps/web/src/lib/platform/browser-notifications.ts
+#: packages/i18n/src/identity-display.ts
+msgid "Bot"
+msgstr "Bot"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
@@ -3771,12 +3794,6 @@ msgstr "bot"
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/search.ts
-msgid "Bot"
-msgstr "Bot"
-
-#. js-lingui-explicit-id
-#: apps/web/src/lib/platform/browser-notifications.ts
-#: packages/i18n/src/identity-display.ts
 msgid "Bot"
 msgstr "Bot"
 
@@ -4110,16 +4127,16 @@ msgstr "Người thực hiện"
 msgid "By computer"
 msgstr "Theo từng máy bot"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
+msgid "Calendar"
+msgstr "Lịch"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/calendar/index.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: packages/i18n/src/workspace-apps.ts
-msgid "Calendar"
-msgstr "Lịch"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
 msgid "Calendar"
 msgstr "Lịch"
 
@@ -4235,12 +4252,12 @@ msgstr "Cuộc gọi: {calls}, token đã biết: {tokens}"
 msgid "Calls: {calls}, tokens: {tokens}"
 msgstr "Cuộc gọi: {calls}, token: {tokens}"
 
-#: apps/mobile/lib/thread/send/thread-attachments.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Camera"
 msgstr "Máy ảnh"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Camera"
 msgstr "Máy ảnh"
 
@@ -4488,15 +4505,15 @@ msgstr "Đang hủy lịch chạy"
 msgid "cancelled"
 msgstr "đã hủy"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Cancelled"
+msgstr "Đã hủy"
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 #: apps/web/src/pages/space/Calendar.tsx
-msgid "Cancelled"
-msgstr "Đã hủy"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
 msgid "Cancelled"
 msgstr "Đã hủy"
 
@@ -5113,6 +5130,10 @@ msgstr "Chọn mô hình gọi trong phần Giọng nói rồi thử lại."
 msgid "Choose a collection"
 msgstr "Chọn bộ sưu tập"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Choose a customer to read the chat."
+msgstr "Chọn một khách để đọc cuộc trò chuyện."
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
 msgstr "Hãy chọn cửa sổ khác không chứa thông tin riêng tư rồi chia sẻ lại."
@@ -5228,10 +5249,6 @@ msgstr "Chọn bản sao lưu"
 msgid "Choose bot exports"
 msgstr "Chọn bản xuất bot"
 
-#: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Choose Create bot and give it your shop's name."
-msgstr "Chọn Tạo bot và đặt tên shop của bạn."
-
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Choose event"
 msgstr "Chọn sự kiện"
@@ -5296,15 +5313,15 @@ msgstr "Chọn gói VNBot"
 msgid "Choosing a join option shares transcripts with this Space."
 msgstr "Chọn tùy chọn tham gia sẽ chia sẻ bản chép lời với Không gian này."
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Chosen bots"
+msgstr "Bot đã chọn"
+
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
-msgid "Chosen bots"
-msgstr "Bot đã chọn"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
 msgid "Chosen bots"
 msgstr "Bot đã chọn"
 
@@ -6311,6 +6328,11 @@ msgstr "Kết nối tài khoản Linq miễn phí của riêng bạn trong ứng
 msgid "Connect Zalo"
 msgstr "Kết nối Zalo"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
+msgid "Connected"
+msgstr "Đã kết nối"
+
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/bots/bot-template-adds.tsx
@@ -6327,11 +6349,6 @@ msgstr "Kết nối Zalo"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
-msgid "Connected"
-msgstr "Đã kết nối"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
 msgid "Connected"
 msgstr "Đã kết nối"
 
@@ -6905,6 +6922,10 @@ msgstr "Không thể thay đổi nơi khả dụng"
 msgid "Could not change which bots can use this app"
 msgstr "Không thể thay đổi danh sách bot được dùng ứng dụng này."
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not change who answers"
+msgstr "Chưa đổi được người trả lời"
+
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
 msgid "Could not change who can view this page. Try again."
@@ -7463,12 +7484,12 @@ msgstr "Không tải được quyền truy cập của bot"
 msgid "Could not load bots"
 msgstr "Không thể tải danh sách bot"
 
-#: apps/web/src/pages/integrations/IntegrationSetup.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Could not load bots. Reload to try again."
 msgstr "Không tải được danh sách bot. Tải lại trang để thử lại."
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/pages/integrations/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
 msgstr "Không tải được danh sách bot. Tải lại trang để thử lại."
 
@@ -7710,6 +7731,7 @@ msgstr "Không tải được bot này"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Could not load this chat."
 msgstr "Không thể tải cuộc trò chuyện này."
 
@@ -7754,6 +7776,10 @@ msgstr "Chưa tải được danh sách để chọn cho Không gian này."
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "Chưa tải được thông tin tài khoản của bạn."
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not load your customers right now."
+msgstr "Hiện chưa tải được danh sách khách."
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -8268,6 +8294,10 @@ msgstr "Không lưu được quyền truy cập công cụ"
 msgid "Could not save voice settings"
 msgstr "Không lưu được cài đặt giọng nói"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Could not save whom it answers"
+msgstr "Chưa lưu được lựa chọn"
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
 msgstr "Không lưu được khóa Composio"
@@ -8343,6 +8373,10 @@ msgstr "Không gửi được bản chép lời"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Could not send verification code"
 msgstr "Không thể gửi mã xác minh"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not send. Try again."
+msgstr "Chưa gửi được. Hãy thử lại."
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9375,6 +9409,10 @@ msgstr "Máy chủ tùy chỉnh {host}"
 msgid "Custom…"
 msgstr "Tuỳ chỉnh…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Customer"
+msgstr "Khách"
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
 msgstr "Trò chuyện với khách"
@@ -9385,6 +9423,8 @@ msgid "Customer support"
 msgstr "Hỗ trợ khách hàng"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/space/Customers.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "Customers"
 msgstr "Khách hàng"
 
@@ -9528,13 +9568,13 @@ msgstr "Chế độ tối"
 msgid "Dashboard"
 msgstr "Bảng tổng hợp"
 
-#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/settings/settings-search.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-category-messages.ts
 msgid "Data"
 msgstr "Dữ liệu"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-category-messages.ts
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "Data"
 msgstr "Dữ liệu"
 
@@ -10145,6 +10185,10 @@ msgstr "Hủy bỏ"
 msgid "Discard changes?"
 msgstr "Hủy các thay đổi?"
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Discard message"
+msgstr "Bỏ"
+
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
 msgstr "Bỏ bản ghi âm"
@@ -10350,10 +10394,6 @@ msgstr "Tài liệu đã thay đổi. Bạn hãy mở lại để sửa bản m�
 msgid "Đổi"
 msgstr "Đổi"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Switch AI"
-msgstr "Đổi AI"
-
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Đổi email khác"
 msgstr "Đổi email khác"
@@ -10371,6 +10411,11 @@ msgstr "Đang đọc tài liệu"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Don’t have an account?"
 msgstr "Chưa có tài khoản?"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Done"
+msgstr "Xong"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/vault.tsx
@@ -10400,11 +10445,6 @@ msgstr "Chưa có tài khoản?"
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
-msgid "Done"
-msgstr "Xong"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
 msgid "Done"
 msgstr "Xong"
 
@@ -11284,6 +11324,10 @@ msgstr "Mọi thành viên trong không gian của bot này đều đọc đư�
 msgid "Everyone in this Space"
 msgstr "Mọi người trong không gian này"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Everyone who writes to this number"
+msgstr "Tất cả ai nhắn tới số này"
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
 msgstr "Máy bot của mọi người chạy trên"
@@ -11481,14 +11525,14 @@ msgstr "Quảng cáo Facebook và Instagram"
 msgid "failed"
 msgstr "thất bại"
 
-#: apps/mobile/components/thread/special-message-card.tsx
-#: apps/web/src/components/billing/BillingOverview.tsx
-#: apps/web/src/components/messages/SubagentCard.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Failed"
 msgstr "Thất bại"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/billing/BillingOverview.tsx
+#: apps/web/src/components/messages/SubagentCard.tsx
 msgid "Failed"
 msgstr "Thất bại"
 
@@ -11696,12 +11740,12 @@ msgstr "Đang hoàn tất thao tác trên máy tính"
 msgid "Finishing MCP connection…"
 msgstr "Đang hoàn tất kết nối MCP…"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Flower"
 msgstr "Bông hoa"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Flower"
 msgstr "Bông hoa"
 
@@ -11740,6 +11784,10 @@ msgstr "Đối tượng"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "for {trialDays} days"
 msgstr "trong {trialDays} ngày"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "For a number only the shop uses."
+msgstr "Dành cho số chỉ dùng cho shop."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11844,6 +11892,10 @@ msgstr "Thứ Sáu"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Friend, X, search…"
 msgstr "Bạn bè, X, tìm kiếm…"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Friends and family are never read, saved or answered."
+msgstr "Tin của bạn bè, người thân không bị đọc, không lưu, không trả lời."
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12318,12 +12370,12 @@ msgstr "Các tiêu đề HTTP"
 msgid "Heading after sign-in"
 msgstr "Tiêu đề sau khi đăng nhập"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Headphones"
 msgstr "Tai nghe"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Headphones"
 msgstr "Tai nghe"
 
@@ -12604,6 +12656,10 @@ msgstr "Tôi cần hóa đơn VAT"
 msgid "I use another AI"
 msgstr "Mình dùng AI khác"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "I will answer"
+msgstr "Để mình trả lời"
+
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -12661,12 +12717,12 @@ msgstr "Bỏ qua"
 msgid "Image"
 msgstr "Hình ảnh"
 
-#: packages/i18n/src/user-error.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
 msgid "Image input is not configured for this model."
 msgstr "Mô hình này chưa được bật đọc ảnh."
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
+#: packages/i18n/src/user-error.ts
 msgid "Image input is not configured for this model."
 msgstr "Mô hình này chưa được bật đọc ảnh."
 
@@ -13611,6 +13667,10 @@ msgstr "Cho phép bot xem thông tin sử dụng ứng dụng"
 msgid "Let bots use this computer"
 msgstr "Cho phép bot dùng máy của bạn"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Let the bot answer again"
+msgstr "Cho bot trả lời tiếp"
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "Cho phép VNBot đính kèm hình ảnh khi bạn chọn một vùng. Bạn vẫn có thể chọn văn bản mà không cần quyền này."
@@ -13802,6 +13862,7 @@ msgstr "Trạng thái làm việc trực tiếp"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Load earlier messages"
 msgstr "Tải tin nhắn trước"
@@ -13843,6 +13904,10 @@ msgstr "Đang tải danh sách…"
 msgid "Loading collections…"
 msgstr "Đang tải Bộ sưu tập…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading customers…"
+msgstr "Đang tải danh sách khách…"
+
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
 msgstr "Đang tải sự kiện…"
@@ -13874,6 +13939,10 @@ msgstr "Đang tải cuộc họp…"
 msgid "Loading memory settings…"
 msgstr "Đang tải cài đặt trí nhớ…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading messages…"
+msgstr "Đang tải tin nhắn…"
+
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Loading model catalog…"
@@ -13902,12 +13971,12 @@ msgstr "Đang tải tiện ích mở rộng…"
 msgid "Loading preview…"
 msgstr "Đang tải bản xem trước…"
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
 msgid "Loading recordings…"
 msgstr "Đang tải bản ghi…"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Loading recordings…"
 msgstr "Đang tải bản ghi…"
 
@@ -14119,10 +14188,6 @@ msgstr "Mã hoặc liên kết mời"
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết mời."
 msgstr "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết mời."
-
-#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
-msgid "Signing code"
-msgstr "Mã xác thực ký"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -14435,11 +14500,6 @@ msgstr "Máy kia sẽ mất kết nối từ xa."
 msgid "Máy này đang tắt hoặc mất mạng."
 msgstr "Máy này đang tắt hoặc mất mạng."
 
-#. placeholder {0}: uniqueTimes.join(", ")
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "This computer must be on at {onAt}."
-msgstr "Máy này phải bật lúc {onAt}."
-
 #: packages/i18n/src/computer-usage.ts
 msgid "Máy nhỏ"
 msgstr "Máy nhỏ"
@@ -14623,11 +14683,6 @@ msgstr "Nhắc đến: {mentions}"
 msgid "Menu bar"
 msgstr "Thanh menu"
 
-#. js-lingui-explicit-id
-#: apps/web/src/lib/platform/browser-notifications.ts
-msgid "Message"
-msgstr "Tin nhắn"
-
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
@@ -14639,6 +14694,11 @@ msgstr "Tin nhắn"
 #: apps/web/src/pages/shell/composer/composer.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 #: packages/i18n/src/search.ts
+msgid "Message"
+msgstr "Tin nhắn"
+
+#. js-lingui-explicit-id
+#: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Message"
 msgstr "Tin nhắn"
 
@@ -14690,6 +14750,10 @@ msgstr "Tin nhắn từ bot khác"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr "Nhắn tin cho nhóm"
+
+#: apps/web/src/pages/shell/composer/use-offline-sends.ts
+msgid "Message not sent"
+msgstr "Chưa gửi được tin nhắn"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15193,13 +15257,13 @@ msgstr "Cần câu trả lời"
 msgid "Needs an email address"
 msgstr "Cần địa chỉ email"
 
-#: apps/web/src/components/integrations/McpServerHealthLine.tsx
-#: packages/i18n/src/user-error.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
 msgid "Needs an OAuth client ID"
 msgstr "Cần mã ứng dụng (OAuth client ID)"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
+#: apps/web/src/components/integrations/McpServerHealthLine.tsx
+#: packages/i18n/src/user-error.ts
 msgid "Needs an OAuth client ID"
 msgstr "Cần mã ứng dụng (OAuth client ID)"
 
@@ -15227,15 +15291,15 @@ msgstr "Cần xác thực"
 msgid "Needs input"
 msgstr "Cần thông tin"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
+msgid "Needs sign-in"
+msgstr "Cần đăng nhập"
+
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
-msgid "Needs sign-in"
-msgstr "Cần đăng nhập"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
 msgid "Needs sign-in"
 msgstr "Cần đăng nhập"
 
@@ -15513,18 +15577,6 @@ msgstr "Ngoại tuyến"
 msgid "Người được mời cũng nhận {welcome} credits khi mua gói đầu tiên."
 msgstr "Người được mời cũng nhận {welcome} credits khi mua gói đầu tiên."
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: you."
-msgstr "Người xử lý: Bạn."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: the Space owner."
-msgstr "Người xử lý: Chủ Không gian."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: the AI provider."
-msgstr "Người xử lý: Nhà cung cấp AI."
-
 #: apps/web/src/pages/shell/bots/bot-file-import.tsx
 msgid "Nhận bot"
 msgstr "Nhận bot"
@@ -15629,12 +15681,12 @@ msgstr "Không tự trừ tiền"
 msgid "No bot mailboxes yet"
 msgstr "Chưa có hộp thư của bot"
 
-#: apps/web/src/components/integrations/agent-access.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "No bots"
 msgstr "Không có bot nào"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
 msgstr "Không có bot nào"
 
@@ -15700,6 +15752,10 @@ msgstr "Không có cuộc trò chuyện"
 msgid "No customers found."
 msgstr "Không tìm thấy khách hàng."
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "No customers yet"
+msgstr "Chưa có khách nào nhắn"
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No events are arriving"
@@ -15722,6 +15778,10 @@ msgstr "Không đội mũ"
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 msgid "No integrations recorded"
 msgstr "Chưa ghi nhận tích hợp nào"
+
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "No internet connection. Your draft is still here."
+msgstr "Không có mạng. Tin nhắn nháp vẫn còn ở đây."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -16021,6 +16081,11 @@ msgstr "Nội dung mẫu"
 msgid "Nón"
 msgstr "Nón"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
+msgid "None"
+msgstr "Không có"
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -16033,11 +16098,6 @@ msgstr "Nón"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/model-settings/media-model-settings.tsx
 #: packages/i18n/src/routine-approval.ts
-msgid "None"
-msgstr "Không có"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
 msgid "None"
 msgstr "Không có"
 
@@ -16074,15 +16134,15 @@ msgstr "Không khả dụng ở đây"
 msgid "Not checked yet"
 msgstr "Chưa kiểm tra"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
+msgid "Not connected"
+msgstr "Chưa kết nối"
+
 #: apps/mobile/lib/vault/credential-providers.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
-msgid "Not connected"
-msgstr "Chưa kết nối"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
 msgid "Not connected"
 msgstr "Chưa kết nối"
 
@@ -16184,12 +16244,12 @@ msgstr "VNBot chưa hỗ trợ"
 msgid "Not used by VNBot"
 msgstr "VNBot không dùng"
 
-#: apps/web/src/components/integrations/McpServerHealthLine.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
 msgid "Not working"
 msgstr "Đang lỗi"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
+#: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
 msgstr "Đang lỗi"
 
@@ -16427,6 +16487,10 @@ msgstr "Chỉ mình tôi"
 msgid "Only owners and admins can view integrations."
 msgstr "Chỉ chủ sở hữu và quản trị viên mới xem được tích hợp."
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Only people who are not my Zalo friends"
+msgstr "Chỉ người lạ, không phải bạn bè Zalo của tôi"
+
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
 msgstr "Chỉ chủ bot và chủ Không gian mới có quyền truy cập."
@@ -16593,6 +16657,10 @@ msgstr "Mở cài đặt máy bot"
 msgid "Open conversation"
 msgstr "Mở cuộc trò chuyện"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Open customer chats"
+msgstr "Mở tin khách"
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
 msgstr "Mở ứng dụng máy tính"
@@ -16718,8 +16786,8 @@ msgid "Open Zalo on the phone with this number, tap the code scanner and scan."
 msgstr "Mở Zalo trên điện thoại có số này, bấm biểu tượng quét mã rồi quét."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Open Zalo on your phone and search for “Zalo Bot Creator”."
-msgstr "Mở Zalo trên điện thoại, tìm “Zalo Bot Creator”."
+msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
+msgstr "Mở Zalo trên điện thoại, tìm “Zalo Bot Manager”."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -16756,12 +16824,12 @@ msgstr "Đang mở ứng dụng"
 msgid "Opening page: {detail}"
 msgstr "Đang mở trang: {detail}"
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
 msgid "Opening recording…"
 msgstr "Đang mở bản ghi…"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Opening recording…"
 msgstr "Đang mở bản ghi…"
 
@@ -16896,12 +16964,12 @@ msgstr "Sắp xếp bot"
 msgid "Organizing the sidebar"
 msgstr "Đang sắp xếp thanh bên"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Original"
 msgstr "Bản gốc"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Original"
 msgstr "Bản gốc"
 
@@ -17785,6 +17853,10 @@ msgstr "Đang chuẩn bị đề xuất"
 msgid "Preparing transcript…"
 msgstr "Đang chuẩn bị bản chép lời…"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
+msgstr "Bấm Tạo bot. Tên phải bắt đầu bằng chữ “Bot”, ví dụ “Bot Lan Coffee”."
+
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
 msgstr "Nhấn tổ hợp phím…"
@@ -18081,12 +18153,12 @@ msgstr "Câu hỏi"
 msgid "Questions, approvals, takeover"
 msgstr "Câu hỏi, phê duyệt, tiếp quản"
 
-#: apps/mobile/components/thread/failed-send-bubble.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "Đang xếp hàng"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Queued"
 msgstr "Đang xếp hàng"
 
@@ -18221,6 +18293,10 @@ msgstr "Đọc kỹ năng"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "Xem mức sử dụng"
+
+#: packages/i18n/src/workspace-apps.ts
+msgid "Read what customers write to your bots and answer them yourself"
+msgstr "Đọc tin khách nhắn cho bot và tự trả lời khi cần"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
@@ -19501,6 +19577,7 @@ msgstr "Bật lại thông báo"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Retry"
 msgstr "Thử lại"
 
@@ -19766,17 +19843,17 @@ msgstr "Thời gian chạy phải ở tương lai."
 msgid "running"
 msgstr "đang chạy"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Running"
+msgstr "Đang chạy"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
-msgid "Running"
-msgstr "Đang chạy"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
 msgid "Running"
 msgstr "Đang chạy"
 
@@ -20191,6 +20268,11 @@ msgstr "Đang lưu vùng làm việc của bạn"
 msgid "Saving..."
 msgstr "Đang lưu..."
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Saving…"
+msgstr "Đang lưu…"
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/mobile/components/models/cli-connection-section.tsx
@@ -20210,11 +20292,6 @@ msgstr "Đang lưu..."
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
-msgid "Saving…"
-msgstr "Đang lưu…"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
 msgid "Saving…"
 msgstr "Đang lưu…"
 
@@ -20638,12 +20715,12 @@ msgstr "Chọn tin nhắn"
 msgid "Select text"
 msgstr "Chọn văn bản"
 
-#: apps/web/src/components/billing/CreditChoice.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting-status.ts
 msgid "Selected"
 msgstr "Đã chọn"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting-status.ts
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Selected"
 msgstr "Đã chọn"
 
@@ -20701,6 +20778,7 @@ msgstr "Sen"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
 msgstr "Gửi"
@@ -20739,6 +20817,10 @@ msgstr "Gửi yêu cầu mẫu đến mô hình đã lưu. Nhà cung cấp có t
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
 msgstr "Gửi cùng một mã phiên cho các tin nhắn trong mỗi hội thoại"
+
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Send again"
+msgstr "Gửi lại"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -20868,7 +20950,9 @@ msgstr "Sẽ gửi khi chép lời xong…"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/lib/tool-activity-label.ts
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Sending…"
 msgstr "Đang gửi…"
 
@@ -21676,6 +21760,10 @@ msgstr "chữ ký"
 msgid "Signed in as {email}"
 msgstr "Đã đăng nhập bằng {email}"
 
+#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
+msgid "Signing code"
+msgstr "Mã xác thực ký"
+
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
 msgstr "Đăng nhập sẽ xóa các tin nhắn chưa gửi."
@@ -21789,14 +21877,14 @@ msgstr "Bỏ qua cuộc họp này"
 msgid "Skip unrelated memories"
 msgstr "Bỏ qua trí nhớ không liên quan"
 
-#: apps/mobile/components/cards/ComputerCard.tsx
-#: apps/web/src/components/computers/ComputerCard.tsx
-#: apps/web/src/components/messages/CodeModeActivity.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting-status.ts
 msgid "Skipped"
 msgstr "Đã bỏ qua"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting-status.ts
+#: apps/mobile/components/cards/ComputerCard.tsx
+#: apps/web/src/components/computers/ComputerCard.tsx
+#: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Skipped"
 msgstr "Đã bỏ qua"
 
@@ -22048,12 +22136,12 @@ msgstr "Hạn mức chi tiêu"
 msgid "Split view"
 msgstr "Chế độ xem chia đôi"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Sprout"
 msgstr "Mầm cây"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Sprout"
 msgstr "Mầm cây"
 
@@ -22170,13 +22258,13 @@ msgstr "Chạy trễ {count} giờ"
 msgid "Started {count}m late"
 msgstr "Chạy trễ {count} phút"
 
-#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
-#: apps/web/src/pages/settings/MessagingRows.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Starting"
 msgstr "Đang bắt đầu"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/settings/MessagingRows.tsx
 msgid "Starting"
 msgstr "Đang bắt đầu"
 
@@ -22544,6 +22632,10 @@ msgstr "Chuyển"
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Switch accounts, signed in as {0}"
 msgstr "Chuyển tài khoản, đã đăng nhập bằng {0}"
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Switch AI"
+msgstr "Đổi AI"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -23204,10 +23296,6 @@ msgstr "Mô hình riêng của các bot đã được xóa. Bạn có thể ch�
 msgid "Them"
 msgstr "Người kia"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Add a backup AI"
-msgstr "Thêm AI dự phòng"
-
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
@@ -23362,6 +23450,10 @@ msgstr "Bot này không thể dùng mục này. Hãy đổi cài đặt trong Kh
 msgid "This bot has no name. Review it to give it one."
 msgstr "Bot này chưa có tên. Hãy xem lại để đặt tên."
 
+#: packages/i18n/src/user-error.ts
+msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
+msgstr "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này."
+
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Bot chạy ngay trên máy của bạn. Lệnh và tệp dùng thư mục cá nhân của bạn."
@@ -23434,6 +23526,10 @@ msgstr "Máy này không thể hẹn giờ giữ thức. Kiểm tra trạng thá
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
 msgstr "Máy của bạn chưa cho phép bot truy cập. Trong ứng dụng máy tính, mở Cài đặt → Máy bot và bật “Cho phép bot dùng máy của bạn”."
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "This computer must be on at {onAt}."
+msgstr "Máy này phải bật lúc {onAt}."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23574,19 +23670,27 @@ msgstr "Mục này đang bị chặn với bot. Hãy cho phép trong Kho bảo m
 msgid "This limits only this Space's bots. Your other Spaces choose for their own."
 msgstr "Cài đặt này chỉ giới hạn bot trong Không gian này. Các Không gian khác tự chọn riêng."
 
-#: packages/i18n/src/user-error.ts
-msgid "This model cannot read images. Choose a model that supports images."
-msgstr "Mô hình này không đọc được ảnh. Hãy chọn mô hình có hỗ trợ ảnh."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "Mô hình này không đọc được ảnh. Hãy chọn mô hình có hỗ trợ ảnh."
+
+#: packages/i18n/src/user-error.ts
+msgid "This model cannot read images. Choose a model that supports images."
+msgstr "Mô hình này không đọc được ảnh. Hãy chọn mô hình có hỗ trợ ảnh."
+
+#: packages/i18n/src/run-error.ts
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr "Mô hình này không dùng được với tài khoản AI hiện tại. Hãy chọn mô hình khác."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model is temporarily unavailable. Try again after {time}."
 msgstr "Mô hình này tạm thời chưa dùng được. Thử lại sau {time}."
+
+#: packages/i18n/src/run-error.ts
+msgid "This model provider is not allowed on this server."
+msgstr "Máy chủ này chưa cho phép nhà cung cấp AI đã chọn. Hãy nhờ chủ Không gian kiểm tra."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23875,6 +23979,10 @@ msgstr "Giọng nói này chỉ trò chuyện được, không điều khiển �
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
 msgstr "Tuần này"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
+msgstr "Zalo Bot này đang nối với dịch vụ khác. Ngắt bên đó rồi nối lại."
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24364,8 +24472,8 @@ msgid "Try it"
 msgstr "Dùng thử"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Try it: write to it from another Zalo account. The chat appears in your list here."
-msgstr "Thử ngay: lấy tài khoản Zalo khác nhắn vào. Cuộc trò chuyện sẽ hiện trong danh sách ở đây."
+msgid "Try it: write to it from another Zalo account."
+msgstr "Thử ngay: lấy một tài khoản Zalo khác nhắn vào."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24387,6 +24495,14 @@ msgstr "Tắt"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Turn on"
 msgstr "Bật"
+
+#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
+msgid "Turn on admin access to set these apps up yourself."
+msgstr "Bật quyền quản trị để tự thiết lập các ứng dụng này."
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Turn on remote access"
+msgstr "Bật truy cập từ xa"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -24486,6 +24602,10 @@ msgstr "Đơn vị"
 msgid "Unknown"
 msgstr "Không rõ"
 
+#: packages/i18n/src/run-error.ts
+msgid "Unknown model for that provider"
+msgstr "Không tìm thấy mô hình này ở nhà cung cấp đã chọn. Hãy chọn mô hình khác."
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -24538,6 +24658,7 @@ msgstr "chưa đọc"
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Unread"
@@ -25352,12 +25473,12 @@ msgstr "Người xem"
 msgid "Visible to the bot"
 msgstr "Bot xem được"
 
-#: apps/mobile/app/(settings)/ai-data-sharing.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "VNBot"
 msgstr "VNBot"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "VNBot"
 msgstr "VNBot"
 
@@ -25497,14 +25618,18 @@ msgstr "Đang chờ Chrome ghép nối"
 msgid "Waiting for Chrome to pair. Paste the connection code in the Chrome extension."
 msgstr "Đang chờ Chrome ghép nối. Dán mã kết nối vào tiện ích Chrome."
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
-msgid "Waiting for microphone audio…"
-msgstr "Đang chờ âm thanh từ micrô…"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Waiting for microphone audio…"
 msgstr "Đang chờ âm thanh từ micrô…"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Waiting for microphone audio…"
+msgstr "Đang chờ âm thanh từ micrô…"
+
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Waiting for network"
+msgstr "Đang chờ mạng"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
@@ -25807,6 +25932,10 @@ msgstr "Khi bật, âm thanh không rời máy Mac này. Nhà cung cấp giọng
 msgid "When it finishes or needs input"
 msgstr "Khi hoàn tất hoặc cần bạn nhập"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "When someone writes to your shop on Zalo, the chat shows here."
+msgstr "Khi có người nhắn Zalo cho shop, cuộc trò chuyện sẽ hiện ở đây."
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -25873,6 +26002,18 @@ msgstr "Mô hình AI bot sử dụng."
 msgid "Which one?"
 msgstr "Bạn muốn mở mục nào?"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the AI provider."
+msgstr "Người xử lý: Nhà cung cấp AI."
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the Space owner."
+msgstr "Người xử lý: Chủ Không gian."
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: you."
+msgstr "Người xử lý: Bạn."
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "Ai được mở trang này"
@@ -25890,6 +26031,10 @@ msgstr "Ai được dùng bot"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Ai có thể xem"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Whom should it answer?"
+msgstr "Trả lời những ai?"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26022,6 +26167,10 @@ msgstr "Ghi tệp"
 msgid "Write manually"
 msgstr "Viết thủ công"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Write to {name}"
+msgstr "Nhắn cho {name}"
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Mô tả công việc mà quy trình này cần thực hiện."
@@ -26124,9 +26273,18 @@ msgstr "Hôm qua"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Bạn"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You answer"
+msgstr "Bạn trả lời"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You are answering this customer. {botName} is resting."
+msgstr "Bạn đang trả lời khách này. {botName} tạm nghỉ."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -26371,6 +26529,10 @@ msgstr "Thời gian dùng thử miễn phí đã bắt đầu"
 msgid "Your model provider"
 msgstr "Nhà cung cấp mô hình của bạn"
 
+#: packages/i18n/src/run-error.ts
+msgid "Your model provider"
+msgstr "Nhà cung cấp mô hình của bạn"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider signed you out. Sign in again to keep using it."
@@ -26590,60 +26752,3 @@ msgstr "Không lưu giữ dữ liệu"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Mã bưu chính"
-
-msgid "Unknown model for that provider"
-msgstr "Không tìm thấy mô hình này ở nhà cung cấp đã chọn. Hãy chọn mô hình khác."
-
-msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr "Mô hình này không dùng được với tài khoản AI hiện tại. Hãy chọn mô hình khác."
-
-msgid "This model provider is not allowed on this server."
-msgstr "Máy chủ này chưa cho phép nhà cung cấp AI đã chọn. Hãy nhờ chủ Không gian kiểm tra."
-
-msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr "{provider} đang gặp sự cố tạm thời. Hãy thử lại sau ít phút."
-
-msgid "Waiting for network"
-msgstr "Đang chờ mạng"
-
-msgid "Send again"
-msgstr "Gửi lại"
-
-msgid "Discard message"
-msgstr "Bỏ"
-
-msgid "Message not sent"
-msgstr "Chưa gửi được tin nhắn"
-
-msgid "No internet connection. Your draft is still here."
-msgstr "Không có mạng. Tin nhắn nháp vẫn còn ở đây."
-
-msgid "Choice not found."
-msgstr "Không tìm thấy lựa chọn này."
-
-msgid "The main AI reached its limit. Using your backup AI."
-msgstr "AI chính đã hết hạn mức. Đang dùng AI dự phòng."
-
-msgid "The main AI is unavailable. Using your backup AI."
-msgstr "AI chính tạm gián đoạn. Đang dùng AI dự phòng."
-
-msgid "Yesterday at {time}"
-msgstr "Hôm qua {time}"
-
-msgid "Today at {time}"
-msgstr "Hôm nay {time}"
-
-msgid "{date} at {time}"
-msgstr "{date} lúc {time}"
-
-msgid "{when}, “{name}” didn’t run because the computer was off. Run it now?"
-msgstr "{when} máy tắt nên chưa chạy “{name}”. Chạy bù không?"
-
-msgid "Run"
-msgstr "Chạy"
-
-msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này."
-
-msgid "I paused the **{name}** routine. {reason}"
-msgstr "Tôi đã tạm dừng tác vụ **{name}**. {reason}"

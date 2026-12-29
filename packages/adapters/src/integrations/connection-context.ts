@@ -44,12 +44,12 @@ export function selectRunConnections<
   });
 }
 
-export function loadAppConnections(
-  prisma: Pick<PrismaClient, "connection">,
+export async function loadAppConnections(
+  prisma: Pick<PrismaClient, "connection" | "botConnection">,
   scope: { spaceId: string; botId?: string | null },
   where: Prisma.ConnectionWhereInput,
 ) {
-  return prisma.connection.findMany({
+  const rows = await prisma.connection.findMany({
     where,
     // This order feeds the system prompt and must survive updates to the same rows.
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -63,12 +63,24 @@ export function loadAppConnections(
       status: true,
       updatedAt: true,
       allBots: true,
-      assignments: {
-        where: { spaceId: scope.spaceId, botId: scope.botId ?? { in: [] } },
-        select: { botId: true },
-      },
     },
   });
+  // Most apps are open to every bot, so the grants are read only when one is not.
+  const limited = scope.botId ? rows.filter((row) => !row.allBots).map((row) => row.id) : [];
+  const grants = limited.length
+    ? await prisma.botConnection.findMany({
+        where: {
+          connectionId: { in: limited },
+          spaceId: scope.spaceId,
+          botId: scope.botId ?? undefined,
+        },
+        select: { connectionId: true, botId: true },
+      })
+    : [];
+  return rows.map((row) => ({
+    ...row,
+    assignments: grants.filter((grant) => grant.connectionId === row.id),
+  }));
 }
 
 export function permittedConnections<

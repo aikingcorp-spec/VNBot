@@ -50,11 +50,23 @@ function foreignKoffiExcludes(electronPlatformName, arch) {
   );
 }
 
+/**
+ * electron-builder has already turned the patterns into file sets here. A pattern beside them would
+ * be a set of its own, which starts from every file in the app folder.
+ */
+function withExcludes(files, excludes) {
+  const sets = files.filter((entry) => entry && typeof entry === "object");
+  if (sets.length === 0) return [...files, ...excludes];
+  return files.map((entry) =>
+    entry === sets[0] ? { ...entry, filter: [...[entry.filter ?? []].flat(), ...excludes] } : entry,
+  );
+}
+
 module.exports = async (context) => {
   const { packager, electronPlatformName, arch } = context;
   const koffiExcludes = foreignKoffiExcludes(electronPlatformName, arch);
   if (koffiExcludes.length > 0 && Array.isArray(packager.config.files)) {
-    packager.config.files = [...packager.config.files, ...koffiExcludes];
+    packager.config.files = withExcludes(packager.config.files, koffiExcludes);
   }
   if (!inspectable(context)) return;
   packager.config.electronFuses = {

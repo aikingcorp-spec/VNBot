@@ -696,9 +696,6 @@ export function SidebarRoster({
                         ) : (
                           <div
                             dir="auto"
-                            data-roster-preview={
-                              !workStatusLabel && !attentionStatusLabel ? "true" : undefined
-                            }
                             data-roster-status={
                               rowError
                                 ? "error"
@@ -723,7 +720,14 @@ export function SidebarRoster({
                             ) : rowWaiting ? (
                               <CircleHelp size={12} className="shrink-0" aria-hidden="true" />
                             ) : null}
-                            <span className="truncate">{rosterLine}</span>
+                            <span
+                              data-roster-preview={
+                                !workStatusLabel && !attentionStatusLabel ? "true" : undefined
+                              }
+                              className="truncate"
+                            >
+                              {rosterLine}
+                            </span>
                           </div>
                         )}
                       </div>

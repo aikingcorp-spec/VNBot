@@ -11,7 +11,12 @@ import { provider } from "./store.js";
 
 const Payload = z.discriminatedUnion("type", [
   z.object({ type: z.literal("inbound"), message: Inbound }),
-  Send,
+  Send.extend({
+    outboundId: z.string().min(1),
+    claimedAt: z.number().int(),
+    /** Written by the shop's person, who may write while the bot is paused. */
+    byPerson: z.boolean(),
+  }),
   Webhook,
 ]);
 type Payload = z.infer<typeof Payload>;

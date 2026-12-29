@@ -538,6 +538,10 @@ msgstr "{bot}, linked to {app}"
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "{botName} is answering this customer."
+msgstr "{botName} is answering this customer."
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} is using it"
@@ -1074,6 +1078,10 @@ msgstr "{provider} is overloaded right now. Try again in a moment."
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is rate limiting requests. Try again shortly."
 msgstr "{provider} is rate limiting requests. Try again shortly."
+
+#: packages/i18n/src/run-error.ts
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr "{provider} is temporarily unavailable. Try again in a moment."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1794,6 +1802,10 @@ msgstr "Add {name}"
 msgid "Add {title} to cart"
 msgstr "Add {title} to cart"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Add a backup AI"
+msgstr "Add a backup AI"
+
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
@@ -2083,6 +2095,11 @@ msgstr "Add trigger"
 msgid "Add workspace"
 msgstr "Add workspace"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Added"
+msgstr "Added"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
@@ -2090,11 +2107,6 @@ msgstr "Add workspace"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/plugins/parts.tsx
-msgid "Added"
-msgstr "Added"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
 msgid "Added"
 msgstr "Added"
 
@@ -2148,6 +2160,10 @@ msgstr "Adds"
 #: packages/i18n/src/account/member-usage.ts
 msgid "Admin"
 msgstr "Admin"
+
+#: packages/i18n/src/account/server-admin.ts
+msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
+msgstr "Admin access is not on for this computer yet. Open the guide to turn it on."
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2338,11 +2354,6 @@ msgstr "All statuses"
 msgid "All time"
 msgstr "All time"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr "Allow"
-
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
 #: apps/mobile/lib/settings/ai-consent.ts
@@ -2351,6 +2362,11 @@ msgstr "Allow"
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: packages/i18n/src/approval-action.ts
+msgid "Allow"
+msgstr "Allow"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Allow"
 msgstr "Allow"
 
@@ -2727,6 +2743,10 @@ msgstr "Answer"
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Answer customers right in Zalo"
 msgstr "Answer customers right in Zalo"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Answer in groups when someone calls its name"
+msgstr "Answer in groups when someone calls its name"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3339,12 +3359,12 @@ msgstr "Available to shell commands as {commandVariable}"
 msgid "Available with Pro"
 msgstr "Available with Pro"
 
-#: apps/web/src/pages/settings/settings-search.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Avatar"
 msgstr "Avatar"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "Avatar"
 msgstr "Avatar"
 
@@ -3431,6 +3451,7 @@ msgstr "Back to {email}"
 msgid "Back to chat"
 msgstr "Back to chat"
 
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Back to chats"
 msgstr "Back to chats"
@@ -3439,6 +3460,10 @@ msgstr "Back to chats"
 #: apps/web/src/components/pages/PageReviewHost.tsx
 msgid "Back to comments"
 msgstr "Back to comments"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Back to customers"
+msgstr "Back to customers"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -3511,10 +3536,6 @@ msgstr "Bạn ấy mua gói Standard"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Bạn cần xác minh email để nhận bot từ link này."
 msgstr "Bạn cần xác minh email để nhận bot từ link này."
-
-#: packages/i18n/src/account/server-admin.ts
-msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr "Admin access is not on for this computer yet. Open the guide to turn it on."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Bạn chưa cấp quyền cho ứng dụng."
@@ -3593,10 +3614,6 @@ msgstr "Basic auth ({username})"
 msgid "Basics"
 msgstr "Basics"
 
-#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
-msgid "Turn on admin access to set these apps up yourself."
-msgstr "Turn on admin access to set these apps up yourself."
-
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
 msgstr "Bcc"
@@ -3606,12 +3623,12 @@ msgstr "Bcc"
 msgid "Bcc (send a hidden copy)"
 msgstr "Bcc (send a hidden copy)"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Beanie"
 msgstr "Beanie"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Beanie"
 msgstr "Beanie"
 
@@ -3683,13 +3700,13 @@ msgstr "Bind it in your desktop"
 msgid "Birds"
 msgstr "Birds"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Block"
 msgstr "Block"
 
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: packages/i18n/src/approval-action.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Block"
 msgstr "Block"
 
@@ -3718,13 +3735,13 @@ msgstr "Board"
 msgid "Board tickets"
 msgstr "Board tickets"
 
-#: apps/mobile/components/thread/products-block.tsx
-#: apps/web/src/pages/shell/chat/products-block.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Book"
 msgstr "Book"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/components/thread/products-block.tsx
+#: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Book"
 msgstr "Book"
 
@@ -3742,6 +3759,12 @@ msgstr "Booting live desktop…"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 msgid "bot"
 msgstr "bot"
+
+#. js-lingui-explicit-id
+#: apps/web/src/lib/platform/browser-notifications.ts
+#: packages/i18n/src/identity-display.ts
+msgid "Bot"
+msgstr "Bot"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
@@ -3771,12 +3794,6 @@ msgstr "bot"
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/search.ts
-msgid "Bot"
-msgstr "Bot"
-
-#. js-lingui-explicit-id
-#: apps/web/src/lib/platform/browser-notifications.ts
-#: packages/i18n/src/identity-display.ts
 msgid "Bot"
 msgstr "Bot"
 
@@ -4110,16 +4127,16 @@ msgstr "By"
 msgid "By computer"
 msgstr "By computer"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
+msgid "Calendar"
+msgstr "Calendar"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/calendar/index.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: packages/i18n/src/workspace-apps.ts
-msgid "Calendar"
-msgstr "Calendar"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
 msgid "Calendar"
 msgstr "Calendar"
 
@@ -4235,12 +4252,12 @@ msgstr "Calls: {calls}, known tokens: {tokens}"
 msgid "Calls: {calls}, tokens: {tokens}"
 msgstr "Calls: {calls}, tokens: {tokens}"
 
-#: apps/mobile/lib/thread/send/thread-attachments.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Camera"
 msgstr "Camera"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Camera"
 msgstr "Camera"
 
@@ -4488,15 +4505,15 @@ msgstr "Canceling schedule"
 msgid "cancelled"
 msgstr "cancelled"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Cancelled"
+msgstr "Cancelled"
+
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 #: apps/web/src/pages/space/Calendar.tsx
-msgid "Cancelled"
-msgstr "Cancelled"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
 msgid "Cancelled"
 msgstr "Cancelled"
 
@@ -5113,6 +5130,10 @@ msgstr "Choose a call model in Voice settings and try again."
 msgid "Choose a collection"
 msgstr "Choose a collection"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Choose a customer to read the chat."
+msgstr "Choose a customer to read the chat."
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
 msgstr "Choose a different window without private information and share it again."
@@ -5228,10 +5249,6 @@ msgstr "Choose backup"
 msgid "Choose bot exports"
 msgstr "Choose bot exports"
 
-#: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Choose Create bot and give it your shop's name."
-msgstr "Choose Create bot and give it your shop's name."
-
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Choose event"
 msgstr "Choose event"
@@ -5296,15 +5313,15 @@ msgstr "Choose your VNBot plan"
 msgid "Choosing a join option shares transcripts with this Space."
 msgstr "Choosing a join option shares transcripts with this Space."
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Chosen bots"
+msgstr "Chosen bots"
+
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
-msgid "Chosen bots"
-msgstr "Chosen bots"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
 msgid "Chosen bots"
 msgstr "Chosen bots"
 
@@ -6311,6 +6328,11 @@ msgstr "Connect your own free Linq account in the web or desktop app."
 msgid "Connect Zalo"
 msgstr "Connect Zalo"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
+msgid "Connected"
+msgstr "Connected"
+
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/bots/bot-template-adds.tsx
@@ -6327,11 +6349,6 @@ msgstr "Connect Zalo"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
-msgid "Connected"
-msgstr "Connected"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
 msgid "Connected"
 msgstr "Connected"
 
@@ -6905,6 +6922,10 @@ msgstr "Could not change where this is available"
 msgid "Could not change which bots can use this app"
 msgstr "Could not change which bots can use this app"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not change who answers"
+msgstr "Could not change who answers"
+
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
 msgid "Could not change who can view this page. Try again."
@@ -7463,12 +7484,12 @@ msgstr "Could not load bot access"
 msgid "Could not load bots"
 msgstr "Could not load bots"
 
-#: apps/web/src/pages/integrations/IntegrationSetup.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Could not load bots. Reload to try again."
 msgstr "Could not load bots. Reload to try again."
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/pages/integrations/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
 msgstr "Could not load bots. Reload to try again."
 
@@ -7710,6 +7731,7 @@ msgstr "Could not load this bot"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Could not load this chat."
 msgstr "Could not load this chat."
 
@@ -7754,6 +7776,10 @@ msgstr "Could not load what this Space can use."
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "Could not load your account"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not load your customers right now."
+msgstr "Could not load your customers right now."
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -8268,6 +8294,10 @@ msgstr "Could not save tool access"
 msgid "Could not save voice settings"
 msgstr "Could not save voice settings"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Could not save whom it answers"
+msgstr "Could not save whom it answers"
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
 msgstr "Could not save your Composio key"
@@ -8343,6 +8373,10 @@ msgstr "Could not send transcript"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Could not send verification code"
 msgstr "Could not send verification code"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not send. Try again."
+msgstr "Could not send. Try again."
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9375,6 +9409,10 @@ msgstr "Custom server {host}"
 msgid "Custom…"
 msgstr "Custom…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Customer"
+msgstr "Customer"
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
 msgstr "Customer conversations"
@@ -9385,6 +9423,8 @@ msgid "Customer support"
 msgstr "Customer support"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/space/Customers.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "Customers"
 msgstr "Customers"
 
@@ -9528,13 +9568,13 @@ msgstr "Dark mode"
 msgid "Dashboard"
 msgstr "Dashboard"
 
-#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
-#: apps/web/src/pages/settings/settings-search.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-category-messages.ts
 msgid "Data"
 msgstr "Data"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-category-messages.ts
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "Data"
 msgstr "Data"
 
@@ -10145,6 +10185,10 @@ msgstr "Discard"
 msgid "Discard changes?"
 msgstr "Discard changes?"
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Discard message"
+msgstr "Discard message"
+
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
 msgstr "Discard recording"
@@ -10350,10 +10394,6 @@ msgstr "Document changed. Reopen to edit the latest version."
 msgid "Đổi"
 msgstr "Đổi"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Switch AI"
-msgstr "Switch AI"
-
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Đổi email khác"
 msgstr "Đổi email khác"
@@ -10371,6 +10411,11 @@ msgstr "Doing some reading"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Don’t have an account?"
 msgstr "Don’t have an account?"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Done"
+msgstr "Done"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/mobile/app/(settings)/vault.tsx
@@ -10400,11 +10445,6 @@ msgstr "Don’t have an account?"
 #: apps/web/src/pages/shell/bots/import-setup-card.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/collection-dialogs.tsx
-msgid "Done"
-msgstr "Done"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
 msgid "Done"
 msgstr "Done"
 
@@ -11284,6 +11324,10 @@ msgstr "Everyone in this bot's space can read the chats it gets from {app}."
 msgid "Everyone in this Space"
 msgstr "Everyone in this Space"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Everyone who writes to this number"
+msgstr "Everyone who writes to this number"
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
 msgstr "Everyone's computers run on"
@@ -11481,14 +11525,14 @@ msgstr "Facebook and Instagram ads"
 msgid "failed"
 msgstr "failed"
 
-#: apps/mobile/components/thread/special-message-card.tsx
-#: apps/web/src/components/billing/BillingOverview.tsx
-#: apps/web/src/components/messages/SubagentCard.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Failed"
 msgstr "Failed"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/billing/BillingOverview.tsx
+#: apps/web/src/components/messages/SubagentCard.tsx
 msgid "Failed"
 msgstr "Failed"
 
@@ -11696,12 +11740,12 @@ msgstr "Finishing computer work"
 msgid "Finishing MCP connection…"
 msgstr "Finishing MCP connection…"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Flower"
 msgstr "Flower"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Flower"
 msgstr "Flower"
 
@@ -11740,6 +11784,10 @@ msgstr "For"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "for {trialDays} days"
 msgstr "for {trialDays} days"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "For a number only the shop uses."
+msgstr "For a number only the shop uses."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11844,6 +11892,10 @@ msgstr "Friday"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Friend, X, search…"
 msgstr "Friend, X, search…"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Friends and family are never read, saved or answered."
+msgstr "Friends and family are never read, saved or answered."
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12318,12 +12370,12 @@ msgstr "Headers"
 msgid "Heading after sign-in"
 msgstr "Heading after sign-in"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Headphones"
 msgstr "Headphones"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Headphones"
 msgstr "Headphones"
 
@@ -12604,6 +12656,10 @@ msgstr "I need a VAT invoice"
 msgid "I use another AI"
 msgstr "I use another AI"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "I will answer"
+msgstr "I will answer"
+
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -12661,12 +12717,12 @@ msgstr "Ignore"
 msgid "Image"
 msgstr "Image"
 
-#: packages/i18n/src/user-error.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
 msgid "Image input is not configured for this model."
 msgstr "Image input is not configured for this model."
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
+#: packages/i18n/src/user-error.ts
 msgid "Image input is not configured for this model."
 msgstr "Image input is not configured for this model."
 
@@ -13611,6 +13667,10 @@ msgstr "Let bots read app usage"
 msgid "Let bots use this computer"
 msgstr "Let bots use this computer"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Let the bot answer again"
+msgstr "Let the bot answer again"
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -13802,6 +13862,7 @@ msgstr "Live working status"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Load earlier messages"
 msgstr "Load earlier messages"
@@ -13843,6 +13904,10 @@ msgstr "Loading choices…"
 msgid "Loading collections…"
 msgstr "Loading collections…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading customers…"
+msgstr "Loading customers…"
+
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
 msgstr "Loading events…"
@@ -13874,6 +13939,10 @@ msgstr "Loading meetings…"
 msgid "Loading memory settings…"
 msgstr "Loading memory settings…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading messages…"
+msgstr "Loading messages…"
+
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Loading model catalog…"
@@ -13902,12 +13971,12 @@ msgstr "Loading plugins…"
 msgid "Loading preview…"
 msgstr "Loading preview…"
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
 msgid "Loading recordings…"
 msgstr "Loading recordings…"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Loading recordings…"
 msgstr "Loading recordings…"
 
@@ -14119,10 +14188,6 @@ msgstr "Mã hoặc liên kết mời"
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết mời."
 msgstr "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết mời."
-
-#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
-msgid "Signing code"
-msgstr "Signing code"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -14435,11 +14500,6 @@ msgstr "Máy kia sẽ mất kết nối từ xa."
 msgid "Máy này đang tắt hoặc mất mạng."
 msgstr "Máy này đang tắt hoặc mất mạng."
 
-#. placeholder {0}: uniqueTimes.join(", ")
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "This computer must be on at {onAt}."
-msgstr "This computer must be on at {onAt}."
-
 #: packages/i18n/src/computer-usage.ts
 msgid "Máy nhỏ"
 msgstr "Máy nhỏ"
@@ -14623,11 +14683,6 @@ msgstr "Mentions: {mentions}"
 msgid "Menu bar"
 msgstr "Menu bar"
 
-#. js-lingui-explicit-id
-#: apps/web/src/lib/platform/browser-notifications.ts
-msgid "Message"
-msgstr "Message"
-
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/thread/thread-pins.ts
@@ -14639,6 +14694,11 @@ msgstr "Message"
 #: apps/web/src/pages/shell/composer/composer.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 #: packages/i18n/src/search.ts
+msgid "Message"
+msgstr "Message"
+
+#. js-lingui-explicit-id
+#: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Message"
 msgstr "Message"
 
@@ -14690,6 +14750,10 @@ msgstr "Message from another agent"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr "Message group"
+
+#: apps/web/src/pages/shell/composer/use-offline-sends.ts
+msgid "Message not sent"
+msgstr "Message not sent"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15193,13 +15257,13 @@ msgstr "Needs an answer"
 msgid "Needs an email address"
 msgstr "Needs an email address"
 
-#: apps/web/src/components/integrations/McpServerHealthLine.tsx
-#: packages/i18n/src/user-error.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
 msgid "Needs an OAuth client ID"
 msgstr "Needs an OAuth client ID"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
+#: apps/web/src/components/integrations/McpServerHealthLine.tsx
+#: packages/i18n/src/user-error.ts
 msgid "Needs an OAuth client ID"
 msgstr "Needs an OAuth client ID"
 
@@ -15227,15 +15291,15 @@ msgstr "Needs auth"
 msgid "Needs input"
 msgstr "Needs input"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
+msgid "Needs sign-in"
+msgstr "Needs sign-in"
+
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
-msgid "Needs sign-in"
-msgstr "Needs sign-in"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
 msgid "Needs sign-in"
 msgstr "Needs sign-in"
 
@@ -15513,18 +15577,6 @@ msgstr "Ngoại tuyến"
 msgid "Người được mời cũng nhận {welcome} credits khi mua gói đầu tiên."
 msgstr "Người được mời cũng nhận {welcome} credits khi mua gói đầu tiên."
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: you."
-msgstr "Who can fix it: you."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: the Space owner."
-msgstr "Who can fix it: the Space owner."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Who can fix it: the AI provider."
-msgstr "Who can fix it: the AI provider."
-
 #: apps/web/src/pages/shell/bots/bot-file-import.tsx
 msgid "Nhận bot"
 msgstr "Nhận bot"
@@ -15629,12 +15681,12 @@ msgstr "No automatic charges"
 msgid "No bot mailboxes yet"
 msgstr "No bot mailboxes yet"
 
-#: apps/web/src/components/integrations/agent-access.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "No bots"
 msgstr "No bots"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
 msgstr "No bots"
 
@@ -15700,6 +15752,10 @@ msgstr "No conversations"
 msgid "No customers found."
 msgstr "No customers found."
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "No customers yet"
+msgstr "No customers yet"
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No events are arriving"
@@ -15722,6 +15778,10 @@ msgstr "No headwear"
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 msgid "No integrations recorded"
 msgstr "No integrations recorded"
+
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "No internet connection. Your draft is still here."
+msgstr "No internet connection. Your draft is still here."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -16021,6 +16081,11 @@ msgstr "Nội dung mẫu"
 msgid "Nón"
 msgstr "Nón"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
+msgid "None"
+msgstr "None"
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -16033,11 +16098,6 @@ msgstr "Nón"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/model-settings/media-model-settings.tsx
 #: packages/i18n/src/routine-approval.ts
-msgid "None"
-msgstr "None"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
 msgid "None"
 msgstr "None"
 
@@ -16074,15 +16134,15 @@ msgstr "Not available here"
 msgid "Not checked yet"
 msgstr "Not checked yet"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
+msgid "Not connected"
+msgstr "Not connected"
+
 #: apps/mobile/lib/vault/credential-providers.ts
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/pages/settings/MessagingRows.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
-msgid "Not connected"
-msgstr "Not connected"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
 msgid "Not connected"
 msgstr "Not connected"
 
@@ -16184,12 +16244,12 @@ msgstr "Not supported in VNBot"
 msgid "Not used by VNBot"
 msgstr "Not used by VNBot"
 
-#: apps/web/src/components/integrations/McpServerHealthLine.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-catalog.ts
 msgid "Not working"
 msgstr "Not working"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-catalog.ts
+#: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not working"
 msgstr "Not working"
 
@@ -16427,6 +16487,10 @@ msgstr "Only me"
 msgid "Only owners and admins can view integrations."
 msgstr "Only owners and admins can view integrations."
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Only people who are not my Zalo friends"
+msgstr "Only people who are not my Zalo friends"
+
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
 msgstr "Only the bot owner and Space owners will have access."
@@ -16593,6 +16657,10 @@ msgstr "Open computer settings"
 msgid "Open conversation"
 msgstr "Open conversation"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Open customer chats"
+msgstr "Open customer chats"
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
 msgstr "Open desktop app"
@@ -16718,8 +16786,8 @@ msgid "Open Zalo on the phone with this number, tap the code scanner and scan."
 msgstr "Open Zalo on the phone with this number, tap the code scanner and scan."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Open Zalo on your phone and search for “Zalo Bot Creator”."
-msgstr "Open Zalo on your phone and search for “Zalo Bot Creator”."
+msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
+msgstr "Open Zalo on your phone and search for “Zalo Bot Manager”."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -16756,12 +16824,12 @@ msgstr "Opening an app"
 msgid "Opening page: {detail}"
 msgstr "Opening page: {detail}"
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
 msgid "Opening recording…"
 msgstr "Opening recording…"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
+#: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Opening recording…"
 msgstr "Opening recording…"
 
@@ -16896,12 +16964,12 @@ msgstr "Organize bot"
 msgid "Organizing the sidebar"
 msgstr "Organizing the sidebar"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Original"
 msgstr "Original"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Original"
 msgstr "Original"
 
@@ -17785,6 +17853,10 @@ msgstr "Preparing a suggestion"
 msgid "Preparing transcript…"
 msgstr "Preparing transcript…"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
+msgstr "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
+
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
 msgstr "Press keys…"
@@ -18081,12 +18153,12 @@ msgstr "Question"
 msgid "Questions, approvals, takeover"
 msgstr "Questions, approvals, takeover"
 
-#: apps/mobile/components/thread/failed-send-bubble.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Queued"
 msgstr "Queued"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/mobile/components/thread/failed-send-bubble.tsx
 msgid "Queued"
 msgstr "Queued"
 
@@ -18221,6 +18293,10 @@ msgstr "Read skill"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "Read usage"
+
+#: packages/i18n/src/workspace-apps.ts
+msgid "Read what customers write to your bots and answer them yourself"
+msgstr "Read what customers write to your bots and answer them yourself"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
@@ -19501,6 +19577,7 @@ msgstr "Resume notifications"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Retry"
 msgstr "Retry"
 
@@ -19766,17 +19843,17 @@ msgstr "Run time must be in the future."
 msgid "running"
 msgstr "running"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
+msgid "Running"
+msgstr "Running"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 #: apps/web/src/components/messages/SubagentCard.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
-msgid "Running"
-msgstr "Running"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
 msgid "Running"
 msgstr "Running"
 
@@ -20191,6 +20268,11 @@ msgstr "Saving your workspace"
 msgid "Saving..."
 msgstr "Saving..."
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting.ts
+msgid "Saving…"
+msgstr "Saving…"
+
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/mobile/components/models/cli-connection-section.tsx
@@ -20210,11 +20292,6 @@ msgstr "Saving..."
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
-msgid "Saving…"
-msgstr "Saving…"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting.ts
 msgid "Saving…"
 msgstr "Saving…"
 
@@ -20638,12 +20715,12 @@ msgstr "Select messages"
 msgid "Select text"
 msgstr "Select text"
 
-#: apps/web/src/components/billing/CreditChoice.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting-status.ts
 msgid "Selected"
 msgstr "Selected"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting-status.ts
+#: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Selected"
 msgstr "Selected"
 
@@ -20701,6 +20778,7 @@ msgstr "Sen"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
 msgstr "Send"
@@ -20739,6 +20817,10 @@ msgstr "Send a sample request to the saved model. Your provider may charge for i
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
 msgstr "Send a stable session ID per chat"
+
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Send again"
+msgstr "Send again"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -20868,7 +20950,9 @@ msgstr "Sending when transcription finishes…"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/lib/tool-activity-label.ts
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Sending…"
 msgstr "Sending…"
 
@@ -21676,6 +21760,10 @@ msgstr "signed"
 msgid "Signed in as {email}"
 msgstr "Signed in as {email}"
 
+#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
+msgid "Signing code"
+msgstr "Signing code"
+
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
 msgstr "Signing in deletes unsent messages."
@@ -21789,14 +21877,14 @@ msgstr "Skip this meeting"
 msgid "Skip unrelated memories"
 msgstr "Skip unrelated memories"
 
-#: apps/mobile/components/cards/ComputerCard.tsx
-#: apps/web/src/components/computers/ComputerCard.tsx
-#: apps/web/src/components/messages/CodeModeActivity.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/meeting-status.ts
 msgid "Skipped"
 msgstr "Skipped"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/meeting-status.ts
+#: apps/mobile/components/cards/ComputerCard.tsx
+#: apps/web/src/components/computers/ComputerCard.tsx
+#: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Skipped"
 msgstr "Skipped"
 
@@ -22048,12 +22136,12 @@ msgstr "Spending limit"
 msgid "Split view"
 msgstr "Split view"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: packages/i18n/src/app-icon.ts
 msgid "Sprout"
 msgstr "Sprout"
 
-#: packages/i18n/src/app-icon.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "Sprout"
 msgstr "Sprout"
 
@@ -22170,13 +22258,13 @@ msgstr "Started {count}h late"
 msgid "Started {count}m late"
 msgstr "Started {count}m late"
 
-#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
-#: apps/web/src/pages/settings/MessagingRows.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-status.ts
 msgid "Starting"
 msgstr "Starting"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-status.ts
+#: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/settings/MessagingRows.tsx
 msgid "Starting"
 msgstr "Starting"
 
@@ -22544,6 +22632,10 @@ msgstr "Switch"
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "Switch accounts, signed in as {0}"
 msgstr "Switch accounts, signed in as {0}"
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Switch AI"
+msgstr "Switch AI"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -23204,10 +23296,6 @@ msgstr "Their own model is cleared. You can pick one again in each bot."
 msgid "Them"
 msgstr "Them"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Add a backup AI"
-msgstr "Add a backup AI"
-
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
@@ -23362,6 +23450,10 @@ msgstr "This bot can't use this item. Change it in the Vault, or dismiss the req
 msgid "This bot has no name. Review it to give it one."
 msgstr "This bot has no name. Review it to give it one."
 
+#: packages/i18n/src/user-error.ts
+msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
+msgstr "This bot needs access to the app. Ask the person who manages the app to give it access."
+
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
@@ -23434,6 +23526,10 @@ msgstr "This computer cannot stay awake on a timer. Check its status or choose a
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
 msgstr "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "This computer must be on at {onAt}."
+msgstr "This computer must be on at {onAt}."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23574,19 +23670,27 @@ msgstr "This item is blocked for bots. Allow it in the Vault, or dismiss the req
 msgid "This limits only this Space's bots. Your other Spaces choose for their own."
 msgstr "This limits only this Space's bots. Your other Spaces choose for their own."
 
-#: packages/i18n/src/user-error.ts
-msgid "This model cannot read images. Choose a model that supports images."
-msgstr "This model cannot read images. Choose a model that supports images."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "This model cannot read images. Choose a model that supports images."
+
+#: packages/i18n/src/user-error.ts
+msgid "This model cannot read images. Choose a model that supports images."
+msgstr "This model cannot read images. Choose a model that supports images."
+
+#: packages/i18n/src/run-error.ts
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr "This model is not available with your current sign-in. Choose another model in Settings."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model is temporarily unavailable. Try again after {time}."
 msgstr "This model is temporarily unavailable. Try again after {time}."
+
+#: packages/i18n/src/run-error.ts
+msgid "This model provider is not allowed on this server."
+msgstr "This model provider is not allowed on this server."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23875,6 +23979,10 @@ msgstr "This voice can talk but can’t control apps. Choose your ChatGPT plan u
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
 msgstr "This week"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
+msgstr "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24364,8 +24472,8 @@ msgid "Try it"
 msgstr "Try it"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Try it: write to it from another Zalo account. The chat appears in your list here."
-msgstr "Try it: write to it from another Zalo account. The chat appears in your list here."
+msgid "Try it: write to it from another Zalo account."
+msgstr "Try it: write to it from another Zalo account."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24387,6 +24495,14 @@ msgstr "Turn off"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Turn on"
 msgstr "Turn on"
+
+#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
+msgid "Turn on admin access to set these apps up yourself."
+msgstr "Turn on admin access to set these apps up yourself."
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Turn on remote access"
+msgstr "Turn on remote access"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -24486,6 +24602,10 @@ msgstr "Unit"
 msgid "Unknown"
 msgstr "Unknown"
 
+#: packages/i18n/src/run-error.ts
+msgid "Unknown model for that provider"
+msgstr "Unknown model for that provider"
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -24538,6 +24658,7 @@ msgstr "unread"
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Unread"
@@ -25352,12 +25473,12 @@ msgstr "Viewer"
 msgid "Visible to the bot"
 msgstr "Visible to the bot"
 
-#: apps/mobile/app/(settings)/ai-data-sharing.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/avatar-messages.ts
 msgid "VNBot"
 msgstr "VNBot"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/avatar-messages.ts
+#: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "VNBot"
 msgstr "VNBot"
 
@@ -25497,14 +25618,18 @@ msgstr "Waiting for Chrome to pair"
 msgid "Waiting for Chrome to pair. Paste the connection code in the Chrome extension."
 msgstr "Waiting for Chrome to pair. Paste the connection code in the Chrome extension."
 
-#: apps/mobile/components/meetings/in-person-meeting.tsx
-msgid "Waiting for microphone audio…"
-msgstr "Waiting for microphone audio…"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Waiting for microphone audio…"
 msgstr "Waiting for microphone audio…"
+
+#: apps/mobile/components/meetings/in-person-meeting.tsx
+msgid "Waiting for microphone audio…"
+msgstr "Waiting for microphone audio…"
+
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Waiting for network"
+msgstr "Waiting for network"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
@@ -25807,6 +25932,10 @@ msgstr "When enabled, audio stays on this Mac. Your voice provider receives text
 msgid "When it finishes or needs input"
 msgstr "When it finishes or needs input"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "When someone writes to your shop on Zalo, the chat shows here."
+msgstr "When someone writes to your shop on Zalo, the chat shows here."
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -25873,6 +26002,18 @@ msgstr "Which LLMs your bots use."
 msgid "Which one?"
 msgstr "Which one?"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the AI provider."
+msgstr "Who can fix it: the AI provider."
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the Space owner."
+msgstr "Who can fix it: the Space owner."
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: you."
+msgstr "Who can fix it: you."
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "Who can open this page"
@@ -25890,6 +26031,10 @@ msgstr "Who can use"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Who can view"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Whom should it answer?"
+msgstr "Whom should it answer?"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26022,6 +26167,10 @@ msgstr "Write file"
 msgid "Write manually"
 msgstr "Write manually"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Write to {name}"
+msgstr "Write to {name}"
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Write what this routine should do."
@@ -26124,9 +26273,18 @@ msgstr "Yesterday"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "You"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You answer"
+msgstr "You answer"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You are answering this customer. {botName} is resting."
+msgstr "You are answering this customer. {botName} is resting."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -26371,6 +26529,10 @@ msgstr "Your free trial has started"
 msgid "Your model provider"
 msgstr "Your model provider"
 
+#: packages/i18n/src/run-error.ts
+msgid "Your model provider"
+msgstr "Your model provider"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider signed you out. Sign in again to keep using it."
@@ -26590,60 +26752,3 @@ msgstr "Zero data retention"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
-
-msgid "Unknown model for that provider"
-msgstr "Unknown model for that provider"
-
-msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr "This model is not available with your current sign-in. Choose another model in Settings."
-
-msgid "This model provider is not allowed on this server."
-msgstr "This model provider is not allowed on this server."
-
-msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr "{provider} is temporarily unavailable. Try again in a moment."
-
-msgid "Waiting for network"
-msgstr "Waiting for network"
-
-msgid "Send again"
-msgstr "Send again"
-
-msgid "Discard message"
-msgstr "Discard message"
-
-msgid "Message not sent"
-msgstr "Message not sent"
-
-msgid "No internet connection. Your draft is still here."
-msgstr "No internet connection. Your draft is still here."
-
-msgid "Choice not found."
-msgstr "Choice not found."
-
-msgid "The main AI reached its limit. Using your backup AI."
-msgstr "The main AI reached its limit. Using your backup AI."
-
-msgid "The main AI is unavailable. Using your backup AI."
-msgstr "The main AI is unavailable. Using your backup AI."
-
-msgid "Yesterday at {time}"
-msgstr "Yesterday at {time}"
-
-msgid "Today at {time}"
-msgstr "Today at {time}"
-
-msgid "{date} at {time}"
-msgstr "{date} at {time}"
-
-msgid "{when}, “{name}” didn’t run because the computer was off. Run it now?"
-msgstr "{when}, “{name}” didn’t run because the computer was off. Run it now?"
-
-msgid "Run"
-msgstr "Run"
-
-msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr "This bot needs access to the app. Ask the person who manages the app to give it access."
-
-msgid "I paused the **{name}** routine. {reason}"
-msgstr "I paused the **{name}** routine. {reason}"

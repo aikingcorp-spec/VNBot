@@ -78,7 +78,13 @@ export class ZaloChannel extends ZaloConnections {
               kind: "team",
               idempotencyKey: request.idempotencyKey,
             },
-            select: { sourceMessageId: true },
+            select: {
+              id: true,
+              sourceMessageId: true,
+              claimedAt: true,
+              deliveryStatus: true,
+              providerHandle: true,
+            },
           });
           if (!out?.sourceMessageId) return refused("unavailable");
           const origin = await this.deps.prisma.message.findFirst({
@@ -90,18 +96,28 @@ export class ZaloChannel extends ZaloConnections {
                 externalConversation: {
                   ...businessScope(row),
                   conversationId: threadId,
-                  channelPaused: false,
                 },
               },
             },
-            select: { id: true },
+            select: {
+              authorUserId: true,
+              thread: { select: { externalConversation: { select: { channelPaused: true } } } },
+            },
           });
-          if (!origin) return refused("unavailable");
+          // While a person answers, only that person's own words go out.
+          const byPerson = origin?.authorUserId === row.userId;
+          if (!origin || (origin.thread.externalConversation?.channelPaused !== false && !byPerson))
+            return refused("unavailable");
+          if (out.providerHandle) return { handle: out.providerHandle };
+          if (!out.claimedAt || out.deliveryStatus === "unknown") return refused("unavailable");
           const { attachment } = request;
           if (attachment && attachment.data.byteLength > 50 * 1024 * 1024)
             return refused("unsupported_attachment");
           const result = await this.relay.send(row, {
             type: "send",
+            outboundId: out.id,
+            claimedAt: out.claimedAt.getTime(),
+            byPerson,
             chat,
             group: match[1] === "group",
             text: request.body,
@@ -116,7 +132,8 @@ export class ZaloChannel extends ZaloConnections {
           if (!result.handle || result.error)
             return refused(
               result.error ?? "unavailable",
-              result.error !== "rate_limited" && result.error !== "unavailable",
+              result.rejected ||
+                (result.error !== "rate_limited" && result.error !== "unavailable"),
             );
           return { handle: `${id}:${result.handle}` };
         },
@@ -160,17 +177,16 @@ export class ZaloChannel extends ZaloConnections {
     deliver: (
       botId: string,
       message: TeamChatInboundMessage,
-      customer: { self: boolean; time: Date },
+      customer: { self: boolean; time: Date; history: boolean; human: boolean },
     ) => Promise<void>,
   ) {
     return this.relay.listen(undefined, async (row, payload) => {
-      if (
-        payload.type !== "inbound" ||
-        row.channelState !== "connected" ||
-        !(await this.active(row.id))
-      )
+      if (payload.type !== "inbound" || row.channelState !== "connected") return { rejected: true };
+      const active = await this.active(row.id);
+      if (!active || active.channelSession !== row.channelSession || active.botId !== row.botId)
         return { rejected: true };
       const m = payload.message;
+      if (row.channelWay === "personal" && !m.audienceChecked) return { rejected: true };
       const key = `${m.group ? "group" : "user"}:${m.chat}`;
       const conversationId = `${provider}~${row.id}:biz:${key}`;
       if (
@@ -208,9 +224,24 @@ export class ZaloChannel extends ZaloConnections {
             },
           })),
         },
-        { self: m.self, time: new Date(Math.min(m.time ?? Date.now(), Date.now())) },
+        {
+          self: m.self,
+          time: new Date(Math.min(m.time ?? Date.now(), Date.now())),
+          // Allow a short interruption, but mirror an older backlog without waking the bot.
+          history: Boolean(
+            m.unsupported || (m.time && m.time < (m.readyAt ?? row.updatedAt.getTime()) - 30_000),
+          ),
+          human: m.human === true,
+        },
       );
-      if (m.self) await this.changed(row);
+      if (
+        m.self ||
+        (await this.deps.prisma.externalConversation.findFirst({
+          where: { ...businessScope(row), conversationId, channelPaused: true },
+          select: { id: true },
+        }))
+      )
+        await this.changed(row);
       return {};
     });
   }

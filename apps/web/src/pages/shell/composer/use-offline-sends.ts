@@ -186,16 +186,13 @@ export function useOfflineSends({
         drafts.delete(clientNonce);
         removeOfflineDraft(scope, draft);
         setPendingSends((rows) =>
-          rows.map((row) =>
-            row.clientNonce === clientNonce
-              ? {
-                  ...row,
-                  ...transitionSend(row, { type: "accept", seq: sent.seq }),
-                  waitingForNetwork: false,
-                  offline: undefined,
-                }
-              : row,
-          ),
+          rows.flatMap((row) => {
+            if (row.clientNonce !== clientNonce) return [row];
+            const next = transitionSend(row, { type: "accept", seq: sent.seq });
+            return next.state === "accepted"
+              ? [{ ...row, ...next, waitingForNetwork: false, offline: undefined }]
+              : [];
+          }),
         );
         recordSentRun(sent, clientNonce, botId, sentRunIds.current, started);
         if (sent.runId && sent.taskId && botId && activeBotId.current === botId) {

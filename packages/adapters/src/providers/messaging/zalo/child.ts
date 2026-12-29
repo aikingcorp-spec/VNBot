@@ -8,7 +8,10 @@ import type { Command, Emit, Result } from "./protocol.js";
 import { failure, ToChild } from "./protocol.js";
 
 const pending = new Map<string, (ok: boolean) => void>();
+let readyAt: number | undefined;
 const emit: Emit = async (event) => {
+  if (event.type === "ready") readyAt = Date.now();
+  if (event.type === "inbound") event.message.readyAt = readyAt;
   const id = randomUUID();
   const ack = deferred<boolean>();
   pending.set(id, ack.resolve);
@@ -48,7 +51,7 @@ async function receive(command: Command): Promise<Result> {
         provider = new OfficialAccount(c, emit);
         await provider.start();
       } else {
-        provider = new Personal(emit);
+        provider = new Personal(emit, undefined, c.audience);
         void provider
           .start(c.session)
           .catch((error) => emit({ type: "status", error: failure(error) }));

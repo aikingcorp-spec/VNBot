@@ -195,7 +195,7 @@ export function IntegrationsHome({
     group: "chat",
     render: () => <ZaloRow key="zalo" onOpen={onOpenZalo} />,
   };
-  const everything = [zalo, ...chatApps, ...managed, ...presets, ...plugins];
+  const everything = [zalo, ...chatApps, ...managed, ...plugins, ...presets];
   const popular = popularApps(everything, market);
   // The top row has shown them already; a filter lists its whole group.
   const rest = group

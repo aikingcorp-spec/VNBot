@@ -3,7 +3,7 @@ import type { WorkspaceAppDescriptor, WorkspaceAppId } from "@rakazo/contracts";
 import { workspaceAppLabel } from "@rakazo/i18n/workspace-apps";
 import { Button, buttonVariants, cn, TooltipProvider } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import { Calendar, LayoutDashboard, Mail, MessagesSquare, Table2 } from "lucide-react";
+import { Calendar, LayoutDashboard, Mail, MessagesSquare, Store, Table2 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { createContext, Suspense, use, useLayoutEffect, useMemo, useRef } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
@@ -109,6 +109,7 @@ function AppRail({
   const hasWindowChrome = windowChromeKind(desktop) !== "none";
   const hasApps = apps.length > 0;
   const appMeta: Record<WorkspaceAppId, { label: string; icon: ReactNode }> = {
+    customers: { label: workspaceAppLabel("customers"), icon: <Store strokeWidth={1.75} /> },
     dashboard: {
       label: workspaceAppLabel("dashboard"),
       icon: <LayoutDashboard strokeWidth={1.75} />,

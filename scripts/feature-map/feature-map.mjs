@@ -577,6 +577,15 @@ export const areas = [
         status: "missing",
       },
       {
+        id: "customers",
+        name: "Customers",
+        web: ["/app/customers"],
+        mobile: [],
+        mobileGap: "Read and take over customer chats on the web first.",
+        exact: [],
+        status: "missing",
+      },
+      {
         id: "dashboard",
         name: "Dashboard",
         web: ["/app/dashboard"],

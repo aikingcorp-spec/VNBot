@@ -8,13 +8,22 @@ export function botMessage(update: unknown) {
   const message = fields(envelope.message);
   const chat = fields(message.chat);
   const from = fields(message.from);
-  if (from.is_bot || envelope.event_name === "message.unsupported.received") return;
+  if (from.is_bot || from.isBot) return;
   const files = [
+    ...media({
+      url: message.voice_url,
+      name: "voice.m4a",
+      mime_type: message.voice_mime_type ?? "audio/mp4",
+    }),
     ...media(message.photo ?? message.photo_url, true),
     ...media(message.file ?? (message.file_url ? message : undefined)),
   ];
-  const text = str(message.text ?? message.caption);
-  if (!text && !files.length) return;
+  const caption = str(message.text) || str(message.caption);
+  const link = str(message.link_url);
+  const text = [caption, link !== caption ? link : ""].filter(Boolean).join("\n");
+  const unsupported =
+    envelope.event_name === "message.unsupported.received" || (!text && !files.length);
+  if (unsupported && !str(envelope.event_name).startsWith("message.")) return;
   return Inbound.safeParse({
     event: str(message.message_id),
     chat: str(chat.id),
@@ -22,7 +31,9 @@ export function botMessage(update: unknown) {
     name: str(from.display_name),
     self: false,
     group: chat.chat_type === "GROUP",
-    text,
+    text: unsupported ? "VNBot chưa hỗ trợ loại tin nhắn này." : text,
+    unsupported,
+    human: from.is_bot === false,
     files,
     time: timestamp(message.date),
   }).data;
@@ -60,6 +71,9 @@ export class Bot {
   async start() {
     const account = str(fields(await this.call("getMe", {})).id);
     if (!account) throw new ChannelFailure("invalid_credentials");
+    const webhook = await this.call("getWebhookInfo", {});
+    if (webhook === undefined) throw new ChannelFailure("unavailable");
+    if (str(fields(webhook).url).trim()) throw new ChannelFailure("webhook_in_use");
     await this.emit({ type: "ready", account });
   }
   async poll() {

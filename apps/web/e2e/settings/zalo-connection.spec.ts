@@ -22,12 +22,14 @@ async function serveZalo(page: Page, bots: Bot[]) {
         id: `zalo-${connections.length}`,
         way: input.way,
         botId: input.botId,
-        status: "setup",
+        status: input.way === "personal" ? "scan" : "setup",
+        ...(input.way === "personal" && { audience: input.audience }),
         lastError: null,
         pausedThreadIds: [],
       });
     if (name === "submit") Object.assign(row!, { status: "connected" });
     if (name === "changeBot") row!.botId = input.botId;
+    if (name === "setAudience") row!.audience = input.audience;
     if (name === "disconnect") connections.splice(connections.indexOf(row!), 1);
     if (name === "pollQr" && qr.state === "done") Object.assign(row!, { status: "connected" });
     const status: ZaloStatus = {
@@ -71,6 +73,10 @@ test("Zalo connects in three ways and one bot answers", async ({ page }, testInf
   await expect(go).toBeDisabled();
   await view.getByText("Zalo cá nhân", { exact: true }).click();
   await expect(view.getByTestId("zalo-advice")).toContainText("có thể bị khóa");
+  // Friends and groups stay private unless the owner says otherwise.
+  const audience = view.getByTestId("zalo-audience");
+  await expect(audience.getByRole("radio").first()).toBeChecked();
+  await expect(audience.getByRole("switch")).not.toBeChecked();
   await captureScreenshot(page, testInfo, "zalo-personal");
   await go.click();
   await expect(view.getByRole("img", { name: "Mã đăng nhập Zalo" })).toBeVisible();
@@ -81,6 +87,8 @@ test("Zalo connects in three ways and one bot answers", async ({ page }, testInf
   const connected = view.getByTestId("zalo-connection");
   await expect(connected.getByText("Sẵn sàng trả lời", { exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "zalo-connected");
+  await audience.getByRole("switch").click();
+  await expect(audience.getByRole("switch")).toBeChecked();
   await connected.getByRole("button", { name: "Ngắt kết nối", exact: true }).click();
   await connected.getByRole("button", { name: "Ngắt luôn", exact: true }).click();
   await expect(connected).toHaveCount(0);
@@ -93,6 +101,13 @@ test("Zalo connects in three ways and one bot answers", async ({ page }, testInf
   await captureScreenshot(page, testInfo, "zalo-bot-phone");
   await view.getByRole("button", { name: "Kết nối Zalo", exact: true }).click();
   await expect(connected.getByText("Sẵn sàng trả lời", { exact: true })).toBeVisible();
-  expect(zalo.sent.map(({ name }) => name)).toEqual(["begin", "disconnect", "begin", "submit"]);
+  expect(zalo.sent.map(({ name }) => name)).toEqual([
+    "begin",
+    "setAudience",
+    "disconnect",
+    "begin",
+    "submit",
+  ]);
+  expect(zalo.sent[0]!.input).toMatchObject({ audience: { people: "strangers", groups: false } });
   expect(zalo.sent.at(-1)!.input).toMatchObject({ way: "bot", token: "123:example-code" });
 });

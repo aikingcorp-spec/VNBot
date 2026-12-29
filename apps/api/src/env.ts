@@ -111,6 +111,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   authSecret: string;
   authUrl: string;
   webOrigin: string;
+  localRemoteOrigin?: string;
   /** Extra browser origins trusted for sign-in and CORS, from `RAKAZO_EXTRA_AUTH_ORIGINS`. */
   extraAuthOrigins: string[];
   /** `<TEAM_ID>.<bundle id>` of iOS apps that may use this domain's passkeys. */
@@ -464,6 +465,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const cloudAgentProvider = resolveCloudAgentProvider(source);
   const deploymentModel = resolveDeploymentModel(source);
   const identityExchange = parseIdentityExchangeConfig(source.RAKAZO_IDENTITY_EXCHANGE);
+  const remoteOrigin =
+    identityExchange?.kind === "local"
+      ? localRemoteOrigin(
+          identityExchange.deviceId,
+          source.RAKAZO_REMOTE_NAME_SUFFIX,
+          identityExchange.issuer,
+        )
+      : undefined;
   const emailAllowlist = authEmailAllowlistMode(
     source.AUTH_EMAIL_ALLOWLIST,
     identityExchange?.kind === "issuer" ? identityExchange.issuer : undefined,
@@ -524,17 +533,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     remoteAccess,
     authUrl: absoluteHttpOrigin(source.BETTER_AUTH_URL, webOrigin, "BETTER_AUTH_URL"),
     webOrigin,
+    localRemoteOrigin: remoteOrigin,
     extraAuthOrigins: [
       ...parseExtraAuthOrigins(source.RAKAZO_EXTRA_AUTH_ORIGINS),
-      ...(identityExchange?.kind === "local"
-        ? [
-            localRemoteOrigin(
-              identityExchange.deviceId,
-              source.RAKAZO_REMOTE_NAME_SUFFIX,
-              identityExchange.issuer,
-            ),
-          ].filter((origin): origin is string => Boolean(origin))
-        : []),
+      ...(remoteOrigin ? [remoteOrigin] : []),
     ],
     passkeyAppleAppIds: list(source.PASSKEY_APPLE_APP_IDS),
     passkeyAndroidCertFingerprints: androidCertFingerprints(source.PASSKEY_ANDROID_CERT_SHA256),

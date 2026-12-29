@@ -3,6 +3,7 @@ import type { JobPublisher, RealtimeFanout, SecretStore } from "@rakazo/adapter-
 import type {
   Actor,
   PluginRuntime,
+  ZaloAudience,
   ZaloConnection,
   ZaloQr,
   ZaloStatus,
@@ -12,6 +13,7 @@ import type {
 import {
   isBlockedHostname,
   isPrivateNetworkHost,
+  ZALO_DEFAULT_AUDIENCE,
   ZaloConnectionSchema,
   ZaloWaySchema,
 } from "@rakazo/contracts";
@@ -41,6 +43,7 @@ export type ChannelDeps = {
   realtime: RealtimeFanout;
   encryptionKey: string;
   origin?: string;
+  remoteOrigin?: () => string | undefined;
 };
 export type Row = MessagingInstallation;
 const unavailable = () => new ClientError("NOT_FOUND", "Connection not found");
@@ -81,13 +84,13 @@ function authorization(credentials: Credentials, callbackUrl: string) {
   return url.href;
 }
 export class ZaloConnections {
-  readonly origin: string | undefined;
-  constructor(readonly deps: ChannelDeps) {
-    this.origin = publicAddress(deps.origin);
+  constructor(readonly deps: ChannelDeps) {}
+  get origin() {
+    return publicAddress(this.deps.origin) ?? publicAddress(this.deps.remoteOrigin?.());
   }
   async changed(row: Pick<Row, "spaceId" | "id">, reload = false) {
-    if (reload) await this.deps.realtime.publish(changedTopic, row.id);
     await publishSpaceChange(this.deps.realtime, row.spaceId, "integrations");
+    if (reload) await this.deps.realtime.publish(changedTopic, row.id);
   }
   async active(id: string) {
     const { prisma } = this.deps;
@@ -95,7 +98,7 @@ export class ZaloConnections {
       where: {
         id,
         provider,
-        channelState: { in: ["starting", "connected"] },
+        channelState: { in: ["scan", "starting", "connected"] },
         space: { pausedAt: null, deletingAt: null },
         bot: { archivedAt: null },
       },
@@ -120,6 +123,11 @@ export class ZaloConnections {
     if (data.way !== row.channelWay) throw unavailable();
     return data;
   }
+  private async audience(row: Row) {
+    const data = await this.read(row);
+    if (data.way !== "personal") throw unavailable();
+    return data.audience ?? ZALO_DEFAULT_AUDIENCE;
+  }
   private async seal(row: Pick<Row, "spaceId" | "id" | "userId">, data: Credentials) {
     return (
       await this.deps.secrets.put(
@@ -136,6 +144,7 @@ export class ZaloConnections {
   }
   async replace(row: Row, data: Credentials, state?: string, lease?: HeldLease) {
     if (data.way !== row.channelWay) throw unavailable();
+    if (lease && data.way === "personal") data = { ...data, audience: await this.audience(row) };
     const ciphertext = await this.seal(row, data);
     const old = { kind: "messaging_installation" as const, recordId: row.id, ref: row.ciphertext };
     try {
@@ -201,7 +210,7 @@ export class ZaloConnections {
       id: row.id,
       way: row.channelWay,
       botId: row.botId,
-      status: row.channelState,
+      status: row.channelState === "expired" ? "scan" : row.channelState,
       lastError: row.channelError,
       webhookUrl,
       callbackUrl,
@@ -209,6 +218,7 @@ export class ZaloConnections {
         callbackUrl && row.channelState === "setup"
           ? authorization(await this.read(row), callbackUrl)
           : undefined,
+      audience: row.channelWay === "personal" ? await this.audience(row) : undefined,
       pausedThreadIds: paused.flatMap((c) => (c.thread ? [c.thread.id] : [])),
     });
   }
@@ -237,14 +247,21 @@ export class ZaloConnections {
       connections: await Promise.all(rows.map((row) => this.dto(row))),
     };
   }
-  async begin(actor: Actor, { way, botId }: { way: ZaloWay; botId: string }) {
+  async begin(
+    actor: Actor,
+    {
+      way,
+      botId,
+      audience = ZALO_DEFAULT_AUDIENCE,
+    }: { way: ZaloWay; botId: string; audience?: ZaloAudience },
+  ) {
     await requireSpaceOwner(this.deps.prisma, actor);
     await this.bot(actor, botId);
     if (way === "oa" && !this.origin)
       throw new ClientError("BAD_REQUEST", "Public address required", "public_address_required");
     const id = randomUUID();
     const scope = { id, ...identity(actor) };
-    const ciphertext = await this.seal(scope, Credentials.parse({ way }));
+    const ciphertext = await this.seal(scope, Credentials.parse({ way, audience }));
     let row: Row;
     try {
       row = await this.deps.prisma.$transaction(async (tx) => {
@@ -256,7 +273,7 @@ export class ZaloConnections {
             workspaceId: `pending:${id}`,
             workspaceName: "Zalo",
             channelWay: way,
-            channelState: way === "personal" ? "starting" : "setup",
+            channelState: way === "personal" ? "scan" : "setup",
             channelSession: randomUUID(),
             ciphertext,
           },
@@ -322,7 +339,7 @@ export class ZaloConnections {
     const row = await this.owned(actor, id);
     if (row.channelWay !== "personal") throw unavailable();
     if (row.channelState === "connected") return { state: "done" };
-    if (row.channelState === "error") return { state: "expired" };
+    if (row.channelState === "error" || row.channelState === "expired") return { state: "expired" };
     const c = await this.read(row);
     return c.way === "personal" && c.qr ? c.qr : { state: "waiting" };
   }
@@ -330,7 +347,14 @@ export class ZaloConnections {
     const row = await this.owned(actor, id);
     await this.bot(actor, row.botId);
     const way = ZaloWaySchema.parse(row.channelWay);
-    await this.replace(row, Credentials.parse({ way }), way === "personal" ? "starting" : "setup");
+    await this.replace(
+      row,
+      Credentials.parse({
+        way,
+        audience: way === "personal" ? await this.audience(row) : undefined,
+      }),
+      way === "personal" ? "scan" : "setup",
+    );
     return this.dto(await this.owned(actor, id));
   }
   async changeBot(actor: Actor, id: string, botId: string) {
@@ -345,6 +369,14 @@ export class ZaloConnections {
     });
     await this.changed(row);
     return this.dto(await this.owned(actor, id));
+  }
+  async setAudience(actor: Actor, input: { connectionId: string; audience: ZaloAudience }) {
+    const row = await this.owned(actor, input.connectionId);
+    const data = await this.read(row);
+    if (data.way !== "personal" || !row.channelState) throw unavailable();
+    // Rotate the session so an old receiver cannot deliver under the previous policy.
+    await this.replace(row, { ...data, audience: input.audience }, row.channelState);
+    return this.dto(await this.owned(actor, row.id));
   }
   async setPaused(
     actor: Actor,

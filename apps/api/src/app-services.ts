@@ -270,6 +270,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
           }),
       });
   if (messagingConnections) await messagingConnections.start();
+  const remote = startRemoteAccess(env, prisma);
   const messagingSetup: Partial<ReturnType<typeof configuredMessaging>> = messagingOverride
     ? { messaging: messagingOverride }
     : configuredMessaging({
@@ -277,6 +278,8 @@ export async function startApiServices(overrides: CreateAppOverrides) {
           realtime,
           encryptionKey: env.encryptionKey,
           origin: env.inboundOrigin ?? env.apiUrl ?? env.webOrigin,
+          remoteOrigin: () =>
+            remote.remoteConnector?.running() ? env.localRemoteOrigin : undefined,
         },
         prisma,
         secrets,
@@ -668,7 +671,6 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     }),
     (error) => getLogger().error("stalled organization deletion failed", error),
   );
-  const remote = startRemoteAccess(env, prisma);
   const {
     localDeviceId,
     localPresence,

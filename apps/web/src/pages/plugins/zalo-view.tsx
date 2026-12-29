@@ -1,5 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ZaloConnection, ZaloError, ZaloStatus, ZaloSubmit, ZaloWay } from "@rakazo/contracts";
+import type {
+  ZaloAudience,
+  ZaloConnection,
+  ZaloError,
+  ZaloStatus,
+  ZaloSubmit,
+  ZaloWay,
+} from "@rakazo/contracts";
+import { ZALO_DEFAULT_AUDIENCE } from "@rakazo/contracts";
 import {
   BotAvatar,
   Button,
@@ -11,6 +19,7 @@ import {
   RadioGroupItem,
   SectionHeading,
   Spinner,
+  Switch,
 } from "@rakazo/ui-web";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -28,14 +37,25 @@ type BotChoice = Pick<ZaloStatus["bots"][number], "id" | "name"> & {
 };
 
 /** Zalo's page: pick a way and the one bot that answers, then connect, or manage what is there. */
-export function ZaloView({ onBack }: { onBack: () => void }) {
+export function ZaloView({
+  onBack,
+  onOpenCustomers,
+  onOpenRemote,
+}: {
+  onBack: () => void;
+  onOpenCustomers?: () => void;
+  /** Opens the setting that gives this computer an address, where there is one. */
+  onOpenRemote?: () => void;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const statusQuery = useQuery({
     ...queries.messaging.zalo.list.queryOptions(),
     // A connection starts on its own after a form or a scan.
     refetchInterval: ({ state }) =>
-      state.data?.connections.some((row) => row.status === "starting") ? CHECK_MS : false,
+      state.data?.connections.some((row) => row.status === "starting" || row.status === "scan")
+        ? CHECK_MS
+        : false,
   });
   const roster = useQuery(queries.bots.list.queryOptions()).data ?? [];
   const status = statusQuery.data;
@@ -45,8 +65,9 @@ export function ZaloView({ onBack }: { onBack: () => void }) {
     return { ...bot, color: known?.color, avatarSet: known?.avatarSet };
   });
   const connections = status?.connections ?? [];
-  const setup = connections.find((row) => row.status === "setup");
-  const live = connections.filter((row) => row.status !== "setup");
+  const unfinished = (row: ZaloConnection) => row.status === "setup" || row.status === "scan";
+  const setup = connections.find(unfinished);
+  const live = connections.filter((row) => !unfinished(row));
 
   return (
     <div data-testid="zalo-view" className="mx-auto w-full max-w-2xl space-y-6 px-2">
@@ -87,7 +108,12 @@ export function ZaloView({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           {live.map((connection) => (
-            <ConnectedZalo key={connection.id} connection={connection} bots={bots} />
+            <ConnectedZalo
+              key={connection.id}
+              connection={connection}
+              bots={bots}
+              onOpenCustomers={onOpenCustomers}
+            />
           ))}
           {setup ? (
             <FinishSetup key={setup.id} connection={setup} />
@@ -96,7 +122,12 @@ export function ZaloView({ onBack }: { onBack: () => void }) {
               <Trans>Connect another Zalo</Trans>
             </Button>
           ) : (
-            <ChooseWay status={status} bots={bots} onBegun={() => setAdding(false)} />
+            <ChooseWay
+              status={status}
+              bots={bots}
+              onBegun={() => setAdding(false)}
+              onOpenRemote={onOpenRemote}
+            />
           )}
         </>
       )}
@@ -141,6 +172,7 @@ function useZaloError(): (error: ZaloError) => string {
   const messages: Record<ZaloError, string> = {
     public_address_required: t`Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot.`,
     invalid_credentials: t`Zalo did not accept this. Check that you pasted all of it.`,
+    webhook_in_use: t`This Zalo Bot is already connected to another service. Disconnect it there, then reconnect.`,
     login_required: t`Zalo signed this account out. Connect it again.`,
     account_in_use: t`This account is open on Zalo Web somewhere else. Close it there, then reconnect.`,
     rate_limited: t`Zalo is asking the bot to slow down. It goes on by itself in a while.`,
@@ -157,10 +189,12 @@ function ChooseWay({
   status,
   bots,
   onBegun,
+  onOpenRemote,
 }: {
   status: ZaloStatus;
   bots: BotChoice[];
   onBegun: () => void;
+  onOpenRemote?: () => void;
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
@@ -168,8 +202,10 @@ function ChooseWay({
   const explain = useZaloError();
   const [way, setWay] = useState<ZaloWay>("bot");
   const [botId, setBotId] = useState(bots[0]?.id ?? "");
+  const [audience, setAudience] = useState<ZaloAudience>(ZALO_DEFAULT_AUDIENCE);
   const begin = useSave({
-    save: (input: { way: ZaloWay; botId: string }, client) => client.messaging.zalo.begin(input),
+    save: (input: { way: ZaloWay; botId: string; audience?: ZaloAudience }, client) =>
+      client.messaging.zalo.begin(input),
     stale: [queries.messaging.zalo.key()],
     onSaved: onBegun,
     failed: t`Could not start the Zalo connection`,
@@ -207,16 +243,86 @@ function ChooseWay({
         </div>
       ) : null}
       <BotPicker bots={bots} value={botId} onChange={setBotId} />
-      {blocked ? <Notice tone="warning">{explain(blocked)}</Notice> : null}
+      {way === "personal" ? <AudiencePicker value={audience} onChange={setAudience} /> : null}
+      {blocked ? (
+        <Notice tone="warning">
+          {explain(blocked)}
+          {blocked === "public_address_required" && onOpenRemote ? (
+            <>
+              {" "}
+              <Button variant="link" size="xs" onClick={onOpenRemote}>
+                <Trans>Turn on remote access</Trans>
+              </Button>
+            </>
+          ) : null}
+        </Notice>
+      ) : null}
       <Button
         size="xl"
         className="w-full"
         disabled={!botId || begin.pending || Boolean(blocked)}
-        onClick={() => begin.run({ way, botId })}
+        onClick={() => begin.run({ way, botId, ...(way === "personal" && { audience }) })}
       >
         {begin.pending ? <Trans>Connecting…</Trans> : <Trans>Continue</Trans>}
       </Button>
     </div>
+  );
+}
+
+/** Whom a personal account answers. Friends and groups stay private unless chosen here. */
+function AudiencePicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: ZaloAudience;
+  onChange: (next: ZaloAudience) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useLingui();
+  const id = useId();
+  const groupsId = useId();
+  return (
+    <section className="space-y-2.5" data-testid="zalo-audience">
+      <SectionHeading as="h3" id={id}>
+        <Trans>Whom should it answer?</Trans>
+      </SectionHeading>
+      <RadioGroup
+        value={value.people}
+        onValueChange={(people) => onChange({ ...value, people: people as ZaloAudience["people"] })}
+        aria-labelledby={id}
+        disabled={disabled}
+      >
+        <Choice value="strangers" checked={value.people === "strangers"}>
+          <span className="block text-foreground">
+            <Trans>Only people who are not my Zalo friends</Trans>
+          </span>
+          <span className="block text-body-sm text-muted-foreground">
+            <Trans>Friends and family are never read, saved or answered.</Trans>
+          </span>
+        </Choice>
+        <Choice value="everyone" checked={value.people === "everyone"}>
+          <span className="block text-foreground">
+            <Trans>Everyone who writes to this number</Trans>
+          </span>
+          <span className="block text-body-sm text-muted-foreground">
+            <Trans>For a number only the shop uses.</Trans>
+          </span>
+        </Choice>
+      </RadioGroup>
+      <Field orientation="horizontal" className="justify-between gap-3 px-1">
+        <FieldLabel htmlFor={groupsId} className="font-normal text-foreground">
+          <Trans>Answer in groups when someone calls its name</Trans>
+        </FieldLabel>
+        <Switch
+          id={groupsId}
+          aria-label={t`Answer in groups when someone calls its name`}
+          checked={value.groups}
+          disabled={disabled}
+          onCheckedChange={(groups) => onChange({ ...value, groups })}
+        />
+      </Field>
+    </section>
   );
 }
 
@@ -377,10 +483,12 @@ function SetupForm({ connection }: { connection: ZaloConnection }) {
         <>
           <Steps>
             <li>
-              <Trans>Open Zalo on your phone and search for “Zalo Bot Creator”.</Trans>
+              <Trans>Open Zalo on your phone and search for “Zalo Bot Manager”.</Trans>
             </li>
             <li>
-              <Trans>Choose Create bot and give it your shop's name.</Trans>
+              <Trans>
+                Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”.
+              </Trans>
             </li>
             <li>
               <Trans>Zalo sends you a code. Copy all of it and paste it here.</Trans>
@@ -522,7 +630,15 @@ function ScanQr({ connection }: { connection: ZaloConnection }) {
   );
 }
 
-function ConnectedZalo({ connection, bots }: { connection: ZaloConnection; bots: BotChoice[] }) {
+function ConnectedZalo({
+  connection,
+  bots,
+  onOpenCustomers,
+}: {
+  connection: ZaloConnection;
+  bots: BotChoice[];
+  onOpenCustomers?: () => void;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const ways = useWays();
@@ -535,6 +651,12 @@ function ConnectedZalo({ connection, bots }: { connection: ZaloConnection; bots:
     stale,
     failed: t`Could not change the bot`,
   });
+  const changeAudience = useSave({
+    save: (audience: ZaloAudience, client) =>
+      client.messaging.zalo.setAudience({ connectionId, audience }),
+    stale,
+    failed: t`Could not save whom it answers`,
+  });
   const reconnect = useSave({
     save: (_: undefined, client) => client.messaging.zalo.reconnect({ connectionId }),
     stale,
@@ -545,7 +667,8 @@ function ConnectedZalo({ connection, bots }: { connection: ZaloConnection; bots:
     stale,
     failed: t`Could not disconnect Zalo`,
   });
-  const busy = changeBot.pending || reconnect.pending || disconnect.pending;
+  const busy =
+    changeBot.pending || changeAudience.pending || reconnect.pending || disconnect.pending;
   return (
     <section
       data-testid="zalo-connection"
@@ -601,12 +724,28 @@ function ConnectedZalo({ connection, bots }: { connection: ZaloConnection; bots:
         disabled={busy}
         onChange={(botId) => botId !== connection.botId && changeBot.run(botId)}
       />
+      {connection.way === "personal" ? (
+        <AudiencePicker
+          value={
+            changeAudience.pending
+              ? changeAudience.input
+              : (connection.audience ?? ZALO_DEFAULT_AUDIENCE)
+          }
+          disabled={busy}
+          onChange={(audience) => changeAudience.run(audience)}
+        />
+      ) : null}
       {connection.status === "connected" ? (
-        <p className="text-body-sm text-muted-foreground">
-          <Trans>
-            Try it: write to it from another Zalo account. The chat appears in your list here.
-          </Trans>
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-body-sm text-muted-foreground">
+            <Trans>Try it: write to it from another Zalo account.</Trans>
+          </p>
+          {onOpenCustomers ? (
+            <Button variant="secondary" onClick={onOpenCustomers}>
+              <Trans>Open customer chats</Trans>
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

@@ -136,6 +136,7 @@ export const FEATURE_SEARCH_WORDS = {
   artifacts: ["tệp đã tạo", "tài liệu", "artifacts", "files"],
   mail: ["thư", "email", "hộp thư", "gửi thư", "mail", "inbox"],
   calendar: ["lịch", "lịch hẹn", "sự kiện", "calendar", "schedule"],
+  customers: ["khách hàng", "tin nhắn khách", "trả lời khách", "customers", "zalo"],
   collections: ["bộ sưu tập", "bảng dữ liệu", "danh sách", "collections", "records"],
   "side-chat": ["trò chuyện phụ", "hỏi nhanh bên cạnh", "side chat", "panel"],
   "helper-panel": ["trợ lý phụ", "tác vụ con", "helper", "subagent"],

@@ -29,6 +29,7 @@ it("polls Bot, splits text without breaking a character and uploads photos and f
   const sent: string[] = [];
   const bot = new Bot("1:sample", emit, async (url, init) => {
     const method = String(url).split("/").pop();
+    if (method === "getWebhookInfo") return Response.json({ ok: true, result: { url: "" } });
     if (method === "getMe") return Response.json({ ok: true, result: { id: "bot" } });
     if (method === "getUpdates")
       return Response.json({
@@ -65,6 +66,35 @@ it("polls Bot, splits text without breaking a character and uploads photos and f
     await bot.send({ ...input, text: "", attachment: { name, mimeType, data: "eA==" } });
   expect(sent).toEqual([line, "🌻", "photo", "file"]);
 });
+it("refuses to start polling when another service receives the bot's messages", async () => {
+  const { events, emit } = sink();
+  const bot = new Bot("1:sample", emit, async (url) =>
+    Response.json({
+      ok: true,
+      result: String(url).endsWith("/getMe")
+        ? { id: "shop" }
+        : { url: "https://example.test/hook" },
+    }),
+  );
+  await expect(bot.start()).rejects.toMatchObject({ code: "webhook_in_use" });
+  expect(events).toEqual([]);
+});
+it.each(["oaid", "oa_id", "id"])(
+  "saves the OA account from %s before becoming ready",
+  async (field) => {
+    const { events, emit } = sink();
+    const oa = new OfficialAccount(
+      { way: "oa", access: "test", expires: Date.now() + 300000 },
+      emit,
+      async () => Response.json({ data: { [field]: "shop" } }),
+    );
+    await oa.start();
+    expect(events).toMatchObject([
+      { type: "credentials-changed", credentials: { account: "shop" } },
+      { type: "ready", account: "shop" },
+    ]);
+  },
+);
 it("does not echo a bot token or provider error to the caller", async () => {
   for (const [status, code] of [
     [401, "invalid_credentials"],
@@ -160,6 +190,7 @@ it("keeps personal QR and session in memory, listens for self messages and space
   const api: API = {
     listener,
     getOwnId: () => "shop",
+    getAllFriends: async () => [],
     sendMessage: async (text) => {
       if (typeof text !== "string") throw new Error("Unexpected upload");
       sent.push(text);

@@ -38,7 +38,7 @@ function compare(a: string, b: string) {
       .find(Boolean) ?? 0
   );
 }
-const packaged = "1.0.0";
+export const packaged = "1.0.0";
 
 export async function hasChannelUpdate(dir: string, version: string) {
   if (!registryKey) return false;

@@ -1,5 +1,10 @@
 import type { ZaloError } from "@rakazo/contracts";
-import { ZaloErrorSchema, ZaloQrSchema, ZaloWaySchema } from "@rakazo/contracts";
+import {
+  ZaloAudienceSchema,
+  ZaloErrorSchema,
+  ZaloQrSchema,
+  ZaloWaySchema,
+} from "@rakazo/contracts";
 import * as z from "zod";
 
 const id = z.string().regex(/^[a-zA-Z0-9_.-]{1,200}$/);
@@ -20,6 +25,10 @@ export const Inbound = z.object({
   text,
   self: z.boolean(),
   group: z.boolean().optional(),
+  readyAt: z.number().int().positive().optional(),
+  audienceChecked: z.boolean().optional(),
+  human: z.boolean().optional(),
+  unsupported: z.boolean().optional(),
   time: z.number().int().positive().optional(),
   files: z.array(file).max(10).optional(),
 });
@@ -43,6 +52,7 @@ export const Credentials = z.discriminatedUnion("way", [
   }),
   z.object({
     way: z.literal("personal"),
+    audience: ZaloAudienceSchema.optional(),
     session: z.string().max(256000).optional(),
     qr: ZaloQrSchema.optional(),
   }),

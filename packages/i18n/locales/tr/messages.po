@@ -538,6 +538,10 @@ msgstr "{bot}, {app} ile bağlantılı"
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, other {{name} ve # botu silinsin mi?}}"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "{botName} is answering this customer."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} kullanıyor"
@@ -1074,6 +1078,10 @@ msgstr "{provider} şu anda aşırı yüklü. Kısa bir süre sonra tekrar deney
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is rate limiting requests. Try again shortly."
 msgstr "{provider} istek hızını sınırlıyor. Kısa bir süre sonra tekrar deneyin."
+
+#: packages/i18n/src/run-error.ts
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1794,6 +1802,10 @@ msgstr "{name} ekle"
 msgid "Add {title} to cart"
 msgstr "{title} ürününü sepete ekle"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Add a backup AI"
+msgstr ""
+
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
@@ -2148,6 +2160,10 @@ msgstr "Eklenecekler"
 #: packages/i18n/src/account/member-usage.ts
 msgid "Admin"
 msgstr "Yönetici"
+
+#: packages/i18n/src/account/server-admin.ts
+msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
+msgstr ""
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2727,6 +2743,10 @@ msgstr "Yanıtla"
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Answer customers right in Zalo"
 msgstr "Müşterilere doğrudan Zalo'da yanıt verin"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Answer in groups when someone calls its name"
+msgstr ""
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3431,6 +3451,7 @@ msgstr "{email} hesabına dön"
 msgid "Back to chat"
 msgstr "Sohbete dön"
 
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Back to chats"
 msgstr "Sohbetlere dön"
@@ -3439,6 +3460,10 @@ msgstr "Sohbetlere dön"
 #: apps/web/src/components/pages/PageReviewHost.tsx
 msgid "Back to comments"
 msgstr "Yorumlara dön"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Back to customers"
+msgstr ""
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -3511,10 +3536,6 @@ msgstr "Arkadaşınız Standard planını satın aldı"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Bạn cần xác minh email để nhận bot từ link này."
 msgstr "Bu bağlantıdan bot almak için e-postanızı doğrulamanız gerekiyor."
-
-#: packages/i18n/src/account/server-admin.ts
-msgid "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt."
-msgstr "Bu bilgisayar için yönetici erişimini etkinleştirmediniz. Kendiniz açmak için kılavuzu açın."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Bạn chưa cấp quyền cho ứng dụng."
@@ -3592,10 +3613,6 @@ msgstr "Temel kimlik doğrulama ({username})"
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Basics"
 msgstr "Temeller"
-
-#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
-msgid "Bật quyền quản trị để tự thiết lập các ứng dụng này."
-msgstr "Bu uygulamaları kendiniz kurmak için yönetici erişimini açın."
 
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
@@ -5113,6 +5130,10 @@ msgstr "Ses ayarlarında bir arama modeli seçin ve tekrar deneyin."
 msgid "Choose a collection"
 msgstr "Bir koleksiyon seç"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Choose a customer to read the chat."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
 msgstr "Özel bilgi içermeyen farklı bir pencere seçin ve tekrar paylaşın."
@@ -5227,10 +5248,6 @@ msgstr "Yedek seç"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose bot exports"
 msgstr "Bot dışa aktarımlarını seç"
-
-#: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Choose Create bot and give it your shop's name."
-msgstr "Bot oluştur'u seçin ve mağazanızın adını verin."
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Choose event"
@@ -6905,6 +6922,10 @@ msgstr "Kullanılabilir alanlar değiştirilemedi"
 msgid "Could not change which bots can use this app"
 msgstr "Bu uygulamayı hangi botların kullanabileceği değiştirilemedi"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not change who answers"
+msgstr ""
+
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
 msgid "Could not change who can view this page. Try again."
@@ -7710,6 +7731,7 @@ msgstr "Bu bot yüklenemedi"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Could not load this chat."
 msgstr "Bu sohbet yüklenemedi."
 
@@ -7754,6 +7776,10 @@ msgstr "Bu Alanın kullanabilecekleri yüklenemedi."
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "Hesabınız yüklenemedi"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not load your customers right now."
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -8268,6 +8294,10 @@ msgstr "Araç erişimi kaydedilemedi"
 msgid "Could not save voice settings"
 msgstr "Ses ayarları kaydedilemedi"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Could not save whom it answers"
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
 msgstr "Composio anahtarınız kaydedilemedi"
@@ -8343,6 +8373,10 @@ msgstr "Döküm gönderilemedi"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Could not send verification code"
 msgstr "Doğrulama kodu gönderilemedi"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not send. Try again."
+msgstr ""
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9375,6 +9409,10 @@ msgstr "Özel sunucu {host}"
 msgid "Custom…"
 msgstr "Özel…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Customer"
+msgstr ""
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
 msgstr "Müşteri sohbetleri"
@@ -9385,6 +9423,8 @@ msgid "Customer support"
 msgstr "Müşteri desteği"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/space/Customers.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "Customers"
 msgstr "Müşteriler"
 
@@ -10145,6 +10185,10 @@ msgstr "Vazgeç"
 msgid "Discard changes?"
 msgstr "Değişiklikler silinsin mi?"
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Discard message"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
 msgstr "Kaydı at"
@@ -10349,10 +10393,6 @@ msgstr "Belge değişti. Son sürümü düzenlemek için yeniden açın."
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Đổi"
 msgstr "Değiştir"
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Đổi AI"
-msgstr "Yapay zeka değiştir"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Đổi email khác"
@@ -11284,6 +11324,10 @@ msgstr "Bu botun alanındaki herkes {app} üzerinden aldığı sohbetleri okuyab
 msgid "Everyone in this Space"
 msgstr "Bu Alandaki herkes"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Everyone who writes to this number"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
 msgstr "Herkesin bilgisayarlarının sağlayıcısı"
@@ -11741,6 +11785,10 @@ msgstr "Şunun için:"
 msgid "for {trialDays} days"
 msgstr "{trialDays} gün boyunca"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "For a number only the shop uses."
+msgstr ""
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
 msgstr "İşletmeler için"
@@ -11844,6 +11892,10 @@ msgstr "Cuma"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Friend, X, search…"
 msgstr "Arkadaş, X, arama…"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Friends and family are never read, saved or answered."
+msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12603,6 +12655,10 @@ msgstr "VAT faturası istiyorum"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I use another AI"
 msgstr "Başka bir yapay zeka kullanıyorum"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "I will answer"
+msgstr ""
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13611,6 +13667,10 @@ msgstr "Botların uygulama kullanımını okumasına izin ver"
 msgid "Let bots use this computer"
 msgstr "Botların bu bilgisayarı kullanmasına izin ver"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Let the bot answer again"
+msgstr ""
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "Bir alan seçtiğinde VNBot'nun bir görüntü eklemesine izin ver. Bu izin olmadan da metin seçebilirsin."
@@ -13802,6 +13862,7 @@ msgstr "Canlı çalışma durumu"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Load earlier messages"
 msgstr "Önceki mesajları yükle"
@@ -13843,6 +13904,10 @@ msgstr "Seçenekler yükleniyor…"
 msgid "Loading collections…"
 msgstr "Koleksiyonlar yükleniyor…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading customers…"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
 msgstr "Etkinlikler yükleniyor…"
@@ -13873,6 +13938,10 @@ msgstr "Toplantılar yükleniyor…"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
 msgstr "Hafıza ayarları yükleniyor…"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading messages…"
+msgstr ""
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14119,10 +14188,6 @@ msgstr "Davet kodu veya bağlantısı"
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết mời."
 msgstr "Bu kod kullanılamıyor. Davet kodunu veya bağlantısını kontrol edin."
-
-#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
-msgid "Mã xác thực ký"
-msgstr "İmza doğrulama kodu"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -14435,11 +14500,6 @@ msgstr "Diğer bilgisayarın uzaktan erişim bağlantısı kesilecek."
 msgid "Máy này đang tắt hoặc mất mạng."
 msgstr "Bu bilgisayar kapalı veya çevrimdışı."
 
-#. placeholder {0}: uniqueTimes.join(", ")
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Máy này phải bật lúc {0}."
-msgstr "Bu bilgisayar {0} saatinde açık olmalıdır."
-
 #: packages/i18n/src/computer-usage.ts
 msgid "Máy nhỏ"
 msgstr "Küçük bilgisayar"
@@ -14690,6 +14750,10 @@ msgstr "Başka bir Agent'tan mesaj"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr "Gruba mesaj gönder"
+
+#: apps/web/src/pages/shell/composer/use-offline-sends.ts
+msgid "Message not sent"
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15513,18 +15577,6 @@ msgstr "Çevrimdışı"
 msgid "Người được mời cũng nhận {welcome} credits khi mua gói đầu tiên."
 msgstr "Davet edilen kişi ilk planını satın aldığında {welcome} kredi de kazanır."
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Bạn."
-msgstr "İşleyen: Siz."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Chủ Không gian."
-msgstr "İşleyen: Alan sahibi."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Nhà cung cấp AI."
-msgstr "İşleyen: Yapay zeka sağlayıcısı."
-
 #: apps/web/src/pages/shell/bots/bot-file-import.tsx
 msgid "Nhận bot"
 msgstr "Botu al"
@@ -15700,6 +15752,10 @@ msgstr "Konuşma yok"
 msgid "No customers found."
 msgstr "Müşteri bulunamadı."
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "No customers yet"
+msgstr ""
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No events are arriving"
@@ -15722,6 +15778,10 @@ msgstr "Şapka yok"
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 msgid "No integrations recorded"
 msgstr "Kayıtlı entegrasyon yok"
+
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "No internet connection. Your draft is still here."
+msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -16427,6 +16487,10 @@ msgstr "Yalnızca ben"
 msgid "Only owners and admins can view integrations."
 msgstr "Entegrasyonları yalnızca sahipler ve yöneticiler görebilir."
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Only people who are not my Zalo friends"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
 msgstr "Yalnızca bot sahibi ve Alan sahipleri erişebilir."
@@ -16593,6 +16657,10 @@ msgstr "Bilgisayar ayarlarını aç"
 msgid "Open conversation"
 msgstr "Sohbeti aç"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Open customer chats"
+msgstr ""
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
 msgstr "Masaüstü uygulamasını aç"
@@ -16718,8 +16786,8 @@ msgid "Open Zalo on the phone with this number, tap the code scanner and scan."
 msgstr "Bu numaralı telefonda Zalo'yu açın, kod tarayıcıya dokunun ve tarayın."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Open Zalo on your phone and search for “Zalo Bot Creator”."
-msgstr "Telefonunuzda Zalo'yu açın ve “Zalo Bot Creator” ifadesini arayın."
+msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
+msgstr ""
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17785,6 +17853,10 @@ msgstr "Bir öneri hazırlanıyor"
 msgid "Preparing transcript…"
 msgstr "Döküm hazırlanıyor…"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
+msgstr ""
+
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
 msgstr "Tuşlara bas…"
@@ -18221,6 +18293,10 @@ msgstr "Beceriyi oku"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "Kullanımı oku"
+
+#: packages/i18n/src/workspace-apps.ts
+msgid "Read what customers write to your bots and answer them yourself"
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
@@ -19501,6 +19577,7 @@ msgstr "Bildirimleri sürdür"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Retry"
 msgstr "Yeniden dene"
 
@@ -20701,6 +20778,7 @@ msgstr "Lotus"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
 msgstr "Gönder"
@@ -20739,6 +20817,10 @@ msgstr "Kayıtlı modele örnek bir istek gönderin. Sağlayıcınız bunun içi
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
 msgstr "Her sohbet için sabit bir oturum kimliği gönder"
+
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Send again"
+msgstr ""
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -20868,7 +20950,9 @@ msgstr "Yazıya dökme bitince gönderilecek…"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/lib/tool-activity-label.ts
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Sending…"
 msgstr "Gönderiliyor…"
 
@@ -21675,6 +21759,10 @@ msgstr "imza"
 #: apps/web/src/pages/settings/AccountDataPage.tsx
 msgid "Signed in as {email}"
 msgstr "{email} olarak oturum açıldı"
+
+#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
+msgid "Signing code"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22545,6 +22633,10 @@ msgstr "Geç"
 msgid "Switch accounts, signed in as {0}"
 msgstr "Hesap değiştir, {0} olarak oturum açıldı"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Switch AI"
+msgstr ""
+
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
 msgstr "Yine de geç"
@@ -22985,8 +23077,8 @@ msgid "The connection to the call was lost"
 msgstr "Aramayla bağlantı koptu"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "The customer last wrote more than 48 hours ago, so Zalo charges for this message."
-msgstr "Müşteri en son 48 saatten uzun süre önce yazdığı için Zalo bu mesajdan ücret alır."
+msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
@@ -23204,10 +23296,6 @@ msgstr "Kendi modelleri temizlendi. Her botta yeniden bir model seçebilirsin."
 msgid "Them"
 msgstr "Karşı taraf"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Thêm AI dự phòng"
-msgstr "Yedek yapay zeka ekle"
-
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
@@ -23362,6 +23450,10 @@ msgstr "Bu bot bu öğeyi kullanamaz. Kasa'da değiştir veya isteği kapat."
 msgid "This bot has no name. Review it to give it one."
 msgstr "Bu botun adı yok. Ad vermek için gözden geçir."
 
+#: packages/i18n/src/user-error.ts
+msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Bu bot bir Linux masaüstünde değil, bu bilgisayarda çalışır. Kabuk ve dosyalar senin kullanıcı klasörünü kullanır."
@@ -23434,6 +23526,10 @@ msgstr "Bu bilgisayar zamanlayıcıyla uyanık kalamıyor. Durumunu kontrol edin
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
 msgstr "Bu bilgisayar botlara erişim vermedi. Masaüstü uygulamasında Ayarlar → Bot bilgisayarı bölümünü açın ve “Botların bu bilgisayarı kullanmasına izin ver” seçeneğini açın."
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "This computer must be on at {onAt}."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23583,10 +23679,18 @@ msgstr "Bu model görüntüleri okuyamıyor. Görüntüleri destekleyen bir mode
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "Bu model görüntüleri okuyamıyor. Görüntüleri destekleyen bir model seçin."
 
+#: packages/i18n/src/run-error.ts
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model is temporarily unavailable. Try again after {time}."
 msgstr "Bu model geçici olarak kullanılamıyor. {time} sonrasında tekrar deneyin."
+
+#: packages/i18n/src/run-error.ts
+msgid "This model provider is not allowed on this server."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23875,6 +23979,10 @@ msgstr "Bu ses konuşabilir ancak uygulamaları kontrol edemez. Hesap sesi altı
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
 msgstr "Bu hafta"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
+msgstr ""
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24364,8 +24472,8 @@ msgid "Try it"
 msgstr "Dene"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Try it: write to it from another Zalo account. The chat appears in your list here."
-msgstr "Deneyin: başka bir Zalo hesabından ona yazın. Sohbet buradaki listenizde görünür."
+msgid "Try it: write to it from another Zalo account."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24387,6 +24495,14 @@ msgstr "Kapat"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Turn on"
 msgstr "Aç"
+
+#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
+msgid "Turn on admin access to set these apps up yourself."
+msgstr ""
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Turn on remote access"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -24486,6 +24602,10 @@ msgstr "Birim"
 msgid "Unknown"
 msgstr "Bilinmiyor"
 
+#: packages/i18n/src/run-error.ts
+msgid "Unknown model for that provider"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -24538,6 +24658,7 @@ msgstr "okunmamış"
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Unread"
@@ -25506,6 +25627,10 @@ msgstr "Mikrofon sesi bekleniyor…"
 msgid "Waiting for microphone audio…"
 msgstr "Mikrofon sesi bekleniyor…"
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Waiting for network"
+msgstr ""
+
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
 msgstr "Oturum açma bekleniyor…"
@@ -25807,6 +25932,10 @@ msgstr "Etkinleştirildiğinde ses bu Mac'te kalır. Ses sağlayıcın metni ve 
 msgid "When it finishes or needs input"
 msgstr "Tamamladığında veya yanıt gerektiğinde"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "When someone writes to your shop on Zalo, the chat shows here."
+msgstr ""
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -25873,6 +26002,18 @@ msgstr "Botlarının hangi LLM'leri kullandığı."
 msgid "Which one?"
 msgstr "Hangisi?"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the AI provider."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the Space owner."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: you."
+msgstr ""
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "Bu sayfayı kimler açabilir"
@@ -25890,6 +26031,10 @@ msgstr "Kimler kullanabilir"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Kimler görebilir"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Whom should it answer?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26022,6 +26167,10 @@ msgstr "Dosya yaz"
 msgid "Write manually"
 msgstr "Elle yaz"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Write to {name}"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Bu rutinin ne yapması gerektiğini yaz."
@@ -26124,9 +26273,18 @@ msgstr "Dün"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Sen"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You answer"
+msgstr ""
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You are answering this customer. {botName} is resting."
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -26370,6 +26528,10 @@ msgstr "Ücretsiz denemen başladı"
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
 msgstr "Model sağlayıcınız"
+
+#: packages/i18n/src/run-error.ts
+msgid "Your model provider"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts

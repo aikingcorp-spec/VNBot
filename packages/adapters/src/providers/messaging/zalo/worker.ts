@@ -13,13 +13,19 @@ import { bestEffort } from "@rakazo/logging";
 import { startChannel } from "./process.js";
 import type { Event } from "./protocol.js";
 import { ChannelFailure, failure } from "./protocol.js";
-import { hasChannelUpdate, releases } from "./registry.js";
+import { hasChannelUpdate, packaged, releases } from "./registry.js";
 import { ChannelRelay } from "./relay.js";
 import type { Row, ZaloConnections } from "./store.js";
 import { businessScope, changedTopic, provider } from "./store.js";
 
 const terminal = (code: ZaloError) =>
-  ["invalid_credentials", "login_required", "account_in_use", "quota_exceeded"].includes(code);
+  [
+    "invalid_credentials",
+    "login_required",
+    "account_in_use",
+    "webhook_in_use",
+    "quota_exceeded",
+  ].includes(code);
 
 export class ChannelWorker {
   private running = new Map<
@@ -31,6 +37,9 @@ export class ChannelWorker {
     private connections: ZaloConnections,
     private dataDir: string,
     private launch = startChannel,
+    private candidates: (
+      dir: string,
+    ) => AsyncIterable<{ source: string; version: string }> = releases,
   ) {
     this.relay = new ChannelRelay(connections.deps);
   }
@@ -45,7 +54,7 @@ export class ChannelWorker {
     const reconcile = () =>
       runAsSystem("resume channel receivers", async () => {
         const rows = await prisma.messagingInstallation.findMany({
-          where: { provider, channelState: { in: ["starting", "connected"] } },
+          where: { provider, channelState: { in: ["scan", "starting", "connected"] } },
           select: { id: true },
         });
         await Promise.all(
@@ -78,6 +87,7 @@ export class ChannelWorker {
     if (!row) return;
     const stop = new AbortController();
     const { prisma } = this.connections.deps;
+    const unhealthy = new Set<string>();
     const done = withLease(
       prisma,
       `channel:${id}`,
@@ -94,7 +104,7 @@ export class ChannelWorker {
           async () => {
             const active = await this.connections.active(id);
             if (!active || active.channelSession !== row.channelSession) return;
-            await this.run(active, lease);
+            await this.run(active, lease, unhealthy);
           },
           {
             attempts: Infinity,
@@ -112,7 +122,7 @@ export class ChannelWorker {
     this.running.set(id, { stop, session: row.channelSession, done });
     void bestEffort("channel receiver stopped", done);
   }
-  private async run(row: Row, lease: HeldLease) {
+  private async run(row: Row, lease: HeldLease, unhealthy: Set<string>) {
     const { prisma } = this.connections.deps;
     const where = { id: row.id, provider, channelSession: row.channelSession };
     const status = async (error: ZaloError | null, state?: string) => {
@@ -127,8 +137,11 @@ export class ChannelWorker {
     };
     const dir = join(this.dataDir, "channels", provider);
     let newest: string | undefined;
-    for await (const release of releases(dir)) {
+    let scanning = row.channelState === "scan";
+    for await (const release of this.candidates(dir)) {
       newest ??= release.version;
+      if (unhealthy.has(release.version)) continue;
+      let updating = false;
       lease.signal.throwIfAborted();
       let ready = false;
       let stopped: ZaloError | undefined;
@@ -146,6 +159,10 @@ export class ChannelWorker {
         switch (event.type) {
           case "credentials-changed":
             await this.connections.replace(active, event.credentials, undefined, lease);
+            if (event.credentials.way === "personal" && event.credentials.qr?.state === "expired") {
+              stopped = "login_required";
+              child.stop();
+            }
             break;
           case "ready": {
             const key = `${active.channelWay}:${event.account}`;
@@ -158,6 +175,7 @@ export class ChannelWorker {
                 });
                 if (!updated.count) throw new ChannelFailure("account_in_use");
               });
+              scanning = false;
               ready = true;
               await this.connections.changed(row);
             } catch (error) {
@@ -188,6 +206,8 @@ export class ChannelWorker {
         const description = await child.call({ type: "describe" }, 5000);
         const credentials = await this.connections.read(await current());
         if (!description.ways?.includes(credentials.way)) continue;
+        scanning = credentials.way === "personal" && !credentials.session;
+        if (scanning && row.channelState !== "scan") await status(null, "scan");
         unsubscribe = await this.relay.listen(row.id, async (active, payload) => {
           if (payload.type === "inbound" || !ready || active.channelSession !== row.channelSession)
             return { error: "unavailable" };
@@ -198,22 +218,52 @@ export class ChannelWorker {
               ...businessScope(active),
               botId: active.botId,
               externalKey: `${payload.group ? "group" : "user"}:${payload.chat}`,
-              channelPaused: false,
+              channelPaused: payload.byPerson ? { not: null } : false,
             },
             select: { channelInboundAt: true },
           });
           if (!chat) return { rejected: true };
           const deliver = async () => {
-            const result = await child.call(
-              { ...payload, lastInbound: chat.channelInboundAt?.getTime() },
-              45000,
-            );
+            const { outboundId, claimedAt, byPerson: _, ...command } = payload;
+            const claim = new Date(claimedAt);
+            const outbox = {
+              id: outboundId,
+              threadId: `${provider}~${row.id}:biz:${payload.group ? "group" : "user"}:${payload.chat}`,
+              kind: "team",
+              status: "sent",
+              providerHandle: null,
+              claimedAt: claim,
+            };
+            // Zalo has no idempotency key. A crash after this write must never replay the send.
+            const reserved = await prisma.messagingOutbound.updateMany({
+              where: { ...outbox, deliveryStatus: null },
+              data: { deliveryStatus: "unknown", updatedAt: claim },
+            });
+            if (!reserved.count) return { rejected: true };
+            const result = await child
+              .call({ ...command, lastInbound: chat.channelInboundAt?.getTime() }, 45000)
+              .catch(() => ({ error: "unavailable" as const, handle: undefined }));
             if (result.handle) {
+              await prisma.messagingOutbound.updateMany({
+                where: { id: outboundId, deliveryStatus: "unknown", providerHandle: null },
+                data: {
+                  provider,
+                  providerHandle: `${row.id}:${result.handle}`,
+                  deliveryStatus: "accepted",
+                  status: "sent",
+                  claimedAt: null,
+                },
+              });
               echoes.add(result.handle);
               if (echoes.size > 512) echoes.delete(echoes.values().next().value!);
+            } else if (result.error && result.error !== "unavailable") {
+              await prisma.messagingOutbound.updateMany({
+                where: { ...outbox, deliveryStatus: "unknown" },
+                data: { deliveryStatus: null, updatedAt: claim },
+              });
             }
             await status(result.error ?? null);
-            return result;
+            return result.error === "unavailable" ? { ...result, rejected: true } : result;
           };
           const sent = deliver();
           sending = Promise.allSettled([sending, sent]).then(() => undefined);
@@ -231,7 +281,10 @@ export class ChannelWorker {
               break;
             if (ready && Date.now() - checkedAt >= 6 * 3600000) {
               checkedAt = Date.now();
-              if (await hasChannelUpdate(dir, newest)) break;
+              if (await hasChannelUpdate(dir, newest)) {
+                updating = true;
+                break;
+              }
             }
           }
         }
@@ -244,12 +297,13 @@ export class ChannelWorker {
       }
       lease.signal.throwIfAborted();
       if (stopped && terminal(stopped)) {
-        await status(stopped, "error");
+        await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");
         return;
       }
-      if (ready) break;
+      if (updating) break;
+      if (ready && release.version !== packaged) unhealthy.add(release.version);
     }
-    await status("unavailable", "starting");
+    await status("unavailable", scanning ? "scan" : "starting");
     throw new ChannelFailure("unavailable");
   }
 }

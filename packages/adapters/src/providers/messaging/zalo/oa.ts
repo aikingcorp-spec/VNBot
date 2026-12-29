@@ -65,7 +65,8 @@ export class OfficialAccount {
           signal: AbortSignal.timeout(12000),
         }),
       );
-      const account = str(fields(body.data).oa_id ?? fields(body.data).id);
+      const data = fields(body.data);
+      const account = str(data.oaid ?? data.oa_id ?? data.id);
       if (!account) throw new ChannelFailure("invalid_credentials");
       await this.save({ ...this.credentials, account });
     }

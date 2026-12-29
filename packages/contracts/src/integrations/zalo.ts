@@ -10,6 +10,7 @@ export const ZaloErrorSchema = z.enum([
   "invalid_credentials",
   "login_required",
   "account_in_use",
+  "webhook_in_use",
   "rate_limited",
   "quota_exceeded",
   "outside_free_window",

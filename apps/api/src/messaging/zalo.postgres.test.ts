@@ -16,6 +16,7 @@ import {
   createThreadEvents,
   provisionMessagingIdentity,
   runAsSystem,
+  spaceChangesTopic,
   teamChatRunClientNonce,
   teamChatRunFromOwner,
 } from "@rakazo/db";
@@ -58,6 +59,7 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       events,
       jobs,
       zalo: channel,
+      messagingDelivery: delivery,
       env: {},
       memory: new MarkdownMemoryStore(prisma),
       artifacts: { put: vi.fn(), remove: vi.fn() },
@@ -72,7 +74,7 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       );
     const shops = [await createShop("shop"), await createShop("other")] as const;
     const [shop, other] = shops;
-    const client = (owner: (typeof shops)[number]) =>
+    const api = (owner: (typeof shops)[number]) =>
       createRouterClient(router, {
         context: {
           actor: {
@@ -82,7 +84,8 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
             isDeploymentOwner: false,
           },
         },
-      }).messaging.zalo;
+      }).messaging;
+    const client = (owner: (typeof shops)[number]) => api(owner).zalo;
     const rpc = client(shop);
     const bridge = new TeamChatBridge({
       prisma,
@@ -96,6 +99,18 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       expect(botId).toBe(shop.botId);
       await bridge.receive(message, { customer });
     });
+    const personal = await rpc.begin({ way: "personal", botId: shop.botId });
+    expect(personal.audience).toEqual({ people: "strangers", groups: false });
+    const preference = {
+      connectionId: personal.id,
+      audience: { people: "everyone" as const, groups: true },
+    };
+    await expect(client(other).setAudience(preference)).rejects.toThrow();
+    expect((await rpc.setAudience(preference)).audience).toEqual(preference.audience);
+    expect((await rpc.reconnect({ connectionId: personal.id })).audience).toEqual(
+      preference.audience,
+    );
+    await rpc.disconnect({ connectionId: personal.id });
     const worker = emulatedChannel(channel);
     const stop = await worker.start();
     try {
@@ -167,6 +182,47 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
           ).toMatchObject({ providerHandle: `${id}:answer`, deliveryStatus: "accepted" }),
         { timeout: 5000 },
       );
+      const accepted = await prisma.messagingOutbound.findFirstOrThrow({
+        where: { threadId: conversation.conversationId },
+      });
+      const uncertain = await prisma.messagingOutbound.create({
+        data: {
+          kind: "team",
+          threadId: conversation.conversationId,
+          sourceMessageId: accepted.sourceMessageId,
+          body: "Unconfirmed",
+          status: "sent",
+          claimedAt: new Date(),
+          idempotencyKey: randomUUID(),
+        },
+      });
+      const send = (out: typeof accepted) =>
+        messaging.sendToThread(
+          {
+            threadId: conversation.conversationId,
+            body: out.body,
+            idempotencyKey: out.idempotencyKey,
+          },
+          {
+            operationId: `messaging.send:${out.id}`,
+            traceId: out.id,
+            spaceId: "",
+            userId: "",
+            signal: AbortSignal.timeout(5000),
+          },
+        );
+      await expect(send(accepted)).resolves.toEqual({ handle: `${id}:answer` });
+      await expect(send(uncertain)).rejects.toMatchObject({ permanent: true });
+      await expect(send(uncertain)).rejects.toMatchObject({ permanent: true });
+      expect(worker.sends()).toBe(2);
+      expect(
+        await prisma.messagingOutbound.findUnique({ where: { id: uncertain.id } }),
+      ).toMatchObject({ deliveryStatus: "unknown" });
+      // Its queue job would settle the row; left in flight, it holds the rest of the chat.
+      await prisma.messagingOutbound.update({
+        where: { id: uncertain.id },
+        data: { claimedAt: null, providerHandle: "unconfirmed" },
+      });
       const receive = (eventId: string, self: boolean) =>
         bridge.receive(
           {
@@ -187,7 +243,12 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       await chat.ambientJob(conversation.id);
       expect(await prisma.run.count({ where: { threadId } })).toBe(1);
       expect((await rpc.list()).connections[0]?.pausedThreadIds).toEqual([threadId]);
-      await rpc.setPaused({ connectionId: id, threadId, paused: false });
+      await expect(
+        client(other).setPaused({ connectionId: id, threadId, paused: false }),
+      ).rejects.toThrow();
+      expect(
+        (await rpc.setPaused({ connectionId: id, threadId, paused: false })).pausedThreadIds,
+      ).toEqual([]);
       await receive("manual", true);
       await receive("resume", false);
       await chat.ambientJob(conversation.id);
@@ -197,6 +258,60 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       await rpc.setPaused({ connectionId: id, threadId, paused: false });
       await chat.ambientJob(conversation.id);
       expect(await prisma.run.count({ where: { threadId } })).toBe(2);
+      // A customer who asks a lot is still answered; only a rush no person writes is a loop.
+      const replyIds = Array.from({ length: 15 }, () => randomUUID());
+      const lastReply = replyIds.at(-1)!;
+      await prisma.messagingOutbound.createMany({
+        data: replyIds.map((sourceMessageId) => ({
+          idempotencyKey: sourceMessageId,
+          sourceMessageId,
+          kind: "team",
+          threadId: conversation.conversationId,
+          status: "sent",
+          body: "reply",
+        })),
+      });
+      try {
+        await prisma.messagingOutbound.updateMany({
+          where: { idempotencyKey: lastReply },
+          data: { createdAt: new Date(Date.now() - 60 * 60_000) },
+        });
+        await receive("many-questions", false);
+        expect((await rpc.list()).connections[0]?.pausedThreadIds).toEqual([]);
+        await prisma.messagingOutbound.updateMany({
+          where: { idempotencyKey: lastReply },
+          data: { createdAt: new Date() },
+        });
+        await receive("possible-loop", false);
+        expect((await rpc.list()).connections[0]?.pausedThreadIds).toEqual([threadId]);
+        await chat.ambientJob(conversation.id);
+        expect(await prisma.run.count({ where: { threadId } })).toBe(2);
+        await rpc.setPaused({ connectionId: id, threadId, paused: false });
+        await receive("after-takeover", false);
+        expect((await rpc.list()).connections[0]?.pausedThreadIds).toEqual([]);
+      } finally {
+        await prisma.messagingOutbound.deleteMany({ where: { idempotencyKey: { in: replyIds } } });
+      }
+      // The shop reads and answers its own customers; another shop sees none of it.
+      const { customers } = api(shop);
+      const chatId = conversation.id;
+      expect((await customers.list()).map((row) => row.id)).toEqual([chatId]);
+      expect(await api(other).customers.list()).toEqual([]);
+      await expect(api(other).customers.messages({ chatId })).rejects.toThrow();
+      const own = { chatId, text: "I will check for you", nonce: "reply-1" };
+      await expect(api(other).customers.reply(own)).rejects.toThrow();
+      const sends = worker.sends();
+      expect(await customers.reply(own)).toMatchObject({ id: chatId, paused: true });
+      await customers.reply(own);
+      await vi.waitFor(() => expect(worker.sends()).toBe(sends + 1), { timeout: 5000 });
+      const { messages } = await customers.messages({ chatId });
+      expect(messages).toContainEqual(
+        expect.objectContaining({ from: "shop", blocks: [{ kind: "text", text: own.text }] }),
+      );
+      expect(new Set(messages.map((row) => row.from))).toEqual(
+        new Set(["customer", "bot", "shop"]),
+      );
+      expect(await customers.setPaused({ chatId, paused: false })).toMatchObject({ paused: false });
       const replacement = await prisma.bot.create({
         data: { spaceId: shop.spaceId, userId: shop.userId, name: "Second bot", color: "#123456" },
       });
@@ -210,13 +325,37 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       await rpc.disconnect({ connectionId: id });
       expect(await prisma.messagingInstallation.count({ where: { id } })).toBe(0);
       expect(await prisma.messagingInstallSession.count({ where: { installationId: id } })).toBe(0);
-      const oa = new ZaloChannel({ ...channel.deps, origin: "https://shop.example.com" });
+      const personal = await rpc.begin({ way: "personal", botId: shop.botId });
+      const scan = { connectionId: personal.id };
+      expect(personal.status).toBe("scan");
+      await vi.waitFor(async () => expect(await rpc.pollQr(scan)).toEqual({ state: "expired" }), {
+        timeout: 5000,
+      });
+      expect((await rpc.list()).connections[0]?.status).toBe("scan");
+      expect((await rpc.reconnect(scan)).status).toBe("scan");
+      await vi.waitFor(
+        async () =>
+          expect(await rpc.pollQr(scan)).toMatchObject({
+            state: "waiting",
+            image: expect.any(String),
+          }),
+        { timeout: 5000 },
+      );
+      await rpc.disconnect(scan);
+      let tunnel: string | undefined;
+      const oa = new ZaloChannel({
+        ...channel.deps,
+        origin: "http://127.0.0.1",
+        remoteOrigin: () => tunnel,
+      });
       const actor = {
         spaceId: shop.spaceId,
         userId: shop.userId,
         email: "shop@example.test",
         isDeploymentOwner: false,
       };
+      await expect(oa.begin(actor, { way: "oa", botId: shop.botId })).rejects.toThrow();
+      tunnel = "https://shop.example.com";
       const { id: connectionId } = await oa.begin(actor, { way: "oa", botId: shop.botId });
       const setup = await oa.submit(actor, {
         connectionId,
@@ -225,20 +364,29 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
         appSecret: "example",
         oaSecret: "test",
       });
+      expect(setup.webhookUrl).toBe(`${tunnel}/api/v1/messaging/webhook/zalo/${connectionId}`);
+      expect(setup.callbackUrl).toBe(setup.webhookUrl);
       const state = new URL(setup.authorizationUrl!).searchParams.get("state");
       const webhook = async (request: Request) =>
         (await oa.surface().handleInstallationWebhook("zalo", connectionId, request))?.status;
       const authorize = (value: string) =>
         webhook(new Request(`${setup.callbackUrl}?code=grant&state=${value}`));
+      const changes: string[] = [];
+      const unsubscribe = await realtime.subscribe(spaceChangesTopic(shop.spaceId), (kind) => {
+        changes.push(kind);
+      });
       expect(await authorize("wrong")).toBe(401);
+      expect(changes).toEqual([]);
       expect(await authorize(state!)).toBe(200);
+      expect(changes).toContain("integrations");
+      await unsubscribe();
       expect(await authorize(state!)).toBe(401);
       await vi.waitFor(
         async () => expect((await rpc.list()).connections[0]?.status).toBe("connected"),
         { timeout: 5000 },
       );
-      const post = (self: boolean, forge = false) => {
-        const timestamp = Date.now();
+      const post = (self: boolean, forge = false, old = false) => {
+        const timestamp = Date.now() - (old ? 120000 : 0);
         const body = JSON.stringify(
           {
             app_id: "12",
@@ -246,7 +394,7 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
             event_name: self ? "oa_send_text" : "user_send_text",
             sender: { id: self ? "shop" : "abc" },
             recipient: { id: self ? "abc" : "shop" },
-            message: { msg_id: self ? "staff" : "question", text: "Hello" },
+            message: { msg_id: old ? "backlog" : self ? "staff" : "question", text: "Hello" },
           },
           null,
           2,
@@ -261,6 +409,12 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
         );
       };
       expect(await post(false, true)).toBe(401);
+      expect(await post(false, false, true)).toBe(200);
+      const backlog = await prisma.externalMessage.findFirstOrThrow({
+        where: { providerEventId: `${connectionId}:user:abc:backlog` },
+      });
+      expect(backlog.threadMessageId).toBeTruthy();
+      expect(backlog.status).toBe("ignored");
       expect(await post(false)).toBe(200);
       expect(await post(true)).toBe(200);
       expect((await rpc.list()).connections[0]?.pausedThreadIds).toHaveLength(1);

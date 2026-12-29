@@ -532,6 +532,10 @@ msgstr "{bot}, collegato a {app}"
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Eliminare {name} e il suo # bot?} other {Eliminare {name} e i suoi # bot?}}"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "{botName} is answering this customer."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} lo sta usando"
@@ -1068,6 +1072,10 @@ msgstr "{provider} è sovraccarico al momento. Riprova tra poco."
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is rate limiting requests. Try again shortly."
 msgstr "{provider} sta limitando le richieste. Riprova tra poco."
+
+#: packages/i18n/src/run-error.ts
+msgid "{provider} is temporarily unavailable. Try again in a moment."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1788,6 +1796,10 @@ msgstr "Aggiungi {name}"
 msgid "Add {title} to cart"
 msgstr "Aggiungi {title} al carrello"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Add a backup AI"
+msgstr ""
+
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Add a bot"
@@ -2142,6 +2154,10 @@ msgstr "Aggiunge"
 #: packages/i18n/src/account/member-usage.ts
 msgid "Admin"
 msgstr "Amministratore"
+
+#: packages/i18n/src/account/server-admin.ts
+msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
+msgstr ""
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2721,6 +2737,10 @@ msgstr "Rispondi"
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Answer customers right in Zalo"
 msgstr "Rispondi ai clienti direttamente su Zalo"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Answer in groups when someone calls its name"
+msgstr ""
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -3425,6 +3445,7 @@ msgstr "Torna a {email}"
 msgid "Back to chat"
 msgstr "Torna alla chat"
 
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Back to chats"
 msgstr "Torna alle chat"
@@ -3433,6 +3454,10 @@ msgstr "Torna alle chat"
 #: apps/web/src/components/pages/PageReviewHost.tsx
 msgid "Back to comments"
 msgstr "Torna ai commenti"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Back to customers"
+msgstr ""
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -3505,10 +3530,6 @@ msgstr "Il tuo amico ha acquistato il piano Standard"
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Bạn cần xác minh email để nhận bot từ link này."
 msgstr "Devi verificare la tua email per ricevere il bot da questo link."
-
-#: packages/i18n/src/account/server-admin.ts
-msgid "Bạn chưa bật quyền quản trị cho máy này. Mở hướng dẫn để tự kích hoạt."
-msgstr "Non hai attivato i diritti di amministratore per questo computer. Apri la guida per attivarli."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Bạn chưa cấp quyền cho ứng dụng."
@@ -3586,10 +3607,6 @@ msgstr "Autenticazione Basic ({username})"
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Basics"
 msgstr "Base"
-
-#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
-msgid "Bật quyền quản trị để tự thiết lập các ứng dụng này."
-msgstr "Attiva i diritti di amministratore per configurare queste app autonomamente."
 
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "Bcc"
@@ -5107,6 +5124,10 @@ msgstr "Scegli un modello di chiamata nelle impostazioni vocali e riprova."
 msgid "Choose a collection"
 msgstr "Scegli una raccolta"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Choose a customer to read the chat."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
 msgstr "Scegli un’altra finestra senza informazioni private e condividila di nuovo."
@@ -5221,10 +5242,6 @@ msgstr "Scegli backup"
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose bot exports"
 msgstr "Scegli esportazioni bot"
-
-#: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Choose Create bot and give it your shop's name."
-msgstr "Scegli Crea bot e dagli il nome del tuo negozio."
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Choose event"
@@ -6899,6 +6916,10 @@ msgstr "Impossibile modificare dove è disponibile"
 msgid "Could not change which bots can use this app"
 msgstr "Impossibile cambiare quali bot possono usare questa app"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not change who answers"
+msgstr ""
+
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
 msgid "Could not change who can view this page. Try again."
@@ -7704,6 +7725,7 @@ msgstr "Impossibile caricare questo bot"
 
 #: apps/mobile/app/peer-chat.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Could not load this chat."
 msgstr "Impossibile caricare questa chat."
 
@@ -7748,6 +7770,10 @@ msgstr "Impossibile caricare ciò che può usare questo Spazio."
 #: apps/web/src/pages/onboarding/Onboarding.tsx
 msgid "Could not load your account"
 msgstr "Impossibile caricare il tuo account"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not load your customers right now."
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -8262,6 +8288,10 @@ msgstr "Impossibile salvare l'accesso agli strumenti"
 msgid "Could not save voice settings"
 msgstr "Impossibile salvare le impostazioni vocali"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Could not save whom it answers"
+msgstr ""
+
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
 msgstr "Impossibile salvare la tua chiave Composio"
@@ -8337,6 +8367,10 @@ msgstr "Impossibile inviare la trascrizione"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Could not send verification code"
 msgstr "Impossibile inviare il codice di verifica"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Could not send. Try again."
+msgstr ""
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9369,6 +9403,10 @@ msgstr "Server personalizzato {host}"
 msgid "Custom…"
 msgstr "Personalizzato…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Customer"
+msgstr ""
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
 msgstr "Conversazioni clienti"
@@ -9379,6 +9417,8 @@ msgid "Customer support"
 msgstr "Assistenza clienti"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
+#: apps/web/src/pages/space/Customers.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "Customers"
 msgstr "Clienti"
 
@@ -10139,6 +10179,10 @@ msgstr "Scarta"
 msgid "Discard changes?"
 msgstr "Scartare le modifiche?"
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Discard message"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
 msgstr "Scarta registrazione"
@@ -10343,10 +10387,6 @@ msgstr "Documento modificato. Riaprilo per modificare l'ultima versione."
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Đổi"
 msgstr "Cambia"
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Đổi AI"
-msgstr "Cambia IA"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Đổi email khác"
@@ -11278,6 +11318,10 @@ msgstr "Tutti nello spazio di questo bot possono leggere le chat che riceve da {
 msgid "Everyone in this Space"
 msgstr "Tutti in questo Spazio"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Everyone who writes to this number"
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
 msgstr "I computer di tutti vengono eseguiti su"
@@ -11735,6 +11779,10 @@ msgstr "Per"
 msgid "for {trialDays} days"
 msgstr "per {trialDays} giorni"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "For a number only the shop uses."
+msgstr ""
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
 msgstr "Per le aziende"
@@ -11838,6 +11886,10 @@ msgstr "Venerdì"
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Friend, X, search…"
 msgstr "Amico, X, ricerca…"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Friends and family are never read, saved or answered."
+msgstr ""
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12597,6 +12649,10 @@ msgstr "Mi serve fattura con IVA"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I use another AI"
 msgstr "Uso un’altra IA"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "I will answer"
+msgstr ""
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13605,6 +13661,10 @@ msgstr "Consenti ai bot di leggere l'utilizzo delle app"
 msgid "Let bots use this computer"
 msgstr "Consenti ai bot di usare questo computer"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Let the bot answer again"
+msgstr ""
+
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "Consenti a VNBot di includere un'immagine quando selezioni un'area. Puoi comunque selezionare il testo senza questa autorizzazione."
@@ -13796,6 +13856,7 @@ msgstr "Stato attività in tempo reale"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Load earlier messages"
 msgstr "Carica messaggi precedenti"
@@ -13837,6 +13898,10 @@ msgstr "Caricamento scelte…"
 msgid "Loading collections…"
 msgstr "Caricamento raccolte…"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading customers…"
+msgstr ""
+
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
 msgstr "Caricamento eventi…"
@@ -13867,6 +13932,10 @@ msgstr "Caricamento riunioni…"
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Loading memory settings…"
 msgstr "Caricamento impostazioni memoria…"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Loading messages…"
+msgstr ""
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14113,10 +14182,6 @@ msgstr "Codice o link di invito"
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Mã này không dùng được. Kiểm tra lại mã hoặc liên kết mời."
 msgstr "Questo codice non funziona. Controlla il codice o il link di invito."
-
-#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
-msgid "Mã xác thực ký"
-msgstr "Codice di verifica firma"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -14429,11 +14494,6 @@ msgstr "L’altro computer perderà l’accesso remoto."
 msgid "Máy này đang tắt hoặc mất mạng."
 msgstr "Questo computer è spento o offline."
 
-#. placeholder {0}: uniqueTimes.join(", ")
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Máy này phải bật lúc {0}."
-msgstr "Questo computer deve essere acceso alle {0}."
-
 #: packages/i18n/src/computer-usage.ts
 msgid "Máy nhỏ"
 msgstr "Computer piccolo"
@@ -14684,6 +14744,10 @@ msgstr "Messaggio da un altro agente"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Message group"
 msgstr "Messaggio al gruppo"
+
+#: apps/web/src/pages/shell/composer/use-offline-sends.ts
+msgid "Message not sent"
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15507,18 +15571,6 @@ msgstr "Offline"
 msgid "Người được mời cũng nhận {welcome} credits khi mua gói đầu tiên."
 msgstr "Anche gli invitati ricevono {welcome} crediti al primo piano acquistato."
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Bạn."
-msgstr "Gestito da: Te."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Chủ Không gian."
-msgstr "Gestito da: Proprietario dello Spazio."
-
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Người xử lý: Nhà cung cấp AI."
-msgstr "Gestito da: Fornitore IA."
-
 #: apps/web/src/pages/shell/bots/bot-file-import.tsx
 msgid "Nhận bot"
 msgstr "Ottieni bot"
@@ -15694,6 +15746,10 @@ msgstr "Nessuna conversazione"
 msgid "No customers found."
 msgstr "Nessun cliente trovato."
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "No customers yet"
+msgstr ""
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "No events are arriving"
@@ -15716,6 +15772,10 @@ msgstr "Nessun copricapo"
 #: apps/web/src/pages/settings/OrganizationIntegrations.tsx
 msgid "No integrations recorded"
 msgstr "Nessuna integrazione registrata"
+
+#: apps/web/src/pages/shell/composer/use-composer-actions.ts
+msgid "No internet connection. Your draft is still here."
+msgstr ""
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -16421,6 +16481,10 @@ msgstr "Solo io"
 msgid "Only owners and admins can view integrations."
 msgstr "Solo proprietari e amministratori possono visualizzare le integrazioni."
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Only people who are not my Zalo friends"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
 msgstr "Solo il proprietario del bot e i proprietari dello Spazio avranno accesso."
@@ -16587,6 +16651,10 @@ msgstr "Apri impostazioni computer"
 msgid "Open conversation"
 msgstr "Apri conversazione"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Open customer chats"
+msgstr ""
+
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
 msgstr "Apri l'app desktop"
@@ -16712,8 +16780,8 @@ msgid "Open Zalo on the phone with this number, tap the code scanner and scan."
 msgstr "Apri Zalo sul telefono con questo numero, tocca lo scanner di codici e scansiona."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Open Zalo on your phone and search for “Zalo Bot Creator”."
-msgstr "Apri Zalo sul telefono e cerca «Zalo Bot Creator»."
+msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
+msgstr ""
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17779,6 +17847,10 @@ msgstr "Preparazione suggerimento"
 msgid "Preparing transcript…"
 msgstr "Preparazione trascrizione…"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
+msgstr ""
+
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
 msgstr "Premi i tasti…"
@@ -18215,6 +18287,10 @@ msgstr "Leggi competenza"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read usage"
 msgstr "Leggi utilizzo"
+
+#: packages/i18n/src/workspace-apps.ts
+msgid "Read what customers write to your bots and answer them yourself"
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
@@ -19495,6 +19571,7 @@ msgstr "Riprendi notifiche"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Retry"
 msgstr "Riprova"
 
@@ -20695,6 +20772,7 @@ msgstr "Sen"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Send"
 msgstr "Invia"
@@ -20733,6 +20811,10 @@ msgstr "Invia una richiesta di esempio al modello salvato. Il tuo provider potre
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
 msgstr "Invia un ID di sessione stabile per ogni chat"
+
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Send again"
+msgstr ""
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -20862,7 +20944,9 @@ msgstr "Invio al termine della trascrizione…"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/lib/tool-activity-label.ts
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/space/Customers.tsx
 msgid "Sending…"
 msgstr "Invio…"
 
@@ -21669,6 +21753,10 @@ msgstr "firmato"
 #: apps/web/src/pages/settings/AccountDataPage.tsx
 msgid "Signed in as {email}"
 msgstr "Accesso effettuato come {email}"
+
+#: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
+msgid "Signing code"
+msgstr ""
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22539,6 +22627,10 @@ msgstr "Cambia"
 msgid "Switch accounts, signed in as {0}"
 msgstr "Cambia account, accesso effettuato come {0}"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Switch AI"
+msgstr ""
+
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
 msgstr "Cambia comunque"
@@ -22979,8 +23071,8 @@ msgid "The connection to the call was lost"
 msgstr "La connessione alla chiamata è andata persa"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "The customer last wrote more than 48 hours ago, so Zalo charges for this message."
-msgstr "Il cliente ha scritto l’ultima volta oltre 48 ore fa, quindi Zalo addebita questo messaggio."
+msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
@@ -23198,10 +23290,6 @@ msgstr "Il modello individuale viene rimosso. Puoi sceglierne di nuovo uno in og
 msgid "Them"
 msgstr "Loro"
 
-#: apps/web/src/pages/shell/composer/composer-error.tsx
-msgid "Thêm AI dự phòng"
-msgstr "Aggiungi IA di riserva"
-
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
@@ -23356,6 +23444,10 @@ msgstr "Questo bot non può usare questo elemento. Modificalo nella Cassaforte o
 msgid "This bot has no name. Review it to give it one."
 msgstr "Questo bot non ha un nome. Controllalo per assegnargliene uno."
 
+#: packages/i18n/src/user-error.ts
+msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Questo bot gira su questo computer, non su un desktop Linux. Shell e file usano la tua cartella home."
@@ -23428,6 +23520,10 @@ msgstr "Questo computer non può restare sveglio a tempo. Controlla lo stato o s
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
 msgstr "Questo computer non ha dato accesso ai bot. Nell’app desktop, apri Impostazioni → Computer del bot e attiva «Consenti ai bot di usare questo computer»."
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "This computer must be on at {onAt}."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23577,10 +23673,18 @@ msgstr "Questo modello non può leggere immagini. Scegli un modello che supporta
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "Questo modello non può leggere immagini. Scegli un modello che supporta le immagini."
 
+#: packages/i18n/src/run-error.ts
+msgid "This model is not available with your current sign-in. Choose another model in Settings."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This model is temporarily unavailable. Try again after {time}."
 msgstr "Questo modello è temporaneamente non disponibile. Riprova dopo {time}."
+
+#: packages/i18n/src/run-error.ts
+msgid "This model provider is not allowed on this server."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23869,6 +23973,10 @@ msgstr "Questa voce può parlare ma non controllare app. Scegli il tuo piano Cha
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
 msgstr "Questa settimana"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
+msgstr ""
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24358,8 +24466,8 @@ msgid "Try it"
 msgstr "Provalo"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
-msgid "Try it: write to it from another Zalo account. The chat appears in your list here."
-msgstr "Provalo: scrivigli da un altro account Zalo. La chat appare nella tua lista qui."
+msgid "Try it: write to it from another Zalo account."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24381,6 +24489,14 @@ msgstr "Disattiva"
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Turn on"
 msgstr "Attiva"
+
+#: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
+msgid "Turn on admin access to set these apps up yourself."
+msgstr ""
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Turn on remote access"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -24480,6 +24596,10 @@ msgstr "Unità"
 msgid "Unknown"
 msgstr "Sconosciuto"
 
+#: packages/i18n/src/run-error.ts
+msgid "Unknown model for that provider"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Unlink"
@@ -24532,6 +24652,7 @@ msgstr "non letti"
 #: apps/mobile/app/mail/index.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: apps/web/src/pages/space/mail/MailThreadList.tsx
 msgid "Unread"
@@ -25500,6 +25621,10 @@ msgstr "In attesa dell’audio del microfono…"
 msgid "Waiting for microphone audio…"
 msgstr "In attesa dell’audio del microfono…"
 
+#: apps/web/src/pages/shell/composer/offline-status.tsx
+msgid "Waiting for network"
+msgstr ""
+
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
 msgstr "In attesa di accesso…"
@@ -25801,6 +25926,10 @@ msgstr "Se attivo, l'audio resta su questo Mac. Il tuo provider vocale riceve te
 msgid "When it finishes or needs input"
 msgstr "Quando finisce o richiede un input"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "When someone writes to your shop on Zalo, the chat shows here."
+msgstr ""
+
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -25867,6 +25996,18 @@ msgstr "Quali LLM usano i tuoi bot."
 msgid "Which one?"
 msgstr "Quale?"
 
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the AI provider."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: the Space owner."
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/composer-error.tsx
+msgid "Who can fix it: you."
+msgstr ""
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "Chi può aprire questa pagina"
@@ -25884,6 +26025,10 @@ msgstr "Chi può usarlo"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Chi può visualizzare"
+
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "Whom should it answer?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26016,6 +26161,10 @@ msgstr "Scrivi file"
 msgid "Write manually"
 msgstr "Scrivi manualmente"
 
+#: apps/web/src/pages/space/Customers.tsx
+msgid "Write to {name}"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Scrivi cosa deve fare questa routine."
@@ -26118,9 +26267,18 @@ msgstr "Ieri"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
+#: apps/web/src/pages/space/Customers.tsx
 #: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Tu"
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You answer"
+msgstr ""
+
+#: apps/web/src/pages/space/Customers.tsx
+msgid "You are answering this customer. {botName} is resting."
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -26364,6 +26522,10 @@ msgstr "La tua prova gratuita è iniziata"
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
 msgstr "Il tuo provider di modelli"
+
+#: packages/i18n/src/run-error.ts
+msgid "Your model provider"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts

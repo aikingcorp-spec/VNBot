@@ -1,0 +1,51 @@
+import { oc } from "@orpc/contract";
+import * as z from "zod";
+import { Id } from "../ids.js";
+import { MessageBlock } from "../threads/message-blocks.js";
+
+/** A customer's own chat with the shop, answered by a bot until a person takes over. */
+const CustomerChatSchema = z.object({
+  id: Id,
+  provider: z.string(),
+  name: z.string(),
+  botId: Id,
+  botName: z.string(),
+  preview: z.string(),
+  unread: z.boolean(),
+  /** A person answers this customer; the bot waits until it is given back. */
+  paused: z.boolean(),
+  updatedAt: z.string(),
+});
+export type CustomerChat = z.infer<typeof CustomerChatSchema>;
+
+const CustomerMessageSchema = z.object({
+  id: Id,
+  seq: z.number().int().nonnegative(),
+  /** "shop": a person of the shop, here or in the customer's own app. */
+  from: z.enum(["customer", "shop", "bot"]),
+  /** Who wrote it, in a group. */
+  sender: z.string().optional(),
+  blocks: z.array(MessageBlock),
+  createdAt: z.string(),
+});
+export type CustomerMessage = z.infer<typeof CustomerMessageSchema>;
+
+export const CUSTOMER_REPLY_MAX = 8_000;
+
+const target = z.object({ chatId: Id });
+
+export const customerChatsRpc = {
+  list: oc.output(z.array(CustomerChatSchema)),
+  /** One page of the chat, oldest first; reading the newest page marks the chat read. */
+  messages: oc.input(target.extend({ before: z.number().int().nonnegative().optional() })).output(
+    z.object({
+      messages: z.array(CustomerMessageSchema),
+      olderCursor: z.number().int().nullable(),
+    }),
+  ),
+  /** Sends a person's own words and leaves the chat with them. A repeated nonce sends once. */
+  reply: oc
+    .input(target.extend({ text: z.string().trim().min(1).max(CUSTOMER_REPLY_MAX), nonce: Id }))
+    .output(CustomerChatSchema),
+  setPaused: oc.input(target.extend({ paused: z.boolean() })).output(CustomerChatSchema),
+};

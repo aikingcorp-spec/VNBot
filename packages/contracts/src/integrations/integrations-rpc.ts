@@ -18,6 +18,7 @@ import {
   ConnectionSchema,
   IntegrationCatalogResultSchema,
 } from "./connections.js";
+import { customerChatsRpc } from "./customer-chats.js";
 import {
   IntegrationProviderConfigSchema,
   IntegrationSetupStateSchema,
@@ -391,6 +392,7 @@ export const integrationsRpc = {
   /** External messaging surface: link state, group channels, agent connections. */
   messaging: {
     zalo: zaloRpc,
+    customers: customerChatsRpc,
     configuration: {
       list: oc.output(
         z.object({

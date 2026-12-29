@@ -77,6 +77,8 @@ export function PluginsOverlay({
   onOpenMcp,
   renderMcpForm,
   onOpenMessaging,
+  onOpenRemote,
+  onOpenCustomers,
   activeBotId,
 }: {
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
@@ -84,6 +86,8 @@ export function PluginsOverlay({
   onOpenMcp?: () => void;
   renderMcpForm?: (draft: McpServerSeed, onBack: () => void) => React.ReactNode;
   onOpenMessaging?: () => void;
+  onOpenRemote?: () => void;
+  onOpenCustomers?: () => void;
   activeBotId?: string;
 }) {
   const { t } = useLingui();
@@ -537,7 +541,11 @@ export function PluginsOverlay({
               onOpenChatApp={onOpenMessaging}
             />
           ) : view === "zalo" ? (
-            <ZaloView onBack={() => setView("browse")} />
+            <ZaloView
+              onBack={() => setView("browse")}
+              onOpenCustomers={onOpenCustomers}
+              onOpenRemote={onOpenRemote}
+            />
           ) : view === "manage" ? (
             <ManageView
               state={state}

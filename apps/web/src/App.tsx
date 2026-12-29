@@ -164,6 +164,9 @@ const NotFoundPage = lazyComponent(() =>
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
 );
+const CustomersPage = lazyComponent(() =>
+  import("./pages/space/Customers").then((module) => module.CustomersPage),
+);
 const DashboardPage = lazyComponent(() =>
   import("./pages/space/Dashboard").then((module) => module.DashboardPage),
 );
@@ -492,7 +495,14 @@ function WorkspaceAppRailLayout() {
       (collectionsQuery.isError ||
         (collectionsQuery.data?.length ?? 0) > 0 ||
         pathname.startsWith("/app/collections")));
-  const workspaceApps = useWorkspaceApps(showCollectionsInRail);
+  const customers = useQuery({
+    ...spaceQueries.messaging.customers.list.queryOptions(),
+    enabled: !place?.portal || place.inCloud,
+  });
+  const workspaceApps = useWorkspaceApps(
+    showCollectionsInRail,
+    Boolean(customers.data?.length) || pathname.startsWith("/app/customers"),
+  );
   return <AppRailLayout apps={workspaceApps} />;
 }
 
@@ -884,6 +894,7 @@ function SessionApp() {
                   <Route path="/app" element={<ShellOrPortal />} />
                   <Route path="/app/g/:groupId" element={<ShellOrPortal />} />
                   <Route path="/app/:botId" element={<ShellOrPortal />} />
+                  <Route path="/app/customers" element={<CustomersPage />} />
                   {dashboardEnabled ? (
                     <Route path="/app/dashboard" element={<DashboardPage />} />
                   ) : null}

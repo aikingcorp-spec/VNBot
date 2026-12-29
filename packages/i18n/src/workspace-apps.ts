@@ -4,6 +4,8 @@ import type { DashboardCardKind, WorkspaceAppId } from "@rakazo/contracts";
 /** Shared display label for a workspace lab app across web and mobile. */
 export function workspaceAppLabel(id: WorkspaceAppId): string {
   switch (id) {
+    case "customers":
+      return t`Customers`;
     case "dashboard":
       return t`Dashboard`;
     case "mail":
@@ -17,6 +19,10 @@ export function workspaceAppLabel(id: WorkspaceAppId): string {
 
 export function labCopy() {
   const copy: Record<WorkspaceAppId, { title: string; description: string }> = {
+    customers: {
+      title: workspaceAppLabel("customers"),
+      description: t`Read what customers write to your bots and answer them yourself`,
+    },
     dashboard: {
       title: workspaceAppLabel("dashboard"),
       description: t`Review and answer pending approval cards across your bots in one place`,

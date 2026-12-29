@@ -1,3 +1,4 @@
+import { ZALO_DEFAULT_AUDIENCE } from "@rakazo/contracts";
 import { abortableDelay } from "@rakazo/core";
 import type { API, Credentials as Login, Message, Zalo } from "zca-js";
 import { imageHeaderDimensions } from "../../../media/image-dimensions.js";
@@ -10,6 +11,8 @@ function personalMessage(event: Message) {
   const content = fields(data.content);
   const files = media(content, data.msgType === "chat.photo");
   return Inbound.safeParse({
+    audienceChecked: true,
+    human: data.is_bot === false || data.isBot === false,
     event: str(data.msgId),
     chat: event.threadId,
     sender: str(data.uidFrom),
@@ -27,7 +30,54 @@ export class Personal {
   constructor(
     private emit: Emit,
     private wait = abortableDelay,
+    private audience = ZALO_DEFAULT_AUDIENCE,
   ) {}
+  private friends?: Promise<Set<string>>;
+  private async allowed(person: string) {
+    if (this.audience.people === "everyone") return true;
+    if (!this.api || !person) return false;
+    // A list that cannot be read answers nobody, and shows as a problem on the connection.
+    // Share a lookup across a burst, but don't cache a stranger after they become a friend.
+    this.friends ??= this.api
+      .getAllFriends()
+      .then((list) => {
+        if (!Array.isArray(list) || list.length >= 20000 || list.some((f) => !str(f.userId)))
+          throw new ChannelFailure("unavailable");
+        return new Set(list.map((f) => str(f.userId)));
+      })
+      .finally(() => {
+        this.friends = undefined;
+      });
+    return !(await this.friends).has(person);
+  }
+  private async receive(api: API, event: Message) {
+    const data = event.data;
+    if (!data || typeof data !== "object" || !("uidFrom" in data)) return;
+    if (
+      ("isBot" in data && data.isBot) ||
+      ("is_bot" in data && data.is_bot) ||
+      ("botId" in data && data.botId) ||
+      ("isAutomated" in data && data.isAutomated)
+    )
+      return;
+    if (event.type === 1) {
+      if (
+        !this.audience.groups ||
+        !("mentions" in data) ||
+        !Array.isArray(data.mentions) ||
+        !data.mentions.some((m) => str(fields(m).uid) === api.getOwnId())
+      )
+        return;
+    } else if (event.type !== 0 || (!event.isSelf && str(data.uidFrom) !== event.threadId)) return;
+    const person = event.type === 0 ? event.threadId : str(data.uidFrom);
+    const sending = this.sending;
+    if (!(await this.allowed(person))) return;
+    const message = personalMessage(event);
+    if (!message) return;
+    // A self echo can arrive before sendMessage returns the provider handle.
+    if (message.self) await sending;
+    await this.emit({ type: "inbound", message });
+  }
   async start(session?: string, client?: Pick<Zalo, "login" | "loginQR">) {
     const zalo =
       client ??
@@ -63,13 +113,9 @@ export class Personal {
       this.api = api;
       await this.emit({ type: "ready", account: api.getOwnId() });
       api.listener.on("message", (event) => {
-        const message = personalMessage(event);
-        if (!message) return;
-        // A self echo can arrive before sendMessage returns the provider handle.
-        void (async () => {
-          if (message.self) await this.sending;
-          await this.emit({ type: "inbound", message });
-        })().catch(() => this.emit({ type: "status", error: "unavailable" }));
+        void this.receive(api, event).catch(() =>
+          this.emit({ type: "status", error: "unavailable" }),
+        );
       });
       api.listener.on("closed", () => void this.emit({ type: "status", error: "login_required" }));
       api.listener.on("error", () => void this.emit({ type: "status", error: "unavailable" }));
@@ -91,6 +137,8 @@ export class Personal {
   }
   private async deliver(input: Send) {
     if (!this.api) throw new ChannelFailure("login_required");
+    if (input.group ? !this.audience.groups : !(await this.allowed(input.chat)))
+      throw new ChannelFailure("unavailable");
     const kind = input.group ? 1 : 0;
     let handle = "";
     if (input.attachment) {
