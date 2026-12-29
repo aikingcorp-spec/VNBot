@@ -25994,3 +25994,228 @@ msgstr "Zero data retention"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
+
+msgid "HTTP 403: Google rejected access to this MCP server. Enable its APIs in Google Cloud Console: https://console.cloud.google.com/apis/library"
+msgstr "HTTP 403: Google rejected access to this MCP server. Enable its APIs in Google Cloud Console: https://console.cloud.google.com/apis/library"
+
+msgid "HTTP 403: Google rejected access to this MCP server. Enable both APIs in your Google Cloud project: ${library(serviceApi)} and ${library(host)}"
+msgstr "HTTP 403: Google rejected access to this MCP server. Enable both APIs in your Google Cloud project: ${library(serviceApi)} and ${library(host)}"
+
+msgid "HTTP 403: Google rejected access to this MCP server. Enable the API in your Google Cloud project: ${library(host)}"
+msgstr "HTTP 403: Google rejected access to this MCP server. Enable the API in your Google Cloud project: ${library(host)}"
+
+msgid "HTTP 403: The server rejected access to this MCP endpoint."
+msgstr "HTTP 403: The server rejected access to this MCP endpoint."
+
+msgid "Only the owner can edit or create pages."
+msgstr "Only the owner can edit or create pages."
+
+msgid "Use only verified reads or editable replies."
+msgstr "Use only verified reads or editable replies."
+
+msgid "Only connected app reads and draft previews are available."
+msgstr "Only connected app reads and draft previews are available."
+
+msgid "The approved chat app is no longer connected."
+msgstr "The approved chat app is no longer connected."
+
+msgid "Provider returned an empty response"
+msgstr "Provider returned an empty response"
+
+msgid "Call disconnected."
+msgstr "Call disconnected."
+
+msgid "British"
+msgstr "British"
+
+msgid "Australian"
+msgstr "Australian"
+
+msgid "Irish"
+msgstr "Irish"
+
+msgid "Indian English"
+msgstr "Indian English"
+
+msgid "Brazilian Portuguese"
+msgstr "Brazilian Portuguese"
+
+msgid "Argentine Spanish"
+msgstr "Argentine Spanish"
+
+msgid "Mexican Spanish"
+msgstr "Mexican Spanish"
+
+msgid "European Spanish"
+msgstr "European Spanish"
+
+msgid "German"
+msgstr "German"
+
+msgid "French"
+msgstr "French"
+
+msgid "Hindi"
+msgstr "Hindi"
+
+msgid "Japanese"
+msgstr "Japanese"
+
+msgid "Korean"
+msgstr "Korean"
+
+msgid "Mandarin Chinese"
+msgstr "Mandarin Chinese"
+
+msgid "Turkish"
+msgstr "Turkish"
+
+msgid "Egyptian Arabic"
+msgstr "Egyptian Arabic"
+
+msgid "Quit the other VNBot app before starting this server."
+msgstr "Quit the other VNBot app before starting this server."
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "Review and answer pending approval cards across your bots in one place"
+msgstr "Review and answer pending approval cards across your bots in one place"
+
+msgid "Bot message"
+msgstr "Bot message"
+
+msgid "Follow-up"
+msgstr "Follow-up"
+
+msgid "Ticket"
+msgstr "Ticket"
+
+msgid "Approval"
+msgstr "Approval"
+
+msgid "Choice"
+msgstr "Choice"
+
+msgid "App connection"
+msgstr "App connection"
+
+msgid "Question"
+msgstr "Question"
+
+msgid "Approval queue"
+msgstr "Approval queue"
+
+msgid "Back to chats"
+msgstr "Back to chats"
+
+msgid "Pending ({pendingCount})"
+msgstr "Pending ({pendingCount})"
+
+msgid "Could not load cards right now."
+msgstr "Could not load cards right now."
+
+msgid "All caught up"
+msgstr "All caught up"
+
+msgid "No resolved cards yet"
+msgstr "No resolved cards yet"
+
+msgid "Pending approval cards from your bots will appear here."
+msgstr "Pending approval cards from your bots will appear here."
+
+msgid "Cards you approve or answer will appear here."
+msgstr "Cards you approve or answer will appear here."
+
+msgid "Card context"
+msgstr "Card context"
+
+msgid "Select a card"
+msgstr "Select a card"
+
+msgid "When a bot asks for your approval, its conversation context and card appear here."
+msgstr "When a bot asks for your approval, its conversation context and card appear here."
+
+msgid "Pick a resolved card on the left to review its context."
+msgstr "Pick a resolved card on the left to review its context."
+
+msgid "Open chat"
+msgstr "Open chat"
+
+msgid "Could not load cards."
+msgstr "Could not load cards."
+
+msgid "This prompt is no longer awaiting an answer."
+msgstr "This prompt is no longer awaiting an answer."
+
+msgid "This room only"
+msgstr "This room only"
+
+msgid "Bot knowledge"
+msgstr "Bot knowledge"
+
+msgid "Knowledge & apps"
+msgstr "Knowledge & apps"
+
+msgid "Others can use"
+msgstr "Others can use"
+
+msgid "Primary bot"
+msgstr "Primary bot"
+
+msgid "Proactive suggestions"
+msgstr "Proactive suggestions"
+
+msgid "Create {name} OAuth client (personal)"
+msgstr "Create {name} OAuth client (personal)"
+
+msgid "Create {0} OAuth client (personal)"
+msgstr "Create {0} OAuth client (personal)"
+
+msgid "Multi-account client"
+msgstr "Multi-account client"
+
+msgid "People in this room can read {botName}’s memory, skills, and pages."
+msgstr "People in this room can read {botName}’s memory, skills, and pages."
+
+msgid "People in this room can read {botName}’s memory, skills, and pages, and use its connected apps."
+msgstr "People in this room can read {botName}’s memory, skills, and pages, and use its connected apps."
+
+msgid "People in this room can read {bot}’s memory, skills, and pages."
+msgstr "People in this room can read {bot}’s memory, skills, and pages."
+
+msgid "People in this room can read {bot}’s memory, skills, and pages, and use its connected apps."
+msgstr "People in this room can read {bot}’s memory, skills, and pages, and use its connected apps."
+
+msgid "Routine triggers changed. Reopen the routine to review them."
+msgstr "Routine triggers changed. Reopen the routine to review them."
+
+msgid "Invalid routine subscriptions."
+msgstr "Invalid routine subscriptions."
+
+msgid "Change one assistant setting at a time."
+msgstr "Change one assistant setting at a time."
+
+msgid "Choose a private primary bot in your personal space first."
+msgstr "Choose a private primary bot in your personal space first."
+
+msgid "AI data sharing changed. Review it again."
+msgstr "AI data sharing changed. Review it again."
+
+msgid "Duplicate pin id in order"
+msgstr "Duplicate pin id in order"
+
+msgid "Pin not found in this Space"
+msgstr "Pin not found in this Space"
+
+msgid "Provide either pageId or collectionId"
+msgstr "Provide either pageId or collectionId"
+
+msgid "Collection not found"
+msgstr "Collection not found"
+
+msgid "Item not found"
+msgstr "Item not found"
+
+msgid "Not a member of this Space"
+msgstr "Not a member of this Space"

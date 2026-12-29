@@ -1,6 +1,7 @@
 import { sandboxKindCapabilities } from "@rakazo/adapters";
 import { spaceInvitationEmail } from "@rakazo/auth";
 import type { Actor, SpaceNavigation } from "@rakazo/contracts";
+
 import { ClientError, linuxComputerBrowsers } from "@rakazo/core";
 import type { createGroupRepos, createRepos, PrismaClient } from "@rakazo/db";
 import {
@@ -658,6 +659,9 @@ async function memberSpaceNavigation(
     orderBy: { createdAt: "asc" },
   });
   const spaceIds = memberships.map((membership) => membership.spaceId);
+  const ownsDefault = memberships.some(
+    (m) => m.spaceId === actor.spaceId && m.space.isDefault && isOwnerRole(m.role),
+  );
   const inactiveSpaceIds = spaceIds.filter((spaceId) => spaceId !== actor.spaceId);
   const [
     currentBots,
@@ -728,7 +732,8 @@ async function memberSpaceNavigation(
   const staleClaimBefore = new Date(Date.now() - SPACE_DELETION_CLAIM_TIMEOUT_MS);
 
   // Only an account with nothing in sight is worth the wider look at its own Spaces.
-  const firstBotDue = spacesWithContent.size === 0 && !(await hasChatHistory(deps.prisma, actor));
+  const firstBotDue =
+    ownsDefault && spacesWithContent.size === 0 && !(await hasChatHistory(deps.prisma, actor));
 
   const membershipCounts = new Map<string, number>();
   for (const { organizationId } of memberships) {
@@ -778,6 +783,7 @@ async function memberSpaceNavigation(
           (membership.space.deletingAt === null || membership.space.deletingAt < staleClaimBefore),
         bots: spaceBots.map((bot) => ({
           id: bot.id,
+          isPrimary: bot.isPrimary,
           parentBotId: bot.parentBotId,
           spaceId: bot.spaceId,
           name: bot.name,

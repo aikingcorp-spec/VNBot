@@ -194,12 +194,12 @@ export async function receiveBotEmail(deps: EmailInboundDeps, recipient: string,
         : domainOf(sender) === domainOf(ownerEmail)
           ? ["domain"]
           : [];
-  // Filtered in the query, so routines this sender cannot start never crowd out ones it can.
+  // Filtered before the cap, so routines this sender cannot start never crowd out ones it can.
   const candidates = allowed.length
     ? await findInboundRoutines(
         deps.prisma,
         { bot, threadId: thread.id },
-        { emailSenders: { in: allowed } },
+        { kind: "email", senders: allowed },
       )
     : [];
   // A routine that asks for certain words starts only on mail that has them: narrowed before the

@@ -182,6 +182,7 @@ export async function listSpaceRuns(
             }
           : {}),
     },
+    omit: { prompt: false },
     include: {
       bot: {
         select: {
@@ -201,7 +202,6 @@ export async function listSpaceRuns(
           },
         },
       },
-      task: { select: { prompt: true, firstDay: true } },
       // Scalars come back with an include; only relations go here.
       routine: { select: { notify: true } },
       sourceMessage: { select: { blocks: true } },
@@ -252,8 +252,8 @@ export async function listSpaceRuns(
     notificationsEnabled: activityAlertsEnabled(row, actor.userId),
     ...activityPreview({
       trigger: row.trigger,
-      prompt: row.task.prompt,
-      firstDay: row.task.firstDay,
+      prompt: row.prompt,
+      firstDay: row.firstDay,
       sourceBlocks: row.sourceMessage?.blocks,
     }),
     updatedAt: (filter === "recent" && row.completedAt

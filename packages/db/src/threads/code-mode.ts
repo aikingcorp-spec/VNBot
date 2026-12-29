@@ -30,23 +30,25 @@ export function codeModeRecorder(
 ) {
   const { taskId, userId, spaceId, threadId, id: runId } = run;
   const where = {
-    id: taskId,
+    id: runId,
+    taskId,
     userId,
     spaceId,
     threadId,
-    runs: { some: { id: runId, leaseOwner, leaseFence } },
+    leaseOwner,
+    leaseFence,
   };
   let items: z.infer<typeof records> | undefined;
   return async (entry: CodeModeActivity) => {
     if (!contentEncryptionOf(prisma)?.ring.encryptWrites) return;
     if (!items) {
-      const task = await prisma.task.findFirst({ where, select: { codeModeActivity: true } });
+      const task = await prisma.run.findFirst({ where, select: { codeModeActivity: true } });
       if (!task) return;
       items = parseCodeModeActivity(task.codeModeActivity);
     }
     items = [...items, { ...entry, runId }].slice(-32);
     // Matches nothing once another worker took the run over; that worker records its own calls.
-    await prisma.task.updateMany({ where, data: { codeModeActivity: JSON.stringify(items) } });
+    await prisma.run.updateMany({ where, data: { codeModeActivity: JSON.stringify(items) } });
   };
 }
 
@@ -87,22 +89,17 @@ export async function codeModeForMessages(
       spaceId,
       userId,
       threadId,
-      task: {
-        spaceId,
-        userId,
-        threadId,
-        createdAt: { gte: codeModeCutoff(new Date()) },
-        codeModeActivity: { not: null },
-      },
+      createdAt: { gte: codeModeCutoff(new Date()) },
+      codeModeActivity: { not: null },
     },
-    select: { id: true, task: { select: { codeModeActivity: true } } },
+    select: { id: true, codeModeActivity: true },
   });
   const byRun = new Map(
     runs.map(
-      ({ id, task }) =>
+      ({ id, codeModeActivity }) =>
         [
           id,
-          parseCodeModeActivity(task.codeModeActivity)
+          parseCodeModeActivity(codeModeActivity)
             .filter((record) => record.runId === id)
             .map(({ runId, ...entry }) => entry),
         ] as const,

@@ -1,8 +1,6 @@
-import { Trans } from "@lingui/react/macro";
 import type { Bot, Me } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";

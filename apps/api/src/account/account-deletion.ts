@@ -225,7 +225,7 @@ export async function deleteAccountContent(
       });
       await tx.thread.deleteMany({ where: privateRows });
       // A shared thread can outlive the account that ran a script there.
-      await tx.task.updateMany({
+      await tx.run.updateMany({
         where: { userId, codeModeActivity: { not: null } },
         data: { codeModeActivity: null },
       });

@@ -78,13 +78,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !database)(
           searchTokens: [],
         },
       });
-      const task = await system.task.create({
-        data: { ...scope, prompt: "Sample", status: "completed" },
-      });
       const run = await system.run.create({
         data: {
           ...scope,
-          taskId: task.id,
+          prompt: "Sample",
           sourceMessageId: source.id,
           trigger: "user",
           status: "completed",
@@ -184,11 +181,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !database)(
     it("discards an old reply after the next message and skips a chat with queued work", async () => {
       const earlier = await exchange();
       const input = await exchange();
-      const run = await system.run.findUniqueOrThrow({ where: { id: input.runId } });
       await system.run.create({
         data: {
           ...{ spaceId: actor.spaceId, userId: actor.userId, botId, threadId },
-          taskId: run.taskId,
+          prompt: "Next",
           status: "queued",
           trigger: "user",
         },

@@ -25994,3 +25994,228 @@ msgstr "Không lưu giữ dữ liệu"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Mã bưu chính"
+
+msgid "HTTP 403: Google rejected access to this MCP server. Enable its APIs in Google Cloud Console: https://console.cloud.google.com/apis/library"
+msgstr "HTTP 403: Google từ chối quyền truy cập máy chủ MCP này. Hãy bật các API cần thiết trong Google Cloud Console tại https://console.cloud.google.com/apis/library"
+
+msgid "HTTP 403: Google rejected access to this MCP server. Enable both APIs in your Google Cloud project: ${library(serviceApi)} and ${library(host)}"
+msgstr "HTTP 403: Google từ chối quyền truy cập máy chủ MCP này. Hãy bật cả hai API trong dự án Google Cloud của bạn tại ${library(serviceApi)} và ${library(host)}"
+
+msgid "HTTP 403: Google rejected access to this MCP server. Enable the API in your Google Cloud project: ${library(host)}"
+msgstr "HTTP 403: Google từ chối quyền truy cập máy chủ MCP này. Hãy bật API trong dự án Google Cloud của bạn tại ${library(host)}"
+
+msgid "HTTP 403: The server rejected access to this MCP endpoint."
+msgstr "HTTP 403: Máy chủ từ chối quyền truy cập địa chỉ MCP này."
+
+msgid "Only the owner can edit or create pages."
+msgstr "Chỉ chủ sở hữu mới có thể chỉnh sửa hoặc tạo trang."
+
+msgid "Use only verified reads or editable replies."
+msgstr "Chỉ được đọc dữ liệu theo quyền đã xác minh hoặc soạn câu trả lời có thể chỉnh sửa."
+
+msgid "Only connected app reads and draft previews are available."
+msgstr "Bạn chỉ có thể đọc dữ liệu từ ứng dụng đã kết nối và xem trước bản nháp."
+
+msgid "The approved chat app is no longer connected."
+msgstr "Ứng dụng trò chuyện đã được duyệt không còn kết nối."
+
+msgid "Provider returned an empty response"
+msgstr "Nhà cung cấp trả về phản hồi trống"
+
+msgid "Call disconnected."
+msgstr "Cuộc gọi đã bị ngắt."
+
+msgid "British"
+msgstr "Giọng Anh"
+
+msgid "Australian"
+msgstr "Giọng Úc"
+
+msgid "Irish"
+msgstr "Giọng Ireland"
+
+msgid "Indian English"
+msgstr "Tiếng Anh giọng Ấn Độ"
+
+msgid "Brazilian Portuguese"
+msgstr "Tiếng Bồ Đào Nha giọng Brazil"
+
+msgid "Argentine Spanish"
+msgstr "Tiếng Tây Ban Nha giọng Argentina"
+
+msgid "Mexican Spanish"
+msgstr "Tiếng Tây Ban Nha giọng Mexico"
+
+msgid "European Spanish"
+msgstr "Tiếng Tây Ban Nha giọng châu Âu"
+
+msgid "German"
+msgstr "Tiếng Đức"
+
+msgid "French"
+msgstr "Tiếng Pháp"
+
+msgid "Hindi"
+msgstr "Tiếng Hindi"
+
+msgid "Japanese"
+msgstr "Tiếng Nhật"
+
+msgid "Korean"
+msgstr "Tiếng Hàn"
+
+msgid "Mandarin Chinese"
+msgstr "Tiếng Trung phổ thông"
+
+msgid "Turkish"
+msgstr "Tiếng Thổ Nhĩ Kỳ"
+
+msgid "Egyptian Arabic"
+msgstr "Tiếng Ả Rập giọng Ai Cập"
+
+msgid "Quit the other VNBot app before starting this server."
+msgstr "Hãy thoát ứng dụng VNBot đang mở trước khi khởi động máy chủ này."
+
+msgid "Dashboard"
+msgstr "Bảng tổng hợp"
+
+msgid "Review and answer pending approval cards across your bots in one place"
+msgstr "Xem và trả lời các yêu cầu đang chờ duyệt của tất cả bot tại một nơi"
+
+msgid "Bot message"
+msgstr "Tin nhắn của bot"
+
+msgid "Follow-up"
+msgstr "Theo dõi"
+
+msgid "Ticket"
+msgstr "Phiếu việc"
+
+msgid "Approval"
+msgstr "Phê duyệt"
+
+msgid "Choice"
+msgstr "Lựa chọn"
+
+msgid "App connection"
+msgstr "Kết nối ứng dụng"
+
+msgid "Question"
+msgstr "Câu hỏi"
+
+msgid "Approval queue"
+msgstr "Yêu cầu chờ duyệt"
+
+msgid "Back to chats"
+msgstr "Quay lại danh sách trò chuyện"
+
+msgid "Pending ({pendingCount})"
+msgstr "Đang chờ ({pendingCount})"
+
+msgid "Could not load cards right now."
+msgstr "Hiện chưa tải được các thẻ."
+
+msgid "All caught up"
+msgstr "Đã xử lý hết"
+
+msgid "No resolved cards yet"
+msgstr "Chưa có thẻ nào được xử lý"
+
+msgid "Pending approval cards from your bots will appear here."
+msgstr "Các yêu cầu chờ bạn duyệt từ bot sẽ hiện ở đây."
+
+msgid "Cards you approve or answer will appear here."
+msgstr "Các thẻ bạn đã duyệt hoặc trả lời sẽ hiện ở đây."
+
+msgid "Card context"
+msgstr "Nội dung liên quan đến thẻ"
+
+msgid "Select a card"
+msgstr "Chọn một thẻ"
+
+msgid "When a bot asks for your approval, its conversation context and card appear here."
+msgstr "Khi bot cần bạn duyệt, thẻ yêu cầu và đoạn trò chuyện liên quan sẽ hiện ở đây."
+
+msgid "Pick a resolved card on the left to review its context."
+msgstr "Chọn một thẻ đã xử lý ở bên trái để xem lại đoạn trò chuyện liên quan."
+
+msgid "Open chat"
+msgstr "Mở cuộc trò chuyện"
+
+msgid "Could not load cards."
+msgstr "Không tải được các thẻ."
+
+msgid "This prompt is no longer awaiting an answer."
+msgstr "Yêu cầu này không còn chờ trả lời."
+
+msgid "This room only"
+msgstr "Chỉ trong phòng này"
+
+msgid "Bot knowledge"
+msgstr "Kiến thức của bot"
+
+msgid "Knowledge & apps"
+msgstr "Kiến thức và ứng dụng"
+
+msgid "Others can use"
+msgstr "Người khác có thể dùng"
+
+msgid "Primary bot"
+msgstr "Bot chính"
+
+msgid "Proactive suggestions"
+msgstr "Chủ động gợi ý"
+
+msgid "Create {name} OAuth client (personal)"
+msgstr "Tạo ứng dụng OAuth cá nhân cho {name}"
+
+msgid "Create {0} OAuth client (personal)"
+msgstr "Tạo ứng dụng OAuth cá nhân cho {0}"
+
+msgid "Multi-account client"
+msgstr "Ứng dụng cho nhiều tài khoản"
+
+msgid "People in this room can read {botName}’s memory, skills, and pages."
+msgstr "Mọi người trong phòng này có thể đọc bộ nhớ, kỹ năng và các trang của {botName}."
+
+msgid "People in this room can read {botName}’s memory, skills, and pages, and use its connected apps."
+msgstr "Mọi người trong phòng này có thể đọc bộ nhớ, kỹ năng và các trang của {botName}, đồng thời dùng các ứng dụng mà bot đã kết nối."
+
+msgid "People in this room can read {bot}’s memory, skills, and pages."
+msgstr "Mọi người trong phòng này có thể đọc bộ nhớ, kỹ năng và các trang của {bot}."
+
+msgid "People in this room can read {bot}’s memory, skills, and pages, and use its connected apps."
+msgstr "Mọi người trong phòng này có thể đọc bộ nhớ, kỹ năng và các trang của {bot}, đồng thời dùng các ứng dụng mà bot đã kết nối."
+
+msgid "Routine triggers changed. Reopen the routine to review them."
+msgstr "Điều kiện kích hoạt đã thay đổi. Hãy mở lại quy trình để kiểm tra."
+
+msgid "Invalid routine subscriptions."
+msgstr "Điều kiện kích hoạt quy trình không hợp lệ."
+
+msgid "Change one assistant setting at a time."
+msgstr "Mỗi lần chỉ có thể thay đổi một cài đặt của trợ lý."
+
+msgid "Choose a private primary bot in your personal space first."
+msgstr "Trước tiên, hãy chọn một bot riêng tư làm bot chính trong không gian cá nhân của bạn."
+
+msgid "AI data sharing changed. Review it again."
+msgstr "Cài đặt chia sẻ dữ liệu với AI đã thay đổi. Hãy kiểm tra lại."
+
+msgid "Duplicate pin id in order"
+msgstr "Danh sách sắp xếp có mục ghim bị trùng."
+
+msgid "Pin not found in this Space"
+msgstr "Không tìm thấy mục ghim trong không gian này."
+
+msgid "Provide either pageId or collectionId"
+msgstr "Hãy chọn một trang hoặc một bộ sưu tập."
+
+msgid "Collection not found"
+msgstr "Không tìm thấy bộ sưu tập."
+
+msgid "Item not found"
+msgstr "Không tìm thấy mục này."
+
+msgid "Not a member of this Space"
+msgstr "Bạn không phải là thành viên của không gian này."

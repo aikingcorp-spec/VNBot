@@ -379,17 +379,7 @@ describePostgres("row-level security (PostgreSQL)", () => {
         ids[model] = [...(ids[model] ?? []), row.id];
         return row;
       };
-      const task = await o.task.create({
-        data: {
-          spaceId: t.spaceId,
-          botId: t.botId,
-          threadId: t.threadId,
-          userId: t.userId,
-          prompt: "p",
-          status: "queued",
-        },
-      });
-      keep("task", task);
+
       keep(
         "run",
         await o.run.create({
@@ -397,7 +387,7 @@ describePostgres("row-level security (PostgreSQL)", () => {
             spaceId: t.spaceId,
             botId: t.botId,
             threadId: t.threadId,
-            taskId: task.id,
+            prompt: "p",
             userId: t.userId,
             status: "queued",
             trigger: "created",

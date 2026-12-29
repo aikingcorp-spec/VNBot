@@ -1,5 +1,6 @@
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { notifyQueryUserChange, onQueryUserChange } from "./query-user";
 
 vi.mock("./rpc", () => {
   // Any procedure path, as the real client exposes; these tests never call one.
@@ -54,6 +55,15 @@ describe("query scopes", () => {
       JSON.stringify(key),
     );
     expect(new Set(keys).size).toBe(2);
+  });
+
+  it("wipes signed-out data before activating a new session when the disk cache loads late", () => {
+    notifyQueryUserChange(null);
+    notifyQueryUserChange("user-b");
+    const seen: (string | null)[] = [];
+    const unsubscribe = onQueryUserChange((userId) => seen.push(userId));
+    unsubscribe();
+    expect(seen).toEqual([null, "user-b"]);
   });
 
   it("forgets the cache when a different user signs in or everyone signs out", () => {

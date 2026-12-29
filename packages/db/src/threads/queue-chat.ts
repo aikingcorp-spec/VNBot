@@ -20,6 +20,7 @@ export async function queueChatTurn(
     reservedRunId: string | null;
     messageId: string;
     prompt: string;
+    firstDay?: boolean;
     clientNonce?: string;
     payload: Record<string, unknown>;
   },
@@ -30,13 +31,11 @@ export async function queueChatTurn(
   // Keep that less common path on the normal transactional writes.
   if (!runId) {
     const owner = { spaceId, threadId, botId, userId };
-    const task = await tx.task.create({
-      data: { ...owner, prompt: input.prompt, status: "queued" },
-    });
     const run = await tx.run.create({
       data: {
         ...owner,
-        taskId: task.id,
+        prompt: input.prompt,
+        firstDay: input.firstDay,
         status: "queued",
         trigger: "user",
         clientNonce: input.clientNonce,
@@ -54,7 +53,13 @@ export async function queueChatTurn(
     });
     return { run: { ...run, newlyQueued: true }, eventSeq: event.seq };
   }
-  const task = { id: createRowId(), spaceId, threadId, prompt: storedText(input.prompt) };
+  const task = {
+    id: runId,
+    taskId: createRowId(),
+    spaceId,
+    threadId,
+    prompt: storedText(input.prompt),
+  };
   const event = {
     id: createRowId(),
     spaceId,
@@ -64,7 +69,7 @@ export async function queueChatTurn(
   };
   const encryption = contentEncryptionOf(prisma);
   const [work, receipt] = await Promise.all([
-    encryption?.sealRow("Task", task) ?? task,
+    encryption?.sealRow("Run", task) ?? task,
     encryption?.sealRow("Event", event) ?? event,
   ]);
   const [inserted] = await tx.$queryRaw<Array<{ seq: number }>>`
@@ -72,16 +77,12 @@ export async function queueChatTurn(
       UPDATE threads SET "nextEventSeq" = "nextEventSeq" + 1
       WHERE id = ${threadId} AND "spaceId" = ${spaceId}
       RETURNING "nextEventSeq" - 1 AS seq
-    ), task AS (
-      INSERT INTO tasks (id, "spaceId", "threadId", "botId", "userId", prompt, status, "updatedAt")
-      SELECT ${task.id}, ${spaceId}, ${threadId}, ${botId}, ${userId}, ${work.prompt}, 'queued', now()
-      FROM next RETURNING id
     ), queued AS (
-      INSERT INTO runs (id, "spaceId", "threadId", "botId", "userId", "taskId", status, trigger,
-                        "clientNonce", "sourceMessageId", "updatedAt")
-      SELECT ${runId}, ${spaceId}, ${threadId}, ${botId}, ${userId}, task.id, 'queued', 'user',
-             ${input.clientNonce ?? null}, ${input.messageId}, now()
-      FROM task RETURNING id
+      INSERT INTO runs (id, "spaceId", "threadId", "botId", "userId", "taskId", prompt, status, trigger,
+                        "clientNonce", "sourceMessageId", "firstDay", "updatedAt")
+      SELECT ${runId}, ${spaceId}, ${threadId}, ${botId}, ${userId}, ${task.taskId}, ${work.prompt}, 'queued', 'user',
+             ${input.clientNonce ?? null}, ${input.messageId}, ${input.firstDay ?? false}, now()
+      FROM next RETURNING id
     )
     INSERT INTO events (id, "spaceId", "threadId", "botId", seq, type, payload, "runId")
     SELECT ${event.id}, ${spaceId}, ${threadId}, ${botId}, next.seq, 'thread.message.created',
@@ -91,7 +92,7 @@ export async function queueChatTurn(
   return {
     run: {
       id: runId,
-      taskId: task.id,
+      taskId: task.taskId,
       userId,
       status: "queued",
       trigger: "user",

@@ -9,6 +9,7 @@ import { serve } from "@hono/node-server";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { _electron as electron, expect } from "@playwright/test";
 import type { createApp } from "@rakazo/api/app";
+import { FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
 import { abortableDelay } from "@rakazo/core";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import type { PrismaClient } from "@rakazo/db";
@@ -251,7 +252,7 @@ async function prepareAuthenticatedProfile(benchmark: BenchmarkContext, profile:
 
 async function seedBenchmarkThread(prisma: PrismaClient) {
   const bot = await prisma.bot.findFirst({
-    where: { name: "Chief" },
+    where: { spawnKey: FIRST_BOT_SPAWN_KEY },
     select: { thread: { select: { id: true } } },
   });
   const threadId = bot?.thread?.id;
@@ -752,7 +753,7 @@ function summarizeReport(
 
 function renderMarkdown(report: PerformanceReport) {
   const summary = report.summary;
-  return `# Rakazo desktop performance — ${report.label}
+  return `# VNBot desktop performance — ${report.label}
 
 - Commit: \`${report.environment.gitSha.slice(0, 12)}\`
 - Platform: ${report.environment.platform}/${report.environment.arch}

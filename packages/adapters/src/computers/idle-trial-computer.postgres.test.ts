@@ -236,11 +236,8 @@ describePostgres("idle trial computer cleanup (PostgreSQL and provider emulator)
     const { id: threadId } = await prisma.thread.findFirstOrThrow({
       where: { botId: identity.botId },
     });
-    const task = await prisma.task.create({
-      data: { ...owned, threadId, prompt: "Test work", status },
-    });
     await prisma.run.create({
-      data: { ...owned, threadId, taskId: task.id, status, trigger: "user" },
+      data: { ...owned, threadId, prompt: "Test work", status, trigger: "user" },
     });
   }
 

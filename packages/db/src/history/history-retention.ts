@@ -175,7 +175,7 @@ export function createChatHistoryPruner(
     "chat.history",
     (at) =>
       runAsSystem("prune chat history", async () => {
-        const expired = await prisma.task.updateMany({
+        const expired = await prisma.run.updateMany({
           where: {
             codeModeActivity: { not: null },
             createdAt: { lt: codeModeCutoff(at, retentionDays) },

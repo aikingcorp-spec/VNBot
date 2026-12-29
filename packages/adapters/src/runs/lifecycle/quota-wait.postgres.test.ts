@@ -53,16 +53,13 @@ describePostgres("quota wait (PostgreSQL)", () => {
     } = {},
   ) {
     const { userId, spaceId, botId, threadId } = identity;
-    const task = await system.task.create({
-      data: { userId, spaceId, botId, threadId, prompt: "fixture", status: "queued" },
-    });
     return system.run.create({
       data: {
         userId,
         spaceId,
         botId,
         threadId,
-        taskId: task.id,
+        prompt: "fixture",
         trigger: "user",
         status: "queued",
         ...data,

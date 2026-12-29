@@ -4,15 +4,21 @@ import { chatSnoozed, isRunWaitingOnUser } from "@rakazo/core";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import { Bell, PanelLeft, PanelLeftClose, Plus, Search } from "lucide-react";
 import type { ComponentProps } from "react";
+import { Suspense } from "react";
 import { Link } from "react-router-dom";
+import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { VnbotWordmark } from "../../../components/VnbotWordmark";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
+import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
 import { useAppRail } from "../app-rail";
-import { BotCreatePicker } from "../bots/bot-picker";
 import type { Panel } from "../right-panel-state";
+
+const BotCreatePicker = lazyComponent(() =>
+  import("../bots/bot-picker").then((module) => module.BotCreatePicker),
+);
 
 // A size class, since the Button sizes any svg without one to 16px.
 const ICON = "size-4";
@@ -194,48 +200,50 @@ export function SidebarHeader({
           </IconTooltip>
           {/* Unmount with the state change so the panel it opens never coexists with the menu. */}
           {createMenuOpen ? (
-            <PopoverContent
-              align="end"
-              className="app-no-drag w-auto gap-0 overflow-hidden p-0 data-closed:animate-none"
-            >
-              <PolicyBotCreatePicker
-                bots={bots}
-                onCreateBot={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  setCreateBotOpen(true);
-                }}
-                onImportAgent={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  openAgentImport();
-                }}
-                onOpenBot={(id) => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  navigate(`/app/${id}`);
-                }}
-                onCreateGroup={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  setPanel("create-group");
-                }}
-                onCreateSection={() => {
-                  setCreateMenuOpen(false);
-                  setMobileSidebarOpen(false);
-                  openNewSection();
-                }}
-                onCreateSpace={
-                  canCreateSpace
-                    ? () => {
-                        setCreateMenuOpen(false);
-                        setMobileSidebarOpen(false);
-                        setNewSpaceOpen(true);
-                      }
-                    : undefined
-                }
-              />
-            </PopoverContent>
+            <Suspense fallback={null}>
+              <PopoverContent
+                align="end"
+                className="app-no-drag w-auto gap-0 overflow-hidden p-0 data-closed:animate-none"
+              >
+                <PolicyBotCreatePicker
+                  bots={bots}
+                  onCreateBot={() => {
+                    setCreateMenuOpen(false);
+                    setMobileSidebarOpen(false);
+                    setCreateBotOpen(true);
+                  }}
+                  onImportAgent={() => {
+                    setCreateMenuOpen(false);
+                    setMobileSidebarOpen(false);
+                    openAgentImport();
+                  }}
+                  onOpenBot={(id) => {
+                    setCreateMenuOpen(false);
+                    setMobileSidebarOpen(false);
+                    navigate(`/app/${id}`);
+                  }}
+                  onCreateGroup={() => {
+                    setCreateMenuOpen(false);
+                    setMobileSidebarOpen(false);
+                    setPanel("create-group");
+                  }}
+                  onCreateSection={() => {
+                    setCreateMenuOpen(false);
+                    setMobileSidebarOpen(false);
+                    openNewSection();
+                  }}
+                  onCreateSpace={
+                    canCreateSpace
+                      ? () => {
+                          setCreateMenuOpen(false);
+                          setMobileSidebarOpen(false);
+                          setNewSpaceOpen(true);
+                        }
+                      : undefined
+                  }
+                />
+              </PopoverContent>
+            </Suspense>
           ) : null}
         </Popover>
       </div>
@@ -247,5 +255,9 @@ export function SidebarHeader({
 function PolicyBotCreatePicker(
   props: Omit<ComponentProps<typeof BotCreatePicker>, "createLocked">,
 ) {
-  return <BotCreatePicker {...props} createLocked={useMemberLimits().botsLocked} />;
+  return (
+    <ErrorBoundary fallback={<SectionLoadFailed />}>
+      <BotCreatePicker {...props} createLocked={useMemberLimits().botsLocked} />
+    </ErrorBoundary>
+  );
 }

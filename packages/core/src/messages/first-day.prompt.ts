@@ -2,7 +2,7 @@ import type { MessageBlock } from "@rakazo/contracts";
 import { escapePromptData } from "@rakazo/contracts";
 import { stripDirectionalControls } from "./text-safety.js";
 
-/** Prefix identifying a "first day at work" onboarding briefing in task.prompt. */
+/** Prefix identifying a "first day at work" onboarding briefing in run.prompt. */
 export const FIRST_DAY_PROMPT_MARKER = "VNBot first-day briefing";
 /** Event type carrying structured bot proposals from the first-day run to the closing buttons. */
 export const FIRST_DAY_PROPOSALS_EVENT_TYPE = "first_day.proposals";

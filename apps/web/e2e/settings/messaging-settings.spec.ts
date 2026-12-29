@@ -234,6 +234,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
         json: {
           teamChatAmbientEnabled: true,
           teamChatRules: "Reply when asked about launch.",
+          teamChatAccess: "knowledge",
           automatedSenderPolicies: {
             B_GITHUB: { name: "GitHub", mode: "rollup", rollupHours: 6 },
           },
@@ -266,6 +267,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
         participantNames: ["Ada", "Grace"],
         teamChatAmbientEnabled: null,
         teamChatRules: null,
+        teamChatAccess: "channel",
         automatedSenderPolicies: {
           B_GITHUB: { name: "GitHub", mode: "ignore" },
         },
@@ -344,14 +346,24 @@ test("messaging settings show linked chat apps, channels, connections, and team 
   await captureScreenshot(page, testInfo, "messaging-link-code");
 
   await expect(messagingSettings.getByRole("heading", { name: "Conversations" })).toBeVisible();
-  await expect(messagingSettings.getByText("#launch")).toBeVisible();
-  await messagingSettings.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(messagingSettings.getByRole("button", { name: "#launch" })).toBeVisible();
+  await messagingSettings.getByRole("button", { name: "#launch" }).click();
   const conversationSettings = page.getByTestId("external-conversation-settings");
   await expect(conversationSettings).toBeVisible();
   await expect(conversationSettings.getByText("Replies to")).toBeVisible();
+  await expect(conversationSettings.getByText("Others can use")).toBeVisible();
   await expect(conversationSettings.getByText("Instructions for this room")).toBeVisible();
   await expect(conversationSettings.getByText("GitHub")).toBeVisible();
   await captureScreenshot(page, testInfo, "messaging-team-conversation-settings");
+  await conversationSettings.getByRole("combobox", { name: "Others can use" }).click();
+  await page.getByRole("option", { name: "Bot knowledge", exact: true }).click();
+  await expect(
+    conversationSettings.getByText(
+      "People in this room can read Chief’s memory, skills, and pages.",
+    ),
+  ).toBeVisible();
+  await captureScreenshot(page, testInfo, "messaging-team-conversation-settings-knowledge");
+  await messagingSettings.getByRole("button", { name: "Messaging" }).click();
   await settings.getByTestId("settings-nav-general").click();
   // Korean is no longer offered to new people, but a saved choice still applies.
   await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "ko"));

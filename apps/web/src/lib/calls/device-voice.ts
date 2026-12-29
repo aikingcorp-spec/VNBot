@@ -63,8 +63,10 @@ export function useCallVoice(
         (account !== null && !account?.enabled && canListen && (status?.ready || deviceVoice)),
     ),
     /** Whether replies can be read aloud; a voice that only holds calls cannot. */
-    speaks: Boolean(deviceVoice || (status?.ready && status.speech !== false)),
-    callsOnly: !deviceVoice && status?.speech === false,
+    speaks: Boolean(
+      deviceVoice || (status?.ready && status.speech !== false && status.synthesize !== false),
+    ),
+    callsOnly: !deviceVoice && (status?.speech === false || status?.synthesize === false),
     transcribe: status ? Boolean(status.transcribe) : undefined,
     realtime: credentialId ? { credentialId } : Boolean(status?.realtime && !deviceVoice),
     realtimeOnly: status?.realtimeOnly,

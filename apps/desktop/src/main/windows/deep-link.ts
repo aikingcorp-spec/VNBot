@@ -5,7 +5,7 @@ import type { BrowserWindow } from "electron";
 import { sessionPartitionForServerUrl } from "../setup/setup-config.js";
 import { isOfflineRecovering } from "./offline-recovery.js";
 
-export const DEEP_LINK_SCHEME = "rakazo";
+export const DEEP_LINK_SCHEME = "vnbot";
 
 const BOT_LINK = /^vnbot:\/\/app\/([^/?#]+)(?:[?#].*)?$/i;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: reject raw controls before URL normalization.

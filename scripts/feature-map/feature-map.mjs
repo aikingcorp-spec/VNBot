@@ -1,4 +1,4 @@
-// What a person can do in Rakazo, and where each client has it. Areas and entries run in the order a
+// What a person can do in VNBot, and where each client has it. Areas and entries run in the order a
 // daily user meets them. Places are ids, never labels:
 //   web: a route from App.tsx, `settings:<section>`, `overlay:<kind>`, `panel:<right panel>`, or a
 //        file under apps/web/src for something no route or section names.
@@ -29,12 +29,12 @@ export const areas = [
       },
       {
         id: "local-server",
-        name: "Run Rakazo on this computer",
+        name: "Run VNBot on this computer",
         web: [],
         mobile: [],
         exact: [],
         status: "missing",
-        gap: "Electron can start and manage a Rakazo server on the Mac. Exact for Mac can connect to an existing server.",
+        gap: "Electron can start and manage a VNBot server on the Mac. Exact for Mac can connect to an existing server.",
       },
       {
         id: "phone-server-pairing",
@@ -126,7 +126,7 @@ export const areas = [
         id: "chat-organize",
         name: "Pin, snooze, archive and sections in the chat list",
         web: ["pages/shell/chat/chat-context-menu.tsx", "pages/shell/sidebar/snoozed-chats.tsx"],
-        mobile: ["index"],
+        mobile: ["index", "new-section"],
         exact: ["src/inbox/chat-list.contract"],
         status: "done",
       },
@@ -174,6 +174,23 @@ export const areas = [
   {
     area: "Chat",
     features: [
+      {
+        id: "side-chat",
+        name: "Side chats",
+        web: ["panel:side-chat"],
+        mobile: [],
+        exact: [],
+        status: "missing",
+      },
+      {
+        id: "helper-panel",
+        name: "Helper details",
+        web: ["panel:helper"],
+        mobile: [],
+        exact: ["src/thread/rich-cards.contract"],
+        status: "partial",
+        gap: "Helper cards show tasks and reports in the chat. No separate panel.",
+      },
       {
         id: "transcript",
         name: "Transcript kept live, with day stamps",
@@ -490,7 +507,7 @@ export const areas = [
         mobile: ["routine"],
         exact: ["route:newRoutine", "route:routine", "src/routines/routine.contract"],
         status: "partial",
-        gap: "MCP event triggers and per-trigger conditions can be edited. The Email trigger can claim the bot's address in the editor. The editor accepts a password or emailed code to confirm identity. Mac and iPhone can confirm with a fresh sign-in and then retry the original action. The Exact browser build still uses Rakazo web for that confirmation.",
+        gap: "MCP event triggers and per-trigger conditions can be edited. The Email trigger can claim the bot's address in the editor. The editor accepts a password or emailed code to confirm identity. Mac and iPhone can confirm with a fresh sign-in and then retry the original action. The Exact browser build still uses VNBot web for that confirmation.",
       },
       {
         id: "routine-runs",
@@ -537,13 +554,50 @@ export const areas = [
         status: "partial",
         gap: "List and card views and the media gallery are available. Gallery buttons are verified on iOS. Swipe navigation is verified in the browser.",
       },
+    ],
+  },
+  {
+    area: "Workspace apps",
+    features: [
       {
         id: "board",
         name: "Board",
-        web: ["/app/board"],
-        mobile: ["board"],
+        web: [],
+        mobile: [],
         exact: ["route:board", "route:archivedTickets", "route:ticket", "route:newTicket"],
         status: "done",
+      },
+      {
+        id: "collections",
+        name: "Lists and records",
+        web: ["/app/board", "/app/collections", "/app/collections/:collectionId"],
+        mobile: ["collections/index"],
+        exact: [],
+        status: "missing",
+      },
+      {
+        id: "dashboard",
+        name: "Dashboard",
+        web: ["/app/dashboard"],
+        mobile: ["dashboard/index"],
+        exact: [],
+        status: "missing",
+      },
+      {
+        id: "mail",
+        name: "Mail",
+        web: ["/app/mail"],
+        mobile: ["mail/index"],
+        exact: [],
+        status: "missing",
+      },
+      {
+        id: "calendar",
+        name: "Calendar",
+        web: ["/app/calendar"],
+        mobile: ["calendar/index"],
+        exact: [],
+        status: "missing",
       },
     ],
   },
@@ -665,6 +719,22 @@ export const areas = [
   {
     area: "Settings",
     features: [
+      {
+        id: "live-settings",
+        name: "Live settings",
+        web: ["pages/settings/PointAskSettings.tsx"],
+        mobile: [],
+        exact: [],
+        status: "missing",
+      },
+      {
+        id: "send-feedback",
+        name: "Send feedback",
+        web: ["pages/shell/sidebar/sidebar-footer.tsx"],
+        mobile: ["(settings)/feedback/index"],
+        exact: ["src/settings/account.contract"],
+        status: "done",
+      },
       {
         id: "account",
         name: "Account: name, password, passkeys, data",
@@ -799,6 +869,8 @@ export const areas = [
           "(settings)/organization/index",
           "(settings)/organization/members",
           "(settings)/organization/models",
+          "(settings)/organization/activity",
+          "(settings)/organization/integrations",
           "new-organization",
         ],
         exact: [

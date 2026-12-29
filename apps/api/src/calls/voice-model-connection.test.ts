@@ -97,7 +97,7 @@ describe("synthesizeVoice through a model connection", () => {
     },
   };
   const voicePrisma = {
-    aiDataConsent: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
+    aiDataDecision: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
     spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
     userVoicePreference: { findFirst: vi.fn().mockResolvedValue(linkedPreference) },
   };
@@ -230,7 +230,7 @@ describe("live calls on a ChatGPT sign-in", () => {
         "other-secret": signIn,
       },
       {
-        aiDataConsent: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
+        aiDataDecision: { findFirst: vi.fn().mockResolvedValue({ recipientKey: "allowed" }) },
         spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
         userVoicePreference: {
           findFirst: vi.fn().mockResolvedValue({
@@ -350,7 +350,7 @@ describe("live calls on a ChatGPT sign-in", () => {
   it("asks for consent to the service that hears the call, not the saved key's", async () => {
     const { deps, open } = callDeps([{ ...xaiModelCredential, provider: "openai-codex" }]);
     const granted = adapters.aiRecipient({ provider: "openai", use: "voice" })!.key;
-    vi.mocked(deps.prisma.aiDataConsent.findFirst).mockImplementation((async ({
+    vi.mocked(deps.prisma.aiDataDecision.findFirst).mockImplementation((async ({
       where,
     }: {
       where: { recipientKey: string };

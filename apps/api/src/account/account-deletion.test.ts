@@ -201,7 +201,7 @@ describe("deleteAccountContent private rows", () => {
     memberMemoryDocument: model(),
     memorySuggestion: model(),
     thread: model(),
-    task: { updateMany: vi.fn(async () => ({ count: 1 })) },
+    run: { updateMany: vi.fn(async () => ({ count: 1 })) },
     collection: model(),
     taughtSkill: model(),
   };
@@ -227,7 +227,7 @@ describe("deleteAccountContent private rows", () => {
     await deleteAccountContent(deps, "user-1");
 
     const privateRows = { memberUserId: "user-1", spaceId: { notIn: ["space-1"] } };
-    expect(prisma.task.updateMany).toHaveBeenCalledExactlyOnceWith({
+    expect(prisma.run.updateMany).toHaveBeenCalledExactlyOnceWith({
       where: { userId: "user-1", codeModeActivity: { not: null } },
       data: { codeModeActivity: null },
     });

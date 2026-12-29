@@ -5,12 +5,19 @@ import {
   deliverWebhookEvent,
   isPermanentDecryptFailure,
   ownerChatThreadId,
+  storedRoutineEvents,
 } from "@rakazo/adapters";
 import type { RoutineEmailSenders } from "@rakazo/contracts";
 import type { RoutineEvent } from "@rakazo/core";
 import { jsonEventField } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { accountDeactivated, isPrivateBot, SpaceDeletionInProgressError } from "@rakazo/db";
+import {
+  accountDeactivated,
+  isPrivateBot,
+  JsonColumnMismatchError,
+  reportJsonColumnOnce,
+  SpaceDeletionInProgressError,
+} from "@rakazo/db";
 import type { Context } from "hono";
 
 export const WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
@@ -272,18 +279,18 @@ export async function webhookDeliveryResponse(
 }
 
 /** A delivery acts as the target user, so only their routines may run with it. */
-export function findInboundRoutines(
+export async function findInboundRoutines(
   prisma: Pick<PrismaClient, "routine">,
   { bot, threadId }: InboundTarget,
   source:
-    | { webhookEnabled: true }
-    | { githubEnabled: true }
-    | { emailSenders: { in: RoutineEmailSenders[] } }
-    | { messageProvider: string },
+    | { kind: "webhook" | "git" }
+    | { kind: "chat"; provider: string }
+    | { kind: "email"; senders: RoutineEmailSenders[] },
 ) {
-  return prisma.routine.findMany({
+  // Encrypted subscriptions expose only their kind. Check routing on the opened values.
+  const rows = await prisma.routine.findMany({
     where: {
-      ...source,
+      subscriptions: { array_contains: [{ kind: source.kind }] },
       botId: bot.id,
       spaceId: bot.spaceId,
       ...inboundRoutineOwnerWhere(bot.userId, threadId),
@@ -296,10 +303,24 @@ export function findInboundRoutines(
       modelProvider: true,
       modelId: true,
       thinkingLevel: true,
-      eventFilters: true,
+      subscriptions: true,
       memberUserId: true,
     },
     orderBy: { updatedAt: "desc" },
+  });
+  if (source.kind !== "email" && source.kind !== "chat") return rows;
+  return rows.filter((row) => {
+    try {
+      return storedRoutineEvents(row).some((sub) =>
+        source.kind === "email"
+          ? sub.kind === "email" && source.senders.includes(sub.senders)
+          : sub.kind === "chat" && source.provider === sub.provider,
+      );
+    } catch (error) {
+      if (!(error instanceof JsonColumnMismatchError)) throw error;
+      reportJsonColumnOnce("Cannot read inbound routine subscriptions", error.row);
+      return false;
+    }
   });
 }
 

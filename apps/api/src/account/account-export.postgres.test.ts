@@ -162,13 +162,10 @@ describePostgres("account export (PostgreSQL)", () => {
         botId: `mine-${suffix}`,
         threadId: thread.id,
       };
-      const task = await prisma.task.create({
-        data: { ...scope, prompt: "test", status: "completed" },
-      });
       const run = await prisma.run.create({
         data: {
           ...scope,
-          taskId: task.id,
+          prompt: "test",
           trigger: "user",
           status: "completed",
           leaseOwner: "worker",

@@ -4,12 +4,12 @@ import type {
   MessageReaction,
   ThreadMessage,
 } from "@rakazo/contracts";
-import type { ComposerMention, FoldedTranscript } from "@rakazo/core";
+import type { ComposerMention } from "@rakazo/core";
 import type { RefObject } from "react";
 import type { PendingSend } from "../../../lib/composer/pending-send";
-import type { createSpaceRpc } from "../../../lib/query/rpc";
 import type { PendingAttachment } from "../chat/chat-shared";
 import type { usePointAsk } from "../point-ask/use-point-ask";
+import type { ComposerTranscriptProps } from "./composer-transcript-props";
 import type { ArmedQuote } from "./use-composer-reply";
 
 export type ComposerActions = {
@@ -34,20 +34,7 @@ export type ComposerActions = {
   pendingSends: PendingSend[];
   sentCount: number;
   sideThreadId: string | undefined;
-  transcriptProps: {
-    onAnswer: (
-      message: ThreadMessage,
-      text: CardAnswer["answer"],
-      fields?: LoginFieldInput[],
-      dismiss?: boolean,
-      remember?: false,
-      revoke?: true,
-    ) => Promise<void>;
-    onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
-    rpc: ReturnType<typeof createSpaceRpc>;
-    followRequest: number;
-    transcript?: FoldedTranscript<ThreadMessage>;
-  };
+  transcriptProps: ComposerTranscriptProps;
   sendMessage: (
     draft: string,
     mentions: ComposerMention[],

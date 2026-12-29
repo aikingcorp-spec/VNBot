@@ -162,6 +162,9 @@ const NotFoundPage = lazyComponent(() =>
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
 );
+const DashboardPage = lazyComponent(() =>
+  import("./pages/space/Dashboard").then((module) => module.DashboardPage),
+);
 const CalendarPage = lazyComponent(() =>
   import("./pages/space/Calendar").then((module) => module.CalendarPage),
 );
@@ -495,6 +498,7 @@ function SessionApp() {
   const [searchParams] = useSearchParams();
   const next = signInNext(searchParams.get("next"));
   const workspaceApps = useWorkspaceApps();
+  const dashboardEnabled = workspaceApps.some((app) => app.id === "dashboard");
   const mailEnabled = workspaceApps.some((app) => app.id === "mail");
   const calendarEnabled = workspaceApps.some((app) => app.id === "calendar");
   const webAppIsRefused = useSyncExternalStore(subscribeWebAppRefusal, webAppRefused, () => false);
@@ -528,6 +532,7 @@ function SessionApp() {
   const gate = sessionGate(session);
   useLayoutEffect(() => {
     if (gate !== "authenticated" && gate !== "anonymous") return;
+    setQueryUser(analyticsUserId ?? null);
     syncWebLogoAvatarIdentity(analyticsUserId ?? null);
     syncCallIdentity(analyticsUserId ?? null);
     syncLogOutFailure(gate === "authenticated");
@@ -536,9 +541,6 @@ function SessionApp() {
       if (sessionCreatedAt) releaseSsoAutoStart(new Date(sessionCreatedAt));
     }
   }, [gate, analyticsUserId, sessionCreatedAt]);
-  useEffect(() => {
-    if (gate === "authenticated" || gate === "anonymous") setQueryUser(analyticsUserId ?? null);
-  }, [gate, analyticsUserId]);
   const [holdingUnreachable, setHoldingUnreachable] = useState(false);
   const nextHolding = holdUnreachableGate(gate, holdingUnreachable);
   if (nextHolding !== holdingUnreachable) setHoldingUnreachable(nextHolding);
@@ -880,6 +882,9 @@ function SessionApp() {
                   <Route path="/app" element={<ShellOrPortal />} />
                   <Route path="/app/g/:groupId" element={<ShellOrPortal />} />
                   <Route path="/app/:botId" element={<ShellOrPortal />} />
+                  {dashboardEnabled ? (
+                    <Route path="/app/dashboard" element={<DashboardPage />} />
+                  ) : null}
                   {mailEnabled ? (
                     <Route element={<CallLayout />}>
                       <Route path="/app/mail" element={<MailPage />} />

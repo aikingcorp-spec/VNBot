@@ -79,6 +79,7 @@ import { createClipboardHandler } from "./system/clipboard.js";
 import "./system/desktop-push-install.js";
 import { liveWindowFrames, macControlHelper } from "./point-ask/point-backend.js";
 import { liveWindowTarget } from "./point-ask/point-controller.js";
+import { installGpuCrashFallback } from "./system/gpu-fallback.js";
 import {
   configureDesktopMonitoring,
   desktopReportsErrors,
@@ -122,7 +123,7 @@ import {
   nativeBundleDirectory,
   selectDesktopStack,
 } from "./this-computer/native-stack.js";
-import { registerPhoneAccessIpc } from "./this-computer/phone-access.js";
+import { registerPhoneAccessIpc } from "./this-computer/phone-access-ipc.js";
 import { stackAddressVerifier } from "./this-computer/stack-identity-request.js";
 import {
   StackStopMenuAvailability,
@@ -556,6 +557,7 @@ const deepLinks = hasSingleInstanceLock
     })
   : undefined;
 if (!hasSingleInstanceLock) app.quit();
+else installGpuCrashFallback(app);
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
   if (app.isPackaged && stagingUserData === null) app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
@@ -582,7 +584,7 @@ app.whenReady().then(async () => {
     },
     undefined,
     () => {
-      desktop.quitting = false;
+      desktop.quitting = desktop.installingUpdate = false;
     },
     // electron-updater's getFeedURL returns a deprecation message. Use the official signature URL.
     updateMode === "signed-appimage"
@@ -852,9 +854,7 @@ app.whenReady().then(async () => {
     : null;
   handleIpc("desktop.offline.state", (event) => offlineStateFor(event.sender));
   handleIpc("desktop.offline.retry", (event) => retryOfflineWindow(event.sender));
-  handleIpc("desktop.offline.changeServer", () => {
-    showSetupWindow();
-  });
+  handleIpc("desktop.offline.changeServer", () => void showSetupWindow());
   registerSetupIpc({
     userDataDir,
     appOpener,

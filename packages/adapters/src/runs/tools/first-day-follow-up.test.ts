@@ -26,7 +26,7 @@ function fakePrisma(options: {
   return {
     run: {
       findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
-        if ("task" in where && (where.task as { firstDay?: boolean }).firstDay === true) {
+        if (where.firstDay === true) {
           const r = options.firstDayRun;
           if (!r) return null;
           if (where.spaceId !== r.spaceId || where.userId !== r.userId) return null;

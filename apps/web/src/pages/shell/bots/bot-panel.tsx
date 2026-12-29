@@ -78,6 +78,22 @@ const ShareBotTemplateDialog = lazyOverlay(() =>
   ),
 );
 
+type BotSettingsPatch = {
+  name?: string;
+  description?: string;
+  color?: string;
+  avatarSet?: BotAvatarSet;
+  notifyOnFinish?: boolean;
+  fleetManagement?: boolean;
+  crossSpaceCommunication?: boolean;
+  dailyCheckIns?: boolean;
+  isPrimary?: boolean;
+  proactiveEnabled?: boolean;
+  replyMode?: ReplyMode;
+  conversationMode?: ConversationMode;
+  disabledBuiltinTools?: string[];
+};
+
 /** The fields saved together as soon as one changes, in the order their saved snapshot keeps them. */
 function advancedValues(bot: Bot) {
   return [
@@ -128,6 +144,8 @@ export function BotSettings({
     fleetManagement?: boolean;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
+    isPrimary?: boolean;
+    proactiveEnabled?: boolean;
     replyMode?: ReplyMode;
     conversationMode?: ConversationMode;
     voiceId?: string | null;
@@ -268,19 +286,7 @@ export function BotSettings({
   const saveQueueRef = useRef(Promise.resolve());
   const executeSaveRef = useRef<
     (
-      patchOverrides?: {
-        name?: string;
-        description?: string;
-        color?: string;
-        avatarSet?: BotAvatarSet;
-        notifyOnFinish?: boolean;
-        fleetManagement?: boolean;
-        crossSpaceCommunication?: boolean;
-        dailyCheckIns?: boolean;
-        replyMode?: ReplyMode;
-        disabledBuiltinTools?: string[];
-        baseDisabledBuiltinTools?: string[];
-      },
+      patchOverrides?: BotSettingsPatch & { baseDisabledBuiltinTools?: string[] },
       revisions?: { color: number; avatarSet: number; notifyOnFinish: number },
     ) => Promise<void>
   >(async () => undefined);
@@ -349,20 +355,7 @@ export function BotSettings({
     : undefined;
 
   async function executeSave(
-    patchOverrides?: {
-      name?: string;
-      description?: string;
-      color?: string;
-      avatarSet?: BotAvatarSet;
-      notifyOnFinish?: boolean;
-      fleetManagement?: boolean;
-      crossSpaceCommunication?: boolean;
-      dailyCheckIns?: boolean;
-      replyMode?: ReplyMode;
-      conversationMode?: ConversationMode;
-      disabledBuiltinTools?: string[];
-      baseDisabledBuiltinTools?: string[];
-    },
+    patchOverrides?: BotSettingsPatch & { baseDisabledBuiltinTools?: string[] },
     revisions?: { color: number; avatarSet: number; notifyOnFinish: number },
   ) {
     // A newer toggle already queued owns the switch, so an older answer leaves it alone.
@@ -374,6 +367,13 @@ export function BotSettings({
       setError(null);
       if (patchOverrides?.crossSpaceCommunication !== undefined) {
         await onSave({ crossSpaceCommunication: patchOverrides.crossSpaceCommunication });
+        return;
+      }
+      if (
+        patchOverrides?.isPrimary !== undefined ||
+        patchOverrides?.proactiveEnabled !== undefined
+      ) {
+        await onSave(patchOverrides);
         return;
       }
       if (patchOverrides?.dailyCheckIns !== undefined) {
@@ -570,19 +570,7 @@ export function BotSettings({
     void enqueueSave({ disabledBuiltinTools: next });
   }
 
-  function enqueueSave(patchOverrides?: {
-    name?: string;
-    description?: string;
-    color?: string;
-    avatarSet?: BotAvatarSet;
-    notifyOnFinish?: boolean;
-    fleetManagement?: boolean;
-    crossSpaceCommunication?: boolean;
-    dailyCheckIns?: boolean;
-    replyMode?: ReplyMode;
-    conversationMode?: ConversationMode;
-    disabledBuiltinTools?: string[];
-  }) {
+  function enqueueSave(patchOverrides?: BotSettingsPatch) {
     // Serialize full-object auto-saves so an older in-flight request cannot
     // finish after a newer one and clobber fields. Always call through a ref so
     // queued work reads the latest field values, not a stale render closure.
@@ -713,6 +701,7 @@ export function BotSettings({
         >
           <div className="flex justify-center pb-4">
             <AvatarStudioPopover
+              isPrimary={bot.isPrimary}
               value={color}
               name={name}
               identity={bot.id}
@@ -903,7 +892,12 @@ export function BotSettings({
                 void enqueueSave({ disabledBuiltinTools: next });
               }}
               dailyCheckIns={dailyCheckIns}
-              showDailyCheckIns={changed.dailyCheckIns}
+              canBePrimary={bot.canBePrimary}
+              isPrimary={bot.isPrimary}
+              proactiveEnabled={bot.proactiveEnabled}
+              onPrimaryChange={(isPrimary) => void enqueueSave({ isPrimary })}
+              onProactiveChange={(proactiveEnabled) => void enqueueSave({ proactiveEnabled })}
+              showDailyCheckIns={conversationMode === "shared" && changed.dailyCheckIns}
               onDailyCheckInsChange={(checked) => {
                 setDailyCheckIns(checked);
                 void enqueueSave({ dailyCheckIns: checked });

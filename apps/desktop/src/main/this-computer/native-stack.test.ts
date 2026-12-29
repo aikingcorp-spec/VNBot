@@ -8,6 +8,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { PassThrough } from "node:stream";
 import { promisify } from "node:util";
+import { tryLockMacStack } from "@rakazo/core/node/desktop-stack-lock";
 import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
@@ -64,6 +65,61 @@ const exec = promisify(execFile);
 async function tempProfile() {
   return mkdtemp(path.join(tmpdir(), "native-stack-"));
 }
+
+it.runIf(process.platform === "darwin")(
+  "respects a live Mac owner and releases a failed launch",
+  async () => {
+    const profile = await tempProfile();
+    const release = tryLockMacStack(profile);
+    const stack = new NativeStackController({
+      profile,
+      bundle: path.join(profile, "missing"),
+      env: {},
+      issuerPin: JSON.stringify(pin),
+      onState() {},
+    });
+    try {
+      expect(release).not.toBeNull();
+      expect((await stack.start()).phase).toBe("failed");
+      expect(await readdir(profile)).toEqual([]);
+      expect(await stack.servesAddress(stack.webUrl())).toBe(false);
+      await stack.stop();
+      expect(tryLockMacStack(profile)).toBeNull();
+      release?.();
+      expect((await stack.start()).phase).toBe("failed");
+      expect(await stack.diagnostics()).toMatchObject({ stage: "bundle" });
+      const retry = tryLockMacStack(profile);
+      retry?.();
+      expect(retry).not.toBeNull();
+    } finally {
+      release?.();
+      await stack.stop();
+      await rm(profile, { recursive: true, force: true });
+    }
+  },
+);
+
+it.runIf(process.platform === "darwin")(
+  "refuses a redirected native profile before writing to it",
+  async () => {
+    const root = await tempProfile();
+    try {
+      const profile = path.join(root, "redirect");
+      await symlink(root, profile, "dir");
+      const stack = new NativeStackController({
+        profile,
+        bundle: path.join(root, "missing"),
+        env: {},
+        issuerPin: JSON.stringify(pin),
+        onState() {},
+      });
+      expect((await stack.start()).phase).toBe("failed");
+      expect(await readdir(root)).toEqual(["redirect"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
 
 it("keeps repository credentials and database targets out of native children", () => {
   expect(

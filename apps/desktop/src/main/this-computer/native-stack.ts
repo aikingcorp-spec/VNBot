@@ -13,6 +13,7 @@ import {
 } from "@rakazo/auth/identity-exchange-config";
 import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
+import { tryLockMacStack } from "@rakazo/core/node/desktop-stack-lock";
 import {
   isNativePostgresVersion,
   nativeBundleFiles,
@@ -91,18 +92,12 @@ export function nativeHostComputerEnv(hostComputer: { url: string; token: string
   SANDBOX_HOST_URL: string;
   SANDBOX_HOST_TOKEN: string;
 } {
-  const managed = loopbackHostComputer(hostComputer);
+  const managed = managedLoopbackHost(hostComputer);
   return {
     SANDBOX_PROVIDER: "none",
     SANDBOX_HOST_URL: managed?.url ?? "",
     SANDBOX_HOST_TOKEN: managed?.token ?? "",
   };
-}
-
-function loopbackHostComputer(
-  hostComputer: { url: string; token: string } | undefined,
-): { url: string; token: string } | undefined {
-  return managedLoopbackHost(hostComputer);
 }
 
 async function exists(file: string) {
@@ -472,6 +467,8 @@ function safeMessage(error: unknown, stage: BootStage) {
   switch (message) {
     case "Existing native data requires a verified copy-only migration before startup.":
       return t("Keep your existing VNBot data folder and contact support to migrate it.");
+    case "Native profile in use.":
+      return t("Quit the other VNBot app before starting this server.");
     case "Invalid native credentials.":
     case "Native credentials are missing.":
       return t("Could not read the key for your VNBot data.");
@@ -489,6 +486,7 @@ function safeMessage(error: unknown, stage: BootStage) {
 }
 
 export class NativeStackController {
+  private unlock: (() => void) | null = null;
   private stage: BootStage = "profile";
   private systemCode?: string;
   private runtime: NativeRuntime | undefined;
@@ -652,6 +650,7 @@ export class NativeStackController {
         return this.current;
       })
       .finally(() => {
+        if (!this.runtime?.hasProcesses()) this.releaseStack();
         this.pending = undefined;
         this.cancellation = undefined;
       });
@@ -688,12 +687,18 @@ export class NativeStackController {
     return stopping;
   }
 
+  private releaseStack() {
+    this.unlock?.();
+    this.unlock = null;
+  }
+
   private async stopNative(force: boolean) {
     this.stopComputers = true;
     this.abort();
     await this.pending;
     try {
       await this.runtime?.stop(force);
+      this.releaseStack();
     } catch (error) {
       this.update("failed", t("VNBot could not stop work on this computer. Try again."));
       throw error;
@@ -703,6 +708,10 @@ export class NativeStackController {
   }
 
   private async boot(signal: AbortSignal) {
+    if (process.platform === "darwin") {
+      this.unlock ??= tryLockMacStack(this.input.profile);
+      if (!this.unlock) throw new Error("Native profile in use.");
+    }
     if (await this.matchesDesiredStack()) return this.current;
     this.stage = "cleanup";
     await this.runtime?.stop();

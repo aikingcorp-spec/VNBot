@@ -40,27 +40,18 @@ function setup(
       })),
       updateMany: update,
     },
-    task: {
+    run: {
       findFirst: vi.fn(async () => ({
-        id: "task-1",
+        taskId: "task-1",
+        id: "run-1",
+        status: runStatus,
         botId: "bot-1",
         threadId: "thread-1",
         thread: { botId: "bot-1", memberBotId: null, memberUserId: null },
         createdAt: now,
         updatedAt: now,
-        runs: [
-          {
-            id: "run-1",
-            botId: "bot-1",
-            threadId: "thread-1",
-            status: runStatus,
-            createdAt: now,
-            updatedAt: now,
-          },
-        ],
       })),
     },
-    run: { findFirst: vi.fn(async () => ({ id: "run-1", createdAt: now })) },
     apiKey: { findFirst: vi.fn(async () => (keyActive ? { id: "key-1", botId: keyBotId } : null)) },
     spaceMember: { findFirst: vi.fn(async () => (member ? { userId: "user-1" } : null)) },
     message: {

@@ -89,6 +89,8 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
     const withApp = Boolean(deps.artifacts) && !isBackgroundRunTrigger(run.trigger);
     // An app the Space's owner stopped allowing since the run started is gone for this call.
     const allowedContext = await withAllowedConnections(deps.prisma, context);
+    // Sharing an app in a room never shares files from the owner's computer.
+    const shareComputer = !ctx.source?.nonOwnerMessagingRun;
     for await (const event of deps.connector.execute(
       {
         ...connectorCall,
@@ -99,13 +101,14 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
       },
       {
         ...allowedContext,
-        workspaceFiles:
-          allowedContext.workspaceFiles ??
-          (!ctx.computer || ctx.computer.available === false
-            ? undefined
-            : connectorWorkspaceFiles(ctx, call)),
+        workspaceFiles: !shareComputer
+          ? undefined
+          : (allowedContext.workspaceFiles ??
+            (!ctx.computer || ctx.computer.available === false
+              ? undefined
+              : connectorWorkspaceFiles(ctx, call))),
         askPerson: toolAskFor(ctx),
-        readComputerFile: connectorFileReader(ctx, call),
+        readComputerFile: shareComputer ? connectorFileReader(ctx, call) : undefined,
       },
     )) {
       if (event.type === "app") {

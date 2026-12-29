@@ -53,6 +53,14 @@ export function measureContentRead<T>(
 
 const NO_PLAINTEXT_KEYS = new Set<string>();
 
+// Compare a routine edit against the exact value read, including any sealed entries.
+// Encrypting the same subscriptions again would yield different ciphertext.
+const subscriptionSnapshots = new WeakMap<object, Prisma.InputJsonArray>();
+export function subscriptionSnapshot(value: Prisma.JsonValue): Prisma.InputJsonArray {
+  if (!Array.isArray(value)) throw new Error("Expected routine subscriptions to be an array");
+  return subscriptionSnapshots.get(value) ?? value;
+}
+
 interface FieldSpec {
   /** Present for JSON columns: the scalar keys kept queryable beside the sealed copy. */
   plainKeys?: ReadonlySet<string>;
@@ -64,6 +72,7 @@ interface FieldSpec {
 }
 
 interface ModelSpec {
+  idColumn?: "taskId";
   table: SpaceSource;
   fields: Record<string, FieldSpec>;
   /** Where the owning space comes from: the row, a parent, or a fixed key scope. */
@@ -182,9 +191,15 @@ export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
     ownerRelation: "user",
   },
   /** The text that starts a run: often the person's own words, answers to a bot's questions included. */
-  Task: {
+  Run: {
+    // Keep the authenticated location of existing ciphertext across the table move.
+    idColumn: "taskId",
     table: "tasks",
-    fields: { prompt: {}, routineScript: { hidden: true }, codeModeActivity: { hidden: true } },
+    fields: {
+      prompt: { hidden: true },
+      routineScript: { hidden: true },
+      codeModeActivity: { hidden: true },
+    },
     space: { column: "spaceId" },
     ownerRelation: "thread",
   },
@@ -284,7 +299,11 @@ function outboundOwner(row: RecordValue): string {
 /** Columns a row needs beside its encrypted fields to be decrypted and verified. */
 function contextColumns(spec: ModelSpec): string[] {
   if (spec.table === "messaging_outbound") return ["id", ...OUTBOUND_OWNER_COLUMNS];
-  return ["id", ownerOf(spec), ...("column" in spec.space ? [spec.space.column] : [])];
+  return [
+    spec.idColumn ?? "id",
+    ownerOf(spec),
+    ...("column" in spec.space ? [spec.space.column] : []),
+  ];
 }
 
 /**
@@ -514,9 +533,9 @@ export function withContentEncryption(prisma: PrismaClient, ring: ContentKeyRing
     for (const { row, spec } of encrypted) {
       const rowKeyIds = keyIdsOf({ row, spec });
       const owner = spec.table === "messaging_outbound" ? outboundOwner(row) : row[ownerOf(spec)];
-      if (typeof row.id !== "string" || typeof owner !== "string")
+      const rowId = row[spec.idColumn ?? "id"];
+      if (typeof rowId !== "string" || typeof owner !== "string")
         throw new ContentDecryptionError("Encrypted rows need their id and owner");
-      const rowId = row.id;
       // The key names a space; the row must still belong to it. Together with the
       // owner in the AAD, a row moved to another thread, user or space fails here.
       const spaceId = await rowSpace(spec, row, owner);
@@ -535,6 +554,8 @@ export function withContentEncryption(prisma: PrismaClient, ring: ContentKeyRing
           : ciphertextKeyId(value)
             ? decrypt(value as string)
             : value;
+        if (spec.table === "routines" && Array.isArray(value) && Array.isArray(row[field]))
+          subscriptionSnapshots.set(row[field], value);
       }
       ring.remember(spec.table, rowId, { spaceId: keys.get(rowKeyIds[0]!)!.spaceId, owner });
     }
@@ -573,7 +594,22 @@ export function withContentEncryption(prisma: PrismaClient, ring: ContentKeyRing
       else if (plainKeys) {
         words.push(historySearchText(value as Prisma.JsonValue));
         strings.push(...stringsIn(value));
-        next[field] = sealJson(value, plainKeys, encrypt);
+        const sealed = sealJson(value, plainKeys, encrypt);
+        // compat-shim(after v0.7.2): the database consumes these old-reader projections
+        // before storing the sealed entries. Never project app or Space event payloads.
+        if (spec.table === "routines" && Array.isArray(value) && Array.isArray(sealed)) {
+          for (const [i, sub] of value.entries()) {
+            const entry = sealed[i];
+            if (
+              isRecord(entry) &&
+              isRecord(sub) &&
+              typeof sub.kind === "string" &&
+              ["email", "chat", "git", "webhook"].includes(sub.kind)
+            )
+              Object.assign(entry, { $legacy: sub });
+          }
+        }
+        next[field] = sealed;
       } else if (typeof value === "string") {
         if (indexed) {
           words.push(value);
@@ -649,8 +685,10 @@ export function withContentEncryption(prisma: PrismaClient, ring: ContentKeyRing
 
   async function sealCreate(spec: ModelSpec, data: unknown): Promise<unknown> {
     if (!isRecord(data) || !touches(spec, data)) return data;
-    const row = { ...data, id: typeof data.id === "string" ? data.id : createRowId() };
-    return seal(spec, row, row.id, await createContext(spec, row));
+    const column = spec.idColumn ?? "id";
+    const rowId = typeof data[column] === "string" ? data[column] : createRowId();
+    const row = { ...data, [column]: rowId };
+    return seal(spec, row, rowId, await createContext(spec, row));
   }
 
   /**
@@ -745,10 +783,12 @@ export function withContentEncryption(prisma: PrismaClient, ring: ContentKeyRing
       touches(spec, args.data)
     ) {
       const where = isRecord(args.where) ? args.where : {};
-      if (typeof where.id !== "string")
-        throw new Error(`Encrypted ${model} content must be updated by id`);
-      const context = await ring.rowContext(spec.table, where.id);
-      return { ...args, data: await seal(spec, args.data as RecordValue, where.id, context) };
+      const column = spec.idColumn ?? "id";
+      const rowId = where[column];
+      if (typeof rowId !== "string")
+        throw new Error(`Encrypted ${model} content must be updated by ${column}`);
+      const context = await ring.rowContext(spec.table, rowId);
+      return { ...args, data: await seal(spec, args.data as RecordValue, rowId, context) };
     }
     return args;
   }

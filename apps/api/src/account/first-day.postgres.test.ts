@@ -108,7 +108,7 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
     return { prisma, system, actor, jobs, events, sendDeps, ...seeded };
   }
 
-  it("stores the briefing only on the task, keeps message rows clean, previews visibly, survives retry, and resists client spoofing", async () => {
+  it("stores the briefing only on the run, keeps message rows clean, previews visibly, survives retry, and resists client spoofing", async () => {
     const f = await seedUserAndChief();
     const target = await runAsTenant(f.actor, () =>
       resolveThreadTarget(f.prisma, f.actor, { botId: f.botId }),
@@ -146,29 +146,29 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
     expect(serializedMessages).not.toContain("<untrusted_business_data>");
     expect(serializedMessages).not.toContain("propose_first_day_bots");
 
-    // Verify task carries the hidden briefing and server-only flag.
-    const run = await runAsSystem("read first-day run and task", () =>
+    // Verify the run carries the hidden briefing and server-only flag.
+    const run = await runAsSystem("read first-day run", () =>
       f.system.run.findUniqueOrThrow({
         where: { id: started.runId! },
-        include: { task: true },
+        omit: { prompt: false },
       }),
     );
-    expect(run.task.firstDay).toBe(true);
-    expect(run.task.prompt.startsWith(FIRST_DAY_PROMPT_MARKER)).toBe(true);
-    expect(run.task.prompt).toContain("<untrusted_business_data>");
+    expect(run.firstDay).toBe(true);
+    expect(run.prompt.startsWith(FIRST_DAY_PROMPT_MARKER)).toBe(true);
+    expect(run.prompt).toContain("<untrusted_business_data>");
 
     // Verify activity/sidebar preview shows the visible message, never the briefing.
     const preview = activityPreview({
       trigger: run.trigger,
-      prompt: run.task.prompt,
-      firstDay: run.task.firstDay,
+      prompt: run.prompt,
+      firstDay: run.firstDay,
       sourceBlocks: storedBlocks,
     });
     expect(preview.promptSnippet).toContain("Bạn tìm hiểu giúp mình trang này nhé");
     expect(preview.promptSnippet).not.toContain(FIRST_DAY_PROMPT_MARKER);
     expect(preview.promptSnippet).not.toContain("<untrusted_business_data>");
 
-    // Verify retry copies both task.prompt and task.firstDay.
+    // Verify retry copies both prompt and firstDay.
     await runAsSystem("mark run failed retryable for retry test", async () => {
       await f.system.run.update({ where: { id: run.id }, data: { status: "failed" } });
       await f.system.event.create({
@@ -189,11 +189,11 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
     const retriedRun = await runAsSystem("read retried run", () =>
       f.system.run.findUniqueOrThrow({
         where: { id: retried.runId },
-        include: { task: true },
+        omit: { prompt: false },
       }),
     );
-    expect(retriedRun.task.firstDay).toBe(true);
-    expect(retriedRun.task.prompt).toBe(run.task.prompt);
+    expect(retriedRun.firstDay).toBe(true);
+    expect(retriedRun.prompt).toBe(run.prompt);
 
     // Cancel the retried run so a normal follow-up message creates a fresh run.
     await runAsSystem("cancel retried run", () =>
@@ -210,10 +210,10 @@ describe.skipIf(!databaseUrl)("first-day onboarding server integration", () => {
     const spoofedRun = await runAsSystem("read spoofed run", () =>
       f.system.run.findUniqueOrThrow({
         where: { id: spoofed.runId! },
-        include: { task: true },
+        omit: { prompt: false },
       }),
     );
-    expect(spoofedRun.task.firstDay).toBe(false);
+    expect(spoofedRun.firstDay).toBe(false);
   });
 
   it("persists clicked closing buttons across reloads and prevents double sends", async () => {

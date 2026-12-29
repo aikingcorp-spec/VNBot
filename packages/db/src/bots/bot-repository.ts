@@ -11,12 +11,14 @@ import type {
 import {
   canonicalPiProviderId,
   DEFAULT_NEW_BOT_AVATAR_SET,
+  FIRST_BOT_SPAWN_KEY,
   InstructionVersionSchema,
   initialBotMemory,
   resolveBotAvatarSet,
   storedDisabledBuiltinTools,
 } from "@rakazo/contracts";
 import { ClientError, displayName, phoneCallSettings, ringingCall } from "@rakazo/core";
+import { personalOrganizationSlug } from "../account/bootstrap-user.js";
 import { isOwnerRole } from "../billing/billing.js";
 import type { ComputerMode } from "../computers/computers.js";
 import {
@@ -74,6 +76,7 @@ function isBotCreateConflict(error: unknown, clientId?: string): boolean {
   return fields.some(
     (field) =>
       field.includes("spawnKey") ||
+      field.includes("primaryForUserId") ||
       (clientId !== undefined && (field === "id" || field === "bots_pkey")),
   );
 }
@@ -141,6 +144,8 @@ function mapBot(
     replyMode?: string;
     disabledBuiltinTools?: string[];
     webhookSecretId?: string | null;
+    primaryForUserId?: string | null;
+    proactiveEnabled?: boolean;
     spawnKey?: string | null;
     conversationMode?: string;
     access?: string;
@@ -266,6 +271,7 @@ export function createRepos(
           name: true,
           color: true,
           avatarSet: true,
+          primaryForUserId: true,
           notifyOnFinish: true,
           pinned: true,
           sectionId: true,
@@ -294,6 +300,7 @@ export function createRepos(
         spaceId: bot.spaceId,
         name: bot.name,
         title: "",
+        isPrimary: bot.primaryForUserId === userId,
         color: bot.color,
         avatarSet: resolveBotAvatarSet(bot.avatarSet),
         notifyOnFinish: !mutedFor(bot.thread, bot),
@@ -339,6 +346,13 @@ export function createRepos(
             where: { source: "template", userId: actor.userId },
             select: { id: true },
             take: 1,
+          },
+          space: {
+            select: {
+              isDefault: true,
+              createdByUserId: true,
+              organization: { select: { slug: true } },
+            },
           },
           thread: { include: { reads: readStateFor(actor.userId) } },
           memberThreads: {
@@ -415,6 +429,15 @@ export function createRepos(
       return {
         ...mapped,
         ...(bot.agentImports.length > 0 && { fromTemplate: true }),
+        isPrimary: bot.primaryForUserId === actor.userId,
+        proactiveEnabled: bot.primaryForUserId === actor.userId && bot.proactiveEnabled,
+        canBePrimary:
+          bot.space?.isDefault &&
+          bot.space.createdByUserId === actor.userId &&
+          bot.space.organization?.slug === personalOrganizationSlug(actor.userId) &&
+          bot.userId === actor.userId &&
+          isPrivateBot(bot) &&
+          !bot.archivedAt,
         threadStatus: threadRunStatus(bot.runs, mapped.threadId),
         canChangeConversationMode: canManageAccess,
         canEdit,
@@ -770,6 +793,8 @@ export function createRepos(
               position: (positions._max.position ?? -1) + 1,
               parentBotId: input.parentBotId ?? null,
               computerId: computer.id,
+              primaryForUserId: input.spawnKey === FIRST_BOT_SPAWN_KEY ? actor.userId : undefined,
+              access: input.spawnKey === FIRST_BOT_SPAWN_KEY ? "selected" : undefined,
               spawnKey,
               ...(modelLocked
                 ? {

@@ -3311,13 +3311,10 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       threadId: thread.id,
       botId: bot.id,
     };
-    const task = await prisma.task.create({
-      data: { ...context, prompt: "Test", status: "completed" },
-    });
     await prisma.run.create({
       data: {
         ...context,
-        taskId: task.id,
+        prompt: "Test",
         status: "completed",
         trigger: "user",
         completedAt: new Date(end.getTime() - 4 * 86400000),

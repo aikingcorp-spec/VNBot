@@ -189,6 +189,7 @@ your CI cannot publish into someone else's.
 | `latest`              | stable `vX.Y.Z` tags only (not prereleases)    | yes, to the newest stable release             |
 | `sha-<full-commit>`   | every main commit, release tag and manual run  | source-addressed; used by the updater sidecar |
 | `edge`                | pushes to main                                 | yes, to the newest main build                 |
+| `unchecked`           | each Depot build, before its checks; do not use  | yes, to the newest Depot build                |
 
 Every publish, including `edge` from main merges, is multi-arch (`amd64` + `arm64`): each
 architecture builds natively, on Depot when the `DEPOT_PROJECT_ID` repository variable names a
@@ -198,8 +199,8 @@ artifacts in a separate publication job. Main CI revisions validate independentl
 locks are per image, and a superseded main build keeps its commit tag without moving `edge`.
 Image and release queues retain pending jobs so a slower older run cannot displace a newer one.
 Production deployment remains serialized and deploys the exact revision that passed its checks.
-Before any tag points at a new app image, CI fails the publish if it holds a `.env` file, a `.git` directory or a
-private key (`infra/compose/check-image.sh`). Until a
+Before any tag other than `unchecked` points at a new app image, CI fails the publish if it holds a
+`.env` file, a `.git` directory or a private key (`infra/compose/check-image.sh`). Until a
 stable `vX.Y.Z` has been published, GHCR may only have `edge` and `sha-*` tags; do not pin
 `latest` unless that tag exists in the registry.
 

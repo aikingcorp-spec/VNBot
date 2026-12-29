@@ -18,6 +18,7 @@ import type {
   ComputerMode,
   MessageBlock,
   ReplyMode,
+  TeamChatAccess,
   ToolStepCall,
 } from "@rakazo/contracts";
 import type { ApprovalMode, FirstDayBotProposal, ToolStepOutcome } from "@rakazo/core";
@@ -37,7 +38,6 @@ import type {
   RoutineItemNote,
   RoutineItemScope,
   Run,
-  Task,
   Thread,
 } from "@rakazo/db";
 import { businessChatOfRun, dropRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
@@ -338,6 +338,8 @@ export interface RunSource {
   messagingChannelRun: boolean;
   /** True when the run came from a shared messaging channel or a non-owner in team chat. */
   nonOwnerMessagingRun?: boolean;
+  /** Room-level access granted to non-owners in a team-chat conversation. */
+  teamChatAccess?: TeamChatAccess;
   /** Its message came over SMS or RCS, which cannot prove the sender: its words are not the owner's. */
   senderUnverified?: boolean;
   channelId: string | undefined;
@@ -399,7 +401,14 @@ export interface RunContext {
   thread: Thread;
   /** The member this chat is private to (a background helper inherits it), or null when shared. */
   privateMemberUserId: string | null;
-  task: Task;
+  task: Pick<
+    Run,
+    | "firstDay"
+    | "prompt"
+    | "routinePromptLength"
+    | "routinePromptSnapshot"
+    | "routinePromptPluginFree"
+  >;
   /** Provider context for this run's calls; aborting the run aborts its signal. */
   context: AdapterContext;
   abortController: AbortController;

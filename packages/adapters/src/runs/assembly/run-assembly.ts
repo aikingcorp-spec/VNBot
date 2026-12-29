@@ -16,7 +16,6 @@ import type { AssemblyTiming } from "./assembly-timing.js";
 import { assemblyTiming } from "./assembly-timing.js";
 import { missingCatalogRequirements, selectedRequirements } from "./catalog-requirements.js";
 import {
-  preloadRunMetadata,
   prepareRunComputer,
   resolveRunCapabilities,
   selectRunTools,
@@ -25,7 +24,12 @@ import { buildTurnPrompt, createRunContext, loadPromptHistory } from "./run-asse
 import { loadTurnContext, readThreadHistory } from "./run-assembly-history.js";
 import { startTurnModel } from "./run-assembly-model.js";
 import type { ConnectedRun } from "./run-assembly-records.js";
-import { connectRun, loadRunRecords, loadSavedTurn } from "./run-assembly-records.js";
+import {
+  connectRun,
+  loadRunRecords,
+  loadSavedTurn,
+  preloadRunMetadata,
+} from "./run-assembly-records.js";
 import { loadComputerInstructions } from "./run-computer-instructions.js";
 import { loadDeviceAccess } from "./run-device-access.js";
 import { loadModelFallbacks } from "./run-model-fallbacks.js";

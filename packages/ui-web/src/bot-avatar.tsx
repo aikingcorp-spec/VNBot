@@ -27,6 +27,7 @@ import {
   shippedBotAvatarShapePath,
   vnbotBodyTone,
 } from "@rakazo/core";
+import { proactiveStar } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
 import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
@@ -95,6 +96,7 @@ export function defaultVnbotAvatarValue(rawColor: string): string {
 }
 
 export interface BotAvatarProps {
+  isPrimary?: boolean;
   color: string;
   avatarSet?: BotAvatarSet;
   /** Omit it to follow the live activity feed. A passed value wins and does not subscribe. */
@@ -105,7 +107,32 @@ export interface BotAvatarProps {
   className?: string;
 }
 
-export const BotAvatar = memo(function BotAvatar({
+export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
+  if (!props.isPrimary) return <AvatarFace {...props} />;
+  const size = proactiveStar.size(props.size ?? 36);
+  return (
+    <div className="relative shrink-0 w-fit">
+      <AvatarFace {...props} />
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-px -bottom-px"
+        width={size}
+        height={size}
+        viewBox={proactiveStar.viewBox}
+      >
+        <path
+          d={proactiveStar.path}
+          fill={proactiveStar.fill}
+          stroke={proactiveStar.stroke}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+});
+
+function AvatarFace({
   color,
   avatarSet,
   activity,
@@ -161,7 +188,7 @@ export const BotAvatar = memo(function BotAvatar({
   }
 
   return null;
-});
+}
 
 export const ClassicAvatar = memo(function ClassicAvatar({
   color,

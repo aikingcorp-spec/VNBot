@@ -46,7 +46,7 @@ const rpc = {
 
 type Chat = { active?: Bot; group?: Group; hidden?: boolean; seq?: number | null };
 function Harness({ active, group, hidden, seq = 10 }: Chat) {
-  const [bots, setBots] = useState([botA, botB]);
+  const [bots, setBots] = useState([active?.id === botA.id ? active : botA, botB]);
   const [groups, setGroups] = useState([groupG]);
   const threadId = (active ?? group)!.threadId;
   const read = useChatRead({
@@ -339,4 +339,48 @@ it.each(["bot", "group"])("keeps an old message cleared after a %s list toggle",
   act(() => toggle(true));
   await settle(4);
   expect(latest.read.markedUnreadMessageId).toBeUndefined();
+});
+
+it("clears the unread dot optimistically before threads.get or markRead resolves", async () => {
+  await open({ active: botA, seq: null });
+  expect(latest.bots.find((bot) => bot.id === botA.id)?.unread).toBe(false);
+  expect(sent()).toEqual([]);
+
+  await open({ active: botA, seq: 10 });
+  expect(sent()).toEqual([["markRead", "bot-a"]]);
+  expect(latest.bots.find((bot) => bot.id === botA.id)?.unread).toBe(false);
+
+  // If the server says a newer message arrived beyond displayedSeq, reconcile accurately.
+  requests[0]!.resolve(true);
+  await flush();
+  expect(latest.bots.find((bot) => bot.id === botA.id)?.unread).toBe(true);
+});
+
+it("holds a woken chat open until its first read settles, even as the roster clears its snooze", async () => {
+  const woken = { ...botA, snoozedUntil: new Date(0).toISOString() };
+  await open({ active: woken, seq: null });
+  await open({ active: latest.bots[0], seq: null });
+  expect(latest.bots[0]?.unread).toBe(false);
+  await open({ active: latest.bots[0], seq: 10 });
+  requests[0]!.reject(new Error("offline"));
+  await flush();
+  expect(latest.bots[0]?.snoozedUntil).toBe(woken.snoozedUntil);
+  await open({ active: latest.bots[0], seq: 10 });
+  expect(latest.bots[0]?.unread).toBe(true);
+  expect(sent()).toEqual([["markRead", "bot-a"]]);
+});
+
+it("restores unread state when an optimistic read fails or is abandoned before transcript loads", async () => {
+  await open({ active: botA, seq: null });
+  expect(latest.bots.find((bot) => bot.id === botA.id)?.unread).toBe(false);
+  // Leave chat before threads.get returns: unread dot must be restored.
+  await open({ active: botB, seq: 10 });
+  expect(latest.bots.find((bot) => bot.id === botA.id)?.unread).toBe(true);
+
+  // Reopen botA with transcript loaded, then fail markRead: unread dot must be restored.
+  await open({ active: botA, seq: 10 });
+  expect(latest.bots.find((bot) => bot.id === botA.id)?.unread).toBe(false);
+  requests[requests.length - 1]!.reject(new Error("offline"));
+  await flush();
+  expect(latest.bots.find((bot) => bot.id === botA.id)?.unread).toBe(true);
 });
