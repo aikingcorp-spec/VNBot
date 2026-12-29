@@ -365,7 +365,7 @@ msgstr "{0} está em execução"
 #. placeholder {1}: messagingProviderName(off.provider)
 #: apps/web/src/pages/space/Shop.tsx
 msgid "{0} is switched off on {1} and answers no customers there."
-msgstr ""
+msgstr "{0} está desativado em {1} e não responde a clientes lá."
 
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
@@ -557,7 +557,7 @@ msgstr "{botCount, plural, one {Excluir {name} e seu # bot?} other {Excluir {nam
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering."
-msgstr ""
+msgstr "{botName} está respondendo."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1577,7 +1577,7 @@ msgstr "Sobre este cliente"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "About this customer:"
-msgstr ""
+msgstr "Sobre este cliente:"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
@@ -1884,7 +1884,7 @@ msgstr "Adicionar uma chave de acesso para entrar mais rápido?"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add a picture or file"
-msgstr ""
+msgstr "Adicionar imagem ou arquivo"
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -3903,11 +3903,11 @@ msgstr "Ações do bot"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers in this group"
-msgstr ""
+msgstr "O bot responde neste grupo"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers this customer"
-msgstr ""
+msgstr "O bot responde a este cliente"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7922,7 +7922,7 @@ msgstr "Não foi possível carregar esta página."
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "Could not load this picture."
-msgstr ""
+msgstr "Não foi possível carregar esta imagem."
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11821,7 +11821,7 @@ msgstr "Os arquivos serão mantidos; o programa em execução será parado."
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files"
-msgstr ""
+msgstr "Arquivos"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
@@ -14524,7 +14524,7 @@ msgstr "Modelo principal"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a \"Today at the shop\" page"
-msgstr ""
+msgstr "Criar uma página \"Hoje na loja\""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -16434,7 +16434,7 @@ msgstr "Nenhuma coluna de site e senha encontrada."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody. I answer myself"
-msgstr ""
+msgstr "Ninguém. Eu mesmo respondo"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -20093,7 +20093,7 @@ msgstr "Revisar {0}"
 
 #: packages/i18n/src/run-error.ts
 msgid "Review AI data sharing in Account settings before continuing."
-msgstr ""
+msgstr "Revise o compartilhamento de dados de IA nas configurações da conta antes de continuar."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -21380,11 +21380,11 @@ msgstr "Envie este prompt para seu assistente"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Send this to your customer?"
-msgstr ""
+msgstr "Enviar isso para o seu cliente?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send to a customer"
-msgstr ""
+msgstr "Enviar para um cliente"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
@@ -21439,7 +21439,7 @@ msgstr "Enviando para {customer}: {thing}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending to the customer"
-msgstr ""
+msgstr "Enviando para o cliente"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23186,7 +23186,7 @@ msgstr "Mudar mesmo assim"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Switch it on"
-msgstr ""
+msgstr "Ativar"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -23583,7 +23583,7 @@ msgstr "O bot criou esta imagem para eles"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
-msgstr ""
+msgstr "O bot teve um problema e não conseguiu responder. Escreva você mesmo para eles"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
@@ -26933,7 +26933,7 @@ msgstr "Você responde"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering. {botName} is resting."
-msgstr ""
+msgstr "Você está respondendo. {botName} está descansando."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx

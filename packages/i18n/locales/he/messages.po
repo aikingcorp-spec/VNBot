@@ -365,7 +365,7 @@ msgstr "{0} פעיל"
 #. placeholder {1}: messagingProviderName(off.provider)
 #: apps/web/src/pages/space/Shop.tsx
 msgid "{0} is switched off on {1} and answers no customers there."
-msgstr ""
+msgstr "{0} כבוי ב-{1} ואינו עונה ללקוחות שם."
 
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
@@ -557,7 +557,7 @@ msgstr "{botCount, plural, one {למחוק את {name} ואת הבוט שלו?} 
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering."
-msgstr ""
+msgstr "{botName} עונה."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1577,7 +1577,7 @@ msgstr "על הלקוח הזה"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "About this customer:"
-msgstr ""
+msgstr "על הלקוח הזה:"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
@@ -1884,7 +1884,7 @@ msgstr "להוסיף מפתח גישה לכניסה מהירה יותר?"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add a picture or file"
-msgstr ""
+msgstr "הוספת תמונה או קובץ"
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -3903,11 +3903,11 @@ msgstr "פעולות בוט"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers in this group"
-msgstr ""
+msgstr "הבוט עונה בקבוצה זו"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers this customer"
-msgstr ""
+msgstr "הבוט עונה ללקוח הזה"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7922,7 +7922,7 @@ msgstr "לא ניתן לטעון את הדף הזה."
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "Could not load this picture."
-msgstr ""
+msgstr "לא ניתן לטעון את התמונה הזו."
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11821,7 +11821,7 @@ msgstr "הקבצים נשמרים, התוכניות הפעילות ייעצרו.
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files"
-msgstr ""
+msgstr "קבצים"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
@@ -14524,7 +14524,7 @@ msgstr "מודל ראשי"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a \"Today at the shop\" page"
-msgstr ""
+msgstr "צור דף \"היום בחנות\""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -16434,7 +16434,7 @@ msgstr "לא נמצאו עמודות של אתר וסיסמה."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody. I answer myself"
-msgstr ""
+msgstr "אף אחד. אני עונה בעצמי"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -20093,7 +20093,7 @@ msgstr "סקירת {0}"
 
 #: packages/i18n/src/run-error.ts
 msgid "Review AI data sharing in Account settings before continuing."
-msgstr ""
+msgstr "בדוק את שיתוף נתוני ה-AI בהגדרות החשבון לפני שתמשיך."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -21380,11 +21380,11 @@ msgstr "יש לשלוח את ההנחיה הזו לעוזר שלך"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Send this to your customer?"
-msgstr ""
+msgstr "לשלוח את זה ללקוח שלך?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send to a customer"
-msgstr ""
+msgstr "שלח ללקוח"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
@@ -21439,7 +21439,7 @@ msgstr "שולח אל {customer}: {thing}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending to the customer"
-msgstr ""
+msgstr "שולח ללקוח"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23186,7 +23186,7 @@ msgstr "להחליף בכל זאת"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Switch it on"
-msgstr ""
+msgstr "הפעל"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -23583,7 +23583,7 @@ msgstr "הבוט יצר את התמונה הזו עבורם"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
-msgstr ""
+msgstr "הבוט נתקל בבעיה ולא הצליח לענות. כתוב להם בעצמך"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
@@ -26933,7 +26933,7 @@ msgstr "אתה עונה"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering. {botName} is resting."
-msgstr ""
+msgstr "אתה עונה. {botName} במנוחה."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx

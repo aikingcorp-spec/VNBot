@@ -365,7 +365,7 @@ msgstr "{0} çalışıyor"
 #. placeholder {1}: messagingProviderName(off.provider)
 #: apps/web/src/pages/space/Shop.tsx
 msgid "{0} is switched off on {1} and answers no customers there."
-msgstr ""
+msgstr "{0}, {1} üzerinde kapalı ve oradaki müşterilere yanıt vermiyor."
 
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
@@ -557,7 +557,7 @@ msgstr "{botCount, plural, other {{name} ve # botu silinsin mi?}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering."
-msgstr ""
+msgstr "{botName} yanıt veriyor."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1577,7 +1577,7 @@ msgstr "Bu müşteri hakkında"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "About this customer:"
-msgstr ""
+msgstr "Bu müşteri hakkında:"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
@@ -1884,7 +1884,7 @@ msgstr "Daha hızlı oturum açmak için geçiş anahtarı eklensin mi?"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add a picture or file"
-msgstr ""
+msgstr "Resim veya dosya ekle"
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -3903,11 +3903,11 @@ msgstr "Bot işlemleri"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers in this group"
-msgstr ""
+msgstr "Bot bu grupta yanıt veriyor"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers this customer"
-msgstr ""
+msgstr "Bot bu müşteriye yanıt veriyor"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7922,7 +7922,7 @@ msgstr "Bu sayfa yüklenemedi."
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "Could not load this picture."
-msgstr ""
+msgstr "Bu resim yüklenemedi."
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11821,7 +11821,7 @@ msgstr "Dosyalar kalır, çalışan programlar durur."
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files"
-msgstr ""
+msgstr "Dosyalar"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
@@ -14524,7 +14524,7 @@ msgstr "Ana model"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a \"Today at the shop\" page"
-msgstr ""
+msgstr "\"Bugün dükkanda\" sayfası oluştur"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -16434,7 +16434,7 @@ msgstr "Web sitesi ve parola sütunları bulunamadı."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody. I answer myself"
-msgstr ""
+msgstr "Kimse. Kendim yanıtlarım"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -20093,7 +20093,7 @@ msgstr "{0} gözden geçir"
 
 #: packages/i18n/src/run-error.ts
 msgid "Review AI data sharing in Account settings before continuing."
-msgstr ""
+msgstr "Devam etmeden önce Hesap ayarlarından yapay zeka veri paylaşımını inceleyin."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -21380,11 +21380,11 @@ msgstr "Bu istemi asistanına gönder"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Send this to your customer?"
-msgstr ""
+msgstr "Bunu müşterinize göndermek istiyor musunuz?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send to a customer"
-msgstr ""
+msgstr "Müşteriye gönder"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
@@ -21439,7 +21439,7 @@ msgstr "{customer} kişisine gönderiliyor: {thing}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending to the customer"
-msgstr ""
+msgstr "Müşteriye gönderiliyor"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23186,7 +23186,7 @@ msgstr "Yine de geç"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Switch it on"
-msgstr ""
+msgstr "Aç"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -23583,7 +23583,7 @@ msgstr "Bot bu görseli onlar için oluşturdu"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
-msgstr ""
+msgstr "Bot bir sorunla karşılaştı ve yanıt veremedi. Kendiniz yazın"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
@@ -26933,7 +26933,7 @@ msgstr "Siz yanıtlıyorsunuz"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering. {botName} is resting."
-msgstr ""
+msgstr "Siz yanıt veriyorsunuz. {botName} dinleniyor."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx

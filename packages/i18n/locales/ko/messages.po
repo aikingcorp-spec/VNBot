@@ -365,7 +365,7 @@ msgstr "{0}이(가) 실행 중입니다"
 #. placeholder {1}: messagingProviderName(off.provider)
 #: apps/web/src/pages/space/Shop.tsx
 msgid "{0} is switched off on {1} and answers no customers there."
-msgstr ""
+msgstr "{0}은(는) {1}에서 꺼져 있어 그곳 고객에게 응답하지 않습니다."
 
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
@@ -557,7 +557,7 @@ msgstr "{botCount, plural, other {{name}과(와) 봇 #개를 삭제할까요?}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering."
-msgstr ""
+msgstr "{botName}이(가) 응답 중입니다."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1577,7 +1577,7 @@ msgstr "이 고객 정보"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "About this customer:"
-msgstr ""
+msgstr "이 고객 정보:"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
@@ -1884,7 +1884,7 @@ msgstr "더 빠르게 로그인하도록 패스키를 추가할까요?"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Add a picture or file"
-msgstr ""
+msgstr "사진 또는 파일 추가"
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -3903,11 +3903,11 @@ msgstr "봇 작업"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers in this group"
-msgstr ""
+msgstr "봇이 이 그룹에서 응답"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Bot answers this customer"
-msgstr ""
+msgstr "봇이 이 고객에게 응답"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7922,7 +7922,7 @@ msgstr "이 페이지를 불러오지 못했습니다."
 
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 msgid "Could not load this picture."
-msgstr ""
+msgstr "이 사진을 불러올 수 없습니다."
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11821,7 +11821,7 @@ msgstr "파일은 유지되지만 실행 중인 프로그램은 중지됩니다.
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files"
-msgstr ""
+msgstr "파일"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
@@ -14524,7 +14524,7 @@ msgstr "기본 모델"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a \"Today at the shop\" page"
-msgstr ""
+msgstr "\"오늘의 매장\" 페이지 만들기"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -16434,7 +16434,7 @@ msgstr "웹사이트와 비밀번호 열을 찾을 수 없습니다."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody. I answer myself"
-msgstr ""
+msgstr "없음. 직접 응답합니다"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -20093,7 +20093,7 @@ msgstr "{0} 검토"
 
 #: packages/i18n/src/run-error.ts
 msgid "Review AI data sharing in Account settings before continuing."
-msgstr ""
+msgstr "계속하기 전에 계정 설정에서 AI 데이터 공유를 확인하세요."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -21380,11 +21380,11 @@ msgstr "이 프롬프트를 어시스턴트에 보내기"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Send this to your customer?"
-msgstr ""
+msgstr "고객에게 이것을 보낼까요?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send to a customer"
-msgstr ""
+msgstr "고객에게 보내기"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
@@ -21439,7 +21439,7 @@ msgstr "{customer}에게 보내는 중: {thing}"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending to the customer"
-msgstr ""
+msgstr "고객에게 보내는 중"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23186,7 +23186,7 @@ msgstr "그래도 전환"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Switch it on"
-msgstr ""
+msgstr "켜기"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -23583,7 +23583,7 @@ msgstr "봇이 고객을 위해 이 이미지를 만들었습니다"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
-msgstr ""
+msgstr "봇에 문제가 생겨 응답하지 못했습니다. 직접 연락해 주세요"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
@@ -26933,7 +26933,7 @@ msgstr "직접 답변"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering. {botName} is resting."
-msgstr ""
+msgstr "직접 응답 중입니다. {botName}은(는) 쉬고 있습니다."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
