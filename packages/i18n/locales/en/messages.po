@@ -26220,8 +26220,8 @@ msgstr "Item not found"
 msgid "Not a member of this Space"
 msgstr "Not a member of this Space"
 
-msgid "Nhắn gì đó để bắt đầu"
-msgstr "Nhắn gì đó để bắt đầu"
+msgid "Say something to get started"
+msgstr "Say something to get started"
 
 msgid "Could not change which bots can use this app"
 msgstr "Could not change which bots can use this app"

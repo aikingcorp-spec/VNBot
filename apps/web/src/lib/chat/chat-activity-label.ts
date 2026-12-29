@@ -2,7 +2,6 @@ import type { ThreadMessage } from "@rakazo/contracts";
 import { liveActivityLine } from "@rakazo/core";
 import { modelRetryLabel } from "@rakazo/i18n/run-error";
 import { workingLabel as genericWorkingLabel, workingFallback } from "@rakazo/i18n/working-label";
-import { currentWork } from "../../../lib/chat/tool-activity-view";
 import {
   failedRecordedStep,
   finishedRecordedStep,
@@ -11,6 +10,7 @@ import {
   usingKnownTool,
   usingRecordedStep,
 } from "../../../lib/tool-activity-label";
+import { currentWork } from "./tool-activity-view";
 
 /** Derives the live status line from the chat's real recorded work and activity events. */
 export function chatWorkingState(

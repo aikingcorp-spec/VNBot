@@ -26220,7 +26220,7 @@ msgstr "Không tìm thấy mục này."
 msgid "Not a member of this Space"
 msgstr "Bạn không phải là thành viên của không gian này."
 
-msgid "Nhắn gì đó để bắt đầu"
+msgid "Say something to get started"
 msgstr "Nhắn gì đó để bắt đầu"
 
 msgid "Could not change which bots can use this app"

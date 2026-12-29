@@ -37,6 +37,7 @@ import {
 } from "react";
 import { ActiveBotGlyph } from "../../../components/ai/CollaborationMarker";
 import { LazyVoiceChatCard } from "../../../components/call/LazyVoiceChatCard";
+import { chatWorkingState } from "../../../lib/chat/chat-activity-label";
 import {
   isDetachedRange,
   lastSelectedText,
@@ -55,7 +56,6 @@ import { projectPageCards } from "../../../lib/pages/page-cards";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { PointPanelContext } from "../point-ask/point-panel-context";
 import { isEditableTarget } from "../shell-shortcuts";
-import { chatWorkingState } from "./chat-activity-label";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import { helperRowKey } from "./helper-details";
 import type { GalleryImage } from "./image-gallery";
@@ -900,7 +900,8 @@ export const Transcript = memo(function Transcript({
                         : "text-muted-foreground"
                   }`}
                 >
-                  {compactRosterStatusLabel(emptyBot.status ?? "") ?? t`Nhắn gì đó để bắt đầu`}
+                  {compactRosterStatusLabel(emptyBot.status ?? "") ??
+                    t`Say something to get started`}
                 </p>
               </div>
             </div>
