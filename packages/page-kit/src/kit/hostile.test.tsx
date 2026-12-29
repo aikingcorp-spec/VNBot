@@ -26,7 +26,10 @@ type Props<K extends PageKitComponentName> = ComponentProps<(typeof kit)[K]>;
 // written by a model, so any of them can arrive as null, a bare value or half-filled items.
 const SHAPED: { [K in PageKitComponentName]?: { [P in keyof Props<K>]?: readonly string[] } } = {
   Page: { palette: [], sources: [] },
-  Metrics: { metrics: ["value", "label", "tone", "detail", "delta", "better", "trend", "icon"] },
+  Metrics: {
+    metrics: ["value", "label", "tone", "detail", "delta", "better", "trend", "icon", "color"],
+  },
+  Sparkline: { values: [] },
   Properties: { items: ["label", "value", "icon"] },
   Rows: { rows: ["title", "lead", "detail", "meta", "status", "icon"] },
   Steps: { steps: ["title", "detail", "icon"] },
@@ -105,6 +108,8 @@ const PLAIN = new Set<PageKitComponentName>([
   "Icon",
   "Section",
   "Grid",
+  "Progress",
+  "EmptyState",
   "Text",
   "Callout",
   "Status",

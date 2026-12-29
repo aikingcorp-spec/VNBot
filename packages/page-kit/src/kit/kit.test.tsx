@@ -2,7 +2,19 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Bars, LineChart, Pie } from "./charts.js";
-import { Checklist, Metrics, Properties, Rows, Segmented, Status, Steps, Table } from "./data.js";
+import {
+  Checklist,
+  EmptyState,
+  Metrics,
+  Progress,
+  Properties,
+  Rows,
+  Segmented,
+  Sparkline,
+  Status,
+  Steps,
+  Table,
+} from "./data.js";
 import { Diagram, layoutDiagram, wrapText } from "./diagram.js";
 import { inlineMarkup } from "./inline.js";
 import { Callout, Grid, Page, Section, Text } from "./layout.js";
@@ -485,7 +497,71 @@ describe("page kit", () => {
     ["Diagram", <Diagram key="d" nodes={[]} edges={[{ from: "a", to: "b" }]} />],
     ["Rows", <Rows key="r" rows={[{ title: "x", status: { label: "" } }]} />],
     ["Segmented", <Segmented key="s" options={[]} />],
+    ["Sparkline", <Sparkline key="sp" values={[]} />],
+    ["Progress", <Progress key="pr" value={Number.NaN} max={0} />],
+    ["EmptyState", <EmptyState key="em" />],
   ])("renders %s with empty data instead of failing the page", (_name, element) => {
     expect(() => html(element)).not.toThrow();
+  });
+
+  it("supports dashboard spans, card metrics, custom badges, progress, sparklines, sticky headers and empty states", () => {
+    const markup = html(
+      <Page title="Shop" width="wide" lang="vi">
+        <Metrics
+          variant="card"
+          metrics={[
+            {
+              value: "28.450.000₫",
+              label: "Doanh thu",
+              color: "#0f766e",
+              delta: "+18%",
+              trend: [10, 20, 15, 30],
+            },
+            { value: "4", label: "Màu lỗi", color: "url(javascript:alert(1))" },
+          ]}
+        />
+        <Grid columns={3}>
+          <Section span={2} icon="chart-column" heading="Biểu đồ" subtitle="Nghìn đồng">
+            <Sparkline values={[1, 3, 2, 5]} area color="#0284c7" width={80} height={24} label="Xu hướng" />
+            <Progress value={75} max={100} label="Mục tiêu" showValue color="#0d9488" size="sm" />
+            <Status color="#7c3aed" dot={false}>
+              VIP
+            </Status>
+            <Status color="expression(bad)">X</Status>
+          </Section>
+          <Section span={9} heading="Trống">
+            <EmptyState icon="package" title="Chưa có đơn" detail="Thử bộ lọc khác." />
+          </Section>
+        </Grid>
+        <Table
+          columns={["Mã", "Thành tiền"]}
+          stickyHeader
+          rows={[
+            ["#1", "450.000₫"],
+            ["#2", "1.250.000 ₫"],
+          ]}
+        />
+      </Page>,
+    );
+    expect(markup).toContain('data-variant="card"');
+    expect(markup).toContain('data-accent="true"');
+    expect(markup).toContain("--rk-metric-accent:#0f766e");
+    expect(markup).not.toContain("javascript:");
+    expect(markup).toContain('data-span="2"');
+    expect(markup).toContain("--rk-span:2");
+    expect(markup).toContain('data-span="4"');
+    expect(markup).toContain('class="rk-section-subtitle">Nghìn đồng</p>');
+    expect(markup).toContain('data-area="true"');
+    expect(markup).toContain('role="img" aria-label="Xu hướng"');
+    expect(markup).toContain('role="progressbar" aria-valuenow="75"');
+    expect(markup).toContain('data-size="sm"');
+    expect(markup).toContain(
+      '<span class="rk-status" data-custom-color="true" style="--rk-badge-color:#7c3aed" title="VIP"><span class="rk-status-text">VIP</span></span>',
+    );
+    expect(markup).not.toContain("expression(");
+    expect(markup).toContain('class="rk-empty"');
+    expect(markup).toContain("Chưa có đơn");
+    expect(markup).toContain('data-sticky="true"');
+    expect(markup).toContain('<th scope="col" class="rk-align-end">Thành tiền</th>');
   });
 });
