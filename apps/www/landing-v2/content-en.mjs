@@ -22,6 +22,7 @@ export const en = {
     compare: "Your AI",
     faq: "FAQ",
     help: "Help",
+    signIn: "Sign in",
     theme: "Toggle light and dark",
     menu: "Open menu",
   },
@@ -31,7 +32,7 @@ export const en = {
     titleHtml: 'Your own <span class="hl">AI team</span>',
     pillars: ["Your AI", "Your skills", "You approve key actions"],
     sub: "Bring the AI account you already have and hand over work in plain words. Your bots work on the computer, run on a schedule and report back.",
-    start: CLOUD_COMMERCIAL_ENABLED ? "Try it free" : "Download VNBot free",
+    start: CLOUD_COMMERCIAL_ENABLED ? "Use it on the web" : "Download VNBot free",
     startNote: CLOUD_COMMERCIAL_ENABLED
       ? "7 days on VNBot Cloud · No card needed"
       : `Version ${desktopRelease.version} free · Windows, macOS, Linux`,
@@ -314,12 +315,12 @@ export const en = {
     peopleLabel: "people",
     more: "For business",
     items: [
-      { title: "One plan for the team, up to 20 people", text: "With the Team plan, nobody buys a seat of their own." },
+      { title: "One plan for the team, up to 20 people", text: CLOUD_COMMERCIAL_ENABLED ? "With the Pro plan, nobody buys a seat of their own." : "With the Team plan, nobody buys a seat of their own." },
       { title: "Direct or through a lead", text: "Message the Marketing or Research bot directly, or let a lead bot coordinate." },
       { title: "Bots improve with the team", text: "One person teaches a skill, the whole department uses it.", pending: "01" },
       { title: "Invoices for companies", text: "AIKING issues invoices in your company's name." },
     ],
-    cta: "See the Team plan",
+    cta: CLOUD_COMMERCIAL_ENABLED ? "See the Pro plan" : "See the Team plan",
   },
   aiPlus: {
     eyebrow: "Your AI",
@@ -459,8 +460,8 @@ export const en = {
           : "Yes. Any bot or skill you build on VNBot Desktop can be exported to a portable file for backup or moving between machines anytime.",
       },
       { q: "Do bots from Kho bot stay if I stop paying?", a: "Yes. All 22 Vietnamese bot templates are free and keep running on your computer. Only curated paid Bộ bot packs require a plan." },
-      { q: "Will it run on a modest computer?", a: "To install Desktop locally: Windows 10/11 64-bit, macOS, or 64-bit Linux, 8 GB of RAM recommended and about 2 GB free disk. To offload work 24/7, self-host on a VPS or check back for VNBot Cloud (Coming soon)." },
-      { q: "Is my data safe?", a: "You decide where your data lives. On your machine it stays on your machine. On a self-hosted VPS it stays on your server. Bots only use the apps you allow, and ask before sending messages, deleting data or paying." },
+      { q: "Will it run on a modest computer?", a: "To install Desktop locally: Windows 10/11 64-bit, macOS, or 64-bit Linux, 8 GB of RAM recommended and about 2 GB free disk. To offload work 24/7, self-host on a VPS" + (CLOUD_COMMERCIAL_ENABLED ? " or use VNBot Cloud on the web." : " or check back for VNBot Cloud (Coming soon).") },
+      { q: "Is my data safe?", a: "You decide where your data lives. On your machine it stays on your machine. On a self-hosted VPS it stays on your server." + (CLOUD_COMMERCIAL_ENABLED ? " On VNBot Cloud it stays on infrastructure run by AIKING." : "") + " Bots only use the apps you allow, and ask before sending messages, deleting data or paying." },
       { q: "Does it work with Zalo?", a: "Yes, through a community plugin running on your own computer (Desktop or self-hosted; not available on VNBot Cloud). Join the VNBot Zalo community group for setup help." },
       { q: "What is AIKING Store?", a: "Where the community shares and sells skills, templates, prompts and workflows. Resources marked \"Works with VNBot\" can go straight into your bots." },
       {

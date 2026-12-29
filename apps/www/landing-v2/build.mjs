@@ -43,7 +43,7 @@ if (prepaid) {
     const isVi = t.lang === "vi";
     const price = amount => amount.toLocaleString(isVi ? "vi-VN" : "en-US") + "đ";
     const pr = t.pages.pricing;
-    t.hero.startNote = isVi ? `${trial.days} ngày trên VNBot Cloud · Không cần thẻ` : `${trial.days} days on VNBot Cloud · No card needed`;
+    t.hero.startNote = isVi ? `${trial.days} ngày miễn phí · Không cần thẻ` : `${trial.days} days free · No card needed`;
     t.closing.sub = t.pages.ctaBand.sub = t.closing.sub.replace("7", trial.days);
     pr.yearlyNote = isVi ? "tặng 2 tháng" : "2 months free";
     pr.trial.items[0] = t.hero.startNote;
@@ -347,9 +347,9 @@ ${PREVIEW || noindex ? '<meta name="robots" content="noindex">' : ""}
   <div class="hdr-actions">
     <a class="lang" href="${esc(otherHref)}" hreflang="${t.lang === "vi" ? "en" : "vi"}">${esc(t.other.label)}</a>
     <button class="icon-btn" type="button" data-theme-toggle aria-label="${esc(t.nav.theme)}"><span class="theme-light-only">${lucide("moon",18)}</span><span class="theme-dark-only">${lucide("sun",18)}</span></button>
-    <a class="btn btn-primary btn-sm" href="${esc(primaryStartUrl(t))}">${esc(t.hero.start)}</a>
+    ${CLOUD_COMMERCIAL_ENABLED ? `<a class="hdr-signin" href="${esc(t.links.signIn)}">${esc(t.nav.signIn)}</a>` : ""}<a class="btn btn-primary btn-sm" href="${esc(primaryStartUrl(t))}">${esc(t.hero.start)}</a>
     <details class="menu" data-flyout><summary class="icon-btn" aria-label="${esc(t.nav.menu)}">${lucide("menu",18)}</summary>
-      <div class="menu-panel">${navLinks(t, slug)}<a href="${esc(otherHref)}">${esc(t.other.label)}</a><a href="${esc(primaryStartUrl(t))}">${esc(t.hero.start)}</a></div>
+      <div class="menu-panel">${navLinks(t, slug)}<a href="${esc(otherHref)}">${esc(t.other.label)}</a>${CLOUD_COMMERCIAL_ENABLED ? `<a href="${esc(t.links.signIn)}">${esc(t.nav.signIn)}</a>` : ""}<a href="${esc(primaryStartUrl(t))}">${esc(t.hero.start)}</a></div>
     </details>
   </div>
 </div></header>
@@ -403,10 +403,12 @@ function planCta(t, p) {
   return `<a data-plan-cta class="btn ${p.highlight ? "btn-primary" : "btn-ghost"}" href="${esc(url.href)}">${esc(p.ctaLabel)} ${lucide("arrow-up-right",18)}</a>`;
 }
 
-function commercialPrice(t, base) {
+function commercialPrice(t, base, per = "") {
   const money = (n) => n.toLocaleString(t.lang === "vi" ? "vi-VN" : "en-US") + "đ";
   const rates = prepaid.vatRates ?? [];
-  if (!rates.length) return money(base);
+  // A card names its period, and puts the tax sum on a quieter line of its own.
+  const amount = (vat) => (per ? `${money(base)}<small class="per">${esc(per)}</small>${vat && `<small class="vat">${vat}</small>`}` : `${money(base)}${vat && " " + vat}`);
+  if (!rates.length) return amount("");
   const now = Date.now();
   const schedule = [{ effectiveAt: null, ratePercent: 0 }, ...rates];
   return schedule
@@ -415,8 +417,8 @@ function commercialPrice(t, base) {
       const until = rates[i] ? Date.parse(rates[i].effectiveAt) : Infinity;
       const vat = Math.round((base * ratePercent) / 100);
       const label = ratePercent
-        ? `${money(base)} + VAT ${ratePercent}% (${money(vat)}) = ${money(base + vat)}`
-        : money(base);
+        ? amount(`+ VAT ${ratePercent}% (${money(vat)}) = ${money(base + vat)}`)
+        : amount("");
       return `<span data-vat-from="${from}" data-vat-until="${until}"${now < from || now >= until ? " hidden" : ""}>${label}</span>`;
     })
     .join("");
@@ -427,7 +429,7 @@ function priceCard(t, p, showPrice = true) {
   const gifts = (p.gifts ?? []).filter(visible);
   const amount = showPrice || !p.priceYear ? p.price : t.plans.cloud.priceFallback;
   const price = showPrice && p.priceYear
-    ? `<div class="pc-price"><span data-price-month>${p.monthlyVnd ? commercialPrice(t, p.monthlyVnd) : esc(amount)}<small>${esc(pr.per.month)}</small></span><span data-price-year hidden>${p.monthlyVnd ? commercialPrice(t, p.monthlyVnd * 10) : esc(p.priceYear)}<small>${esc(pr.per.year)}</small></span></div>`
+    ? `<div class="pc-price"><span data-price-month>${p.monthlyVnd ? commercialPrice(t, p.monthlyVnd, pr.per.month) : `${esc(amount)}<small>${esc(pr.per.month)}</small>`}</span><span data-price-year hidden>${p.monthlyVnd ? commercialPrice(t, p.monthlyVnd * 10, pr.per.year) : `${esc(p.priceYear)}<small>${esc(pr.per.year)}</small>`}</span></div>`
     : `<div class="pc-price">${esc(amount)}</div>`;
   const badge = p.statusBadge ? ` <span class="tag-soon">${esc(p.statusBadge)}</span>` : "";
   return `<div id="plan-${esc(p.key)}" class="pc${p.highlight ? " hl" : ""}${p.comingSoon ? " is-soon" : ""} rv">
@@ -565,7 +567,7 @@ ${partnersStrip(t)}
               ? `<span class="btn btn-ghost btn-soon" aria-disabled="true">${esc(p.ctaLabel)}</span>`
               : `<a class="btn btn-primary" href="${t.links.start}">${esc(t.hero.start)} ${lucide("arrow-up-right",18)}</a>`
             : `<a class="btn btn-ghost" href="${href(t, p.slug)}">${esc(p.cta)} ${lucide("arrow-right",18)}</a>`;
-      return `<div class="plan${hl ? " cloud" : ""}${p.comingSoon ? " is-soon" : ""} rv"><h3>${esc(p.name)}${tag(t, p)}</h3><div class="price">${k === "cloud" && prepaid ? commercialPrice(t, prepaid.standard.monthlyVnd) + (t.lang === "vi" ? "/tháng" : "/month") : esc(price)}${p.pricePending ? tag(t, { pending: p.pricePending }) : ""}</div><p>${esc(p.text)}</p><ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${action}</div>`;
+      return `<div class="plan${hl ? " cloud" : ""}${p.comingSoon ? " is-soon" : ""} rv"><h3>${esc(p.name)}${tag(t, p)}</h3><div class="price">${k === "cloud" && prepaid ? commercialPrice(t, prepaid.standard.monthlyVnd, t.lang === "vi" ? "/tháng" : "/month") : esc(price)}${p.pricePending ? tag(t, { pending: p.pricePending }) : ""}</div><p>${esc(p.text)}</p><ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${action}</div>`;
     })
     .join("")}
   </div>
@@ -653,7 +655,7 @@ function foundingOffer(t) {
   const isVi = t.lang === "vi";
   const amount = n => commercialPrice(t, n);
   const label = isVi ? "giá ưu đãi " + offer.months + " tháng đầu, chỉ gói tháng, nếu còn suất" : "first " + offer.months + " months on monthly plans only, subject to availability";
-  return `<p class="center" data-founding="${esc(offer.endsAt)}" hidden>Founding (${label}) · Standard ${amount(offer.monthlyVnd.standard)} · Pro ${amount(offer.monthlyVnd.pro)} · <span role="timer"></span></p>`;
+  return `<p class="founding" data-founding="${esc(offer.endsAt)}" hidden><b>Founding</b> · ${label}<br>Standard ${amount(offer.monthlyVnd.standard)}<br>Pro ${amount(offer.monthlyVnd.pro)}<br>${isVi ? "Còn" : "Ends in"} <span role="timer"></span></p>`;
 }
 
 function pricingPage(t, opts = {}) {
@@ -974,11 +976,14 @@ const table = files.map((full) => {
   const ext = full.split(".").pop();
   return [path, TYPES[ext] ?? "application/octet-stream", readFileSync(full).toString("base64")];
 });
+const measure = readFileSync(join(here, "measure.mjs"), "utf8").replace(/^export /m, "");
 const worker = `const FILES = ${JSON.stringify(Object.fromEntries(table.map(([p, t, b]) => [p, [t, b]])))};
+${measure}
 const decode = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/measure") return measure(request, env);
     let path = url.pathname;
     if (path === "/en") return Response.redirect(url.origin + "/en/", 301);
     const hit = FILES[path] ?? FILES[path.endsWith("/") ? path : path + "/"];
