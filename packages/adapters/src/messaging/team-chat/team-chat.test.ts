@@ -116,6 +116,7 @@ function setup(
   const conversation = {
     id: "conversation-1",
     provider: "slack",
+    workspaceId: "T-1",
     conversationId: "slack:C-1",
     displayName: "launch" as string | null,
     spaceId: "space-1",
