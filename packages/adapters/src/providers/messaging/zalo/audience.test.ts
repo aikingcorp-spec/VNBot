@@ -96,7 +96,8 @@ it("checks friendship and explicit account mentions before reading any personal 
   receive("group-off", "customer", "shop");
   receive("automation", "customer", undefined, true);
   await flush();
-  friends.mockRejectedValueOnce(new Error("offline"));
+  for (let attempt = 0; attempt < 3; attempt += 1)
+    friends.mockRejectedValueOnce(new Error("offline"));
   receive("unknown", "customer");
   await flush();
   expect(read).not.toHaveBeenCalled();

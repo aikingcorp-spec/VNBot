@@ -332,6 +332,8 @@ export interface AgentRunRequest {
   allowSilentEmpty?: boolean;
   /** Contextual fallback when a non-silent run produces no written response. */
   emptyResponseText?: string;
+  /** A run whose words go to a stranger fails when it has none, so no notice of ours is sent. */
+  emptyFails?: boolean;
   executeTool?: (
     name: string,
     args: Record<string, unknown>,

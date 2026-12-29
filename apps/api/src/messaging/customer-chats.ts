@@ -53,7 +53,7 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
       where: { externalConversationId: chat.id, threadMessageId: { in: ids } },
       select: { threadMessageId: true, senderId: true, senderName: true },
     }),
-    customerDeliveries(prisma, ids),
+    customerDeliveries(prisma, [chat.conversationId], ids),
   ]);
   const nonces = new Map(stored.map((row) => [row.id, row.clientNonce ?? ""]));
   const senders = new Map(written.map((row) => [row.threadMessageId, row]));

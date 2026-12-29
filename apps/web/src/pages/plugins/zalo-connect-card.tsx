@@ -10,7 +10,7 @@ import { ZaloIcon } from "./zalo-view";
 export function ZaloConnectCard() {
   const { t } = useLingui();
   const queries = useSpaceQueries();
-  const zalo = useQuery(queries.messaging.zalo.list.queryOptions()).data;
+  const { data: zalo, isError } = useQuery(queries.messaging.zalo.list.queryOptions());
   const connected = zalo?.connections.some(({ status }) => status === "connected");
   return (
     <ChatCard data-testid="zalo-connect-card" className="flex items-center gap-3">
@@ -30,14 +30,15 @@ export function ZaloConnectCard() {
           <Trans>Connected</Trans>
         </Badge>
       ) : null}
-      {zalo && !zalo.canManage ? null : (
+      {/* Until it is known who may connect it, no button promises that. */}
+      {isError || zalo?.canManage ? (
         <Link
           to={{ search: "?integrations=zalo" }}
           className={buttonVariants({ variant: connected ? "secondary" : "default" })}
         >
-          {connected ? <Trans>Open</Trans> : <Trans>Connect</Trans>}
+          {connected || isError ? <Trans>Open</Trans> : <Trans>Connect</Trans>}
         </Link>
-      )}
+      ) : null}
     </ChatCard>
   );
 }

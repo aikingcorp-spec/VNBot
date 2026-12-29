@@ -26,6 +26,7 @@ import { WindowChrome } from "../../components/WindowChrome";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useAppRail } from "../shell/app-rail";
 import { ShopCare } from "./shop/care";
+import type { ReplyDraft } from "./shop/customer-chats";
 import { CustomerChats } from "./shop/customer-chats";
 import { ShopPages } from "./shop/pages";
 import type { Answer } from "./shop/today";
@@ -48,11 +49,17 @@ export function ShopPage() {
   // Kept here so that looking at another tab loses nothing.
   const [edits, setEdits] = useState<Record<string, Partial<CustomerCare>>>({});
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>({});
   const off = channels.data?.find(({ care }) => care.replies === "off");
   const switchOn = useSave({
     save: (channelId: string, client) =>
       client.messaging.customers.saveCare({ channelId, care: { replies: "auto" } }),
     stale: [queries.messaging.customers.key()],
+    onSaved: (_, id) =>
+      setEdits((now) => {
+        const { replies: _replies, ...rest } = now[id] ?? {};
+        return { ...now, [id]: rest };
+      }),
     failed: t`Could not save`,
   });
   const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
@@ -126,7 +133,10 @@ export function ShopPage() {
         </div>
       ) : channels.isError ? (
         <p role="alert" className="p-6 text-body text-muted-foreground">
-          <Trans>Could not load your shop right now.</Trans>
+          <Trans>Could not load your shop right now.</Trans>{" "}
+          <Button variant="link" size="xs" onClick={() => void channels.refetch()}>
+            <Trans>Retry</Trans>
+          </Button>
         </p>
       ) : channels.data.length === 0 ? (
         <Empty className="flex-1">
@@ -149,7 +159,12 @@ export function ShopPage() {
           </EmptyHeader>
         </Empty>
       ) : tab === "chats" ? (
-        <CustomerChats openId={chatId} onOpen={openChat} />
+        <CustomerChats
+          openId={chatId}
+          onOpen={openChat}
+          drafts={drafts}
+          onDraft={(id, update) => setDrafts((now) => ({ ...now, [id]: update(now[id]) }))}
+        />
       ) : (
         <main className="rk-scroll min-h-0 flex-1 overflow-y-auto px-4 py-6">
           <div className="mx-auto max-w-2xl">
@@ -157,6 +172,7 @@ export function ShopPage() {
               <ShopToday
                 actions={actions.data}
                 failed={actions.isError}
+                onRetry={() => void actions.refetch()}
                 channels={channels.data}
                 onOpenChat={openChat}
                 onOpenCare={(channel) => setParams({ tab: "care", channel })}
@@ -169,7 +185,9 @@ export function ShopPage() {
                 chosen={params.get("channel")}
                 onChoose={(channel) => setParams({ tab: "care", channel }, { replace: true })}
                 edits={edits}
-                onEdit={(id, edit) => setEdits((now) => ({ ...now, [id]: edit }))}
+                onEdit={(id, update) =>
+                  setEdits((now) => ({ ...now, [id]: update(now[id] ?? {}) }))
+                }
               />
             ) : (
               <ShopPages channels={channels.data} />

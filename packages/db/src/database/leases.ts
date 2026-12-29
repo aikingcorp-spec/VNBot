@@ -21,6 +21,8 @@ export type LeaseOptions = {
   signal?: AbortSignal;
   /** Runs after each renewal; false or a failure that outlasts the lease loses it. */
   onRenew?: () => Promise<boolean>;
+  /** When stopped, waits for the work to end and gives the lease back before returning. */
+  awaitWork?: boolean;
 };
 
 export class LeaseHeldError extends Error {
@@ -96,7 +98,7 @@ export async function withLease<T>(
     return await withAbort(running, signal);
   } finally {
     stopRenewing.abort();
-    if (settled || !signal.aborted) await released;
+    if (settled || !signal.aborted || options.awaitWork) await released;
   }
 }
 

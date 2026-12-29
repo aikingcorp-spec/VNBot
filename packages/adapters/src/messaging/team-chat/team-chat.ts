@@ -52,6 +52,7 @@ export const TEAM_CHAT_ROUTING_MS = 2 * 60_000;
 const DEFAULT_AMBIENT_DEBOUNCE_MS = 15_000;
 /** Long enough for the next line of a thought, short enough that a customer sees a prompt answer. */
 const CUSTOMER_DEBOUNCE_MS = 4_000;
+const ANSWER_WAIT_MS = 3 * 60_000;
 const AMBIENT_BATCH_SIZE = 100;
 const AMBIENT_CONTEXT_MESSAGES = 20;
 /** Messages stuck this long in a waiting state have lost the job that moves them on. */
@@ -226,6 +227,8 @@ export class TeamChat {
       recordVoiceTranscripts?: boolean;
       /** The mirror lease the caller holds; a holder that lost it writes nothing. */
       lease?: HeldLease;
+      /** Nobody answers it by themselves, so the owner sees it as new. */
+      markUnread?: boolean;
     } = {},
   ): Promise<void> {
     if (message.threadMessageId) return;
@@ -250,6 +253,7 @@ export class TeamChat {
       trigger: "messaging",
       clientNonce: `teamchat-transcript:${conversation.provider}:${message.providerEventId}`,
       createRun: false,
+      ...(options.markUnread && { markUnread: true }),
       // A holder that lost the lease commits no transcript.
       ...(options.lease ? { claim: claimUnderLease(options.lease) } : {}),
     });
@@ -545,6 +549,11 @@ export class TeamChat {
         }
         await this.refreshMirrorState(observed);
         if (available) for (const message of observed) await this.mirrorTranscript(message);
+        // Someone who writes in pieces gets one answer that has read them all, not two at once.
+        if (policy && (await this.answering(conversation))) {
+          await this.deps.prisma.$transaction((tx) => this.scheduleAmbientIn(tx, conversation.id));
+          return;
+        }
         if (policy) await this.decideAmbient(conversation, policy, senderPolicies, observed, now);
         else await this.markIgnored(observed, now);
       }
@@ -579,6 +588,23 @@ export class TeamChat {
       if (Number.isFinite(nextAt))
         await this.deps.jobs.enqueueIn(tx, teamChatAmbientJob(conversationId, new Date(nextAt)));
     });
+  }
+
+  /** Whether the bot is still writing this customer's last answer; one that hangs is not waited for. */
+  private async answering(conversation: {
+    id: string;
+    channelPaused?: boolean | null;
+  }): Promise<boolean> {
+    if (conversation.channelPaused !== false) return false;
+    const running = await this.deps.prisma.externalMessage.findFirst({
+      where: {
+        externalConversationId: conversation.id,
+        status: "running",
+        updatedAt: { gt: new Date(Date.now() - ANSWER_WAIT_MS) },
+      },
+      select: { id: true },
+    });
+    return running !== null;
   }
 
   /**

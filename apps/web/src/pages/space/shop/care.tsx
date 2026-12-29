@@ -15,6 +15,7 @@ import {
   SectionHeading,
   Switch,
   Textarea,
+  toast,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, ShieldCheck, X } from "lucide-react";
@@ -27,6 +28,15 @@ import { selectedSpaceId } from "../../../lib/query/rpc";
 
 const FILE_MAX_BYTES = 25 * 1024 * 1024;
 
+/** What the owner touched and has not saved. */
+type Edit = Partial<CustomerCare>;
+const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+/** `edit` without what `saved` already says, so it never writes over a later change there. */
+const unlike = (edit: Edit, saved: Edit): Edit =>
+  Object.fromEntries(
+    Object.entries(edit).filter(([key, value]) => !same(value, saved[key as keyof CustomerCare])),
+  );
+
 /** How each channel's bot looks after customers, and the only things it may do for one. */
 export function ShopCare({
   channels,
@@ -38,8 +48,8 @@ export function ShopCare({
   channels: CustomerChannel[];
   chosen: string | null;
   onChoose: (id: string) => void;
-  edits: Record<string, Partial<CustomerCare>>;
-  onEdit: (id: string, edit: Partial<CustomerCare>) => void;
+  edits: Record<string, Edit>;
+  onEdit: (id: string, update: (edit: Edit) => Edit) => void;
 }) {
   const { t } = useLingui();
   const channel = channels.find(({ id }) => id === chosen) ?? channels[0]!;
@@ -60,7 +70,7 @@ export function ShopCare({
         key={channel.id}
         channel={channel}
         edit={edits[channel.id] ?? {}}
-        onEdit={(edit) => onEdit(channel.id, edit)}
+        onEdit={(update) => onEdit(channel.id, update)}
       />
     </div>
   );
@@ -72,21 +82,26 @@ function CareForm({
   onEdit,
 }: {
   channel: CustomerChannel;
-  edit: Partial<CustomerCare>;
-  onEdit: (edit: Partial<CustomerCare>) => void;
+  edit: Edit;
+  onEdit: (update: (edit: Edit) => Edit) => void;
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const navigate = useNavigate();
   // Only what the owner touched, over what is saved: the bot can change this too, from its chat.
   const care = { ...channel.care, ...edit };
-  const change = (next: Partial<CustomerCare>) => onEdit({ ...edit, ...next });
-  const dirty = JSON.stringify(care) !== JSON.stringify(channel.care);
+  const change = (next: Edit | ((care: CustomerCare) => Edit)) =>
+    onEdit((now) => {
+      const latest = typeof next === "function" ? next({ ...channel.care, ...now }) : next;
+      return unlike({ ...now, ...latest }, channel.care);
+    });
+  const dirty = !same(care, channel.care);
   const save = useSave({
     save: (next: Partial<CustomerCare>, client) =>
       client.messaging.customers.saveCare({ channelId: channel.id, care: next }),
     stale: [queries.messaging.customers.key()],
-    onSaved: () => onEdit({}),
+    // What was changed while it saved is still to be saved.
+    onSaved: (_, sent) => onEdit((now) => unlike(now, sent)),
     failed: t`Could not save`,
   });
   const { botId, botName } = channel;
@@ -120,7 +135,8 @@ function CareForm({
         <Button
           type="button"
           variant="secondary"
-          disabled={ask.pending}
+          // It leaves this screen, and what is not saved with it.
+          disabled={ask.pending || dirty}
           onClick={() => ask.run(undefined)}
         >
           <Trans>Set it up by chatting</Trans>
@@ -152,7 +168,11 @@ function CareForm({
         ) : null}
         <Toggle
           label={t`AI pictures for customers`}
-          about={t`Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat.`}
+          about={
+            care.images === "auto"
+              ? t`The bot sends them itself, as you told it. To see each one first, tell it in its chat.`
+              : t`Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat.`
+          }
           checked={care.images !== "off"}
           onChange={(on) => change({ images: on ? "ask" : "off" })}
         />
@@ -173,7 +193,12 @@ function CareForm({
       </p>
       {dirty || save.pending ? (
         <div className="sticky -bottom-6 -mx-4 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
-          <Button type="button" variant="ghost" disabled={save.pending} onClick={() => onEdit({})}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={save.pending}
+            onClick={() => onEdit(() => ({}))}
+          >
             <Trans>Undo changes</Trans>
           </Button>
           <Button type="submit" disabled={save.pending}>
@@ -239,9 +264,9 @@ function Guide({
 /** How to sell, teach or comfort comes from skills: the owner's own, or a pack they installed. */
 function Skills({ chosen, onChange }: { chosen: string[]; onChange: (chosen: string[]) => void }) {
   const queries = useSpaceQueries();
-  const skills = (useQuery(queries.agentSkills.list.queryOptions()).data ?? []).filter(
-    ({ source }) => source !== "builtin",
-  );
+  const { data } = useQuery(queries.agentSkills.list.queryOptions());
+  if (!data) return null;
+  const skills = data.filter(({ source }) => source !== "builtin");
   return (
     <section className="space-y-3">
       <SectionHeading as="h2">
@@ -285,10 +310,10 @@ function Products({
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
-  const lists = useQuery(queries.collections.list.queryOptions({ input: {} })).data ?? [];
-  const usable = lists.filter((list) => !list.archivedAt && list.kind === null);
+  const { data: lists } = useQuery(queries.collections.list.queryOptions({ input: {} }));
+  const usable = (lists ?? []).filter((list) => !list.archivedAt && list.kind === null);
   const list = usable.find(({ id }) => id === value?.collectionId);
-  if (!usable.length && !value) return null;
+  if (!lists || (!usable.length && !value)) return null;
   return (
     <section className="space-y-3">
       <SectionHeading as="h2">
@@ -300,6 +325,9 @@ function Products({
         options={[
           { value: "", label: t`No list` },
           ...usable.map(({ id, name }) => ({ value: id, label: name })),
+          ...(value && !list
+            ? [{ value: value.collectionId, label: t`A list that is no longer there` }]
+            : []),
         ]}
         onValueChange={(collectionId) => {
           const next = usable.find(({ id }) => id === collectionId);
@@ -318,11 +346,13 @@ function Products({
               key={field.id}
               label={field.name}
               checked={value.fieldIds.includes(field.id)}
+              // A list customers may hear nothing of is no list.
+              disabled={value.fieldIds.length === 1 && value.fieldIds[0] === field.id}
               onChange={(checked) => {
                 const fieldIds = checked
                   ? [...value.fieldIds, field.id]
                   : value.fieldIds.filter((id) => id !== field.id);
-                if (fieldIds.length) onChange({ ...value, fieldIds });
+                onChange({ ...value, fieldIds });
               }}
             />
           ))}
@@ -339,7 +369,7 @@ function Files({
 }: {
   channel: CustomerChannel;
   care: CustomerCare;
-  onChange: (next: Partial<CustomerCare>) => void;
+  onChange: (next: (care: CustomerCare) => Edit) => void;
 }) {
   const { t } = useLingui();
   const input = useRef<HTMLInputElement>(null);
@@ -357,7 +387,7 @@ function Files({
       );
       return { artifactId: id, name: file.name };
     },
-    onSaved: (file) => onChange({ files: [...care.files, file] }),
+    onSaved: (file) => onChange(({ files }) => ({ files: [...files, file] })),
     failed: t`Could not add this file`,
   });
   return (
@@ -383,7 +413,11 @@ function Files({
           onChange={(event) => {
             const [file] = event.target.files ?? [];
             event.target.value = "";
-            if (file) upload.run(file);
+            if (file && file.size > FILE_MAX_BYTES)
+              toast.error(
+                t`This file is too large. The most is ${formatFileSize(FILE_MAX_BYTES)}.`,
+              );
+            else if (file) upload.run(file);
           }}
         />
       </div>
@@ -402,9 +436,9 @@ function Files({
                 size="icon-sm"
                 aria-label={t`Take ${file.name} off the list`}
                 onClick={() =>
-                  onChange({
-                    files: care.files.filter(({ artifactId }) => artifactId !== file.artifactId),
-                  })
+                  onChange(({ files }) => ({
+                    files: files.filter(({ artifactId }) => artifactId !== file.artifactId),
+                  }))
                 }
               >
                 <X />

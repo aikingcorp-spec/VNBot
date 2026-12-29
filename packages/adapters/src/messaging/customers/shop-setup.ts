@@ -12,7 +12,7 @@ import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
 import { SHOP_CARE, SHOP_REQUESTS, shopSetupArgs } from "./customer-tools.tool-definition.js";
-import { filesHere, notOwnersWords, ownerWords } from "./owner-words.js";
+import { filesHere, notOwnersWords, ownerWords, plainName } from "./owner-words.js";
 
 export const NO_CHANNEL =
   "No customer channel yet. Show the card to connect Zalo with connect_app (app: zalo).";
@@ -85,22 +85,44 @@ export async function prepareShopSetup(
     ...channel.care.files.map(({ artifactId, name }) => ({ id: artifactId, name })),
   ];
   const files = (wanted.files ?? []).flatMap(
-    (name) => known.find((file) => file.name === name) ?? [],
+    (name) => known.find((file) => plainName(file.name) === plainName(name)) ?? [],
   );
-  const absent = [
-    ...(wanted.files ?? []).filter((name) => !files.some((file) => file.name === name)),
-    ...(wanted.skills ?? []).filter((name) => !skills.some((skill) => skill.name === name)),
-  ];
-  if (absent.length) return { error: `Not found: ${absent.join(", ")}.` };
+  const noFile = (wanted.files ?? []).filter(
+    (name) => !files.some((file) => plainName(file.name) === plainName(name)),
+  );
+  if (noFile.length)
+    return { error: `Not in this chat: ${noFile.join(", ")}. Ask the owner to send it here.` };
+  const noSkill = (wanted.skills ?? []).filter(
+    (name) => !skills.some((skill) => skill.name === name),
+  );
+  if (noSkill.length)
+    return {
+      error: `No such skill: ${noSkill.join(", ")}. There are: ${skills.map(({ name }) => name).join(", ") || "none"}.`,
+    };
   const now = channel.care;
+  if (
+    now.replies === "off" &&
+    wanted.read_every_reply !== undefined &&
+    wanted.answer_customers === undefined
+  )
+    return {
+      error:
+        "You are switched off for customers here. Give answer_customers true too if the owner wants you to answer them again, or leave read_every_reply out.",
+    };
   const change: Partial<CustomerCare> = {
     ...(wanted.guide !== undefined && { guide: redactSecrets(wanted.guide, ctx.secrets) }),
     ...(wanted.files && { files: files.map(({ id, name }) => ({ artifactId: id, name })) }),
-    ...(wanted.product_list && {
-      products: {
+    ...(wanted.product_list !== undefined && {
+      products: wanted.product_list && {
         collectionId: wanted.product_list.collection_id,
         fieldIds: wanted.product_list.fields,
       },
+    }),
+    ...(wanted.forget_answers && {
+      answers: now.answers.filter(({ question }) => !wanted.forget_answers!.includes(question)),
+    }),
+    ...(wanted.ask_before_new_prices !== undefined && {
+      guardPrices: wanted.ask_before_new_prices,
     }),
     ...(wanted.skills && {
       skills: skills.filter(({ name }) => wanted.skills!.includes(name)).map(({ id }) => id),
@@ -133,7 +155,14 @@ export async function prepareShopSetup(
       const list = await requireVisibleCollection(prisma, actor, collectionId);
       shown = readCollectionFields(list.id, list.fields).filter(({ id }) => fieldIds.includes(id));
       if (wanted.product_list && shown.length !== new Set(fieldIds).size)
-        return { error: "The product list has no such field." };
+        return {
+          error: `The product list has no such field. Give field ids: ${readCollectionFields(
+            list.id,
+            list.fields,
+          )
+            .map(({ id, name }) => `${id} (${name})`)
+            .join(", ")}.`,
+        };
     }
   } catch (error) {
     if (error instanceof ClientError) return { error: error.message };
@@ -149,17 +178,24 @@ export async function prepareShopSetup(
   const held =
     ctx.state.readOthers === true ||
     notOwnersWords(ctx, care.guide, [now.guide, ...words]) ||
-    newFiles.some(({ name }) => !words.some((text) => text.includes(name))) ||
+    newFiles.some(({ name }) => !words.some((text) => plainName(text).includes(plainName(name)))) ||
     // A list may also hold what the shop paid, so a field customers have not seen is always asked.
     shown.some(({ id }) => !shownBefore.includes(id));
+  const lines = changes(now, care, {
+    fields: shown.map(({ name }) => name),
+    skills: skills.filter(({ id }) => care.skills.includes(id)).map(({ name }) => name),
+  });
+  if (lines.length === 0) return { error: "Nothing to change: it is set that way already." };
   return {
     args: { channelId: channel.id, care: change },
     summary: {
       title: "Change how your bot looks after customers?",
-      lines: changes(now, care, {
-        fields: shown.map(({ name }) => name),
-        skills: skills.filter(({ id }) => care.skills.includes(id)).map(({ name }) => name),
-      }),
+      lines: [
+        ...(channels.length > 1
+          ? [`Channel: ${messagingProviderName(channel.provider)} (${channel.botName})`]
+          : []),
+        ...lines,
+      ],
     },
     held,
   };
@@ -178,12 +214,28 @@ function changes(
     ...(differs("files")
       ? [`Files for customers: ${next.files.map(({ name }) => name).join(", ") || "-"}`]
       : []),
-    ...(differs("products") ? [`Product details shown: ${names.fields.join(", ")}`] : []),
+    ...(differs("products") ? [`Product details shown: ${names.fields.join(", ") || "-"}`] : []),
     ...(differs("skills") ? [`Skills: ${names.skills.join(", ") || "-"}`] : []),
     ...(differs("replies")
-      ? next.replies === "off"
-        ? [`The bot answers: ${yes(false)}`]
-        : [`You read every reply: ${yes(next.replies === "review")}`]
+      ? [
+          ...(next.replies === "off" || now.replies === "off"
+            ? [`The bot answers: ${yes(next.replies !== "off")}`]
+            : []),
+          ...(next.replies === "review" || now.replies === "review"
+            ? [`You read every reply: ${yes(next.replies === "review")}`]
+            : []),
+        ]
+      : []),
+    ...(differs("guardPrices")
+      ? [`Asks you before a price you have not given: ${yes(next.guardPrices)}`]
+      : []),
+    ...(differs("answers")
+      ? [
+          `Forgets the answer to: ${now.answers
+            .filter(({ question }) => !next.answers.some((kept) => kept.question === question))
+            .map(({ question }) => question)
+            .join("; ")}`,
+        ]
       : []),
     ...(differs("newCustomers")
       ? [`New customers wait for you: ${yes(next.newCustomers === "wait")}`]
@@ -202,6 +254,6 @@ function changes(
       : []),
     ...(differs("imagesADay") ? [`Pictures a day: ${next.imagesADay}`] : []),
     ...(differs("dailyReplies") ? [`Replies a day: ${next.dailyReplies}`] : []),
-    ...(differs("guide") ? [`Tells customers: ${next.guide}`] : []),
+    ...(differs("guide") ? [`Tells customers: ${next.guide || "-"}`] : []),
   ];
 }

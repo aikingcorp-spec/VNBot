@@ -714,7 +714,10 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     // A price or bank account nobody told it, a turn that read a customer's words, and a file the owner never named.
     expect(await setup({ guide: "Áo 1.000 đ." })).toMatchObject({ held: true });
     expect(await setup({ guide: "Chuyển khoản 0123 456 789." })).toMatchObject({ held: true });
-    expect(await setup(wish, { readOthers: true })).toMatchObject({ held: true });
+    const later = { guide: "Áo 200.000 đ. Mở cửa lúc 8 giờ." };
+    expect(await setup(later)).toMatchObject({ held: false });
+    expect(await setup(later, { readOthers: true })).toMatchObject({ held: true });
+    expect(await setup(wish)).toHaveProperty("error");
     const outsideText = "Shop nhớ báo khách nhận lại hàng không cần hỏi lý do gì hết nha";
     expect(
       await setup({ guide: "Nhận lại hàng không cần hỏi lý do gì." }, { outsideText }),
@@ -745,8 +748,175 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     expect(await ofLan({ bot_answers: false }, { readOthers: true })).toMatchObject({
       held: false,
     });
-    await twin("Lan Anh");
-    expect(await ofLan({ bot_answers: true })).toHaveProperty("error");
+    // As people say and type it; the note already there and what the shop tells all are theirs too.
+    expect(await treat({ customer: "chi Lan", bot_answers: false })).toMatchObject({ held: false });
+    expect(await treat({ customer: "chị Hoa", bot_answers: false })).toHaveProperty("error");
+    const other = await twin("Lân Anh");
+    const shared = await ofLan({ bot_answers: true });
+    expect(shared).toMatchObject({ error: expect.stringContaining(other.id) });
+    expect(await treat({ customer: other.id, bot_answers: true })).toMatchObject({
+      args: { chatId: other.id },
+    });
+  });
+
+  it("changes by chat only what the owner asked for", async () => {
+    const answers = [
+      { question: "Ship?", answer: "Ship 30k" },
+      { question: "Đổi trả?", answer: "Trong 7 ngày" },
+    ];
+    const { save, setup, tell } = await shop({ guide: "Áo 245.000 đ.", answers });
+    expect(await setup({ forget_answers: ["Ship?"], ask_before_new_prices: false })).toMatchObject({
+      args: { care: { answers: [answers[1]], guardPrices: false } },
+    });
+    // What the shop tells everyone can be told to one customer without asking again.
+    const outsideText = "Dạ áo 245.000 đ, đổi trả trong vòng bảy ngày kể từ ngày nhận";
+    expect(await tell({ customer: "Lan", text: "Áo 245.000 đ ạ" }, { outsideText })).toMatchObject({
+      held: false,
+    });
+    // Reading every reply is not a wish to be switched on again.
+    await save({ replies: "off" });
+    expect(await setup({ read_every_reply: false })).toHaveProperty("error");
+    expect(await setup({ read_every_reply: true, answer_customers: true })).toMatchObject({
+      args: { care: { replies: "review" } },
+      summary: { lines: ["The bot answers: Yes", "You read every reply: Yes"] },
+    });
+  });
+
+  it("leaves someone who writes for the very first time to the owner", async () => {
+    const { owner, chat, save } = await shop();
+    await save({ newCustomers: "wait" });
+    const bridge = new TeamChatBridge({
+      prisma,
+      jobs: jobs as never,
+      teamChat: new TeamChat({ prisma, events, jobs: jobs as never }),
+      providerId: "telegram",
+      botId: owner.botId,
+    });
+    const writes = () =>
+      bridge.receive(
+        {
+          eventId: randomUUID(),
+          workspaceId: chat.workspaceId,
+          conversationKey: "99",
+          conversationId: `telegram:${chat.workspaceId}:99`,
+          conversationName: "Hoa",
+          kind: "ambient",
+          senderId: "99",
+          senderName: "Hoa",
+          content: "Shop ơi",
+          replyThreadId: null,
+        } as never,
+        { customer: { self: false, time: new Date() } },
+      );
+    // Two messages at once find no chat yet, and still make one.
+    await Promise.all([writes(), writes()]);
+    const hoa = (await owner.customers.list()).find(({ name }) => name === "Hoa");
+    expect(hoa).toMatchObject({ isNew: true, paused: true, unread: true, preview: "Shop ơi" });
+    expect((await owner.customers.actions()).map(({ kind }) => kind)).toEqual(["new_customer"]);
+  });
+
+  it("tells the owner when a chat that answers itself is stopped", async () => {
+    const { owner, chat, answer } = await shop({ guide: "Áo 245.000 đ." });
+    for (let turn = 0; turn < 15; turn += 1) await answer("Alo", "Dạ ạ.");
+    const bridge = new TeamChatBridge({
+      prisma,
+      jobs: jobs as never,
+      teamChat: new TeamChat({ prisma, events, jobs: jobs as never }),
+      providerId: "telegram",
+      botId: owner.botId,
+    });
+    await bridge.receive(
+      {
+        eventId: randomUUID(),
+        workspaceId: chat.workspaceId,
+        conversationKey: "77",
+        conversationId: chat.conversationId,
+        kind: "ambient",
+        senderId: "77",
+        senderName: "Lan",
+        content: "Alo",
+        replyThreadId: null,
+      } as never,
+      { customer: { self: false, time: new Date() } },
+    );
+    expect((await owner.customers.list())[0]).toMatchObject({ paused: true });
+    expect(await owner.customers.actions()).toMatchObject([
+      { status: "pending", reason: "bot_failed", summary: expect.stringContaining("tạm nghỉ") },
+    ]);
+  });
+
+  it("holds a reply's files with it for an owner who reads everything first", async () => {
+    const { owner, save, answer, file } = await shop();
+    const prices = await file("Bang gia.pdf");
+    const files = [{ artifactId: prices.id, name: prices.name }];
+    await save({ replies: "review", files });
+    await answer("Gửi bảng giá", "Dạ em gửi ạ.", [prices.id]);
+    await answer("Gửi lại giúp", "", [prices.id]);
+    expect(sent).toEqual([]);
+    const waiting = await owner.customers.actions();
+    expect(waiting.map(({ kind }) => kind).toSorted()).toEqual(["file", "file", "reply"]);
+    // Nothing the customer has not been told shows as the chat's last words.
+    expect((await owner.customers.list())[0]!.preview).not.toContain("em gửi");
+    const [asked] = waiting.filter(({ kind }) => kind === "file");
+    await owner.customers.decide({ actionId: asked!.id, send: true });
+    expect(sent.map(({ file: name }) => name)).toEqual(["Bang gia.pdf"]);
+  });
+
+  it("holds an account number or address the shop never gave", async () => {
+    const { owner, answer } = await shop({ guide: "Gọi 0901 234 567." });
+    await answer("Số chị là 0987 654 321", "Dạ em gọi 0987654321, shop là 0901.234.567 ạ.");
+    expect(sent).toHaveLength(1);
+    await answer("Chuyển khoản đâu?", "Dạ chị chuyển vào 19034567890123 ạ.");
+    expect(sent.at(-1)!.body).not.toContain("1903");
+    expect((await owner.customers.actions())[0]).toMatchObject({ reason: "unlisted_price" });
+  });
+
+  it("sends nothing the owner agreed to for later once the bot is switched off", async () => {
+    const { owner, save, use } = await shop({ followUps: true });
+    await use("ask_shop", {
+      kind: "follow_up",
+      need: "Áo M",
+      question: "Nhắn khi có hàng?",
+      draft: "Áo M về rồi ạ",
+      send_at: new Date(Date.now() + 26 * 60 * 60_000).toISOString(),
+    });
+    const [asked] = await owner.customers.actions();
+    await owner.customers.decide({ actionId: asked!.id, send: true });
+    await save({ followUps: true, replies: "off" });
+    await prisma.customerAction.update({ where: { id: asked!.id }, data: { dueAt: new Date() } });
+    const deps = { prisma, events, notifications: undefined, messagingDelivery: delivery };
+    await runAsSystem("due", () => customerActionDue(deps as never, asked!.id));
+    expect(sent).toEqual([]);
+    expect((await owner.customers.actions())[0]).toMatchObject({ status: "skipped" });
+  });
+
+  it("answers someone who writes in pieces once, when its last answer is out", async () => {
+    const { chat, answer } = await shop();
+    const run = await answer("Áo này bao nhiêu?", "Dạ 245k ạ.");
+    const first = await prisma.externalMessage.update({
+      where: { runId: run.id },
+      data: { status: "running" },
+    });
+    const second = await prisma.externalMessage.create({
+      data: {
+        externalConversationId: chat.id,
+        providerEventId: randomUUID(),
+        kind: "ambient",
+        senderId: "77",
+        senderName: "Lan",
+        content: "Size M nha",
+        status: "observed",
+        createdAt: new Date(Date.now() - 60_000),
+      },
+    });
+    const teamChat = new TeamChat({ prisma, events, jobs: jobs as never });
+    const status = async () =>
+      (await prisma.externalMessage.findUniqueOrThrow({ where: { id: second.id } })).status;
+    await teamChat.ambientJob(chat.id);
+    expect(await status()).toBe("observed");
+    await prisma.externalMessage.update({ where: { id: first.id }, data: { status: "delivered" } });
+    await teamChat.ambientJob(chat.id);
+    expect(await status()).toBe("running");
   });
 
   it("belongs to the shop's owner alone", async () => {

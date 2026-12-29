@@ -1,4 +1,4 @@
-import { ClientError, unlistedFigures } from "@rakazo/core";
+import { ClientError, unlistedContacts, unlistedFigures } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   aboutCustomer,
@@ -44,14 +44,18 @@ export async function shopProducts(
   }
 }
 
-/** The figures of `text` that the shop never gave on this channel. */
+/**
+ * The figures of `text`, and the accounts, phone numbers and addresses, that the shop never gave
+ * on this channel. The customer's own number, read back to them, is not the shop's to give.
+ */
 export async function heldFigures(
   prisma: PrismaClient,
   chat: Parameters<typeof shopProducts>[1] & { id: string },
   text: string,
 ): Promise<string[]> {
-  if (unlistedFigures(text, []).length === 0) return [];
-  const [care, products, about, approved] = await Promise.all([
+  const contacts = unlistedContacts(text, []);
+  if (contacts.length + unlistedFigures(text, []).length === 0) return [];
+  const [care, products, about, approved, heard] = await Promise.all([
     customerCare(prisma, chat),
     shopProducts(prisma, chat),
     aboutCustomer(prisma, chat.id),
@@ -61,12 +65,24 @@ export async function heldFigures(
       take: 20,
       select: { text: true },
     }),
+    contacts.length
+      ? prisma.externalMessage.findMany({
+          where: { externalConversationId: chat.id },
+          orderBy: { createdAt: "desc" },
+          take: 60,
+          select: { content: true },
+        })
+      : [],
   ]);
-  return unlistedFigures(text, [
+  const shop = [
     care.guide,
     about ?? "",
     ...care.answers.map(({ answer }) => answer),
     ...products.flatMap((record) => Object.values(record).map(String)),
     ...approved.flatMap((action) => action.text ?? []),
-  ]);
+  ];
+  return [
+    ...unlistedFigures(text, shop),
+    ...unlistedContacts(text, [...shop, ...heard.map(({ content }) => content)]),
+  ];
 }

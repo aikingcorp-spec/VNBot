@@ -67,16 +67,40 @@ export async function gateCustomerReply(
   if (care.replies === "off")
     return { files: [], hold: async () => ({ body: "", sourceMessageId: null }) };
   // The customer waits for an answer that will not come: the owner has to know.
-  const failed = run.status === "failed" && !chat.channelPaused;
-  if (!failed && (!body || run.status !== "completed")) return { files: allowed };
+  const failed = run.status !== "completed" && !chat.channelPaused;
   const review = care.replies === "review";
+  if (!failed && !body && !(review && allowed.length)) return { files: allowed };
   const unlisted =
     !failed && care.guardPrices && (await heldFigures(prisma, chat, body)).length > 0;
   if (!failed && !review && !unlisted) return { files: allowed };
   const { thread, provider: _, workspaceId: __, channelPaused: ___, ...owner } = chat;
   return {
-    files: failed ? [] : allowed,
+    // Someone who reads every reply first sees its files first too.
+    files: failed || review ? [] : allowed,
     hold: async (tx) => {
+      if (review && !failed)
+        for (const { artifactId } of allowed) {
+          const mine = { runId: run.id, externalConversationId: chat.id, artifactId };
+          const asked = await tx.customerAction.updateManyAndReturn({
+            where: { ...mine, status: "sent", decidedAt: null },
+            data: { status: "pending", messageId: null },
+            select: { id: true },
+          });
+          const [{ id }] = asked.length
+            ? (asked as [{ id: string }])
+            : [
+                await createCustomerAction(tx, owner, {
+                  runId: run.id,
+                  kind: "file",
+                  status: "pending",
+                  reason: "review_replies",
+                  summary: care.files.find((file) => file.artifactId === artifactId)?.name ?? "",
+                  artifactId,
+                }),
+              ];
+          if (!body) await jobs.enqueueIn(tx, customerActionJob(id));
+        }
+      if (!body && !failed) return { body: "", sourceMessageId: null };
       const [asked, waiting] = await Promise.all([
         tx.externalMessage.findUnique({ where: { id: message.id }, select: { content: true } }),
         tx.customerAction.count({
@@ -107,14 +131,23 @@ export async function gateCustomerReply(
 }
 
 /**
- * Whether a row must not reach its customer: it is the bot's word in a chat the owner answers
- * now, or the owner has unlinked the business account it would go out through.
+ * Whether a row must not reach its customer: it is the bot's word in a chat the owner answers now
+ * or on a channel they switched it off for, or they have unlinked the business account it would
+ * go out through.
  */
 export async function sendStopped(
-  prisma: Pick<PrismaClient, "message" | "messagingIdentity">,
-  row: { kind: string; idempotencyKey: string; sourceMessageId: string | null },
+  prisma: Pick<PrismaClient, "customerChannel" | "message" | "messagingIdentity">,
+  row: {
+    kind: string;
+    idempotencyKey: string;
+    sourceMessageId: string | null;
+    threadId: string | null;
+  },
 ): Promise<boolean> {
-  if (row.kind !== "team" || !row.sourceMessageId) return false;
+  if (row.kind !== "team") return false;
+  // Its chat went with a deleted bot; nobody is there to speak for the shop.
+  const orphan = row.threadId?.includes(":biz:") === true;
+  if (!row.sourceMessageId) return orphan;
   const source = await prisma.message.findUnique({
     where: { id: row.sourceMessageId },
     select: {
@@ -127,6 +160,7 @@ export async function sendStopped(
               workspaceId: true,
               userId: true,
               botId: true,
+              bot: { select: { archivedAt: true } },
             },
           },
         },
@@ -134,10 +168,15 @@ export async function sendStopped(
     },
   });
   const chat = source?.thread.externalConversation;
-  if (!chat) return false;
-  if (chat.channelPaused && !row.idempotencyKey.startsWith(CUSTOMER_REPLY_KEY)) return true;
+  if (!chat) return orphan;
+  if (chat.bot.archivedAt) return true;
+  const business = chat.workspaceId.startsWith("biz:");
+  if (!row.idempotencyKey.startsWith(CUSTOMER_REPLY_KEY)) {
+    if (chat.channelPaused) return true;
+    if (business && (await customerCare(prisma, chat)).replies === "off") return true;
+  }
   // Zalo checks its own connection when it sends.
-  if (chat.provider.startsWith("zalo") || !chat.workspaceId.startsWith("biz:")) return false;
+  if (chat.provider.startsWith("zalo") || !business) return false;
   const { provider, userId, botId } = chat;
   return !(await prisma.messagingIdentity.findFirst({
     where: { provider, userId, botId },

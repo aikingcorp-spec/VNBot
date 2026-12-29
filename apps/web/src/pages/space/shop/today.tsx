@@ -26,6 +26,7 @@ export type Answer = { text: string; remember: boolean };
 export function ShopToday({
   actions,
   failed,
+  onRetry,
   channels,
   onOpenChat,
   onOpenCare,
@@ -34,6 +35,7 @@ export function ShopToday({
 }: {
   actions: CustomerAction[] | undefined;
   failed: boolean;
+  onRetry: () => void;
   channels: CustomerChannel[];
   onOpenChat: (id: string) => void;
   onOpenCare: (channelId: string) => void;
@@ -44,7 +46,10 @@ export function ShopToday({
   if (failed)
     return (
       <p role="alert" className="text-body text-muted-foreground">
-        <Trans>Could not load your shop right now.</Trans>
+        <Trans>Could not load your shop right now.</Trans>{" "}
+        <Button variant="link" size="xs" onClick={onRetry}>
+          <Trans>Retry</Trans>
+        </Button>
       </p>
     );
   if (!actions) return <Spinner className="mx-auto size-5" aria-label={t`Loading your shop…`} />;
@@ -86,7 +91,17 @@ export function ShopToday({
         {waiting.length ? (
           waiting.map((action) =>
             action.kind === "new_customer" ? (
-              <NewCustomerCard key={action.id} action={action} onOpenChat={onOpenChat} />
+              <NewCustomerCard
+                key={action.id}
+                action={action}
+                off={channels.some(
+                  ({ botId, provider, care }) =>
+                    botId === action.botId &&
+                    provider === action.provider &&
+                    care.replies === "off",
+                )}
+                onOpenChat={onOpenChat}
+              />
             ) : (
               <WaitingCard
                 key={action.id}
@@ -153,7 +168,16 @@ function useAsk(): (action: CustomerAction) => string {
 }
 
 /** Who answers someone who wrote for the first time. */
-export function WhoAnswers({ chatId, botName }: { chatId: string; botName: string }) {
+export function WhoAnswers({
+  chatId,
+  botName,
+  off,
+}: {
+  chatId: string;
+  botName: string;
+  /** The bot is switched off for everyone there, so it cannot answer this one either. */
+  off: boolean;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const choose = useSave({
@@ -166,7 +190,7 @@ export function WhoAnswers({ chatId, botName }: { chatId: string; botName: strin
       <Button variant="secondary" disabled={choose.pending} onClick={() => choose.run(true)}>
         <Trans>I will answer</Trans>
       </Button>
-      <Button disabled={choose.pending} onClick={() => choose.run(false)}>
+      <Button disabled={choose.pending || off} onClick={() => choose.run(false)}>
         <Trans>Let {botName} answer</Trans>
       </Button>
     </>
@@ -192,9 +216,11 @@ function CardHead({ action }: { action: CustomerAction }) {
 
 function NewCustomerCard({
   action,
+  off,
   onOpenChat,
 }: {
   action: CustomerAction;
+  off: boolean;
   onOpenChat: (id: string) => void;
 }) {
   return (
@@ -220,7 +246,7 @@ function NewCustomerCard({
         >
           <Trans>See the chat</Trans>
         </Button>
-        <WhoAnswers chatId={action.chatId} botName={action.botName} />
+        <WhoAnswers chatId={action.chatId} botName={action.botName} off={off} />
       </div>
     </article>
   );
@@ -256,7 +282,9 @@ function WaitingCard({
   const [question, ...details] = action.summary.split("\n");
   const wordless = action.kind === "file" || action.kind === "image";
   const teaches = !wordless && action.kind !== "follow_up";
-  const due = action.dueAt && new Date(action.dueAt);
+  const asked = action.dueAt ? new Date(action.dueAt) : null;
+  // A time that has passed while it waited means now.
+  const due = asked && asked.getTime() > Date.now() ? asked : null;
   return (
     <article
       data-testid="shop-waiting"
@@ -363,9 +391,11 @@ function JournalRow({
               ? [CircleSlash, t`Left out for ${customer}: ${thing}`]
               : action.delivery === "sending"
                 ? [Clock, t`Sending to ${customer}: ${thing}`]
-                : broken
-                  ? [CircleX, t`May not have reached ${customer}: ${thing}`]
-                  : [CircleCheck, t`Sent to ${customer}: ${thing}`];
+                : action.delivery === "failed"
+                  ? [CircleX, t`Did not reach ${customer}: ${thing}`]
+                  : broken
+                    ? [CircleX, t`May not have reached ${customer}: ${thing}`]
+                    : [CircleCheck, t`Sent to ${customer}: ${thing}`];
   return (
     <button
       type="button"

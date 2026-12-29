@@ -41,7 +41,7 @@ export class ZaloChannel extends ZaloConnections {
       {
         getById: async (id) => {
           const row = await this.active(id);
-          if (row?.channelState !== "connected") return null;
+          if (!row) return null;
           return {
             id,
             provider,
@@ -71,6 +71,9 @@ export class ZaloChannel extends ZaloConnections {
             !context.operationId.startsWith("messaging.send:")
           )
             return refused("unavailable");
+          // Starting again after an update or a lost connection: the message waits for it.
+          if (row.channelState === "starting") return refused("unavailable", false);
+          if (row.channelState !== "connected") return refused("unavailable");
           const threadId = `${provider}~${id}:biz:${match[1]}:${chat}`;
           const out = await this.deps.prisma.messagingOutbound.findFirst({
             where: {
@@ -90,8 +93,8 @@ export class ZaloChannel extends ZaloConnections {
           if (!out?.sourceMessageId) return refused("unavailable");
           const origin = await this.deps.prisma.message.findFirst({
             where: {
+              // Not by its bot: another one may have taken this account over since.
               id: out.sourceMessageId,
-              botId: row.botId,
               thread: {
                 spaceId: row.spaceId,
                 externalConversation: {

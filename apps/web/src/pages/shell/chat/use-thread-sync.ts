@@ -661,7 +661,8 @@ export function useThreadSync({
       abort.abort();
       webLogoAvatarActivity.resetSource(avatarSource);
       const left = snapshotRef.current;
-      if (left?.botId === active.id && !left.groupId) {
+      // What came from disk and was never refreshed is not live, so it is read again next time.
+      if (left?.botId === active.id && !left.groupId && !localCache.isDiskHydrated(threadKey)) {
         // Live computer events update the panel independently of the transcript.
         const computer = computerRef.current;
         if (computer?.botId === active.id && computer !== initialComputer) {
@@ -786,7 +787,7 @@ export function useThreadSync({
       abort.abort();
       webLogoAvatarActivity.resetSource(avatarSource);
       const left = snapshotRef.current;
-      if (left?.groupId === groupId) {
+      if (left?.groupId === groupId && !localCache.isDiskHydrated(threadKey)) {
         cacheLatestThread(threadKey, left);
       }
     };

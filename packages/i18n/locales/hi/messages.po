@@ -1517,6 +1517,10 @@ msgstr "यहाँ एक मुफ़्त ट्रायल पहले �
 msgid "A link from a bot can lead somewhere other than it shows."
 msgstr "बॉट का भेजा लिंक वहाँ न ले जाकर कहीं और ले जा सकता है जहाँ वह दिखता है।"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "A list that is no longer there"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3290,6 +3294,11 @@ msgid "Asks something the bot does not know"
 msgstr "ऐसा कुछ पूछता है जो बॉट नहीं जानता"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks you before a price you have not given"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "पहले आपसे पूछता है"
 
@@ -4832,6 +4841,11 @@ msgstr "चैनल"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
 msgstr "चैनल"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Channel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -10344,6 +10358,10 @@ msgid "Dictation failed."
 msgstr "डिक्टेशन विफल रहा।"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not reach {customer}: {thing}"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
 msgstr "{customer} को “{thing}” नहीं भेजा गया: आपकी सूची में नहीं है"
 
@@ -12059,6 +12077,11 @@ msgstr "{0} का जवाब भूल जाएँ"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
 msgstr "अगली बार हैंड्स-फ़्री या मैन्युअल नियंत्रण चुनने के लिए इस अनुमोदन को भुला दें।"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Forgets the answer to"
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -20030,8 +20053,11 @@ msgstr "सूचनाएँ फिर शुरू करें"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Retry"
 msgstr "फिर कोशिश करें"
 
@@ -23585,6 +23611,10 @@ msgstr "बॉट ने यह तस्वीर उनके लिए बन
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "बॉट में कोई समस्या आई और वह जवाब नहीं दे सका। उन्हें खुद लिखें"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "बॉट उन्हें बाद में लिखने का सुझाव देता है"
@@ -24230,6 +24260,11 @@ msgstr "यह फ़ाइल इम्पोर्ट करने के ल�
 #: apps/mobile/app/artifact.tsx
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "यह फ़ाइल प्रीव्यू के लिए बहुत बड़ी है। इसे किसी दूसरे ऐप में खोलने के लिए शेयर करें।"
+
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "This file is too large. The most is {0}."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."

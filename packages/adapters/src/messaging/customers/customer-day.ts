@@ -1,7 +1,7 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { customerActionJob } from "@rakazo/adapter-kit";
 import type { Prisma } from "@rakazo/db";
-import { createCustomerAction, customerCare, shopDayStart } from "@rakazo/db";
+import { createCustomerAction, customerCare, lockCustomerChannel, shopDayStart } from "@rakazo/db";
 
 type Chat = {
   id: string;
@@ -13,14 +13,23 @@ type Chat = {
 };
 
 /** One customer can keep this many things waiting; more is somebody playing with the bot. */
-export const PENDING_PER_CHAT = 5;
+const PENDING_PER_CHAT = 5;
 
-/** Counting and taking a channel's allowance happen one at a time, whichever process does it. */
-export async function lockChannelAllowance(
-  tx: Prisma.TransactionClient,
-  { provider, workspaceId }: Pick<Chat, "provider" | "workspaceId">,
-) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shop:${provider}/${workspaceId}`}, 0))`;
+/** How long a picture may take before its place in the queue is given back. */
+const MAKING_MS = 15 * 60_000;
+
+/** Whether this customer already keeps the owner as busy as one may. */
+export async function tooManyWaiting(tx: Prisma.TransactionClient, chatId: string) {
+  const waiting = await tx.customerAction.count({
+    where: {
+      externalConversationId: chatId,
+      OR: [
+        { status: "pending" },
+        { status: "making", createdAt: { gt: new Date(Date.now() - MAKING_MS) } },
+      ],
+    },
+  });
+  return waiting >= PENDING_PER_CHAT;
 }
 
 /** One customer gets at most this share of the day, so nobody alone uses up the shop's. */
@@ -67,7 +76,7 @@ export async function takeDailyReply(
   chat: Pick<Chat, "id" | "provider" | "workspaceId" | "botId">,
   runId: string,
 ) {
-  await lockChannelAllowance(tx, chat);
+  await lockCustomerChannel(tx, chat);
   const limit = await customerDaySpent(tx, chat, runId);
   if (limit) throw new DaySpentError(limit);
 }
@@ -76,11 +85,13 @@ export async function takeDailyReply(
 export async function tellDaySpent(
   tx: Prisma.TransactionClient,
   jobs: Pick<JobPublisher, "enqueueIn">,
-  { id: chatId, spaceId, userId, botId }: Chat,
+  chat: Chat,
   limit: number | "off",
 ) {
   // They switched it off themselves.
   if (limit === "off") return;
+  const { id: chatId, spaceId, userId, botId } = chat;
+  await lockCustomerChannel(tx, chat);
   const told = await tx.customerAction.findFirst({
     where: {
       externalConversationId: chatId,

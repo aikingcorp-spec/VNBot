@@ -119,6 +119,21 @@ async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId:
   return sent.length === LOOP_REPLIES;
 }
 
+/** Nobody answers this customer now, so the owner has to hear of it. */
+async function tellLoop(
+  tx: Prisma.TransactionClient,
+  chat: { id: string; spaceId: string; userId: string; botId: string },
+  jobs: Pick<JobPublisher, "enqueueIn">,
+) {
+  const { id } = await createCustomerAction(tx, chat, {
+    kind: "other",
+    status: "pending",
+    reason: "bot_failed",
+    summary: `Bot đã trả lời khách này ${LOOP_REPLIES} lần trong ${LOOP_WINDOW_MS / 60_000} phút nên tạm nghỉ. Bạn xem và trả lời giúp nhé.`,
+  });
+  await jobs.enqueueIn(tx, customerActionJob(id));
+}
+
 /** Someone who never wrote before, on a channel whose owner picks who the bot answers. */
 async function waitsForOwner(
   tx: Prisma.TransactionClient,
@@ -332,6 +347,7 @@ export class TeamChatBridge {
       await this.deps.teamChat.mirrorTranscript(live, files, {
         recordVoiceTranscripts: this.hearsVoice(message),
         lease,
+        markUnread: unanswered(live) && live.engagementReason !== "customer_takeover",
       });
       return files;
     }
@@ -491,7 +507,8 @@ export class TeamChatBridge {
           const isNew =
             !quiet &&
             !takeover &&
-            current.channelPaused === false &&
+            // A chat this message has just started carries no flag yet.
+            !current.channelPaused &&
             current.channelInboundAt === null &&
             (await waitsForOwner(tx, conversation, this.deps.providerId, message, this.deps.jobs));
           const paused = Boolean(current.channelPaused || takeover || isNew);
@@ -522,11 +539,13 @@ export class TeamChatBridge {
               id: conversation.id,
               conversationId: message.conversationId,
             });
+            // The owner took this one over themselves only when the message is theirs.
+            if (!customer.self) await tellLoop(tx, conversation, this.deps.jobs);
           }
         }
         const live = {
           kind: message.kind,
-          status,
+          status: quiet ? "ignored" : status,
           content: message.content,
           judgedAt: null,
           engagementReason: editKey,
@@ -788,34 +807,42 @@ export class TeamChatBridge {
 
   private async upsertConversation(message: TeamChatInboundMessage) {
     const target = await this.loadTarget();
-    const conversation = await this.deps.prisma.externalConversation.upsert({
-      where: {
-        spaceId: target.spaceId,
-        botId: target.id,
-        provider_workspaceId_externalKey: {
+    const upsert = () =>
+      this.deps.prisma.externalConversation.upsert({
+        where: {
+          spaceId: target.spaceId,
+          botId: target.id,
+          provider_workspaceId_externalKey: {
+            provider: this.deps.providerId,
+            workspaceId: message.workspaceId,
+            externalKey: message.conversationKey,
+          },
+        },
+        create: {
           provider: this.deps.providerId,
           workspaceId: message.workspaceId,
           externalKey: message.conversationKey,
+          conversationId: message.conversationId,
+          displayName: message.conversationName,
+          participantNames: message.participantNames ?? [],
+          spaceId: target.spaceId,
+          botId: target.id,
+          userId: target.userId,
+          thread: { create: { spaceId: target.spaceId, userId: target.userId } },
         },
-      },
-      create: {
-        provider: this.deps.providerId,
-        workspaceId: message.workspaceId,
-        externalKey: message.conversationKey,
-        conversationId: message.conversationId,
-        displayName: message.conversationName,
-        participantNames: message.participantNames ?? [],
-        spaceId: target.spaceId,
-        botId: target.id,
-        userId: target.userId,
-        thread: { create: { spaceId: target.spaceId, userId: target.userId } },
-      },
-      update: {
-        conversationId: message.conversationId,
-        ...(message.conversationName ? { displayName: message.conversationName } : {}),
-        ...(message.participantNames?.length ? { participantNames: message.participantNames } : {}),
-      },
-      include: { thread: { select: { id: true } } },
+        update: {
+          conversationId: message.conversationId,
+          ...(message.conversationName ? { displayName: message.conversationName } : {}),
+          ...(message.participantNames?.length
+            ? { participantNames: message.participantNames }
+            : {}),
+        },
+        include: { thread: { select: { id: true } } },
+      });
+    // Two first messages at once both find no chat; the second then finds the first's.
+    const conversation = await upsert().catch((error: unknown) => {
+      if (isUniqueViolation(error)) return upsert();
+      throw error;
     });
     if (
       conversation.botId !== target.id ||

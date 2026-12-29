@@ -1517,6 +1517,10 @@ msgstr "Máy hoặc mạng này đã dùng thử VNBot rồi. Bạn chọn gói 
 msgid "A link from a bot can lead somewhere other than it shows."
 msgstr "Liên kết từ bot có thể dẫn đến một địa chỉ khác với địa chỉ hiển thị."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "A list that is no longer there"
+msgstr "Danh sách không còn nữa"
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3290,6 +3294,11 @@ msgid "Asks something the bot does not know"
 msgstr "Hỏi điều bot chưa biết"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks you before a price you have not given"
+msgstr "Hỏi bạn trước khi báo giá bạn chưa cho biết"
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "Hỏi bạn trước"
 
@@ -4830,6 +4839,11 @@ msgid "channel"
 msgstr "kênh"
 
 #: apps/web/src/pages/space/shop/care.tsx
+msgid "Channel"
+msgstr "Kênh"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
 msgid "Channel"
 msgstr "Kênh"
 
@@ -10344,8 +10358,12 @@ msgid "Dictation failed."
 msgstr "Không nhập được bằng giọng nói."
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not reach {customer}: {thing}"
+msgstr "Không gửi được cho {customer}: {thing}"
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
-msgstr "Không gửi “{thing}” cho {customer}: không có trong danh sách của bạn"
+msgstr "Không gửi “{thing}” cho {customer}: không có trong danh sách tệp bạn cho phép"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
@@ -12060,6 +12078,11 @@ msgstr "Quên câu trả lời cho {0}"
 msgid "Forget this approval to choose hands-free or manual control next time."
 msgstr "Xóa quyền này để lần sau chọn lại: rảnh tay hoặc hỏi từng bước."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Forgets the answer to"
+msgstr "Quên câu trả lời cho"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Forgot password?"
@@ -12502,7 +12525,7 @@ msgstr "Cập nhật nhóm"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Group. The bot answers when someone calls its name."
-msgstr "Nhóm. Bot trả lời khi có người gọi tên nó."
+msgstr "Nhóm. Bot trả lời khi có người gọi tên."
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/settings/ExportBotsDialog.tsx
@@ -12764,7 +12787,7 @@ msgstr "Cao"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Hold prices and offers I have not listed"
-msgstr "Giữ lại giá và ưu đãi tôi chưa cho"
+msgstr "Hỏi tôi trước khi báo giá hoặc ưu đãi tôi chưa ghi"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
@@ -12922,7 +12945,7 @@ msgstr "Mình dùng AI khác"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
-msgstr "Để mình trả lời"
+msgstr "Để tôi trả lời"
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13928,7 +13951,7 @@ msgstr "Trái"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Left out for {customer}: {thing}"
-msgstr "Đã bỏ qua với {customer}: {thing}"
+msgstr "Không gửi nữa cho {customer}: {thing}"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
@@ -14545,7 +14568,7 @@ msgstr "Tạo mã mới"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr "Làm trang \"Cửa hàng hôm nay\" từ danh sách trực tiếp của cửa hàng: khách đang chờ, mỗi người cần gì, bot đã gửi gì và việc nào cần tôi."
+msgstr "Làm trang \"Cửa hàng hôm nay\" từ số liệu mới nhất của cửa hàng: khách đang chờ, mỗi người cần gì, bot đã gửi gì và việc nào cần tôi."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
@@ -18634,7 +18657,7 @@ msgstr "Đã hết giới hạn thời gian"
 #. placeholder {0}: action.summary
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Reached today's {0} replies. {customer} waits for you."
-msgstr "Đã đủ {0} lượt trả lời hôm nay. {customer} đang chờ bạn."
+msgstr "Đã hết {0} lượt trả lời hôm nay. {customer} đang chờ bạn."
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -20030,8 +20053,11 @@ msgstr "Bật lại thông báo"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Retry"
 msgstr "Thử lại"
 
@@ -22364,7 +22390,7 @@ msgstr "Kỹ năng ({0})"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
-msgstr "Kỹ năng dạy bot cách nói chuyện với khách theo nghề của bạn. Thêm gói trong Tích hợp, hoặc tự viết trong Cài đặt."
+msgstr "Kỹ năng dạy bot cách nói chuyện với khách theo nghề của bạn. Thêm gói kỹ năng trong Tích hợp, hoặc tự viết trong Cài đặt."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills with customers"
@@ -23585,6 +23611,10 @@ msgstr "Bot làm ảnh này cho khách"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "Bot gặp lỗi nên chưa trả lời được. Bạn trả lời khách giúp nhé"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
+msgstr "Bot tự gửi như bạn đã dặn. Muốn xem trước từng ảnh thì nhắn bot."
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Bot muốn nhắn lại khách sau"
@@ -24230,6 +24260,11 @@ msgstr "Tệp này quá lớn để nhập."
 #: apps/mobile/app/artifact.tsx
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "Tệp quá lớn để xem trước. Hãy dùng nút chia sẻ để mở tệp trong ứng dụng khác."
+
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "This file is too large. The most is {0}."
+msgstr "Tệp này lớn quá. Tối đa {0}."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."

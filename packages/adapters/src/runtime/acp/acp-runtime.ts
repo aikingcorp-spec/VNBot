@@ -12,6 +12,7 @@ import type {
   AgentRuntime,
   AgentRuntimeEvent,
 } from "@rakazo/adapter-kit";
+import { ModelOutputError } from "@rakazo/adapter-kit";
 import { DEFAULT_THINKING_LEVEL } from "@rakazo/contracts";
 import { abortableDelay, clampCatalogThinkingLevel, pollUntil } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -666,6 +667,8 @@ async function runAcpTurn(
             ? "Compaction finished."
             : request.emptyResponseText?.trim() || "No response. Try again."
           : undefined;
+    if (ending && !budgetStopped && !terminatedReply && !compact && request.emptyFails)
+      throw new ModelOutputError(MISSING_TOOL_FINAL_RESPONSE_ERROR);
     if (ending) {
       const text = replyText.trim() ? `\n\n${ending}` : ending;
       push({ type: "text", text });

@@ -22,7 +22,7 @@ export function ShopPages({ channels }: { channels: CustomerChannel[] }) {
     write: (saved, _, set) => set(queries.messaging.customers.pages.queryKey(), () => saved),
     failed: t`Could not change this page`,
   });
-  const { botId, botName } = channels[0]!;
+  const { botId, botName } = channels.find(({ connected }) => connected) ?? channels[0]!;
   const ask = useSave({
     save: (text: string, client) =>
       client.threads.send({ botId, text, clientNonce: crypto.randomUUID() }),
@@ -42,7 +42,10 @@ export function ShopPages({ channels }: { channels: CustomerChannel[] }) {
   if (pages.isError)
     return (
       <p role="alert" className="text-body text-muted-foreground">
-        <Trans>Could not load your pages right now.</Trans>
+        <Trans>Could not load your pages right now.</Trans>{" "}
+        <Button variant="link" size="xs" onClick={() => void pages.refetch()}>
+          <Trans>Retry</Trans>
+        </Button>
       </p>
     );
   const row = (page: ShopPage) => (

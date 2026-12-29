@@ -133,6 +133,15 @@ function argumentName(name: string): string | undefined {
       return t({ message: "Search for", context: "approval card field" });
     case "Customer":
       return t`Customer`;
+    case "Channel":
+      return t({ message: "Channel", context: "approval card field" });
+    case "Asks you before a price you have not given":
+      return t({
+        message: "Asks you before a price you have not given",
+        context: "approval card field",
+      });
+    case "Forgets the answer to":
+      return t({ message: "Forgets the answer to", context: "approval card field" });
     case "The bot answers":
       return t({ message: "The bot answers", context: "approval card field" });
     case "About this customer":

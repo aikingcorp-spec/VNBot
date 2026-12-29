@@ -1,4 +1,4 @@
-import { ClientError, messagingProviderName } from "@rakazo/core";
+import { ClientError, messageBlockForArtifact, messagingProviderName } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   CUSTOMER_REPLY_KEY,
@@ -61,13 +61,17 @@ export async function sendCustomerAction(
       where: { id: artifactId, spaceId: action.spaceId, userId: action.userId },
       select: { id: true, name: true, mimeType: true, size: true },
     }));
+  const care = await customerCare(prisma, chat);
+  if (artifactId && !artifact && from === "pending" && action.status === from)
+    throw new ClientError("NOT_FOUND", "This file was deleted.");
   if (!body && !artifact) return false;
   // Taken off the list since the bot asked: the owner no longer gives it to customers.
-  if (artifact && action.kind !== "image") {
-    const { files } = await customerCare(prisma, chat);
-    if (!files.some((file) => file.artifactId === artifact.id))
-      throw new ClientError("CONFLICT", "This file is no longer on your list for customers.");
-  }
+  if (
+    artifact &&
+    action.kind !== "image" &&
+    !care.files.some((file) => file.artifactId === artifact.id)
+  )
+    throw new ClientError("CONFLICT", "This file is no longer on your list for customers.");
   const parts = body ? await delivery.split(chat.provider, body) : [];
   const lane = { identityId: null, threadId: chat.conversationId };
   const sent = await prisma.$transaction(async (tx) => {
@@ -80,7 +84,8 @@ export async function sendCustomerAction(
       });
       const wrote =
         now.channelInboundAt && action.decidedAt && now.channelInboundAt > action.decidedAt;
-      if (wrote || now.channelPaused) {
+      const stopped = now.channelPaused || care.replies === "off" || !care.followUps;
+      if (wrote || stopped) {
         await tx.customerAction.updateMany({
           where: { id, status: "scheduled" },
           data: { status: "skipped", reason: wrote ? "customer_wrote" : "taken_over" },
@@ -103,17 +108,7 @@ export async function sendCustomerAction(
       markUnread: false,
       blocks: [
         ...(body ? [{ kind: "text" as const, text: body }] : []),
-        ...(artifact
-          ? [
-              {
-                kind: "file" as const,
-                artifactId: artifact.id,
-                name: artifact.name,
-                mimeType: artifact.mimeType,
-                size: artifact.size,
-              },
-            ]
-          : []),
+        ...(artifact ? [messageBlockForArtifact(artifact)] : []),
       ],
     });
     await tx.customerAction.update({ where: { id }, data: { messageId: message.id } });
@@ -133,6 +128,8 @@ export async function sendCustomerAction(
   if (sent) await delivery.send([lane]);
   return sent;
 }
+
+const CLOCKS_APART_MS = 60_000;
 
 /** Tells the owner something waits for them, or sends a follow-up whose time has come. */
 export async function customerActionDue(
@@ -168,8 +165,9 @@ export async function customerActionDue(
     return;
   }
   if (action.status !== "scheduled" || !deps.messagingDelivery) return;
-  // The job that announced it can still run right after the owner schedules it.
-  if (action.dueAt && action.dueAt.getTime() > Date.now()) return;
+  // The job that announced it can still run right after the owner schedules it. The one that sends
+  // it may be a little early by this machine's clock, and does not come twice.
+  if (action.dueAt && action.dueAt.getTime() > Date.now() + CLOCKS_APART_MS) return;
   // A customer who wrote again, or whom the owner now answers, no longer needs a nudge.
   await sendCustomerAction(
     { prisma: deps.prisma, delivery: deps.messagingDelivery },

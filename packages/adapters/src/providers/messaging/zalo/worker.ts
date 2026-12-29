@@ -76,6 +76,8 @@ export class ChannelWorker {
         const rows = await prisma.messagingInstallation.findMany({
           where: { provider, channelState: { in: ["scan", "starting", "connected"] } },
           select: { id: true },
+          // Where there is room for some only, those that answer customers come first.
+          orderBy: { channelState: "asc" },
         });
         await Promise.all([...this.running.keys()].map(reload));
         for (const { id } of rows) {
@@ -123,6 +125,8 @@ export class ChannelWorker {
       {
         signal: stop.signal,
         ttlMs: 30000,
+        // The next holder, here or in the server that replaces this one, starts right after it.
+        awaitWork: true,
         onRenew: async () => {
           const active = await this.connections.active(id);
           return !!active && active.channelSession === row.channelSession;
@@ -173,6 +177,8 @@ export class ChannelWorker {
       let updating = false;
       lease.signal.throwIfAborted();
       let ready = false;
+      /** Whether it got as far as answering customers before it stopped. */
+      let answered = false;
       let stopped: ZaloError | undefined;
       const echoes = new Set<string>();
       let sending: Promise<unknown> = Promise.resolve();
@@ -193,10 +199,11 @@ export class ChannelWorker {
           await sending;
           if (echoes.has(id)) return;
         }
-        const deadline = deadlineSignal(INTAKE_MS, lease.signal);
         const before = intake.get(chat);
-        const taken = Promise.allSettled([before]).then(() =>
-          retry(
+        const taken = Promise.allSettled([before]).then(() => {
+          // From its own turn: waiting behind another message must not use up its time.
+          const deadline = deadlineSignal(INTAKE_MS, lease.signal);
+          return retry(
             async () => {
               deadline.throwIfAborted();
               const result = await this.relay.send(await current(), event);
@@ -209,8 +216,8 @@ export class ChannelWorker {
               signal: deadline,
               retryable: () => true,
             },
-          ),
-        );
+          );
+        });
         intake.set(chat, taken);
         try {
           await taken;
@@ -268,7 +275,7 @@ export class ChannelWorker {
           if (payload.type === "inbound" || !ready || active.channelSession !== row.channelSession)
             return { error: "unavailable" };
           await current();
-          if (payload.type === "webhook") return child.call(payload, 45000);
+          if (payload.type === "webhook") return child.call(payload, 55000);
           const deliver = async () => {
             const { outboundId, claimedAt, byPerson: _, ...command } = payload;
             const claim = new Date(claimedAt);
@@ -323,10 +330,16 @@ export class ChannelWorker {
                 data: { deliveryStatus: null, updatedAt: claim },
               });
             }
-            await status(result.error ?? null);
+            if (result.error === "login_required" || result.error === "invalid_credentials") {
+              // Only signing in again helps, so the owner has to see it on the connection.
+              stopped = result.error;
+              child.stop();
+            } else await status(result.error ?? null);
             return result.error === "unavailable" ? { ...result, rejected: true } : result;
           };
-          const sent = deliver();
+          // A personal account sends one message at a time, slowly. One that waits its turn here
+          // is not marked as handed over, and is not cut off with the time of those before it.
+          const sent = row.channelWay === "personal" ? sending.then(deliver) : deliver();
           sending = Promise.allSettled([sending, sent]).then(() => undefined);
           return sent;
         });
@@ -352,19 +365,26 @@ export class ChannelWorker {
       } catch (error) {
         stopped ??= failure(error);
       } finally {
+        // What arrives from here on waits for the next connection instead of failing in this one.
+        answered = ready;
+        ready = false;
+        await unsubscribe?.();
         child.stop();
         await child.exited;
-        await unsubscribe?.();
       }
       lease.signal.throwIfAborted();
       // A downloaded release that never got going may be the one at fault; the packaged one decides.
-      const conclusive = ready || scanning || release.version === packaged;
+      const conclusive = answered || scanning || release.version === packaged;
       if (stopped && terminal(stopped) && conclusive) {
         await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");
         return;
       }
-      if (updating) break;
-      if (ready && release.version !== packaged) unhealthy.add(release.version);
+      if (updating) {
+        // Nothing is wrong: the next start takes the newer release.
+        await status(null, "starting");
+        throw new ChannelFailure("unavailable");
+      }
+      if (answered && release.version !== packaged) unhealthy.add(release.version);
     }
     await status("unavailable", scanning ? "scan" : "starting");
     throw new ChannelFailure("unavailable");

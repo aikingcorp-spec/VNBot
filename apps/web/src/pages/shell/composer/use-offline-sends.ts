@@ -34,7 +34,13 @@ export function isNetworkTransportError(error: unknown): boolean {
 
 type Send = RpcClient["threads"]["send"];
 type Receipt = Awaited<ReturnType<Send>>;
-type Pending = OfflineDraft & { retryAt?: number; sending?: boolean; error?: string };
+type Pending = OfflineDraft & {
+  retryAt?: number;
+  sending?: boolean;
+  error?: string;
+  /** The last try never got to the server. */
+  unreached?: boolean;
+};
 const retryDelays = [2000, 5000, 15000];
 
 export function recordSentRun(
@@ -118,7 +124,11 @@ export function useOfflineSends({
       error: stopped ? (error ?? t`Message not sent`) : undefined,
       discard: () => discard(session, draft),
       retry: () => {
-        if (live(session) && !draft.sending && !session.busy) void flush(session, draft);
+        if (!live(session) || draft.sending) return;
+        if (!session.busy) return void flush(session, draft);
+        // Another message is on its way; this one goes right after it.
+        Object.assign(draft, { stopped: false, attempts: 0, retryAt: 0 });
+        show(session, draft);
       },
     };
     setPendingSends((rows) => {
@@ -178,7 +188,8 @@ export function useOfflineSends({
           }
           draft.sending = false;
           const delay = retryDelays[draft.attempts++];
-          draft.stopped = delay === undefined || !isNetworkTransportError(reason);
+          draft.unreached = isNetworkTransportError(reason);
+          draft.stopped = delay === undefined || !draft.unreached;
           draft.retryAt = Date.now() + (delay ?? 0);
           draft.error = errorText(reason, t`Message not sent`);
           storeOfflineDraft(scope, draft);
@@ -254,7 +265,11 @@ export function useOfflineSends({
   useEventListener(window, "online", () => {
     const session = current.current;
     if (!session) return;
-    for (const draft of session.drafts.values()) draft.retryAt = 0;
+    for (const draft of session.drafts.values()) {
+      draft.retryAt = 0;
+      // Given up on only because there was no network; what the server refused stays stopped.
+      if (draft.unreached) Object.assign(draft, { stopped: false, attempts: 0 });
+    }
     void flush(session);
   });
   return (payload: Parameters<Send>[0]) => {

@@ -221,7 +221,9 @@ export function PluginsOverlay({
     // If the plugin's own connector is installed, PluginDetail hides the managed app's Manage link.
     const hasPluginConnector =
       entry && connectorInstalls.some((install) => install.source === entry.installedSource);
-    if (entry && !hasPluginConnector) openPlugin(pluginSelection(entry));
+    // A plugin that cannot run here must not stand in the way of the app itself.
+    if (entry && entry.supportedHere !== false && !hasPluginConnector)
+      openPlugin(pluginSelection(entry));
     else openDetail(item);
   }
 

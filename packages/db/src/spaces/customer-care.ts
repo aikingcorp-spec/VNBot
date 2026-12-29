@@ -20,13 +20,14 @@ import type { CustomerActionChat } from "./customer-chats.js";
 import { CUSTOMER_ABOUT, CUSTOMER_NOTE, customerChatWhere } from "./customer-chats.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
+type CareDb = Pick<PrismaClient, "customerChannel">;
 type ChannelKey = { provider: string; workspaceId: string };
 
 const RECENT_ACTIONS = 60;
 
 const channelId = ({ provider, workspaceId }: ChannelKey) => `${provider}/${workspaceId}`;
 
-export async function customerCare(prisma: Db, channel: ChannelKey): Promise<CustomerCare> {
+export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise<CustomerCare> {
   const { provider, workspaceId } = channel;
   const row = await prisma.customerChannel.findUnique({
     where: { provider_workspaceId: { provider, workspaceId } },
@@ -144,6 +145,17 @@ async function ownChannel(prisma: PrismaClient, actor: Actor, id: string) {
   return { channel, provider: id.slice(0, at), workspaceId: id.slice(at + 1) };
 }
 
+/**
+ * Counting a channel's allowance and changing what it may do happen one at a time, whichever
+ * process does it: an answer approved during a save must not be written over by it.
+ */
+export async function lockCustomerChannel(
+  tx: Prisma.TransactionClient,
+  { provider, workspaceId }: ChannelKey,
+) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shop:${provider}/${workspaceId}`}, 0))`;
+}
+
 /** Saves what the owner allows, once every file and list in it is the owner's to give. */
 export async function saveCustomerCare(
   prisma: PrismaClient,
@@ -152,19 +164,18 @@ export async function saveCustomerCare(
   change: Partial<CustomerCare>,
 ): Promise<CustomerChannel> {
   const { channel, provider, workspaceId } = await ownChannel(prisma, actor, id);
-  const care = { ...channel.care, ...change };
-  await requireOwnedCare(prisma, actor, care);
-  await prisma.customerChannel.upsert({
-    where: { provider_workspaceId: { provider, workspaceId } },
-    create: {
-      provider,
-      workspaceId,
-      spaceId: actor.spaceId,
-      userId: actor.userId,
-      account: await channelAccount(prisma, { provider, workspaceId }),
-      care,
-    },
-    update: { care, spaceId: actor.spaceId, userId: actor.userId },
+  await requireOwnedCare(prisma, actor, { ...channel.care, ...change });
+  const care = await prisma.$transaction(async (tx) => {
+    const key = { provider, workspaceId };
+    await lockCustomerChannel(tx, key);
+    const next = { ...(await customerCare(tx, key)), ...change };
+    const { spaceId, userId } = actor;
+    await tx.customerChannel.upsert({
+      where: { provider_workspaceId: key },
+      create: { ...key, spaceId, userId, account: await channelAccount(tx, key), care: next },
+      update: { care: next, spaceId, userId },
+    });
+    return next;
   });
   return { ...channel, care };
 }
@@ -241,6 +252,7 @@ export async function rememberCustomerAnswer(
   entry: CustomerCare["answers"][number],
 ) {
   const { provider, workspaceId, spaceId, userId } = channel;
+  await lockCustomerChannel(tx, channel);
   const care = await customerCare(tx, channel);
   const answers = [
     ...care.answers.filter(({ question }) => question !== entry.question),
@@ -289,26 +301,36 @@ export function shopDayStart(now = Date.now()): Date {
 
 type Delivery = NonNullable<CustomerAction["delivery"]>;
 
-/** How far each thread message got to the customer, by the least lucky of its pieces. */
+/**
+ * How far each thread message got to the customer, by the least lucky of its pieces. The chats
+ * they were sent to keep this from reading the whole outbox.
+ */
 export async function customerDeliveries(
   prisma: PrismaClient,
+  conversationIds: string[],
   messageIds: string[],
 ): Promise<Map<string, Delivery>> {
   const result = new Map<string, Delivery>();
   if (messageIds.length === 0) return result;
   const rows = await prisma.messagingOutbound.findMany({
-    where: { kind: "team", sourceMessageId: { in: messageIds } },
+    where: {
+      kind: "team",
+      threadId: { in: [...new Set(conversationIds)] },
+      sourceMessageId: { in: messageIds },
+    },
     select: { sourceMessageId: true, status: true, providerHandle: true, deliveryStatus: true },
   });
   const worst: Delivery[] = ["sent", "sending", "unknown", "failed"];
   for (const row of rows) {
-    const state: Delivery = row.providerHandle
-      ? "sent"
-      : row.status !== "failed"
+    // A chat app can take a message and report later that it never arrived.
+    const failed = row.status === "failed" || row.deliveryStatus === "failed";
+    const state: Delivery = failed
+      ? row.deliveryStatus === "unknown"
+        ? "unknown"
+        : "failed"
+      : row.providerHandle === null
         ? "sending"
-        : row.deliveryStatus === "unknown"
-          ? "unknown"
-          : "failed";
+        : "sent";
     const known = result.get(row.sourceMessageId!) ?? "sent";
     result.set(row.sourceMessageId!, worst.indexOf(state) > worst.indexOf(known) ? state : known);
   }
@@ -326,6 +348,7 @@ export async function listCustomerActions(
     userId: actor.userId,
     kind: { notIn: [CUSTOMER_NOTE, CUSTOMER_ABOUT] },
     status: { not: "making" },
+    bot: { archivedAt: null, AND: [visibleBotWhere(actor.userId, false)] },
     ...(id && { id }),
   } satisfies Prisma.CustomerActionWhereInput;
   const waiting = { status: "pending" };
@@ -354,6 +377,7 @@ export async function listCustomerActions(
     }),
     customerDeliveries(
       prisma,
+      rows.map((row) => row.externalConversation.conversationId),
       rows.flatMap((row) => row.messageId ?? []),
     ),
   ]);

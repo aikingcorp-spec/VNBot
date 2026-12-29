@@ -95,6 +95,9 @@ export async function* releases(
       }
     }
   }
-  bundled ??= builtinChannel();
+  bundled ??= builtinChannel().catch((error: unknown) => {
+    bundled = undefined;
+    throw error;
+  });
   yield { source: await bundled, version: packaged };
 }

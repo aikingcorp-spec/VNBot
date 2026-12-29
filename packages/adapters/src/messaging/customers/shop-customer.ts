@@ -1,12 +1,12 @@
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
-import type { Actor, CustomerChat } from "@rakazo/contracts";
-import { messagingProviderName, redactSecrets } from "@rakazo/core";
+import type { Actor, CustomerCare, CustomerChat } from "@rakazo/contracts";
+import { messagingProviderName, redactSecrets, sanitizeMessagingLabel } from "@rakazo/core";
 import { customerCare, handCustomerChat, listCustomerChats, setAboutCustomer } from "@rakazo/db";
 import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { messageCustomerArgs, shopCustomerArgs } from "./customer-tools.tool-definition.js";
-import { filesHere, notOwnersWords, ownerWords } from "./owner-words.js";
+import { filesHere, notOwnersWords, ownerWords, plainName } from "./owner-words.js";
 
 export const PreparedShopCustomer = z.object({
   chatId: z.string(),
@@ -16,26 +16,46 @@ export const PreparedShopCustomer = z.object({
 });
 type PreparedShopCustomer = z.infer<typeof PreparedShopCustomer>;
 
-const flat = (text: string) => ` ${(text.toLowerCase().match(/[\p{L}\d]+/gu) ?? []).join(" ")} `;
+/** Its words alone, without accents: owners type "thao" for Thảo. */
+const flat = (text: string) => {
+  const plain = text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
+  return ` ${(plain.match(/[\p{L}\d]+/gu) ?? []).join(" ")} `;
+};
+/** "Chị Lan" is how the owner calls the customer whose name there is Lan Nguyễn. */
+const ADDRESSED = /^ (?:khach|chi|anh|em|co|chu|bac|ong|ba|di|cau|ban|be) (?=\S)/;
 
 /**
  * The one customer the owner means. A name two customers share is refused even when one matches
- * better: anyone can give themselves another customer's name.
+ * better: anyone can give themselves another customer's name. The owner then says which by what
+ * tells them apart, and the bot names that chat by its id.
  */
 async function findCustomer(
   ctx: RunContext,
   customer: string,
 ): Promise<{ error: string } | CustomerChat> {
   const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
-  const wanted = flat(customer);
-  const matches = (await listCustomerChats(ctx.deps.prisma, actor)).filter(({ name }) =>
-    flat(name).includes(wanted),
-  );
-  if (!wanted.trim() || matches.length === 0) return { error: "No customer has that name." };
+  const chats = await listCustomerChats(ctx.deps.prisma, actor);
+  const byId = chats.find(({ id }) => id === customer);
+  if (byId) return byId;
+  const named = (wanted: string) =>
+    wanted.trim() ? chats.filter(({ name }) => flat(name).includes(wanted)) : [];
+  const said = flat(customer);
+  const whole = named(said);
+  const matches = whole.length ? whole : named(said.replace(ADDRESSED, " "));
+  if (matches.length === 0)
+    return {
+      error:
+        "No customer has that name. Look for it in shop_overview, or ask the owner how it shows in the chat app.",
+    };
   if (matches.length === 1) return matches[0]!;
+  // These names are the customers' own words, so what comes next is confirmed on a card.
+  ctx.state.readOthers = true;
+  const listed = matches.slice(0, 5).map(({ id, name, provider, group, updatedAt }) => {
+    const where = `${messagingProviderName(provider)}${group ? ", group" : ""}`;
+    return `${id}: ${sanitizeMessagingLabel(name).slice(0, 40)} (${where}, last wrote ${updatedAt})`;
+  });
   return {
-    error:
-      "Several customers have that name. Ask the owner for the full name, or to do it in Shop, Customers.",
+    error: `Several customers have that name. Ask the owner which one, then give its id as customer. ${listed.join("; ")}`,
   };
 }
 
@@ -54,7 +74,8 @@ export async function prepareShopCustomer(
   const chat = await findCustomer(ctx, customer);
   if ("error" in chat) return chat;
   const note = about === undefined ? undefined : redactSecrets(about, ctx.secrets);
-  const known = [chat.about ?? "", ...(await ownerWords(ctx))];
+  const [care, words] = await Promise.all([chatCare(ctx, chat.id), ownerWords(ctx)]);
+  const known = [chat.about ?? "", ...taught(care), ...words];
   const yes = (value: boolean) => (value ? "Yes" : "No");
   return {
     args: {
@@ -99,6 +120,12 @@ async function chatCare(ctx: RunContext, id: string) {
   return customerCare(prisma, channel);
 }
 
+/** What the owner already lets every customer there hear. */
+const taught = ({ guide, answers }: CustomerCare) => [
+  guide,
+  ...answers.map(({ answer }) => answer),
+];
+
 export const PreparedCustomerMessage = z.object({
   chatId: z.string(),
   name: z.string(),
@@ -127,17 +154,20 @@ export async function prepareCustomerMessage(
   if (!text && wanted.length === 0) return { error: "Give text or files." };
   const chat = await findCustomer(ctx, input.data.customer);
   if ("error" in chat) return chat;
-  const care = wanted.length ? await chatCare(ctx, chat.id) : null;
+  const care = await chatCare(ctx, chat.id);
   const found = wanted.length
     ? [
         ...(await filesHere(ctx)),
-        ...(care?.files ?? []).map(({ artifactId, name }) => ({ id: artifactId, name })),
+        ...care.files.map(({ artifactId, name }) => ({ id: artifactId, name })),
       ]
     : [];
-  const files = wanted.map((ref) => found.find(({ id, name }) => id === ref || name === ref));
-  if (files.some((file) => !file))
-    return { error: "One of these files is not in this chat. Ask the owner to send it here." };
-  const own = [chat.about ?? "", ...(await ownerWords(ctx))];
+  const files = wanted.map((ref) =>
+    found.find(({ id, name }) => id === ref || plainName(name) === plainName(ref)),
+  );
+  const absent = wanted.filter((_, index) => !files[index]);
+  if (absent.length)
+    return { error: `Not in this chat: ${absent.join(", ")}. Ask the owner to send it here.` };
+  const own = [chat.about ?? "", ...taught(care), ...(await ownerWords(ctx))];
   return {
     args: {
       chatId: chat.id,
@@ -160,8 +190,8 @@ export async function prepareCustomerMessage(
       files.some(
         (file) =>
           !file!.name.startsWith("generated-") &&
-          !care?.files.some(({ artifactId }) => artifactId === file!.id) &&
-          !own.some((words) => words.includes(file!.name)),
+          !care.files.some(({ artifactId }) => artifactId === file!.id) &&
+          !own.some((words) => plainName(words).includes(plainName(file!.name))),
       ),
   };
 }

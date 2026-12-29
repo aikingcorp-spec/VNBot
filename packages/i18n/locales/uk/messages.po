@@ -1512,6 +1512,10 @@ msgstr "Безкоштовну пробну версію тут уже вико�
 msgid "A link from a bot can lead somewhere other than it shows."
 msgstr "Посилання від бота може вести не туди, куди здається."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "A list that is no longer there"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3285,6 +3289,11 @@ msgid "Asks something the bot does not know"
 msgstr "Питає те, чого бот не знає"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks you before a price you have not given"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "Спочатку питає вас"
 
@@ -4827,6 +4836,11 @@ msgstr "канал"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
 msgstr "Канал"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Channel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -10339,6 +10353,10 @@ msgid "Dictation failed."
 msgstr "Диктування не вдалося."
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not reach {customer}: {thing}"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
 msgstr "Не надіслано {customer} «{thing}»: немає у вашому списку"
 
@@ -12054,6 +12072,11 @@ msgstr "Забути відповідь на {0}"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
 msgstr "Скасуйте це схвалення, щоб наступного разу обрати керування без рук або вручну."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Forgets the answer to"
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -20025,8 +20048,11 @@ msgstr "Відновити сповіщення"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Retry"
 msgstr "Повторити"
 
@@ -23580,6 +23606,10 @@ msgstr "Бот створив це зображення для них"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "У бота виникла проблема, і він не зміг відповісти. Напишіть клієнту самі"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Бот пропонує написати їм пізніше"
@@ -24225,6 +24255,11 @@ msgstr "Цей файл завеликий для імпорту."
 #: apps/mobile/app/artifact.tsx
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "Цей файл завеликий для попереднього перегляду. Поділіться ним, щоб відкрити в іншому застосунку."
+
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "This file is too large. The most is {0}."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."

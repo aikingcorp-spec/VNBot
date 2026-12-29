@@ -488,6 +488,7 @@ function modelTurnRequest(
     script,
     allowSilentEmpty: allowSilentEmptyRun,
     emptyResponseText,
+    emptyFails: turn.records.customerRun,
     executeTool: scripted
       ? undefined
       : async (name, args, executionId, route, observer) => {

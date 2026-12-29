@@ -7,13 +7,16 @@ import {
   listCustomerActions,
   listCustomerChannels,
   listCustomerChats,
+  lockCustomerChannel,
   noteCustomer,
   saveCustomerCare,
 } from "@rakazo/db";
+import { z } from "zod";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { publishMessage } from "../../runs/assembly/run-messages.js";
 import type { ToolHandlers } from "../../runs/tools/run-tool-gate.js";
-import { lockChannelAllowance, PENDING_PER_CHAT } from "./customer-day.js";
+import { listAgentSkillRecords } from "../../tools/skill-tools.js";
+import { tooManyWaiting } from "./customer-day.js";
 import { readCustomerFile } from "./customer-files.js";
 import { makeCustomerImage } from "./customer-images.js";
 import { writeToCustomer } from "./customer-send.js";
@@ -36,6 +39,7 @@ import {
   sendShopFileArgs,
   shopProductsArgs,
 } from "./customer-tools.tool-definition.js";
+import { plainName } from "./owner-words.js";
 import {
   applyShopCustomer,
   PreparedCustomerMessage,
@@ -80,6 +84,7 @@ async function customerChat(ctx: RunContext) {
 }
 
 const refused = { error: "This tool works only while you answer a customer." };
+const misused = (error: z.ZodError) => ({ error: z.prettifyError(error) });
 
 /** Moves a night-time follow-up to the next morning. */
 export function daytime(at: Date): Date {
@@ -98,25 +103,31 @@ async function changed(ctx: RunContext) {
 export const customerToolHandlers: ToolHandlers = {
   [SHOP_PRODUCTS]: async (ctx, call) => {
     const input = shopProductsArgs.safeParse(call.args);
+    if (!input.success) return call.finish(misused(input.error));
     const chat = await customerChat(ctx);
-    if (!chat || !input.success) return call.finish(refused);
+    if (!chat) return call.finish(refused);
     const products = await shopProducts(ctx.deps.prisma, chat, input.data.query);
     return call.finish({
       products: products.slice(0, PRODUCTS_SHOWN),
       ...(products.length > PRODUCTS_SHOWN && { more: products.length - PRODUCTS_SHOWN }),
-      ...(products.length === 0 && { note: "Nothing listed. Ask the shop instead of guessing." }),
+      ...(products.length === 0 && {
+        note: input.data.query
+          ? "Nothing matches. Try fewer words or no query, then ask the shop instead of guessing."
+          : "Nothing listed. Ask the shop instead of guessing.",
+      }),
     });
   },
 
   [SEND_SHOP_FILE]: async (ctx, call) => {
     const input = sendShopFileArgs.safeParse(call.args);
+    if (!input.success) return call.finish(misused(input.error));
     const chat = await customerChat(ctx);
-    if (!chat || !input.success) return call.finish(refused);
+    if (!chat) return call.finish(refused);
     const { prisma } = ctx.deps;
     const care = await customerCare(prisma, chat);
-    const wanted = input.data.file.toLowerCase();
+    const wanted = plainName(input.data.file);
     const file = care.files.find(
-      ({ artifactId, name }) => artifactId === input.data.file || name.toLowerCase() === wanted,
+      ({ artifactId, name }) => artifactId === input.data.file || plainName(name) === wanted,
     );
     const artifact =
       file &&
@@ -173,7 +184,8 @@ export const customerToolHandlers: ToolHandlers = {
     const input = readCustomerFileArgs.safeParse(call.args);
     const chat = await customerChat(ctx);
     const { artifacts, prisma } = ctx.deps;
-    if (!chat || !input.success || !artifacts) return call.finish(refused);
+    if (!input.success) return call.finish(misused(input.error));
+    if (!chat || !artifacts) return call.finish(refused);
     return call.finish(
       await readCustomerFile(
         prisma,
@@ -189,7 +201,7 @@ export const customerToolHandlers: ToolHandlers = {
 
   [ASK_SHOP]: async (ctx, call) => {
     const input = askShopArgs.safeParse(call.args);
-    if (!input.success) return call.finish({ error: "Give kind, need and question." });
+    if (!input.success) return call.finish(misused(input.error));
     const chat = await customerChat(ctx);
     if (!chat) return call.finish(refused);
     const { kind, need, question, draft, send_at: sendAt } = input.data;
@@ -215,8 +227,9 @@ export const customerToolHandlers: ToolHandlers = {
 
   [MAKE_CUSTOMER_IMAGE]: async (ctx, call) => {
     const input = makeCustomerImageArgs.safeParse(call.args);
+    if (!input.success) return call.finish(misused(input.error));
     const chat = await customerChat(ctx);
-    if (!chat || !input.success) return call.finish(refused);
+    if (!chat) return call.finish(refused);
     const made = await makeCustomerImage(ctx, call, chat, input.data);
     if ("error" in made) return call.finish(made);
     await changed(ctx);
@@ -225,8 +238,9 @@ export const customerToolHandlers: ToolHandlers = {
 
   [NOTE_CUSTOMER]: async (ctx, call) => {
     const input = noteCustomerArgs.safeParse(call.args);
+    if (!input.success) return call.finish(misused(input.error));
     const chat = await customerChat(ctx);
-    if (!chat || !input.success) return call.finish(refused);
+    if (!chat) return call.finish(refused);
     const { label, need, next_step: nextStep } = input.data;
     await ctx.deps.prisma.$transaction((tx) =>
       noteCustomer(tx, chat, {
@@ -245,6 +259,9 @@ export const customerToolHandlers: ToolHandlers = {
     const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
     const channels = await listCustomerChannels(ctx.deps.prisma, actor);
     if (channels.length === 0) return call.finish({ channels, note: NO_CHANNEL });
+    const skills = channels.some(({ care }) => care.skills.length)
+      ? await listAgentSkillRecords(ctx.deps.prisma, actor)
+      : [];
     return call.finish({
       channels: channels.map(({ id, provider, botName, connected, care }) => ({
         id,
@@ -256,6 +273,9 @@ export const customerToolHandlers: ToolHandlers = {
         files: care.files.map(({ name }) => name),
         asksBeforeFiles: care.sendFiles === "ask",
         productList: care.products,
+        skills: skills
+          .filter(({ id: skill }) => care.skills.includes(skill))
+          .map(({ name }) => name),
         answersCustomers: care.replies !== "off",
         ownerReadsReplies: care.replies === "review",
         newCustomers: care.newCustomers,
@@ -321,7 +341,9 @@ export const customerToolHandlers: ToolHandlers = {
         customers: count,
       })),
       customers: chats.slice(0, 60).map((chat) => ({
+        id: chat.id,
         name: chat.name,
+        ...(chat.group && { group: true }),
         channel: chat.provider,
         answering: chat.paused ? "owner" : chat.botName,
         lastAt: chat.updatedAt,
@@ -353,11 +375,8 @@ async function askOwner(
 ) {
   const { prisma, jobs } = ctx.deps;
   const asked = await prisma.$transaction(async (tx) => {
-    await lockChannelAllowance(tx, chat);
-    const waiting = await tx.customerAction.count({
-      where: { externalConversationId: chat.id, status: { in: ["pending", "making"] } },
-    });
-    if (waiting >= PENDING_PER_CHAT) return false;
+    await lockCustomerChannel(tx, chat);
+    if (await tooManyWaiting(tx, chat.id)) return false;
     const { provider: _, workspaceId: __, ...owner } = chat;
     const { id } = await createCustomerAction(tx, owner, {
       ...action,

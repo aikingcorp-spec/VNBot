@@ -37,13 +37,25 @@ import { ZaloIcon } from "../../plugins/zalo-view";
 import { ChatPicture } from "./chat-picture";
 import { WhoAnswers } from "./today";
 
+/** What the owner is writing to one customer; the same nonce never sends twice. */
+export type ReplyDraft = { text: string; files: { id: string; name: string }[]; nonce: string };
+const emptyDraft = (): ReplyDraft => ({ text: "", files: [], nonce: crypto.randomUUID() });
+type ReplyDraftProps = {
+  draft: ReplyDraft | undefined;
+  onDraft: (update: (draft: ReplyDraft | undefined) => ReplyDraft) => void;
+};
+
 /** Every customer who wrote to a bot from outside, and who answers each of them. */
 export function CustomerChats({
   openId,
   onOpen,
+  drafts,
+  onDraft,
 }: {
   openId: string | null;
   onOpen: (id?: string) => void;
+  drafts: Record<string, ReplyDraft>;
+  onDraft: (id: string, update: (draft: ReplyDraft | undefined) => ReplyDraft) => void;
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
@@ -60,13 +72,23 @@ export function CustomerChats({
           open && "hidden md:block",
         )}
       >
+        {openId ? (
+          // A chat still loading, or gone: on a phone nothing else leads out of here.
+          <Button variant="ghost" size="sm" className="mb-2 md:hidden" onClick={() => onOpen()}>
+            <ChevronLeft />
+            <Trans>Back to customers</Trans>
+          </Button>
+        ) : null}
         {chats.isPending ? (
           <div className="grid place-items-center py-10">
             <Spinner className="size-5" aria-label={t`Loading customers…`} />
           </div>
         ) : chats.isError ? (
           <p role="alert" className="p-3 text-body text-muted-foreground">
-            <Trans>Could not load your customers right now.</Trans>
+            <Trans>Could not load your customers right now.</Trans>{" "}
+            <Button variant="link" size="xs" onClick={() => void chats.refetch()}>
+              <Trans>Retry</Trans>
+            </Button>
           </p>
         ) : chats.data.length === 0 ? (
           <Empty className="py-10">
@@ -98,7 +120,13 @@ export function CustomerChats({
       </section>
       <section className={cn("min-h-0 min-w-0 flex-col", open ? "flex" : "hidden md:flex")}>
         {open ? (
-          <CustomerThread key={open.id} chat={open} onBack={() => onOpen()} />
+          <CustomerThread
+            key={open.id}
+            chat={open}
+            onBack={() => onOpen()}
+            draft={drafts[open.id]}
+            onDraft={(update) => onDraft(open.id, update)}
+          />
         ) : (
           <div className="grid flex-1 place-items-center p-6 text-body text-muted-foreground">
             <Trans>Choose a customer to read the chat.</Trans>
@@ -184,7 +212,12 @@ function CustomerRow({
   );
 }
 
-function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => void }) {
+function CustomerThread({
+  chat,
+  onBack,
+  draft,
+  onDraft,
+}: ReplyDraftProps & { chat: CustomerChat; onBack: () => void }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const nameOf = useCustomerName();
@@ -209,7 +242,7 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
   const pause = useSave({
     save: (paused: boolean, client) =>
       client.messaging.customers.setPaused({ chatId: chat.id, paused }),
-    stale: [queries.messaging.customers.list.key()],
+    stale: [queries.messaging.customers.key()],
     failed: t`Could not change who answers`,
   });
   const messages = (pages.data?.pages ?? []).toReversed().flatMap((page) => page.messages);
@@ -303,7 +336,9 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
         data-testid="customer-answering"
         className="flex flex-wrap items-center gap-3 border-t border-border bg-sidebar px-4 py-3"
       >
-        {chat.paused || chat.shopOff ? <ReplyBox chat={chat} /> : null}
+        {chat.paused || chat.shopOff ? (
+          <ReplyBox chat={chat} draft={draft} onDraft={onDraft} />
+        ) : null}
         {chat.paused || chat.shopOff ? (
           <Hand className="size-5 shrink-0 text-warning" aria-hidden="true" />
         ) : (
@@ -324,7 +359,7 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
           )}
         </p>
         {chat.isNew ? (
-          <WhoAnswers chatId={chat.id} botName={botName} />
+          <WhoAnswers chatId={chat.id} botName={botName} off={chat.shopOff} />
         ) : (
           <Field orientation="horizontal" className="w-fit gap-2">
             <FieldLabel htmlFor={switchId} className="font-normal">
@@ -413,13 +448,19 @@ function About({ chat }: { chat: CustomerChat }) {
 }
 
 /** The person's own words to the customer. A lost answer is sent again under the same nonce. */
-function ReplyBox({ chat }: { chat: CustomerChat }) {
+function ReplyBox({
+  chat,
+  draft: kept,
+  onDraft,
+}: ReplyDraftProps & {
+  chat: CustomerChat;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
-  const [text, setText] = useState("");
-  const [files, setFiles] = useState<{ id: string; name: string }[]>([]);
+  const { text, files } = kept ?? { text: "", files: [] };
+  const change = (next: (draft: ReplyDraft) => Partial<ReplyDraft>) =>
+    onDraft((now = emptyDraft()) => ({ ...now, ...next(now) }));
   const picker = useRef<HTMLInputElement>(null);
-  const nonce = useRef(crypto.randomUUID());
   const name = useCustomerName()(chat);
   const upload = useSave({
     save: async (file: File) => {
@@ -435,29 +476,25 @@ function ReplyBox({ chat }: { chat: CustomerChat }) {
       );
       return { id, name: file.name };
     },
-    onSaved: (file) => setFiles((now) => [...now, file]),
+    onSaved: (file) => change((now) => ({ files: [...now.files, file] })),
     failed: t`Could not add this file`,
   });
   const send = useSave({
-    save: (words: string, client) =>
+    save: ({ text: words, files: sent, nonce }: ReplyDraft, client) =>
       client.messaging.customers.reply({
         chatId: chat.id,
-        text: words,
-        ...(files.length && { artifactIds: files.map(({ id }) => id) }),
-        nonce: nonce.current,
+        text: words.trim(),
+        ...(sent.length && { artifactIds: sent.map(({ id }) => id) }),
+        nonce,
       }),
     stale: [queries.messaging.customers.key()],
-    onSaved: () => {
-      nonce.current = crypto.randomUUID();
-      setText("");
-      setFiles([]);
-    },
+    onSaved: () => onDraft(emptyDraft),
     failed: t`Could not send. Try again.`,
   });
   const words = text.trim();
   const ready = Boolean(words || files.length) && !send.pending && !upload.pending;
   const submit = () => {
-    if (ready) send.run(words);
+    if (ready && kept) send.run(kept);
   };
   const full = files.length >= CUSTOMER_REPLY_FILES_MAX;
   return (
@@ -482,7 +519,9 @@ function ReplyBox({ chat }: { chat: CustomerChat }) {
                 size="icon-sm"
                 disabled={send.pending}
                 aria-label={t`Remove ${file.name}`}
-                onClick={() => setFiles((now) => now.filter(({ id }) => id !== file.id))}
+                onClick={() =>
+                  change((now) => ({ files: now.files.filter(({ id }) => id !== file.id) }))
+                }
               >
                 <X />
               </Button>
@@ -520,7 +559,10 @@ function ReplyBox({ chat }: { chat: CustomerChat }) {
           maxLength={CUSTOMER_REPLY_MAX}
           value={text}
           disabled={send.pending}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            const { value } = event.target;
+            change(() => ({ text: value }));
+          }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
@@ -540,6 +582,7 @@ function MessageBubble({ message, chat }: { message: CustomerMessage; chat: Cust
   const queries = useSpaceQueries();
   const { botId } = chat;
   const nonce = useRef(crypto.randomUUID());
+  const [resent, setResent] = useState(false);
   const fromBot = message.from === "bot";
   const own = message.from !== "customer";
   const files = message.blocks.filter(
@@ -563,6 +606,8 @@ function MessageBubble({ message, chat }: { message: CustomerMessage; chat: Cust
         nonce: nonce.current,
       }),
     stale: [queries.messaging.customers.key()],
+    // It is a message of its own now, with its own way to try again.
+    onSaved: () => setResent(true),
     failed: t`Could not send. Try again.`,
   });
   const other = text || files.length || pictures.length ? "" : copyableMessageText(message);
@@ -597,7 +642,7 @@ function MessageBubble({ message, chat }: { message: CustomerMessage; chat: Cust
         <ChatPicture key={artifactId} botId={botId} artifactId={artifactId} />
       ))}
       <DeliveryNote delivery={message.delivery} />
-      {message.from === "shop" && message.delivery === "failed" ? (
+      {message.from === "shop" && message.delivery === "failed" && !resent ? (
         <Button
           variant="link"
           size="xs"

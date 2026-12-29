@@ -233,6 +233,8 @@ export interface SendUserMessageInput {
   crossSpaceSenderBotId?: string;
   /** When false, persist the user message without starting a run (team-chat transcript). */
   createRun?: boolean;
+  /** A message from nobody in the Space is quiet unless this says it waits for them. */
+  markUnread?: boolean;
   /** When true, start a new run even if the bot is already busy (team-chat delivery). */
   allowParallelRun?: boolean;
   /** Model every routine in an inbound delivery agreed on. */
@@ -391,6 +393,7 @@ export async function sendUserMessage(
         blocks: input.blocks,
         authorUserId: input.authorUserId,
         clientNonce: input.clientNonce,
+        markUnread: input.markUnread,
       });
       if (
         input.crossSpaceSenderBotId &&

@@ -231,3 +231,48 @@ it("keeps personal QR and session in memory, listens for self messages and space
   personal.stop();
   expect(listener.stop).toHaveBeenCalledOnce();
 });
+
+it("keeps a saved sign-in when Zalo cannot be reached, and drops one Zalo refuses", async () => {
+  const start = (error: unknown) =>
+    new Personal(
+      async () => {},
+      async () => {},
+    ).start("{}", { login: async () => Promise.reject(error), loginQR: vi.fn() } as never);
+  await expect(start(new TypeError("fetch failed"))).rejects.toMatchObject({
+    message: "unavailable",
+  });
+  await expect(start(new Error("Failed to fetch login info: Bad Gateway"))).rejects.toMatchObject({
+    message: "unavailable",
+  });
+  await expect(start(new Error("Đăng nhập thất bại"))).rejects.toMatchObject({
+    message: "login_required",
+  });
+});
+
+it("hands messages on in the order they came, past a friend list that fails once", async () => {
+  const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
+  const friends = vi
+    .fn(async () => [{ userId: "friend" }])
+    .mockRejectedValueOnce(new Error("busy"));
+  const events: { type: string; message?: { text: string } }[] = [];
+  const personal = new Personal(
+    async (event) => void events.push(event as never),
+    async () => {},
+    { people: "strangers", groups: false },
+  );
+  await personal.start("{}", {
+    login: async () => ({ listener, getOwnId: () => "shop", getAllFriends: friends }),
+    loginQR: vi.fn(),
+  } as never);
+  for (const content of ["one", "two"])
+    listener.emit("message", {
+      threadId: "customer",
+      type: 0,
+      isSelf: false,
+      data: { uidFrom: "customer", msgId: content, content },
+    });
+  await vi.waitFor(() =>
+    expect(events.flatMap(({ message }) => message?.text ?? [])).toEqual(["one", "two"]),
+  );
+  expect(events.some(({ type }) => type === "status")).toBe(false);
+});

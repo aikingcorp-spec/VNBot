@@ -3,12 +3,13 @@ import { Button, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { fetchArtifactBlob } from "../../../lib/pages/artifact-open";
+import { selectedSpaceId } from "../../../lib/query/rpc";
 
 /** A picture in a customer's chat: theirs, or one the bot made. */
 export function ChatPicture({ botId, artifactId }: { botId: string; artifactId: string }) {
   const { t } = useLingui();
   const picture = useQuery({
-    queryKey: ["shop-picture", botId, artifactId],
+    queryKey: ["shop-picture", selectedSpaceId(), botId, artifactId],
     queryFn: () => fetchArtifactBlob({ botId }, artifactId),
     staleTime: Number.POSITIVE_INFINITY,
   });

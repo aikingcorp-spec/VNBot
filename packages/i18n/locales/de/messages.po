@@ -1517,6 +1517,10 @@ msgstr "Eine kostenlose Testphase wurde hier bereits genutzt. Support-Referenz: 
 msgid "A link from a bot can lead somewhere other than it shows."
 msgstr "Ein Link von einem Bot kann woandershin führen, als angezeigt wird."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "A list that is no longer there"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3290,6 +3294,11 @@ msgid "Asks something the bot does not know"
 msgstr "Fragt etwas, das der Bot nicht weiß"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks you before a price you have not given"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "Fragt dich zuerst"
 
@@ -4832,6 +4841,11 @@ msgstr "Kanal"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
 msgstr "Kanal"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Channel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -10344,6 +10358,10 @@ msgid "Dictation failed."
 msgstr "Diktieren fehlgeschlagen."
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not reach {customer}: {thing}"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
 msgstr "„{thing}“ nicht an {customer} gesendet: nicht auf deiner Liste"
 
@@ -12059,6 +12077,11 @@ msgstr "Antwort auf {0} vergessen"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
 msgstr "Setze diese Freigabe zurück, um beim nächsten Mal zwischen Freisprechbetrieb und manueller Steuerung zu wählen."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Forgets the answer to"
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -20030,8 +20053,11 @@ msgstr "Benachrichtigungen wieder einschalten"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Retry"
 msgstr "Erneut versuchen"
 
@@ -23585,6 +23611,10 @@ msgstr "Der Bot hat dieses Bild für sie erstellt"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "Der Bot hatte ein Problem und konnte nicht antworten. Schreib ihnen selbst"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Der Bot schlägt vor, ihnen später zu schreiben"
@@ -24230,6 +24260,11 @@ msgstr "Diese Datei ist zu groß zum Importieren."
 #: apps/mobile/app/artifact.tsx
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "Diese Datei ist zu groß für die Vorschau. Teile sie, um sie in einer anderen App zu öffnen."
+
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "This file is too large. The most is {0}."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."

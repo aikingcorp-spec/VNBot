@@ -1518,6 +1518,10 @@ msgstr "此處已使用過免費試用。支援參考編號：{reference}。"
 msgid "A link from a bot can lead somewhere other than it shows."
 msgstr "機器人傳來的連結可能會前往與顯示內容不同的地方。"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "A list that is no longer there"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3291,6 +3295,11 @@ msgid "Asks something the bot does not know"
 msgstr "詢問機器人不知道的問題"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks you before a price you have not given"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "先詢問你"
 
@@ -4833,6 +4842,11 @@ msgstr "頻道"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
 msgstr "管道"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Channel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -10345,6 +10359,10 @@ msgid "Dictation failed."
 msgstr "語音輸入失敗。"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not reach {customer}: {thing}"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
 msgstr "未向{customer}傳送「{thing}」：不在您的列表中"
 
@@ -12060,6 +12078,11 @@ msgstr "忘記對{0}的回覆"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
 msgstr "清除此核准後，下次即可選擇免持或手動控制。"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Forgets the answer to"
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -20031,8 +20054,11 @@ msgstr "恢復通知"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Retry"
 msgstr "重試"
 
@@ -23586,6 +23612,10 @@ msgstr "機器人為他們產生了這張圖片"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "機器人遇到問題，無法回覆。請親自聯繫客戶"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "機器人建議稍後再聯繫他們"
@@ -24231,6 +24261,11 @@ msgstr "此檔案太大，無法匯入。"
 #: apps/mobile/app/artifact.tsx
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "此檔案過大,無法預覽。請分享檔案,以便在其他應用程式中開啟。"
+
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "This file is too large. The most is {0}."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."

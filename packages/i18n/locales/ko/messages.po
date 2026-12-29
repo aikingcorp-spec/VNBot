@@ -1517,6 +1517,10 @@ msgstr "여기에서 이미 무료 체험을 사용했습니다. 지원 참조 �
 msgid "A link from a bot can lead somewhere other than it shows."
 msgstr "봇이 보낸 링크는 표시된 주소와 다른 곳으로 연결될 수 있습니다."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "A list that is no longer there"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3290,6 +3294,11 @@ msgid "Asks something the bot does not know"
 msgstr "봇이 모르는 질문"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks you before a price you have not given"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "먼저 사용자에게 물어봄"
 
@@ -4832,6 +4841,11 @@ msgstr "채널"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
 msgstr "채널"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Channel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -10344,6 +10358,10 @@ msgid "Dictation failed."
 msgstr "받아쓰기에 실패했습니다."
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not reach {customer}: {thing}"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
 msgstr "{customer}에게 “{thing}”을(를) 보내지 않았습니다: 목록에 없음"
 
@@ -12059,6 +12077,11 @@ msgstr "{0}에 대한 답변 잊기"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
 msgstr "이 승인을 해제하면 다음에 핸즈프리 또는 수동 제어를 선택할 수 있습니다."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Forgets the answer to"
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -20030,8 +20053,11 @@ msgstr "알림 다시 켜기"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Retry"
 msgstr "다시 시도"
 
@@ -23585,6 +23611,10 @@ msgstr "봇이 고객을 위해 이 이미지를 만들었습니다"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "봇에 문제가 생겨 응답하지 못했습니다. 직접 연락해 주세요"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "봇이 나중에 연락할 것을 제안합니다"
@@ -24230,6 +24260,11 @@ msgstr "이 파일은 너무 커서 가져올 수 없습니다."
 #: apps/mobile/app/artifact.tsx
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "이 파일은 너무 커서 미리볼 수 없습니다. 공유하여 다른 앱에서 여세요."
+
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "This file is too large. The most is {0}."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."

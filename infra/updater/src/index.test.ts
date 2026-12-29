@@ -906,8 +906,8 @@ describe("updater orchestration", () => {
   it("does not call a run finished while it still shows the tag the run replaced", async () => {
     const fixture = await deployment("RAKAZO_IMAGE_TAG=v1.0.0\n");
     await mkdir(path.join(fixture.deployDir, ".git"));
-    const looking = Promise.withResolvers<void>();
-    const look = Promise.withResolvers<void>();
+    const looking = deferred<void>();
+    const look = deferred<void>();
     let readingState = false;
     const run: UpdaterCommandRunner = async (command, args) => {
       if (command === "docker" && args.includes("ghcr.io/aikingcorp-spec/vnbot/app:edge")) {

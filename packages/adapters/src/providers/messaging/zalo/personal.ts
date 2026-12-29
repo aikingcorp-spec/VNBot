@@ -1,5 +1,5 @@
 import { ZALO_DEFAULT_AUDIENCE } from "@rakazo/contracts";
-import { abortableDelay } from "@rakazo/core";
+import { abortableDelay, retry } from "@rakazo/core";
 import type { API, Credentials as Login, Message, Zalo } from "zca-js";
 import { imageHeaderDimensions } from "../../../media/image-dimensions.js";
 import { fields, media, str, timestamp } from "./common.js";
@@ -56,16 +56,18 @@ export class Personal {
     if (!this.api || !person) return false;
     // A list that cannot be read answers nobody, and shows as a problem on the connection.
     // Share a lookup across a burst, but don't cache a stranger after they become a friend.
-    this.friends ??= this.api
-      .getAllFriends()
-      .then((list) => {
+    const { api } = this;
+    this.friends ??= retry(
+      async () => {
+        const list = await api.getAllFriends();
         if (!Array.isArray(list) || list.length >= 20000 || list.some((f) => !str(f.userId)))
           throw new ChannelFailure("unavailable");
         return new Set(list.map((f) => str(f.userId)));
-      })
-      .finally(() => {
-        this.friends = undefined;
-      });
+      },
+      { attempts: 3, delayMs: [1000, 3000], delay: this.wait, retryable: () => true },
+    ).finally(() => {
+      this.friends = undefined;
+    });
     return !(await this.friends).has(person);
   }
   private groupNames = new Map<string, string>();
@@ -76,10 +78,25 @@ export class Personal {
     const [info] = await Promise.allSettled([api.getGroupInfo(id)]);
     if (info.status === "rejected") return "";
     const name = str(fields(info.value.gridInfoMap[id]).name).slice(0, 150);
-    this.groupNames.set(id, name);
+    if (name) this.groupNames.set(id, name);
+    if (this.groupNames.size > 512) this.groupNames.delete(this.groupNames.keys().next().value!);
     return name;
   }
+  private order: Promise<unknown> = Promise.resolve();
+  /** Hands messages on in the order they came, however long looking up each one's sender takes. */
   private async receive(api: API, event: Message) {
+    const before = this.order;
+    const sending = this.sending;
+    const read = this.read(api, event);
+    this.order = Promise.allSettled([before, read]);
+    await before;
+    const message = await read;
+    if (!message) return;
+    // A self echo can arrive before sendMessage returns the provider handle.
+    if (message.self) await sending;
+    await this.emit({ type: "inbound", message });
+  }
+  private async read(api: API, event: Message) {
     const data = event.data;
     if (!data || typeof data !== "object" || !("uidFrom" in data)) return;
     if (
@@ -99,14 +116,11 @@ export class Personal {
         return;
     } else if (event.type !== 0 || (!event.isSelf && str(data.uidFrom) !== event.threadId)) return;
     const person = event.type === 0 ? event.threadId : str(data.uidFrom);
-    const sending = this.sending;
     if (!(await this.allowed(person))) return;
     const message = personalMessage(event);
     if (!message) return;
     if (message.group) message.groupName = (await this.groupName(api, message.chat)) || undefined;
-    // A self echo can arrive before sendMessage returns the provider handle.
-    if (message.self) await sending;
-    await this.emit({ type: "inbound", message });
+    return message;
   }
   async start(session?: string, client?: Pick<Zalo, "login" | "loginQR">) {
     const zalo =
@@ -150,8 +164,14 @@ export class Personal {
       api.listener.on("closed", () => void this.emit({ type: "status", error: "login_required" }));
       api.listener.on("error", () => void this.emit({ type: "status", error: "unavailable" }));
       api.listener.start();
-    } catch {
-      throw new ChannelFailure("login_required");
+    } catch (error) {
+      // A saved sign-in that Zalo did not turn down is kept for the next try: the network, or Zalo
+      // itself, may be out for a moment, and scanning again would cost the owner for nothing.
+      const refusedByZalo =
+        !session || /Đăng nhập thất bại|Khởi tạo ngữ cảnh/.test((error as Error)?.message);
+      throw refusedByZalo || error instanceof SyntaxError
+        ? new ChannelFailure("login_required")
+        : new ChannelFailure("unavailable");
     }
   }
   stop() {

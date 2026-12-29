@@ -2,11 +2,16 @@ import type { Actor, CustomerChat } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import type { SidebarPreviewMessage } from "../threads/preview-messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
 import { readStateFor, unreadFor } from "../threads/thread-reads.js";
+import { customerDeliveries } from "./customer-care.js";
 
 const LIST_SIZE = 200;
+/** A run leaves its prompt and notes in the thread too, so the last words said are further back. */
+const PREVIEW_FROM = 8;
+const TRANSCRIPT_KEY = "teamchat-transcript:";
 
 /**
  * Chats that customers started with the shop. They belong to the person who connected the
@@ -37,6 +42,7 @@ export async function listCustomerChats(
       participantNames: true,
       channelPaused: true,
       updatedAt: true,
+      conversationId: true,
       botId: true,
       bot: { select: { name: true } },
       thread: { select: { id: true, reads: readStateFor(actor.userId) } },
@@ -46,7 +52,7 @@ export async function listCustomerChats(
   });
   const ids = rows.map((row) => row.id);
   const [threads, notes, off, asides] = await Promise.all([
-    withNewestThreadMessages(prisma, rows, 1),
+    withNewestThreadMessages(prisma, rows, PREVIEW_FROM),
     customerNotes(prisma, ids),
     prisma.customerChannel.findMany({
       where: {
@@ -64,6 +70,18 @@ export async function listCustomerChats(
       select: { externalConversationId: true, kind: true, summary: true },
     }),
   ]);
+  const byBot = ({ role, clientNonce }: SidebarPreviewMessage) =>
+    role === "bot" && !clientNonce?.startsWith(CUSTOMER_REPLY_KEY);
+  // Only what was said: a reply still waiting for the owner has not reached the customer.
+  const sent = await customerDeliveries(
+    prisma,
+    rows.map((row) => row.conversationId),
+    threads.flatMap((row) => row.thread?.messages.filter(byBot).map(({ id }) => id) ?? []),
+  );
+  const said = (message: SidebarPreviewMessage) =>
+    byBot(message)
+      ? sent.has(message.id)
+      : message.role === "bot" || message.clientNonce?.startsWith(TRANSCRIPT_KEY);
   const aside = (id: string, kind: string) =>
     asides.find((row) => row.externalConversationId === id && row.kind === kind);
   return threads.flatMap((row) =>
@@ -75,7 +93,7 @@ export async function listCustomerChats(
           group: row.externalKey.startsWith("group:"),
           botId: row.botId,
           botName: row.bot.name,
-          preview: previewFromBlocks(row.thread.messages[0]?.blocks),
+          preview: previewFromBlocks(row.thread.messages.find(said)?.blocks),
           unread: unreadFor(row.thread),
           paused: Boolean(row.channelPaused),
           note: notes.get(row.id) ?? null,

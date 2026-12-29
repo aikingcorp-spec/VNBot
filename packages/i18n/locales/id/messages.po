@@ -1511,6 +1511,10 @@ msgstr "Uji coba gratis sudah digunakan di sini. Referensi dukungan: {reference}
 msgid "A link from a bot can lead somewhere other than it shows."
 msgstr "Tautan dari bot bisa mengarah ke tempat yang berbeda dari yang ditampilkan."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "A list that is no longer there"
+msgstr ""
+
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3284,6 +3288,11 @@ msgid "Asks something the bot does not know"
 msgstr "Menanyakan hal yang tidak diketahui bot"
 
 #: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Asks you before a price you have not given"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "Bertanya kepada Anda terlebih dahulu"
 
@@ -4826,6 +4835,11 @@ msgstr "saluran"
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
 msgstr "Saluran"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Channel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -10338,6 +10352,10 @@ msgid "Dictation failed."
 msgstr "Dikte gagal."
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "Did not reach {customer}: {thing}"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
 msgstr "Tidak mengirim “{thing}” ke {customer}: tidak ada di daftar Anda"
 
@@ -12053,6 +12071,11 @@ msgstr "Lupakan jawaban untuk {0}"
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
 msgstr "Lupakan persetujuan ini untuk memilih kontrol bebas genggam atau manual lain kali."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Forgets the answer to"
+msgstr ""
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -20024,8 +20047,11 @@ msgstr "Lanjutkan notifikasi"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "Retry"
 msgstr "Coba lagi"
 
@@ -23579,6 +23605,10 @@ msgstr "Bot membuat gambar ini untuk mereka"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "Bot mengalami masalah dan tidak dapat menjawab. Balas mereka sendiri"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Bot menyarankan untuk menghubungi mereka nanti"
@@ -24224,6 +24254,11 @@ msgstr "File ini terlalu besar untuk diimpor."
 #: apps/mobile/app/artifact.tsx
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "File ini terlalu besar untuk dipratinjau. Bagikan untuk membukanya di aplikasi lain."
+
+#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "This file is too large. The most is {0}."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."

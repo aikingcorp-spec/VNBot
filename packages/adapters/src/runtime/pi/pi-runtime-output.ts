@@ -500,6 +500,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
       } else if (toolWorkPendingFinal && !request.allowSilentEmpty) {
         throw new ModelOutputError(MISSING_TOOL_FINAL_RESPONSE_ERROR);
       } else if (wouldEndEmpty()) {
+        if (request.emptyFails) throw new ModelOutputError(MISSING_TOOL_FINAL_RESPONSE_ERROR);
         streamed = request.emptyResponseText?.trim() || "No response. Try again.";
         queue.push({ type: "text", text: streamed });
       }

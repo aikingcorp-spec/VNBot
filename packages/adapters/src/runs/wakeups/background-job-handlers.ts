@@ -84,6 +84,7 @@ import type { MemoryProviderResolver } from "../../memory/memory-provider-factor
 import { customerActionDue } from "../../messaging/customers/customer-actions.js";
 import { settleInboundMessage } from "../../messaging/intake/settle-inbound.js";
 import type { MessagingDelivery } from "../../messaging/messaging-delivery.js";
+import { outboundThreadSpace } from "../../messaging/messaging-outbound-queue.js";
 import type { TeamChat } from "../../messaging/team-chat/team-chat.js";
 import type { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { pollPurchase } from "../../payments/purchase-poll.js";
@@ -351,11 +352,7 @@ export function createBackgroundJobHandlers(deps: {
           where: { id: outboundId },
           select: { threadId: true, identityId: true },
         });
-        if (outbound?.threadId)
-          return deps.prisma.thread.findUnique({
-            where: { id: outbound.threadId },
-            select: { spaceId: true },
-          });
+        if (outbound?.threadId) return outboundThreadSpace(deps.prisma, outbound.threadId);
         return outbound?.identityId
           ? deps.prisma.messagingIdentity.findUnique({
               where: { id: outbound.identityId },

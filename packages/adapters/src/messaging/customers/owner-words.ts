@@ -14,10 +14,17 @@ export async function ownerWords(ctx: RunContext): Promise<string[]> {
   });
   return said.flatMap((message) =>
     storedMessageBlocks(message).flatMap((block) =>
-      block.kind === "text" ? [block.text] : block.kind === "file" ? [block.name] : [],
+      block.kind === "text"
+        ? [block.text]
+        : (block.kind === "file" || block.kind === "image") && block.name
+          ? [block.name]
+          : [],
     ),
   );
 }
+
+/** Two devices can write one file name differently: in case, or in how its accents are stored. */
+export const plainName = (name: string) => name.normalize("NFC").trim().toLowerCase();
 
 /**
  * The files in this chat, newest first: what the owner sent and what the bot made or attached.
