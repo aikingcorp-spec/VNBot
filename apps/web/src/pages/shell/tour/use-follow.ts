@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useNow } from "@rakazo/chat-ui/hooks";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 export type Followed = {
   left: number;
@@ -40,34 +41,30 @@ export function useFollow(
   const start = useEffectEvent(begin);
   const found = useEffectEvent(onFound);
   const target = useEffectEvent(() => visible(find()));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each step starts over
+  const known = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    let known: HTMLElement | null = null;
+    known.current = null;
     start();
-    const look = () => {
-      const el = target();
-      if (el && el !== known) {
-        el.scrollIntoView?.({ block: "center", inline: "nearest" });
-        found();
-      }
-      known = el;
-      setStand(standIn(el));
-      const box = el?.getBoundingClientRect();
-      setRect((was) => {
-        if (!box) return null;
-        const { left, top, right, bottom } = box;
-        if (was?.left === left && was.top === top && was.right === right && was.bottom === bottom)
-          return was;
-        return { left, top, right, bottom, title: el!.matches('[data-slot="dialog-title"]') };
-      });
-    };
-    look();
-    const timer = window.setInterval(look, LOOK_EVERY_MS);
-    window.addEventListener("resize", look);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("resize", look);
-    };
   }, [at]);
+  const look = useEffectEvent(() => {
+    const el = target();
+    if (el && el !== known.current) {
+      el.scrollIntoView?.({ block: "center", inline: "nearest" });
+      found();
+    }
+    known.current = el;
+    setStand(standIn(el));
+    const box = el?.getBoundingClientRect();
+    setRect((was) => {
+      if (!box) return null;
+      const { left, top, right, bottom } = box;
+      if (was?.left === left && was.top === top && was.right === right && was.bottom === bottom)
+        return was;
+      return { left, top, right, bottom, title: el!.matches('[data-slot="dialog-title"]') };
+    });
+  });
+  // Nothing tells when a place has opened, scrolled or moved, so it is looked for again.
+  const now = useNow(LOOK_EVERY_MS);
+  useEffect(() => look(), [at, now]);
   return { stand, rect };
 }

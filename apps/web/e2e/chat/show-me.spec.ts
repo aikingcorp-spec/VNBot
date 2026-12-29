@@ -69,7 +69,7 @@ for (const width of [390, 1280]) {
     await guide.getByRole("button", { name: "Dẫn tôi đi: Cơ bản" }).click();
     const tour = page.locator("[data-tour]");
     const arrived = () =>
-      tour.evaluate((el) => Promise.all(el.getAnimations().map((move) => move.finished)));
+      tour.evaluate((el) => Promise.allSettled(el.getAnimations().map((move) => move.finished)));
     for (const [index, id] of ["message", "model", "bot", "app", "routine"].entries()) {
       await expect(tour).toHaveAttribute("data-tour", id);
       await expect(tour).toContainText(`${index + 1}/5`);
