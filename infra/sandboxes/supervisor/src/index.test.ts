@@ -248,7 +248,7 @@ describe("sandbox supervisor HTTP boundary", () => {
     expect(Buffer.byteLength(JSON.stringify(payload))).toBeLessThan(
       supervisorRequestBodyLimit("POST", "/computers/id/files", limit),
     );
-    expect(supervisorFileWriteSchema().safeParse(payload).success).toBe(false);
+    expect(supervisorFileWriteSchema(10 * 1024 * 1024).safeParse(payload).success).toBe(false);
     expect(
       supervisorFileWriteSchema(limit).safeParse({
         path: "large.txt",
