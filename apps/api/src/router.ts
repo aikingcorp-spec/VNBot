@@ -52,6 +52,7 @@ import type {
   UserDeviceGateway,
   verifyModelServesAgents,
   WorkActivities,
+  ZaloChannel,
 } from "@rakazo/adapters";
 import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
@@ -211,6 +212,7 @@ export interface RouterDeps {
   artifacts: ArtifactStore;
   dataDir: string;
   messagingInstallations?: MessagingInstallations;
+  zalo?: ZaloChannel;
   deploymentMessagingSettings?: DeploymentMessagingSettings;
   personalLinq?: PersonalLinqInstallations;
   messagingWebhookOrigin?: string;

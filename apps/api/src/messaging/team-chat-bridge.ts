@@ -73,6 +73,7 @@ export interface TeamChatBridgeDeps {
 }
 
 type TargetBot = { id: string; spaceId: string; userId: string };
+type CustomerDelivery = { self: boolean; time: Date };
 
 type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0] & {
   externalConversation: { workspaceId: string };
@@ -121,7 +122,7 @@ export class TeamChatBridge {
 
   async receive(
     message: TeamChatInboundMessage,
-    options: { defer?: boolean } = {},
+    options: { defer?: boolean; customer?: CustomerDelivery } = {},
   ): Promise<TeamChatInboundTarget> {
     if (this.deps.workspaceId && message.workspaceId !== this.deps.workspaceId)
       throw new Error("Messaging workspace mismatch");
@@ -134,7 +135,12 @@ export class TeamChatBridge {
       : message.kind === "ambient"
         ? "observed"
         : "received";
-    const { recorded, editFiles, accepted } = await this.record(conversation, message, status);
+    const { recorded, editFiles, accepted } = await this.record(
+      conversation,
+      message,
+      status,
+      options.customer,
+    );
     if (message.kind !== "ambient") {
       const externalMessageId = recorded.id;
       this.deps.acknowledge?.(message.conversationId, message.eventId, () =>
@@ -322,6 +328,7 @@ export class TeamChatBridge {
     },
     message: TeamChatInboundMessage,
     status: "received" | "observed" | "deferred",
+    customer?: CustomerDelivery,
   ) {
     const write = async () => {
       const existing = await this.deps.prisma.externalMessage.findUnique({
@@ -360,6 +367,41 @@ export class TeamChatBridge {
           })
         : undefined;
       return this.deps.prisma.$transaction(async (tx) => {
+        // Only a new delivery can change takeover or the reply window. A replay after
+        // the owner resumed the bot must not pause it again.
+        let quiet = false;
+        if (customer) {
+          const current = await tx.externalConversation.update({
+            where: {
+              id: conversation.id,
+              botId: conversation.botId,
+              spaceId: conversation.spaceId,
+            },
+            data: customer.self ? { channelPaused: true } : { updatedAt: new Date() },
+            select: { channelPaused: true, channelInboundAt: true },
+          });
+          quiet = Boolean(current.channelPaused);
+          if (!customer.self) {
+            await tx.externalConversation.update({
+              where: { id: conversation.id },
+              data: {
+                channelPaused: quiet,
+                channelInboundAt:
+                  current.channelInboundAt && current.channelInboundAt > customer.time
+                    ? current.channelInboundAt
+                    : customer.time,
+              },
+            });
+          } else {
+            await tx.externalMessage.updateMany({
+              where: {
+                externalConversationId: conversation.id,
+                status: { in: ["observed", "received"] },
+              },
+              data: { status: "ignored" },
+            });
+          }
+        }
         const live = {
           kind: message.kind,
           status,
@@ -381,9 +423,12 @@ export class TeamChatBridge {
         const recorded = existing
           ? { ...existing, ...live }
           : await tx.externalMessage.create({
-              data: { ...messageFields(conversation.id, message), status },
+              data: {
+                ...messageFields(conversation.id, message),
+                status: quiet ? "ignored" : status,
+              },
             });
-        await this.scheduleIn(tx, recorded.id, conversation.id, status, message);
+        if (!quiet) await this.scheduleIn(tx, recorded.id, conversation.id, status, message);
         return { recorded, accepted: true, editFiles };
       });
     };

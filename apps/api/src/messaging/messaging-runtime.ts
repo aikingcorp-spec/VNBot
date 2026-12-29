@@ -8,7 +8,12 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import { createAdapterContext } from "@rakazo/adapter-kit";
-import type { MessagingDelivery, MessagingInstallations, TeamChat } from "@rakazo/adapters";
+import type {
+  MessagingDelivery,
+  MessagingInstallations,
+  TeamChat,
+  ZaloChannel,
+} from "@rakazo/adapters";
 import {
   applyMessagingOutboundStatus,
   createMessagingTeamChatHistory,
@@ -77,13 +82,15 @@ export function messagingRouterStatus(
   openSignup: boolean,
   channelBotId?: string,
 ) {
+  const linkable = (platforms: ReturnType<MessagingSurface["platforms"]>) =>
+    platforms.filter((p) => p.capabilities.direct || p.capabilities.groups).map((p) => p.provider);
   return {
     enabled: Boolean(messaging),
     get providers() {
-      return messaging?.platforms().map((platform) => platform.provider) ?? [];
+      return linkable(messaging?.platforms() ?? []);
     },
     resolveProviders: messaging?.resolvePlatforms
-      ? async () => (await messaging.resolvePlatforms!()).map((platform) => platform.provider)
+      ? async () => linkable(await messaging.resolvePlatforms!())
       : undefined,
     get addresses() {
       return messagingAddresses(messaging?.platforms() ?? []);
@@ -111,6 +118,8 @@ export async function startMessagingRuntime({
   env,
   messaging,
   messagingInstallations,
+  channel,
+  localWorker,
   delivery,
   teamChat,
 }: {
@@ -124,6 +133,8 @@ export async function startMessagingRuntime({
   env: AppEnv;
   messaging: MessagingSurface;
   messagingInstallations: MessagingInstallations | undefined;
+  channel?: ZaloChannel;
+  localWorker?: boolean;
   delivery: MessagingDelivery;
   teamChat: TeamChat;
 }): Promise<{ stopReceiving: () => Promise<void>; stop: () => Promise<void> }> {
@@ -206,6 +217,19 @@ export async function startMessagingRuntime({
     }
     return bridge;
   };
+  const stopChannels = await channel?.listen(async (botId, message, customer) => {
+    const bridge = new TeamChatBridge({
+      prisma,
+      teamChat,
+      jobs,
+      storeAttachment: stores.teamChat,
+      providerId: "zalo",
+      botId,
+      workspaceId: message.workspaceId,
+    });
+    await bridge.receive(message, { customer });
+  });
+  const stopLocalWorker = localWorker ? await channel?.startWorker(env.dataDir) : undefined;
   const handleBusinessInbound = async (
     event: Extract<MessagingInboundEvent, { type: "message" }>,
   ) => {
@@ -338,6 +362,8 @@ export async function startMessagingRuntime({
       // Downloads still running here get what is left of the grace; then their jobs take over.
       await inbound.handOffPending();
       receipts.stop();
+      await stopChannels?.();
+      await stopLocalWorker?.();
       await messaging.shutdown?.();
     },
   };

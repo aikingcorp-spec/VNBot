@@ -141,6 +141,7 @@ export interface TranscriptFiles {
 }
 
 const CONVERSATION = {
+  channelPaused: true,
   id: true,
   provider: true,
   conversationId: true,
@@ -536,7 +537,11 @@ export class TeamChat {
           })
         : null;
       const policy =
-        bot && (conversation.teamChatAmbientEnabled ?? bot.teamChatAmbientEnabled) ? bot : null;
+        bot &&
+        (conversation.channelPaused === false ||
+          (conversation.teamChatAmbientEnabled ?? bot.teamChatAmbientEnabled))
+          ? bot
+          : null;
       const parsedPolicies = AutomatedSenderPoliciesSchema.safeParse(
         conversation.automatedSenderPolicies,
       );
@@ -661,26 +666,29 @@ export class TeamChat {
       .find(
         (message) => message.senderIsBot && senderPolicies[message.senderId]?.mode === "action",
       );
-    const decision = actionable
-      ? {
-          act: true,
-          reason: `${actionable.senderName} is configured as actionable.`,
-          askedByEventId: actionable.providerEventId,
-        }
-      : this.deps.judge
-        ? await this.deps.judge.decide({
-            bot: policy,
-            channelId: conversation.conversationId,
-            channelName: conversation.displayName ?? undefined,
-            rules,
-            messages: judged.map((message) => ({
-              eventId: message.providerEventId,
-              senderId: message.senderId,
-              senderName: message.senderName,
-              content: said(message),
-            })),
-          })
-        : { act: false, reason: "Ambient engagement judge is unavailable." };
+    const decision =
+      conversation.channelPaused === false
+        ? { act: true, askedByEventId: latest.providerEventId, reason: undefined }
+        : actionable
+          ? {
+              act: true,
+              reason: `${actionable.senderName} is configured as actionable.`,
+              askedByEventId: actionable.providerEventId,
+            }
+          : this.deps.judge
+            ? await this.deps.judge.decide({
+                bot: policy,
+                channelId: conversation.conversationId,
+                channelName: conversation.displayName ?? undefined,
+                rules,
+                messages: judged.map((message) => ({
+                  eventId: message.providerEventId,
+                  senderId: message.senderId,
+                  senderName: message.senderName,
+                  content: said(message),
+                })),
+              })
+            : { act: false, reason: "Ambient engagement judge is unavailable." };
     if (!decision.act) {
       await this.markIgnored(evaluated, now);
       return;
@@ -867,7 +875,11 @@ export class TeamChat {
   }
 
   /** A workspace that removed the bot gets no more answers; the static workspace always does. */
-  private async available(conversation: { conversationId: string }): Promise<boolean> {
+  private async available(conversation: {
+    conversationId: string;
+    channelPaused?: boolean | null;
+  }): Promise<boolean> {
+    if (conversation.channelPaused) return false;
     const installationId = /^[^~:]+~([^:]+):/.exec(conversation.conversationId)?.[1];
     if (!installationId) return true;
     return (await this.deps.isInstallationActive?.(installationId)) ?? false;
