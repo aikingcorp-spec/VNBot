@@ -95,7 +95,7 @@ async function deleteAccount(
     });
     const events = createThreadEvents(prisma, realtime);
     const { installations: messagingInstallations, channel } = configuredMessaging({
-      channel: { realtime, encryptionKey: env.encryptionKey },
+      channel: { realtime, encryptionKey: env.encryptionKey, origin: undefined },
       prisma,
       secrets,
       jobs,

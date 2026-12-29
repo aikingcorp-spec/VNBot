@@ -47,7 +47,8 @@ export type ChannelDeps = {
   jobs: JobPublisher;
   realtime: RealtimeFanout;
   encryptionKey: string;
-  origin?: string;
+  /** Where the internet reaches this server. Every process has to say, or Zalo Bot stays polled. */
+  origin: string | undefined;
   remoteOrigin?: () => string | undefined;
 };
 export type Row = MessagingInstallation;

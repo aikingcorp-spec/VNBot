@@ -236,7 +236,11 @@ async function main() {
     remoteDiskHome: home instanceof RemoteDiskAgentHomeStore ? home : undefined,
   });
   const { messaging, channel, isActive } = configuredMessaging({
-    channel: { realtime, encryptionKey: env.encryptionKey },
+    channel: {
+      realtime,
+      encryptionKey: env.encryptionKey,
+      origin: messagingEnv.inboundOrigin ?? env.webOrigin,
+    },
     prisma,
     secrets,
     jobs,

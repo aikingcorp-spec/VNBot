@@ -229,7 +229,7 @@ export function configuredMessaging(input: {
   channel?: {
     realtime: RealtimeFanout;
     encryptionKey: string;
-    origin?: string;
+    origin: string | undefined;
     remoteOrigin?: () => string | undefined;
   };
   prisma: PrismaClient;

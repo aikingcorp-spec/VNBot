@@ -39,7 +39,14 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
     const realtime = new InMemoryRealtimeFanout();
     const encryptionKey = "test-channel-key";
     const secrets = new EncryptedSecretStore(encryptionKey);
-    const channel = new ZaloChannel({ prisma, secrets, jobs, realtime, encryptionKey });
+    const channel = new ZaloChannel({
+      prisma,
+      secrets,
+      jobs,
+      realtime,
+      encryptionKey,
+      origin: undefined,
+    });
     const events = createThreadEvents(prisma, realtime);
     const chat = new TeamChat({
       prisma,

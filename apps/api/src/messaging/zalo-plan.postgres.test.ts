@@ -44,6 +44,7 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
       jobs,
       realtime,
       encryptionKey,
+      origin: undefined,
     });
     dir = await mkdtemp(join(tmpdir(), "zalo-plan-"));
     const resources = { computerAllowanceCents: 1, computerHours: 1, storageGB: 1 };
