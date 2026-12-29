@@ -57,7 +57,8 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
   ]);
   const nonces = new Map(stored.map((row) => [row.id, row.clientNonce ?? ""]));
   const senders = new Map(written.map((row) => [row.threadMessageId, row]));
-  const [kind, customer] = chat.externalKey.split(":").slice(-2);
+  // `group:<id>` and `user:<id>`, or the bare id where a channel has no groups.
+  const [customer, kind] = chat.externalKey.split(":").toReversed();
   const messages = page.messages.flatMap(
     ({ id, seq, role, blocks, createdAt }): CustomerMessage[] => {
       const delivery = sends.get(id);

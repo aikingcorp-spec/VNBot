@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type {
+  Actor,
   PageCollectionBinding,
   PageCollectionChange,
   PageCollectionOperation,
@@ -21,6 +22,7 @@ import {
   requireVisibleCollection,
   runAsSystem,
   saveCollectionRecord,
+  shopList,
 } from "@rakazo/db";
 import { windowCounter } from "../http/window-counter.js";
 import { readPageReview } from "./page-collaboration.js";
@@ -73,6 +75,11 @@ async function connected(
   const binding = Object.hasOwn(bindings, sourceId) ? bindings[sourceId] : undefined;
   if (!binding || role === null || !open) throw new IsolationError();
   const actor = pageOwnerActor(page);
+  if (shopList(binding.collection)) {
+    // The shop is its owner's alone, on a shared page too.
+    if (page.userId !== viewer.userId) throw new IsolationError();
+    return { actor: { ...actor, authorUserId: viewer.userId }, binding, bindings, can: [] };
+  }
   const collection = await requireVisibleCollection(prisma, actor, binding.collection);
   if (!inSpace && collection.memberUserId === null && !isOwnerRole(role))
     throw new ClientRefusal("FORBIDDEN", OUTSIDE_SHARING_REFUSAL, "LIST_SHARING_OWNER_REQUIRED");
@@ -123,7 +130,10 @@ function createPageCollections({ prisma, events }: Deps) {
       limit(reads, READS_PER_MINUTE, viewer, input.pageId);
       return runAsSystem("read a list through a page shared with this reader", async () => {
         const { actor, binding, bindings, can } = await connected(prisma, viewer, input);
-        const page = await readCollectionPage(prisma, actor, binding.collection, input.cursor);
+        const shop = shopList(binding.collection);
+        const page = shop
+          ? { ...shop, records: await shop.rows(prisma, viewer as Actor), nextCursor: null }
+          : await readCollectionPage(prisma, actor, binding.collection, input.cursor);
         const fields = shownFields(page.fields, binding, bindings);
         return {
           name: page.name,
@@ -228,7 +238,7 @@ export async function* followPageCollections(
   yield { type: "tick" };
   if (!events.followSpaceChanges) return;
   for await (const kind of events.followSpaceChanges(spaceId, signal)) {
-    if (kind !== "collections") continue;
+    if (kind !== "collections" && kind !== "integrations") continue;
     // Access can end while the page is open; the stream ends with it.
     await spaceOf();
     yield { type: "tick" };

@@ -1,4 +1,4 @@
-import { customerActionJob, messagingReplyJobKey } from "@rakazo/adapter-kit";
+import { messagingReplyJobKey } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { externalConversationAsksPath, pageWebAppUrl } from "@rakazo/contracts";
 import {
@@ -19,7 +19,6 @@ import {
   accountDeactivated,
   appendEventInTransaction,
   CrossSpaceCommunicationBlockedError,
-  createCustomerAction,
   createThreadMessageInTransaction,
   crossSpaceCommunicationAllowed,
   isPrivateBot,
@@ -644,39 +643,30 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         : ambient || isBusinessChat
           ? ""
           : `${run.bot.name} could not complete that request. Open VNBot for details.`;
-    const { held, files } = await gateCustomerReply(this.deps.prisma, run, message, {
-      body,
-      files: attached,
-    });
+    const { files, hold } = await gateCustomerReply(this.deps, run, message, body, attached);
     const recorded = await this.deps.prisma.$transaction(async (tx) => {
       const claimed = await tx.externalMessage.updateMany({
         where: { id: message.id, status: "running" },
         data: { status: "delivered" },
       });
       if (claimed.count !== 1 || (!body && files.length === 0)) return false;
-      if (held) {
-        const { id } = await createCustomerAction(tx, held.chat, held.action);
-        await this.deps.jobs.enqueueIn(tx, customerActionJob(id));
-        if (files.length === 0) return false;
-      }
+      const text = hold
+        ? await hold(tx)
+        : { body, sourceMessageId: reply?.id ?? run.sourceMessageId };
       const baseKey =
         run.status === "completed"
           ? `external-message:${message.id}`
           : `external-message:${message.id}:failure`;
-      const parts =
-        body && !held
-          ? splitOutboundBody(
-              this.platformFor(message.externalConversation.provider)?.outbound,
-              body,
-            )
-          : [];
+      const parts = text.body
+        ? splitOutboundBody(this.platformFor(provider)?.outbound, text.body)
+        : [];
       await this.recordIn(tx, lane, [
         ...parts.map((part, index) => ({
           idempotencyKey: index === 0 ? baseKey : `${baseKey}:${index + 1}`,
           kind: "team",
           threadId: lane.threadId,
           body: part,
-          sourceMessageId: reply?.id ?? run.sourceMessageId,
+          sourceMessageId: text.sourceMessageId,
         })),
         ...teamChatFileRows(files, baseKey, lane.threadId),
       ]);

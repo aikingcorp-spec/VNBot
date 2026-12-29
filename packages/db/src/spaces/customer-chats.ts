@@ -4,7 +4,6 @@ import type { Prisma, PrismaClient } from "../database/client.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
 import { readStateFor, unreadFor } from "../threads/thread-reads.js";
-import { customerNotes } from "./customer-care.js";
 
 const LIST_SIZE = 200;
 
@@ -64,6 +63,53 @@ export async function listCustomerChats(
           updatedAt: row.updatedAt.toISOString(),
         }
       : [],
+  );
+}
+
+/** The one row of a chat's journal that says where the customer stands. */
+export const CUSTOMER_NOTE = "note";
+export type CustomerActionChat = { id: string; spaceId: string; userId: string; botId: string };
+
+/** Where a customer stands, one note a chat: `need` and `nextStep` are the bot's own words. */
+export async function noteCustomer(
+  tx: Prisma.TransactionClient,
+  chat: CustomerActionChat,
+  note: NonNullable<CustomerChat["note"]>,
+) {
+  await tx.customerAction.deleteMany({
+    where: { externalConversationId: chat.id, kind: CUSTOMER_NOTE },
+  });
+  await tx.customerAction.create({
+    data: {
+      spaceId: chat.spaceId,
+      userId: chat.userId,
+      botId: chat.botId,
+      externalConversationId: chat.id,
+      kind: CUSTOMER_NOTE,
+      status: note.heat,
+      summary: note.need,
+      text: note.nextStep ?? null,
+    },
+  });
+}
+
+async function customerNotes(
+  prisma: PrismaClient,
+  chatIds: string[],
+): Promise<Map<string, NonNullable<CustomerChat["note"]>>> {
+  const rows = await prisma.customerAction.findMany({
+    where: { externalConversationId: { in: chatIds }, kind: CUSTOMER_NOTE },
+    select: { externalConversationId: true, status: true, summary: true, text: true },
+  });
+  return new Map(
+    rows.map((row) => [
+      row.externalConversationId,
+      {
+        heat: row.status as "hot" | "warm" | "cold",
+        need: row.summary,
+        ...(row.text && { nextStep: row.text }),
+      },
+    ]),
   );
 }
 

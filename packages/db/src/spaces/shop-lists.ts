@@ -72,8 +72,6 @@ const SHOP_LISTS = {
   },
 } as const;
 
-export type ShopListId = keyof typeof SHOP_LISTS;
-
 export function shopList(id: string) {
-  return Object.hasOwn(SHOP_LISTS, id) ? SHOP_LISTS[id as ShopListId] : undefined;
+  return Object.hasOwn(SHOP_LISTS, id) ? SHOP_LISTS[id as keyof typeof SHOP_LISTS] : undefined;
 }

@@ -32,7 +32,7 @@ function numberOf(raw: string, scaled: boolean): number {
   return scaled || Number.isFinite(decimal) ? decimal : Number(text.replace(/[.,]/g, ""));
 }
 
-export function customerFigures(text: string): Set<string> {
+function customerFigures(text: string): Set<string> {
   const found = new Set<string>();
   const plain = text.normalize("NFC").replace(SPLIT_MILLION, (_, whole: string, part: string) => {
     found.add(String(Number(whole) * 1e6 + (Number(part) / 10 ** part.length) * 1e6));

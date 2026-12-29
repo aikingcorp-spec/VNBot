@@ -4,7 +4,6 @@ import type {
   CustomerActionKind,
   CustomerCare,
   CustomerChannel,
-  CustomerChat,
   ShopPage,
 } from "@rakazo/contracts";
 import {
@@ -16,12 +15,13 @@ import { ClientError } from "@rakazo/core";
 import { requireVisibleCollection } from "../artifacts/collections.js";
 import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
-import { customerChatWhere } from "./customer-chats.js";
+import { readJsonColumn } from "../database/json-column.js";
+import type { CustomerActionChat } from "./customer-chats.js";
+import { CUSTOMER_NOTE, customerChatWhere } from "./customer-chats.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 type ChannelKey = { provider: string; workspaceId: string };
 
-const NOTE = "note";
 const RECENT_ACTIONS = 60;
 /** Waiting longer than this, the customer has moved on. */
 const PENDING_DAYS = 7;
@@ -32,10 +32,15 @@ export async function customerCare(prisma: Db, channel: ChannelKey): Promise<Cus
   const { provider, workspaceId } = channel;
   const row = await prisma.customerChannel.findUnique({
     where: { provider_workspaceId: { provider, workspaceId } },
-    select: { care: true },
+    select: { id: true, care: true },
   });
   return row
-    ? CustomerCareSchema.parse({ ...DEFAULT_CUSTOMER_CARE, ...(row.care as object) })
+    ? readJsonColumn(
+        CustomerCareSchema,
+        row.care,
+        { table: "customer_channels", column: "care", id: row.id },
+        "reject",
+      )
     : DEFAULT_CUSTOMER_CARE;
 }
 
@@ -209,7 +214,7 @@ export async function listCustomerActions(
   const where = {
     spaceId: actor.spaceId,
     userId: actor.userId,
-    kind: { not: NOTE },
+    kind: { not: CUSTOMER_NOTE },
     ...(id && { id }),
   } satisfies Prisma.CustomerActionWhereInput;
   const since = new Date(Date.now() - PENDING_DAYS * 24 * 60 * 60_000);
@@ -264,7 +269,7 @@ export async function listCustomerActions(
   }));
 }
 
-export type NewCustomerAction = {
+type NewCustomerAction = {
   runId?: string;
   kind: CustomerActionKind;
   status: CustomerAction["status"];
@@ -276,9 +281,7 @@ export type NewCustomerAction = {
   dueAt?: Date;
 };
 
-type ActionChat = { id: string; spaceId: string; userId: string; botId: string };
-
-export function createCustomerAction(tx: Db, chat: ActionChat, action: NewCustomerAction) {
+export function createCustomerAction(tx: Db, chat: CustomerActionChat, action: NewCustomerAction) {
   return tx.customerAction.create({
     data: {
       spaceId: chat.spaceId,
@@ -289,49 +292,6 @@ export function createCustomerAction(tx: Db, chat: ActionChat, action: NewCustom
     },
     select: { id: true },
   });
-}
-
-/** Where a customer stands, one note a chat: `need` and `nextStep` are the bot's own words. */
-export async function noteCustomer(
-  tx: Prisma.TransactionClient,
-  chat: ActionChat,
-  note: NonNullable<CustomerChat["note"]>,
-) {
-  await tx.customerAction.deleteMany({
-    where: { externalConversationId: chat.id, kind: NOTE },
-  });
-  await tx.customerAction.create({
-    data: {
-      spaceId: chat.spaceId,
-      userId: chat.userId,
-      botId: chat.botId,
-      externalConversationId: chat.id,
-      kind: NOTE,
-      status: note.heat,
-      summary: note.need,
-      text: note.nextStep ?? null,
-    },
-  });
-}
-
-export async function customerNotes(
-  prisma: PrismaClient,
-  chatIds: string[],
-): Promise<Map<string, NonNullable<CustomerChat["note"]>>> {
-  const rows = await prisma.customerAction.findMany({
-    where: { externalConversationId: { in: chatIds }, kind: NOTE },
-    select: { externalConversationId: true, status: true, summary: true, text: true },
-  });
-  return new Map(
-    rows.map((row) => [
-      row.externalConversationId,
-      {
-        heat: row.status as "hot" | "warm" | "cold",
-        need: row.summary,
-        ...(row.text && { nextStep: row.text }),
-      },
-    ]),
-  );
 }
 
 /** The owner's own pages, those on the shop screen first. */

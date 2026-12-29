@@ -4,8 +4,8 @@ import { PageIconColorSchema } from "../artifacts/pages.js";
 import { Id, IsoDate } from "../ids.js";
 
 export const CUSTOMER_GUIDE_MAX = 8_000;
-export const CUSTOMER_FILES_MAX = 20;
-export const CUSTOMER_ANSWERS_MAX = 200;
+const CUSTOMER_FILES_MAX = 20;
+const CUSTOMER_ANSWERS_MAX = 200;
 export const CUSTOMER_TEXT_MAX = 4_000;
 
 /** What the owner of a shop set for its bot on one channel. The server holds the bot to it. */
