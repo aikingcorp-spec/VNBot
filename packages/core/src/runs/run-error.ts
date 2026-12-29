@@ -1,5 +1,6 @@
 import type { RunErrorKind } from "@rakazo/contracts";
 import {
+  AI_CONSENT_REQUIRED,
   COMPUTER_ALLOWANCE_USED_ERROR,
   COMPUTER_DAMAGED_ERROR,
   COMPUTER_DISK_TOO_LARGE_ERROR,
@@ -540,6 +541,7 @@ function classifyRunError(
       details,
       recovery: "plan",
     };
+  if (trimmed === AI_CONSENT_REQUIRED) return { summary: translate(AI_CONSENT_REQUIRED), details };
   if (trimmed === MODEL_SIGN_IN_EXPIRED_ERROR || SIGN_IN_EXPIRED_EXTRA.test(trimmed)) {
     return {
       summary: translate(MODEL_SIGN_IN_EXPIRED_SUMMARY),

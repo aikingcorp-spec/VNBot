@@ -80,9 +80,11 @@ export function IntegrationsHome({
   const queries = useSpaceQueries();
   const keyMissing = useIntegrationKeyMissing();
   const { onOpenChatApp } = tileContext;
-  const chatProviders =
-    useQuery({ ...queries.messaging.status.queryOptions(), enabled: Boolean(onOpenChatApp) }).data
-      ?.providers ?? [];
+  const messaging = useQuery({
+    ...queries.messaging.status.queryOptions(),
+    enabled: Boolean(onOpenChatApp),
+  });
+  const chatProviders = messaging.data?.providers ?? [];
   const market = useMemo(() => appMarket(i18n.locale, localTimezone()), [i18n.locale]);
   const installed = (entry: PluginMarketplaceEntry) =>
     pluginInstalls.some((row) => row.source === entry.installedSource);
@@ -287,6 +289,22 @@ export function IntegrationsHome({
         {pluginCatalog.isPending ? (
           <div className="grid place-items-center py-8">
             <Spinner className="size-5 text-muted-foreground" aria-label={t`Loading plugins…`} />
+          </div>
+        ) : null}
+        {onOpenChatApp && messaging.isError ? (
+          <div
+            role="alert"
+            className="flex items-center gap-3 px-2.5 text-body text-muted-foreground"
+          >
+            <Trans>Couldn't load messaging settings</Trans>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={messaging.isFetching}
+              onClick={() => void messaging.refetch()}
+            >
+              <Trans>Retry</Trans>
+            </Button>
           </div>
         ) : null}
         {pluginsFailed}

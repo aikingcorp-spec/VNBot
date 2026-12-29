@@ -157,6 +157,9 @@ beforeEach(() => {
   i18n.activate("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  api.messaging.status
+    .mockReset()
+    .mockResolvedValue({ enabled: true, providers: ["telegram"], identities: [] });
   api.connections.catalog.mockReset().mockResolvedValue([]);
   api.connections.list.mockReset().mockResolvedValue([]);
   api.connections.tools.mockReset().mockResolvedValue([]);
@@ -437,6 +440,22 @@ it("opens a sign-in preset with its address filled in and no token to paste", as
     "https://gateway.example.test/mcp",
   ]);
   expect(host.textContent).toContain("Save and sign in");
+});
+
+it("retries a failed messaging read and shows the recovered chat app", async () => {
+  api.messaging.status.mockRejectedValueOnce(new Error("Read failed"));
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <PluginsOverlay onClose={() => {}} onOpenMessaging={() => {}} />
+      </QueryClientProvider>,
+    ),
+  );
+  const alert = () => host.querySelector('[role="alert"]');
+  await vi.waitFor(() => expect(alert()).not.toBeNull());
+  await act(async () => alert()!.querySelector("button")!.click());
+  await vi.waitFor(() => expect(host.textContent).toContain("Telegram"));
+  expect(alert()).toBeNull();
 });
 
 it("leads from an app that is also a chat app here to messaging, and says nothing for other apps", async () => {

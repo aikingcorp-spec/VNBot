@@ -59,6 +59,7 @@ type Session = {
   scope: OfflineScope;
   drafts: Map<string, Pending>;
   busy: boolean;
+  signInRequired?: boolean;
 };
 
 export function useOfflineSends({
@@ -96,7 +97,7 @@ export function useOfflineSends({
     return current.current === session && (user === undefined || user === session.scope.userId);
   }
   function schedule(session: Session) {
-    if (!live(session)) return;
+    if (!live(session) || session.signInRequired) return;
     const due = [...session.drafts.values()]
       .filter((d) => !d.stopped && !d.sending)
       .map((d) => d.retryAt ?? 0);
@@ -113,6 +114,7 @@ export function useOfflineSends({
     const { clientNonce, groupId, botId, expectedThreadId, text, replyToMessageId } = payload;
     const offline = {
       sending: !!sending,
+      signInRequired: session.signInRequired,
       error: stopped ? (error ?? t`Message not sent`) : undefined,
       discard: () => discard(session, draft),
       retry: () => {
@@ -136,7 +138,8 @@ export function useOfflineSends({
     });
   }
   async function flush(session: Session, manual?: Pending) {
-    if (!live(session) || session.busy || (!manual && isBrowserOffline())) return;
+    if (!live(session) || session.busy || session.signInRequired || (!manual && isBrowserOffline()))
+      return;
     session.busy = true;
     setWakeAt(null);
     const { scope, drafts } = session;
@@ -168,8 +171,9 @@ export function useOfflineSends({
             (("status" in reason && reason.status === 401) ||
               ("code" in reason && reason.code === "UNAUTHORIZED"))
           ) {
-            current.current = null;
-            setPendingSends((rows) => rows.filter((row) => !row.offline));
+            session.signInRequired = true;
+            draft.sending = false;
+            for (const pending of drafts.values()) show(session, pending);
             return;
           }
           draft.sending = false;
@@ -218,8 +222,13 @@ export function useOfflineSends({
     const session: Session = { scope, drafts: new Map(), busy: false };
     current.current = session;
     const unsubscribe = onQueryUserChange((user) => {
-      if (user !== userId && current.current === session) {
-        current.current = null;
+      if (current.current !== session) return;
+      if (user === userId && session.signInRequired) {
+        session.signInRequired = false;
+        for (const draft of session.drafts.values()) show(session, draft);
+        schedule(session);
+      } else if (user !== userId) {
+        if (user !== null || !session.signInRequired) current.current = null;
         setPendingSends((rows) => rows.filter((row) => !row.offline));
       }
     });

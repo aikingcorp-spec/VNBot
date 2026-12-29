@@ -14,7 +14,13 @@ export type PendingSend = SendState & {
   afterSeq: number;
   /** True while queued locally awaiting network connectivity. */
   waitingForNetwork?: boolean;
-  offline?: { retry: () => void; discard: () => void; error?: string; sending: boolean };
+  offline?: {
+    retry: () => void;
+    discard: () => void;
+    error?: string;
+    sending: boolean;
+    signInRequired?: boolean;
+  };
   replyToMessageId?: string;
   replyQuote?: string;
   replyQuotes?: ReplyQuote[];

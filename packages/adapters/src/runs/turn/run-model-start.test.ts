@@ -1,3 +1,4 @@
+import { AI_CONSENT_REQUIRED } from "@rakazo/contracts";
 import { expect, it, vi } from "vitest";
 import { aiRecipient } from "../../models/ai-consent.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
@@ -74,6 +75,33 @@ it("fails a removed organization selection before reading saved personal backups
     "Choose an available organization model or switch to your saved model.",
   );
   expect(findPersonalChoices).not.toHaveBeenCalled();
+});
+
+it("reports the actionable refusal when the saved fallback is no longer authorized", async () => {
+  const deps = {
+    prisma: {
+      spaceSettingOverride: { findUnique: async () => null },
+      userModelRoleChoice: { findMany: async () => [] },
+      aiDataDecision: { findMany: async () => [] },
+      userModelPreference: { findMany: async () => [] },
+      userModelCredential: { findMany: async () => [] },
+    },
+    billingEnabled: false,
+  } as unknown as ExecutorDeps;
+  const run = { id: "run", userId: "user", spaceId: "space", modelPinned: false };
+  const backups = runModelBackups(deps, run, {}, false, vi.fn(), false, {
+    primary: { provider: "anthropic", modelId: "fixture-primary" },
+    backups: [{ provider: "openai", modelId: "fixture-backup" }],
+  });
+  const result = await startRunModel(
+    deps,
+    run,
+    { provider: null, id: null, credential: null, thinkingLevel: null },
+    undefined,
+    backups,
+    vi.fn(),
+  );
+  expect(result.failure).toEqual({ message: AI_CONSENT_REQUIRED, accountFailure: false });
 });
 
 it("leaves out a backup whose provider the member declined in the Space", async () => {

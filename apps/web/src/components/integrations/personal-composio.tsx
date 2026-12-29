@@ -19,6 +19,20 @@ export function PersonalComposio({ onSaved }: { onSaved?: () => Promise<unknown>
   const configured = setup.data?.providers.some(
     (entry) => entry.id === "composio" && entry.configured,
   );
+  if (setup.isError)
+    return (
+      <div role="alert" className="flex items-center gap-3 text-body-sm text-muted-foreground">
+        <Trans>Could not load integrations</Trans>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={setup.isFetching}
+          onClick={() => void setup.refetch()}
+        >
+          <Trans>Retry</Trans>
+        </Button>
+      </div>
+    );
   if (!setup.data) return null;
   // One key serves this computer; only its owner pastes it. Others only learn it is missing.
   if (!setup.data.canConfigure) {

@@ -24,6 +24,8 @@ export function modelRetryLabel(
 /** Static descriptors keep shared run-error messages in Lingui extraction. */
 export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
+    case "Review AI data sharing in Account settings before continuing.":
+      return t`Review AI data sharing in Account settings before continuing.`;
     case "No computer hours left.":
       return i18n._({
         id: "No computer hours left.",

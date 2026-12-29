@@ -9,6 +9,7 @@ const image = { mimeType: "image/jpeg" as const, data: "AA==", width: 10, height
 function fixture(
   plan: (turn: LiveDriveModelTurn) => AsyncIterable<string>,
   fail: (step: LiveStep) => LiveDriveResult["error"] = () => undefined,
+  title: (steps: LiveStep[]) => string | undefined = () => undefined,
 ) {
   const steps: LiveStep[] = [];
   const sent: { type: string; text?: string; code?: string; phase?: string }[] = [];
@@ -21,7 +22,7 @@ function fixture(
       steps.push(step);
       completed += 1;
     }
-    return { completed, app: "Chrome", ...(request.look ? { image } : {}) };
+    return { completed, app: "Chrome", title: title(steps), ...(request.look ? { image } : {}) };
   });
   const planned = vi.fn(plan);
   const driver = new LiveDriver({
@@ -68,13 +69,32 @@ it("runs each line while the model still writes, and looks again before it is do
 });
 
 it("looks for a song by itself and asks the model only to start the first result", async () => {
-  const f = fixture(async function* () {
-    yield "click 350 480\ndone";
-  });
+  const f = fixture(
+    async function* () {
+      yield "click 350 480\ndone";
+    },
+    undefined,
+    (steps) => (steps.some(({ kind }) => kind === "click") ? "Song" : "Search results"),
+  );
   f.driver.say("Mở nhạc Trịnh");
   await f.settled();
   expect(f.steps.map(({ kind }) => kind)).toEqual(["url", "click"]);
   expect(f.planned.mock.calls[0]![0].request).not.toContain("Trịnh");
+  expect(f.sent.at(-1)).toMatchObject({ phase: "listening" });
+});
+
+it("reports failure when a music request stays on search results after a click", async () => {
+  const f = fixture(
+    async function* ({ ran }) {
+      yield ran.length === 1 ? "click 350 480\ndone" : "done";
+    },
+    undefined,
+    () => "Search results",
+  );
+  f.driver.say("Bật nhạc");
+  await f.settled();
+  expect(f.steps.map(({ kind }) => kind)).toEqual(["url", "click"]);
+  expect(f.sent.at(-1)).toMatchObject({ code: "SCREEN_WORK_FAILED" });
 });
 
 it("lets the model take over when a quick step finds nothing, and tells it what failed", async () => {

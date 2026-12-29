@@ -8,6 +8,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { isModelCredentialRejected } from "@rakazo/adapter-kit";
 import {
+  AI_CONSENT_REQUIRED,
   canonicalPiProviderId,
   creditOfferingFromConnectionId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
@@ -109,7 +110,14 @@ export function modelSetupFailureReason(error: unknown): string {
     return "credit_connection_unavailable";
   if (isRetiredModelCredentialError(error)) return "credential_retired";
   if (isModelCredentialRejected(error)) return "credential_rejected";
-  if (error instanceof ModelConnectionGoneError) return "connection_gone";
+  if (error instanceof Error && error.message === AI_CONSENT_REQUIRED) return "consent_required";
+  if (error instanceof Error && error.message === MODEL_PROVIDER_NOT_ALLOWED_ERROR)
+    return "provider_not_allowed";
+  if (
+    error instanceof ModelConnectionGoneError ||
+    (error instanceof Error && error.message === PINNED_PROVIDER_NOT_CONNECTED)
+  )
+    return "connection_gone";
   if (error instanceof UnavailableModelForAuthError) return "model_unavailable_for_auth";
   if (
     error instanceof Error &&

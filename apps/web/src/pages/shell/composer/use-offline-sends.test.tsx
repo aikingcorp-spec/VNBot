@@ -110,7 +110,8 @@ describe("saved text sends", () => {
     expect(latest.pendingSends).toEqual([]);
     expect(readOfflineDrafts({ ...scope, userId: "other" })).toEqual([]);
   });
-  it("stops at a rejected session even before the auth change arrives", async () => {
+  it("keeps drafts visible after a 401 and replays the original nonces after sign-in", async () => {
+    vi.useFakeTimers();
     open();
     await act(async () => {
       await latest.sendMessage("one", [], "one");
@@ -122,8 +123,27 @@ describe("saved text sends", () => {
       window.dispatchEvent(new Event("online"));
     });
     expect(rpc.threads.send).toHaveBeenCalledTimes(1);
-    expect(latest.pendingSends).toEqual([]);
+    expect(latest.pendingSends).toMatchObject([
+      { clientNonce: "one", offline: { sending: false, signInRequired: true } },
+      { clientNonce: "two", offline: { sending: false, signInRequired: true } },
+    ]);
     expect(readOfflineDrafts(scope)).toHaveLength(2);
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(rpc.threads.send).toHaveBeenCalledTimes(1);
+    act(() => notifyQueryUserChange(null));
+    expect(latest.pendingSends).toEqual([]);
+    rpc.threads.send.mockResolvedValueOnce({ seq: 1 }).mockResolvedValueOnce({ seq: 2 });
+    act(() => notifyQueryUserChange(scope.userId));
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(rpc.threads.send.mock.calls.map(([payload]) => payload.clientNonce)).toEqual([
+      "one",
+      "one",
+      "two",
+    ]);
+    expect(readOfflineDrafts(scope)).toEqual([]);
   });
   it("recovers side chat drafts only in the original Space and side chat and permits an explicit retry while offline", async () => {
     open("side");

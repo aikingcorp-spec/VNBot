@@ -7,9 +7,11 @@ import {
   modelRoleConnectionId,
 } from "@rakazo/contracts";
 import {
+  HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
   isTimeoutError,
   MISSING_MODEL_RUN_ERROR,
   MODEL_ACCESS_REQUIRED_RUN_ERROR,
+  MODEL_SIGN_IN_EXPIRED_ERROR,
 } from "@rakazo/core";
 import { memberHasModelAccess } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -19,12 +21,14 @@ import {
   restoredModelsIncludeDeclinedRecipient,
   withoutDeclinedModels,
 } from "../../models/model-ai-recipient.js";
+import { MODEL_PROVIDER_NOT_ALLOWED_ERROR } from "../../models/model-provider-allowlist.js";
 import type { DeploymentModelDefaults } from "../../models/model-roles.js";
 import {
   effectiveModelRole,
   ORGANIZATION_MODEL_CONNECTION_PREFIX,
   withModelDefaults,
 } from "../../models/model-roles.js";
+import { UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE } from "../../runtime/pi/models/pi-catalog-availability.js";
 import { isRetiredModelCredentialError } from "../../runtime/pi/models/pi-oauth.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
 import {
@@ -34,6 +38,20 @@ import {
   resolveConnectedModelKey,
   resolveModelKey,
 } from "./run-model.js";
+
+const backupRefusals: Record<string, { message: string; accountFailure: boolean }> = {
+  consent_required: { message: AI_CONSENT_REQUIRED, accountFailure: false },
+  credits_required: { message: HOSTED_MODEL_CREDITS_REQUIRED_ERROR, accountFailure: true },
+  credit_connection_unavailable: { message: MODEL_ACCESS_REQUIRED_RUN_ERROR, accountFailure: true },
+  credential_retired: { message: MODEL_SIGN_IN_EXPIRED_ERROR, accountFailure: true },
+  credential_rejected: { message: MODEL_SIGN_IN_EXPIRED_ERROR, accountFailure: true },
+  connection_gone: { message: MISSING_MODEL_RUN_ERROR, accountFailure: true },
+  provider_not_allowed: { message: MODEL_PROVIDER_NOT_ALLOWED_ERROR, accountFailure: false },
+  model_unavailable_for_auth: {
+    message: UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE,
+    accountFailure: false,
+  },
+};
 
 /** The run's backup models, loaded once, and the first of them that starts. */
 export function runModelBackups(
@@ -66,6 +84,7 @@ export function runModelBackups(
             }));
   // Backups that could not start here are not offered again once the model runs.
   const unavailable = new Set<ModelRoleChoice>();
+  let refusal: { message: string; accountFailure: boolean } | undefined;
   // A main model with no connection, or whose provider refused its sign-in, runs on the
   // first backup that starts. A pinned run asked for its model and keeps it.
   const startOnBackup = async (primary?: {
@@ -74,7 +93,7 @@ export function runModelBackups(
     reason?: string;
   }) => {
     if (run.modelPinned) return undefined;
-    let skippedBackups = 0;
+    const skippedBackupReasons: string[] = [];
     for (const choice of await load()) {
       try {
         const backup = await resolveConnectedModelKey(
@@ -94,7 +113,9 @@ export function runModelBackups(
           ...(primary?.provider ? { "primary_model.provider": primary.provider } : {}),
           ...(primary?.id ? { "primary_model.id": primary.id } : {}),
           reason: primary?.reason ?? "primary_unavailable",
-          ...(skippedBackups > 0 ? { skippedBackups } : {}),
+          ...(skippedBackupReasons.length
+            ? { skippedBackups: skippedBackupReasons.length, skippedBackupReasons }
+            : {}),
         });
         return {
           provider: choice.provider,
@@ -104,15 +125,19 @@ export function runModelBackups(
             null) as AgentRunRequest["model"]["thinkingLevel"],
           resolved: backup.resolved,
         };
-      } catch {
-        // Resolver errors can carry credential details, so only the outcome is kept.
-        skippedBackups += 1;
+      } catch (error) {
+        const reason = modelSetupFailureReason(error);
+        skippedBackupReasons.push(reason);
+        refusal ??= backupRefusals[reason];
         unavailable.add(choice);
       }
     }
+    if (skippedBackupReasons.length) {
+      getLogger().warn("model.backups_unavailable", { runId: run.id, skippedBackupReasons });
+    }
     return undefined;
   };
-  return { load, unavailable, startOnBackup };
+  return { load, unavailable, startOnBackup, refusal: () => refusal };
 }
 
 /**
@@ -215,6 +240,8 @@ export async function startRunModel(
       reason: primaryReason,
     });
   if (!start) {
+    const backupRefusal = backups.refusal();
+    if (backupRefusal) return { failure: backupRefusal };
     if (retryPrimary) throw retryPrimary;
     return { failure: primaryFailure };
   }
