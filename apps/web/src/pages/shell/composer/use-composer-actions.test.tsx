@@ -1199,7 +1199,11 @@ it("queues plain text while offline and sends it once with the same nonce when o
   const deferredSend = deferred<{ runId: string; taskId: string; seq: number }>();
   rpc.threads.send.mockReturnValueOnce(deferredSend.promise);
   try {
-    expect(await latest.sendMessage("Xin chào", [], "offline-nonce-1")).toBe(true);
+    let ok = false;
+    await act(async () => {
+      ok = await latest.sendMessage("Xin chào", [], "offline-nonce-1");
+    });
+    expect(ok).toBe(true);
     expect(rpc.threads.send).not.toHaveBeenCalled();
     expect(latest.pendingSends).toEqual([
       expect.objectContaining({

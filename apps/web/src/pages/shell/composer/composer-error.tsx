@@ -5,6 +5,7 @@ import { computerHoursOut, creditsExhausted, spendableCredits } from "@rakazo/co
 import {
   isModelRequiredSendError,
   normalizeRunError,
+  runErrorFixBy,
   runErrorOffersModelFallback,
   runErrorOffersRetry,
 } from "@rakazo/core";
@@ -180,15 +181,16 @@ export function ComposerError({
   const normalizedRunError = runError
     ? normalizeRunError(runError, translateRunError, i18n.locale || "en")
     : null;
-  const effectiveFixBy = normalizedRunError?.fixBy
-    ? normalizedRunError.fixBy === "user" &&
+  const rawFixBy = normalizedRunError ? runErrorFixBy(normalizedRunError) : undefined;
+  const effectiveFixBy = rawFixBy
+    ? rawFixBy === "user" &&
       billing &&
       !billing.canManage &&
-      (normalizedRunError.kind === "credit" ||
-        normalizedRunError.kind === "spending" ||
-        normalizedRunError.recovery === "connection")
+      (normalizedRunError?.kind === "credit" ||
+        normalizedRunError?.kind === "spending" ||
+        normalizedRunError?.recovery === "connection")
       ? "spaceOwner"
-      : normalizedRunError.fixBy
+      : rawFixBy
     : undefined;
   const fixByLabel =
     !sendError && effectiveFixBy

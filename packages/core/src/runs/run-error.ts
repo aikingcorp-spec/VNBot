@@ -388,6 +388,42 @@ const SIGN_IN_EXPIRED_EXTRA =
 const PROVIDER_SERVER_DOWN =
   /^(?:500|504|52[0-4])$|\b(?:server_error|internal_server_error|service_unavailable|bad_gateway)\b/i;
 
+export function runErrorFixBy(error: {
+  kind?: RunErrorKind;
+  recovery?: RunErrorRecovery;
+  retryMayHelp?: true;
+  status?: number;
+  summary?: string;
+  details?: string;
+}): RunErrorFixBy | undefined {
+  const details = error.details?.trim() ?? "";
+  if (details === SERVER_DISALLOWED_PROVIDER_ERROR) return "spaceOwner";
+  if (
+    error.kind === "rate" ||
+    error.status === 500 ||
+    error.status === 502 ||
+    error.status === 503 ||
+    error.status === 504 ||
+    error.status === 529 ||
+    (error.status !== undefined && error.status >= 520 && error.status <= 524) ||
+    (error.retryMayHelp === true && error.recovery === "model")
+  ) {
+    return "provider";
+  }
+  if (
+    error.recovery === "connection" ||
+    error.recovery === "signIn" ||
+    error.recovery === "model" ||
+    error.kind === "credit" ||
+    error.kind === "spending" ||
+    error.kind === "key" ||
+    error.kind === "auth"
+  ) {
+    return "user";
+  }
+  return undefined;
+}
+
 function formatResetDate(resetAt: number, locale: string, showTime: boolean): string {
   if (!showTime) {
     return new Intl.DateTimeFormat(locale, {
@@ -480,7 +516,6 @@ function classifyRunError(
   summary: string;
   details: string;
   recovery?: RunErrorRecovery;
-  fixBy?: RunErrorFixBy;
   /** Retrying the same model may work even when another recovery action is offered. */
   retryMayHelp?: true;
   resetAt?: number;
@@ -562,7 +597,6 @@ function classifyRunError(
       summary: translate(MODEL_SIGN_IN_EXPIRED_SUMMARY),
       details,
       recovery: "signIn",
-      fixBy: "user",
     };
   }
   if (MISSING_CONNECTION_ERRORS.has(trimmed)) {
@@ -570,7 +604,6 @@ function classifyRunError(
       summary: translate(MISSING_MODEL_RUN_ERROR),
       details,
       recovery: "connection",
-      fixBy: "user",
     };
   }
   if (UNKNOWN_MODEL_ERRORS.has(trimmed)) {
@@ -579,7 +612,6 @@ function classifyRunError(
       details,
       recovery: "model",
       kind: "model",
-      fixBy: "user",
     };
   }
   if (trimmed === SERVER_DISALLOWED_PROVIDER_ERROR) {
@@ -588,7 +620,6 @@ function classifyRunError(
       details,
       recovery: "model",
       kind: "access",
-      fixBy: "spaceOwner",
     };
   }
   // Preserve only known recovery advice: provider diagnostics can also be plain text.
@@ -600,7 +631,6 @@ function classifyRunError(
         summary: translate(message),
         details: message === trimmed ? details : message,
         recovery: "connection",
-        fixBy: "user",
       };
     }
     if (COMPUTER_RUN_ERRORS.has(trimmed)) return { summary: translate(trimmed), details };
@@ -723,7 +753,6 @@ function classifyRunError(
   let kind: RunErrorKind | undefined;
   let period: "none" | "daily" | "weekly" | "monthly" | undefined;
   let recovery: RunErrorRecovery | undefined;
-  let fixBy: RunErrorFixBy | undefined;
   let retryMayHelp = false;
   let summary = translate("Something went wrong. Try again.");
   const financialQuota =
@@ -737,7 +766,6 @@ function classifyRunError(
   const rateResetAt = status === 429 ? providerRateLimitResetAt(trimmed, now) : undefined;
   if (status === 429 && payload.code === "model_cooldown") {
     kind = "rate";
-    fixBy = "provider";
     resetAt = rateResetAt;
     summary = resetAt
       ? translate("This model is temporarily unavailable. Try again after {time}.", {
@@ -750,7 +778,6 @@ function classifyRunError(
   } else if (isPausedModelEndpoint(status, message)) {
     recovery = "model";
     kind = "model";
-    fixBy = "user";
     summary = translate(
       "The model endpoint is paused. Resume it with your provider or choose another model.",
     );
@@ -762,13 +789,14 @@ function classifyRunError(
     (!financialQuota || /\b(?:rpm|tpm)\b/i.test(signals))
   ) {
     kind = "rate";
-    fixBy = "provider";
     resetAt = rateResetAt;
     summary = translate("{provider} is rate limiting requests. Try again shortly.", { provider });
     if (resetAt !== undefined) {
+      const resetDate = new Date(resetAt);
+      const showTime = resetDate.getUTCHours() !== 0 || resetDate.getUTCMinutes() !== 0;
       summary = translate("{summary} Resets {date}.", {
         summary,
-        date: formatResetDate(resetAt, locale, true),
+        date: formatResetDate(resetAt, locale, showTime),
       });
     }
   } else if (
@@ -809,7 +837,6 @@ function classifyRunError(
     // A capped key is fixed by connecting another; an account out of money or quota is not, but
     // another model keeps the user going.
     recovery = kind === "key" ? "connection" : "model";
-    fixBy = "user";
     summary = translate(RUN_ERROR_LIMIT_MESSAGES[kind][period], { provider });
     const reset =
       message.match(
@@ -835,7 +862,10 @@ function classifyRunError(
     }
     if (resetAt === undefined) {
       resetAt = quotaResetAt ?? rateResetAt;
-      if (resetAt !== undefined) resetHasTime = true;
+      if (resetAt !== undefined) {
+        const date = new Date(resetAt);
+        resetHasTime = date.getUTCHours() !== 0 || date.getUTCMinutes() !== 0;
+      }
     }
     if (resetAt !== undefined) {
       summary = translate("{summary} Resets {date}.", {
@@ -854,7 +884,6 @@ function classifyRunError(
     summary = translate(PROVIDER_LIMIT_SUMMARIES.context);
   } else if (status === 429) {
     kind = "rate";
-    fixBy = "provider";
     summary = translate("{provider} is rate limiting requests. Try again shortly.", { provider });
   } else if (
     status === 401 ||
@@ -869,13 +898,11 @@ function classifyRunError(
   ) {
     recovery = "connection";
     kind = "auth";
-    fixBy = "user";
     summary = translate("{provider} rejected the API key. Check your connection settings.", {
       provider,
     });
   } else if (SIGN_IN_EXPIRED_EXTRA.test(signals)) {
     recovery = "signIn";
-    fixBy = "user";
     summary = translate(MODEL_SIGN_IN_EXPIRED_SUMMARY);
   } else if (
     status === 403 ||
@@ -889,7 +916,6 @@ function classifyRunError(
     // what they are sent.
     recovery = "model";
     kind = "access";
-    fixBy = "user";
     summary = translate("{provider} denied access to this model.", { provider });
   } else if (
     status === 404 ||
@@ -900,7 +926,6 @@ function classifyRunError(
   ) {
     recovery = "model";
     kind = "model";
-    fixBy = "user";
     summary = translate("{provider} can't run this model.", { provider });
   } else if (
     status === 502 ||
@@ -910,16 +935,13 @@ function classifyRunError(
     /overload|over capacity|temporarily unavailable|service unavailable/i.test(signals)
   ) {
     recovery = "model";
-    fixBy = "provider";
     retryMayHelp = true;
     summary = translate("{provider} is overloaded right now. Try again in a moment.", { provider });
   } else if (
-    status === 500 ||
     (status !== undefined && status >= 520 && status <= 524) ||
     (typeof payload.type === "string" && PROVIDER_SERVER_DOWN.test(payload.type)) ||
     (typeof payload.code === "string" && PROVIDER_SERVER_DOWN.test(payload.code))
   ) {
-    fixBy = "provider";
     retryMayHelp = true;
     summary = translate("{provider} is temporarily unavailable. Try again in a moment.", {
       provider,
@@ -931,7 +953,6 @@ function classifyRunError(
     // A gateway's own answer can quote its upstream's connect timeout; that gateway was reached.
     (status === undefined && CONNECT_TIMEOUT.test(signals))
   ) {
-    fixBy = "provider";
     summary = translate("{provider} couldn't be reached. Check that it's running.", { provider });
   } else if (
     status === 408 ||
@@ -940,7 +961,6 @@ function classifyRunError(
       signals,
     )
   ) {
-    fixBy = "provider";
     summary = translate("{provider} took too long to respond. Try again.", { provider });
   } else if (
     status === 400 &&
@@ -968,7 +988,6 @@ function classifyRunError(
     ...(kind ? { kind } : {}),
     ...(period ? { period } : {}),
     ...(recovery ? { recovery } : {}),
-    ...(fixBy ? { fixBy } : {}),
     ...(retryMayHelp ? { retryMayHelp: true as const } : {}),
     ...(resetAt ? { resetAt } : {}),
     ...(status !== undefined ? { status } : {}),
