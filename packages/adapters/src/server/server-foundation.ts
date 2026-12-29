@@ -61,6 +61,7 @@ import {
 } from "../messaging/personal-linq-installations.js";
 import { ExpoPushProvider } from "../notifications/expo-push.js";
 import { PrismaPushTokenStore } from "../notifications/push-token-store.js";
+import { ZaloChannel } from "../providers/messaging/zalo/channel.js";
 import { WorkActivities } from "../runs/lifecycle/work-activity.js";
 import { createRunSecretWriter } from "../secrets/run-secret.js";
 import { withSecretWriteAhead } from "../secrets/secret-cleanup.js";
@@ -225,6 +226,7 @@ export async function createPushDelivery(input: {
  * that registers the inbound sink: Telegram allows a single getUpdates consumer.
  */
 export function configuredMessaging(input: {
+  channel?: { realtime: RealtimeFanout; encryptionKey: string; origin?: string };
   prisma: PrismaClient;
   secrets: SecretStore;
   jobs: JobPublisher;
@@ -269,8 +271,24 @@ export function configuredMessaging(input: {
     ? new PersonalLinqMessagingSurface(personalLinq, mountContext, deploymentSurface)
     : deploymentSurface;
   const installed = installedMessaging(input.prisma, input.secrets, env, surface, input.jobs);
+  const channel = input.channel
+    ? new ZaloChannel({
+        prisma: input.prisma,
+        jobs: input.jobs,
+        secrets: input.secrets,
+        ...input.channel,
+      })
+    : undefined;
+  const isActive =
+    channel || installed.installations
+      ? async (id: string) =>
+          Boolean((await channel?.isActive(id)) || (await installed.installations?.isActive(id)))
+      : undefined;
   return {
     ...installed,
+    channel,
+    isActive,
+    messaging: channel ? channel.surface(installed.messaging) : installed.messaging,
     deploymentSettings,
     personalLinq,
   };

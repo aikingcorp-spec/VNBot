@@ -311,6 +311,7 @@ export { SerenityMemoryProvider } from "./providers/memory/serenity/serenity-mem
 export { SupermemoryMemoryProvider } from "./providers/memory/supermemory/supermemory-memory-provider.js";
 export * from "./providers/messaging/sendblue/sendblue-emulator.js";
 export * from "./providers/messaging/slack/slack-install-provider.js";
+export { ZaloChannel } from "./providers/messaging/zalo/channel.js";
 export * from "./providers/partner-program/dub/dub-partner-program.js";
 export * from "./providers/phone-verification/log/log-phone-verification.js";
 export * from "./providers/phone-verification/zalo-zbs/emulator.js";
