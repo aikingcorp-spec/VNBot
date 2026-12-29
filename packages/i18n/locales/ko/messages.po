@@ -361,6 +361,12 @@ msgstr "{0}이(가) 작동하지 않습니다"
 msgid "{0} is running"
 msgstr "{0}이(가) 실행 중입니다"
 
+#. placeholder {0}: off.botName
+#. placeholder {1}: messagingProviderName(off.provider)
+#: apps/web/src/pages/space/Shop.tsx
+msgid "{0} is switched off on {1} and answers no customers there."
+msgstr ""
+
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
 #: apps/mobile/app/(settings)/agent-import.tsx
@@ -550,8 +556,8 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, other {{name}과(와) 봇 #개를 삭제할까요?}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "{botName} is answering this customer."
-msgstr "{botName}이(가) 이 고객에게 답변하고 있습니다."
+msgid "{botName} is answering."
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -3894,6 +3900,14 @@ msgstr "Bot"
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "봇 작업"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers in this group"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers this customer"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7736,6 +7750,7 @@ msgstr "설치된 스킬 팩을 불러올 수 없습니다."
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/tool-source.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
@@ -8309,6 +8324,7 @@ msgstr "루틴을 실행할 수 없습니다"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
@@ -8997,6 +9013,7 @@ msgstr "메일을 불러오지 못했습니다"
 msgid "Couldn't load mailboxes"
 msgstr "메일함을 불러오지 못했습니다"
 
+#: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "메시징 설정을 불러올 수 없습니다"
@@ -12903,7 +12920,6 @@ msgstr "VAT 송장이 필요합니다"
 msgid "I use another AI"
 msgstr "다른 AI를 사용합니다"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "제가 답변할게요"
@@ -13930,10 +13946,6 @@ msgstr "봇이 앱 사용량을 읽도록 허용"
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Let bots use this computer"
 msgstr "봇이 이 컴퓨터를 사용하도록 허용"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Let the bot answer again"
-msgstr "봇이 다시 답변하게 하기"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -16419,6 +16431,10 @@ msgstr "선택한 조건의 사용량이 없습니다."
 #: packages/i18n/src/vault.ts
 msgid "No website and password columns found."
 msgstr "웹사이트와 비밀번호 열을 찾을 수 없습니다."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Nobody. I answer myself"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -19986,6 +20002,7 @@ msgstr "알림 다시 켜기"
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
@@ -20073,6 +20090,10 @@ msgstr "재사용된 입력"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Review {0}"
 msgstr "{0} 검토"
+
+#: packages/i18n/src/run-error.ts
+msgid "Review AI data sharing in Account settings before continuing."
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -22134,6 +22155,7 @@ msgstr "로그인"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: packages/i18n/src/user-error.ts
 msgid "Sign in again"
 msgstr "다시 로그인"
@@ -23161,6 +23183,10 @@ msgstr "AI 전환"
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
 msgstr "그래도 전환"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Switch it on"
+msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -26906,8 +26932,8 @@ msgid "You answer"
 msgstr "직접 답변"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "You are answering this customer. {botName} is resting."
-msgstr "직접 이 고객에게 답변하고 있습니다. {botName}은(는) 쉬고 있습니다."
+msgid "You are answering. {botName} is resting."
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx

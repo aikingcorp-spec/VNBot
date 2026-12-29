@@ -362,6 +362,12 @@ msgstr "{0} 無法正常工作"
 msgid "{0} is running"
 msgstr "{0} 正在執行"
 
+#. placeholder {0}: off.botName
+#. placeholder {1}: messagingProviderName(off.provider)
+#: apps/web/src/pages/space/Shop.tsx
+msgid "{0} is switched off on {1} and answers no customers there."
+msgstr ""
+
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
 #: apps/mobile/app/(settings)/agent-import.tsx
@@ -551,8 +557,8 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, one {要刪除 {name} 及其 # 個機器人嗎？} other {要刪除 {name} 及其 # 個機器人嗎？}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "{botName} is answering this customer."
-msgstr "{botName}正在回覆此客戶。"
+msgid "{botName} is answering."
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -3895,6 +3901,14 @@ msgstr "機器人"
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "機器人操作"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers in this group"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers this customer"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7737,6 +7751,7 @@ msgstr "無法載入已安裝的技能包。"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/tool-source.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
@@ -8310,6 +8325,7 @@ msgstr "無法執行例行任務"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
@@ -8998,6 +9014,7 @@ msgstr "無法載入郵件"
 msgid "Couldn't load mailboxes"
 msgstr "無法載入信箱"
 
+#: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "無法載入訊息設定"
@@ -12904,7 +12921,6 @@ msgstr "我需要加值稅發票"
 msgid "I use another AI"
 msgstr "我使用其他 AI"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "我來回覆"
@@ -13931,10 +13947,6 @@ msgstr "允許機器人讀取應用程式使用狀況"
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Let bots use this computer"
 msgstr "允許機器人使用這部電腦"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Let the bot answer again"
-msgstr "讓機器人重新回覆"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -16420,6 +16432,10 @@ msgstr "所選範圍內沒有用量。"
 #: packages/i18n/src/vault.ts
 msgid "No website and password columns found."
 msgstr "找不到網站欄和密碼欄。"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Nobody. I answer myself"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -19987,6 +20003,7 @@ msgstr "恢復通知"
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
@@ -20074,6 +20091,10 @@ msgstr "重複使用輸入"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Review {0}"
 msgstr "審閱 {0}"
+
+#: packages/i18n/src/run-error.ts
+msgid "Review AI data sharing in Account settings before continuing."
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -22135,6 +22156,7 @@ msgstr "登入"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: packages/i18n/src/user-error.ts
 msgid "Sign in again"
 msgstr "重新登入"
@@ -23162,6 +23184,10 @@ msgstr "切換 AI"
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
 msgstr "仍要切換"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Switch it on"
+msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -26907,8 +26933,8 @@ msgid "You answer"
 msgstr "由您回覆"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "You are answering this customer. {botName} is resting."
-msgstr "您正在回覆此客戶。{botName}正在休息。"
+msgid "You are answering. {botName} is resting."
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx

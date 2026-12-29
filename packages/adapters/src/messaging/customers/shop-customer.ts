@@ -1,17 +1,12 @@
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
 import type { Actor, CustomerChat } from "@rakazo/contracts";
 import { messagingProviderName, redactSecrets } from "@rakazo/core";
-import {
-  handCustomerChat,
-  listCustomerChats,
-  notFromCustomers,
-  setAboutCustomer,
-} from "@rakazo/db";
+import { customerCare, handCustomerChat, listCustomerChats, setAboutCustomer } from "@rakazo/db";
 import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { messageCustomerArgs, shopCustomerArgs } from "./customer-tools.tool-definition.js";
-import { notOwnersWords, ownerWords } from "./owner-words.js";
+import { filesHere, notOwnersWords, ownerWords } from "./owner-words.js";
 
 export const PreparedShopCustomer = z.object({
   chatId: z.string(),
@@ -94,6 +89,16 @@ export async function applyShopCustomer(ctx: RunContext, change: PreparedShopCus
   });
 }
 
+/** What the shop already gives customers on that chat's channel. */
+async function chatCare(ctx: RunContext, id: string) {
+  const { prisma } = ctx.deps;
+  const channel = await prisma.externalConversation.findUniqueOrThrow({
+    where: { id },
+    select: { provider: true, workspaceId: true },
+  });
+  return customerCare(prisma, channel);
+}
+
 export const PreparedCustomerMessage = z.object({
   chatId: z.string(),
   name: z.string(),
@@ -122,18 +127,16 @@ export async function prepareCustomerMessage(
   if (!text && wanted.length === 0) return { error: "Give text or files." };
   const chat = await findCustomer(ctx, input.data.customer);
   if ("error" in chat) return chat;
-  const found = await ctx.deps.prisma.artifact.findMany({
-    where: {
-      spaceId: ctx.run.spaceId,
-      userId: ctx.run.userId,
-      AND: [notFromCustomers, { OR: [{ id: { in: wanted } }, { name: { in: wanted } }] }],
-    },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    select: { id: true, name: true },
-  });
+  const care = wanted.length ? await chatCare(ctx, chat.id) : null;
+  const found = wanted.length
+    ? [
+        ...(await filesHere(ctx)),
+        ...(care?.files ?? []).map(({ artifactId, name }) => ({ id: artifactId, name })),
+      ]
+    : [];
   const files = wanted.map((ref) => found.find(({ id, name }) => id === ref || name === ref));
-  if (files.some((file) => !file)) return { error: "One of these files is not here." };
+  if (files.some((file) => !file))
+    return { error: "One of these files is not in this chat. Ask the owner to send it here." };
   const own = [chat.about ?? "", ...(await ownerWords(ctx))];
   return {
     args: {
@@ -150,6 +153,15 @@ export async function prepareCustomerMessage(
         ...(text ? [`Message: ${text}`] : []),
       ],
     },
-    held: ctx.state.readOthers === true || notOwnersWords(ctx, text, own),
+    held:
+      ctx.state.readOthers === true ||
+      notOwnersWords(ctx, text, own) ||
+      // The owner named it, had it made here, or already lets customers have it.
+      files.some(
+        (file) =>
+          !file!.name.startsWith("generated-") &&
+          !care?.files.some(({ artifactId }) => artifactId === file!.id) &&
+          !own.some((words) => words.includes(file!.name)),
+      ),
   };
 }

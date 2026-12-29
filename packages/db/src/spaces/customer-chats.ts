@@ -33,6 +33,7 @@ export async function listCustomerChats(
       provider: true,
       displayName: true,
       externalKey: true,
+      workspaceId: true,
       participantNames: true,
       channelPaused: true,
       updatedAt: true,
@@ -44,9 +45,17 @@ export async function listCustomerChats(
     take: LIST_SIZE,
   });
   const ids = rows.map((row) => row.id);
-  const [threads, notes, asides] = await Promise.all([
+  const [threads, notes, off, asides] = await Promise.all([
     withNewestThreadMessages(prisma, rows, 1),
     customerNotes(prisma, ids),
+    prisma.customerChannel.findMany({
+      where: {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        care: { path: ["replies"], equals: "off" },
+      },
+      select: { provider: true, workspaceId: true },
+    }),
     prisma.customerAction.findMany({
       where: {
         externalConversationId: { in: ids },
@@ -70,6 +79,10 @@ export async function listCustomerChats(
           unread: unreadFor(row.thread),
           paused: Boolean(row.channelPaused),
           note: notes.get(row.id) ?? null,
+          shopOff: off.some(
+            (channel) =>
+              channel.provider === row.provider && channel.workspaceId === row.workspaceId,
+          ),
           isNew: aside(row.id, NEW_CUSTOMER) !== undefined,
           about: aside(row.id, CUSTOMER_ABOUT)?.summary ?? null,
           updatedAt: row.updatedAt.toISOString(),

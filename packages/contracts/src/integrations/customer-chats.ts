@@ -17,6 +17,8 @@ const CustomerChatSchema = z.object({
   unread: z.boolean(),
   /** A person answers this customer; the bot waits until it is given back. */
   paused: z.boolean(),
+  /** The bot is switched off for the whole channel, whoever this chat is with. */
+  shopOff: z.boolean(),
   /** What the bot last noted about where this customer stands. */
   note: z
     .object({

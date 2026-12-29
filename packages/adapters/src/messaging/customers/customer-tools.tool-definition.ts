@@ -48,6 +48,7 @@ export const shopSetupArgs = z.object({
     .object({ collection_id: z.string(), fields: z.array(z.string()).min(1).max(60) })
     .optional(),
   skills: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
+  answer_customers: z.boolean().optional(),
   read_every_reply: z.boolean().optional(),
   new_customers: z.enum(["answer", "wait"]).optional(),
   suggest_follow_ups: z.boolean().optional(),
@@ -135,7 +136,7 @@ const ownerTools: ConnectorTool[] = [
   {
     name: SHOP_SETUP,
     description:
-      "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. guide: everything a customer may hear, in the owner's facts only; it replaces the current one, so keep what still holds. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. new_customers: wait makes everyone who writes for the first time wait until the owner lets you answer them. pictures: whether you may make AI pictures for customers; ask shows the owner each one first. pictures_a_day and pictures_per_customer: how many a day, for the whole channel and for one customer. Leave out what stays as it is.",
+      "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. guide: everything a customer may hear, in the owner's facts only; it replaces the current one, so keep what still holds. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. answer_customers: false switches you off for every customer there until it is true again. new_customers: wait makes everyone who writes for the first time wait until the owner lets you answer them. pictures: whether you may make AI pictures for customers; ask shows the owner each one first. pictures_a_day and pictures_per_customer: how many a day, for the whole channel and for one customer. Leave out what stays as it is.",
     inputSchema: schema(shopSetupArgs),
   },
   {

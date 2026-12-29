@@ -43,6 +43,7 @@ import { resolveComputerRunModel } from "../../computers/computer-model-settings
 import { checkpointRunComputerWorkspace } from "../../computers/computer-workspace.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunMediaSources } from "../../media/media-sources.js";
+import { OWN_WORDS_TOOLS } from "../../messaging/customers/shop-setup.js";
 import { teamChatRunCapabilities } from "../../messaging/team-chat/team-chat-tools.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../models/model-vision.js";
@@ -85,7 +86,7 @@ import { historyMyChatsAllowed } from "../tools/run-tools-memory.js";
 import { resolvedModelRunFields } from "../turn/run-model.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
-import { newestHistoryResults } from "../turn/tool-step-calls.js";
+import { newestHistoryResults, recentHistoryTools } from "../turn/tool-step-calls.js";
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
 import type { StartedTurnModel } from "./run-assembly-model.js";
 import type {
@@ -590,6 +591,9 @@ export async function resolveRunCapabilities(
   };
 }
 
+/** About three exchanges: what a chat read before that no longer bears on a request made now. */
+const RECENT_ENTRIES = 6;
+
 export type RunCapabilities = Awaited<ReturnType<typeof resolveRunCapabilities>>;
 
 export async function selectRunTools(
@@ -815,6 +819,11 @@ export async function selectRunTools(
     recordedHistory.push(parts.turnContext.routinePrompt ?? task.prompt);
   }
   if (task.firstDay && sourceBlocks) recordedHistory.push(outsideTextOf(sourceBlocks));
+  // A turn that was not the owner's own words from the start, or that follows one that read others'.
+  const readOthers =
+    taskPromptIsOutside(run, ownerStartedRun, task.prompt) ||
+    Boolean(parts.records.unverifiedSenderRun) ||
+    recentHistoryTools(history, RECENT_ENTRIES).some((tool) => !OWN_WORDS_TOOLS.has(tool));
   const initialOutsideText = replayOutsideText(recordedHistory, newestHistoryResults(history));
   // The creation intro only asks what the bot is for (see selectBuiltinToolsForRun),
   // and non-owner chat runs reach connected apps only when the room's policy allows them.
@@ -852,6 +861,7 @@ export async function selectRunTools(
     connectorTools,
     trustLoaders,
     initialOutsideText,
+    readOthers,
     tools,
     unavailableToolReasons,
     taskCatalogInstruction,

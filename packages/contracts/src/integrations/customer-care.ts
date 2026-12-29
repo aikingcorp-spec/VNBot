@@ -24,8 +24,8 @@ export const CustomerCareSchema = z.object({
   skills: z.array(Id).max(CUSTOMER_SKILLS_MAX),
   /** Whether a price or offer the shop never gave waits for the owner. */
   guardPrices: z.boolean(),
-  /** "review": every reply waits for the owner. */
-  replies: z.enum(["auto", "review"]),
+  /** "review": every reply waits for the owner. "off": the bot answers nobody on this channel. */
+  replies: z.enum(["auto", "review", "off"]),
   /** "wait": the bot answers someone who writes for the first time once the owner lets it. */
   newCustomers: z.enum(["answer", "wait"]),
   /** The list the bot looks products up in, and the fields a customer may hear. */

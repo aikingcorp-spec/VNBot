@@ -4600,6 +4600,8 @@ model CustomerChannel {
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   care        Json
+  /// The chat app's own account it was written for, kept after that account is disconnected.
+  account     String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

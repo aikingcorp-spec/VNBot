@@ -13,7 +13,7 @@ import {
 } from "@rakazo/db";
 import type { MessagingDelivery } from "../messaging-delivery.js";
 
-export type CustomerWords = {
+type CustomerWords = {
   chatId: string;
   text: string;
   artifactIds: readonly string[];

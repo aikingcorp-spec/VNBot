@@ -3,7 +3,6 @@ import { CustomerCareSchema } from "@rakazo/contracts";
 import { ClientError, messagingProviderName, redactSecrets } from "@rakazo/core";
 import {
   listCustomerChannels,
-  notFromCustomers,
   readCollectionFields,
   requireOwnedCare,
   requireVisibleCollection,
@@ -13,7 +12,7 @@ import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
 import { SHOP_CARE, SHOP_REQUESTS, shopSetupArgs } from "./customer-tools.tool-definition.js";
-import { notOwnersWords, ownerWords } from "./owner-words.js";
+import { filesHere, notOwnersWords, ownerWords } from "./owner-words.js";
 
 export const NO_CHANNEL =
   "No customer channel yet. Show the card to connect Zalo with connect_app (app: zalo).";
@@ -23,6 +22,7 @@ export const OWN_WORDS_TOOLS: ReadonlySet<string> = new Set([
   SHOP_CARE,
   ...SHOP_REQUESTS,
   "ask_user",
+  "generate_image",
   "message_user",
   "remember",
 ]);
@@ -74,18 +74,19 @@ export async function prepareShopSetup(
         )
         .join("; ")}. Ask the owner if you cannot tell.`,
     };
-  const [files, skills, words] = await Promise.all([
-    wanted.files?.length
-      ? prisma.artifact.findMany({
-          where: { ...actor, name: { in: wanted.files }, ...notFromCustomers },
-          orderBy: { createdAt: "desc" },
-          distinct: ["name"],
-          select: { id: true, name: true },
-        })
-      : [],
+  const [here, skills, words] = await Promise.all([
+    wanted.files?.length ? filesHere(ctx) : [],
     wanted.skills?.length ? listAgentSkillRecords(prisma, actor) : [],
     ownerWords(ctx),
   ]);
+  // A file it gives out already keeps its place unless this chat has a newer one of that name.
+  const known = [
+    ...here,
+    ...channel.care.files.map(({ artifactId, name }) => ({ id: artifactId, name })),
+  ];
+  const files = (wanted.files ?? []).flatMap(
+    (name) => known.find((file) => file.name === name) ?? [],
+  );
   const absent = [
     ...(wanted.files ?? []).filter((name) => !files.some((file) => file.name === name)),
     ...(wanted.skills ?? []).filter((name) => !skills.some((skill) => skill.name === name)),
@@ -104,9 +105,13 @@ export async function prepareShopSetup(
     ...(wanted.skills && {
       skills: skills.filter(({ name }) => wanted.skills!.includes(name)).map(({ id }) => id),
     }),
-    ...(wanted.read_every_reply !== undefined && {
-      replies: wanted.read_every_reply ? ("review" as const) : ("auto" as const),
-    }),
+    ...(wanted.answer_customers === false
+      ? { replies: "off" as const }
+      : wanted.read_every_reply !== undefined
+        ? { replies: wanted.read_every_reply ? ("review" as const) : ("auto" as const) }
+        : wanted.answer_customers && now.replies === "off"
+          ? { replies: "auto" as const }
+          : {}),
     ...(wanted.new_customers && {
       newCustomers: wanted.new_customers === "wait" ? ("wait" as const) : ("answer" as const),
     }),
@@ -175,7 +180,11 @@ function changes(
       : []),
     ...(differs("products") ? [`Product details shown: ${names.fields.join(", ")}`] : []),
     ...(differs("skills") ? [`Skills: ${names.skills.join(", ") || "-"}`] : []),
-    ...(differs("replies") ? [`You read every reply: ${yes(next.replies === "review")}`] : []),
+    ...(differs("replies")
+      ? next.replies === "off"
+        ? [`The bot answers: ${yes(false)}`]
+        : [`You read every reply: ${yes(next.replies === "review")}`]
+      : []),
     ...(differs("newCustomers")
       ? [`New customers wait for you: ${yes(next.newCustomers === "wait")}`]
       : []),

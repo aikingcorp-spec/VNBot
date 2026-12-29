@@ -205,6 +205,21 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           hash: "0",
         } as never,
       });
+    /** The same, in a message of the owner's chat. */
+    const sentHere = async (name: string, seq: number) => {
+      const kept = await file(name);
+      await prisma.message.create({
+        data: {
+          threadId: thread.id,
+          role: "user",
+          seq: 2_000 + seq,
+          blocks: [
+            { kind: "file", artifactId: kept.id, name, mimeType: kept.mimeType, size: kept.size },
+          ],
+        },
+      });
+      return kept;
+    };
     /** Runs one of the customer tools as the run that answers this chat. */
     const use = (name: keyof typeof customerToolHandlers, args: object, customerRun = true) =>
       customerToolHandlers[name]!(
@@ -264,7 +279,21 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           thread: { create: { spaceId: owner.actor.spaceId, userId: owner.actor.userId } },
         },
       });
-    return { owner, chat, thread, channelId, save, answer, file, use, setup, treat, tell, twin };
+    return {
+      owner,
+      chat,
+      thread,
+      channelId,
+      save,
+      answer,
+      file,
+      sentHere,
+      use,
+      setup,
+      treat,
+      tell,
+      twin,
+    };
   }
 
   it("holds a price the shop never gave until the owner words it, then knows it", async () => {
@@ -375,7 +404,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
   });
 
   it("stops for the day at the owner's limit and lets go of what the owner has answered", async () => {
-    const { owner, chat, answer } = await shop({ guide: "Áo 245.000 đ.", dailyReplies: 1 });
+    const { owner, chat, save, answer } = await shop({ guide: "Áo 245.000 đ.", dailyReplies: 1 });
     await answer("Bớt không?", "Dạ em để 200k ạ.");
     const bridge = new TeamChatBridge({
       prisma,
@@ -404,6 +433,13 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     const limits = (await owner.customers.actions()).filter((a) => a.reason === "daily_limit");
     expect(limits).toHaveLength(1);
     expect((await owner.customers.list())[0]!.paused).toBe(false);
+    // Switched off, it neither starts an answer nor sends the one it was writing, and says so.
+    await save({ replies: "off" });
+    expect((await owner.customers.list())[0]).toMatchObject({ shopOff: true, paused: false });
+    sent.length = 0;
+    await answer("Có ai không?", "Dạ có ạ.");
+    expect(sent).toEqual([]);
+    await save({ replies: "auto" });
     // The owner answers from their own phone: the price that waited is no longer theirs to send.
     await writes(true);
     expect((await owner.customers.actions()).filter((a) => a.status === "pending")).toEqual([]);
@@ -513,8 +549,9 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
   });
 
   it("sends a customer what the owner asks their bot to send, and what the owner attaches", async () => {
-    const { owner, chat, file, use, tell } = await shop();
-    const [made, planted] = [await file("generated-1.png"), await file("la.png")];
+    const { owner, chat, file, sentHere, use, tell } = await shop();
+    const [made, planted] = [await sentHere("generated-1.png", 1), await sentHere("la.png", 2)];
+    await file("generated-1.png");
     await prisma.artifact.update({
       where: { id: planted.id },
       data: { clientNonce: `teamchat-attachment:${randomUUID()}:0` },
@@ -652,7 +689,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
   });
 
   it("changes care from the owner's chat at once, and asks first when the words may be another's", async () => {
-    const { owner, thread, file, use, setup, treat, twin, answer } = await shop({
+    const { owner, thread, file, sentHere, use, setup, treat, twin, answer } = await shop({
       guide: "Áo 245.000 đ.",
     });
     const says = (text: string, seq: number) =>
@@ -665,7 +702,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           blocks: [{ kind: "text", text }],
         },
       });
-    await file("Bang gia.pdf");
+    await sentHere("Bang gia.pdf", 1);
     await says("Áo giờ 200 nghìn nha, ai hỏi giá thì gửi Bang gia.pdf", 1);
     const wish = { guide: "Áo 200.000 đ.", files: ["Bang gia.pdf"] };
     const prepared = await setup(wish);
@@ -690,7 +727,10 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     });
     const again = (await setup({ files: ["Bang gia.pdf"] })) as typeof prepared;
     expect(JSON.stringify(again)).not.toContain(planted.id);
+    // One from another chat is not found; one here that the owner never named waits for a tap.
     await file("Luong.xlsx");
+    expect(await setup({ files: ["Luong.xlsx"] })).toHaveProperty("error");
+    await sentHere("Luong.xlsx", 2);
     expect(await setup({ files: ["Luong.xlsx"] })).toMatchObject({ held: true });
     expect(await setup(wish, {}, { customerRun: true, messagingChannelRun: true })).toHaveProperty(
       "error",

@@ -23,37 +23,48 @@ export async function lockChannelAllowance(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shop:${provider}/${workspaceId}`}, 0))`;
 }
 
-/** Whether this channel's bot has started as many answers today as its owner lets it. */
+/** One customer gets at most this share of the day, so nobody alone uses up the shop's. */
+const CUSTOMER_SHARE = 5;
+const CUSTOMER_AT_LEAST = 20;
+
+/**
+ * What stops one more answer now: the owner switched the bot off, or the day's limit is reached,
+ * the channel's or this customer's part of it. False when nothing does.
+ */
 export async function customerDaySpent(
   tx: Prisma.TransactionClient,
-  chat: Pick<Chat, "provider" | "workspaceId" | "botId">,
+  { id, provider, workspaceId, botId }: Pick<Chat, "id" | "provider" | "workspaceId" | "botId">,
   except?: string,
-): Promise<number | false> {
-  const { dailyReplies } = await customerCare(tx, chat);
-  const started = await tx.run.count({
-    where: {
-      botId: chat.botId,
-      createdAt: { gte: shopDayStart() },
-      thread: {
-        externalConversation: { provider: chat.provider, workspaceId: chat.workspaceId },
-      },
-      ...(except && { id: { not: except } }),
-    },
-  });
-  return started >= dailyReplies && dailyReplies;
+): Promise<number | "off" | false> {
+  const { dailyReplies, replies } = await customerCare(tx, { provider, workspaceId });
+  if (replies === "off") return "off";
+  const today = {
+    botId,
+    createdAt: { gte: shopDayStart() },
+    ...(except && { id: { not: except } }),
+  };
+  const [channel, customer] = await Promise.all([
+    tx.run.count({
+      where: { ...today, thread: { externalConversation: { provider, workspaceId } } },
+    }),
+    tx.run.count({ where: { ...today, thread: { externalConversationId: id } } }),
+  ]);
+  if (channel >= dailyReplies) return dailyReplies;
+  const share = Math.max(CUSTOMER_AT_LEAST, Math.floor(dailyReplies / CUSTOMER_SHARE));
+  return customer >= share && share;
 }
 
 /** A shop's channel has answered as often today as its owner lets it. */
 export class DaySpentError extends Error {
-  constructor(readonly limit: number) {
-    super("The channel's daily replies are used up");
+  constructor(readonly limit: number | "off") {
+    super("The channel answers no more today");
   }
 }
 
 /** Counts `runId` against the day in the transaction that starts it, or undoes that. */
 export async function takeDailyReply(
   tx: Prisma.TransactionClient,
-  chat: Pick<Chat, "provider" | "workspaceId" | "botId">,
+  chat: Pick<Chat, "id" | "provider" | "workspaceId" | "botId">,
   runId: string,
 ) {
   await lockChannelAllowance(tx, chat);
@@ -66,8 +77,10 @@ export async function tellDaySpent(
   tx: Prisma.TransactionClient,
   jobs: Pick<JobPublisher, "enqueueIn">,
   { id: chatId, spaceId, userId, botId }: Chat,
-  limit: number,
+  limit: number | "off",
 ) {
+  // They switched it off themselves.
+  if (limit === "off") return;
   const told = await tx.customerAction.findFirst({
     where: {
       externalConversationId: chatId,

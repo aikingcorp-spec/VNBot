@@ -361,6 +361,12 @@ msgstr "{0} đang không hoạt động"
 msgid "{0} is running"
 msgstr "{0} đang chạy"
 
+#. placeholder {0}: off.botName
+#. placeholder {1}: messagingProviderName(off.provider)
+#: apps/web/src/pages/space/Shop.tsx
+msgid "{0} is switched off on {1} and answers no customers there."
+msgstr "{0} đang tắt trên {1}, không trả lời khách nào ở đó."
+
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
 #: apps/mobile/app/(settings)/agent-import.tsx
@@ -550,8 +556,8 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, one {Xóa {name} cùng # bot trong đó?} other {Xóa {name} cùng # bot trong đó?}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "{botName} is answering this customer."
-msgstr "{botName} đang trả lời khách này."
+msgid "{botName} is answering."
+msgstr "{botName} đang trả lời."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -3894,6 +3900,14 @@ msgstr "Bot"
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Thao tác bot"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers in this group"
+msgstr "Bot trả lời trong nhóm này"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers this customer"
+msgstr "Bot trả lời khách này"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7736,6 +7750,7 @@ msgstr "Không thể tải các gói kỹ năng đã cài."
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/tool-source.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
@@ -8309,6 +8324,7 @@ msgstr "Không thể chạy quy trình"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
@@ -8997,6 +9013,7 @@ msgstr "Không thể tải thư"
 msgid "Couldn't load mailboxes"
 msgstr "Không thể tải hộp thư"
 
+#: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "Không thể tải cài đặt nhắn tin"
@@ -12903,7 +12920,6 @@ msgstr "Tôi cần hóa đơn VAT"
 msgid "I use another AI"
 msgstr "Mình dùng AI khác"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "Để mình trả lời"
@@ -13930,10 +13946,6 @@ msgstr "Cho phép bot xem thông tin sử dụng ứng dụng"
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Let bots use this computer"
 msgstr "Cho phép bot dùng máy của bạn"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Let the bot answer again"
-msgstr "Cho bot trả lời tiếp"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -16419,6 +16431,10 @@ msgstr "Không có dữ liệu sử dụng cho lựa chọn này."
 #: packages/i18n/src/vault.ts
 msgid "No website and password columns found."
 msgstr "Không tìm thấy cột trang web và mật khẩu."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Nobody. I answer myself"
+msgstr "Tắt, tôi tự trả lời"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -19986,6 +20002,7 @@ msgstr "Bật lại thông báo"
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
@@ -20073,6 +20090,10 @@ msgstr "Lượng nội dung dùng lại"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Review {0}"
 msgstr "Xem xét {0}"
+
+#: packages/i18n/src/run-error.ts
+msgid "Review AI data sharing in Account settings before continuing."
+msgstr "Xem lại mục chia sẻ dữ liệu với AI trong cài đặt tài khoản rồi thử lại."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -22134,6 +22155,7 @@ msgstr "Đăng nhập"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: packages/i18n/src/user-error.ts
 msgid "Sign in again"
 msgstr "Đăng nhập lại"
@@ -23161,6 +23183,10 @@ msgstr "Đổi AI"
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
 msgstr "Vẫn chuyển"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Switch it on"
+msgstr "Bật lại"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -26906,8 +26932,8 @@ msgid "You answer"
 msgstr "Bạn trả lời"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "You are answering this customer. {botName} is resting."
-msgstr "Bạn đang trả lời khách này. {botName} tạm nghỉ."
+msgid "You are answering. {botName} is resting."
+msgstr "Bạn đang trả lời. {botName} tạm nghỉ."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx

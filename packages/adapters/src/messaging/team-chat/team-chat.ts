@@ -370,7 +370,8 @@ export class TeamChat {
             data: link(runId),
           });
           if (claimed.count !== 1) return false;
-          if (conversation.channelPaused !== null) await takeDailyReply(tx, conversation, runId);
+          if (typeof conversation.channelPaused === "boolean")
+            await takeDailyReply(tx, conversation, runId);
           await this.deps.jobs.cancelIn(tx, teamChatEngageJobKey(message.id));
           return true;
         },
@@ -378,8 +379,7 @@ export class TeamChat {
     } catch (error) {
       if (error instanceof SendClaimLostError) return;
       if (error instanceof DaySpentError) {
-        await this.settle(message.id, from, { status: "ignored" });
-        await this.deps.prisma.$transaction((tx) =>
+        await this.settle(message.id, from, { status: "ignored" }, {}, (tx) =>
           tellDaySpent(tx, this.deps.jobs, conversation, error.limit),
         );
         return;
@@ -905,13 +905,16 @@ export class TeamChat {
     from: string[],
     data: Prisma.ExternalMessageUpdateManyMutationInput,
     where: Prisma.ExternalMessageWhereInput = {},
+    then?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<void> {
     await this.deps.prisma.$transaction(async (tx) => {
       const settled = await tx.externalMessage.updateMany({
         where: { ...where, id, status: { in: from } },
         data,
       });
-      if (settled.count === 1) await this.deps.jobs.cancelIn(tx, teamChatEngageJobKey(id));
+      if (settled.count !== 1) return;
+      await this.deps.jobs.cancelIn(tx, teamChatEngageJobKey(id));
+      await then?.(tx);
     });
   }
 

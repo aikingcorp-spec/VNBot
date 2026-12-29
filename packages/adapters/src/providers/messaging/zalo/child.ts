@@ -18,7 +18,7 @@ const emit: Emit = async (event) => {
   try {
     process.send!({ v: 1, id, event });
     // Longer than the worker keeps trying to hand a message in.
-    if (!(await withAbort(ack.promise, AbortSignal.timeout(180_000))))
+    if (!(await withAbort(ack.promise, AbortSignal.timeout(240_000))))
       throw new Error("Event refused");
   } finally {
     pending.delete(id);

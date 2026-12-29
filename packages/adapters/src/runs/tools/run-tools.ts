@@ -478,7 +478,10 @@ async function dispatchTimedTool(
   const gate = await gateToolCall(ctx, request, observer);
   if ("result" in gate) {
     advance("short_circuit");
-    if (gate.replayed) recordOutsideText(ctx, gate.result);
+    if (gate.replayed) {
+      recordOutsideText(ctx, gate.result);
+      if (!OWN_WORDS_TOOLS.has(request.name)) ctx.state.readOthers = true;
+    }
     // A replayed broadcast already answered in the channel, as a fresh one does.
     if (
       gate.replayed &&

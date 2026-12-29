@@ -17,13 +17,16 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  Field,
+  FieldLabel,
   SectionHeading,
   Spinner,
+  Switch,
   Textarea,
 } from "@rakazo/ui-web";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../components/Notice";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
@@ -186,6 +189,7 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
   const queries = useSpaceQueries();
   const nameOf = useCustomerName();
   const { botName } = chat;
+  const switchId = useId();
   const bot = useQuery(queries.bots.list.queryOptions()).data?.find(({ id }) => id === chat.botId);
   const pages = useInfiniteQuery(
     queries.messaging.customers.messages.infiniteOptions({
@@ -299,8 +303,8 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
         data-testid="customer-answering"
         className="flex flex-wrap items-center gap-3 border-t border-border bg-sidebar px-4 py-3"
       >
-        {chat.paused ? <ReplyBox chat={chat} /> : null}
-        {chat.paused ? (
+        {chat.paused || chat.shopOff ? <ReplyBox chat={chat} /> : null}
+        {chat.paused || chat.shopOff ? (
           <Hand className="size-5 shrink-0 text-warning" aria-hidden="true" />
         ) : (
           <BotAvatar
@@ -313,22 +317,30 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
         <p role="status" className="min-w-0 flex-1 text-body">
           {chat.isNew ? (
             <Trans>New customer. Who answers?</Trans>
-          ) : chat.paused ? (
-            <Trans>You are answering this customer. {botName} is resting.</Trans>
+          ) : chat.paused || chat.shopOff ? (
+            <Trans>You are answering. {botName} is resting.</Trans>
           ) : (
-            <Trans>{botName} is answering this customer.</Trans>
+            <Trans>{botName} is answering.</Trans>
           )}
         </p>
         {chat.isNew ? (
           <WhoAnswers chatId={chat.id} botName={botName} />
         ) : (
-          <Button
-            variant={chat.paused ? "default" : "secondary"}
-            disabled={pause.pending}
-            onClick={() => pause.run(!chat.paused)}
-          >
-            {chat.paused ? <Trans>Let the bot answer again</Trans> : <Trans>I will answer</Trans>}
-          </Button>
+          <Field orientation="horizontal" className="w-fit gap-2">
+            <FieldLabel htmlFor={switchId} className="font-normal">
+              {chat.group ? (
+                <Trans>Bot answers in this group</Trans>
+              ) : (
+                <Trans>Bot answers this customer</Trans>
+              )}
+            </FieldLabel>
+            <Switch
+              id={switchId}
+              checked={!chat.paused && !chat.shopOff}
+              disabled={pause.pending || chat.shopOff}
+              onCheckedChange={(answers) => pause.run(!answers)}
+            />
+          </Field>
         )}
       </footer>
     </>

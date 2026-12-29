@@ -27,6 +27,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     paused: false,
     note: null,
     group: id === "c2",
+    shopOff: false,
     isNew: id === "c3",
     about: null,
     updatedAt: new Date(now - minutes * 60_000).toISOString(),
@@ -175,6 +176,12 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
       guide: "Áo khoác 245.000 đ.",
       replies: "review",
     });
+  await view.getByRole("radio", { name: "Tắt, tôi tự trả lời" }).click();
+  await view.getByRole("button", { name: "Lưu", exact: true }).click();
+  await view.getByRole("button", { name: "Bật lại", exact: true }).scrollIntoViewIfNeeded();
+  await captureScreenshot(page, testInfo, "shop-off");
+  await view.getByRole("button", { name: "Bật lại", exact: true }).click();
+  await expect(view.getByRole("button", { name: "Bật lại", exact: true })).toHaveCount(0);
   await view.getByRole("tab", { name: "Trang", exact: true }).click();
   await captureScreenshot(page, testInfo, "shop-pages");
   await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
@@ -186,10 +193,10 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await expect(view.getByText("Khách sỉ, áo khoác 180.000 đ.")).toBeVisible();
   await expect(view.getByTestId("customer-messages")).toContainText("245.000 đ");
   const answering = view.getByTestId("customer-answering");
-  await expect(answering.getByRole("status")).toContainText("đang trả lời khách này");
+  await expect(answering.getByRole("status")).toContainText("đang trả lời");
   await captureScreenshot(page, testInfo, "customers");
-  await answering.getByRole("button", { name: "Để mình trả lời", exact: true }).click();
-  await expect(answering.getByRole("status")).toContainText("Bạn đang trả lời khách này");
+  await answering.getByRole("switch", { name: "Bot trả lời khách này" }).click();
+  await expect(answering.getByRole("status")).toContainText("Bạn đang trả lời");
   await expect(view.getByTestId("customer-row").first()).toContainText("Bạn trả lời");
   await answering.getByRole("textbox").fill("Dạ còn 2 cái size M, em giữ cho chị nha");
   await answering.getByRole("textbox").press("Enter");
@@ -197,8 +204,8 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await expect(answering.getByRole("textbox")).toHaveValue("");
   await expect(view.getByRole("button", { name: "Gửi lại", exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "customers-taken-over");
-  await answering.getByRole("button", { name: "Cho bot trả lời tiếp", exact: true }).click();
-  await expect(answering.getByRole("button", { name: "Để mình trả lời" })).toBeVisible();
+  await answering.getByRole("switch", { name: "Bot trả lời khách này" }).click();
+  await expect(answering.getByRole("switch", { name: "Bot trả lời khách này" })).toBeChecked();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(page, testInfo, "customers-phone-chat");

@@ -13,6 +13,7 @@ import { READ_TOOL_RESULT } from "../../runtime/context/tool-result-recovery.too
 import {
   mapTurnTranscript,
   turnTranscriptResults,
+  turnTranscriptTools,
 } from "../../runtime/pi/pi-runtime-transcript.js";
 import { storeStepScreenshot } from "../../storage/thread-artifacts.js";
 import type { ReplyState, RunContext } from "../assembly/run-context.js";
@@ -231,6 +232,19 @@ function leaveOutOldestResults(
     reply.keptResultChars += stand.length - kept.length;
     reply.toolStepCalls.set(executionId, { ...call, result: stand });
   }
+}
+
+/** The tools the last `entries` of a chat replay the results of; "" for one with no name kept. */
+export function recentHistoryTools(history: AgentRunRequest["history"], entries: number): string[] {
+  return history.slice(-entries).flatMap((entry) => {
+    const kept = turnTranscriptTools(entry.transcript);
+    if (kept) return kept;
+    return (entry.segments ?? []).flatMap((segment) =>
+      "steps" in segment
+        ? segment.steps.flatMap((step) => (step.calls?.length ? [step.tool ?? ""] : []))
+        : [],
+    );
+  });
 }
 
 /** Stop parsing older transcripts once the caller has its full review window. */

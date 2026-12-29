@@ -156,7 +156,14 @@ export async function saveCustomerCare(
   await requireOwnedCare(prisma, actor, care);
   await prisma.customerChannel.upsert({
     where: { provider_workspaceId: { provider, workspaceId } },
-    create: { provider, workspaceId, spaceId: actor.spaceId, userId: actor.userId, care },
+    create: {
+      provider,
+      workspaceId,
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      account: await channelAccount(prisma, { provider, workspaceId }),
+      care,
+    },
     update: { care, spaceId: actor.spaceId, userId: actor.userId },
   });
   return { ...channel, care };
@@ -168,29 +175,46 @@ export const notFromCustomers = {
   OR: [{ clientNonce: null }, { NOT: { clientNonce: { startsWith: "teamchat-attachment:" } } }],
 } satisfies Prisma.ArtifactWhereInput;
 
+/** The chat app account behind an installed channel; null while it signs in or for others. */
+async function channelAccount(tx: Db, { provider, workspaceId }: ChannelKey) {
+  const installed = await tx.messagingInstallation.findFirst({
+    where: { provider, id: workspaceId.replace(/^biz:/, "") },
+    select: { workspaceId: true },
+  });
+  return installed && !installed.workspaceId.startsWith("pending:") ? installed.workspaceId : null;
+}
+
 /**
- * An account connected again gets a new id. What the owner taught the bot on the last one they
- * had there comes along, unless this one has its own already.
+ * An account connected again gets a new channel id. What its owner taught the bot there comes
+ * back with it; another account starts with nothing, for it may be another shop.
  */
 export async function inheritCustomerCare(
   tx: Prisma.TransactionClient,
   { provider, workspaceId, spaceId, userId }: ChannelKey & Pick<Actor, "spaceId" | "userId">,
 ) {
+  const account = await channelAccount(tx, { provider, workspaceId });
+  if (!account) return;
+  const own = { provider_workspaceId: { provider, workspaceId } };
+  if (await tx.customerChannel.findUnique({ where: own, select: { id: true } })) {
+    await tx.customerChannel.update({ where: own, data: { account } });
+    return;
+  }
   const last = await tx.customerChannel.findFirst({
-    where: { provider, spaceId, userId },
+    where: { provider, account, spaceId, userId },
     orderBy: { updatedAt: "desc" },
-    select: { workspaceId: true, care: true },
+    select: { care: true },
   });
-  if (!last || last.workspaceId === workspaceId) return;
-  const connected = await tx.messagingInstallation.count({
-    where: { provider, spaceId, userId, channelState: { not: null } },
-  });
-  // With another account still there, its care is that shop's.
-  if (connected > 1) return;
-  await tx.customerChannel.createMany({
-    data: [{ provider, workspaceId, spaceId, userId, care: last.care as Prisma.InputJsonValue }],
-    skipDuplicates: true,
-  });
+  if (last)
+    await tx.customerChannel.create({
+      data: {
+        provider,
+        workspaceId,
+        spaceId,
+        userId,
+        account,
+        care: last.care as Prisma.InputJsonValue,
+      },
+    });
 }
 
 /** Refuses care that hands out a file or list which is not this person's. */
@@ -225,7 +249,14 @@ export async function rememberCustomerAnswer(
   const next = { ...care, answers };
   await tx.customerChannel.upsert({
     where: { provider_workspaceId: { provider, workspaceId } },
-    create: { provider, workspaceId, spaceId, userId, care: next },
+    create: {
+      provider,
+      workspaceId,
+      spaceId,
+      userId,
+      account: await channelAccount(tx, channel),
+      care: next,
+    },
     update: { care: next },
   });
 }

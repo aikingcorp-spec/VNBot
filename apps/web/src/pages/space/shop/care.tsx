@@ -433,7 +433,7 @@ function Answering({
   onChange: (next: Partial<CustomerCare>) => void;
 }) {
   const { t } = useLingui();
-  const now = care.replies === "review" ? "review" : care.newCustomers;
+  const now = care.replies === "auto" ? care.newCustomers : care.replies;
   return (
     <section className="space-y-3">
       <SectionHeading as="h2">
@@ -444,8 +444,8 @@ function Answering({
         value={now}
         onValueChange={(next) =>
           onChange(
-            next === "review"
-              ? { replies: "review" }
+            next === "review" || next === "off"
+              ? { replies: next }
               : { replies: "auto", newCustomers: next === "wait" ? "wait" : "answer" },
           )
         }
@@ -459,6 +459,9 @@ function Answering({
         </Radio>
         <Radio value="review">
           <Trans>Everyone, but I read each reply first</Trans>
+        </Radio>
+        <Radio value="off">
+          <Trans>Nobody. I answer myself</Trans>
         </Radio>
       </RadioGroup>
       <p className="text-body-sm text-muted-foreground">

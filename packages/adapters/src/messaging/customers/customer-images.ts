@@ -49,7 +49,9 @@ export async function makeCustomerImage(
       tx.customerAction.count({
         where: { ...today, externalConversation: { provider, workspaceId } },
       }),
-      tx.customerAction.count({ where: { externalConversationId: chat.id, status: "pending" } }),
+      tx.customerAction.count({
+        where: { externalConversationId: chat.id, status: { in: ["pending", "making"] } },
+      }),
     ]);
     if (forThem >= care.imagesPerCustomer || forAll >= care.imagesADay) return null;
     if (ask && waiting >= PENDING_PER_CHAT) return null;

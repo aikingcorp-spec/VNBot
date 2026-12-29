@@ -13,7 +13,7 @@ import {
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { publishMessage } from "../../runs/assembly/run-messages.js";
 import type { ToolHandlers } from "../../runs/tools/run-tool-gate.js";
-import { PENDING_PER_CHAT } from "./customer-day.js";
+import { lockChannelAllowance, PENDING_PER_CHAT } from "./customer-day.js";
 import { readCustomerFile } from "./customer-files.js";
 import { makeCustomerImage } from "./customer-images.js";
 import { writeToCustomer } from "./customer-send.js";
@@ -256,6 +256,7 @@ export const customerToolHandlers: ToolHandlers = {
         files: care.files.map(({ name }) => name),
         asksBeforeFiles: care.sendFiles === "ask",
         productList: care.products,
+        answersCustomers: care.replies !== "off",
         ownerReadsReplies: care.replies === "review",
         newCustomers: care.newCustomers,
         heldPrices: care.guardPrices,
@@ -347,23 +348,27 @@ export const customerToolHandlers: ToolHandlers = {
 /** Puts something in front of the owner and tells them; the customer hears nothing of it yet. */
 async function askOwner(
   ctx: RunContext,
-  chat: { id: string; spaceId: string; userId: string; botId: string },
+  chat: NonNullable<Awaited<ReturnType<typeof customerChat>>>,
   action: Omit<Parameters<typeof createCustomerAction>[2], "status" | "runId">,
 ) {
   const { prisma, jobs } = ctx.deps;
-  const waiting = await prisma.customerAction.count({
-    where: { externalConversationId: chat.id, status: "pending" },
-  });
-  if (waiting >= PENDING_PER_CHAT)
-    return { status: "waiting", note: "The shop already has several questions from this chat." };
-  await prisma.$transaction(async (tx) => {
-    const { id } = await createCustomerAction(tx, chat, {
+  const asked = await prisma.$transaction(async (tx) => {
+    await lockChannelAllowance(tx, chat);
+    const waiting = await tx.customerAction.count({
+      where: { externalConversationId: chat.id, status: { in: ["pending", "making"] } },
+    });
+    if (waiting >= PENDING_PER_CHAT) return false;
+    const { provider: _, workspaceId: __, ...owner } = chat;
+    const { id } = await createCustomerAction(tx, owner, {
       ...action,
       runId: ctx.runId,
       status: "pending",
     });
     await jobs.enqueueIn(tx, customerActionJob(id));
+    return true;
   });
+  if (!asked)
+    return { status: "waiting", note: "The shop already has several questions from this chat." };
   await changed(ctx);
   return OWNER_DECIDES;
 }

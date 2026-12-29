@@ -63,6 +63,9 @@ export async function gateCustomerReply(
   const allowed = files.filter(({ artifactId }) =>
     [...care.files, ...pictures].some((file) => file.artifactId === artifactId),
   );
+  // Switched off while this answer was being written.
+  if (care.replies === "off")
+    return { files: [], hold: async () => ({ body: "", sourceMessageId: null }) };
   // The customer waits for an answer that will not come: the owner has to know.
   const failed = run.status === "failed" && !chat.channelPaused;
   if (!failed && (!body || run.status !== "completed")) return { files: allowed };

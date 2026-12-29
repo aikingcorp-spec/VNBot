@@ -1,7 +1,7 @@
 import { totalmem } from "node:os";
 import { join } from "node:path";
 import type { ZaloError } from "@rakazo/contracts";
-import { abortableDelay, retry } from "@rakazo/core";
+import { abortableDelay, deadlineSignal, retry } from "@rakazo/core";
 import type { HeldLease } from "@rakazo/db";
 import {
   assertLeaseHeld,
@@ -29,7 +29,9 @@ const terminal = (code: ZaloError) =>
     "quota_exceeded",
   ].includes(code);
 
-const INTAKE_DELAYS_MS = [1_000, 5_000, 15_000, 30_000, 60_000];
+const INTAKE_DELAYS_MS = [1_000, 5_000, 15_000, 30_000];
+/** Trying starts no later than this; with one last hand-over it ends before the child gives up. */
+const INTAKE_MS = 150_000;
 /**
  * Each account runs a process of its own, about 100 MB measured. Half of what this worker may use
  * goes to them; an account past that waits for another worker process to take it.
@@ -40,7 +42,7 @@ function accountsPerWorker() {
   // Without a limit this is 0 or more than the machine has.
   const allowed = process.constrainedMemory();
   const memory = allowed > 0 ? Math.min(allowed, total) : total;
-  return Math.max(4, Math.floor(memory / 2 / ACCOUNT_BYTES));
+  return Math.max(1, Math.floor(memory / 2 / ACCOUNT_BYTES));
 }
 /** Spreads a restart, so a worker with many accounts does not start them all in one moment. */
 const START_SPACING_MS = 200;
@@ -181,7 +183,43 @@ export class ChannelWorker {
           throw new ChannelFailure("unavailable");
         return active;
       };
+      // Zalo tells a personal account of a message once, so a server restarting or a database out
+      // of reach for a moment must not lose it. Intake keeps one per event, in the chat's order.
+      const intake = new Map<string, Promise<void>>();
+      const takeIn = async (event: Extract<Event, { type: "inbound" }>) => {
+        if (!ready) throw new ChannelFailure("unavailable");
+        const { chat, self, event: id } = event.message;
+        if (self) {
+          await sending;
+          if (echoes.has(id)) return;
+        }
+        const deadline = deadlineSignal(INTAKE_MS, lease.signal);
+        const before = intake.get(chat);
+        const taken = Promise.allSettled([before]).then(() =>
+          retry(
+            async () => {
+              deadline.throwIfAborted();
+              const result = await this.relay.send(await current(), event);
+              if (result.error) throw new ChannelFailure(result.error);
+            },
+            {
+              // An official account's webhook is sent again by Zalo itself.
+              attempts: row.channelWay === "oa" ? 1 : Infinity,
+              delayMs: INTAKE_DELAYS_MS,
+              signal: deadline,
+              retryable: () => true,
+            },
+          ),
+        );
+        intake.set(chat, taken);
+        try {
+          await taken;
+        } finally {
+          if (intake.get(chat) === taken) intake.delete(chat);
+        }
+      };
       const emit = async (event: Event) => {
+        if (event.type === "inbound") return takeIn(event);
         const active = await current();
         switch (event.type) {
           case "credentials-changed":
@@ -211,29 +249,6 @@ export class ChannelWorker {
               child.stop();
               throw new ChannelFailure(stopped);
             }
-            break;
-          }
-          case "inbound": {
-            if (!ready) throw new ChannelFailure("unavailable");
-            if (event.message.self) {
-              await sending;
-              if (echoes.has(event.message.event)) return;
-            }
-            // Zalo tells a personal account of a message once, so a server restarting or a
-            // database out of reach for a moment must not lose it. Intake keeps one per event.
-            await retry(
-              async () => {
-                const result = await this.relay.send(await current(), event);
-                if (result.error) throw new ChannelFailure(result.error);
-              },
-              {
-                // An official account's webhook is sent again by Zalo itself.
-                attempts: active.channelWay === "oa" ? 1 : INTAKE_DELAYS_MS.length + 1,
-                delayMs: INTAKE_DELAYS_MS,
-                signal: lease.signal,
-                retryable: () => true,
-              },
-            );
             break;
           }
           case "status":

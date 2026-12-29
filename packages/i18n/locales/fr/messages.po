@@ -361,6 +361,12 @@ msgstr "{0} ne fonctionne pas"
 msgid "{0} is running"
 msgstr "{0} est en cours d’exécution"
 
+#. placeholder {0}: off.botName
+#. placeholder {1}: messagingProviderName(off.provider)
+#: apps/web/src/pages/space/Shop.tsx
+msgid "{0} is switched off on {1} and answers no customers there."
+msgstr ""
+
 #. placeholder {0}: (bytes / 1024).toFixed(1)
 #. placeholder {0}: parts.amount
 #: apps/mobile/app/(settings)/agent-import.tsx
@@ -550,8 +556,8 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, one {Supprimer {name} et son # bot ?} other {Supprimer {name} et ses # bots ?}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "{botName} is answering this customer."
-msgstr "{botName} répond à ce client."
+msgid "{botName} is answering."
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -3894,6 +3900,14 @@ msgstr "Bot"
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Actions du bot"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers in this group"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot answers this customer"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -7736,6 +7750,7 @@ msgstr "Impossible de charger les packs de compétences installés."
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/tool-source.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
@@ -8309,6 +8324,7 @@ msgstr "Impossible d'exécuter la routine"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
+#: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not save"
@@ -8997,6 +9013,7 @@ msgstr "Impossible de charger les e-mails"
 msgid "Couldn't load mailboxes"
 msgstr "Impossible de charger les boîtes mail"
 
+#: apps/web/src/pages/plugins/integrations-home.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Couldn't load messaging settings"
 msgstr "Impossible de charger les paramètres de messagerie"
@@ -12903,7 +12920,6 @@ msgstr "J’ai besoin d’une facture TVA"
 msgid "I use another AI"
 msgstr "J’utilise une autre IA"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "I will answer"
 msgstr "Je vais répondre"
@@ -13930,10 +13946,6 @@ msgstr "Autoriser les bots à lire l'utilisation des apps"
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Let bots use this computer"
 msgstr "Autoriser les bots à utiliser cet ordinateur"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Let the bot answer again"
-msgstr "Laisser le bot répondre à nouveau"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -16419,6 +16431,10 @@ msgstr "Aucune utilisation pour cette sélection."
 #: packages/i18n/src/vault.ts
 msgid "No website and password columns found."
 msgstr "Aucune colonne de site web et de mot de passe trouvée."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Nobody. I answer myself"
+msgstr ""
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Nội dung mẫu"
@@ -19986,6 +20002,7 @@ msgstr "Réactiver les notifications"
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 #: apps/web/src/components/DesktopOnly.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
+#: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
@@ -20073,6 +20090,10 @@ msgstr "Entrée réutilisée"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Review {0}"
 msgstr "Examiner {0}"
+
+#: packages/i18n/src/run-error.ts
+msgid "Review AI data sharing in Account settings before continuing."
+msgstr ""
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Review and answer pending approval cards across your bots in one place"
@@ -22134,6 +22155,7 @@ msgstr "Se connecter"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
+#: apps/web/src/pages/shell/composer/offline-status.tsx
 #: packages/i18n/src/user-error.ts
 msgid "Sign in again"
 msgstr "Se reconnecter"
@@ -23161,6 +23183,10 @@ msgstr "Changer d'IA"
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
 msgstr "Changer quand même"
+
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Switch it on"
+msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -26906,8 +26932,8 @@ msgid "You answer"
 msgstr "Vous répondez"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "You are answering this customer. {botName} is resting."
-msgstr "Vous répondez à ce client. {botName} est au repos."
+msgid "You are answering. {botName} is resting."
+msgstr ""
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx

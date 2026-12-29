@@ -1,7 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CustomerCare } from "@rakazo/contracts";
+import { messagingProviderName } from "@rakazo/core";
 import {
   Badge,
+  Button,
   buttonVariants,
   cn,
   Empty,
@@ -19,8 +21,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Store } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Notice } from "../../components/Notice";
 import { WindowChrome } from "../../components/WindowChrome";
-import { useSpaceQueries } from "../../lib/query/query";
+import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useAppRail } from "../shell/app-rail";
 import { ShopCare } from "./shop/care";
 import { CustomerChats } from "./shop/customer-chats";
@@ -45,6 +48,13 @@ export function ShopPage() {
   // Kept here so that looking at another tab loses nothing.
   const [edits, setEdits] = useState<Record<string, Partial<CustomerCare>>>({});
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const off = channels.data?.find(({ care }) => care.replies === "off");
+  const switchOn = useSave({
+    save: (channelId: string, client) =>
+      client.messaging.customers.saveCare({ channelId, care: { replies: "auto" } }),
+    stale: [queries.messaging.customers.key()],
+    failed: t`Could not save`,
+  });
   const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
   const chatId = params.get("chat");
   const asked = TABS.find((name) => name === params.get("tab"));
@@ -94,6 +104,22 @@ export function ShopPage() {
           </TabsList>
         </Tabs>
       </header>
+      {off ? (
+        <Notice tone="warning" className="mx-4 mt-4">
+          <Trans>
+            {off.botName} is switched off on {messagingProviderName(off.provider)} and answers no
+            customers there.
+          </Trans>{" "}
+          <Button
+            variant="link"
+            size="xs"
+            disabled={switchOn.pending}
+            onClick={() => switchOn.run(off.id)}
+          >
+            <Trans>Switch it on</Trans>
+          </Button>
+        </Notice>
+      ) : null}
       {channels.isPending ? (
         <div className="grid flex-1 place-items-center">
           <Spinner className="size-5" aria-label={t`Loading your shop…`} />

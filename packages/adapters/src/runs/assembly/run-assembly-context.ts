@@ -161,6 +161,7 @@ export async function createRunContext(
     connectorTools,
     myChatsAllowed,
     initialOutsideText,
+    readOthers,
     strategicBuiltins,
     tools,
     trustLoaders,
@@ -191,6 +192,7 @@ export async function createRunContext(
     overLimitActionCalls: 0,
     toolResults: new Map(),
     outsideText: initialOutsideText,
+    readOthers: readOthers || Boolean(parts.thread.speakers),
     // A resumed turn replaces this with the baseline its saved prompt was built from.
     ownInstructionsBaseline: bot.instructions ?? "",
     walletHosts: new Set(),
@@ -552,7 +554,7 @@ export async function buildTurnPrompt(
     parts.promptHistory && Boolean(turnCheckpoint) === Boolean(parts.saved.turnCheckpoint)
       ? parts.promptHistory
       : loadPromptHistory(hold, { ...parts, saved: { ...parts.saved, turnCheckpoint } }),
-    conversationThread.groupId || !parts.tools.hasOtherGroups
+    conversationThread.groupId || !parts.tools.hasOtherGroups || parts.records.customerRun
       ? undefined
       : timing.measure("prompt_directory", () => loadBotGroupDirectory(deps.prisma, run)),
     timing.measure("prompt_metadata", () =>
@@ -582,7 +584,7 @@ export async function buildTurnPrompt(
               }),
             )
           : Promise.resolve(undefined),
-        people || parts.records.privateMemberUserId
+        (people || parts.records.privateMemberUserId) && !parts.records.customerRun
           ? loadSharedSpaceNote(
               deps.prisma,
               run.spaceId,
@@ -710,7 +712,13 @@ export async function buildTurnPrompt(
     : [];
   const runtimeHistory = [...historicalContext, ...historyWithImages, ...recalledContext];
   const botDirectory =
-    [renderBotDirectory(parts.tools.teammates, parts.tools.strategicBuiltins), groupDirectory]
+    [
+      // A customer has no business knowing who else works here.
+      parts.records.customerRun
+        ? undefined
+        : renderBotDirectory(parts.tools.teammates, parts.tools.strategicBuiltins),
+      groupDirectory,
+    ]
       .filter(Boolean)
       .join("\n\n") || undefined;
   return {

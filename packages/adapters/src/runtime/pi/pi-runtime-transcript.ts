@@ -398,3 +398,12 @@ export function turnTranscriptResults(serialized: string | undefined): string[] 
       : [],
   );
 }
+
+/** The tools whose results a kept turn replays; undefined when it kept none. */
+export function turnTranscriptTools(serialized: string | undefined): string[] | undefined {
+  const turn = readTurnTranscript(serialized);
+  if (!turn || "promptId" in turn) return undefined;
+  return turn.messages.flatMap((message) =>
+    message.role === "toolResult" ? [message.toolName] : [],
+  );
+}

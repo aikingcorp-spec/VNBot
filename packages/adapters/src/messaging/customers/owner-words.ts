@@ -1,5 +1,5 @@
 import { unlistedContacts, unlistedFigures } from "@rakazo/core";
-import { storedMessageBlocks } from "@rakazo/db";
+import { notFromCustomers, storedMessageBlocks } from "@rakazo/db";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 
 const OWNER_MESSAGES = 40;
@@ -17,6 +17,35 @@ export async function ownerWords(ctx: RunContext): Promise<string[]> {
       block.kind === "text" ? [block.text] : block.kind === "file" ? [block.name] : [],
     ),
   );
+}
+
+/**
+ * The files in this chat, newest first: what the owner sent and what the bot made or attached.
+ * A name means the one here, never a file of the same name in another of their chats.
+ */
+export async function filesHere(ctx: RunContext): Promise<{ id: string; name: string }[]> {
+  const { prisma } = ctx.deps;
+  const recent = await prisma.message.findMany({
+    where: { threadId: ctx.thread.id },
+    orderBy: { seq: "desc" },
+    take: 200,
+    select: { id: true, blocks: true },
+  });
+  const ids = recent.flatMap((message) =>
+    storedMessageBlocks(message).flatMap((block) =>
+      block.kind === "file" || block.kind === "image" ? [block.artifactId] : [],
+    ),
+  );
+  const kept = await prisma.artifact.findMany({
+    where: {
+      id: { in: ids },
+      spaceId: ctx.run.spaceId,
+      userId: ctx.run.userId,
+      ...notFromCustomers,
+    },
+    select: { id: true, name: true },
+  });
+  return ids.flatMap((id) => kept.find((file) => file.id === id) ?? []);
 }
 
 /**
