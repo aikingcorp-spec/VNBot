@@ -1,0 +1,156 @@
+import { messagingProviderName } from "@rakazo/core";
+import type { PrismaClient } from "@rakazo/db";
+import {
+  CUSTOMER_REPLY_KEY,
+  createThreadMessageInTransaction,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
+} from "@rakazo/db";
+import type { ExecutorDeps } from "../../runs/executor/executor-deps.js";
+import { notifyRun } from "../../runs/lifecycle/run-notifications.js";
+import type { MessagingDelivery } from "../messaging-delivery.js";
+
+const ACTION = {
+  id: true,
+  status: true,
+  kind: true,
+  summary: true,
+  text: true,
+  artifactId: true,
+  dueAt: true,
+  decidedAt: true,
+  spaceId: true,
+  userId: true,
+  botId: true,
+  runId: true,
+  bot: { select: { name: true } },
+  externalConversation: {
+    select: {
+      provider: true,
+      conversationId: true,
+      displayName: true,
+      channelPaused: true,
+      channelInboundAt: true,
+      thread: { select: { id: true } },
+    },
+  },
+} as const;
+
+const load = (prisma: PrismaClient, id: string) =>
+  prisma.customerAction.findUnique({ where: { id }, select: ACTION });
+
+/**
+ * Sends what the owner agreed to: their words or the bot's, and the file. The status moves from
+ * `from` in the transaction that records the message, so it goes out once however often it is asked.
+ */
+export async function sendCustomerAction(
+  { prisma, delivery }: { prisma: PrismaClient; delivery: MessagingDelivery },
+  id: string,
+  from: "pending" | "scheduled",
+  text?: string,
+): Promise<boolean> {
+  const action = await load(prisma, id);
+  const chat = action?.externalConversation;
+  if (!action || !chat?.thread) return false;
+  const body = text ?? action.text ?? "";
+  const { artifactId } = action;
+  const artifact =
+    artifactId &&
+    (await prisma.artifact.findFirst({
+      where: { id: artifactId, spaceId: action.spaceId, userId: action.userId },
+      select: { id: true, name: true, mimeType: true, size: true },
+    }));
+  if (!body && !artifact) return false;
+  const parts = body ? await delivery.split(chat.provider, body) : [];
+  const lane = { identityId: null, threadId: chat.conversationId };
+  const sent = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.customerAction.updateMany({
+      where: { id, status: from },
+      data: { status: "sent", text: body || null, decidedAt: action.decidedAt ?? new Date() },
+    });
+    if (claimed.count !== 1) return false;
+    const message = await createThreadMessageInTransaction(tx, {
+      threadId: chat.thread!.id,
+      role: "bot",
+      botId: action.botId,
+      // The owner agreed to it, so it goes out even while they answer this customer themselves.
+      authorUserId: action.userId,
+      clientNonce: `${CUSTOMER_REPLY_KEY}action:${id}`,
+      markUnread: false,
+      blocks: [
+        ...(body ? [{ kind: "text" as const, text: body }] : []),
+        ...(artifact
+          ? [
+              {
+                kind: "file" as const,
+                artifactId: artifact.id,
+                name: artifact.name,
+                mimeType: artifact.mimeType,
+                size: artifact.size,
+              },
+            ]
+          : []),
+      ],
+    });
+    await tx.customerAction.update({ where: { id }, data: { messageId: message.id } });
+    const row = { kind: "team", threadId: chat.conversationId, sourceMessageId: message.id };
+    await delivery.recordIn(tx, lane, [
+      ...parts.map((part, index) => ({
+        ...row,
+        idempotencyKey: `${CUSTOMER_REPLY_KEY}${message.id}:${index}`,
+        body: part,
+      })),
+      ...(artifact
+        ? [{ ...row, idempotencyKey: `customer-reply:${message.id}:file:${artifact.id}`, body: "" }]
+        : []),
+    ]);
+    return true;
+  }, THREAD_LOCK_TRANSACTION_OPTIONS);
+  if (sent) await delivery.send([lane]);
+  return sent;
+}
+
+/** Tells the owner something waits for them, or sends a follow-up whose time has come. */
+export async function customerActionDue(
+  deps: Pick<ExecutorDeps, "prisma" | "events" | "notifications" | "messagingDelivery">,
+  id: string,
+): Promise<void> {
+  const action = await load(deps.prisma, id);
+  const chat = action?.externalConversation;
+  if (!action || !chat?.thread) return;
+  if (action.status === "pending") {
+    await notifyRun(
+      deps,
+      {
+        spaceId: action.spaceId,
+        userId: action.userId,
+        botId: action.botId,
+        threadId: chat.thread.id,
+        trigger: "messaging",
+      },
+      {
+        kind: "help",
+        title: `${chat.displayName ?? action.bot.name} · ${messagingProviderName(chat.provider)}`,
+        body: action.summary.split("\n")[0]!.slice(0, 180),
+        botId: action.botId,
+        threadId: chat.thread.id,
+      },
+    );
+    return;
+  }
+  if (action.status !== "scheduled" || !deps.messagingDelivery) return;
+  // A customer who wrote again, or whom the owner now answers, no longer needs a nudge.
+  const wrote =
+    chat.channelInboundAt && action.decidedAt && chat.channelInboundAt > action.decidedAt;
+  if (wrote || chat.channelPaused)
+    await deps.prisma.customerAction.updateMany({
+      where: { id, status: "scheduled" },
+      data: { status: "skipped", reason: wrote ? "customer_wrote" : "taken_over" },
+    });
+  else
+    await sendCustomerAction(
+      { prisma: deps.prisma, delivery: deps.messagingDelivery },
+      id,
+      "scheduled",
+    );
+  await deps.events.publishSpaceChange?.(action.spaceId, "integrations");
+}

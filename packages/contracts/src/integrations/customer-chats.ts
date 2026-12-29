@@ -2,6 +2,7 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id } from "../ids.js";
 import { MessageBlock } from "../threads/message-blocks.js";
+import { customerCareRpc } from "./customer-care.js";
 
 /** A customer's own chat with the shop, answered by a bot until a person takes over. */
 const CustomerChatSchema = z.object({
@@ -14,6 +15,14 @@ const CustomerChatSchema = z.object({
   unread: z.boolean(),
   /** A person answers this customer; the bot waits until it is given back. */
   paused: z.boolean(),
+  /** What the bot last noted about where this customer stands. */
+  note: z
+    .object({
+      heat: z.enum(["hot", "warm", "cold"]),
+      need: z.string(),
+      nextStep: z.string().optional(),
+    })
+    .nullable(),
   updatedAt: z.string(),
 });
 export type CustomerChat = z.infer<typeof CustomerChatSchema>;
@@ -49,5 +58,6 @@ export const customerChatsRpc = {
   reply: oc
     .input(target.extend({ text: z.string().trim().min(1).max(CUSTOMER_REPLY_MAX), nonce: Id }))
     .output(CustomerChatSchema),
+  ...customerCareRpc,
   setPaused: oc.input(target.extend({ paused: z.boolean() })).output(CustomerChatSchema),
 };

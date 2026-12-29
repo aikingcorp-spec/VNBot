@@ -315,7 +315,11 @@ function modelTurnRequest(
     ...turnInstructions({
       replyLanguage,
       botInstructions: [
-        runIdentityInstruction(bot, run.trigger),
+        // A stranger can talk a bot into repeating its instructions; the shop's own guide stands in.
+        runIdentityInstruction(
+          turn.records.customerRun ? { ...bot, instructions: null } : bot,
+          run.trigger,
+        ),
         !ctx.providers.media.image ? MEDIA_CONNECTION_GUIDANCE : undefined,
         botEmail
           ? botEmailInstruction(botEmail, {

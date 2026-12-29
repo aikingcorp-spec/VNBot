@@ -20,6 +20,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
+import { ownerAnswersInstead } from "./customers/customer-gate.js";
 import { messageBotName } from "./message-bot-name.js";
 import {
   applyMessagingOutboundStatus,
@@ -792,6 +793,7 @@ export class MessagingOutboundQueue {
             select: { botId: true, thread: { select: { userId: true, spaceId: true } } },
           })
         : undefined;
+    if (await ownerAnswersInstead(this.deps.prisma, row)) return { kind: "failed" };
     // A reply a deactivated person's bot queued for a group is not posted after all.
     if (group && source && (await accountDeactivated(this.deps.prisma, source.thread.userId)))
       return { kind: "failed" };

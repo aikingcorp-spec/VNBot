@@ -1,11 +1,11 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
-import { disabledBuiltinToolSet } from "@rakazo/contracts";
+import { DEFAULT_CUSTOMER_CARE, disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
   chatAppConnectNote,
   containsMeetingTranscript,
+  customerCareBlock,
   customerChannelNote,
-  customerChatPrivacyBlock,
   isAppConnectionFollowUp,
   isCallClientNonce,
   isConversationalRun,
@@ -16,6 +16,7 @@ import {
   nonOwnerChatPrivacyBlock,
 } from "@rakazo/core";
 import {
+  customerCare,
   mayBeChannelMessage,
   mayCreateBots,
   PrivateChatComputerOffError,
@@ -423,6 +424,14 @@ export async function resolveRunCapabilities(
   const customerChannels = chatApps.length
     ? ((await deps.messaging?.customerChannels?.(bot, run.userId)) ?? [])
     : [];
+  const customer =
+    customerRun && conversationThread.externalConversationId
+      ? await deps.prisma.externalConversation.findUnique({
+          where: { id: conversationThread.externalConversationId },
+          select: { provider: true, workspaceId: true },
+        })
+      : null;
+  const care = customer ? await customerCare(deps.prisma, customer) : DEFAULT_CUSTOMER_CARE;
   const messagingContext =
     [
       hasMessagingIdentity ? messagingDmSurfaceNote() : null,
@@ -433,7 +442,7 @@ export async function resolveRunCapabilities(
       messagingChannelRun
         ? messagingChannelPrivacyBlock()
         : customerRun
-          ? customerChatPrivacyBlock()
+          ? customerCareBlock(care)
           : nonOwnerChatRun
             ? nonOwnerChatPrivacyBlock(teamChatAccess)
             : null,
@@ -555,6 +564,7 @@ export async function resolveRunCapabilities(
     emailName,
     botEmail,
     emailInbox,
+    shopConnected: customerChannels.length > 0,
     ...(await parts.deviceAccess),
   };
 }
@@ -706,6 +716,7 @@ export async function selectRunTools(
       paymentWalletEnabled,
       messagingChannelRun: nonOwnerChatRun,
       customerRun: parts.records.customerRun,
+      shopConnected: parts.capabilities.shopConnected,
       teamChatAccess: nonOwnerMessagingRun ? teamChatAccess : undefined,
       voiceCall,
       disabledBuiltinTools: bot.disabledBuiltinTools ?? [],

@@ -3126,6 +3126,10 @@ msgstr "Попросіть власника комп'ютера або влас�
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "Попросіть творця групи або власника Простору видалити групу або очистити її історію."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr ""
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Попросіть цього бота в чаті налаштувати рутину."
@@ -14129,6 +14133,10 @@ msgstr "Довге натискання, щоб закріпити, перемі
 msgid "Look at your computer"
 msgstr "Переглянути ваш комп'ютер"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "Перегляд: {detail}"
@@ -16257,6 +16265,10 @@ msgstr "Не працює"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "Нотатка {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr ""
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20817,6 +20829,10 @@ msgstr "Надіслати новий код"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr "Надіслати тестовий запит до збереженої моделі. Провайдер може стягнути плату. Інструменти не запускатимуться."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21398,6 +21414,10 @@ msgstr "Команди оболонки"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Командний рядок на вашому комп'ютері"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"

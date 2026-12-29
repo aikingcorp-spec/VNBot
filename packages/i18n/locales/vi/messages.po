@@ -3131,6 +3131,10 @@ msgstr "Hãy nhờ chủ máy hoặc chủ Không gian thực hiện."
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "Nhờ người tạo nhóm hoặc chủ Không gian xóa nhóm hay dọn lịch sử trò chuyện."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr ""
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Hãy nhắn bot này trong cuộc trò chuyện để thiết lập quy trình."
@@ -14134,6 +14138,10 @@ msgstr "Nhấn giữ để ghim, di chuyển hoặc tắt thông báo"
 msgid "Look at your computer"
 msgstr "Xem máy của bạn"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "Đang xem {detail}"
@@ -16262,6 +16270,10 @@ msgstr "Đang lỗi"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "Ghi chú {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr ""
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20822,6 +20834,10 @@ msgstr "Gửi mã mới"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr "Gửi yêu cầu mẫu đến mô hình đã lưu. Nhà cung cấp có thể tính phí. Bot sẽ không chạy công cụ nào."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21403,6 +21419,10 @@ msgstr "Lệnh đầu cuối"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Dòng lệnh trên máy của bạn"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"

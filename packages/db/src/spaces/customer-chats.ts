@@ -4,6 +4,7 @@ import type { Prisma, PrismaClient } from "../database/client.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
 import { readStateFor, unreadFor } from "../threads/thread-reads.js";
+import { customerNotes } from "./customer-care.js";
 
 const LIST_SIZE = 200;
 
@@ -41,7 +42,14 @@ export async function listCustomerChats(
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     take: LIST_SIZE,
   });
-  return (await withNewestThreadMessages(prisma, rows, 1)).flatMap((row) =>
+  const [threads, notes] = await Promise.all([
+    withNewestThreadMessages(prisma, rows, 1),
+    customerNotes(
+      prisma,
+      rows.map((row) => row.id),
+    ),
+  ]);
+  return threads.flatMap((row) =>
     row.thread
       ? {
           id: row.id,
@@ -52,6 +60,7 @@ export async function listCustomerChats(
           preview: previewFromBlocks(row.thread.messages[0]?.blocks),
           unread: unreadFor(row.thread),
           paused: Boolean(row.channelPaused),
+          note: notes.get(row.id) ?? null,
           updatedAt: row.updatedAt.toISOString(),
         }
       : [],

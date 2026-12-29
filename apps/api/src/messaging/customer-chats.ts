@@ -5,6 +5,7 @@ import {
   CUSTOMER_REPLY_KEY,
   createThreadMessageInTransaction,
   customerChatWhere,
+  customerDeliveries,
   dropBotTurns,
   isUniqueViolation,
   listCustomerChats,
@@ -13,6 +14,7 @@ import {
 } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 import { loadMessagePage } from "../threads/thread-message-pages.js";
+import { customerCareRoutes } from "./customer-care.js";
 
 const PAGE_SIZE = 60;
 const notFound = () => new ClientError("NOT_FOUND", "Chat not found");
@@ -51,7 +53,7 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
       where: { externalConversationId: chat.id, threadMessageId: { in: ids } },
       select: { threadMessageId: true, senderId: true, senderName: true },
     }),
-    deliveries(prisma, chat, ids),
+    customerDeliveries(prisma, ids),
   ]);
   const nonces = new Map(stored.map((row) => [row.id, row.clientNonce ?? ""]));
   const senders = new Map(written.map((row) => [row.threadMessageId, row]));
@@ -60,10 +62,12 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
     ({ id, seq, role, blocks, createdAt }): CustomerMessage[] => {
       const delivery = sends.get(id);
       // Notes on the way to an answer, and answers a person cut off, never went to the customer.
+      const nonce = nonces.get(id) ?? "";
+      const own =
+        nonce.startsWith(CUSTOMER_REPLY_KEY) && !nonce.startsWith(`${CUSTOMER_REPLY_KEY}action:`);
+      if (own) return [{ id, seq, from: "shop", delivery, blocks, createdAt }];
       if (role === "bot" && !delivery) return [];
       if (role === "bot") return [{ id, seq, from: "bot", delivery, blocks, createdAt }];
-      if (nonces.get(id)?.startsWith(CUSTOMER_REPLY_KEY))
-        return [{ id, seq, from: "shop", delivery, blocks, createdAt }];
       const sender = senders.get(id);
       if (!sender) return [];
       const group = kind === "group";
@@ -107,30 +111,6 @@ async function handedOverSettled(prisma: PrismaClient, chat: Chat) {
   });
 }
 
-type Delivery = NonNullable<CustomerMessage["delivery"]>;
-
-/** How far each message got, from every piece of it in the outbox. */
-async function deliveries(prisma: PrismaClient, chat: Chat, ids: string[]) {
-  const rows = await prisma.messagingOutbound.findMany({
-    where: { threadId: chat.conversationId, kind: "team", sourceMessageId: { in: ids } },
-    select: { sourceMessageId: true, status: true, providerHandle: true, deliveryStatus: true },
-  });
-  const worst: Delivery[] = ["sent", "sending", "unknown", "failed"];
-  const result = new Map<string, Delivery>();
-  for (const row of rows) {
-    const state: Delivery = row.providerHandle
-      ? "sent"
-      : row.status !== "failed"
-        ? "sending"
-        : row.deliveryStatus === "unknown"
-          ? "unknown"
-          : "failed";
-    const known = result.get(row.sourceMessageId!) ?? "sent";
-    result.set(row.sourceMessageId!, worst.indexOf(state) > worst.indexOf(known) ? state : known);
-  }
-  return result;
-}
-
 export function customerChatRoutes({ deps, authed }: RouterContext) {
   const { prisma } = deps;
   const { customers } = authed.messaging;
@@ -143,6 +123,7 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
     return chat;
   };
   return {
+    ...customerCareRoutes({ deps, authed }),
     list: customers.list.handler(({ context }) => listCustomerChats(prisma, context.actor)),
     messages: customers.messages.handler(async ({ context, input }) => {
       const chat = await ownChat(prisma, context.actor, input.chatId);
@@ -170,7 +151,9 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
           await hand(tx, actor, chat, true);
           const message = await createThreadMessageInTransaction(tx, {
             threadId: chat.threadId,
-            role: "user",
+            // What the shop said is part of what its bot has said once it answers again.
+            role: "bot",
+            markUnread: false,
             botId: chat.botId,
             authorUserId: actor.userId,
             clientNonce,

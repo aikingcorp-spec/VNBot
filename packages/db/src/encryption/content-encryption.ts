@@ -183,6 +183,13 @@ export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
     space: { column: "spaceId" },
     ownerRelation: "bot",
   },
+  /** A customer's request and the words a bot wants to send them. */
+  CustomerAction: {
+    table: "customer_actions",
+    fields: { summary: {}, text: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "bot",
+  },
   /** The compacted summary of older history is derived message content. */
   Thread: {
     table: "threads",

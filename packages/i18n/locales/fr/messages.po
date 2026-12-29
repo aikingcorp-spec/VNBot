@@ -3131,6 +3131,10 @@ msgstr "Demandez au propriétaire de l’ordinateur ou à un propriétaire de l�
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "Demandez au créateur du groupe ou à un propriétaire de l’espace de supprimer le groupe ou d’effacer son historique."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr ""
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Demandez à ce bot dans la discussion de configurer une routine."
@@ -14134,6 +14138,10 @@ msgstr "Appui long pour épingler, déplacer ou couper les notifications"
 msgid "Look at your computer"
 msgstr "Regarder votre ordinateur"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "Consultation de {detail}"
@@ -16262,6 +16270,10 @@ msgstr "Ne fonctionne pas"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "Note {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr ""
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20822,6 +20834,10 @@ msgstr "Envoyer un nouveau code"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr "Envoyez une requête d’essai au modèle enregistré. Votre fournisseur peut la facturer. Aucun outil ne s’exécutera."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21403,6 +21419,10 @@ msgstr "Commandes shell"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Shell sur votre ordinateur"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"

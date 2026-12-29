@@ -290,6 +290,18 @@ const TABLES: TableSpec[] = [
       Prisma.sql`UPDATE memory_suggestions SET content = ${row.content as string} WHERE id = ${id}`,
   },
   {
+    model: "CustomerAction",
+    delegate: "customerAction",
+    columns: ["summary", "text"],
+    json: false,
+    updatedAt: true,
+    scan: (cursor, limit) => Prisma.sql`
+      SELECT id, jsonb_build_array(summary, text) AS values, "spaceId", "botId" AS owner FROM customer_actions
+      WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
+    writePlaintext: (id, row) =>
+      Prisma.sql`UPDATE customer_actions SET summary = ${row.summary as string}, text = ${row.text as string | null} WHERE id = ${id}`,
+  },
+  {
     model: "Thread",
     delegate: "thread",
     columns: ["historyCompactionSummary"],
@@ -633,6 +645,9 @@ export async function contentEncryptionStatus(
     SELECT 'member_memory_documents', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM member_memory_documents
     UNION ALL
     SELECT 'member_memory_revisions', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM member_memory_revisions
+    UNION ALL
+    SELECT 'customer_actions', count(*), count(*) FILTER (WHERE summary NOT LIKE 'rkz1:%'
+      OR text NOT LIKE 'rkz1:%') FROM customer_actions
     UNION ALL
     SELECT 'memory_suggestions', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM memory_suggestions
     UNION ALL

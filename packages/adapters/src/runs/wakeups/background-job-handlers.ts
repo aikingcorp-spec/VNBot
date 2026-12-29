@@ -81,6 +81,7 @@ import {
   submitConversation,
 } from "../../memory/conversation-submission.js";
 import type { MemoryProviderResolver } from "../../memory/memory-provider-factory.js";
+import { customerActionDue } from "../../messaging/customers/customer-actions.js";
 import { settleInboundMessage } from "../../messaging/intake/settle-inbound.js";
 import type { MessagingDelivery } from "../../messaging/messaging-delivery.js";
 import type { TeamChat } from "../../messaging/team-chat/team-chat.js";
@@ -468,6 +469,17 @@ export function createBackgroundJobHandlers(deps: {
         }),
       );
       await deps.teamChat?.ambientJob(conversationId);
+    },
+    "customer.action": async ({ actionId }) => {
+      await holdForSpaceOf(() =>
+        deps.prisma.customerAction.findUnique({
+          where: { id: actionId },
+          select: { spaceId: true },
+        }),
+      );
+      await runAsSystem("act on a shop's customer request", () =>
+        customerActionDue(deps, actionId),
+      );
     },
     "routine.wakeup": asOwner(routine, async (payload, _execution, { spaceId }) => {
       // nextRunAt stays due. Reconciliation republishes it on resume, without a pause

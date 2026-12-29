@@ -3131,6 +3131,10 @@ msgstr "Ask the computer owner or a Space owner to do this."
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "Ask the group creator or a Space owner to delete the group or clear its history."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr "Ask the shop's owner"
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Ask this Bot in chat to set up a routine."
@@ -14134,6 +14138,10 @@ msgstr "Long press to pin, move, or silence notifications"
 msgid "Look at your computer"
 msgstr "Look at your computer"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr "Look up shop products"
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "Looking at {detail}"
@@ -16262,6 +16270,10 @@ msgstr "Not working"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "Note {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr "Note about a customer"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20822,6 +20834,10 @@ msgstr "Send a new code"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr "Send a shop file"
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21403,6 +21419,10 @@ msgstr "Shell commands"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Shell on your computer"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
+msgstr "Shop overview"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"

@@ -1,0 +1,88 @@
+import { customerActionJob } from "@rakazo/adapter-kit";
+import { sendCustomerAction } from "@rakazo/adapters";
+import type { Actor } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
+import {
+  listCustomerActions,
+  listCustomerChannels,
+  listShopPages,
+  rememberCustomerAnswer,
+  saveCustomerCare,
+} from "@rakazo/db";
+import type { RouterContext } from "../routes/context.js";
+
+/** How the shop's bot looks after customers, and what waits for the shop's owner. */
+export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" | "authed">) {
+  const { prisma } = deps;
+  const { customers } = authed.messaging;
+  const changed = async ({ spaceId }: Actor) => {
+    await deps.events.publishSpaceChange?.(spaceId, "integrations");
+  };
+  const gone = () => new ClientError("CONFLICT", "This was already decided.");
+  return {
+    channels: customers.channels.handler(({ context }) =>
+      listCustomerChannels(prisma, context.actor),
+    ),
+    saveCare: customers.saveCare.handler(async ({ context, input }) => {
+      const saved = await saveCustomerCare(prisma, context.actor, input.channelId, input.care);
+      await changed(context.actor);
+      return saved;
+    }),
+    actions: customers.actions.handler(({ context }) => listCustomerActions(prisma, context.actor)),
+    decide: customers.decide.handler(async ({ context, input }) => {
+      const { actor } = context;
+      const [action] = await listCustomerActions(prisma, actor, input.actionId);
+      if (!action) throw new ClientError("NOT_FOUND", "Request not found");
+      if (action.status !== "pending") throw gone();
+      const text = input.text ?? action.text ?? undefined;
+      const mine = { id: action.id, userId: actor.userId, status: "pending" };
+      if (!input.send) {
+        const declined = await prisma.customerAction.updateMany({
+          where: mine,
+          data: { status: "declined", decidedAt: new Date() },
+        });
+        if (declined.count !== 1) throw gone();
+      } else if (action.kind === "follow_up" && action.dueAt) {
+        const dueAt = new Date(action.dueAt);
+        if (!text) throw new ClientError("BAD_REQUEST", "Write what to send.");
+        await prisma.$transaction(async (tx) => {
+          const scheduled = await tx.customerAction.updateMany({
+            where: mine,
+            data: { status: "scheduled", decidedAt: new Date(), text },
+          });
+          if (scheduled.count !== 1) throw gone();
+          await deps.jobs.enqueueIn(tx, customerActionJob(action.id, dueAt));
+        });
+      } else {
+        const delivery = deps.messagingDelivery;
+        if (!delivery) throw new ClientError("SERVICE_UNAVAILABLE", "Connection unavailable");
+        if (!text && !action.fileName) throw new ClientError("BAD_REQUEST", "Write what to send.");
+        if (!(await sendCustomerAction({ prisma, delivery }, action.id, "pending", text)))
+          throw gone();
+      }
+      if (input.send && input.remember && text) {
+        const chat = await prisma.externalConversation.findUniqueOrThrow({
+          where: { id: action.chatId },
+          select: { provider: true, workspaceId: true, spaceId: true, userId: true },
+        });
+        const question = action.summary.split("\n")[0]!.slice(0, 500);
+        await prisma.$transaction((tx) =>
+          rememberCustomerAnswer(tx, chat, { question, answer: text.slice(0, 2_000) }),
+        );
+      }
+      await changed(actor);
+      return (await listCustomerActions(prisma, actor, action.id))[0]!;
+    }),
+    pages: customers.pages.handler(({ context }) => listShopPages(prisma, context.actor)),
+    pinPage: customers.pinPage.handler(async ({ context, input }) => {
+      const { actor } = context;
+      const pinned = await prisma.page.updateMany({
+        where: { id: input.pageId, spaceId: actor.spaceId, userId: actor.userId },
+        data: { shopPinnedAt: input.pinned ? new Date() : null },
+      });
+      if (pinned.count !== 1) throw new ClientError("NOT_FOUND", "Page not found");
+      await changed(actor);
+      return listShopPages(prisma, actor);
+    }),
+  };
+}

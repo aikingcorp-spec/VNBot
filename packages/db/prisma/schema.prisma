@@ -181,6 +181,8 @@ model User {
   @@unique([email])
   @@map("user")
   messagingInstallations MessagingInstallation[]
+  customerActions CustomerAction[]
+  customerChannels CustomerChannel[]
   messagingInstallSessions MessagingInstallSession[]
 }
 
@@ -1633,6 +1635,8 @@ model Space {
   @@index([createdByUserId])
   @@map("spaces")
   messagingInstallations MessagingInstallation[]
+  customerActions CustomerAction[]
+  customerChannels CustomerChannel[]
   messagingInstallSessions MessagingInstallSession[]
 }
 
@@ -2048,6 +2052,7 @@ model Bot {
   @@index([modelCredentialId])
   @@map("bots")
   messagingInstallations MessagingInstallation[]
+  customerActions CustomerAction[]
   messagingInstallSessions MessagingInstallSession[]
 }
 
@@ -3486,6 +3491,8 @@ model Page {
   shareSecret    Secret?       @relation(fields: [shareSecretId], references: [id], onDelete: SetNull)
   pinnedAt       DateTime?
   chatPinnedAt   DateTime?
+  /// On its owner's shop screen.
+  shopPinnedAt   DateTime?
   currentVersion Int           @default(1)
   createdAt      DateTime      @default(now())
   /// Set when the page's content or title changes; pinning or sharing it is not an update.
@@ -4271,6 +4278,7 @@ model ExternalConversation {
   userId                   String
   thread                   Thread?
   messages                 ExternalMessage[]
+  customerActions          CustomerAction[]
   createdAt                DateTime          @default(now())
   updatedAt                DateTime          @updatedAt
 
@@ -4579,6 +4587,58 @@ model MessagingInstallation {
   @@index([spaceId, userId])
   identities MessagingIdentity[]
   @@map("messaging_installations")
+}
+
+/// How the shop's bot looks after customers on one connected channel; defaults apply without one.
+model CustomerChannel {
+  id          String   @id @default(cuid())
+  provider    String
+  /// The ExternalConversation.workspaceId its chats carry.
+  workspaceId String
+  spaceId     String
+  space       Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  care        Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([provider, workspaceId])
+  @@index([spaceId, userId])
+  @@map("customer_channels")
+}
+
+/// What a bot did or wants to do for a customer beyond answering: the owner's shop journal.
+model CustomerAction {
+  id                     String               @id @default(cuid())
+  spaceId                String
+  space                  Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  /// The person whose shop it is; nobody else sees or decides it.
+  userId                 String
+  user                   User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  botId                  String
+  bot                    Bot                  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  externalConversationId String
+  externalConversation   ExternalConversation @relation(fields: [externalConversationId], references: [id], onDelete: Cascade)
+  runId                  String?
+  kind                   String
+  /// pending, scheduled, sent, declined, skipped or refused.
+  status                 String
+  reason                 String?
+  summary                String
+  text                   String?
+  artifactId             String?
+  /// The thread message that carried it to the customer; its outbox rows say how far it got.
+  messageId              String?
+  dueAt                  DateTime?
+  decidedAt              DateTime?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  @@index([spaceId, userId, createdAt])
+  @@index([externalConversationId, status])
+  @@index([botId])
+  @@map("customer_actions")
 }
 
 model MessagingInstallSession {

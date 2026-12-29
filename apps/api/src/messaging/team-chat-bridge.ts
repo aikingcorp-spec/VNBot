@@ -20,6 +20,8 @@ import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
 import {
   businessChatMember,
   CUSTOMER_REPLY_KEY,
+  createCustomerAction,
+  customerCare,
   dropBotTurns,
   isUniqueViolation,
   LeaseHeldError,
@@ -105,6 +107,31 @@ async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId:
     take: LOOP_REPLIES,
   });
   return sent.length === LOOP_REPLIES;
+}
+
+/** Whether this channel's bot has answered as often today as its owner lets it. */
+async function dayUsedUp(
+  tx: Prisma.TransactionClient,
+  chat: { id: string; spaceId: string; userId: string; botId: string; workspaceId: string },
+  provider: string,
+): Promise<boolean> {
+  const channel = { provider, workspaceId: chat.workspaceId };
+  const { dailyReplies } = await customerCare(tx, channel);
+  const answered = await tx.externalMessage.count({
+    where: {
+      externalConversation: channel,
+      runId: { not: null },
+      createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },
+    },
+  });
+  if (answered < dailyReplies) return false;
+  await createCustomerAction(tx, chat, {
+    kind: "other",
+    status: "refused",
+    reason: "daily_limit",
+    summary: String(dailyReplies),
+  });
+  return true;
 }
 
 type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0] & {
@@ -418,7 +445,8 @@ export class TeamChatBridge {
             (customer.self ||
               (!current.channelPaused &&
                 !customer.human &&
-                (await needsTakeover(tx, conversation.id, message.conversationId))));
+                ((await needsTakeover(tx, conversation.id, message.conversationId)) ||
+                  (await dayUsedUp(tx, conversation, this.deps.providerId)))));
           const paused = Boolean(current.channelPaused || takeover);
           quiet ||= paused;
           await tx.externalConversation.update({

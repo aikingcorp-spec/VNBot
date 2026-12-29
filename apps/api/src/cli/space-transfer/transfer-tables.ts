@@ -205,6 +205,8 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   taught_skills: bySpace,
   agent_imports: bySpace,
   external_conversations: bySpace,
+  customer_channels: bySpace,
+  customer_actions: bySpace,
   external_messages: {
     space: `"externalConversationId" IN (SELECT e.id FROM external_conversations e WHERE e."spaceId" = ANY($1))`,
   },

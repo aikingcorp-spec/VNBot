@@ -3131,6 +3131,10 @@ msgstr "请联系电脑所有者或空间所有者执行此操作。"
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "请联系群组创建者或空间所有者删除群组或清空历史记录。"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr ""
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "在聊天中让此 Bot 设置一个例行任务。"
@@ -14134,6 +14138,10 @@ msgstr "长按可置顶、移动或静音通知"
 msgid "Look at your computer"
 msgstr "查看你的电脑"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "正在查看 {detail}"
@@ -16262,6 +16270,10 @@ msgstr "无法正常工作"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "备注 {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr ""
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20822,6 +20834,10 @@ msgstr "发送新验证码"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr ""
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21402,6 +21418,10 @@ msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
 msgstr ""
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx

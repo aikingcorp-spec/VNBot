@@ -3131,6 +3131,10 @@ msgstr "ऐसा करने के लिए कंप्यूटर स्�
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "समूह को डिलीट करने या उसका इतिहास साफ़ करने के लिए समूह निर्माता या कार्यस्थान के स्वामी से कहें।"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr ""
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "रूटीन सेट करने के लिए चैट में इस बॉट से कहें।"
@@ -14134,6 +14138,10 @@ msgstr "पिन करने, ले जाने या सूचनाएँ
 msgid "Look at your computer"
 msgstr "अपना कंप्यूटर देखें"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "{detail} देख रहे हैं"
@@ -16262,6 +16270,10 @@ msgstr "काम नहीं कर रहा"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "नोट {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr ""
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20822,6 +20834,10 @@ msgstr "नया कोड भेजें"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr "सहेजे गए मॉडल पर एक नमूना अनुरोध भेजें। आपका प्रदाता इसके लिए शुल्क ले सकता है। कोई टूल नहीं चलेगा।"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21403,6 +21419,10 @@ msgstr "शेल कमांड"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "आपके कंप्यूटर पर शेल"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"

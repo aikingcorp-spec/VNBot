@@ -1,0 +1,69 @@
+import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { z } from "zod";
+
+export const SHOP_PRODUCTS = "shop_products";
+export const SEND_SHOP_FILE = "send_shop_file";
+export const ASK_SHOP = "ask_shop";
+export const NOTE_CUSTOMER = "note_customer";
+export const SHOP_OVERVIEW = "shop_overview";
+
+export const shopProductsArgs = z.object({ query: z.string().trim().max(200).optional() });
+export const sendShopFileArgs = z.object({ file: z.string().trim().min(1).max(255) });
+export const askShopArgs = z.object({
+  kind: z.enum(["question", "discount", "delivery", "follow_up", "other"]),
+  need: z.string().trim().min(1).max(600),
+  question: z.string().trim().min(1).max(600),
+  draft: z.string().trim().min(1).max(4_000).optional(),
+  send_at: z.iso.datetime({ offset: true }).optional(),
+});
+export const noteCustomerArgs = z.object({
+  heat: z.enum(["hot", "warm", "cold"]),
+  need: z.string().trim().min(1).max(400),
+  next_step: z.string().trim().max(300).optional(),
+});
+const noArgs = z.object({});
+
+const schema = (shape: z.ZodType) => z.toJSONSchema(shape, { io: "input" });
+
+/** What a bot can do for a customer of its owner's shop besides answering. */
+const offered: ConnectorTool[] = [
+  {
+    name: SHOP_PRODUCTS,
+    description:
+      "Look up the shop's products, prices and stock. Quote only what it returns. Omit query to list them.",
+    inputSchema: schema(shopProductsArgs),
+    readOnly: true,
+  },
+  {
+    name: SEND_SHOP_FILE,
+    description:
+      "Send the customer one of the shop's own files, by its name in your instructions. It goes out with your reply, or waits for the shop; the result says which.",
+    inputSchema: schema(sendShopFileArgs),
+  },
+  {
+    name: ASK_SHOP,
+    description:
+      "Hand something to the shop's owner: a question you cannot answer, a discount, a delivery promise, a complaint, or writing to this customer later (follow_up, with send_at). need: what the customer wants so far. question: what the owner must decide. draft: the exact words to send the customer once they agree. Then tell the customer only that you are checking.",
+    inputSchema: schema(askShopArgs),
+  },
+  {
+    name: NOTE_CUSTOMER,
+    description:
+      "Keep where this customer stands for the shop: hot (ready to buy), warm (interested) or cold, what they need, and the next step. Use it when that changes.",
+    inputSchema: schema(noteCustomerArgs),
+  },
+];
+
+/** Listed outright: a customer's run has no tool search to load them with. */
+export const customerTools: ConnectorTool[] = offered.map((tool) => ({ ...tool, deferred: false }));
+
+/** Offered in the owner's own chats, where a shop channel is connected. */
+export const shopOwnerTools: ConnectorTool[] = [
+  {
+    name: SHOP_OVERVIEW,
+    description:
+      "The owner's shop: its channels, customers and where they stand, what waits for the owner and what you sent lately.",
+    inputSchema: schema(noArgs),
+    readOnly: true,
+  },
+];

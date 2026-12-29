@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { FLEET_WRITE_TOOL_NAMES, RUN_TRIGGERS } from "@rakazo/contracts";
 import {
+  customerCareBlock,
   customerChannelNote,
-  customerChatPrivacyBlock,
   messagingChannelPrivacyBlock,
   messagingDmSurfaceNote,
   nonOwnerChatPrivacyBlock,
@@ -82,7 +82,7 @@ export function promptVersionParts() {
       messagingDmSurfaceNote(),
       messagingChannelPrivacyBlock(),
       nonOwnerChatPrivacyBlock(),
-      customerChatPrivacyBlock(),
+      customerCareBlock({ guide: "", answers: [], products: null, files: [], followUps: false }),
       customerChannelNote(["Zalo"]),
     ],
     voiceCall: [

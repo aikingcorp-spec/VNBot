@@ -185,6 +185,8 @@ export interface BackgroundJobPayloads {
   "team_chat.engage": { externalMessageId: string };
   /** Decide whether a conversation's unanswered team-chat messages need the bot. */
   "team_chat.ambient": { conversationId: string };
+  /** Tell a shop's owner a customer action waits for them, or send a follow-up that is due. */
+  "customer.action": { actionId: string };
   /** Reconcile durable remote-agent intent; scope is loaded from the database. */
   "cloud_agent.poll": { agentId: string };
   "meeting.calendar-sync": { connectionId: string };
@@ -522,6 +524,7 @@ const payloadSchemas = {
   }),
   "team_chat.engage": z.object({ externalMessageId: z.string().min(1) }),
   "team_chat.ambient": z.object({ conversationId: z.string().min(1) }),
+  "customer.action": z.object({ actionId: z.string().min(1) }),
   "cloud_agent.poll": z.object({ agentId: z.string().min(1) }),
   "meeting.calendar-sync": z.object({
     connectionId: z.string().min(1),
@@ -835,6 +838,15 @@ export function teamChatAmbientJob(conversationId: string, availableAt: Date): B
     availableAt,
     replaceKey: `team_chat.ambient:${conversationId}`,
     queueName: `team_chat.ambient:${conversationId}`,
+  };
+}
+
+export function customerActionJob(actionId: string, availableAt?: Date): BackgroundJob {
+  return {
+    name: "customer.action",
+    payload: { actionId },
+    ...(availableAt && { availableAt }),
+    replaceKey: `customer.action:${actionId}`,
   };
 }
 

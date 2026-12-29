@@ -272,7 +272,16 @@ export async function startMessagingRuntime({
     if (taken) return;
     const bridge = bridgeFor(ownerIdentity.botId, undefined, event.provider);
     if (await bridge.paused()) return;
-    await bridge.receive(mapped);
+    // The people who write to a business account are its customers, as on every other channel.
+    await bridge.receive(
+      { ...mapped, kind: "ambient" },
+      {
+        customer: {
+          self: mapped.senderId === event.businessOwnerAddress,
+          time: new Date(),
+        },
+      },
+    );
   };
   const handleInbound = async (event: MessagingInboundEvent) => {
     if (event.type !== "message") {

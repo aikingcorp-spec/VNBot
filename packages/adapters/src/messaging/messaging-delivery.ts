@@ -1,4 +1,4 @@
-import { messagingReplyJobKey } from "@rakazo/adapter-kit";
+import { customerActionJob, messagingReplyJobKey } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { externalConversationAsksPath, pageWebAppUrl } from "@rakazo/contracts";
 import {
@@ -19,6 +19,7 @@ import {
   accountDeactivated,
   appendEventInTransaction,
   CrossSpaceCommunicationBlockedError,
+  createCustomerAction,
   createThreadMessageInTransaction,
   crossSpaceCommunicationAllowed,
   isPrivateBot,
@@ -42,6 +43,7 @@ import {
   OwnerChatMovedError,
 } from "../threads/linked-chat-thread.js";
 import { loadBotMessageContext } from "./bot-messages.js";
+import { gateCustomerReply } from "./customers/customer-gate.js";
 import type { OutboundLane, OutboundRow } from "./messaging-outbound-queue.js";
 import { lockLane, MessagingOutboundQueue } from "./messaging-outbound-queue.js";
 import { attributedReply, splitOutboundBody } from "./messaging-platforms.js";
@@ -612,7 +614,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
       run.status === "completed" ? await loadTeamChatReply(this.deps.prisma, run.id) : undefined;
     const ambient = message.kind === "ambient";
     const { provider } = message.externalConversation;
-    const files = await this.teamChatFiles(reply, provider);
+    const attached = await this.teamChatFiles(reply, provider);
     // A run that already broadcast its answer may end without more to say in the thread.
     const answeredByBroadcast =
       !reply?.silent &&
@@ -630,7 +632,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         take: 1,
       })) > 0;
     // A reply that only sends a file needs no placeholder text.
-    const quiet = ambient || files.length > 0;
+    const quiet = ambient || attached.length > 0;
     const isBusinessChat = isTelegramBusinessConversation(
       message.externalConversation.conversationId,
     );
@@ -642,19 +644,32 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         : ambient || isBusinessChat
           ? ""
           : `${run.bot.name} could not complete that request. Open VNBot for details.`;
+    const { held, files } = await gateCustomerReply(this.deps.prisma, run, message, {
+      body,
+      files: attached,
+    });
     const recorded = await this.deps.prisma.$transaction(async (tx) => {
       const claimed = await tx.externalMessage.updateMany({
         where: { id: message.id, status: "running" },
         data: { status: "delivered" },
       });
       if (claimed.count !== 1 || (!body && files.length === 0)) return false;
+      if (held) {
+        const { id } = await createCustomerAction(tx, held.chat, held.action);
+        await this.deps.jobs.enqueueIn(tx, customerActionJob(id));
+        if (files.length === 0) return false;
+      }
       const baseKey =
         run.status === "completed"
           ? `external-message:${message.id}`
           : `external-message:${message.id}:failure`;
-      const parts = body
-        ? splitOutboundBody(this.platformFor(message.externalConversation.provider)?.outbound, body)
-        : [];
+      const parts =
+        body && !held
+          ? splitOutboundBody(
+              this.platformFor(message.externalConversation.provider)?.outbound,
+              body,
+            )
+          : [];
       await this.recordIn(tx, lane, [
         ...parts.map((part, index) => ({
           idempotencyKey: index === 0 ? baseKey : `${baseKey}:${index + 1}`,

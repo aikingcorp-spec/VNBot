@@ -21,6 +21,7 @@ import {
   meetingTranscriptArgs,
   READ_MEETING_TRANSCRIPT,
 } from "../../meetings/meeting-chat.tool-definition.js";
+import { customerToolHandlers } from "../../messaging/customers/customer-tools.js";
 import { teamChatTools } from "../../messaging/team-chat/team-chat-tools.js";
 import { BROADCAST_TEAM_CHAT_REPLY } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "../../models/model-vision.js";
@@ -111,6 +112,7 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(collectionTools),
   ...Object.entries(messagingTools),
   ...Object.entries(teamChatTools),
+  ...Object.entries(customerToolHandlers),
   ...Object.entries(phoneCallTools),
   ...Object.entries(secretTools),
   ...Object.entries(credentialProxyTools),

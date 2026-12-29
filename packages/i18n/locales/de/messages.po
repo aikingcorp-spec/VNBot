@@ -3131,6 +3131,10 @@ msgstr "Bitte die Eigentümerperson des Computers oder des Bereichs, dies zu tun
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "Bitte die Person, die die Gruppe erstellt hat, oder eine Eigentümerperson des Bereichs, die Gruppe zu löschen oder den Verlauf zu leeren."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr ""
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Bitte diesen Bot im Chat, eine Routine einzurichten."
@@ -14134,6 +14138,10 @@ msgstr "Lange drücken, um anzuheften, zu verschieben oder Benachrichtigungen st
 msgid "Look at your computer"
 msgstr "Auf deinen Computer schauen"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "{detail} wird angesehen"
@@ -16262,6 +16270,10 @@ msgstr "Funktioniert nicht"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "Notiz {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr ""
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20822,6 +20834,10 @@ msgstr "Neuen Code senden"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr "Sende eine Beispielanfrage an das gespeicherte Modell. Dein Anbieter kann dafür Kosten berechnen. Es werden keine Tools ausgeführt."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21403,6 +21419,10 @@ msgstr "Shell-Befehle"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Shell auf deinem Computer"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"

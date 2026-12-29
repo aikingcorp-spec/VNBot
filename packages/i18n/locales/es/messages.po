@@ -3131,6 +3131,10 @@ msgstr "Pide al propietario de la computadora o del Espacio que haga esto."
 msgid "Ask the group creator or a Space owner to delete the group or clear its history."
 msgstr "Pide al creador del grupo o a un propietario del Espacio que elimine el grupo o borre su historial."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Ask the shop's owner"
+msgstr ""
+
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
 msgstr "Pídele a este bot en el chat que configure una rutina."
@@ -14134,6 +14138,10 @@ msgstr "Mantén pulsado para fijar, mover o silenciar notificaciones"
 msgid "Look at your computer"
 msgstr "Mirar tu computadora"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Look up shop products"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
 msgstr "Mirando {detail}"
@@ -16262,6 +16270,10 @@ msgstr "No funciona"
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "Note {0}"
 msgstr "Nota {0}"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Note about a customer"
+msgstr ""
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -20822,6 +20834,10 @@ msgstr "Enviar un código nuevo"
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
 msgstr "Envía una solicitud de prueba al modelo guardado. Tu proveedor podría cobrarla. No se ejecutarán herramientas."
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send a shop file"
+msgstr ""
+
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Send a stable session ID per chat"
@@ -21403,6 +21419,10 @@ msgstr "Comandos de shell"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
 msgstr "Shell en tu computadora"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Shop overview"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"
