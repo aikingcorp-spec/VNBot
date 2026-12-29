@@ -89,7 +89,7 @@ export async function gateCustomerReply(
  * Whether a row must not reach its customer: it is the bot's word in a chat the owner answers
  * now, or the owner has unlinked the business account it would go out through.
  */
-export async function customerSendStopped(
+export async function sendStopped(
   prisma: Pick<PrismaClient, "message" | "messagingIdentity">,
   row: { kind: string; idempotencyKey: string; sourceMessageId: string | null },
 ): Promise<boolean> {

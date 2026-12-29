@@ -356,6 +356,22 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Checking what I remember`;
     case "list_fleet":
       return t`Checking your bots`;
+    case "shop_products":
+      return t`Looking up the shop's products`;
+    case "send_shop_file":
+      return t`Sending a shop file`;
+    case "read_customer_file":
+      return t`Reading the customer's file`;
+    case "ask_shop":
+      return t`Asking the shop`;
+    case "note_customer":
+      return t`Noting what the customer needs`;
+    case "shop_overview":
+      return t`Checking the shop`;
+    case "shop_care":
+      return t`Reading customer care`;
+    case "shop_setup":
+      return t`Changing customer care`;
     case "update_bot":
     case "organize_bot":
     case "set_child_bot_model":

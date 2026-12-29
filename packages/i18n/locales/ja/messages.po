@@ -349,7 +349,7 @@ msgstr "{0}から着信中"
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
-msgstr ""
+msgstr "{0}は未接続のため、{1}はそこで誰にも返信しません。"
 
 #. placeholder {0}: updated.name
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -372,7 +372,7 @@ msgstr "{0} KB"
 #. placeholder {0}: untold.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} knows nothing about your shop yet, so it asks you about everything."
-msgstr ""
+msgstr "{0}はまだお店のことを何も知らないため、すべてあなたに確認します。"
 
 #. placeholder {0}: usd(creditsUsd)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -551,7 +551,7 @@ msgstr "{botCount, plural, other {{name} と # 個のボットを削除します
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
-msgstr ""
+msgstr "{botName}がこのお客様に返信しています。"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1092,7 +1092,7 @@ msgstr "{provider}がリクエストを制限しています。しばらくし�
 
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr ""
+msgstr "{provider}は一時的に利用できません。しばらくしてからもう一度お試しください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1815,7 +1815,7 @@ msgstr "{title}をカートに追加"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Add a backup AI"
-msgstr ""
+msgstr "バックアップAIを追加"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -1836,7 +1836,7 @@ msgstr "端末を追加"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Add a file"
-msgstr ""
+msgstr "ファイルを追加"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a file or folder to watch"
@@ -2179,7 +2179,7 @@ msgstr "管理者"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr ""
+msgstr "このパソコンでは管理者アクセスがまだ有効になっていません。ガイドを開いて有効にしてください。"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2223,7 +2223,7 @@ msgstr "待機（秒）"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr ""
+msgstr "それ以降は翌日まですべてのお客様があなたを待ち、AIの使用量を抑えます。"
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2766,11 +2766,11 @@ msgstr "Zalo上で顧客に直接返信"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answer customers without asking me"
-msgstr ""
+msgstr "確認せずに顧客へ返信する"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
-msgstr ""
+msgstr "グループで名前を呼ばれたら返信する"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -2787,7 +2787,7 @@ msgstr "回答済み: {answer}"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answers you taught it"
-msgstr ""
+msgstr "あなたが教えた回答"
 
 #: packages/i18n/src/model-provider.ts
 msgid "Anthropic Messages"
@@ -3125,7 +3125,7 @@ msgstr "確認"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Ask {botName} for a page"
-msgstr ""
+msgstr "{botName}にページ作成を依頼"
 
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
@@ -3148,7 +3148,7 @@ msgstr "事前に確認"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me each time"
-msgstr ""
+msgstr "毎回確認する"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3169,7 +3169,7 @@ msgstr "グループの削除または履歴の消去は、グループ作成者
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask the shop's owner"
-msgstr ""
+msgstr "お店のオーナーに確認する"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -3220,6 +3220,11 @@ msgstr "別のボットに助けを求め中"
 msgid "Asking the bot"
 msgstr "ボットに質問中"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "あなたに質問中"
@@ -3230,7 +3235,7 @@ msgstr "操作を引き継ぐよう依頼中"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
-msgstr ""
+msgstr "配送について質問"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3239,11 +3244,11 @@ msgstr "アプリでの送信、支払い、変更の前に確認します。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks for a discount"
-msgstr ""
+msgstr "割引を依頼"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
-msgstr ""
+msgstr "ボットが知らない質問"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -3515,7 +3520,7 @@ msgstr "コメントに戻る"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Back to customers"
-msgstr ""
+msgstr "顧客一覧に戻る"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -4632,7 +4637,7 @@ msgstr "承認または回答するカードがここに表示されます。"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Care"
-msgstr ""
+msgstr "接客"
 
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
@@ -4697,11 +4702,11 @@ msgstr "ボットを変更"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change customer care"
-msgstr ""
+msgstr "接客設定を変更"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
-msgstr ""
+msgstr "ボットの接客方法を変更しますか？"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4746,6 +4751,11 @@ msgstr "変更履歴"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "変更はコンピューターの次回起動時に適用されます。追加のブラウザは初回使用時にダウンロードされ、サインインは個別に行います。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "変更中…"
@@ -4756,7 +4766,7 @@ msgstr "チャンネル"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
-msgstr ""
+msgstr "チャネル"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -5049,6 +5059,11 @@ msgstr "タスクとスキルを確認中"
 msgid "Checking the schedule"
 msgstr "スケジュールを確認中"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "使用量を確認中"
@@ -5200,7 +5215,7 @@ msgstr "コレクションを選択"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Choose a customer to read the chat."
-msgstr ""
+msgstr "チャットを読むお客様を選択してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
@@ -6350,7 +6365,7 @@ msgstr "iMessageを接続"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Connect it"
-msgstr ""
+msgstr "接続する"
 
 #: packages/i18n/src/import-need.ts
 msgid "Connect it again"
@@ -6394,7 +6409,7 @@ msgstr "Webまたはデスクトップアプリで、自分の無料Linqアカ�
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
-msgstr ""
+msgstr "お店のZaloを接続します。そこに連絡してきたお客様がここに表示され、ボットが返信します。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 #: apps/web/src/pages/space/Shop.tsx
@@ -6847,7 +6862,7 @@ msgstr "テキストをコピー"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Copy the bot's instructions"
-msgstr ""
+msgstr "ボットの指示をコピー"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Copy the three codes from the app back here."
@@ -6903,7 +6918,7 @@ msgstr "ソースを追加できませんでした"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Could not add this file"
-msgstr ""
+msgstr "このファイルを追加できませんでした"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
@@ -6927,7 +6942,7 @@ msgstr "ボットをアーカイブできませんでした"
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
-msgstr ""
+msgstr "{botName}に依頼できませんでした"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -7001,7 +7016,7 @@ msgstr "プランを変更できませんでした"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not change this page"
-msgstr ""
+msgstr "このページを変更できませんでした"
 
 #: apps/mobile/components/settings/space-availability.tsx
 #: apps/web/src/components/integrations/space-availability.tsx
@@ -7014,7 +7029,7 @@ msgstr "このアプリを使用できるボットを変更できませんでし
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not change who answers"
-msgstr ""
+msgstr "返信担当を変更できませんでした"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
@@ -7869,11 +7884,11 @@ msgstr "アカウントを読み込めませんでした"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load your customers right now."
-msgstr ""
+msgstr "現在お客様を読み込めません。"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not load your pages right now."
-msgstr ""
+msgstr "現在ページを読み込めません。"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -7882,7 +7897,7 @@ msgstr "録音を一覧表示できませんでした。"
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not load your shop right now."
-msgstr ""
+msgstr "現在お店を読み込めません。"
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -8396,7 +8411,7 @@ msgstr "音声設定を保存できませんでした"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Could not save whom it answers"
-msgstr ""
+msgstr "返信対象を保存できませんでした"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
@@ -8477,7 +8492,7 @@ msgstr "確認コードを送信できませんでした"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not send. Try again."
-msgstr ""
+msgstr "送信できませんでした。もう一度お試しください。"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9513,7 +9528,7 @@ msgstr "カスタム…"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
-msgstr ""
+msgstr "お客様"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
@@ -10252,7 +10267,7 @@ msgstr "音声入力に失敗しました。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
-msgstr ""
+msgstr "{customer}に「{thing}」を送信しませんでした：リストにありません"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
@@ -10293,7 +10308,7 @@ msgstr "変更を破棄しますか？"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Discard message"
-msgstr ""
+msgstr "メッセージを破棄"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
@@ -10520,7 +10535,7 @@ msgstr "アカウントをお持ちでないですか？"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
-msgstr ""
+msgstr "送信しない"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -11436,7 +11451,7 @@ msgstr "このスペースの全員"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
-msgstr ""
+msgstr "この番号に連絡してきた全員"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11456,7 +11471,7 @@ msgstr "例"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr ""
+msgstr "例：青いジャケット 245,000 đ、サイズS〜L。市内配送 30,000 đ、1〜2日。7日以内交換可。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
@@ -11714,12 +11729,12 @@ msgstr "ファイルは保持されますが、実行中のプログラムは停
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
-msgstr ""
+msgstr "お客様が受け取れるファイル"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files customers can get"
-msgstr ""
+msgstr "お客様が受け取れるファイル"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -11910,7 +11925,7 @@ msgstr "{trialDays}日間"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "For a number only the shop uses."
-msgstr ""
+msgstr "お店専用の番号向けです。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11943,7 +11958,7 @@ msgstr "シークレットを忘れる"
 #. placeholder {0}: entry.question
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Forget the answer to {0}"
-msgstr ""
+msgstr "{0}の回答を忘れる"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
@@ -12023,7 +12038,7 @@ msgstr "友人、X、検索…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Friends and family are never read, saved or answered."
-msgstr ""
+msgstr "友人や家族のメッセージは読み取り・保存・返信されません。"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12303,7 +12318,7 @@ msgstr "ボットに移動"
 #. placeholder {0}: due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Goes out {0}, unless they write first"
-msgstr ""
+msgstr "先に連絡がなければ{0}に送信されます"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Gói của {organizationName}"
@@ -12540,7 +12555,7 @@ msgstr "次の用途の新しいスキル作成を手伝ってください: "
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
-msgstr ""
+msgstr "{channelName}での接客方法の設定を手伝ってください。短い質問をいくつかしてから設定してください。"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
@@ -12641,7 +12656,7 @@ msgstr "高"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Hold prices and offers I have not listed"
-msgstr ""
+msgstr "リストにない価格や割引を保留する"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
@@ -12698,7 +12713,7 @@ msgstr "VNBotを何で知りましたか？"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "How files go out"
-msgstr ""
+msgstr "ファイルの送信方法"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -12720,7 +12735,7 @@ msgstr "アクセスする方法"
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "How to get the key"
-msgstr ""
+msgstr "キーの取得方法"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -12803,7 +12818,7 @@ msgstr "別のAIを使っています"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "I will answer"
-msgstr ""
+msgstr "私が返信する"
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13333,7 +13348,7 @@ msgstr "削除されたか、別のユーザーのページの可能性があり
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr ""
+msgstr "お店の最新状況を表示します。準備ができるとここに表示され、お店にピン留めできます。共有しても顧客リストはあなたにだけ表示されます。"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -13746,7 +13761,7 @@ msgstr "前回使用"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Lately"
-msgstr ""
+msgstr "最近"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -13809,7 +13824,7 @@ msgstr "左"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Left out for {customer}: {thing}"
-msgstr ""
+msgstr "{customer}への送信から除外：{thing}"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
@@ -13826,7 +13841,7 @@ msgstr "ボットにこのコンピューターの使用を許可"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Let the bot answer again"
-msgstr ""
+msgstr "ボットに再び返信させる"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -14063,7 +14078,7 @@ msgstr "コレクションを読み込み中…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading customers…"
-msgstr ""
+msgstr "お客様を読み込み中…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -14098,7 +14113,7 @@ msgstr "メモリ設定を読み込み中…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading messages…"
-msgstr ""
+msgstr "メッセージを読み込み中…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14116,7 +14131,7 @@ msgstr "ページを読み込み中…"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Loading pages…"
-msgstr ""
+msgstr "ページを読み込み中…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14165,7 +14180,7 @@ msgstr "音声プロバイダーを読み込み中…"
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Loading your shop…"
-msgstr ""
+msgstr "お店を読み込み中…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Loading Zalo…"
@@ -14306,7 +14321,7 @@ msgstr "コンピュータを確認"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
-msgstr ""
+msgstr "お店の商品を検索"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
@@ -14336,6 +14351,11 @@ msgstr "詳細を調査中"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Looking up simple dishes for six…"
 msgstr "6人分の簡単な料理を検索中…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -14413,7 +14433,7 @@ msgstr "新しいコードを作成"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr ""
+msgstr "最新のお店リストから「今日のお店」ページを作成してください：待機中のお客様、それぞれの用件、送信済みの内容、私への確認が必要な内容。"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14680,11 +14700,11 @@ msgstr "小型コンピュータ"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "May not have arrived. Check the chat in its own app."
-msgstr ""
+msgstr "届いていない可能性があります。元のアプリでチャットを確認してください。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "May not have reached {customer}: {thing}"
-msgstr ""
+msgstr "{customer}に届いていない可能性があります：{thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
@@ -14935,7 +14955,7 @@ msgstr "グループにメッセージ"
 
 #: apps/web/src/pages/shell/composer/use-offline-sends.ts
 msgid "Message not sent"
-msgstr ""
+msgstr "メッセージは送信されませんでした"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15269,7 +15289,7 @@ msgstr "その他のプロバイダー"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "More settings"
-msgstr ""
+msgstr "詳細設定"
 
 #: packages/i18n/src/bot-template-copy.ts
 msgid "Morning briefing"
@@ -15281,12 +15301,12 @@ msgstr "一番人気"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Most replies a day"
-msgstr ""
+msgstr "1日の最大返信数"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
-msgstr ""
+msgstr "1日の最大返信数"
 
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-reorder-list.tsx
@@ -15945,7 +15965,7 @@ msgstr "会話はありません"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "No customer channel yet"
-msgstr ""
+msgstr "顧客チャネルはまだありません"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
@@ -15953,7 +15973,7 @@ msgstr "顧客が見つかりません。"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "No customers yet"
-msgstr ""
+msgstr "お客様はまだいません"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -15980,7 +16000,7 @@ msgstr "記録された連携はありません"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "No internet connection. Your draft is still here."
-msgstr ""
+msgstr "インターネットに接続されていません。下書きは残っています。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -15997,7 +16017,7 @@ msgstr "上限なし"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No list"
-msgstr ""
+msgstr "リストなし"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -16092,7 +16112,7 @@ msgstr "利用できるモデルカタログがありません。"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
-msgstr ""
+msgstr "ここは入力しなくても大丈夫です。人に話すようにチャットで{botName}に伝えてください：「青いジャケットは今200,000 đです」「聞かれたらこの価格表を送って」。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
@@ -16311,7 +16331,7 @@ msgstr "なし"
 #. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
-msgstr ""
+msgstr "まだないためボットはファイルを送信しません。価格表やカタログを最大{0}件まで追加できます。"
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -16449,7 +16469,7 @@ msgstr "未送信。タップして再試行"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Not sent. The customer has not seen this."
-msgstr ""
+msgstr "未送信です。お客様には表示されていません。"
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts
@@ -16477,7 +16497,7 @@ msgstr "メモ {0}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Note about a customer"
-msgstr ""
+msgstr "お客様についてのメモ"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -16506,7 +16526,7 @@ msgstr "記憶はまだありません"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Nothing right now."
-msgstr ""
+msgstr "今のところありません。"
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -16557,6 +16577,11 @@ msgstr "「{title}」（{variant}）が再入荷したら通知してくださ�
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "「{title}」が再入荷したら通知してください: {url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "番号"
@@ -16601,7 +16626,7 @@ msgstr "オフ"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
-msgstr ""
+msgstr "オフ：送信前にすべての返信を確認します。"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16670,7 +16695,7 @@ msgstr "ホーム画面を長押しし、「編集」→「ウィジェットを
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "On your shop"
-msgstr ""
+msgstr "あなたのお店"
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -16679,7 +16704,7 @@ msgstr "デバイス上での文字起こしを利用できません。Macの音
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "One key to connect your apps"
-msgstr ""
+msgstr "アプリを接続する1つのキー"
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -16726,7 +16751,7 @@ msgstr "連携を表示できるのはオーナーと管理者のみです。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Only people who are not my Zalo friends"
-msgstr ""
+msgstr "Zaloの友達以外のみ"
 
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
@@ -16896,7 +16921,7 @@ msgstr "会話を開く"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open customer chats"
-msgstr ""
+msgstr "顧客チャットを開く"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
@@ -17024,7 +17049,7 @@ msgstr "この番号のスマホでZaloを開き、コードスキャナーを�
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
-msgstr ""
+msgstr "スマホでZaloを開き、「Zalo Bot Manager」を検索してください。"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17888,7 +17913,7 @@ msgstr "ピン留め"
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pin {0}"
-msgstr ""
+msgstr "{0}をピン留め"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18098,7 +18123,7 @@ msgstr "文字起こしを準備中…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
-msgstr ""
+msgstr "「Create bot」を押してください。名前は「Bot」で始める必要があります（例：「Bot Lan Coffee」）。"
 
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
@@ -18246,11 +18271,11 @@ msgstr "能動的な提案"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Product details customers can hear"
-msgstr ""
+msgstr "お客様に案内できる商品詳細"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Product list"
-msgstr ""
+msgstr "商品リスト"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -18263,7 +18288,7 @@ msgstr "商品"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Products and prices"
-msgstr ""
+msgstr "商品と価格"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -18462,7 +18487,7 @@ msgstr "時間制限に達しました"
 #. placeholder {0}: action.summary
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Reached today's {0} replies. {customer} waits for you."
-msgstr ""
+msgstr "本日の返信上限{0}件に達しました。{customer}があなたを待っています。"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18475,7 +18500,7 @@ msgstr "リアクション"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read a customer's file"
-msgstr ""
+msgstr "お客様のファイルを読む"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -18503,7 +18528,7 @@ msgstr "ファイルの読み書き"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read customer care"
-msgstr ""
+msgstr "接客設定を読む"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Read designs"
@@ -18600,6 +18625,11 @@ msgstr "通話の文字起こしを読み込み中"
 msgid "Reading chat history"
 msgstr "チャット履歴を読み込み中"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "メールを読み込み中"
@@ -18635,6 +18665,11 @@ msgstr "ページを読み込み中: {detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "スキルを読み込み中: {detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -19011,7 +19046,7 @@ msgstr "情報を記憶する"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Remember this answer for other customers"
-msgstr ""
+msgstr "他のお客様にも使えるようこの回答を記憶する"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Remote access"
@@ -20627,7 +20662,7 @@ msgstr "予定をスケジュール"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Schedule it"
-msgstr ""
+msgstr "スケジュールを設定"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Schedule work for your bot to do regularly."
@@ -20946,23 +20981,23 @@ msgstr "他のAIサービスを見る"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "See the chat"
-msgstr ""
+msgstr "チャットを見る"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "See the exact amount on the payment page."
-msgstr ""
+msgstr "支払いページで正確な金額を確認してください。"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "See what your bot is doing on its computer."
-msgstr ""
+msgstr "ボットがパソコンで何をしているか確認できます。"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
-msgstr ""
+msgstr "お客様を確認し、自分で返信し、ボットができることを決められます"
 
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Seen"
-msgstr ""
+msgstr "既読"
 
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
@@ -20979,7 +21014,7 @@ msgstr "{0} を選択"
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Select a card"
-msgstr ""
+msgstr "カードを選択"
 
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Select a conversation to read"
@@ -21014,7 +21049,7 @@ msgstr "選択したユーザー"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Self-diagnosis"
-msgstr ""
+msgstr "自己診断"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Self-hosted"
@@ -21032,19 +21067,19 @@ msgstr "セルフホストガイド"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Self-hosting setup: install the CLI on the computer running VNBot, run this command to sign in, then select Verify."
-msgstr ""
+msgstr "セルフホスト設定：VNBotを実行しているパソコンにCLIをインストールし、このコマンドでログインしてから「確認」を選択してください。"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Selling"
-msgstr ""
+msgstr "販売"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Selling and helping customers"
-msgstr ""
+msgstr "販売と顧客対応"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sen"
-msgstr ""
+msgstr "Sen"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/app/mail/index.tsx
@@ -21094,11 +21129,11 @@ msgstr "新しいコードを送信"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
-msgstr ""
+msgstr "保存されたモデルにサンプルリクエストを送信します。プロバイダーから課金される場合があります。ツールは実行されません。"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send a shop file"
-msgstr ""
+msgstr "お店のファイルを送信"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -21107,7 +21142,7 @@ msgstr "チャットごとに固定のセッションIDを送信する"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Send again"
-msgstr ""
+msgstr "再送信"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -21121,7 +21156,7 @@ msgstr "ファイルとして送信"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Send code"
-msgstr ""
+msgstr "コードを送信"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Send data to {name}?"
@@ -21134,7 +21169,7 @@ msgstr "削除コードを送信"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
-msgstr ""
+msgstr "メールを送信"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -21143,7 +21178,7 @@ msgstr "メールを送信しますか？"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
-msgstr ""
+msgstr "イベントを送信"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -21160,7 +21195,7 @@ msgstr "審査に送る"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
-msgstr ""
+msgstr "メッセージを送信"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Send recording"
@@ -21189,7 +21224,7 @@ msgstr "このプロンプトをアシスタントに送信"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
-msgstr ""
+msgstr "お客様に送信"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21198,11 +21233,11 @@ msgstr "文字起こしを送信"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Send us the receipt"
-msgstr ""
+msgstr "領収書を送信してください"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Send when a customer asks, and tell me"
-msgstr ""
+msgstr "お客様に聞かれたら送信して知らせる"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21217,16 +21252,21 @@ msgstr "送信者"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
+msgstr "メッセージを送信中"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
 msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
-msgstr ""
+msgstr "メールを送信中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
-msgstr ""
+msgstr "フィードバックを送信中"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Sending timed out. Check your connection and try again."
@@ -21234,7 +21274,7 @@ msgstr "送信がタイムアウトしました。接続を確認して、もう
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}に送信中：{thing}"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21265,11 +21305,11 @@ msgstr "送信済み"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sent to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}に送信しました：{thing}"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Separate email addresses with commas and delete any extra commas."
-msgstr ""
+msgstr "メールアドレスはカンマで区切り、余分なカンマは削除してください。"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -21303,7 +21343,7 @@ msgstr "サーバーのチャットアプリ"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Server command"
-msgstr ""
+msgstr "サーバーコマンド"
 
 #: apps/web/src/pages/auth/AdminDefaultsPage.tsx
 #: apps/web/src/pages/auth/AdminPage.tsx
@@ -21365,11 +21405,11 @@ msgstr "設定"
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
-msgstr ""
+msgstr "スケジュールを設定"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Set a time for your bot to repeat a task."
-msgstr ""
+msgstr "ボットがタスクを繰り返す時間を設定します。"
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
@@ -21377,11 +21417,11 @@ msgstr "このスペースで設定"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
-msgstr ""
+msgstr "子ボットのモデルを設定"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
-msgstr ""
+msgstr "子ボットの指示を設定"
 
 #: apps/mobile/lib/collections/crm-sheets.tsx
 msgid "Set date"
@@ -21389,7 +21429,7 @@ msgstr "日付を設定"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
-msgstr ""
+msgstr "チャットで設定する"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -21429,28 +21469,28 @@ msgstr "VNBotをセットアップ"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
-msgstr ""
+msgstr "ボットのモデルを設定中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up a group"
-msgstr ""
+msgstr "グループを設定中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
-msgstr ""
+msgstr "メールアドレスを設定中"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Setting up the bot computer (first start only)…"
-msgstr ""
+msgstr "ボットのパソコンをセットアップ中（初回起動のみ）…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up the schedule"
-msgstr ""
+msgstr "スケジュールを設定中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up your bots"
-msgstr ""
+msgstr "ボットを設定中"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -21548,7 +21588,7 @@ msgstr "「{title}」を共有"
 #. placeholder {0}: bot.name
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share {0}"
-msgstr ""
+msgstr "{0}を共有"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
@@ -21575,11 +21615,11 @@ msgstr "テンプレートとして共有"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Share bot"
-msgstr ""
+msgstr "ボットを共有"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Share bots with coworkers and students by link"
-msgstr ""
+msgstr "リンクで同僚や生徒とボットを共有"
 
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Share data with {name}?"
@@ -21597,7 +21637,7 @@ msgstr "リンクを共有"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share links"
-msgstr ""
+msgstr "共有リンク"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
@@ -21610,7 +21650,7 @@ msgstr "スペースを共有"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Share this code privately with the operator. It expires in 24 hours and can be used once."
-msgstr ""
+msgstr "このコードをオペレーターに個別に共有してください。24時間有効で、1回のみ使用できます。"
 
 #: apps/mobile/app/share.tsx
 msgid "Share to"
@@ -21657,11 +21697,11 @@ msgstr "共有ボット"
 #. placeholder {0}: data.sharedByName
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Shared by {0}"
-msgstr ""
+msgstr "{0}により共有"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Shared chat with {name}"
-msgstr ""
+msgstr "{name}との共有チャット"
 
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -21691,29 +21731,29 @@ msgstr "名前、説明、指示、ルーティン、スキルを共有します
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
-msgstr ""
+msgstr "シェル"
 
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Shell commands"
-msgstr ""
+msgstr "シェルコマンド"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
-msgstr ""
+msgstr "パソコン上のシェル"
 
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
-msgstr ""
+msgstr "お店"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shop overview"
-msgstr ""
+msgstr "お店の概要"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"
-msgstr ""
+msgstr "AIアカウントを使わない短い例"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21769,7 +21809,7 @@ msgstr "ボットを表示"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Show chat"
-msgstr ""
+msgstr "チャットを表示"
 
 #: apps/mobile/components/thread/header/chat-route-header.tsx
 msgid "Show chats"
@@ -21845,7 +21885,7 @@ msgstr "写真を表示"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
-msgstr ""
+msgstr "商品を表示"
 
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -21888,7 +21928,7 @@ msgstr "前回取得した値を表示しています"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
-msgstr ""
+msgstr "商品を表示中"
 
 #: apps/mobile/components/thread/thread-error-notice.tsx
 msgid "Showing the last loaded messages."
@@ -21896,7 +21936,7 @@ msgstr "最後に読み込まれたメッセージを表示しています。"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Shown only once."
-msgstr ""
+msgstr "1回のみ表示されます。"
 
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/mobile/components/thread/header/chat-route-header.tsx
@@ -21910,7 +21950,7 @@ msgstr "サイドチャット"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
-msgstr ""
+msgstr "サイドチャットとプライベートチャットの添付ファイルは残ります。一部の大きなファイルや読み取れないファイルは欠ける場合があります。元のデータを削除する前に別途保存してください。"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21978,11 +22018,11 @@ msgstr "{0}に再ログイン"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
-msgstr ""
+msgstr "{title}で{host}にサインインしますか？"
 
 #: packages/i18n/src/user-error.ts
 msgid "Sign in to ChatGPT again in Models settings, then call again."
-msgstr ""
+msgstr "モデル設定でChatGPTに再度サインインしてから、もう一度お電話ください。"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -21995,7 +22035,7 @@ msgstr "VNBotにログイン"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Sign in to Zalo OA"
-msgstr ""
+msgstr "Zalo OAにサインイン"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in with demo account"
@@ -22078,7 +22118,7 @@ msgstr "{email}としてログイン中"
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Signing code"
-msgstr ""
+msgstr "署名コード"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22109,7 +22149,7 @@ msgstr "ログインしたサイトは、このスペースの全員に対して
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Six, and one person is vegetarian."
-msgstr ""
+msgstr "6名です。そのうち1人はベジタリアンです。"
 
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Size"
@@ -22154,15 +22194,15 @@ msgstr "スキル"
 #. placeholder {0}: primary.skills.length
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 msgid "Skills ({0})"
-msgstr ""
+msgstr "スキル（{0}）"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
-msgstr ""
+msgstr "スキルはボットにあなたの業種に合った接客方法を教えます。連携でパックを追加するか、設定で自分で作成してください。"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills with customers"
-msgstr ""
+msgstr "顧客対応スキル"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/computer.tsx
@@ -22190,7 +22230,7 @@ msgstr "スキップまたはデプロイキーを使用"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Skip the example"
-msgstr ""
+msgstr "例をスキップ"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
@@ -22223,7 +22263,7 @@ msgstr "{items}をスキップしました"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Sleeping"
-msgstr ""
+msgstr "スリープ中"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Slide up to lock"
@@ -22231,7 +22271,7 @@ msgstr "上にスライドしてロック"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Small"
-msgstr ""
+msgstr "小"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
@@ -22247,7 +22287,7 @@ msgstr "スヌーズ中"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Số credits"
-msgstr ""
+msgstr "クレジット数"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
@@ -22257,19 +22297,19 @@ msgstr "一部のログインは保存された可能性があります。ファ
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Some messages may be missing"
-msgstr ""
+msgstr "一部のメッセージが欠けている可能性があります"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Some messages may be missing. Check {name} from {from} to {until}."
-msgstr ""
+msgstr "一部のメッセージが欠けている可能性があります。{from}から{until}までの{name}を確認してください。"
 
 #: apps/mobile/app/routine.tsx
 msgid "Some messages may be missing. Open this routine on the web to see when."
-msgstr ""
+msgstr "一部のメッセージが欠けている可能性があります。ウェブでこのルーチンを開いて日時を確認してください。"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
-msgstr ""
+msgstr "一部のプラグインソースは利用できません。"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
@@ -22281,7 +22321,7 @@ msgstr "一部のプラグインを読み込めませんでした。"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Some recordings could not load. Their audio is still on this device."
-msgstr ""
+msgstr "一部の録音を読み込めませんでした。音声はこのデバイスに残っています。"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -22447,7 +22487,7 @@ msgstr "音声認識が追いつきませんでした。マイクを再び使う
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
 msgid "Speech server"
-msgstr ""
+msgstr "音声サーバー"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -22504,7 +22544,7 @@ msgstr "{trialDays}日間の無料トライアルを開始"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
-msgstr ""
+msgstr "クラウドエージェントを開始"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start free trial"
@@ -22512,15 +22552,15 @@ msgstr "無料トライアルを開始"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Start from a link"
-msgstr ""
+msgstr "リンクから開始"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live from the VNBot menu or use your shortcut."
-msgstr ""
+msgstr "VNBotメニューまたはショートカットからLiveを開始できます。"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live with this shortcut"
-msgstr ""
+msgstr "このショートカットでLiveを開始"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22551,7 +22591,7 @@ msgstr "MCPクライアントから接続を開始してください。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Start trial"
-msgstr ""
+msgstr "トライアルを開始"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start using VNBot"
@@ -22594,11 +22634,11 @@ msgstr "開始中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Starting a call"
-msgstr ""
+msgstr "通話を開始中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
-msgstr ""
+msgstr "クラウドエージェントを開始中"
 
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Starting microphone…"
@@ -22618,13 +22658,13 @@ msgstr "開始"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Starts"
-msgstr ""
+msgstr "開始"
 
 #. placeholder {0}: formatBillingDate(order.periodStartsAt, locale)
 #. placeholder {0}: formatBillingDate(order.startsAt, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Starts {0}, when your current plan ends."
-msgstr ""
+msgstr "現在のプラン終了後の{0}から開始します。"
 
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -22702,7 +22742,7 @@ msgstr "共有を停止"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
-msgstr ""
+msgstr "サブエージェントを停止"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
@@ -22723,7 +22763,7 @@ msgstr "停止済み"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopped {tool}"
-msgstr ""
+msgstr "{tool}を停止しました"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -22732,20 +22772,20 @@ msgstr "停止しました。"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopping another bot’s work"
-msgstr ""
+msgstr "他のボットの作業を停止中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
-msgstr ""
+msgstr "ヘルパーを停止中"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Storage"
-msgstr ""
+msgstr "ストレージ"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Storage error. Only {duration} confirmed saved."
-msgstr ""
+msgstr "ストレージエラー。保存が確認されたのは{duration}のみです。"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Store chat messages for batched memory extraction."
@@ -22765,11 +22805,11 @@ msgstr "返信をストリーミング"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Study and research"
-msgstr ""
+msgstr "学習とリサーチ"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "study plans, comparing sources"
-msgstr ""
+msgstr "学習計画、情報源の比較"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: packages/i18n/src/identity-display.ts
@@ -22789,7 +22829,7 @@ msgstr "件名"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Subject"
-msgstr ""
+msgstr "件名"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22818,7 +22858,7 @@ msgstr "月額 {price} で登録"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to {name}"
-msgstr ""
+msgstr "{name}に登録"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to AI included"
@@ -22830,7 +22870,7 @@ msgstr "自分の AI で申し込む"
 
 #: packages/i18n/src/billing.ts
 msgid "Subscription"
-msgstr ""
+msgstr "サブスクリプション"
 
 #: apps/mobile/lib/auth/use-subscription-sign-in.ts
 msgid "Subscription connected."
@@ -22843,7 +22883,7 @@ msgstr "サブスクリプションが必要です"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Sức mạnh máy"
-msgstr ""
+msgstr "マシン性能"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -22852,15 +22892,15 @@ msgstr "成功"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
-msgstr ""
+msgstr "承認ルールを提案"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
-msgstr ""
+msgstr "チーム学習を提案"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Suggest writing to customers later"
-msgstr ""
+msgstr "後でお客様に連絡するよう提案"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/thread/chat-suggestions.tsx
@@ -22868,19 +22908,19 @@ msgstr ""
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/shell/chat/chat-suggestions.tsx
 msgid "Suggested next messages"
-msgstr ""
+msgstr "次のメッセージ候補"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Suggested next step"
-msgstr ""
+msgstr "次のステップの提案"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
-msgstr ""
+msgstr "チーム学習を提案中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
-msgstr ""
+msgstr "承認ルールを提案中"
 
 #: apps/mobile/components/bots/memory-suggestions.tsx
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
@@ -22890,7 +22930,7 @@ msgstr "提案"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Suggests writing to customers later"
-msgstr ""
+msgstr "後でお客様に連絡するよう提案中"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -22915,7 +22955,7 @@ msgstr "日曜日"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sunday lunch"
-msgstr ""
+msgstr "日曜のランチ"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Sunglasses"
@@ -22923,15 +22963,15 @@ msgstr "サングラス"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sương"
-msgstr ""
+msgstr "Sương"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Support"
-msgstr ""
+msgstr "サポート"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Support info copied."
-msgstr ""
+msgstr "サポート情報をコピーしました。"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
@@ -22940,7 +22980,7 @@ msgstr "VNBotを支援"
 
 #: apps/web/src/components/call/LiveVoiceNeeds.tsx
 msgid "Supported: {providers}, or your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "対応：{providers}、またはアカウント音声のChatGPTプラン。"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -22949,7 +22989,7 @@ msgstr "画像に対応"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sure. How many people are coming?"
-msgstr ""
+msgstr "はい、何名様でしょうか？"
 
 #. Switches the account's timezone to this device's
 #: apps/mobile/app/(settings)/billing.tsx
@@ -22968,7 +23008,7 @@ msgstr "アカウントを切り替え、{0}としてログイン中"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Switch AI"
-msgstr ""
+msgstr "AIを切り替え"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -22996,7 +23036,7 @@ msgstr "{account}に切り替え"
 #: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Switch to {model} and retry"
-msgstr ""
+msgstr "{model}に切り替えて再試行"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Switch to {name}?"
@@ -23010,7 +23050,7 @@ msgstr "{place}の時間に切り替えますか？"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Switch to {targetName}?"
-msgstr ""
+msgstr "{targetName}に切り替えますか？"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Switch to {tierTargetName}?"
@@ -23042,7 +23082,7 @@ msgstr "サーバーを切り替えると未送信のメッセージが削除さ
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
-msgstr ""
+msgstr "パソコンモードに切り替え中"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
@@ -23079,30 +23119,30 @@ msgstr "テーブル"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker Desktop."
-msgstr ""
+msgstr "アカウントにDocker Desktopの使用権限がありません。"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker. Chạy lệnh sau, đăng xuất, đăng nhập lại rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "アカウントにDockerの使用権限がありません。次のコマンドを実行し、ログアウト・再ログインしてからアプリを再起動してください。"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải về"
-msgstr ""
+msgstr "ダウンロード"
 
 #: apps/web/src/components/RemotePortal.tsx
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải VNBot"
-msgstr ""
+msgstr "VNBotをダウンロード"
 
 #. placeholder {0}: file.name
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Take {0} off the list"
-msgstr ""
+msgstr "リストから{0}を削除"
 
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Take {0} off your shop"
-msgstr ""
+msgstr "お店から{0}を削除"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -23116,16 +23156,16 @@ msgstr "ハンズフリーで話す"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "tặng 2 tháng"
-msgstr ""
+msgstr "2か月無料"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bản của tôi"
-msgstr ""
+msgstr "自分のコピーを作成"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bot"
-msgstr ""
+msgstr "ボットを作成"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Tap Start within 10 minutes, or send {code} to {address}."
@@ -23137,7 +23177,7 @@ msgstr "10分以内に「開始」をタップするか、<0>{code}</0>を<1>{ad
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Tap the bot to wake it up"
-msgstr ""
+msgstr "ボットをタップして起こす"
 
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Tap to open"
@@ -23153,19 +23193,19 @@ msgstr "タスク"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
-msgstr ""
+msgstr "タスクカタログ"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tất cả"
-msgstr ""
+msgstr "すべて"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Tax code or citizen ID"
-msgstr ""
+msgstr "税番号または身分証番号"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Tax ID"
-msgstr ""
+msgstr "税番号"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
@@ -23173,7 +23213,7 @@ msgstr "タスクを教える"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
-msgstr ""
+msgstr "ボットに再利用できる作業方法を教えます。"
 
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
@@ -23197,24 +23237,24 @@ msgstr "技術的な詳細"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Technical work"
-msgstr ""
+msgstr "技術作業"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
-msgstr ""
+msgstr "お店のことを教える"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
-msgstr ""
+msgstr "ボットに変更内容を伝える"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Tell us where you heard about VNBot"
-msgstr ""
+msgstr "VNBotをどこで知りましたか"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Tells customers"
-msgstr ""
+msgstr "お客様に案内する内容"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Template"
@@ -23232,24 +23272,24 @@ msgstr "接続をテスト"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model"
-msgstr ""
+msgstr "モデルをテスト"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model?"
-msgstr ""
+msgstr "モデルをテストしますか？"
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Testing…"
-msgstr ""
+msgstr "テスト中…"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Text processed"
-msgstr ""
+msgstr "処理されたテキスト"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
-msgstr ""
+msgstr "月"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Thanks for being an early user. Running VNBot in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
@@ -23311,19 +23351,19 @@ msgstr "この音声はこのサーバーでは提供されていないため、
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "The {trialDays}-day Standard trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
-msgstr ""
+msgstr "{trialDays}日間のスタンダードトライアルには、小型ボットパソコンでの約10時間のボット作業が含まれます。Zaloで電話番号を確認してください。カード不要です。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The API key is invalid. Check the connection."
-msgstr ""
+msgstr "APIキーが無効です。接続を確認してください。"
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will create the folder {folder}."
-msgstr ""
+msgstr "アシスタントはフォルダー {folder} を作成します。"
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will run the command below."
-msgstr ""
+msgstr "アシスタントは次のコマンドを実行します。"
 
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
@@ -23331,7 +23371,7 @@ msgstr "予備のモデルが応答できませんでした。クレジットを
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
-msgstr ""
+msgstr "ボットはお客様に伝える前にあなたに確認します。"
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23360,11 +23400,11 @@ msgstr "プロバイダーの週間上限に達したため、ボットは返信
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
-msgstr ""
+msgstr "ボットが後で連絡することを提案します"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot wanted to name a price or offer you have not listed"
-msgstr ""
+msgstr "ボットがリストにない価格や割引を提示しようとしました"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -23381,15 +23421,15 @@ msgstr "音声が途切れたため、通話が終了しました。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The call ended. Check the chat before calling again."
-msgstr ""
+msgstr "通話が終了しました。再度かける前にチャットを確認してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its task limit. Start a new call."
-msgstr ""
+msgstr "通話がタスク上限に達しました。新しい通話を開始してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its time limit. Start a new call."
-msgstr ""
+msgstr "通話が時間上限に達しました。新しい通話を開始してください。"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -23398,16 +23438,16 @@ msgstr "発信者からの確認事項："
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer changed. Refresh its status and try again."
-msgstr ""
+msgstr "パソコンの状態が変わりました。ステータスを更新して再試行してください。"
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
-msgstr ""
+msgstr "パソコンとの接続が切れました。通話を終了して再接続してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer did not start. Try again."
-msgstr ""
+msgstr "パソコンが起動しませんでした。再試行してください。"
 
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
@@ -23424,12 +23464,12 @@ msgstr "コンピューターは前回保存したワークスペースに戻り
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer is in use. Wait for it to finish and try again."
-msgstr ""
+msgstr "パソコンは使用中です。完了するまで待ってから再試行してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer stopped responding. Try again."
-msgstr ""
+msgstr "パソコンの応答が停止しました。再試行してください。"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "The computer your bots work on."
@@ -23442,19 +23482,19 @@ msgstr "通話との接続が切断されました"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
-msgstr ""
+msgstr "お客様の最後のメッセージから48時間以上経過しています。Zaloの課金が発生するため、ボットは停止しました。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
-msgstr ""
+msgstr "お客様の最後のメッセージから7日以上経過しているため、Zaloの仕様によりボットから先に連絡できません。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount bought additional credits."
-msgstr ""
+msgstr "超過分で追加クレジットを購入しました。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount extended your plan."
-msgstr ""
+msgstr "超過分でプラン期間を延長しました。"
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
@@ -23466,12 +23506,12 @@ msgstr "グループ{names}も、それぞれのメッセージ、ファイル�
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
-msgstr ""
+msgstr "最新リリースを読み取れませんでした。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "The microphone is in use. End the call or dictation first."
-msgstr ""
+msgstr "マイクは使用中です。先に通話または音声入力を終了してください。"
 
 #: packages/i18n/src/voice.ts
 msgid "The model couldn't answer. Check your model credits or switch models."
@@ -23504,11 +23544,11 @@ msgstr "モデルプロバイダーがエラーを返しました。"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model replied without the expected tool call."
-msgstr ""
+msgstr "モデルが期待されるツール呼び出しなしで応答しました。"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model returned a valid tool call."
-msgstr ""
+msgstr "モデルは有効なツール呼び出しを返しました。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23517,15 +23557,15 @@ msgstr "モデルが利用できない応答を返しました。もう一度お
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model test timed out."
-msgstr ""
+msgstr "モデルテストがタイムアウトしました。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts as soon as VNBot confirms full payment."
-msgstr ""
+msgstr "VNBotが全額の支払いを確認すると、新しいプランがすぐに開始されます。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
-msgstr ""
+msgstr "新しいプランは今すぐ開始され、今期間の差額をお支払いいただきます。"
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -23533,7 +23573,7 @@ msgstr "所有者がリンクをオフにしたか、ページを削除した可
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
-msgstr ""
+msgstr "このパソコンの所有者はまだComposioキーを追加していません。"
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -23587,7 +23627,7 @@ msgstr "選択したメモリプロバイダーはこのビルドでは利用で
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server accepted the request but the reply was incomplete."
-msgstr ""
+msgstr "サーバーはリクエストを受け付けましたが、応答が不完全でした。"
 
 #: apps/mobile/lib/api/api.ts
 #: apps/mobile/lib/devices/paired-phone.ts
@@ -23596,7 +23636,7 @@ msgstr "リクエストの開始中にサーバーが変更されました"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server denied access. Check the connection credentials."
-msgstr ""
+msgstr "サーバーがアクセスを拒否しました。接続の認証情報を確認してください。"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -23614,7 +23654,7 @@ msgstr "サーバーで問題が発生しました。しばらくしてからも
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server returned an error. Check the model, thinking level and protocol or try again later."
-msgstr ""
+msgstr "サーバーがエラーを返しました。モデル、思考レベル、プロトコルを確認するか、しばらくしてから再試行してください。"
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "The server's environment sets these clients until you add one here."
@@ -23622,11 +23662,11 @@ msgstr "ここでクライアントを追加するまでは、サーバーの環
 
 #: packages/i18n/src/user-error.ts
 msgid "The service has run out of credit."
-msgstr ""
+msgstr "サービスのクレジットが不足しています。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The service took too long to respond. Try again."
-msgstr ""
+msgstr "サービスの応答に時間がかかりすぎました。再試行してください。"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
@@ -23635,7 +23675,7 @@ msgstr "共有リンクは使えなくなります"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "The Space owner's connection is selected. You can also choose your own."
-msgstr ""
+msgstr "スペース所有者の接続が選択されています。自分の接続を選択することもできます。"
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -23650,7 +23690,7 @@ msgstr "未使用分の差額は次回の請求書に充当されます。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The value left on your current plan is deducted."
-msgstr ""
+msgstr "現在のプランの残額が差し引かれます。"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
@@ -23663,7 +23703,7 @@ msgstr "相手"
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
-msgstr ""
+msgstr "ボットストアからスタッフを追加"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Theme"
@@ -23672,7 +23712,7 @@ msgstr "テーマ"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Theo mức của từng người"
-msgstr ""
+msgstr "各自のプランに従う"
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
@@ -23706,7 +23746,7 @@ msgstr "この組織のすべてのスペースへのアクセス権を失いま
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Thiết lập"
-msgstr ""
+msgstr "設定"
 
 #: apps/web/src/pages/shell/point-ask/point-ask-send.ts
 msgid "Things picked on screen can only be sent to one bot."
@@ -23732,7 +23772,7 @@ msgstr "思考"
 #: apps/web/src/components/call/CallCard.tsx
 msgctxt "call status"
 msgid "Thinking"
-msgstr ""
+msgstr "思考中"
 
 #. placeholder {0}: thinkingLevelLabel(displayedThinking)
 #: apps/web/src/pages/model-settings/models-in-use.tsx
@@ -23757,7 +23797,7 @@ msgstr "思考中…"
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is being updated. Try again."
-msgstr ""
+msgstr "このアカウントは更新中です。しばらくしてから再試行してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
@@ -23765,19 +23805,19 @@ msgstr "このアカウントは無効化されています"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr ""
+msgstr "このアカウントは別の場所でZalo Webに開かれています。そちらを閉じてから再接続してください。"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
-msgstr ""
+msgstr "このアカウントまたは電話番号はすでに無料トライアルを使用している可能性があります。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
-msgstr ""
+msgstr "この操作はこのパソコンでは利用できません。ステータスを確認するか、所有者に問い合わせてください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This action needs approval each time. Choose Ask or Block."
-msgstr ""
+msgstr "この操作は毎回承認が必要です。「確認」または「ブロック」を選択してください。"
 
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
@@ -23785,7 +23825,7 @@ msgstr "メッセージフィルターも削除されます。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
-msgstr ""
+msgstr "このアプリは利用できません。別のアプリを選択するか、管理者に有効化を依頼してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -23803,7 +23843,7 @@ msgstr "このバックアップを読み込めませんでした。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot already has a linked chat. Unlink it in Settings first."
-msgstr ""
+msgstr "このボットにはすでにリンクされたチャットがあります。先に設定でリンクを解除してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -23816,7 +23856,7 @@ msgstr "このボットには名前がありません。確認して名前を付
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr ""
+msgstr "このボットはアプリへのアクセスが必要です。アプリの管理者にアクセス権を付与してもらってください。"
 
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
@@ -23854,11 +23894,11 @@ msgstr "この通話の呼び出しは終了しました。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This call model is unavailable. Choose another model in Voice settings."
-msgstr ""
+msgstr "この通話モデルは利用できません。音声設定で別のモデルを選択してください。"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
-msgstr ""
+msgstr "これには数分かかる場合があります。"
 
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
@@ -23881,24 +23921,24 @@ msgstr "このコードは期限切れです。もう一度やり直してくだ
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This code has expired."
-msgstr ""
+msgstr "このコードは有効期限が切れています。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
-msgstr ""
+msgstr "このパソコンはタイマーでスリープ解除できません。ステータスを確認するか、別のパソコンを選択してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
-msgstr ""
+msgstr "このパソコンはまだボットへのアクセスを許可していません。デスクトップアプリで「設定 → ボットパソコン」を開き、「ボットにこのパソコンの使用を許可する」をオンにしてください。"
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "This computer must be on at {onAt}."
-msgstr ""
+msgstr "このパソコンは{onAt}に電源が入っている必要があります。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer stopped working. Recover the computer to rebuild it."
-msgstr ""
+msgstr "このパソコンが動作を停止しました。復元して再構築してください。"
 
 #: apps/mobile/app/(settings)/computers.tsx
 msgid "This computer will stop running bots for your account"
@@ -23907,11 +23947,11 @@ msgstr "このコンピューターはあなたのアカウントのボットを
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
-msgstr ""
+msgstr "このパソコンのシステムが破損しています。復元して再構築してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
-msgstr ""
+msgstr "この接続にはさらに権限が必要です。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23964,15 +24004,15 @@ msgstr "このメールアドレスにはすでにアカウントがあります
 
 #: packages/i18n/src/user-error.ts
 msgid "This email is not approved for VNBot yet"
-msgstr ""
+msgstr "このメールアドレスはまだVNBotで承認されていません"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
-msgstr ""
+msgstr "これにより、このユーザー用に登録済みのすべてのデバイスからのアクセスが終了します。"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "This export is missing some board data. Keep the originals for these boards."
-msgstr ""
+msgstr "このエクスポートには一部のボードデータが欠けています。これらのボードの元データを保管してください。"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is newer than VNBot can read. Update VNBot and try again."
@@ -24002,7 +24042,7 @@ msgstr "このファイルは大きすぎてプレビューできません。共
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."
-msgstr ""
+msgstr "このIDと bot- で始まるIDはVNBot用に予約されています。"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
@@ -24010,7 +24050,7 @@ msgstr "このインポートはすでに使用されています。もう一度
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "This installation"
-msgstr ""
+msgstr "このインストール"
 
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 msgid "This invitation is no longer valid."
@@ -24022,7 +24062,7 @@ msgstr "この招待リンクは無効になりました。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This is the quickest one. I suggest it."
-msgstr ""
+msgstr "これが最も早い方法です。こちらをおすすめします。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -24045,7 +24085,7 @@ msgstr "このモデルは画像を読み取れません。画像に対応した
 
 #: packages/i18n/src/run-error.ts
 msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr ""
+msgstr "このモデルは現在のサインインでは利用できません。設定で別のモデルを選択してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24054,7 +24094,7 @@ msgstr "このモデルは一時的に利用できません。{time}以降にも
 
 #: packages/i18n/src/run-error.ts
 msgid "This model provider is not allowed on this server."
-msgstr ""
+msgstr "このモデルプロバイダーはこのサーバーでは許可されていません。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24077,11 +24117,11 @@ msgstr "今月のコンピューター時間を使い切りました。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This month's Zalo messages are used up."
-msgstr ""
+msgstr "今月のZaloメッセージ上限に達しました。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This network has reached its daily code limit. Try tomorrow or use another network."
-msgstr ""
+msgstr "このネットワークは1日のコード送信上限に達しました。明日試すか別のネットワークをご利用ください。"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "This note changed"
@@ -24135,7 +24175,7 @@ msgstr "このパスワードはデータ漏洩で流出しています。別の
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay."
-msgstr ""
+msgstr "このパソコン上のすべてのデータ（ウェブサイトへのサインインを含む）が、これを使用するすべてのボットについて完全に削除されます。チャットは残ります。"
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
@@ -24162,24 +24202,24 @@ msgstr "このスマートフォン"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price and QR code are good until {heldUntil}. After that, create a new order instead of paying with this code."
-msgstr ""
+msgstr "この価格とQRコードは{heldUntil}まで有効です。期限後はこのコードで支払わず、新しい注文を作成してください。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price is good until {heldUntil}. After that, the amount left may change."
-msgstr ""
+msgstr "この価格は{heldUntil}まで有効です。期限後は残額が変わる場合があります。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This private model server is blocked. Ask your administrator to allow the connection."
-msgstr ""
+msgstr "このプライベートモデルサーバーはブロックされています。管理者に接続の許可を依頼してください。"
 
 #: apps/mobile/app/dashboard/index.tsx
 msgid "This prompt is no longer awaiting an answer."
-msgstr ""
+msgstr "このプロンプトはすでに回答待ちではありません。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
-msgstr ""
+msgstr "この録音はすでに開いています。先にそちらで閉じてください。"
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
@@ -24224,11 +24264,11 @@ msgstr "このリセットリンクは無効か期限切れです"
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "This room only"
-msgstr ""
+msgstr "このルームのみ"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine can run when a connected app reports an event, such as a new order."
-msgstr ""
+msgstr "接続されたアプリが新しい注文などのイベントを報告したときに、このルーチンを実行できます。"
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -24236,7 +24276,7 @@ msgstr "このルーティンは存在しません"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "This saved connection is unavailable until you verify it again."
-msgstr ""
+msgstr "この保存済み接続は再確認するまで利用できません。"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
@@ -24269,11 +24309,11 @@ msgstr "このサーバーはすでに接続されています。再度認可す
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
-msgstr ""
+msgstr "このサーバーは1つのサービスを通じてGmail、Google Drive、GitHubなどのアプリにサインインします。キーを一度貼り付ければ、各アプリをワンタップで接続できます。"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
-msgstr ""
+msgstr "このサーバーに含まれる音声はライブ通話に対応していません。ご自身の音声プロバイダーを接続してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24286,19 +24326,19 @@ msgstr "このセットアップリンクは無効か、期限切れです。"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link does not exist."
-msgstr ""
+msgstr "この共有リンクは存在しません。"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link has expired."
-msgstr ""
+msgstr "この共有リンクは有効期限が切れています。"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
-msgstr ""
+msgstr "この共有パソコンはプライベートチャットでは利用できません。ボットまたはスペースの所有者がボット設定で会話モードを変更できます。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This sign-in link has expired. Connect the account again."
-msgstr ""
+msgstr "このサインインリンクは有効期限が切れています。アカウントを再度接続してください。"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "This sign-in method isn’t linked. Continue with email and leave the password blank to get a code."
@@ -24316,7 +24356,7 @@ msgstr "このスペースには専用の保管庫があります。ボットは
 
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "This Space uses its own voice settings."
-msgstr ""
+msgstr "このスペースは独自の音声設定を使用しています。"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -24334,15 +24374,15 @@ msgstr "このテンプレートはたった今更新されました。もう一
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
-msgstr ""
+msgstr "この文字起こしは複数のメッセージに分けて送信されます。"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "This types the login's authenticator code."
-msgstr ""
+msgstr "ログインの認証コードを入力します。"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "この音声は話せますがアプリを操作できません。「アカウント音声」でChatGPTプランを選択してください。"
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
@@ -24350,7 +24390,7 @@ msgstr "今週"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
-msgstr ""
+msgstr "このZalo Botはすでに別のサービスに接続されています。そちらで切断してから再接続してください。"
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24379,11 +24419,11 @@ msgstr "終了日"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Thử lại"
-msgstr ""
+msgstr "再試行"
 
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Thường"
-msgstr ""
+msgstr "通常"
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -24391,7 +24431,7 @@ msgstr "木曜日"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Ticket"
-msgstr ""
+msgstr "チケット"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Tie"
@@ -24399,11 +24439,11 @@ msgstr "ネクタイ"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tiện lợi"
-msgstr ""
+msgstr "便利"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Tiếp tục thanh toán"
-msgstr ""
+msgstr "支払いを続ける"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24412,7 +24452,7 @@ msgstr "時刻"
 
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Time limit reached"
-msgstr ""
+msgstr "時間上限に達しました"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -24456,7 +24496,7 @@ msgstr "終了日"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "To"
-msgstr ""
+msgstr "宛先"
 
 #. placeholder {0}: day(filters.dateRange.to)
 #: apps/web/src/pages/space/ActivityList.tsx
@@ -24496,7 +24536,7 @@ msgstr "今日"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Today at the shop"
-msgstr ""
+msgstr "今日のお店"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"
@@ -24522,12 +24562,12 @@ msgstr "試行回数が多すぎます。数分後にもう一度お試しくだ
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many calls. Wait a moment and try again."
-msgstr ""
+msgstr "呼び出しが多すぎます。しばらくしてから再試行してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Too many computer requests. Try again later."
-msgstr ""
+msgstr "パソコンへのリクエストが多すぎます。しばらくしてから再試行してください。"
 
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Too many for one import. Untick some, then import the rest after."
@@ -24535,11 +24575,11 @@ msgstr "一度にインポートできる数を超えています。いくつか
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again later."
-msgstr ""
+msgstr "リクエストが多すぎます。しばらくしてから再試行してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again shortly."
-msgstr ""
+msgstr "リクエストが多すぎます。まもなく再試行してください。"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Too many sign-in attempts. Wait a moment before trying again."
@@ -24586,7 +24626,7 @@ msgstr "ツール"
 
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Tools and commands"
-msgstr ""
+msgstr "ツールとコマンド"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 msgid "Tools for your bot."
@@ -24594,7 +24634,7 @@ msgstr "ボット用のツールです。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
-msgstr ""
+msgstr "会議アカウントにチャージしてから再試行してください。"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Topic"
@@ -24682,12 +24722,12 @@ msgstr "文字起こしはこのスペースと共有されます。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer content"
-msgstr ""
+msgstr "振込内容"
 
 #. placeholder {0}: formatBillingAmount(remainingAmount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer the remaining {0} with the same transfer content below to activate your plan."
-msgstr ""
+msgstr "プランを有効化するには、下記の同じ振込内容で残額{0}をお振り込みください。"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "Transport"
@@ -24699,7 +24739,7 @@ msgstr "トレイ"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Tre"
-msgstr ""
+msgstr "Tre"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
@@ -24708,7 +24748,7 @@ msgstr "人と同じように扱う"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Trên Ubuntu hoặc Debian, chạy lệnh sau."
-msgstr ""
+msgstr "UbuntuまたはDebianでは、次のコマンドを実行してください。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24728,11 +24768,11 @@ msgstr "不正利用を防ぐため、トライアルでは時間が少なくな
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "trigger"
-msgstr ""
+msgstr "トリガー"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Trò chuyện khi máy bot đang tắt không tốn credits."
-msgstr ""
+msgstr "ボットパソコンがオフの時のチャットはクレジットを消費しません。"
 
 #: apps/web/src/components/ErrorNotice.tsx
 msgid "Troubleshoot"
@@ -24783,7 +24823,7 @@ msgstr "再試行"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Try again in {retrySeconds}s."
-msgstr ""
+msgstr "{retrySeconds}秒後に再試行してください。"
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -24837,7 +24877,7 @@ msgstr "もう一度お試しください。"
 
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Try asking your bot"
-msgstr ""
+msgstr "ボットに聞いてみる"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
@@ -24846,7 +24886,7 @@ msgstr "試す"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Try it: write to it from another Zalo account."
-msgstr ""
+msgstr "試してみる：別のZaloアカウントからメッセージを送ってみましょう。"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24871,16 +24911,16 @@ msgstr "オンにする"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 msgid "Turn on admin access to set these apps up yourself."
-msgstr ""
+msgstr "これらのアプリを自分で設定するには管理者アクセスを有効にしてください。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Turn on remote access"
-msgstr ""
+msgstr "リモートアクセスを有効にする"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Turned on"
-msgstr ""
+msgstr "オンになりました"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -24921,11 +24961,11 @@ msgstr "未割り当て"
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Unavailable"
-msgstr ""
+msgstr "利用不可"
 
 #: packages/i18n/src/voice.ts
 msgid "Unavailable connection"
-msgstr ""
+msgstr "利用できない接続"
 
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
@@ -24935,7 +24975,7 @@ msgstr "利用できない組織モデル"
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Underpaid"
-msgstr ""
+msgstr "不足支払い"
 
 #: apps/mobile/components/cards/change-undo.tsx
 #: apps/mobile/components/media/image-markup.tsx
@@ -24946,15 +24986,15 @@ msgstr "元に戻す"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Undo changes"
-msgstr ""
+msgstr "変更を元に戻す"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Ứng dụng đã thử khởi động Docker. Hãy mở Docker rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "アプリがDockerの起動を試みました。Dockerを開いてからアプリを再起動してください。"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Ứng dụng kết nối"
-msgstr ""
+msgstr "接続アプリ"
 
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Unified inbox"
@@ -24972,16 +25012,16 @@ msgstr "単位"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Unit"
-msgstr ""
+msgstr "単位"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Unknown"
-msgstr ""
+msgstr "不明"
 
 #: packages/i18n/src/run-error.ts
 msgid "Unknown model for that provider"
-msgstr ""
+msgstr "そのプロバイダーには不明なモデルです"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -24995,7 +25035,7 @@ msgstr "未掲載のモデル"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsUnlock.tsx
 msgid "Unlock Cloud operations"
-msgstr ""
+msgstr "クラウド運用をアンロック"
 
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/mobile/components/calls/floating-call.ios.tsx
@@ -25065,7 +25105,7 @@ msgstr "サポートされていないファイル形式です: {0}"
 #. placeholder {0}: i18n.date(new Date(commerce.data.demoEndsAt), { dateStyle: "medium" })
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Until {0}."
-msgstr ""
+msgstr "{0}まで。"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -25105,7 +25145,7 @@ msgstr "最大{limit}サイトまで。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Up to {members} people"
-msgstr ""
+msgstr "最大{members}人"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Up to {vcpus} vCPU and {memoryGb} GB, {hours} Standard computer hours a month"
@@ -25132,7 +25172,7 @@ msgstr "更新"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update “{name}”?"
-msgstr ""
+msgstr "「{name}」を更新しますか？"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update available"
@@ -25140,7 +25180,7 @@ msgstr "アップデートがあります"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
-msgstr ""
+msgstr "ボットを更新"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Update failed"
@@ -25156,11 +25196,11 @@ msgstr "{name}からの更新: {text}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
-msgstr ""
+msgstr "グループを更新"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update group “{name}”?"
-msgstr ""
+msgstr "グループ「{name}」を更新しますか？"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -25170,7 +25210,7 @@ msgstr "指示を更新しますか？"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
-msgstr ""
+msgstr "設定を更新"
 
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Update progress"
@@ -25183,11 +25223,11 @@ msgstr "アップデートが必要です"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
-msgstr ""
+msgstr "スケジュールを更新"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
-msgstr ""
+msgstr "メモを更新"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update server"
@@ -25195,11 +25235,11 @@ msgstr "サーバーをアップデート"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
-msgstr ""
+msgstr "スキルを更新"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
-msgstr ""
+msgstr "チケットを更新"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
 msgid "Update VNBot to connect your calendar from the desktop app."
@@ -25234,31 +25274,31 @@ msgstr "{name}のコンピューターを更新中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating a schedule"
-msgstr ""
+msgstr "スケジュールを更新中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
-msgstr ""
+msgstr "ボット設定を更新中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
-msgstr ""
+msgstr "グループを更新中：{detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating instructions"
-msgstr ""
+msgstr "指示を更新中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
-msgstr ""
+msgstr "設定を更新中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
-msgstr ""
+msgstr "スケジュールを更新中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
-msgstr ""
+msgstr "メモを更新中"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Updating server…"
@@ -25266,11 +25306,11 @@ msgstr "サーバーをアップデート中…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating settings"
-msgstr ""
+msgstr "設定を更新中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
-msgstr ""
+msgstr "スキルを更新中：{detail}"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Updating Team Computer"
@@ -25278,11 +25318,11 @@ msgstr "チームのコンピューターを更新中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your calendar"
-msgstr ""
+msgstr "カレンダーを更新中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your task list"
-msgstr ""
+msgstr "タスクリストを更新中"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -25313,11 +25353,11 @@ msgstr "URL"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US East"
-msgstr ""
+msgstr "米国東部"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US West"
-msgstr ""
+msgstr "米国西部"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
@@ -25327,7 +25367,7 @@ msgstr "使用量"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Usage level"
-msgstr ""
+msgstr "使用レベル"
 
 #: packages/i18n/src/run-error.ts
 msgid "Usage limit reached. Retrying at {time}. Switch models to continue now."
@@ -25355,7 +25395,7 @@ msgstr "{0}を使用"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use {app} on your computer?"
-msgstr ""
+msgstr "パソコンで{app}を使用しますか？"
 
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
@@ -25377,7 +25417,7 @@ msgstr "2〜64文字で入力してください"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use a browser"
-msgstr ""
+msgstr "ブラウザを使用"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Use a custom server"
@@ -25386,7 +25426,7 @@ msgstr "カスタムサーバーを使用"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Use a dedicated API key and set a spending limit with your provider if available."
-msgstr ""
+msgstr "専用のAPIキーを使用し、プロバイダーが対応している場合は利用上限を設定してください。"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -25408,7 +25448,7 @@ msgstr "同じメールアドレスのアカウントを使用してください
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use an app on your computer?"
-msgstr ""
+msgstr "パソコンのアプリを使用しますか？"
 
 #: apps/mobile/app/meeting-calendar.tsx
 msgid "Use an app password made for VNBot. VNBot reads your upcoming meetings, and you choose which ones your bot joins."
@@ -25424,7 +25464,7 @@ msgstr "クラウドのみを使用"
 
 #: apps/web/src/pages/settings/ServerAdminRow.tsx
 msgid "Use Copy command to include the launcher that loads your server settings."
-msgstr ""
+msgstr "サーバー設定を読み込むランチャーを含めるには「コマンドをコピー」を使用してください。"
 
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
@@ -25479,7 +25519,7 @@ msgstr "パスワードには保護された入力を使用してください。
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
-msgstr ""
+msgstr "サービスを使用"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Use Sessions"
@@ -25491,7 +25531,7 @@ msgstr "スペースのデフォルトを使用"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use the computer"
-msgstr ""
+msgstr "パソコンを使用"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Use up to {ROUTINE_EVENT_CONTAINS_MAX} words or phrases of at most {ROUTINE_EVENT_PHRASE_MAX_LENGTH} characters each."
@@ -25508,7 +25548,7 @@ msgstr "VNBotクレジットを使用"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Use VNBot on your computer"
-msgstr ""
+msgstr "パソコンでVNBotを使う"
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25521,7 +25561,7 @@ msgstr "スクリプトや他のエージェントからボットを使用"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your business's Official Account."
-msgstr ""
+msgstr "ビジネスの公式アカウントを使用します。"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
@@ -25529,11 +25569,11 @@ msgstr "ChatGPTやClaudeのサブスクリプションを使うか、APIキー�
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
-msgstr ""
+msgstr "あなたのパソコンを使用"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Use your existing AI subscription"
-msgstr ""
+msgstr "既存のAIサブスクリプションを使用"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your own AI or ours"
@@ -25545,7 +25585,7 @@ msgstr "自分のキーを使用"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your own Zalo number. Community plugin."
-msgstr ""
+msgstr "自分のZalo番号を使用。コミュニティプラグイン。"
 
 #. placeholder {0}: formatRelativeTime(key.lastUsedAt)
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
@@ -25588,7 +25628,7 @@ msgstr "ユーザー名欄のラベル"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Uses a little of your own AI."
-msgstr ""
+msgstr "ご自身のAIを少し使用します。"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Uses computer hours while idle."
@@ -25612,32 +25652,32 @@ msgstr "このサーバー自身の{source}認証情報を使って{provider}に
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
-msgstr ""
+msgstr "{name}を使用中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
-msgstr ""
+msgstr "{server}: {tool}を使用中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
-msgstr ""
+msgstr "{tool}を使用中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
-msgstr ""
+msgstr "ツールを使用中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Using an app"
-msgstr ""
+msgstr "アプリを使用中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
-msgstr ""
+msgstr "サービスを使用中：{detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
-msgstr ""
+msgstr "ページを使用中"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Using your API key"
@@ -25649,11 +25689,11 @@ msgstr "自分の API キーを使用中。無料プランは{freeUntil}に終�
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
-msgstr ""
+msgstr "あなたのパソコンを使用中"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "UTM source"
-msgstr ""
+msgstr "UTMソース"
 
 #: apps/mobile/components/vault/login-fields-editor.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -25691,11 +25731,11 @@ msgstr "バリエーションは{RESTOCK_VARIANT_MAX}文字以内にしてくだ
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "VAT"
-msgstr ""
+msgstr "VAT"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "VAT invoice details saved"
-msgstr ""
+msgstr "VAT請求書情報を保存しました"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25712,15 +25752,15 @@ msgstr "保管庫がいっぱい"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification attempts left ({checksLeft})."
-msgstr ""
+msgstr "確認試行回数が残り（{checksLeft}）回です。"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code"
-msgstr ""
+msgstr "確認コード"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code is invalid or expired"
-msgstr ""
+msgstr "確認コードが無効か期限切れです"
 
 #: apps/mobile/components/models/cli-connection-section.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -25751,7 +25791,7 @@ msgstr "バージョン"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "Version {targetTag} is available."
-msgstr ""
+msgstr "バージョン{targetTag}が利用可能です。"
 
 #: apps/mobile/app/artifact.tsx
 msgid "Versions"
@@ -25774,15 +25814,15 @@ msgstr "動画モデル"
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Việc đầu tiên"
-msgstr ""
+msgstr "最初のこと"
 
 #: apps/web/src/lib/locale/local-timezone.ts
 msgid "Vietnam time"
-msgstr ""
+msgstr "ベトナム時間"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Vietnamese documentation"
-msgstr ""
+msgstr "ベトナム語ドキュメント"
 
 #: apps/mobile/components/integrations/integration-plugins.tsx
 msgid "View all"
@@ -25813,7 +25853,7 @@ msgstr "投稿を表示"
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "View Pro plan"
-msgstr ""
+msgstr "Proプランを見る"
 
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 msgid "View profile"
@@ -25826,11 +25866,11 @@ msgstr "ソースを表示"
 
 #: apps/mobile/components/thread/reply-line.tsx
 msgid "View thread"
-msgstr ""
+msgstr "スレッドを見る"
 
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 msgid "View thread: {excerpt}"
-msgstr ""
+msgstr "スレッドを見る：{excerpt}"
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -25843,7 +25883,7 @@ msgstr "文字起こしを表示: {platform}, {time}"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Viewer"
-msgstr ""
+msgstr "閲覧者"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -25861,19 +25901,19 @@ msgstr "VNBot"
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
-msgstr ""
+msgstr "VNBotは更新設定を読み取れません。サーバー管理者にアクセス権の確認を依頼してください。"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"
-msgstr ""
+msgstr "VNBot Cloud"
 
 #: apps/web/src/components/billing/Benefits.tsx
 msgid "VNBot Cloud is coming soon."
-msgstr ""
+msgstr "VNBot Cloudはまもなく公開予定です。"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
-msgstr ""
+msgstr "VNBot Cloudはまもなく公開予定です。Windows、macOS、Linux用の無料VNBotデスクトップアプリをダウンロードしてすぐに始められます。"
 
 #: apps/mobile/components/billing/prepaid-plans.tsx
 #: apps/web/src/components/billing/PrepaidCloudTerms.tsx
@@ -25882,7 +25922,7 @@ msgstr "VNBot Cloud は、接続した AI でボットを実行します。"
 
 #: apps/web/src/pages/auth/AuthFields.tsx
 msgid "VNBot community"
-msgstr ""
+msgstr "VNBotコミュニティ"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -25891,15 +25931,15 @@ msgstr "VNBotクレジット"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "VNBot for teams on your infrastructure"
-msgstr ""
+msgstr "自社インフラ上のチーム向けVNBot"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
-msgstr ""
+msgstr "VNBotはボットにデスク、パソコン、メモリを提供します。頭脳はご自身のAIプランであり、VNBotではなくAI会社にお支払いいただきます。"
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot is restarting. Wait a moment and call again."
-msgstr ""
+msgstr "VNBotを再起動中です。しばらくしてからかけ直してください。"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25917,11 +25957,11 @@ msgstr "音声"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Voice calls are off on this server."
-msgstr ""
+msgstr "このサーバーでは音声通話が無効になっています。"
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Voice calls were turned off. Hang up to close this call."
-msgstr ""
+msgstr "音声通話が無効になりました。通話を終了してください。"
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Voice calls work best with a connected voice provider in Voice settings."
@@ -25933,7 +25973,7 @@ msgstr "音声チャット"
 
 #: packages/i18n/src/user-error.ts
 msgid "Voice connection failed. Check Voice settings and try again."
-msgstr ""
+msgstr "音声接続に失敗しました。音声設定を確認して再試行してください。"
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25943,7 +25983,7 @@ msgstr "ボイスID"
 #: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgid "Voice isn’t set up for calls on this device."
-msgstr ""
+msgstr "このデバイスでは通話用の音声が設定されていません。"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -25966,7 +26006,7 @@ msgstr "音声設定が変更されました。もう一度お試しください
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
-msgstr ""
+msgstr "VNBotのキーによる音声・画像・動画機能はまもなく登場します"
 
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -25998,19 +26038,19 @@ msgstr "Chromeのペアリングを待機中です。接続コードをChrome拡
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "マイク音声を待機中…"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "マイク音声を待機中…"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Waiting for network"
-msgstr ""
+msgstr "ネットワーク待機中"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
-msgstr ""
+msgstr "サインインを待機中…"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Waiting for this bot’s response."
@@ -26018,11 +26058,11 @@ msgstr "このボットの応答を待っています。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Waiting for transfer confirmation…"
-msgstr ""
+msgstr "振込確認を待機中…"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Waiting for you"
-msgstr ""
+msgstr "あなたを待っています"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
@@ -26039,7 +26079,7 @@ msgstr "プロバイダーの応答を待っています"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Waiting for Zalo"
-msgstr ""
+msgstr "Zaloを待機中"
 
 #: apps/web/src/lib/chat/roster-status.ts
 msgid "Waiting in line…"
@@ -26047,7 +26087,7 @@ msgstr "順番待ち…"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
-msgstr ""
+msgstr "保留中"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Waiting sound"
@@ -26064,7 +26104,7 @@ msgstr "起動"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Wake your bot"
-msgstr ""
+msgstr "ボットを起こす"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -26074,33 +26114,33 @@ msgstr "ウォレット"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
-msgstr ""
+msgstr "ボットがより多くの作業をできるよう、アプリを接続しますか？"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want your bot to do something differently next time?"
-msgstr ""
+msgstr "次回はボットに違う動きをしてほしいですか？"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Wants a file"
-msgstr ""
+msgstr "ファイルを希望"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
-msgstr ""
+msgstr "お振り込みを確認しています"
 
 #. placeholder {0}: formatBillingAmount(order.receivedAmount, order.currency, locale)
 #. placeholder {1}: formatBillingAmount(order.amount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
-msgstr ""
+msgstr "{1}のうち{0}を受け取りました。"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
-msgstr ""
+msgstr "Web取得"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
-msgstr ""
+msgstr "Web検索"
 
 #: packages/i18n/src/chat/working-label.ts
 msgid "Web searches · {count}"
@@ -26125,7 +26165,7 @@ msgstr "Webhook"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Webhook address"
-msgstr ""
+msgstr "Webhookアドレス"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
@@ -26162,11 +26202,11 @@ msgstr "毎週"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly meal plan, outing schedule"
-msgstr ""
+msgstr "週間の献立、お出かけ予定"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly posts, photo ideas"
-msgstr ""
+msgstr "週間の投稿、写真アイデア"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -26187,11 +26227,11 @@ msgstr "{0}ができること"
 #. placeholder {0}: channel.botName
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What {0} knows about your shop"
-msgstr ""
+msgstr "{0}がお店について知っていること"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
-msgstr ""
+msgstr "{customer}が受け取るもの"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -26203,7 +26243,7 @@ msgstr "このスペースで何を使えますか？"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What customers may hear"
-msgstr ""
+msgstr "お客様に案内してよい内容"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "What do you most want VNBot to help with?"
@@ -26250,7 +26290,7 @@ msgstr "このルーティンは実行のたびに何をしますか？"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "What this bot can do"
-msgstr ""
+msgstr "このボットができること"
 
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
@@ -26273,7 +26313,7 @@ msgstr "監視する対象"
 #: apps/web/src/pages/shell/feature-list.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "What VNBot can do"
-msgstr ""
+msgstr "VNBotができること"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
@@ -26281,7 +26321,7 @@ msgstr "得られる結果"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr ""
+msgstr "販売商品、価格、配送、返品、営業時間など。ボットはお客様にこの内容だけを伝えるため、非公開情報は省いてください。"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26289,7 +26329,7 @@ msgstr "チャット間でボットが記憶する内容。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "What’s included"
-msgstr ""
+msgstr "含まれる内容"
 
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "What's new"
@@ -26297,11 +26337,11 @@ msgstr "最新情報"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "What’s taking most of your time these days?"
-msgstr ""
+msgstr "最近いちばん時間がかかっていることは何ですか？"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or other chats for them. Skills change how it talks, never that."
-msgstr ""
+msgstr "お客様が何を書いても、{botName}はあなたのファイル、メモリ、アプリ、パソコン、他のチャットを開けません。スキルは話し方を変えるだけで、この制限は変わりません。"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -26313,7 +26353,7 @@ msgstr "WhatsAppのAIアシスタントが利用できるのはEEA、BR、TRの�
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "When a bot asks for your approval, its conversation context and card appear here."
-msgstr ""
+msgstr "ボットが承認を求めると、会話の文脈とカードがここに表示されます。"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -26340,7 +26380,7 @@ msgstr "完了時または入力が必要なとき"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "When someone writes to your shop, the chat shows here."
-msgstr ""
+msgstr "誰かがお店にメッセージを送ると、チャットがここに表示されます。"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
@@ -26370,15 +26410,15 @@ msgstr "使う場面"
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "When you’re away"
-msgstr ""
+msgstr "離席中"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Where customers heard about VNBot"
-msgstr ""
+msgstr "VNBotを知ったきっかけ"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Where did you hear about VNBot?"
-msgstr ""
+msgstr "VNBotをどこで知りましたか？"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Where it runs"
@@ -26390,15 +26430,15 @@ msgstr "ボットの支払い元。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Which bot answers customers?"
-msgstr ""
+msgstr "どのボットがお客様に返信しますか？"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use {displayName}?"
-msgstr ""
+msgstr "どのボットが{displayName}を使用できますか？"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use it?"
-msgstr ""
+msgstr "どのボットが使用できますか？"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
@@ -26406,19 +26446,19 @@ msgstr "ボットが使用するLLM。"
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Which one?"
-msgstr ""
+msgstr "どちらですか？"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
-msgstr ""
+msgstr "解決できる人：AIプロバイダー。"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the Space owner."
-msgstr ""
+msgstr "解決できる人：スペース所有者。"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: you."
-msgstr ""
+msgstr "解決できる人：あなた。"
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -26440,11 +26480,11 @@ msgstr "閲覧できるユーザー"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
-msgstr ""
+msgstr "誰に返信しますか？"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Will write to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}に送信予定：{thing}"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26465,16 +26505,16 @@ msgstr "{names}を除く"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Without a connection, your Team Computers are unavailable. VNBot only removes the connection. Your provider may keep the machine running and charge you."
-msgstr ""
+msgstr "接続がないとチームパソコンは利用できません。VNBotは接続を削除するだけです。プロバイダー側でマシンが稼働し続け課金される場合があります。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Without one your bot can’t start working. Sign up on the AI company’s page, then come back here to connect it."
-msgstr ""
+msgstr "これがないとボットは作業を開始できません。AI会社のページで登録し、ここに戻って接続してください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Wizard hat"
-msgstr ""
+msgstr "魔法使いの帽子"
 
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
@@ -26489,7 +26529,7 @@ msgstr "仕事"
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "workflow"
-msgstr ""
+msgstr "ワークフロー"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
@@ -26540,7 +26580,7 @@ msgstr "ワークスペース"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
-msgstr ""
+msgstr "ワークスペースカレンダー"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
@@ -26549,7 +26589,7 @@ msgstr "ワークスペースのファイル"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Would you like your bot to do this again on a schedule?"
-msgstr ""
+msgstr "ボットにこの作業をスケジュールで繰り返してもらいますか？"
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
@@ -26563,15 +26603,15 @@ msgstr "メッセージを書く"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit documents"
-msgstr ""
+msgstr "ドキュメントの作成と編集"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit presentations"
-msgstr ""
+msgstr "プレゼン資料の作成と編集"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
-msgstr ""
+msgstr "ファイルに書き込み"
 
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Write manually"
@@ -26579,7 +26619,7 @@ msgstr "手動で作成"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
-msgstr ""
+msgstr "{name}に送信"
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -26587,58 +26627,58 @@ msgstr "このルーティンで行うことを書いてください。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Write your answer to {customer}"
-msgstr ""
+msgstr "{customer}への返信を書く"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
-msgstr ""
+msgstr "{detail}を書き込み中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a draft"
-msgstr ""
+msgstr "下書きを作成中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
-msgstr ""
+msgstr "ファイルを書き込み中"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a message"
-msgstr ""
+msgstr "メッセージを作成中"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
-msgstr ""
+msgstr "ページコードを作成中"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Writing…"
-msgstr ""
+msgstr "書き込み中…"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Xác nhận"
-msgstr ""
+msgstr "確認"
 
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Xem"
-msgstr ""
+msgstr "見る"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Xem gói"
-msgstr ""
+msgstr "プランを見る"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Xem khác biệt"
-msgstr ""
+msgstr "差分を見る"
 
 #: apps/mobile/components/computers/computer-size-row.tsx
 msgid "Xóa bớt file trong máy bot để sao lưu lại."
-msgstr ""
+msgstr "再バックアップするにはボットパソコンのファイルを減らしてください。"
 
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Xuất file bot"
-msgstr ""
+msgstr "ボットファイルをエクスポート"
 
 #: packages/i18n/src/billing.ts
 msgid "year"
@@ -26657,7 +26697,7 @@ msgstr "年払い −{percent}%"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Yearly offer"
-msgstr ""
+msgstr "年間オファー"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/components/views/board-view.tsx
@@ -26694,20 +26734,20 @@ msgstr "あなた"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You agree to each one. Never at night, and not once they write first."
-msgstr ""
+msgstr "1件ずつあなたが承認します。夜間や、お客様から先に連絡が来た後は送信されません。"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You answer"
-msgstr ""
+msgstr "あなたが返信"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering this customer. {botName} is resting."
-msgstr ""
+msgstr "あなたがこのお客様に返信中です。{botName}は待機中です。"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "You can choose the same level as in your chats or a stricter one."
-msgstr ""
+msgstr "チャットと同じレベルか、より厳しいレベルを選択できます。"
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -26728,7 +26768,7 @@ msgstr "クレジットでVNBotを試せます。使い切ったら、ご自身�
 
 #: packages/i18n/src/user-error.ts
 msgid "You can't erase this computer."
-msgstr ""
+msgstr "このパソコンは消去できません。"
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -26745,7 +26785,7 @@ msgstr "友だちが新しいカードでトライアルを始めると、あな
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "You have already imported a bot from this share link."
-msgstr ""
+msgstr "この共有リンクからすでにボットをインポートしています。"
 
 #: packages/i18n/src/integration-summary.ts
 msgid "You need an active Space in this organization to view integrations."
@@ -26754,15 +26794,15 @@ msgstr "連携を表示するには、この組織に有効なスペースが必
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "You read every reply first"
-msgstr ""
+msgstr "すべての返信を送信前に確認します"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You read replies before they go out"
-msgstr ""
+msgstr "送信前に返信を確認します"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}への送信を却下しました：{thing}"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "You're a server admin"
@@ -26778,11 +26818,11 @@ msgstr "あなたはサーバー管理者ではありません"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of this month's included AI usage."
-msgstr ""
+msgstr "今月の同梱AI使用量を使い切りました。"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of VNBot credits."
-msgstr ""
+msgstr "VNBotクレジットがなくなりました。"
 
 #: apps/mobile/lib/models/model-sign-in.ts
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -26816,7 +26856,7 @@ msgstr "あなたのアカウント"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Your account email is not allowed to use this share link."
-msgstr ""
+msgstr "このアカウントメールはこの共有リンクの使用が許可されていません。"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Your account voice was saved, but this phone couldn’t save the change."
@@ -26832,7 +26872,7 @@ msgstr "アカウントを作成しました。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your AI"
-msgstr ""
+msgstr "あなたのAI"
 
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -26855,19 +26895,19 @@ msgstr "あなたのボット"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot is awake!"
-msgstr ""
+msgstr "ボットが起きました！"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Your bot needs an AI account to reply. You can connect one now or later."
-msgstr ""
+msgstr "返信にはAIアカウントが必要です。今すぐ、または後で接続できます。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot needs an AI plan to work"
-msgstr ""
+msgstr "ボットが動作するにはAIプランが必要です"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Your bot uses your AI account to read the link and asks you to confirm what it finds."
-msgstr ""
+msgstr "ボットはあなたのAIアカウントでリンクを読み取り、見つかった内容の確認を求めます。"
 
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
@@ -26902,11 +26942,11 @@ msgstr "変更は保存されていません。接続を確認してください
 
 #: packages/i18n/src/user-error.ts
 msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
-msgstr ""
+msgstr "ChatGPTプランの音声時間が残っていません。後で試すか、音声設定で別の通話モデルを選択してください。"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
-msgstr ""
+msgstr "Composio APIキー"
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Your computer joined a local network. Restart the local server to allow phones."
@@ -26919,11 +26959,11 @@ msgstr "コンピューターのディスクがほぼいっぱいです。不要
 
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "Your connection key no longer works"
-msgstr ""
+msgstr "接続キーが無効になりました"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."
-msgstr ""
+msgstr "現在のプランはこのプランより高額です。年間プランを選ぶか、現在の期間終了後に切り替えてください。"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Your data"
@@ -26935,15 +26975,15 @@ msgstr "平日の朝ごとに、1日の予定をひと目で"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses the server's model."
-msgstr ""
+msgstr "このスペースのデフォルトはサーバーのモデルを使用します。"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses VNBot credits."
-msgstr ""
+msgstr "このスペースのデフォルトはVNBotクレジットを使用します。"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses your own connection."
-msgstr ""
+msgstr "このスペースのデフォルトはご自身の接続を使用します。"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -26966,7 +27006,7 @@ msgstr "お使いのモデルプロバイダー"
 
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
-msgstr ""
+msgstr "モデルプロバイダー"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26979,7 +27019,7 @@ msgstr "名前"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Your next order will not be filled in for you. Orders still waiting for an invoice keep their details until it is issued."
-msgstr ""
+msgstr "次回の注文では自動入力されません。請求書発行待ちの注文には発行まで既存の情報が保持されます。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26993,11 +27033,11 @@ msgstr "お使いのOpenRouter"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
-msgstr ""
+msgstr "組織によってこの設定は制限されています。「確認」を選択するか管理者に連絡してください。"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Your other pages"
-msgstr ""
+msgstr "その他のページ"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
@@ -27017,7 +27057,7 @@ msgstr "トライアル終了後、プランは年額 {price} になります。
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Your plan becomes {price} / year."
-msgstr ""
+msgstr "プランは年間{price}になります。"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Your plan becomes {price} when your trial ends."
@@ -27053,11 +27093,11 @@ msgstr "プロバイダーがまだペアリングされていません。ペア
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Your provider may charge you for Team Computers in Spaces you own. Dedicated computers cannot use this connection."
-msgstr ""
+msgstr "所有するスペースのチームパソコンについてプロバイダーから課金される場合があります。専用パソコンはこの接続を使用できません。"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
-msgstr ""
+msgstr "録音はテキストに変換され、再生を求めた内容は読み上げられます。"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
@@ -27069,7 +27109,7 @@ msgstr "セッションの有効期限が切れました"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"
-msgstr ""
+msgstr "お店のページとメッセージ"
 
 #: apps/mobile/components/models/model-sign-in-action.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -27104,7 +27144,7 @@ msgstr "あなたのAIボットチーム"
 
 #: apps/web/src/pages/Welcome.tsx
 msgid "Your team of always-on bots<0/>that you can give real work to."
-msgstr ""
+msgstr "いつでも動いて実務を任せられる<0/>ボットチーム。"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -27123,7 +27163,7 @@ msgstr "トライアルのコンピューター時間を使い切りました。
 
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 msgid "Your unsent files are still on this device. Try loading them again."
-msgstr ""
+msgstr "未送信ファイルはこのデバイスに残っています。もう一度読み込んでください。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -27132,55 +27172,55 @@ msgstr "保管庫がいっぱいです。不要な項目を削除してから、
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
-msgstr ""
+msgstr "音声プロバイダーアカウントのクレジットが不足しています。そちらでチャージするか、設定で別の音声を選択してください。"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
-msgstr ""
+msgstr "音声プロバイダーがライブ通話に対応していません。対応プロバイダーを選択してください。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice settings changed. Start a new call."
-msgstr ""
+msgstr "音声設定が変更されました。新しい通話を開始してください。"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"
-msgstr ""
+msgstr "Zaloコミュニティ"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not accept this. Check that you pasted all of it."
-msgstr ""
+msgstr "Zaloが受け付けませんでした。すべて貼り付けたか確認してください。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."
-msgstr ""
+msgstr "これはZalo公式ではないため、アカウントがロックされる可能性があります。予備の番号をご使用ください。自己責任となります。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo does not accept this kind of file."
-msgstr ""
+msgstr "Zaloはこの種類のファイルを受け付けません。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is asking the bot to slow down. It goes on by itself in a while."
-msgstr ""
+msgstr "Zaloがボットに送信ペースを落とすよう求めています。しばらくすると自動で再開します。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is not answering right now. The bot keeps trying."
-msgstr ""
+msgstr "現在Zaloが応答していません。ボットは引き続き試行します。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot."
-msgstr ""
+msgstr "Zalo OAにはインターネットからアクセスできるアドレスが必要です。先にこのパソコンのリモートアクセスを有効にするか、Zalo Botを使用してください。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sends you a code. Copy all of it and paste it here."
-msgstr ""
+msgstr "Zaloからコードが届きます。すべてコピーしてここに貼り付けてください。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sign-in code"
-msgstr ""
+msgstr "Zaloサインインコード"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo signed this account out. Connect it again."
-msgstr ""
+msgstr "Zaloがこのアカウントをサインアウトしました。もう一度接続してください。"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx

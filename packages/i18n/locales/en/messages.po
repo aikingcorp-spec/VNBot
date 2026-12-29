@@ -3220,6 +3220,11 @@ msgstr "Asking another bot to help"
 msgid "Asking the bot"
 msgstr "Asking the bot"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr "Asking the shop"
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "Asking you a question"
@@ -4746,6 +4751,11 @@ msgstr "Changelog"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr "Changing customer care"
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Changing…"
@@ -5048,6 +5058,11 @@ msgstr "Checking tasks and skills"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking the schedule"
 msgstr "Checking the schedule"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr "Checking the shop"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14337,6 +14352,11 @@ msgstr "Looking up details"
 msgid "Looking up simple dishes for six…"
 msgstr "Looking up simple dishes for six…"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr "Looking up the shop's products"
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
@@ -16557,6 +16577,11 @@ msgstr "Notify me when \"{title}\" ({variant}) is back in stock: {url}"
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "Notify me when \"{title}\" is back in stock: {url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr "Noting what the customer needs"
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "Number"
@@ -18600,6 +18625,11 @@ msgstr "Reading call transcript"
 msgid "Reading chat history"
 msgstr "Reading chat history"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr "Reading customer care"
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "Reading email"
@@ -18635,6 +18665,11 @@ msgstr "Reading page: {detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "Reading skill: {detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr "Reading the customer's file"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21218,6 +21253,11 @@ msgstr "sender"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
 msgstr "Sending a message"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
+msgstr "Sending a shop file"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

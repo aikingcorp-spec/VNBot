@@ -3220,6 +3220,11 @@ msgstr "Đang nhờ bot khác hỗ trợ"
 msgid "Asking the bot"
 msgstr "Đang hỏi bot"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr "Đang hỏi cửa hàng"
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "Đang hỏi bạn"
@@ -4746,6 +4751,11 @@ msgstr "Nhật ký thay đổi"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "Thay đổi có hiệu lực ở lần khởi động máy tính tiếp theo. Các trình duyệt tuỳ chọn được tải xuống khi dùng lần đầu và đăng nhập riêng."
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr "Đang đổi cách chăm khách"
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Đang đổi…"
@@ -5048,6 +5058,11 @@ msgstr "Đang xem công việc và kỹ năng"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Checking the schedule"
 msgstr "Đang xem lịch hẹn giờ"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr "Đang xem tình hình cửa hàng"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
@@ -14337,6 +14352,11 @@ msgstr "Đang tra thông tin"
 msgid "Looking up simple dishes for six…"
 msgstr "Đang tìm món dễ nấu cho sáu người…"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr "Đang tra sản phẩm của cửa hàng"
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
@@ -16557,6 +16577,11 @@ msgstr "Báo cho tôi khi \"{title}\" ({variant}) có hàng lại: {url}"
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "Báo cho tôi khi \"{title}\" có hàng lại: {url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr "Đang ghi lại khách cần gì"
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "Số"
@@ -18600,6 +18625,11 @@ msgstr "Đang đọc bản ghi cuộc gọi"
 msgid "Reading chat history"
 msgstr "Đang đọc lịch sử trò chuyện"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr "Đang xem cách chăm khách"
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "Đang đọc email"
@@ -18635,6 +18665,11 @@ msgstr "Đang đọc trang: {detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "Đang đọc kỹ năng: {detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr "Đang đọc tệp khách gửi"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -21218,6 +21253,11 @@ msgstr "người gửi"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
 msgstr "Đang gửi tin nhắn hoặc thư"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
+msgstr "Đang gửi tệp của cửa hàng"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"

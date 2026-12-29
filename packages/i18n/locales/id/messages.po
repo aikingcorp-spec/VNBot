@@ -343,7 +343,7 @@ msgstr "{0} menelepon Anda"
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
-msgstr ""
+msgstr "{0} belum terhubung, jadi {1} tidak membalas siapa pun di sana."
 
 #. placeholder {0}: updated.name
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -366,7 +366,7 @@ msgstr "{0} KB"
 #. placeholder {0}: untold.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} knows nothing about your shop yet, so it asks you about everything."
-msgstr ""
+msgstr "{0} belum tahu apa pun tentang toko Anda, jadi ia selalu bertanya kepada Anda."
 
 #. placeholder {0}: usd(creditsUsd)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -545,7 +545,7 @@ msgstr "{botCount, plural, other {Hapus {name} dan # bot miliknya?}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
-msgstr ""
+msgstr "{botName} sedang membalas pelanggan ini."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1086,7 +1086,7 @@ msgstr "{provider} sedang membatasi laju permintaan. Coba lagi sebentar lagi."
 
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr ""
+msgstr "{provider} sementara tidak tersedia. Coba lagi sebentar lagi."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1809,7 +1809,7 @@ msgstr "Tambahkan {title} ke keranjang"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Add a backup AI"
-msgstr ""
+msgstr "Tambah AI cadangan"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -1830,7 +1830,7 @@ msgstr "Tambah perangkat"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Add a file"
-msgstr ""
+msgstr "Tambah file"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a file or folder to watch"
@@ -2173,7 +2173,7 @@ msgstr "Admin"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr ""
+msgstr "Akses admin belum aktif di komputer ini. Buka panduan untuk mengaktifkannya."
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2217,7 +2217,7 @@ msgstr "Setelah (detik)"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr ""
+msgstr "Setelah itu pelanggan akan menunggu Anda hingga hari berikutnya agar AI Anda tidak habis."
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2760,11 +2760,11 @@ msgstr "Balas pelanggan langsung di Zalo"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answer customers without asking me"
-msgstr ""
+msgstr "Balas pelanggan tanpa bertanya kepada saya"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
-msgstr ""
+msgstr "Balas di grup saat namanya dipanggil"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -2781,7 +2781,7 @@ msgstr "Dijawab: {answer}"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answers you taught it"
-msgstr ""
+msgstr "Jawaban yang Anda ajarkan"
 
 #: packages/i18n/src/model-provider.ts
 msgid "Anthropic Messages"
@@ -3119,7 +3119,7 @@ msgstr "Tanya"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Ask {botName} for a page"
-msgstr ""
+msgstr "Minta {botName} membuat halaman"
 
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
@@ -3142,7 +3142,7 @@ msgstr "Tanya dulu"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me each time"
-msgstr ""
+msgstr "Tanyakan setiap kali"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3163,7 +3163,7 @@ msgstr "Minta pembuat grup atau pemilik Ruang untuk menghapus grup atau membersi
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask the shop's owner"
-msgstr ""
+msgstr "Tanya pemilik toko"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -3214,6 +3214,11 @@ msgstr "Meminta bantuan bot lain"
 msgid "Asking the bot"
 msgstr "Bertanya kepada bot"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "Mengajukan pertanyaan kepada Anda"
@@ -3224,7 +3229,7 @@ msgstr "Meminta Anda mengambil alih"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
-msgstr ""
+msgstr "Tanya pengiriman"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3233,11 +3238,11 @@ msgstr "Bertanya sebelum mengirim, membelanjakan, atau mengubah apa pun di aplik
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks for a discount"
-msgstr ""
+msgstr "Minta diskon"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
-msgstr ""
+msgstr "Menanyakan hal yang tidak diketahui bot"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -3509,7 +3514,7 @@ msgstr "Kembali ke komentar"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Back to customers"
-msgstr ""
+msgstr "Kembali ke pelanggan"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -4626,7 +4631,7 @@ msgstr "Kartu yang Anda setujui atau jawab akan muncul di sini."
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Care"
-msgstr ""
+msgstr "Layanan pelanggan"
 
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
@@ -4691,11 +4696,11 @@ msgstr "Ubah bot"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change customer care"
-msgstr ""
+msgstr "Ubah layanan pelanggan"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
-msgstr ""
+msgstr "Ubah cara bot melayani pelanggan?"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4740,6 +4745,11 @@ msgstr "Log perubahan"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "Perubahan berlaku saat komputer dinyalakan berikutnya. Browser opsional diunduh saat pertama kali digunakan dan memiliki info masuk terpisah."
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Mengubah…"
@@ -4750,7 +4760,7 @@ msgstr "saluran"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
-msgstr ""
+msgstr "Saluran"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -5043,6 +5053,11 @@ msgstr "Memeriksa tugas dan keahlian"
 msgid "Checking the schedule"
 msgstr "Memeriksa jadwal"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "Memeriksa penggunaan"
@@ -5194,7 +5209,7 @@ msgstr "Pilih koleksi"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Choose a customer to read the chat."
-msgstr ""
+msgstr "Pilih pelanggan untuk membaca obrolan."
 
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
@@ -6344,7 +6359,7 @@ msgstr "Hubungkan iMessage"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Connect it"
-msgstr ""
+msgstr "Hubungkan"
 
 #: packages/i18n/src/import-need.ts
 msgid "Connect it again"
@@ -6388,7 +6403,7 @@ msgstr "Hubungkan akun Linq gratis Anda sendiri di aplikasi web atau desktop."
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
-msgstr ""
+msgstr "Hubungkan Zalo toko Anda. Pelanggan yang menghubungi di sana akan muncul di sini dan bot akan membalasnya."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 #: apps/web/src/pages/space/Shop.tsx
@@ -6841,7 +6856,7 @@ msgstr "Salin teks"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Copy the bot's instructions"
-msgstr ""
+msgstr "Salin instruksi bot"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Copy the three codes from the app back here."
@@ -6897,7 +6912,7 @@ msgstr "Tidak dapat menambahkan sumber"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Could not add this file"
-msgstr ""
+msgstr "Tidak dapat menambahkan file ini"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
@@ -6921,7 +6936,7 @@ msgstr "Tidak dapat mengarsipkan bot"
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
-msgstr ""
+msgstr "Tidak dapat meminta {botName}"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -6995,7 +7010,7 @@ msgstr "Tidak dapat mengubah paket"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not change this page"
-msgstr ""
+msgstr "Tidak dapat mengubah halaman ini"
 
 #: apps/mobile/components/settings/space-availability.tsx
 #: apps/web/src/components/integrations/space-availability.tsx
@@ -7008,7 +7023,7 @@ msgstr "Tidak dapat mengubah bot mana yang bisa menggunakan aplikasi ini"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not change who answers"
-msgstr ""
+msgstr "Tidak dapat mengubah siapa yang membalas"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
@@ -7863,11 +7878,11 @@ msgstr "Tidak dapat memuat akun Anda"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load your customers right now."
-msgstr ""
+msgstr "Tidak dapat memuat pelanggan Anda saat ini."
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not load your pages right now."
-msgstr ""
+msgstr "Tidak dapat memuat halaman Anda saat ini."
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -7876,7 +7891,7 @@ msgstr "Tidak dapat memuat rekaman Anda."
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not load your shop right now."
-msgstr ""
+msgstr "Tidak dapat memuat toko Anda saat ini."
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -8390,7 +8405,7 @@ msgstr "Tidak dapat menyimpan pengaturan suara"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Could not save whom it answers"
-msgstr ""
+msgstr "Tidak dapat menyimpan siapa yang dibalas"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
@@ -8471,7 +8486,7 @@ msgstr "Tidak dapat mengirim kode verifikasi"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not send. Try again."
-msgstr ""
+msgstr "Tidak dapat mengirim. Coba lagi."
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9507,7 +9522,7 @@ msgstr "Kustom…"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
-msgstr ""
+msgstr "Pelanggan"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
@@ -10246,7 +10261,7 @@ msgstr "Dikte gagal."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
-msgstr ""
+msgstr "Tidak mengirim “{thing}” ke {customer}: tidak ada di daftar Anda"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
@@ -10287,7 +10302,7 @@ msgstr "Buang perubahan?"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Discard message"
-msgstr ""
+msgstr "Hapus pesan"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
@@ -10514,7 +10529,7 @@ msgstr "Belum punya akun?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
-msgstr ""
+msgstr "Jangan kirim"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -11430,7 +11445,7 @@ msgstr "Semua orang di Ruang ini"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
-msgstr ""
+msgstr "Semua orang yang menghubungi nomor ini"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11450,7 +11465,7 @@ msgstr "Contoh"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr ""
+msgstr "Contoh: Jaket biru 245.000 đ, ukuran S hingga L. Pengiriman dalam kota 30.000 đ, 1 hingga 2 hari. Tukar dalam 7 hari."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
@@ -11708,12 +11723,12 @@ msgstr "File tetap tersimpan, program yang sedang berjalan akan berhenti."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
-msgstr ""
+msgstr "File yang dapat diterima pelanggan"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files customers can get"
-msgstr ""
+msgstr "File yang dapat diterima pelanggan"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -11904,7 +11919,7 @@ msgstr "selama {trialDays} hari"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "For a number only the shop uses."
-msgstr ""
+msgstr "Untuk nomor yang hanya dipakai toko."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11937,7 +11952,7 @@ msgstr "Lupakan rahasia"
 #. placeholder {0}: entry.question
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Forget the answer to {0}"
-msgstr ""
+msgstr "Lupakan jawaban untuk {0}"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
@@ -12017,7 +12032,7 @@ msgstr "Teman, X, pencarian…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Friends and family are never read, saved or answered."
-msgstr ""
+msgstr "Pesan teman dan keluarga tidak pernah dibaca, disimpan, atau dibalas."
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12297,7 +12312,7 @@ msgstr "Buka bot"
 #. placeholder {0}: due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Goes out {0}, unless they write first"
-msgstr ""
+msgstr "Dikirim {0}, kecuali mereka menghubungi lebih dulu"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Gói của {organizationName}"
@@ -12534,7 +12549,7 @@ msgstr "Bantu saya membuat keahlian baru untuk "
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
-msgstr ""
+msgstr "Bantu saya mengatur cara melayani pelanggan di {channelName}. Ajukan beberapa pertanyaan singkat, lalu atur untuk saya."
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
@@ -12635,7 +12650,7 @@ msgstr "Tinggi"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Hold prices and offers I have not listed"
-msgstr ""
+msgstr "Tahan harga dan penawaran yang belum saya cantumkan"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
@@ -12692,7 +12707,7 @@ msgstr "Dari mana Anda mengetahui tentang kami?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "How files go out"
-msgstr ""
+msgstr "Cara file dikirim"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -12714,7 +12729,7 @@ msgstr "Cara mendapatkan akses"
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "How to get the key"
-msgstr ""
+msgstr "Cara mendapatkan kunci"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -12797,7 +12812,7 @@ msgstr "Saya menggunakan AI lain"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "I will answer"
-msgstr ""
+msgstr "Saya yang membalas"
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13327,7 +13342,7 @@ msgstr "Mungkin sudah dihapus, atau milik orang lain."
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr ""
+msgstr "Menampilkan toko Anda secara langsung. Setelah siap, halaman muncul di sini untuk disematkan di toko. Daftar pelanggan langsung hanya terlihat oleh Anda meski halaman dibagikan."
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -13740,7 +13755,7 @@ msgstr "Terakhir digunakan"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Lately"
-msgstr ""
+msgstr "Belakangan ini"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -13803,7 +13818,7 @@ msgstr "Kiri"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Left out for {customer}: {thing}"
-msgstr ""
+msgstr "Dilewatkan untuk {customer}: {thing}"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
@@ -13820,7 +13835,7 @@ msgstr "Izinkan bot menggunakan komputer ini"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Let the bot answer again"
-msgstr ""
+msgstr "Biarkan bot membalas lagi"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -14057,7 +14072,7 @@ msgstr "Memuat koleksi…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading customers…"
-msgstr ""
+msgstr "Memuat pelanggan…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -14092,7 +14107,7 @@ msgstr "Memuat pengaturan memori…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading messages…"
-msgstr ""
+msgstr "Memuat pesan…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14110,7 +14125,7 @@ msgstr "Memuat halaman…"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Loading pages…"
-msgstr ""
+msgstr "Memuat halaman…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14159,7 +14174,7 @@ msgstr "Memuat penyedia suara…"
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Loading your shop…"
-msgstr ""
+msgstr "Memuat toko Anda…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Loading Zalo…"
@@ -14300,7 +14315,7 @@ msgstr "Lihat komputer Anda"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
-msgstr ""
+msgstr "Cari produk toko"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
@@ -14330,6 +14345,11 @@ msgstr "Mencari detail"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Looking up simple dishes for six…"
 msgstr "Mencari hidangan sederhana untuk enam orang…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -14407,7 +14427,7 @@ msgstr "Buat kode baru"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr ""
+msgstr "Buat halaman \"Hari ini di toko\" dari daftar toko langsung saya: pelanggan yang menunggu, kebutuhan masing-masing, yang sudah dikirim, dan yang memerlukan saya."
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14674,11 +14694,11 @@ msgstr "Komputer kecil"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "May not have arrived. Check the chat in its own app."
-msgstr ""
+msgstr "Mungkin belum terkirim. Periksa obrolan di aplikasinya langsung."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "May not have reached {customer}: {thing}"
-msgstr ""
+msgstr "Mungkin belum sampai ke {customer}: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
@@ -14929,7 +14949,7 @@ msgstr "Kirim pesan ke grup"
 
 #: apps/web/src/pages/shell/composer/use-offline-sends.ts
 msgid "Message not sent"
-msgstr ""
+msgstr "Pesan tidak terkirim"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15263,7 +15283,7 @@ msgstr "Penyedia lainnya"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "More settings"
-msgstr ""
+msgstr "Pengaturan lainnya"
 
 #: packages/i18n/src/bot-template-copy.ts
 msgid "Morning briefing"
@@ -15275,12 +15295,12 @@ msgstr "Paling populer"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Most replies a day"
-msgstr ""
+msgstr "Balasan maksimal per hari"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
-msgstr ""
+msgstr "Balasan maksimal per hari"
 
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-reorder-list.tsx
@@ -15939,7 +15959,7 @@ msgstr "Tidak ada percakapan"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "No customer channel yet"
-msgstr ""
+msgstr "Belum ada saluran pelanggan"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
@@ -15947,7 +15967,7 @@ msgstr "Pelanggan tidak ditemukan."
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "No customers yet"
-msgstr ""
+msgstr "Belum ada pelanggan"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -15974,7 +15994,7 @@ msgstr "Tidak ada integrasi yang tercatat"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "No internet connection. Your draft is still here."
-msgstr ""
+msgstr "Tidak ada koneksi internet. Draf Anda tetap ada."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -15991,7 +16011,7 @@ msgstr "Tanpa batas"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No list"
-msgstr ""
+msgstr "Tidak ada daftar"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -16086,7 +16106,7 @@ msgstr "Tidak ada katalog model yang tersedia."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
-msgstr ""
+msgstr "Tidak perlu mengisi ini. Beri tahu {botName} di obrolan seperti berbicara kepada orang: “jaket biru sekarang 200.000 đ” atau “kirim daftar harga ini saat mereka bertanya”."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
@@ -16305,7 +16325,7 @@ msgstr "Tidak ada"
 #. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
-msgstr ""
+msgstr "Belum ada, jadi bot tidak mengirim file. Tambahkan daftar harga atau katalog, hingga {0}."
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -16443,7 +16463,7 @@ msgstr "Tidak terkirim. Ketuk untuk coba lagi"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Not sent. The customer has not seen this."
-msgstr ""
+msgstr "Tidak terkirim. Pelanggan belum melihat ini."
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts
@@ -16471,7 +16491,7 @@ msgstr "Catatan {0}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Note about a customer"
-msgstr ""
+msgstr "Catatan tentang pelanggan"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -16500,7 +16520,7 @@ msgstr "Belum ada yang diingat"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Nothing right now."
-msgstr ""
+msgstr "Belum ada saat ini."
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -16551,6 +16571,11 @@ msgstr "Beri tahu saya saat \"{title}\" ({variant}) tersedia kembali: {url}"
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "Beri tahu saya saat \"{title}\" tersedia kembali: {url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "Angka"
@@ -16595,7 +16620,7 @@ msgstr "Nonaktif"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
-msgstr ""
+msgstr "Nonaktif: Anda membaca setiap balasan sebelum dikirim."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16664,7 +16689,7 @@ msgstr "Di Layar Utama, sentuh dan tahan, lalu pilih Edit → Tambah Widget → 
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "On your shop"
-msgstr ""
+msgstr "Di toko Anda"
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -16673,7 +16698,7 @@ msgstr "Transkripsi di perangkat tidak tersedia. Periksa bahasa ucapan di Mac An
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "One key to connect your apps"
-msgstr ""
+msgstr "Satu kunci untuk menghubungkan aplikasi Anda"
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -16720,7 +16745,7 @@ msgstr "Hanya pemilik dan admin yang dapat melihat integrasi."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Only people who are not my Zalo friends"
-msgstr ""
+msgstr "Hanya orang yang bukan teman Zalo saya"
 
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
@@ -16890,7 +16915,7 @@ msgstr "Buka percakapan"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open customer chats"
-msgstr ""
+msgstr "Buka obrolan pelanggan"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
@@ -17018,7 +17043,7 @@ msgstr "Buka Zalo di ponsel dengan nomor ini, ketuk pemindai kode lalu pindai."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
-msgstr ""
+msgstr "Buka Zalo di ponsel Anda dan cari “Zalo Bot Manager”."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17882,7 +17907,7 @@ msgstr "Sematkan"
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pin {0}"
-msgstr ""
+msgstr "Sematkan {0}"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18092,7 +18117,7 @@ msgstr "Menyiapkan transkrip…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
-msgstr ""
+msgstr "Tekan Create bot. Nama harus diawali “Bot”, misalnya “Bot Lan Coffee”."
 
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
@@ -18240,11 +18265,11 @@ msgstr "Saran proaktif"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Product details customers can hear"
-msgstr ""
+msgstr "Detail produk yang boleh diketahui pelanggan"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Product list"
-msgstr ""
+msgstr "Daftar produk"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -18257,7 +18282,7 @@ msgstr "Produk"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Products and prices"
-msgstr ""
+msgstr "Produk dan harga"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -18456,7 +18481,7 @@ msgstr "Mencapai batas waktu"
 #. placeholder {0}: action.summary
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Reached today's {0} replies. {customer} waits for you."
-msgstr ""
+msgstr "Batas {0} balasan hari ini tercapai. {customer} menunggu Anda."
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18469,7 +18494,7 @@ msgstr "Reaksi"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read a customer's file"
-msgstr ""
+msgstr "Baca file pelanggan"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -18497,7 +18522,7 @@ msgstr "Baca dan tulis file"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read customer care"
-msgstr ""
+msgstr "Baca layanan pelanggan"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Read designs"
@@ -18594,6 +18619,11 @@ msgstr "Membaca transkrip panggilan"
 msgid "Reading chat history"
 msgstr "Membaca riwayat obrolan"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "Membaca email"
@@ -18629,6 +18659,11 @@ msgstr "Membaca halaman: {detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "Membaca keahlian: {detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -19005,7 +19040,7 @@ msgstr "Ingat hal-hal"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Remember this answer for other customers"
-msgstr ""
+msgstr "Ingat jawaban ini untuk pelanggan lain"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Remote access"
@@ -20621,7 +20656,7 @@ msgstr "Jadwalkan acara"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Schedule it"
-msgstr ""
+msgstr "Jadwalkan"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Schedule work for your bot to do regularly."
@@ -20940,23 +20975,23 @@ msgstr "Lihat layanan AI lainnya"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "See the chat"
-msgstr ""
+msgstr "Lihat obrolan"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "See the exact amount on the payment page."
-msgstr ""
+msgstr "Lihat jumlah pasti di halaman pembayaran."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "See what your bot is doing on its computer."
-msgstr ""
+msgstr "Lihat apa yang dilakukan bot di komputernya."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
-msgstr ""
+msgstr "Lihat pelanggan Anda, balas sendiri, dan tentukan apa yang boleh dilakukan bot"
 
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Seen"
-msgstr ""
+msgstr "Dibaca"
 
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
@@ -20973,7 +21008,7 @@ msgstr "Pilih {0}"
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Select a card"
-msgstr ""
+msgstr "Pilih kartu"
 
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Select a conversation to read"
@@ -21008,7 +21043,7 @@ msgstr "Orang tertentu"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Self-diagnosis"
-msgstr ""
+msgstr "Diagnosis mandiri"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Self-hosted"
@@ -21026,19 +21061,19 @@ msgstr "Panduan host mandiri"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Self-hosting setup: install the CLI on the computer running VNBot, run this command to sign in, then select Verify."
-msgstr ""
+msgstr "Pengaturan self-host: pasang CLI di komputer yang menjalankan VNBot, jalankan perintah ini untuk masuk, lalu pilih Verifikasi."
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Selling"
-msgstr ""
+msgstr "Penjualan"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Selling and helping customers"
-msgstr ""
+msgstr "Penjualan dan layanan pelanggan"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sen"
-msgstr ""
+msgstr "Sen"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/app/mail/index.tsx
@@ -21088,11 +21123,11 @@ msgstr "Kirim kode baru"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
-msgstr ""
+msgstr "Kirim permintaan contoh ke model yang disimpan. Penyedia Anda mungkin mengenakan biaya. Tidak ada alat yang dijalankan."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send a shop file"
-msgstr ""
+msgstr "Kirim file toko"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -21101,7 +21136,7 @@ msgstr "Kirim ID sesi yang stabil untuk setiap obrolan"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Send again"
-msgstr ""
+msgstr "Kirim ulang"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -21115,7 +21150,7 @@ msgstr "Kirim sebagai file"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Send code"
-msgstr ""
+msgstr "Kirim kode"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Send data to {name}?"
@@ -21128,7 +21163,7 @@ msgstr "Kirim kode penghapusan"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
-msgstr ""
+msgstr "Kirim email"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -21137,7 +21172,7 @@ msgstr "Kirim email?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
-msgstr ""
+msgstr "Kirim acara"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -21154,7 +21189,7 @@ msgstr "Kirim untuk ditinjau"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
-msgstr ""
+msgstr "Kirim pesan"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Send recording"
@@ -21183,7 +21218,7 @@ msgstr "Kirim prompt ini ke asisten Anda"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
-msgstr ""
+msgstr "Kirim ke pelanggan"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21192,11 +21227,11 @@ msgstr "Kirim transkrip"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Send us the receipt"
-msgstr ""
+msgstr "Kirimkan struk kepada kami"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Send when a customer asks, and tell me"
-msgstr ""
+msgstr "Kirim saat pelanggan bertanya, dan beri tahu saya"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21211,16 +21246,21 @@ msgstr "pengirim"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
+msgstr "Mengirim pesan"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
 msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
-msgstr ""
+msgstr "Mengirim email"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
-msgstr ""
+msgstr "Mengirim masukan"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Sending timed out. Check your connection and try again."
@@ -21228,7 +21268,7 @@ msgstr "Waktu pengiriman habis. Periksa koneksi Anda dan coba lagi."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
-msgstr ""
+msgstr "Mengirim ke {customer}: {thing}"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21259,11 +21299,11 @@ msgstr "Terkirim"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sent to {customer}: {thing}"
-msgstr ""
+msgstr "Terkirim ke {customer}: {thing}"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Separate email addresses with commas and delete any extra commas."
-msgstr ""
+msgstr "Pisahkan alamat email dengan koma dan hapus koma yang berlebih."
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -21297,7 +21337,7 @@ msgstr "Aplikasi obrolan server"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Server command"
-msgstr ""
+msgstr "Perintah server"
 
 #: apps/web/src/pages/auth/AdminDefaultsPage.tsx
 #: apps/web/src/pages/auth/AdminPage.tsx
@@ -21359,11 +21399,11 @@ msgstr "Atur"
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
-msgstr ""
+msgstr "Atur jadwal"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Set a time for your bot to repeat a task."
-msgstr ""
+msgstr "Atur waktu agar bot mengulangi tugas."
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
@@ -21371,11 +21411,11 @@ msgstr "Diatur oleh Ruang ini"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
-msgstr ""
+msgstr "Atur model bot turunan"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
-msgstr ""
+msgstr "Atur instruksi turunan"
 
 #: apps/mobile/lib/collections/crm-sheets.tsx
 msgid "Set date"
@@ -21383,7 +21423,7 @@ msgstr "Atur tanggal"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
-msgstr ""
+msgstr "Atur lewat obrolan"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -21423,28 +21463,28 @@ msgstr "Siapkan VNBot"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
-msgstr ""
+msgstr "Mengatur model bot"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up a group"
-msgstr ""
+msgstr "Mengatur grup"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
-msgstr ""
+msgstr "Mengatur alamat email"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Setting up the bot computer (first start only)…"
-msgstr ""
+msgstr "Menyiapkan komputer bot (hanya mulai pertama)…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up the schedule"
-msgstr ""
+msgstr "Mengatur jadwal"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up your bots"
-msgstr ""
+msgstr "Menyiapkan bot Anda"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -21542,7 +21582,7 @@ msgstr "Bagikan “{title}”"
 #. placeholder {0}: bot.name
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share {0}"
-msgstr ""
+msgstr "Bagikan {0}"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
@@ -21569,11 +21609,11 @@ msgstr "Bagikan sebagai templat"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Share bot"
-msgstr ""
+msgstr "Bagikan bot"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Share bots with coworkers and students by link"
-msgstr ""
+msgstr "Bagikan bot ke rekan kerja dan siswa lewat tautan"
 
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Share data with {name}?"
@@ -21591,7 +21631,7 @@ msgstr "Bagikan tautan"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share links"
-msgstr ""
+msgstr "Tautan bagikan"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
@@ -21604,7 +21644,7 @@ msgstr "Bagikan Ruang"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Share this code privately with the operator. It expires in 24 hours and can be used once."
-msgstr ""
+msgstr "Bagikan kode ini secara pribadi ke operator. Berlaku 24 jam dan hanya dapat digunakan sekali."
 
 #: apps/mobile/app/share.tsx
 msgid "Share to"
@@ -21651,11 +21691,11 @@ msgstr "Bot yang dibagikan"
 #. placeholder {0}: data.sharedByName
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Shared by {0}"
-msgstr ""
+msgstr "Dibagikan oleh {0}"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Shared chat with {name}"
-msgstr ""
+msgstr "Obrolan bersama dengan {name}"
 
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -21685,29 +21725,29 @@ msgstr "Membagikan nama, deskripsi, instruksi, rutinitas, dan keahliannya. Chat,
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
-msgstr ""
+msgstr "Shell"
 
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Shell commands"
-msgstr ""
+msgstr "Perintah shell"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
-msgstr ""
+msgstr "Shell di komputer Anda"
 
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
-msgstr ""
+msgstr "Toko"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shop overview"
-msgstr ""
+msgstr "Ringkasan toko"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"
-msgstr ""
+msgstr "Contoh singkat tanpa menggunakan akun AI Anda"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21763,7 +21803,7 @@ msgstr "Tampilkan bot"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Show chat"
-msgstr ""
+msgstr "Tampilkan obrolan"
 
 #: apps/mobile/components/thread/header/chat-route-header.tsx
 msgid "Show chats"
@@ -21839,7 +21879,7 @@ msgstr "Tampilkan foto"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
-msgstr ""
+msgstr "Tampilkan produk"
 
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -21882,7 +21922,7 @@ msgstr "Menampilkan hasil pengukuran terakhir"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
-msgstr ""
+msgstr "Menampilkan produk"
 
 #: apps/mobile/components/thread/thread-error-notice.tsx
 msgid "Showing the last loaded messages."
@@ -21890,7 +21930,7 @@ msgstr "Menampilkan pesan terakhir yang dimuat."
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Shown only once."
-msgstr ""
+msgstr "Hanya ditampilkan sekali."
 
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/mobile/components/thread/header/chat-route-header.tsx
@@ -21904,7 +21944,7 @@ msgstr "Obrolan samping"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
-msgstr ""
+msgstr "Obrolan sampingan dan lampiran di obrolan pribadi tetap tersimpan. Beberapa file besar atau tidak terbaca mungkin hilang. Simpan terpisah sebelum menghapus aslinya."
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21972,11 +22012,11 @@ msgstr "Masuk ke {0} lagi"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
-msgstr ""
+msgstr "Masuk ke {host} dengan {title}?"
 
 #: packages/i18n/src/user-error.ts
 msgid "Sign in to ChatGPT again in Models settings, then call again."
-msgstr ""
+msgstr "Masuk lagi ke ChatGPT di pengaturan Model, lalu hubungi lagi."
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -21989,7 +22029,7 @@ msgstr "Masuk ke VNBot"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Sign in to Zalo OA"
-msgstr ""
+msgstr "Masuk ke Zalo OA"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in with demo account"
@@ -22072,7 +22112,7 @@ msgstr "Masuk sebagai {email}"
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Signing code"
-msgstr ""
+msgstr "Kode penandatanganan"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22103,7 +22143,7 @@ msgstr "Situs tempat Anda masuk tetap masuk untuk semua orang di Ruang ini"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Six, and one person is vegetarian."
-msgstr ""
+msgstr "Enam orang, dan satu orang vegetarian."
 
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Size"
@@ -22148,15 +22188,15 @@ msgstr "Keahlian"
 #. placeholder {0}: primary.skills.length
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 msgid "Skills ({0})"
-msgstr ""
+msgstr "Keahlian ({0})"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
-msgstr ""
+msgstr "Keahlian mengajarkan bot cara berbicara dengan pelanggan sesuai bidang Anda. Tambahkan paket di Integrasi, atau tulis sendiri di Pengaturan."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills with customers"
-msgstr ""
+msgstr "Keahlian dengan pelanggan"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/computer.tsx
@@ -22184,7 +22224,7 @@ msgstr "Lewati atau deploy key"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Skip the example"
-msgstr ""
+msgstr "Lewati contoh"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
@@ -22217,7 +22257,7 @@ msgstr "{items} dilewati"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Sleeping"
-msgstr ""
+msgstr "Tidur"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Slide up to lock"
@@ -22225,7 +22265,7 @@ msgstr "Geser ke atas untuk mengunci"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Small"
-msgstr ""
+msgstr "Kecil"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
@@ -22241,7 +22281,7 @@ msgstr "Ditunda"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Số credits"
-msgstr ""
+msgstr "Jumlah kredit"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
@@ -22251,19 +22291,19 @@ msgstr "Beberapa info masuk mungkin sudah tersimpan. Mengimpor file lagi akan me
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Some messages may be missing"
-msgstr ""
+msgstr "Beberapa pesan mungkin hilang"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Some messages may be missing. Check {name} from {from} to {until}."
-msgstr ""
+msgstr "Beberapa pesan mungkin hilang. Periksa {name} dari {from} hingga {until}."
 
 #: apps/mobile/app/routine.tsx
 msgid "Some messages may be missing. Open this routine on the web to see when."
-msgstr ""
+msgstr "Beberapa pesan mungkin hilang. Buka rutinitas ini di web untuk melihat waktunya."
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
-msgstr ""
+msgstr "Beberapa sumber plugin tidak tersedia."
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
@@ -22275,7 +22315,7 @@ msgstr "Beberapa plugin tidak dapat dimuat."
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Some recordings could not load. Their audio is still on this device."
-msgstr ""
+msgstr "Beberapa rekaman tidak dapat dimuat. Audionya masih ada di perangkat ini."
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -22441,7 +22481,7 @@ msgstr "Pengenalan ucapan tertinggal. Mulai ulang Live untuk menggunakan mikrofo
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
 msgid "Speech server"
-msgstr ""
+msgstr "Server suara"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -22498,7 +22538,7 @@ msgstr "Mulai uji coba gratis {trialDays} hari"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
-msgstr ""
+msgstr "Mulai agen cloud"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start free trial"
@@ -22506,15 +22546,15 @@ msgstr "Mulai uji coba gratis"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Start from a link"
-msgstr ""
+msgstr "Mulai dari tautan"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live from the VNBot menu or use your shortcut."
-msgstr ""
+msgstr "Mulai Live dari menu VNBot atau gunakan pintasan Anda."
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live with this shortcut"
-msgstr ""
+msgstr "Mulai Live dengan pintasan ini"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22545,7 +22585,7 @@ msgstr "Mulai koneksi dari klien MCP Anda."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Start trial"
-msgstr ""
+msgstr "Mulai uji coba"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start using VNBot"
@@ -22588,11 +22628,11 @@ msgstr "Memulai"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Starting a call"
-msgstr ""
+msgstr "Memulai panggilan"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
-msgstr ""
+msgstr "Memulai agen cloud"
 
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Starting microphone…"
@@ -22612,13 +22652,13 @@ msgstr "Mulai"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Starts"
-msgstr ""
+msgstr "Mulai"
 
 #. placeholder {0}: formatBillingDate(order.periodStartsAt, locale)
 #. placeholder {0}: formatBillingDate(order.startsAt, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Starts {0}, when your current plan ends."
-msgstr ""
+msgstr "Dimulai {0}, saat paket Anda saat ini berakhir."
 
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -22696,7 +22736,7 @@ msgstr "Berhenti berbagi"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
-msgstr ""
+msgstr "Hentikan subagen"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
@@ -22717,7 +22757,7 @@ msgstr "Dihentikan"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopped {tool}"
-msgstr ""
+msgstr "{tool} dihentikan"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -22726,20 +22766,20 @@ msgstr "Dihentikan."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopping another bot’s work"
-msgstr ""
+msgstr "Menghentikan pekerjaan bot lain"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
-msgstr ""
+msgstr "Menghentikan pembantu"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Storage"
-msgstr ""
+msgstr "Penyimpanan"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Storage error. Only {duration} confirmed saved."
-msgstr ""
+msgstr "Kesalahan penyimpanan. Hanya {duration} yang terkonfirmasi tersimpan."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Store chat messages for batched memory extraction."
@@ -22759,11 +22799,11 @@ msgstr "Streaming balasan"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Study and research"
-msgstr ""
+msgstr "Belajar dan riset"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "study plans, comparing sources"
-msgstr ""
+msgstr "rencana belajar, membandingkan sumber"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: packages/i18n/src/identity-display.ts
@@ -22783,7 +22823,7 @@ msgstr "Subjek"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Subject"
-msgstr ""
+msgstr "Subjek"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22812,7 +22852,7 @@ msgstr "Berlangganan seharga {price} / bulan"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to {name}"
-msgstr ""
+msgstr "Berlangganan {name}"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to AI included"
@@ -22824,7 +22864,7 @@ msgstr "Berlangganan dengan AI Anda sendiri"
 
 #: packages/i18n/src/billing.ts
 msgid "Subscription"
-msgstr ""
+msgstr "Langganan"
 
 #: apps/mobile/lib/auth/use-subscription-sign-in.ts
 msgid "Subscription connected."
@@ -22837,7 +22877,7 @@ msgstr "Langganan diperlukan"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Sức mạnh máy"
-msgstr ""
+msgstr "Performa mesin"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -22846,15 +22886,15 @@ msgstr "Berhasil"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
-msgstr ""
+msgstr "Sarankan aturan persetujuan"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
-msgstr ""
+msgstr "Sarankan pembelajaran tim"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Suggest writing to customers later"
-msgstr ""
+msgstr "Sarankan menghubungi pelanggan nanti"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/thread/chat-suggestions.tsx
@@ -22862,19 +22902,19 @@ msgstr ""
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/shell/chat/chat-suggestions.tsx
 msgid "Suggested next messages"
-msgstr ""
+msgstr "Saran pesan berikutnya"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Suggested next step"
-msgstr ""
+msgstr "Saran langkah berikutnya"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
-msgstr ""
+msgstr "Menyarankan pembelajaran tim"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
-msgstr ""
+msgstr "Menyarankan aturan persetujuan"
 
 #: apps/mobile/components/bots/memory-suggestions.tsx
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
@@ -22884,7 +22924,7 @@ msgstr "Saran"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Suggests writing to customers later"
-msgstr ""
+msgstr "Menyarankan menghubungi pelanggan nanti"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -22909,7 +22949,7 @@ msgstr "Minggu"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sunday lunch"
-msgstr ""
+msgstr "Makan siang Minggu"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Sunglasses"
@@ -22917,15 +22957,15 @@ msgstr "Kacamata hitam"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sương"
-msgstr ""
+msgstr "Sương"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Support"
-msgstr ""
+msgstr "Dukungan"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Support info copied."
-msgstr ""
+msgstr "Info dukungan disalin."
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
@@ -22934,7 +22974,7 @@ msgstr "Dukung VNBot"
 
 #: apps/web/src/components/call/LiveVoiceNeeds.tsx
 msgid "Supported: {providers}, or your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "Didukung: {providers}, atau paket ChatGPT Anda di bawah suara Akun."
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -22943,7 +22983,7 @@ msgstr "Mendukung gambar"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sure. How many people are coming?"
-msgstr ""
+msgstr "Tentu. Berapa orang yang akan datang?"
 
 #. Switches the account's timezone to this device's
 #: apps/mobile/app/(settings)/billing.tsx
@@ -22962,7 +23002,7 @@ msgstr "Ganti akun, masuk sebagai {0}"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Switch AI"
-msgstr ""
+msgstr "Ganti AI"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -22990,7 +23030,7 @@ msgstr "Beralih ke {account}"
 #: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Switch to {model} and retry"
-msgstr ""
+msgstr "Beralih ke {model} dan coba lagi"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Switch to {name}?"
@@ -23004,7 +23044,7 @@ msgstr "Beralih ke waktu {place}?"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Switch to {targetName}?"
-msgstr ""
+msgstr "Beralih ke {targetName}?"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Switch to {tierTargetName}?"
@@ -23036,7 +23076,7 @@ msgstr "Mengganti server akan menghapus pesan yang belum terkirim."
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
-msgstr ""
+msgstr "Beralih ke mode komputer"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
@@ -23073,30 +23113,30 @@ msgstr "Tabel"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker Desktop."
-msgstr ""
+msgstr "Akun belum memiliki izin untuk menggunakan Docker Desktop."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker. Chạy lệnh sau, đăng xuất, đăng nhập lại rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "Akun belum memiliki izin untuk menggunakan Docker. Jalankan perintah berikut, keluar, masuk lagi, lalu mulai ulang aplikasi."
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải về"
-msgstr ""
+msgstr "Unduh"
 
 #: apps/web/src/components/RemotePortal.tsx
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải VNBot"
-msgstr ""
+msgstr "Unduh VNBot"
 
 #. placeholder {0}: file.name
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Take {0} off the list"
-msgstr ""
+msgstr "Hapus {0} dari daftar"
 
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Take {0} off your shop"
-msgstr ""
+msgstr "Hapus {0} dari toko Anda"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -23110,16 +23150,16 @@ msgstr "Bicara tanpa tangan"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "tặng 2 tháng"
-msgstr ""
+msgstr "gratis 2 bulan"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bản của tôi"
-msgstr ""
+msgstr "Buat salinan saya"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bot"
-msgstr ""
+msgstr "Buat bot"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Tap Start within 10 minutes, or send {code} to {address}."
@@ -23131,7 +23171,7 @@ msgstr "Ketuk Mulai dalam 10 menit, atau kirim <0>{code}</0> ke <1>{address}</1>
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Tap the bot to wake it up"
-msgstr ""
+msgstr "Ketuk bot untuk membangunkannya"
 
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Tap to open"
@@ -23147,19 +23187,19 @@ msgstr "Tugas"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
-msgstr ""
+msgstr "Katalog tugas"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tất cả"
-msgstr ""
+msgstr "Semua"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Tax code or citizen ID"
-msgstr ""
+msgstr "Nomor pajak atau KTP"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Tax ID"
-msgstr ""
+msgstr "ID Pajak"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
@@ -23167,7 +23207,7 @@ msgstr "Ajari tugas"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
-msgstr ""
+msgstr "Ajari bot cara kerja yang dapat digunakan ulang."
 
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
@@ -23191,24 +23231,24 @@ msgstr "Detail teknis"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Technical work"
-msgstr ""
+msgstr "Pekerjaan teknis"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
-msgstr ""
+msgstr "Beri tahu tentang toko Anda"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
-msgstr ""
+msgstr "Beri tahu bot saya apa yang harus diubah"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Tell us where you heard about VNBot"
-msgstr ""
+msgstr "Beri tahu kami dari mana Anda mendengar tentang VNBot"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Tells customers"
-msgstr ""
+msgstr "Beri tahu pelanggan"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Template"
@@ -23226,24 +23266,24 @@ msgstr "Uji koneksi"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model"
-msgstr ""
+msgstr "Uji model"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model?"
-msgstr ""
+msgstr "Uji model?"
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Testing…"
-msgstr ""
+msgstr "Menguji…"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Text processed"
-msgstr ""
+msgstr "Teks diproses"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
-msgstr ""
+msgstr "Bulan"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Thanks for being an early user. Running VNBot in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
@@ -23305,19 +23345,19 @@ msgstr "Suara tersebut tidak disediakan oleh server ini, sehingga {served} digun
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "The {trialDays}-day Standard trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
-msgstr ""
+msgstr "Uji coba Standard {trialDays} hari mencakup sekitar 10 jam kerja bot di komputer bot kecil. Verifikasi nomor telepon Anda melalui Zalo. Tanpa kartu."
 
 #: packages/i18n/src/user-error.ts
 msgid "The API key is invalid. Check the connection."
-msgstr ""
+msgstr "Kunci API tidak valid. Periksa koneksi."
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will create the folder {folder}."
-msgstr ""
+msgstr "Asisten akan membuat folder {folder}."
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will run the command below."
-msgstr ""
+msgstr "Asisten akan menjalankan perintah di bawah ini."
 
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
@@ -23325,7 +23365,7 @@ msgstr "Model cadangan tidak dapat menjawab. Periksa kreditnya atau ganti model.
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
-msgstr ""
+msgstr "Bot bertanya kepada Anda sebelum memberi tahu pelanggan."
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23354,11 +23394,11 @@ msgstr "Bot tidak dapat membalas karena batas mingguan penyedianya telah tercapa
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
-msgstr ""
+msgstr "Bot menyarankan untuk menghubungi mereka nanti"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot wanted to name a price or offer you have not listed"
-msgstr ""
+msgstr "Bot ingin menyebutkan harga atau penawaran yang belum Anda cantumkan"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -23375,15 +23415,15 @@ msgstr "Panggilan berakhir karena suaranya terputus."
 
 #: packages/i18n/src/user-error.ts
 msgid "The call ended. Check the chat before calling again."
-msgstr ""
+msgstr "Panggilan berakhir. Periksa obrolan sebelum menelepon lagi."
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its task limit. Start a new call."
-msgstr ""
+msgstr "Panggilan mencapai batas tugas. Mulai panggilan baru."
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its time limit. Start a new call."
-msgstr ""
+msgstr "Panggilan mencapai batas waktu. Mulai panggilan baru."
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -23392,16 +23432,16 @@ msgstr "Pemanggil memerlukan:"
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer changed. Refresh its status and try again."
-msgstr ""
+msgstr "Komputer berubah. Segarkan statusnya dan coba lagi."
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
-msgstr ""
+msgstr "Koneksi komputer terputus. Tutup panggilan dan sambungkan kembali."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer did not start. Try again."
-msgstr ""
+msgstr "Komputer tidak dapat dimulai. Coba lagi."
 
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
@@ -23418,16 +23458,16 @@ msgstr "Komputer kembali ke ruang kerja terakhir yang disimpan. Pekerjaan yang b
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer is in use. Wait for it to finish and try again."
-msgstr ""
+msgstr "Komputer sedang digunakan. Tunggu hingga selesai dan coba lagi."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer stopped responding. Try again."
-msgstr ""
+msgstr "Komputer berhenti merespons. Coba lagi."
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "The computer your bots work on."
-msgstr ""
+msgstr "Komputer tempat bot Anda bekerja."
 
 #: apps/mobile/lib/calls/live-voice-client.ts
 #: apps/web/src/lib/calls/live-voice-client.ts
@@ -23436,19 +23476,19 @@ msgstr "Koneksi ke panggilan terputus"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
-msgstr ""
+msgstr "Pelanggan terakhir mengirim pesan lebih dari 48 jam lalu. Bot berhenti karena Zalo akan mengenakan biaya untuk pesan ini."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
-msgstr ""
+msgstr "Pelanggan terakhir mengirim pesan lebih dari 7 hari lalu, sehingga Zalo tidak lagi mengizinkan bot mengirim pesan duluan."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount bought additional credits."
-msgstr ""
+msgstr "Kelebihan pembayaran telah membeli kredit tambahan."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount extended your plan."
-msgstr ""
+msgstr "Kelebihan pembayaran telah memperpanjang paket Anda."
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
@@ -23460,12 +23500,12 @@ msgstr "Grup {names} juga akan dihapus, termasuk pesan, file, dan halamannya."
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
-msgstr ""
+msgstr "Rilis terbaru tidak dapat dibaca."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "The microphone is in use. End the call or dictation first."
-msgstr ""
+msgstr "Mikrofon sedang digunakan. Akhiri panggilan atau dikte terlebih dahulu."
 
 #: packages/i18n/src/voice.ts
 msgid "The model couldn't answer. Check your model credits or switch models."
@@ -23498,11 +23538,11 @@ msgstr "Penyedia model mengembalikan error."
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model replied without the expected tool call."
-msgstr ""
+msgstr "Model membalas tanpa panggilan alat yang diharapkan."
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model returned a valid tool call."
-msgstr ""
+msgstr "Model mengembalikan panggilan alat yang valid."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23511,15 +23551,15 @@ msgstr "Model mengembalikan respons yang tidak dapat digunakan. Coba lagi."
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model test timed out."
-msgstr ""
+msgstr "Uji model habis waktu."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts as soon as VNBot confirms full payment."
-msgstr ""
+msgstr "Paket baru dimulai segera setelah VNBot mengonfirmasi pembayaran penuh."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
-msgstr ""
+msgstr "Paket baru dimulai sekarang; Anda membayar selisih untuk periode ini."
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -23527,7 +23567,7 @@ msgstr "Pemiliknya mungkin telah menonaktifkan tautannya atau menghapusnya."
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
-msgstr ""
+msgstr "Pemilik komputer ini belum menambahkan kunci Composio."
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -23536,7 +23576,7 @@ msgstr "Halaman dan komentar yang dipilih dikirim untuk menyusun draf revisi."
 #: apps/mobile/components/billing/prepaid-plans.tsx
 #: apps/web/src/components/billing/PrepaidCloudTerms.tsx
 msgid "The plan does not include an AI model. When your computer is off, bots cannot use files, apps or signed-in sessions available only on that computer."
-msgstr ""
+msgstr "Paket tidak termasuk model AI. Saat komputer Anda mati, bot tidak dapat menggunakan file, aplikasi, atau sesi login yang hanya tersedia di komputer tersebut."
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 msgid "The provider couldn't serve the model selected for this bot."
@@ -23581,7 +23621,7 @@ msgstr "Penyedia memori yang dipilih tidak tersedia di build ini."
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server accepted the request but the reply was incomplete."
-msgstr ""
+msgstr "Server menerima permintaan tetapi balasannya tidak lengkap."
 
 #: apps/mobile/lib/api/api.ts
 #: apps/mobile/lib/devices/paired-phone.ts
@@ -23590,7 +23630,7 @@ msgstr "Server berubah saat memulai permintaan"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server denied access. Check the connection credentials."
-msgstr ""
+msgstr "Server menolak akses. Periksa kredensial koneksi."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -23608,7 +23648,7 @@ msgstr "Terjadi masalah pada server. Coba lagi sebentar lagi."
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server returned an error. Check the model, thinking level and protocol or try again later."
-msgstr ""
+msgstr "Server mengembalikan kesalahan. Periksa model, tingkat penalaran, dan protokol atau coba lagi nanti."
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "The server's environment sets these clients until you add one here."
@@ -23616,11 +23656,11 @@ msgstr "Lingkungan server mengatur klien ini hingga Anda menambahkannya di sini.
 
 #: packages/i18n/src/user-error.ts
 msgid "The service has run out of credit."
-msgstr ""
+msgstr "Layanan kehabisan kredit."
 
 #: packages/i18n/src/user-error.ts
 msgid "The service took too long to respond. Try again."
-msgstr ""
+msgstr "Layanan terlalu lama merespons. Coba lagi."
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
@@ -23629,7 +23669,7 @@ msgstr "Tautan yang dibagikan berhenti berfungsi"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "The Space owner's connection is selected. You can also choose your own."
-msgstr ""
+msgstr "Koneksi pemilik Ruang dipilih. Anda juga dapat memilih koneksi Anda sendiri."
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -23644,7 +23684,7 @@ msgstr "Selisih yang tidak terpakai akan dikreditkan ke tagihan Anda berikutnya.
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The value left on your current plan is deducted."
-msgstr ""
+msgstr "Nilai tersisa pada paket Anda saat ini akan dikurangi."
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
@@ -23657,7 +23697,7 @@ msgstr "Mereka"
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
-msgstr ""
+msgstr "Tambah staf dari Toko Bot"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Theme"
@@ -23666,7 +23706,7 @@ msgstr "Tema"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Theo mức của từng người"
-msgstr ""
+msgstr "Sesuai tingkat masing-masing"
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
@@ -23700,7 +23740,7 @@ msgstr "Mereka kehilangan akses ke semua ruang di organisasi ini. Ruang apa pun 
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Thiết lập"
-msgstr ""
+msgstr "Pengaturan"
 
 #: apps/web/src/pages/shell/point-ask/point-ask-send.ts
 msgid "Things picked on screen can only be sent to one bot."
@@ -23726,7 +23766,7 @@ msgstr "Berpikir"
 #: apps/web/src/components/call/CallCard.tsx
 msgctxt "call status"
 msgid "Thinking"
-msgstr ""
+msgstr "Berpikir"
 
 #. placeholder {0}: thinkingLevelLabel(displayedThinking)
 #: apps/web/src/pages/model-settings/models-in-use.tsx
@@ -23751,7 +23791,7 @@ msgstr "Berpikir…"
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is being updated. Try again."
-msgstr ""
+msgstr "Akun ini sedang diperbarui. Coba lagi."
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
@@ -23759,19 +23799,19 @@ msgstr "Akun ini dinonaktifkan"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr ""
+msgstr "Akun ini sedang terbuka di Zalo Web di tempat lain. Tutup di sana lalu hubungkan kembali."
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
-msgstr ""
+msgstr "Akun atau nomor telepon ini mungkin sudah pernah menggunakan uji coba gratis."
 
 #: packages/i18n/src/user-error.ts
 msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
-msgstr ""
+msgstr "Tindakan ini tidak tersedia di komputer ini. Periksa statusnya atau minta bantuan pemilik."
 
 #: packages/i18n/src/user-error.ts
 msgid "This action needs approval each time. Choose Ask or Block."
-msgstr ""
+msgstr "Tindakan ini memerlukan persetujuan setiap kali. Pilih Tanya atau Blokir."
 
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
@@ -23779,7 +23819,7 @@ msgstr "Ini juga menghapus filter pesannya."
 
 #: packages/i18n/src/user-error.ts
 msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
-msgstr ""
+msgstr "Aplikasi ini tidak tersedia. Pilih aplikasi lain atau minta administrator mengaktifkannya."
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -23797,7 +23837,7 @@ msgstr "Cadangan ini tidak dapat dibaca."
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot already has a linked chat. Unlink it in Settings first."
-msgstr ""
+msgstr "Bot ini sudah memiliki obrolan tertaut. Putuskan tautannya di Pengaturan terlebih dahulu."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -23810,7 +23850,7 @@ msgstr "Bot ini belum memiliki nama. Tinjau untuk memberinya nama."
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr ""
+msgstr "Bot ini memerlukan akses ke aplikasi. Minta pengelola aplikasi memberikannya akses."
 
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
@@ -23848,11 +23888,11 @@ msgstr "Panggilan ini tidak lagi berdering."
 
 #: packages/i18n/src/user-error.ts
 msgid "This call model is unavailable. Choose another model in Voice settings."
-msgstr ""
+msgstr "Model panggilan ini tidak tersedia. Pilih model lain di pengaturan Suara."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
-msgstr ""
+msgstr "Ini mungkin memakan waktu beberapa menit."
 
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
@@ -23875,24 +23915,24 @@ msgstr "Kode ini telah kedaluwarsa. Mulai lagi."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This code has expired."
-msgstr ""
+msgstr "Kode ini sudah kedaluwarsa."
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
-msgstr ""
+msgstr "Komputer ini tidak dapat tetap aktif berdasarkan timer. Periksa statusnya atau pilih komputer lain."
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
-msgstr ""
+msgstr "Komputer ini belum memberi bot akses. Di aplikasi desktop, buka Pengaturan → Komputer bot dan aktifkan “Izinkan bot menggunakan komputer ini”."
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "This computer must be on at {onAt}."
-msgstr ""
+msgstr "Komputer ini harus menyala pada {onAt}."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer stopped working. Recover the computer to rebuild it."
-msgstr ""
+msgstr "Komputer ini berhenti bekerja. Pulihkan komputer untuk membangunnya kembali."
 
 #: apps/mobile/app/(settings)/computers.tsx
 msgid "This computer will stop running bots for your account"
@@ -23901,11 +23941,11 @@ msgstr "Komputer ini akan berhenti menjalankan bot untuk akun Anda"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
-msgstr ""
+msgstr "Sistem komputer ini rusak. Pulihkan komputer untuk membangunnya kembali."
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
-msgstr ""
+msgstr "Koneksi ini memerlukan lebih banyak izin."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23958,15 +23998,15 @@ msgstr "Email ini sudah memiliki akun. Masuk dengan cara yang sama seperti sebel
 
 #: packages/i18n/src/user-error.ts
 msgid "This email is not approved for VNBot yet"
-msgstr ""
+msgstr "Email ini belum disetujui untuk VNBot"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
-msgstr ""
+msgstr "Ini mengakhiri akses dari semua perangkat yang sudah terdaftar untuk orang ini."
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "This export is missing some board data. Keep the originals for these boards."
-msgstr ""
+msgstr "Ekspor ini kehilangan beberapa data papan. Simpan aslinya untuk papan-papan ini."
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is newer than VNBot can read. Update VNBot and try again."
@@ -24004,7 +24044,7 @@ msgstr "Impor ini sudah digunakan. Pilih file kembali."
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "This installation"
-msgstr ""
+msgstr "Instalasi ini"
 
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 msgid "This invitation is no longer valid."
@@ -24016,7 +24056,7 @@ msgstr "Tautan undangan ini tidak lagi berlaku."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This is the quickest one. I suggest it."
-msgstr ""
+msgstr "Ini yang tercepat. Saya menyarankannya."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -24039,7 +24079,7 @@ msgstr "Model ini tidak dapat membaca gambar. Pilih model yang mendukung gambar.
 
 #: packages/i18n/src/run-error.ts
 msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr ""
+msgstr "Model ini tidak tersedia dengan akun Anda saat ini. Pilih model lain di Pengaturan."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24048,7 +24088,7 @@ msgstr "Model ini sedang tidak tersedia untuk sementara. Coba lagi setelah {time
 
 #: packages/i18n/src/run-error.ts
 msgid "This model provider is not allowed on this server."
-msgstr ""
+msgstr "Penyedia model ini tidak diizinkan di server ini."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24071,11 +24111,11 @@ msgstr "Jam komputer bulan ini sudah habis."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This month's Zalo messages are used up."
-msgstr ""
+msgstr "Pesan Zalo bulan ini sudah habis."
 
 #: packages/i18n/src/user-error.ts
 msgid "This network has reached its daily code limit. Try tomorrow or use another network."
-msgstr ""
+msgstr "Jaringan ini telah mencapai batas kode harian. Coba besok atau gunakan jaringan lain."
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "This note changed"
@@ -24129,7 +24169,7 @@ msgstr "Kata sandi ini pernah muncul dalam kebocoran data. Pilih yang lain."
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay."
-msgstr ""
+msgstr "Ini menghapus secara permanen semua yang ada di komputer ini, termasuk login situs web, untuk setiap bot yang menggunakannya. Obrolan tetap ada."
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
@@ -24156,24 +24196,24 @@ msgstr "Ponsel ini"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price and QR code are good until {heldUntil}. After that, create a new order instead of paying with this code."
-msgstr ""
+msgstr "Harga dan kode QR ini berlaku hingga {heldUntil}. Setelah itu, buat pesanan baru daripada membayar dengan kode ini."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price is good until {heldUntil}. After that, the amount left may change."
-msgstr ""
+msgstr "Harga ini berlaku hingga {heldUntil}. Setelah itu, sisa jumlah mungkin berubah."
 
 #: packages/i18n/src/user-error.ts
 msgid "This private model server is blocked. Ask your administrator to allow the connection."
-msgstr ""
+msgstr "Server model pribadi ini diblokir. Minta administrator mengizinkan koneksi."
 
 #: apps/mobile/app/dashboard/index.tsx
 msgid "This prompt is no longer awaiting an answer."
-msgstr ""
+msgstr "Prompt ini tidak lagi menunggu jawaban."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
-msgstr ""
+msgstr "Rekaman ini sudah terbuka. Tutup di sana terlebih dahulu."
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
@@ -24218,11 +24258,11 @@ msgstr "Tautan pengaturan ulang ini tidak valid atau sudah kedaluwarsa"
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "This room only"
-msgstr ""
+msgstr "Hanya ruang ini"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine can run when a connected app reports an event, such as a new order."
-msgstr ""
+msgstr "Rutinitas ini dapat berjalan saat aplikasi terhubung melaporkan acara, seperti pesanan baru."
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -24230,7 +24270,7 @@ msgstr "Rutinitas ini sudah tidak ada"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "This saved connection is unavailable until you verify it again."
-msgstr ""
+msgstr "Koneksi tersimpan ini tidak tersedia hingga Anda memverifikasinya lagi."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
@@ -24251,7 +24291,7 @@ msgstr "Server ini tidak meminta otorisasi browser."
 
 #: apps/web/src/components/computers/ComputersUnavailableHint.tsx
 msgid "This server has no default computer."
-msgstr ""
+msgstr "Server ini tidak memiliki komputer default."
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
 msgid "This server has no events VNBot can watch"
@@ -24263,11 +24303,11 @@ msgstr "Server ini sudah terhubung. Putuskan sambungannya terlebih dahulu untuk 
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
-msgstr ""
+msgstr "Server ini masuk ke Gmail, Google Drive, GitHub, dan aplikasi lain melalui satu layanan. Tempel kuncinya sekali, lalu hubungkan setiap aplikasi dengan satu ketukan."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
-msgstr ""
+msgstr "Suara bawaan server ini tidak mendukung panggilan langsung. Hubungkan penyedia suara Anda sendiri."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24280,19 +24320,19 @@ msgstr "Tautan penyiapan ini tidak valid atau sudah kedaluwarsa."
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link does not exist."
-msgstr ""
+msgstr "Tautan bagikan ini tidak ada."
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link has expired."
-msgstr ""
+msgstr "Tautan bagikan ini telah kedaluwarsa."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
-msgstr ""
+msgstr "Komputer bersama ini tidak tersedia di obrolan pribadi. Pemilik bot atau ruang dapat mengubah mode percakapan di pengaturan bot."
 
 #: packages/i18n/src/user-error.ts
 msgid "This sign-in link has expired. Connect the account again."
-msgstr ""
+msgstr "Tautan masuk ini telah kedaluwarsa. Hubungkan akun lagi."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "This sign-in method isn’t linked. Continue with email and leave the password blank to get a code."
@@ -24310,7 +24350,7 @@ msgstr "Ruang ini menyimpan brankasnya sendiri. Botnya menyimpan dan menggunakan
 
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "This Space uses its own voice settings."
-msgstr ""
+msgstr "Ruang ini menggunakan pengaturan suaranya sendiri."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -24328,15 +24368,15 @@ msgstr "Templat ini baru saja diperbarui. Periksa lagi."
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
-msgstr ""
+msgstr "Transkrip ini akan dikirim dalam beberapa pesan."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "This types the login's authenticator code."
-msgstr ""
+msgstr "Ini mengetikkan kode autentikator login."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "Suara ini dapat berbicara tetapi tidak dapat mengontrol aplikasi. Pilih paket ChatGPT Anda di bawah suara Akun."
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
@@ -24344,7 +24384,7 @@ msgstr "Minggu ini"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
-msgstr ""
+msgstr "Zalo Bot ini sudah terhubung ke layanan lain. Putuskan di sana, lalu hubungkan kembali."
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24373,11 +24413,11 @@ msgstr "Sampai"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Thử lại"
-msgstr ""
+msgstr "Coba lagi"
 
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Thường"
-msgstr ""
+msgstr "Biasa"
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -24385,7 +24425,7 @@ msgstr "Kamis"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Ticket"
-msgstr ""
+msgstr "Tiket"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Tie"
@@ -24393,11 +24433,11 @@ msgstr "Seri"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tiện lợi"
-msgstr ""
+msgstr "Praktis"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Tiếp tục thanh toán"
-msgstr ""
+msgstr "Lanjutkan pembayaran"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24406,7 +24446,7 @@ msgstr "Waktu"
 
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Time limit reached"
-msgstr ""
+msgstr "Batas waktu tercapai"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -24450,7 +24490,7 @@ msgstr "Ke"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "To"
-msgstr ""
+msgstr "Kepada"
 
 #. placeholder {0}: day(filters.dateRange.to)
 #: apps/web/src/pages/space/ActivityList.tsx
@@ -24490,7 +24530,7 @@ msgstr "Hari ini"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Today at the shop"
-msgstr ""
+msgstr "Hari ini di toko"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"
@@ -24516,12 +24556,12 @@ msgstr "Terlalu banyak percobaan. Coba lagi dalam beberapa menit."
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many calls. Wait a moment and try again."
-msgstr ""
+msgstr "Terlalu banyak panggilan. Tunggu sebentar dan coba lagi."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Too many computer requests. Try again later."
-msgstr ""
+msgstr "Terlalu banyak permintaan komputer. Coba lagi nanti."
 
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Too many for one import. Untick some, then import the rest after."
@@ -24529,11 +24569,11 @@ msgstr "Terlalu banyak untuk satu impor. Hapus centang sebagian, lalu impor sisa
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again later."
-msgstr ""
+msgstr "Terlalu banyak permintaan. Coba lagi nanti."
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again shortly."
-msgstr ""
+msgstr "Terlalu banyak permintaan. Coba lagi sebentar lagi."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Too many sign-in attempts. Wait a moment before trying again."
@@ -24580,7 +24620,7 @@ msgstr "Alat"
 
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Tools and commands"
-msgstr ""
+msgstr "Alat dan perintah"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 msgid "Tools for your bot."
@@ -24588,7 +24628,7 @@ msgstr "Alat untuk bot Anda."
 
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
-msgstr ""
+msgstr "Isi ulang akun rapat Anda dan coba lagi."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Topic"
@@ -24676,12 +24716,12 @@ msgstr "Transkrip dibagikan ke Ruang ini."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer content"
-msgstr ""
+msgstr "Isi transfer"
 
 #. placeholder {0}: formatBillingAmount(remainingAmount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer the remaining {0} with the same transfer content below to activate your plan."
-msgstr ""
+msgstr "Transfer sisa {0} dengan isi transfer yang sama di bawah ini untuk mengaktifkan paket Anda."
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "Transport"
@@ -24693,7 +24733,7 @@ msgstr "Baki"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Tre"
-msgstr ""
+msgstr "Tre"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
@@ -24702,7 +24742,7 @@ msgstr "Perlakukan seperti orang"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Trên Ubuntu hoặc Debian, chạy lệnh sau."
-msgstr ""
+msgstr "Di Ubuntu atau Debian, jalankan perintah berikut."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24722,11 +24762,11 @@ msgstr "Uji coba mendapatkan lebih sedikit jam untuk mencegah penyalahgunaan."
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "trigger"
-msgstr ""
+msgstr "pemicu"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Trò chuyện khi máy bot đang tắt không tốn credits."
-msgstr ""
+msgstr "Mengobrol saat komputer bot mati tidak menggunakan kredit."
 
 #: apps/web/src/components/ErrorNotice.tsx
 msgid "Troubleshoot"
@@ -24777,7 +24817,7 @@ msgstr "Coba lagi"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Try again in {retrySeconds}s."
-msgstr ""
+msgstr "Coba lagi dalam {retrySeconds} detik."
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -24831,7 +24871,7 @@ msgstr "Coba lagi."
 
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Try asking your bot"
-msgstr ""
+msgstr "Coba tanyakan ke bot Anda"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
@@ -24840,7 +24880,7 @@ msgstr "Coba"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Try it: write to it from another Zalo account."
-msgstr ""
+msgstr "Coba: kirim pesan dari akun Zalo lain."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24865,16 +24905,16 @@ msgstr "Aktifkan"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 msgid "Turn on admin access to set these apps up yourself."
-msgstr ""
+msgstr "Aktifkan akses admin untuk mengatur aplikasi ini sendiri."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Turn on remote access"
-msgstr ""
+msgstr "Aktifkan akses jarak jauh"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Turned on"
-msgstr ""
+msgstr "Diaktifkan"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -24915,11 +24955,11 @@ msgstr "Belum ditetapkan"
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Unavailable"
-msgstr ""
+msgstr "Tidak tersedia"
 
 #: packages/i18n/src/voice.ts
 msgid "Unavailable connection"
-msgstr ""
+msgstr "Koneksi tidak tersedia"
 
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
@@ -24929,7 +24969,7 @@ msgstr "Model organisasi tidak tersedia"
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Underpaid"
-msgstr ""
+msgstr "Kurang bayar"
 
 #: apps/mobile/components/cards/change-undo.tsx
 #: apps/mobile/components/media/image-markup.tsx
@@ -24940,15 +24980,15 @@ msgstr "Urungkan"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Undo changes"
-msgstr ""
+msgstr "Batalkan perubahan"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Ứng dụng đã thử khởi động Docker. Hãy mở Docker rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "Aplikasi mencoba memulai Docker. Buka Docker lalu mulai ulang aplikasi."
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Ứng dụng kết nối"
-msgstr ""
+msgstr "Aplikasi terhubung"
 
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Unified inbox"
@@ -24966,16 +25006,16 @@ msgstr "Unit"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Unit"
-msgstr ""
+msgstr "Unit"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Unknown"
-msgstr ""
+msgstr "Tidak diketahui"
 
 #: packages/i18n/src/run-error.ts
 msgid "Unknown model for that provider"
-msgstr ""
+msgstr "Model tidak dikenal untuk penyedia tersebut"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -24989,7 +25029,7 @@ msgstr "Model tidak terdaftar"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsUnlock.tsx
 msgid "Unlock Cloud operations"
-msgstr ""
+msgstr "Buka operasi Cloud"
 
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/mobile/components/calls/floating-call.ios.tsx
@@ -25059,7 +25099,7 @@ msgstr "Jenis file tidak didukung: {0}"
 #. placeholder {0}: i18n.date(new Date(commerce.data.demoEndsAt), { dateStyle: "medium" })
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Until {0}."
-msgstr ""
+msgstr "Hingga {0}."
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -25099,7 +25139,7 @@ msgstr "Hingga {limit} situs."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Up to {members} people"
-msgstr ""
+msgstr "Hingga {members} orang"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Up to {vcpus} vCPU and {memoryGb} GB, {hours} Standard computer hours a month"
@@ -25126,7 +25166,7 @@ msgstr "Perbarui"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update “{name}”?"
-msgstr ""
+msgstr "Perbarui “{name}”?"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update available"
@@ -25134,7 +25174,7 @@ msgstr "Pembaruan tersedia"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
-msgstr ""
+msgstr "Perbarui bot"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Update failed"
@@ -25150,11 +25190,11 @@ msgstr "Pembaruan dari {name}: {text}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
-msgstr ""
+msgstr "Perbarui grup"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update group “{name}”?"
-msgstr ""
+msgstr "Perbarui grup “{name}”?"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -25164,7 +25204,7 @@ msgstr "Perbarui instruksi?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
-msgstr ""
+msgstr "Perbarui preferensi"
 
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Update progress"
@@ -25177,11 +25217,11 @@ msgstr "Pembaruan diperlukan"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
-msgstr ""
+msgstr "Perbarui jadwal"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
-msgstr ""
+msgstr "Perbarui catatan"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update server"
@@ -25189,11 +25229,11 @@ msgstr "Perbarui server"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
-msgstr ""
+msgstr "Perbarui keahlian"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
-msgstr ""
+msgstr "Perbarui tiket"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
 msgid "Update VNBot to connect your calendar from the desktop app."
@@ -25228,31 +25268,31 @@ msgstr "Memperbarui Komputer {name}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating a schedule"
-msgstr ""
+msgstr "Memperbarui jadwal"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
-msgstr ""
+msgstr "Memperbarui pengaturan bot"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
-msgstr ""
+msgstr "Memperbarui grup: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating instructions"
-msgstr ""
+msgstr "Memperbarui instruksi"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
-msgstr ""
+msgstr "Memperbarui preferensi"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
-msgstr ""
+msgstr "Memperbarui jadwal"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
-msgstr ""
+msgstr "Memperbarui catatan"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Updating server…"
@@ -25260,11 +25300,11 @@ msgstr "Memperbarui server…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating settings"
-msgstr ""
+msgstr "Memperbarui pengaturan"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
-msgstr ""
+msgstr "Memperbarui keahlian: {detail}"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Updating Team Computer"
@@ -25272,11 +25312,11 @@ msgstr "Memperbarui Komputer Tim"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your calendar"
-msgstr ""
+msgstr "Memperbarui kalender Anda"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your task list"
-msgstr ""
+msgstr "Memperbarui daftar tugas Anda"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -25307,11 +25347,11 @@ msgstr "URL"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US East"
-msgstr ""
+msgstr "AS Timur"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US West"
-msgstr ""
+msgstr "AS Barat"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
@@ -25321,7 +25361,7 @@ msgstr "Penggunaan"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Usage level"
-msgstr ""
+msgstr "Tingkat penggunaan"
 
 #: packages/i18n/src/run-error.ts
 msgid "Usage limit reached. Retrying at {time}. Switch models to continue now."
@@ -25349,7 +25389,7 @@ msgstr "Gunakan {0}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use {app} on your computer?"
-msgstr ""
+msgstr "Gunakan {app} di komputer Anda?"
 
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
@@ -25371,7 +25411,7 @@ msgstr "Gunakan 2 hingga 64 karakter"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use a browser"
-msgstr ""
+msgstr "Gunakan browser"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Use a custom server"
@@ -25380,7 +25420,7 @@ msgstr "Gunakan server khusus"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Use a dedicated API key and set a spending limit with your provider if available."
-msgstr ""
+msgstr "Gunakan kunci API khusus dan atur batas pengeluaran dengan penyedia Anda jika tersedia."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -25402,7 +25442,7 @@ msgstr "Gunakan akun dengan alamat email yang sama"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use an app on your computer?"
-msgstr ""
+msgstr "Gunakan aplikasi di komputer Anda?"
 
 #: apps/mobile/app/meeting-calendar.tsx
 msgid "Use an app password made for VNBot. VNBot reads your upcoming meetings, and you choose which ones your bot joins."
@@ -25418,7 +25458,7 @@ msgstr "Gunakan cloud saja"
 
 #: apps/web/src/pages/settings/ServerAdminRow.tsx
 msgid "Use Copy command to include the launcher that loads your server settings."
-msgstr ""
+msgstr "Gunakan Salin perintah untuk menyertakan peluncur yang memuat pengaturan server Anda."
 
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
@@ -25473,7 +25513,7 @@ msgstr "Gunakan input terproteksi untuk kata sandi."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
-msgstr ""
+msgstr "Gunakan layanan"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Use Sessions"
@@ -25485,7 +25525,7 @@ msgstr "Gunakan default ruang"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use the computer"
-msgstr ""
+msgstr "Gunakan komputer"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Use up to {ROUTINE_EVENT_CONTAINS_MAX} words or phrases of at most {ROUTINE_EVENT_PHRASE_MAX_LENGTH} characters each."
@@ -25502,7 +25542,7 @@ msgstr "Gunakan kredit VNBot"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Use VNBot on your computer"
-msgstr ""
+msgstr "Gunakan VNBot di komputer Anda"
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25515,7 +25555,7 @@ msgstr "Gunakan bot Anda dari skrip dan agen lain"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your business's Official Account."
-msgstr ""
+msgstr "Gunakan Akun Resmi bisnis Anda."
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
@@ -25523,11 +25563,11 @@ msgstr "Gunakan langganan ChatGPT atau Claude Anda, tambahkan kunci API, atau be
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
-msgstr ""
+msgstr "Gunakan komputer Anda"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Use your existing AI subscription"
-msgstr ""
+msgstr "Gunakan langganan AI Anda yang ada"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your own AI or ours"
@@ -25539,7 +25579,7 @@ msgstr "Gunakan kunci Anda sendiri"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your own Zalo number. Community plugin."
-msgstr ""
+msgstr "Gunakan nomor Zalo Anda sendiri. Plugin komunitas."
 
 #. placeholder {0}: formatRelativeTime(key.lastUsedAt)
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
@@ -25582,7 +25622,7 @@ msgstr "Label kolom nama pengguna"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Uses a little of your own AI."
-msgstr ""
+msgstr "Menggunakan sedikit AI Anda sendiri."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Uses computer hours while idle."
@@ -25606,32 +25646,32 @@ msgstr "Menggunakan kredensial {source} milik server ini untuk mengakses {provid
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
-msgstr ""
+msgstr "Menggunakan {name}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
-msgstr ""
+msgstr "Menggunakan {server}: {tool}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
-msgstr ""
+msgstr "Menggunakan {tool}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
-msgstr ""
+msgstr "Menggunakan alat"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Using an app"
-msgstr ""
+msgstr "Menggunakan aplikasi"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
-msgstr ""
+msgstr "Menggunakan layanan: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
-msgstr ""
+msgstr "Menggunakan halaman"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Using your API key"
@@ -25643,11 +25683,11 @@ msgstr "Menggunakan kunci API Anda. Paket gratis berakhir pada {freeUntil}."
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
-msgstr ""
+msgstr "Menggunakan komputer Anda"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "UTM source"
-msgstr ""
+msgstr "Sumber UTM"
 
 #: apps/mobile/components/vault/login-fields-editor.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -25685,11 +25725,11 @@ msgstr "Varian maksimal {RESTOCK_VARIANT_MAX} karakter"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "VAT"
-msgstr ""
+msgstr "PPN"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "VAT invoice details saved"
-msgstr ""
+msgstr "Detail faktur pajak disimpan"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25706,15 +25746,15 @@ msgstr "Brankas penuh"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification attempts left ({checksLeft})."
-msgstr ""
+msgstr "Sisa percobaan verifikasi ({checksLeft})."
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code"
-msgstr ""
+msgstr "Kode verifikasi"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code is invalid or expired"
-msgstr ""
+msgstr "Kode verifikasi tidak valid atau kedaluwarsa"
 
 #: apps/mobile/components/models/cli-connection-section.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -25745,7 +25785,7 @@ msgstr "Versi"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "Version {targetTag} is available."
-msgstr ""
+msgstr "Versi {targetTag} tersedia."
 
 #: apps/mobile/app/artifact.tsx
 msgid "Versions"
@@ -25768,15 +25808,15 @@ msgstr "Model video"
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Việc đầu tiên"
-msgstr ""
+msgstr "Hal pertama"
 
 #: apps/web/src/lib/locale/local-timezone.ts
 msgid "Vietnam time"
-msgstr ""
+msgstr "Waktu Vietnam"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Vietnamese documentation"
-msgstr ""
+msgstr "Dokumentasi bahasa Vietnam"
 
 #: apps/mobile/components/integrations/integration-plugins.tsx
 msgid "View all"
@@ -25807,7 +25847,7 @@ msgstr "Lihat postingan"
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "View Pro plan"
-msgstr ""
+msgstr "Lihat paket Pro"
 
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 msgid "View profile"
@@ -25820,11 +25860,11 @@ msgstr "Lihat sumber"
 
 #: apps/mobile/components/thread/reply-line.tsx
 msgid "View thread"
-msgstr ""
+msgstr "Lihat utas"
 
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 msgid "View thread: {excerpt}"
-msgstr ""
+msgstr "Lihat utas: {excerpt}"
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -25837,7 +25877,7 @@ msgstr "Lihat transkrip: {platform}, {time}"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Viewer"
-msgstr ""
+msgstr "Penonton"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -25855,28 +25895,28 @@ msgstr "VNBot"
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
-msgstr ""
+msgstr "VNBot tidak dapat membaca pengaturan pembaruan. Minta administrator server memeriksa akses."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"
-msgstr ""
+msgstr "VNBot Cloud"
 
 #: apps/web/src/components/billing/Benefits.tsx
 msgid "VNBot Cloud is coming soon."
-msgstr ""
+msgstr "VNBot Cloud segera hadir."
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
-msgstr ""
+msgstr "VNBot Cloud segera hadir. Unduh aplikasi VNBot Desktop gratis untuk Windows, macOS, dan Linux untuk langsung memulai."
 
 #: apps/mobile/components/billing/prepaid-plans.tsx
 #: apps/web/src/components/billing/PrepaidCloudTerms.tsx
 msgid "VNBot Cloud runs bots using the AI you connect."
-msgstr ""
+msgstr "VNBot Cloud menjalankan bot menggunakan AI yang Anda hubungkan."
 
 #: apps/web/src/pages/auth/AuthFields.tsx
 msgid "VNBot community"
-msgstr ""
+msgstr "Komunitas VNBot"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -25885,15 +25925,15 @@ msgstr "Kredit VNBot"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "VNBot for teams on your infrastructure"
-msgstr ""
+msgstr "VNBot untuk tim di infrastruktur Anda"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
-msgstr ""
+msgstr "VNBot memberi bot Anda meja, komputer, dan memori. Otaknya adalah paket AI Anda sendiri, yang Anda bayarkan ke perusahaan AI, bukan ke VNBot."
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot is restarting. Wait a moment and call again."
-msgstr ""
+msgstr "VNBot sedang dimulai ulang. Tunggu sebentar dan hubungi lagi."
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25911,11 +25951,11 @@ msgstr "Suara"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Voice calls are off on this server."
-msgstr ""
+msgstr "Panggilan suara dinonaktifkan di server ini."
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Voice calls were turned off. Hang up to close this call."
-msgstr ""
+msgstr "Panggilan suara dinonaktifkan. Tutup panggilan untuk mengakhirinya."
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Voice calls work best with a connected voice provider in Voice settings."
@@ -25927,7 +25967,7 @@ msgstr "Obrolan suara"
 
 #: packages/i18n/src/user-error.ts
 msgid "Voice connection failed. Check Voice settings and try again."
-msgstr ""
+msgstr "Koneksi suara gagal. Periksa pengaturan Suara dan coba lagi."
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25937,7 +25977,7 @@ msgstr "ID Suara"
 #: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgid "Voice isn’t set up for calls on this device."
-msgstr ""
+msgstr "Suara belum diatur untuk panggilan di perangkat ini."
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -25960,7 +26000,7 @@ msgstr "Pengaturan suara berubah. Coba lagi."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
-msgstr ""
+msgstr "Suara, gambar, dan video dengan kunci VNBot segera hadir"
 
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -25969,7 +26009,7 @@ msgstr "Menunggu"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Waiting for a connection to confirm the amount due."
-msgstr ""
+msgstr "Menunggu koneksi untuk mengonfirmasi jumlah yang harus dibayar."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
@@ -25992,19 +26032,19 @@ msgstr "Menunggu Chrome dipasangkan. Tempel kode koneksi di ekstensi Chrome."
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "Menunggu audio mikrofon…"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "Menunggu audio mikrofon…"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Waiting for network"
-msgstr ""
+msgstr "Menunggu jaringan"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
-msgstr ""
+msgstr "Menunggu masuk…"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Waiting for this bot’s response."
@@ -26012,11 +26052,11 @@ msgstr "Menunggu respons bot ini."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Waiting for transfer confirmation…"
-msgstr ""
+msgstr "Menunggu konfirmasi transfer…"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Waiting for you"
-msgstr ""
+msgstr "Menunggu Anda"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
@@ -26033,7 +26073,7 @@ msgstr "Menunggu penyedia Anda"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Waiting for Zalo"
-msgstr ""
+msgstr "Menunggu Zalo"
 
 #: apps/web/src/lib/chat/roster-status.ts
 msgid "Waiting in line…"
@@ -26041,7 +26081,7 @@ msgstr "Menunggu antrean…"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
-msgstr ""
+msgstr "Menunggu"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Waiting sound"
@@ -26058,7 +26098,7 @@ msgstr "Bangunkan"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Wake your bot"
-msgstr ""
+msgstr "Bangunkan bot Anda"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -26068,33 +26108,33 @@ msgstr "Dompet"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
-msgstr ""
+msgstr "Ingin menghubungkan aplikasi agar bot bisa melakukan lebih banyak pekerjaan ini?"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want your bot to do something differently next time?"
-msgstr ""
+msgstr "Ingin bot melakukan sesuatu secara berbeda lain kali?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Wants a file"
-msgstr ""
+msgstr "Ingin file"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
-msgstr ""
+msgstr "Kami sedang memeriksa transfer Anda"
 
 #. placeholder {0}: formatBillingAmount(order.receivedAmount, order.currency, locale)
 #. placeholder {1}: formatBillingAmount(order.amount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
-msgstr ""
+msgstr "Kami menerima {0} dari {1}."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
-msgstr ""
+msgstr "Ambil halaman web"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
-msgstr ""
+msgstr "Pencarian web"
 
 #: packages/i18n/src/chat/working-label.ts
 msgid "Web searches · {count}"
@@ -26119,7 +26159,7 @@ msgstr "Webhook"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Webhook address"
-msgstr ""
+msgstr "Alamat webhook"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
@@ -26156,11 +26196,11 @@ msgstr "Mingguan"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly meal plan, outing schedule"
-msgstr ""
+msgstr "rencana makan mingguan, jadwal jalan-jalan"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly posts, photo ideas"
-msgstr ""
+msgstr "postingan mingguan, ide foto"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -26181,11 +26221,11 @@ msgstr "Yang dapat dilakukan {0}"
 #. placeholder {0}: channel.botName
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What {0} knows about your shop"
-msgstr ""
+msgstr "Apa yang diketahui {0} tentang toko Anda"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
-msgstr ""
+msgstr "Apa yang diterima {customer}"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -26197,7 +26237,7 @@ msgstr "Apa yang dapat digunakan ruang ini?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What customers may hear"
-msgstr ""
+msgstr "Apa yang boleh didengar pelanggan"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "What do you most want VNBot to help with?"
@@ -26244,7 +26284,7 @@ msgstr "Apa yang harus dilakukan rutinitas ini setiap kali dijalankan?"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "What this bot can do"
-msgstr ""
+msgstr "Apa yang bisa dilakukan bot ini"
 
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
@@ -26267,7 +26307,7 @@ msgstr "Yang perlu dipantau"
 #: apps/web/src/pages/shell/feature-list.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "What VNBot can do"
-msgstr ""
+msgstr "Apa yang bisa dilakukan VNBot"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
@@ -26275,7 +26315,7 @@ msgstr "Yang Anda dapatkan"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr ""
+msgstr "Apa yang Anda jual, harga, pengiriman, pengembalian, jam buka. Bot hanya memberi tahu pelanggan ini, jadi kecualikan informasi pribadi."
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26283,7 +26323,7 @@ msgstr "Hal yang diingat bot Anda di antara obrolan."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "What’s included"
-msgstr ""
+msgstr "Yang termasuk"
 
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "What's new"
@@ -26291,11 +26331,11 @@ msgstr "Yang baru"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "What’s taking most of your time these days?"
-msgstr ""
+msgstr "Apa yang paling banyak menyita waktu Anda akhir-akhir ini?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or other chats for them. Skills change how it talks, never that."
-msgstr ""
+msgstr "Apa pun yang ditulis pelanggan, {botName} tidak dapat membuka file, memori, aplikasi, komputer, atau obrolan lain Anda untuk mereka. Keahlian hanya mengubah cara bicara, tidak pernah mengubah batasan ini."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -26307,7 +26347,7 @@ msgstr "Asisten AI WhatsApp terbatas di EEA, BR, dan TR."
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "When a bot asks for your approval, its conversation context and card appear here."
-msgstr ""
+msgstr "Saat bot meminta persetujuan Anda, konteks percakapan dan kartunya muncul di sini."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -26334,7 +26374,7 @@ msgstr "Saat selesai atau memerlukan masukan"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "When someone writes to your shop, the chat shows here."
-msgstr ""
+msgstr "Saat seseorang mengirim pesan ke toko Anda, obrolan muncul di sini."
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
@@ -26364,15 +26404,15 @@ msgstr "Kapan menggunakannya"
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "When you’re away"
-msgstr ""
+msgstr "Saat Anda pergi"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Where customers heard about VNBot"
-msgstr ""
+msgstr "Dari mana pelanggan mendengar tentang VNBot"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Where did you hear about VNBot?"
-msgstr ""
+msgstr "Dari mana Anda mendengar tentang VNBot?"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Where it runs"
@@ -26384,15 +26424,15 @@ msgstr "Sumber pembayaran bot Anda."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Which bot answers customers?"
-msgstr ""
+msgstr "Bot mana yang membalas pelanggan?"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use {displayName}?"
-msgstr ""
+msgstr "Bot mana yang boleh menggunakan {displayName}?"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use it?"
-msgstr ""
+msgstr "Bot mana yang boleh menggunakannya?"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
@@ -26400,19 +26440,19 @@ msgstr "LLM mana yang digunakan bot Anda."
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Which one?"
-msgstr ""
+msgstr "Yang mana?"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
-msgstr ""
+msgstr "Yang dapat memperbaiki: penyedia AI."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the Space owner."
-msgstr ""
+msgstr "Yang dapat memperbaiki: pemilik Ruang."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: you."
-msgstr ""
+msgstr "Yang dapat memperbaiki: Anda."
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -26434,11 +26474,11 @@ msgstr "Siapa yang dapat melihat"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
-msgstr ""
+msgstr "Siapa yang harus dibalas?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Will write to {customer}: {thing}"
-msgstr ""
+msgstr "Akan mengirim ke {customer}: {thing}"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26459,16 +26499,16 @@ msgstr "Tanpa {names}"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Without a connection, your Team Computers are unavailable. VNBot only removes the connection. Your provider may keep the machine running and charge you."
-msgstr ""
+msgstr "Tanpa koneksi, Komputer Tim Anda tidak tersedia. VNBot hanya menghapus koneksi. Penyedia Anda mungkin tetap menjalankan mesin dan menagih Anda."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Without one your bot can’t start working. Sign up on the AI company’s page, then come back here to connect it."
-msgstr ""
+msgstr "Tanpa ini, bot tidak dapat mulai bekerja. Daftar di halaman perusahaan AI, lalu kembali ke sini untuk menghubungkannya."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Wizard hat"
-msgstr ""
+msgstr "Topi penyihir"
 
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
@@ -26483,7 +26523,7 @@ msgstr "Pekerjaan"
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "workflow"
-msgstr ""
+msgstr "alur kerja"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
@@ -26534,7 +26574,7 @@ msgstr "Ruang kerja"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
-msgstr ""
+msgstr "Kalender ruang kerja"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
@@ -26543,7 +26583,7 @@ msgstr "File ruang kerja"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Would you like your bot to do this again on a schedule?"
-msgstr ""
+msgstr "Ingin bot melakukan ini lagi sesuai jadwal?"
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
@@ -26557,15 +26597,15 @@ msgstr "Tulis pesan"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit documents"
-msgstr ""
+msgstr "Tulis dan edit dokumen"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit presentations"
-msgstr ""
+msgstr "Tulis dan edit presentasi"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
-msgstr ""
+msgstr "Tulis file"
 
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Write manually"
@@ -26573,7 +26613,7 @@ msgstr "Tulis manual"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
-msgstr ""
+msgstr "Tulis ke {name}"
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -26581,58 +26621,58 @@ msgstr "Tulis apa yang harus dilakukan rutinitas ini."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Write your answer to {customer}"
-msgstr ""
+msgstr "Tulis jawaban Anda ke {customer}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
-msgstr ""
+msgstr "Menulis {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a draft"
-msgstr ""
+msgstr "Menulis draf"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
-msgstr ""
+msgstr "Menulis file"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a message"
-msgstr ""
+msgstr "Menulis pesan"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
-msgstr ""
+msgstr "Menulis kode halaman"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Writing…"
-msgstr ""
+msgstr "Menulis…"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Xác nhận"
-msgstr ""
+msgstr "Konfirmasi"
 
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Xem"
-msgstr ""
+msgstr "Lihat"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Xem gói"
-msgstr ""
+msgstr "Lihat paket"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Xem khác biệt"
-msgstr ""
+msgstr "Lihat perbedaan"
 
 #: apps/mobile/components/computers/computer-size-row.tsx
 msgid "Xóa bớt file trong máy bot để sao lưu lại."
-msgstr ""
+msgstr "Hapus beberapa file di komputer bot untuk mencadangkan lagi."
 
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Xuất file bot"
-msgstr ""
+msgstr "Ekspor file bot"
 
 #: packages/i18n/src/billing.ts
 msgid "year"
@@ -26651,7 +26691,7 @@ msgstr "Tahunan −{percent}%"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Yearly offer"
-msgstr ""
+msgstr "Penawaran tahunan"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/components/views/board-view.tsx
@@ -26688,20 +26728,20 @@ msgstr "Anda"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You agree to each one. Never at night, and not once they write first."
-msgstr ""
+msgstr "Anda menyetujui masing-masing. Tidak pernah di malam hari, dan tidak setelah mereka menghubungi duluan."
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You answer"
-msgstr ""
+msgstr "Anda yang membalas"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering this customer. {botName} is resting."
-msgstr ""
+msgstr "Anda sedang membalas pelanggan ini. {botName} sedang beristirahat."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "You can choose the same level as in your chats or a stricter one."
-msgstr ""
+msgstr "Anda dapat memilih tingkat yang sama dengan obrolan Anda atau yang lebih ketat."
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -26722,7 +26762,7 @@ msgstr "Anda bisa mencoba VNBot dengan kredit Anda. Setelah habis, hubungkan AI 
 
 #: packages/i18n/src/user-error.ts
 msgid "You can't erase this computer."
-msgstr ""
+msgstr "Anda tidak dapat menghapus komputer ini."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -26739,7 +26779,7 @@ msgstr "Anda mendapatkan satu bulan gratis saat mereka memulai uji coba dengan k
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "You have already imported a bot from this share link."
-msgstr ""
+msgstr "Anda sudah mengimpor bot dari tautan bagikan ini."
 
 #: packages/i18n/src/integration-summary.ts
 msgid "You need an active Space in this organization to view integrations."
@@ -26748,15 +26788,15 @@ msgstr "Anda memerlukan Ruang aktif di organisasi ini untuk melihat integrasi."
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "You read every reply first"
-msgstr ""
+msgstr "Anda membaca setiap balasan terlebih dahulu"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You read replies before they go out"
-msgstr ""
+msgstr "Anda membaca balasan sebelum dikirim"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"
-msgstr ""
+msgstr "Anda menolak untuk {customer}: {thing}"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "You're a server admin"
@@ -26772,11 +26812,11 @@ msgstr "Anda bukan admin server"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of this month's included AI usage."
-msgstr ""
+msgstr "Penggunaan AI bawaan bulan ini sudah habis."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of VNBot credits."
-msgstr ""
+msgstr "Kredit VNBot Anda sudah habis."
 
 #: apps/mobile/lib/models/model-sign-in.ts
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -26810,7 +26850,7 @@ msgstr "Akun Anda"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Your account email is not allowed to use this share link."
-msgstr ""
+msgstr "Email akun Anda tidak diizinkan menggunakan tautan bagikan ini."
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Your account voice was saved, but this phone couldn’t save the change."
@@ -26826,7 +26866,7 @@ msgstr "Akun Anda telah dibuat."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your AI"
-msgstr ""
+msgstr "AI Anda"
 
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -26849,19 +26889,19 @@ msgstr "Bot Anda"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot is awake!"
-msgstr ""
+msgstr "Bot Anda sudah bangun!"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Your bot needs an AI account to reply. You can connect one now or later."
-msgstr ""
+msgstr "Bot Anda memerlukan akun AI untuk membalas. Anda dapat menghubungkannya sekarang atau nanti."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot needs an AI plan to work"
-msgstr ""
+msgstr "Bot Anda memerlukan paket AI untuk bekerja"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Your bot uses your AI account to read the link and asks you to confirm what it finds."
-msgstr ""
+msgstr "Bot menggunakan akun AI Anda untuk membaca tautan dan meminta Anda mengonfirmasi apa yang ditemukannya."
 
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
@@ -26896,11 +26936,11 @@ msgstr "Perubahan Anda belum disimpan. Periksa koneksi Anda."
 
 #: packages/i18n/src/user-error.ts
 msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
-msgstr ""
+msgstr "Paket ChatGPT Anda tidak memiliki sisa waktu suara. Coba nanti atau pilih model panggilan lain di pengaturan Suara."
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
-msgstr ""
+msgstr "Kunci Composio API Anda"
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Your computer joined a local network. Restart the local server to allow phones."
@@ -26913,11 +26953,11 @@ msgstr "Disk komputer Anda hampir penuh. Kosongkan ruang dengan menghapus output
 
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "Your connection key no longer works"
-msgstr ""
+msgstr "Kunci koneksi Anda sudah tidak berfungsi"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."
-msgstr ""
+msgstr "Nilai paket Anda saat ini lebih tinggi dari paket ini. Pilih paket tahunan, atau beralih setelah berakhir."
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Your data"
@@ -26929,15 +26969,15 @@ msgstr "Ringkasan hari Anda, setiap pagi hari kerja"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses the server's model."
-msgstr ""
+msgstr "Default Anda di Ruang ini menggunakan model server."
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses VNBot credits."
-msgstr ""
+msgstr "Default Anda di Ruang ini menggunakan kredit VNBot."
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses your own connection."
-msgstr ""
+msgstr "Default Anda di Ruang ini menggunakan koneksi Anda sendiri."
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -26960,7 +27000,7 @@ msgstr "Penyedia model Anda"
 
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
-msgstr ""
+msgstr "Penyedia model Anda"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26973,7 +27013,7 @@ msgstr "Nama Anda"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Your next order will not be filled in for you. Orders still waiting for an invoice keep their details until it is issued."
-msgstr ""
+msgstr "Pesanan berikutnya tidak akan diisi otomatis untuk Anda. Pesanan yang masih menunggu faktur menyimpan detailnya hingga diterbitkan."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26987,11 +27027,11 @@ msgstr "OpenRouter Anda"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
-msgstr ""
+msgstr "Organisasi Anda membatasi pengaturan ini. Pilih Tanya atau hubungi administrator."
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Your other pages"
-msgstr ""
+msgstr "Halaman Anda lainnya"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
@@ -27011,7 +27051,7 @@ msgstr "Paket Anda menjadi {price} / tahun saat uji coba berakhir."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Your plan becomes {price} / year."
-msgstr ""
+msgstr "Paket Anda menjadi {price} / tahun."
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Your plan becomes {price} when your trial ends."
@@ -27028,11 +27068,11 @@ msgstr "Paket Anda tidak mencakup ukuran ini."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Your plan starts and your trial ends as soon as VNBot confirms full payment."
-msgstr ""
+msgstr "Paket Anda dimulai dan uji coba Anda berakhir segera setelah VNBot mengonfirmasi pembayaran penuh."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Your plan starts as soon as VNBot confirms full payment."
-msgstr ""
+msgstr "Paket Anda dimulai segera setelah VNBot mengonfirmasi pembayaran penuh."
 
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -27047,11 +27087,11 @@ msgstr "Penyedia Anda belum dipasangkan. Jalankan perintah pemasangan, lalu coba
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Your provider may charge you for Team Computers in Spaces you own. Dedicated computers cannot use this connection."
-msgstr ""
+msgstr "Penyedia Anda mungkin menagih untuk Komputer Tim di Ruang yang Anda miliki. Komputer khusus tidak dapat menggunakan koneksi ini."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
-msgstr ""
+msgstr "Rekaman Anda diubah menjadi teks dan konten yang Anda minta didengar akan dibacakan."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
@@ -27063,7 +27103,7 @@ msgstr "Sesi Anda telah berakhir"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"
-msgstr ""
+msgstr "Halaman toko dan pesan Anda"
 
 #: apps/mobile/components/models/model-sign-in-action.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -27098,7 +27138,7 @@ msgstr "Tim bot AI Anda"
 
 #: apps/web/src/pages/Welcome.tsx
 msgid "Your team of always-on bots<0/>that you can give real work to."
-msgstr ""
+msgstr "Tim bot yang selalu aktif<0/>yang dapat Anda beri pekerjaan nyata."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -27117,7 +27157,7 @@ msgstr "Jam komputer uji coba Anda sudah habis."
 
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 msgid "Your unsent files are still on this device. Try loading them again."
-msgstr ""
+msgstr "File yang belum terkirim masih ada di perangkat ini. Coba muat lagi."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -27126,55 +27166,55 @@ msgstr "Brankas Anda penuh. Hapus item yang tidak lagi diperlukan, lalu coba lag
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
-msgstr ""
+msgstr "Akun penyedia suara Anda kehabisan kredit. Isi ulang di sana atau pilih suara lain di Pengaturan."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
-msgstr ""
+msgstr "Penyedia suara Anda tidak mendukung panggilan langsung. Pilih yang mendukung."
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice settings changed. Start a new call."
-msgstr ""
+msgstr "Pengaturan suara Anda berubah. Mulai panggilan baru."
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"
-msgstr ""
+msgstr "Komunitas Zalo"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not accept this. Check that you pasted all of it."
-msgstr ""
+msgstr "Zalo tidak menerima ini. Periksa apakah Anda sudah menempelkan semuanya."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."
-msgstr ""
+msgstr "Ini bukan buatan resmi Zalo, dan dapat mengunci akun. Gunakan nomor cadangan. Keputusan ada di tangan Anda."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo does not accept this kind of file."
-msgstr ""
+msgstr "Zalo tidak menerima jenis file ini."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is asking the bot to slow down. It goes on by itself in a while."
-msgstr ""
+msgstr "Zalo meminta bot melambat. Akan berlanjut sendiri sebentar lagi."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is not answering right now. The bot keeps trying."
-msgstr ""
+msgstr "Zalo tidak merespons saat ini. Bot terus mencoba."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot."
-msgstr ""
+msgstr "Zalo OA memerlukan alamat yang dapat diakses dari internet. Aktifkan akses jarak jauh untuk komputer ini terlebih dahulu, atau gunakan Zalo Bot."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sends you a code. Copy all of it and paste it here."
-msgstr ""
+msgstr "Zalo mengirimkan kode kepada Anda. Salin semuanya dan tempel di sini."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sign-in code"
-msgstr ""
+msgstr "Kode masuk Zalo"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo signed this account out. Connect it again."
-msgstr ""
+msgstr "Zalo mengeluarkan akun ini. Hubungkan kembali."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx

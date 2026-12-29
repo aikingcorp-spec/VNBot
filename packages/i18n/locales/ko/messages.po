@@ -349,7 +349,7 @@ msgstr "{0}에게서 전화가 왔습니다"
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
-msgstr ""
+msgstr "{0}이(가) 연결되지 않아 {1}이(가) 그곳에서 아무에게도 답변하지 않습니다."
 
 #. placeholder {0}: updated.name
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -372,7 +372,7 @@ msgstr "{0} KB"
 #. placeholder {0}: untold.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} knows nothing about your shop yet, so it asks you about everything."
-msgstr ""
+msgstr "{0}이(가) 아직 가게 정보를 전혀 몰라서 모든 것을 사용자에게 물어봅니다."
 
 #. placeholder {0}: usd(creditsUsd)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -551,7 +551,7 @@ msgstr "{botCount, plural, other {{name}과(와) 봇 #개를 삭제할까요?}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
-msgstr ""
+msgstr "{botName}이(가) 이 고객에게 답변하고 있습니다."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1092,7 +1092,7 @@ msgstr "{provider}에서 요청 속도를 제한하고 있습니다. 잠시 후 
 
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr ""
+msgstr "{provider}을(를) 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1815,7 +1815,7 @@ msgstr "{title} 장바구니에 담기"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Add a backup AI"
-msgstr ""
+msgstr "백업 AI 추가"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -1836,7 +1836,7 @@ msgstr "기기 추가"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Add a file"
-msgstr ""
+msgstr "파일 추가"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a file or folder to watch"
@@ -2179,7 +2179,7 @@ msgstr "관리자"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr ""
+msgstr "이 컴퓨터에 아직 관리자 권한이 켜져 있지 않습니다. 가이드를 열어 켜세요."
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2223,7 +2223,7 @@ msgstr "후 (초)"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr ""
+msgstr "그 이후에는 AI가 소진되지 않도록 다음 날까지 고객이 대기합니다."
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2766,11 +2766,11 @@ msgstr "Zalo에서 고객에게 바로 응답"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answer customers without asking me"
-msgstr ""
+msgstr "확인 없이 고객에게 답변하기"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
-msgstr ""
+msgstr "그룹에서 이름을 부르면 답변하기"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -2787,7 +2787,7 @@ msgstr "응답: {answer}"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answers you taught it"
-msgstr ""
+msgstr "가르쳐 준 답변"
 
 #: packages/i18n/src/model-provider.ts
 msgid "Anthropic Messages"
@@ -3125,7 +3125,7 @@ msgstr "묻기"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Ask {botName} for a page"
-msgstr ""
+msgstr "{botName}에게 페이지 요청"
 
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
@@ -3148,7 +3148,7 @@ msgstr "먼저 묻기"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me each time"
-msgstr ""
+msgstr "매번 물어보기"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3169,7 +3169,7 @@ msgstr "그룹 삭제나 기록 지우기는 그룹 작성자 또는 스페이�
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask the shop's owner"
-msgstr ""
+msgstr "가게 주인에게 물어보기"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -3220,6 +3220,11 @@ msgstr "다른 봇에게 도움 요청 중"
 msgid "Asking the bot"
 msgstr "봇에게 질문 중"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "사용자에게 질문 중"
@@ -3230,7 +3235,7 @@ msgstr "제어 인계 요청 중"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
-msgstr ""
+msgstr "배송 문의"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3239,11 +3244,11 @@ msgstr "앱에서 무언가를 보내거나, 결제하거나, 변경하기 전�
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks for a discount"
-msgstr ""
+msgstr "할인 요청"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
-msgstr ""
+msgstr "봇이 모르는 질문"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -3515,7 +3520,7 @@ msgstr "댓글로 돌아가기"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Back to customers"
-msgstr ""
+msgstr "고객 목록으로 돌아가기"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -4632,7 +4637,7 @@ msgstr "승인하거나 응답할 카드가 여기에 표시됩니다."
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Care"
-msgstr ""
+msgstr "고객 응대"
 
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
@@ -4697,11 +4702,11 @@ msgstr "봇 변경"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change customer care"
-msgstr ""
+msgstr "고객 응대 변경"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
-msgstr ""
+msgstr "봇의 고객 응대 방식을 변경할까요?"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4746,6 +4751,11 @@ msgstr "변경 내역"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "변경 사항은 컴퓨터가 다음에 시작될 때 적용됩니다. 선택형 브라우저는 처음 사용할 때 다운로드되며 로그인이 별도로 필요합니다."
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "변경 중…"
@@ -4756,7 +4766,7 @@ msgstr "채널"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
-msgstr ""
+msgstr "채널"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -5049,6 +5059,11 @@ msgstr "작업 및 스킬 확인 중"
 msgid "Checking the schedule"
 msgstr "일정 확인 중"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "사용량 확인 중"
@@ -5200,7 +5215,7 @@ msgstr "컬렉션 선택"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Choose a customer to read the chat."
-msgstr ""
+msgstr "채팅을 읽을 고객을 선택하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
@@ -6350,7 +6365,7 @@ msgstr "iMessage 연결"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Connect it"
-msgstr ""
+msgstr "연결하기"
 
 #: packages/i18n/src/import-need.ts
 msgid "Connect it again"
@@ -6394,7 +6409,7 @@ msgstr "웹 또는 데스크톱 앱에서 내 무료 Linq 계정을 연결하세
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
-msgstr ""
+msgstr "가게의 Zalo를 연결하세요. 거기로 연락하는 고객이 여기에 표시되고 봇이 답변합니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 #: apps/web/src/pages/space/Shop.tsx
@@ -6847,7 +6862,7 @@ msgstr "텍스트 복사"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Copy the bot's instructions"
-msgstr ""
+msgstr "봇 지침 복사"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Copy the three codes from the app back here."
@@ -6903,7 +6918,7 @@ msgstr "소스를 추가하지 못했습니다"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Could not add this file"
-msgstr ""
+msgstr "이 파일을 추가할 수 없습니다"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
@@ -6927,7 +6942,7 @@ msgstr "봇을 보관하지 못했습니다"
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
-msgstr ""
+msgstr "{botName}에게 요청할 수 없습니다"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -7001,7 +7016,7 @@ msgstr "요금제를 변경할 수 없습니다"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not change this page"
-msgstr ""
+msgstr "이 페이지를 변경할 수 없습니다"
 
 #: apps/mobile/components/settings/space-availability.tsx
 #: apps/web/src/components/integrations/space-availability.tsx
@@ -7014,7 +7029,7 @@ msgstr "이 앱을 사용할 수 있는 봇을 변경할 수 없습니다"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not change who answers"
-msgstr ""
+msgstr "답변 담당자를 변경할 수 없습니다"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
@@ -7869,11 +7884,11 @@ msgstr "계정을 불러올 수 없습니다"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load your customers right now."
-msgstr ""
+msgstr "지금 고객 목록을 불러올 수 없습니다."
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not load your pages right now."
-msgstr ""
+msgstr "지금 페이지를 불러올 수 없습니다."
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -7882,7 +7897,7 @@ msgstr "녹음을 불러올 수 없습니다."
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not load your shop right now."
-msgstr ""
+msgstr "지금 가게 정보를 불러올 수 없습니다."
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -8396,7 +8411,7 @@ msgstr "음성 설정을 저장할 수 없습니다"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Could not save whom it answers"
-msgstr ""
+msgstr "답변 대상을 저장할 수 없습니다"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
@@ -8477,7 +8492,7 @@ msgstr "인증 코드를 보낼 수 없습니다"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not send. Try again."
-msgstr ""
+msgstr "전송할 수 없습니다. 다시 시도하세요."
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9513,7 +9528,7 @@ msgstr "사용자 지정…"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
-msgstr ""
+msgstr "고객"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
@@ -10252,7 +10267,7 @@ msgstr "받아쓰기에 실패했습니다."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
-msgstr ""
+msgstr "{customer}에게 “{thing}”을(를) 보내지 않았습니다: 목록에 없음"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
@@ -10293,7 +10308,7 @@ msgstr "변경 사항을 버릴까요?"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Discard message"
-msgstr ""
+msgstr "메시지 삭제"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
@@ -10520,7 +10535,7 @@ msgstr "계정이 없나요?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
-msgstr ""
+msgstr "보내지 않기"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -11436,7 +11451,7 @@ msgstr "이 스페이스의 모든 사용자"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
-msgstr ""
+msgstr "이 번호로 연락하는 모든 사람"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11456,7 +11471,7 @@ msgstr "예시"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr ""
+msgstr "예: 파란색 재킷 245,000 đ, 사이즈 S~L. 시내 배송 30,000 đ, 1~2일. 7일 이내 교환 가능."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
@@ -11714,12 +11729,12 @@ msgstr "파일은 유지되지만 실행 중인 프로그램은 중지됩니다.
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
-msgstr ""
+msgstr "고객이 받을 수 있는 파일"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files customers can get"
-msgstr ""
+msgstr "고객이 받을 수 있는 파일"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -11910,7 +11925,7 @@ msgstr "{trialDays}일 동안"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "For a number only the shop uses."
-msgstr ""
+msgstr "가게 전용 번호용입니다."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11943,7 +11958,7 @@ msgstr "시크릿 잊기"
 #. placeholder {0}: entry.question
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Forget the answer to {0}"
-msgstr ""
+msgstr "{0}에 대한 답변 잊기"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
@@ -12023,7 +12038,7 @@ msgstr "친구, X, 검색…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Friends and family are never read, saved or answered."
-msgstr ""
+msgstr "친구와 가족의 메시지는 읽거나 저장하거나 답변하지 않습니다."
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12303,7 +12318,7 @@ msgstr "Bot으로 이동"
 #. placeholder {0}: due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Goes out {0}, unless they write first"
-msgstr ""
+msgstr "먼저 연락이 없으면 {0}에 전송됩니다"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Gói của {organizationName}"
@@ -12540,7 +12555,7 @@ msgstr "다음 용도의 새 스킬을 만들도록 도와주세요: "
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
-msgstr ""
+msgstr "{channelName}에서 고객을 응대하는 방법을 설정하도록 도와주세요. 짧은 질문 몇 개를 한 뒤 설정해 주세요."
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
@@ -12641,7 +12656,7 @@ msgstr "높음"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Hold prices and offers I have not listed"
-msgstr ""
+msgstr "목록에 없는 가격과 할인 보류"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
@@ -12698,7 +12713,7 @@ msgstr "VNBot를 어떻게 알게 되셨나요?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "How files go out"
-msgstr ""
+msgstr "파일 전송 방식"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -12720,7 +12735,7 @@ msgstr "접근 권한을 얻는 방법"
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "How to get the key"
-msgstr ""
+msgstr "키 발급 방법"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -12803,7 +12818,7 @@ msgstr "다른 AI를 사용합니다"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "I will answer"
-msgstr ""
+msgstr "제가 답변할게요"
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13333,7 +13348,7 @@ msgstr "삭제되었거나 다른 사람의 페이지일 수 있습니다."
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr ""
+msgstr "가게의 실시간 현황을 보여줍니다. 준비되면 여기에 표시되어 가게에 고정할 수 있습니다. 페이지를 공유해도 실시간 고객 목록은 본인에게만 보입니다."
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -13746,7 +13761,7 @@ msgstr "최근 사용"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Lately"
-msgstr ""
+msgstr "최근"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -13809,7 +13824,7 @@ msgstr "왼쪽"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Left out for {customer}: {thing}"
-msgstr ""
+msgstr "{customer}에게 보내지 않음: {thing}"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
@@ -13826,7 +13841,7 @@ msgstr "봇이 이 컴퓨터를 사용하도록 허용"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Let the bot answer again"
-msgstr ""
+msgstr "봇이 다시 답변하게 하기"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -14063,7 +14078,7 @@ msgstr "컬렉션 불러오는 중…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading customers…"
-msgstr ""
+msgstr "고객 불러오는 중…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -14098,7 +14113,7 @@ msgstr "기억 설정을 불러오는 중…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading messages…"
-msgstr ""
+msgstr "메시지 불러오는 중…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14116,7 +14131,7 @@ msgstr "페이지 불러오는 중…"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Loading pages…"
-msgstr ""
+msgstr "페이지 불러오는 중…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14165,7 +14180,7 @@ msgstr "음성 서비스를 불러오는 중…"
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Loading your shop…"
-msgstr ""
+msgstr "가게 불러오는 중…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Loading Zalo…"
@@ -14306,7 +14321,7 @@ msgstr "컴퓨터 보기"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
-msgstr ""
+msgstr "가게 상품 검색"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
@@ -14336,6 +14351,11 @@ msgstr "세부정보 조회 중"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Looking up simple dishes for six…"
 msgstr "6인분 간단한 요리 찾는 중…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -14413,7 +14433,7 @@ msgstr "새 코드 만들기"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr ""
+msgstr "실시간 가게 목록으로 \"오늘의 가게\" 페이지를 만들어 주세요: 대기 중인 고객, 각 고객이 필요한 것, 보낸 내용, 제가 확인해야 할 사항."
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14680,11 +14700,11 @@ msgstr "소형 컴퓨터"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "May not have arrived. Check the chat in its own app."
-msgstr ""
+msgstr "도착하지 않았을 수 있습니다. 해당 앱에서 채팅을 확인하세요."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "May not have reached {customer}: {thing}"
-msgstr ""
+msgstr "{customer}에게 전달되지 않았을 수 있습니다: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
@@ -14935,7 +14955,7 @@ msgstr "그룹에 메시지"
 
 #: apps/web/src/pages/shell/composer/use-offline-sends.ts
 msgid "Message not sent"
-msgstr ""
+msgstr "메시지 전송 안 됨"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15269,7 +15289,7 @@ msgstr "다른 서비스"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "More settings"
-msgstr ""
+msgstr "추가 설정"
 
 #: packages/i18n/src/bot-template-copy.ts
 msgid "Morning briefing"
@@ -15281,12 +15301,12 @@ msgstr "가장 인기"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Most replies a day"
-msgstr ""
+msgstr "하루 최대 답변 수"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
-msgstr ""
+msgstr "하루 최대 답변 수"
 
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-reorder-list.tsx
@@ -15945,7 +15965,7 @@ msgstr "대화가 없습니다"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "No customer channel yet"
-msgstr ""
+msgstr "아직 고객 채널이 없습니다"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
@@ -15953,7 +15973,7 @@ msgstr "고객을 찾을 수 없습니다."
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "No customers yet"
-msgstr ""
+msgstr "아직 고객이 없습니다"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -15980,7 +16000,7 @@ msgstr "기록된 연동이 없습니다"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "No internet connection. Your draft is still here."
-msgstr ""
+msgstr "인터넷 연결이 없습니다. 초안은 그대로 남아 있습니다."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -15997,7 +16017,7 @@ msgstr "제한 없음"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No list"
-msgstr ""
+msgstr "목록 없음"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -16092,7 +16112,7 @@ msgstr "사용 가능한 모델 목록이 없습니다."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
-msgstr ""
+msgstr "여기를 채울 필요는 없습니다. 사람에게 말하듯 채팅에서 {botName}에게 알려주세요: “파란색 재킷 이제 200,000 đ야” 또는 “물어보면 이 가격표 보내줘”."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
@@ -16311,7 +16331,7 @@ msgstr "없음"
 #. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
-msgstr ""
+msgstr "아직 없어서 봇이 파일을 보내지 않습니다. 가격표나 카탈로그를 최대 {0}개까지 추가하세요."
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -16449,7 +16469,7 @@ msgstr "전송되지 않음. 탭하여 다시 시도"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Not sent. The customer has not seen this."
-msgstr ""
+msgstr "전송되지 않았습니다. 고객은 이 내용을 보지 못했습니다."
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts
@@ -16477,7 +16497,7 @@ msgstr "메모 {0}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Note about a customer"
-msgstr ""
+msgstr "고객 메모"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -16506,7 +16526,7 @@ msgstr "아직 기억한 내용이 없습니다"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Nothing right now."
-msgstr ""
+msgstr "지금은 없습니다."
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -16557,6 +16577,11 @@ msgstr "\"{title}\"({variant})이(가) 재입고되면 알려 주세요: {url}"
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "\"{title}\"이(가) 재입고되면 알려 주세요: {url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "번호"
@@ -16601,7 +16626,7 @@ msgstr "꺼짐"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
-msgstr ""
+msgstr "끄기: 보내기 전에 모든 답변을 직접 확인합니다."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16670,7 +16695,7 @@ msgstr "홈 화면을 길게 터치한 다음 편집 → 위젯 추가 → VNBot
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "On your shop"
-msgstr ""
+msgstr "내 가게"
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -16679,7 +16704,7 @@ msgstr "기기 내 받아쓰기를 사용할 수 없습니다. Mac의 음성 언
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "One key to connect your apps"
-msgstr ""
+msgstr "앱을 연결하는 하나의 키"
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -16726,7 +16751,7 @@ msgstr "소유자와 관리자만 연동을 볼 수 있습니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Only people who are not my Zalo friends"
-msgstr ""
+msgstr "내 Zalo 친구가 아닌 사람만"
 
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
@@ -16896,7 +16921,7 @@ msgstr "대화 열기"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open customer chats"
-msgstr ""
+msgstr "고객 채팅 열기"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
@@ -17024,7 +17049,7 @@ msgstr "이 번호의 휴대폰에서 Zalo를 열고 코드 스캐너를 눌러 
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
-msgstr ""
+msgstr "휴대폰에서 Zalo를 열고 “Zalo Bot Manager”를 검색하세요."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17888,7 +17913,7 @@ msgstr "고정"
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pin {0}"
-msgstr ""
+msgstr "{0} 고정"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18098,7 +18123,7 @@ msgstr "대화 기록 준비 중…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
-msgstr ""
+msgstr "봇 만들기(Create bot)를 누르세요. 이름은 “Bot”으로 시작해야 합니다(예: “Bot Lan Coffee”)."
 
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
@@ -18246,11 +18271,11 @@ msgstr "선제적 제안"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Product details customers can hear"
-msgstr ""
+msgstr "고객에게 안내할 수 있는 상품 정보"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Product list"
-msgstr ""
+msgstr "상품 목록"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -18263,7 +18288,7 @@ msgstr "상품"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Products and prices"
-msgstr ""
+msgstr "상품 및 가격"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -18462,7 +18487,7 @@ msgstr "시간 제한에 도달함"
 #. placeholder {0}: action.summary
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Reached today's {0} replies. {customer} waits for you."
-msgstr ""
+msgstr "오늘의 답변 한도 {0}개에 도달했습니다. {customer}님이 대기 중입니다."
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18475,7 +18500,7 @@ msgstr "반응"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read a customer's file"
-msgstr ""
+msgstr "고객 파일 읽기"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -18503,7 +18528,7 @@ msgstr "파일 읽기 및 쓰기"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read customer care"
-msgstr ""
+msgstr "고객 응대 읽기"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Read designs"
@@ -18600,6 +18625,11 @@ msgstr "통화 대화 기록 읽는 중"
 msgid "Reading chat history"
 msgstr "채팅 기록 읽는 중"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "이메일 읽는 중"
@@ -18635,6 +18665,11 @@ msgstr "페이지 읽는 중: {detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "스킬 읽는 중: {detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -19011,7 +19046,7 @@ msgstr "정보 기억하기"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Remember this answer for other customers"
-msgstr ""
+msgstr "다른 고객을 위해 이 답변 기억하기"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Remote access"
@@ -20627,7 +20662,7 @@ msgstr "일정 예약"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Schedule it"
-msgstr ""
+msgstr "일정 예약"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Schedule work for your bot to do regularly."
@@ -20946,23 +20981,23 @@ msgstr "다른 AI 서비스 보기"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "See the chat"
-msgstr ""
+msgstr "채팅 보기"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "See the exact amount on the payment page."
-msgstr ""
+msgstr "결제 페이지에서 정확한 금액을 확인하세요."
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "See what your bot is doing on its computer."
-msgstr ""
+msgstr "봇이 컴퓨터에서 무엇을 하고 있는지 확인하세요."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
-msgstr ""
+msgstr "고객을 확인하고 직접 답변하며 봇이 할 수 있는 일을 결정하세요"
 
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Seen"
-msgstr ""
+msgstr "읽음"
 
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
@@ -20979,7 +21014,7 @@ msgstr "{0} 선택"
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Select a card"
-msgstr ""
+msgstr "카드 선택"
 
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Select a conversation to read"
@@ -21014,7 +21049,7 @@ msgstr "선택한 사람"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Self-diagnosis"
-msgstr ""
+msgstr "자가 진단"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Self-hosted"
@@ -21032,19 +21067,19 @@ msgstr "자체 호스팅 가이드"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Self-hosting setup: install the CLI on the computer running VNBot, run this command to sign in, then select Verify."
-msgstr ""
+msgstr "셀프 호스팅 설정: VNBot을 실행하는 컴퓨터에 CLI를 설치하고 아래 명령으로 로그인한 뒤 확인을 누르세요."
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Selling"
-msgstr ""
+msgstr "판매"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Selling and helping customers"
-msgstr ""
+msgstr "판매 및 고객 지원"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sen"
-msgstr ""
+msgstr "Sen"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/app/mail/index.tsx
@@ -21094,11 +21129,11 @@ msgstr "새 코드 보내기"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
-msgstr ""
+msgstr "저장된 모델에 샘플 요청을 보냅니다. 제공업체에서 요금을 부과할 수 있습니다. 도구는 실행되지 않습니다."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send a shop file"
-msgstr ""
+msgstr "가게 파일 보내기"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -21107,7 +21142,7 @@ msgstr "채팅마다 고정된 세션 ID 보내기"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Send again"
-msgstr ""
+msgstr "다시 보내기"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -21121,7 +21156,7 @@ msgstr "파일로 보내기"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Send code"
-msgstr ""
+msgstr "코드 보내기"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Send data to {name}?"
@@ -21134,7 +21169,7 @@ msgstr "삭제 코드 보내기"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
-msgstr ""
+msgstr "이메일 보내기"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -21143,7 +21178,7 @@ msgstr "이메일을 보낼까요?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
-msgstr ""
+msgstr "이벤트 보내기"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -21160,7 +21195,7 @@ msgstr "검토 요청"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
-msgstr ""
+msgstr "메시지 보내기"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Send recording"
@@ -21189,7 +21224,7 @@ msgstr "이 프롬프트를 어시스턴트에 보내기"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
-msgstr ""
+msgstr "고객에게 보내기"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21198,11 +21233,11 @@ msgstr "대화 기록 보내기"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Send us the receipt"
-msgstr ""
+msgstr "영수증을 보내 주세요"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Send when a customer asks, and tell me"
-msgstr ""
+msgstr "고객이 요청하면 보내고 알려주기"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21217,16 +21252,21 @@ msgstr "보낸 사람"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
+msgstr "메시지 보내는 중"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
 msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
-msgstr ""
+msgstr "이메일 보내는 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
-msgstr ""
+msgstr "피드백 보내는 중"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Sending timed out. Check your connection and try again."
@@ -21234,7 +21274,7 @@ msgstr "전송 시간이 초과되었습니다. 연결을 확인하고 다시 �
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}에게 보내는 중: {thing}"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21265,11 +21305,11 @@ msgstr "보냄"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sent to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}에게 보냄: {thing}"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Separate email addresses with commas and delete any extra commas."
-msgstr ""
+msgstr "이메일 주소는 쉼표로 구분하고 불필요한 쉼표를 삭제하세요."
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -21303,7 +21343,7 @@ msgstr "서버 채팅 앱"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Server command"
-msgstr ""
+msgstr "서버 명령"
 
 #: apps/web/src/pages/auth/AdminDefaultsPage.tsx
 #: apps/web/src/pages/auth/AdminPage.tsx
@@ -21365,11 +21405,11 @@ msgstr "설정"
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
-msgstr ""
+msgstr "일정 설정"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Set a time for your bot to repeat a task."
-msgstr ""
+msgstr "봇이 작업을 반복할 시간을 설정하세요."
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
@@ -21377,11 +21417,11 @@ msgstr "이 스페이스에서 설정함"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
-msgstr ""
+msgstr "하위 봇 모델 설정"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
-msgstr ""
+msgstr "하위 지침 설정"
 
 #: apps/mobile/lib/collections/crm-sheets.tsx
 msgid "Set date"
@@ -21389,7 +21429,7 @@ msgstr "날짜 설정"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
-msgstr ""
+msgstr "채팅으로 설정하기"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -21429,28 +21469,28 @@ msgstr "VNBot 설정"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
-msgstr ""
+msgstr "봇 모델 설정 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up a group"
-msgstr ""
+msgstr "그룹 설정 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
-msgstr ""
+msgstr "이메일 주소 설정 중"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Setting up the bot computer (first start only)…"
-msgstr ""
+msgstr "봇 컴퓨터 설정 중(첫 시작 시에만)…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up the schedule"
-msgstr ""
+msgstr "일정 설정 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up your bots"
-msgstr ""
+msgstr "봇 설정 중"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -21548,7 +21588,7 @@ msgstr "“{title}” 공유"
 #. placeholder {0}: bot.name
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share {0}"
-msgstr ""
+msgstr "{0} 공유"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
@@ -21575,11 +21615,11 @@ msgstr "템플릿으로 공유"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Share bot"
-msgstr ""
+msgstr "봇 공유"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Share bots with coworkers and students by link"
-msgstr ""
+msgstr "링크로 동료나 학생과 봇 공유"
 
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Share data with {name}?"
@@ -21597,7 +21637,7 @@ msgstr "링크 공유"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share links"
-msgstr ""
+msgstr "공유 링크"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
@@ -21610,7 +21650,7 @@ msgstr "스페이스 공유"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Share this code privately with the operator. It expires in 24 hours and can be used once."
-msgstr ""
+msgstr "이 코드를 운영자에게 비공개로 공유하세요. 24시간 후 만료되며 한 번만 사용할 수 있습니다."
 
 #: apps/mobile/app/share.tsx
 msgid "Share to"
@@ -21657,11 +21697,11 @@ msgstr "공유된 봇"
 #. placeholder {0}: data.sharedByName
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Shared by {0}"
-msgstr ""
+msgstr "{0}님이 공유함"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Shared chat with {name}"
-msgstr ""
+msgstr "{name}님과 공유된 채팅"
 
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -21691,29 +21731,29 @@ msgstr "이름, 설명, 지침, 자동 실행, 스킬을 공유합니다. 채팅
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
-msgstr ""
+msgstr "셸"
 
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Shell commands"
-msgstr ""
+msgstr "셸 명령"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
-msgstr ""
+msgstr "내 컴퓨터의 셸"
 
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
-msgstr ""
+msgstr "가게"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shop overview"
-msgstr ""
+msgstr "가게 개요"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"
-msgstr ""
+msgstr "AI 계정을 사용하지 않는 짧은 예시"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21769,7 +21809,7 @@ msgstr "봇 표시"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Show chat"
-msgstr ""
+msgstr "채팅 보기"
 
 #: apps/mobile/components/thread/header/chat-route-header.tsx
 msgid "Show chats"
@@ -21845,7 +21885,7 @@ msgstr "사진 표시"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
-msgstr ""
+msgstr "상품 보기"
 
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -21888,7 +21928,7 @@ msgstr "마지막으로 확인한 값 표시 중"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
-msgstr ""
+msgstr "상품 보는 중"
 
 #: apps/mobile/components/thread/thread-error-notice.tsx
 msgid "Showing the last loaded messages."
@@ -21896,7 +21936,7 @@ msgstr "마지막으로 불러온 메시지를 표시하고 있습니다."
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Shown only once."
-msgstr ""
+msgstr "한 번만 표시됩니다."
 
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/mobile/components/thread/header/chat-route-header.tsx
@@ -21910,7 +21950,7 @@ msgstr "사이드 채팅"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
-msgstr ""
+msgstr "보조 채팅과 비공개 채팅의 첨부 파일은 남습니다. 크거나 읽을 수 없는 일부 파일은 누락될 수 있습니다. 원본을 삭제하기 전에 별도로 저장하세요."
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21978,11 +22018,11 @@ msgstr "{0}에 다시 로그인"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
-msgstr ""
+msgstr "{title}로 {host}에 로그인할까요?"
 
 #: packages/i18n/src/user-error.ts
 msgid "Sign in to ChatGPT again in Models settings, then call again."
-msgstr ""
+msgstr "모델 설정에서 ChatGPT에 다시 로그인한 후 다시 전화하세요."
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -21995,7 +22035,7 @@ msgstr "VNBot 로그인"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Sign in to Zalo OA"
-msgstr ""
+msgstr "Zalo OA 로그인"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in with demo account"
@@ -22078,7 +22118,7 @@ msgstr "{email}(으)로 로그인됨"
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Signing code"
-msgstr ""
+msgstr "서명 코드"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22109,7 +22149,7 @@ msgstr "로그인한 사이트는 이 스페이스의 모든 사람에게 로그
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Six, and one person is vegetarian."
-msgstr ""
+msgstr "6명이요. 한 명은 채식주의자입니다."
 
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Size"
@@ -22154,15 +22194,15 @@ msgstr "스킬"
 #. placeholder {0}: primary.skills.length
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 msgid "Skills ({0})"
-msgstr ""
+msgstr "스킬 ({0})"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
-msgstr ""
+msgstr "스킬은 업종에 맞게 고객과 대화하는 방법을 봇에게 가르칩니다. 연동에서 팩을 추가하거나 설정에서 직접 작성하세요."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills with customers"
-msgstr ""
+msgstr "고객 응대 스킬"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/computer.tsx
@@ -22190,7 +22230,7 @@ msgstr "건너뛰거나 배포 키"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Skip the example"
-msgstr ""
+msgstr "예시 건너뛰기"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
@@ -22223,7 +22263,7 @@ msgstr "건너뜀: {items}"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Sleeping"
-msgstr ""
+msgstr "대기 중"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Slide up to lock"
@@ -22231,7 +22271,7 @@ msgstr "위로 밀어 잠그기"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Small"
-msgstr ""
+msgstr "작음"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
@@ -22247,7 +22287,7 @@ msgstr "스누즈됨"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Số credits"
-msgstr ""
+msgstr "크레딧 수"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
@@ -22257,19 +22297,19 @@ msgstr "일부 로그인 정보가 저장되었을 수 있습니다. 파일을 �
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Some messages may be missing"
-msgstr ""
+msgstr "일부 메시지가 누락되었을 수 있습니다"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Some messages may be missing. Check {name} from {from} to {until}."
-msgstr ""
+msgstr "일부 메시지가 누락되었을 수 있습니다. {from}부터 {until}까지 {name}을(를) 확인하세요."
 
 #: apps/mobile/app/routine.tsx
 msgid "Some messages may be missing. Open this routine on the web to see when."
-msgstr ""
+msgstr "일부 메시지가 누락되었을 수 있습니다. 언제인지 확인하려면 웹에서 이 루틴을 여세요."
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
-msgstr ""
+msgstr "일부 플러그인 소스를 사용할 수 없습니다."
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
@@ -22281,7 +22321,7 @@ msgstr "일부 플러그인을 불러오지 못했습니다."
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Some recordings could not load. Their audio is still on this device."
-msgstr ""
+msgstr "일부 녹음을 불러오지 못했습니다. 오디오는 이 기기에 그대로 있습니다."
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -22447,7 +22487,7 @@ msgstr "음성 인식이 지연되었습니다. 마이크를 다시 사용하려
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
 msgid "Speech server"
-msgstr ""
+msgstr "음성 서버"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -22504,7 +22544,7 @@ msgstr "{trialDays}일 무료 체험 시작"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
-msgstr ""
+msgstr "클라우드 에이전트 시작"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start free trial"
@@ -22512,15 +22552,15 @@ msgstr "무료 체험 시작"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Start from a link"
-msgstr ""
+msgstr "링크에서 시작"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live from the VNBot menu or use your shortcut."
-msgstr ""
+msgstr "VNBot 메뉴나 단축키로 Live를 시작하세요."
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live with this shortcut"
-msgstr ""
+msgstr "이 단축키로 Live 시작"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22551,7 +22591,7 @@ msgstr "MCP 클라이언트에서 연결을 시작하세요."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Start trial"
-msgstr ""
+msgstr "무료 체험 시작"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start using VNBot"
@@ -22594,11 +22634,11 @@ msgstr "시작 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Starting a call"
-msgstr ""
+msgstr "통화 시작 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
-msgstr ""
+msgstr "클라우드 에이전트 시작 중"
 
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Starting microphone…"
@@ -22618,13 +22658,13 @@ msgstr "시작"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Starts"
-msgstr ""
+msgstr "시작"
 
 #. placeholder {0}: formatBillingDate(order.periodStartsAt, locale)
 #. placeholder {0}: formatBillingDate(order.startsAt, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Starts {0}, when your current plan ends."
-msgstr ""
+msgstr "현재 요금제가 끝나는 {0}에 시작됩니다."
 
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -22702,7 +22742,7 @@ msgstr "공유 중지"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
-msgstr ""
+msgstr "하위 에이전트 중지"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
@@ -22723,7 +22763,7 @@ msgstr "중지됨"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopped {tool}"
-msgstr ""
+msgstr "{tool} 중지됨"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -22732,20 +22772,20 @@ msgstr "중지되었습니다."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopping another bot’s work"
-msgstr ""
+msgstr "다른 봇의 작업 중지 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
-msgstr ""
+msgstr "도우미 중지 중"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Storage"
-msgstr ""
+msgstr "저장공간"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Storage error. Only {duration} confirmed saved."
-msgstr ""
+msgstr "저장공간 오류. {duration}만 저장 확인됨."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Store chat messages for batched memory extraction."
@@ -22765,11 +22805,11 @@ msgstr "답변 스트리밍"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Study and research"
-msgstr ""
+msgstr "학습 및 리서치"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "study plans, comparing sources"
-msgstr ""
+msgstr "학습 계획, 자료 비교"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: packages/i18n/src/identity-display.ts
@@ -22789,7 +22829,7 @@ msgstr "제목"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Subject"
-msgstr ""
+msgstr "제목"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22818,7 +22858,7 @@ msgstr "월 {price}에 구독"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to {name}"
-msgstr ""
+msgstr "{name} 구독"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to AI included"
@@ -22830,7 +22870,7 @@ msgstr "내 AI로 구독"
 
 #: packages/i18n/src/billing.ts
 msgid "Subscription"
-msgstr ""
+msgstr "구독"
 
 #: apps/mobile/lib/auth/use-subscription-sign-in.ts
 msgid "Subscription connected."
@@ -22843,7 +22883,7 @@ msgstr "구독 필요"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Sức mạnh máy"
-msgstr ""
+msgstr "머신 성능"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -22852,15 +22892,15 @@ msgstr "성공"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
-msgstr ""
+msgstr "승인 규칙 제안"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
-msgstr ""
+msgstr "팀 학습 제안"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Suggest writing to customers later"
-msgstr ""
+msgstr "나중에 고객에게 연락 제안"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/thread/chat-suggestions.tsx
@@ -22868,19 +22908,19 @@ msgstr ""
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/shell/chat/chat-suggestions.tsx
 msgid "Suggested next messages"
-msgstr ""
+msgstr "추천 다음 메시지"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Suggested next step"
-msgstr ""
+msgstr "추천 다음 단계"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
-msgstr ""
+msgstr "팀 학습 제안 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
-msgstr ""
+msgstr "승인 규칙 제안 중"
 
 #: apps/mobile/components/bots/memory-suggestions.tsx
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
@@ -22890,7 +22930,7 @@ msgstr "제안"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Suggests writing to customers later"
-msgstr ""
+msgstr "나중에 고객에게 연락 제안 중"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -22915,7 +22955,7 @@ msgstr "일요일"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sunday lunch"
-msgstr ""
+msgstr "일요일 점심"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Sunglasses"
@@ -22923,15 +22963,15 @@ msgstr "선글라스"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sương"
-msgstr ""
+msgstr "Sương"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Support"
-msgstr ""
+msgstr "지원"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Support info copied."
-msgstr ""
+msgstr "지원 정보가 복사되었습니다."
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
@@ -22940,7 +22980,7 @@ msgstr "VNBot 후원하기"
 
 #: apps/web/src/components/call/LiveVoiceNeeds.tsx
 msgid "Supported: {providers}, or your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "지원: {providers}, 또는 계정 음성의 ChatGPT 요금제."
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -22949,7 +22989,7 @@ msgstr "이미지 지원"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sure. How many people are coming?"
-msgstr ""
+msgstr "네, 몇 분이 오시나요?"
 
 #. Switches the account's timezone to this device's
 #: apps/mobile/app/(settings)/billing.tsx
@@ -22968,7 +23008,7 @@ msgstr "계정 전환, {0}(으)로 로그인됨"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Switch AI"
-msgstr ""
+msgstr "AI 전환"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -22996,7 +23036,7 @@ msgstr "{account}(으)로 전환"
 #: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Switch to {model} and retry"
-msgstr ""
+msgstr "{model}(으)로 전환하고 다시 시도"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Switch to {name}?"
@@ -23010,7 +23050,7 @@ msgstr "{place} 시간으로 전환할까요?"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Switch to {targetName}?"
-msgstr ""
+msgstr "{targetName}(으)로 전환할까요?"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Switch to {tierTargetName}?"
@@ -23042,7 +23082,7 @@ msgstr "서버를 전환하면 보내지 않은 메시지가 삭제됩니다."
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
-msgstr ""
+msgstr "컴퓨터 모드로 전환 중"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
@@ -23079,30 +23119,30 @@ msgstr "표"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker Desktop."
-msgstr ""
+msgstr "계정에 Docker Desktop 사용 권한이 없습니다."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker. Chạy lệnh sau, đăng xuất, đăng nhập lại rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "계정에 Docker 사용 권한이 없습니다. 아래 명령을 실행하고 로그아웃 후 다시 로그인한 뒤 앱을 재시작하세요."
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải về"
-msgstr ""
+msgstr "다운로드"
 
 #: apps/web/src/components/RemotePortal.tsx
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải VNBot"
-msgstr ""
+msgstr "VNBot 다운로드"
 
 #. placeholder {0}: file.name
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Take {0} off the list"
-msgstr ""
+msgstr "목록에서 {0} 제거"
 
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Take {0} off your shop"
-msgstr ""
+msgstr "가게에서 {0} 제거"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -23116,16 +23156,16 @@ msgstr "핸즈프리로 말하기"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "tặng 2 tháng"
-msgstr ""
+msgstr "2개월 무료"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bản của tôi"
-msgstr ""
+msgstr "내 복사본 만들기"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bot"
-msgstr ""
+msgstr "봇 만들기"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Tap Start within 10 minutes, or send {code} to {address}."
@@ -23137,7 +23177,7 @@ msgstr "10분 안에 시작을 탭하거나 <1>{address}</1>(으)로 <0>{code}</
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Tap the bot to wake it up"
-msgstr ""
+msgstr "봇을 탭하여 깨우기"
 
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Tap to open"
@@ -23153,19 +23193,19 @@ msgstr "작업"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
-msgstr ""
+msgstr "작업 카탈로그"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tất cả"
-msgstr ""
+msgstr "전체"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Tax code or citizen ID"
-msgstr ""
+msgstr "사업자번호 또는 신분증 번호"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Tax ID"
-msgstr ""
+msgstr "세금 ID"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
@@ -23173,7 +23213,7 @@ msgstr "작업 가르치기"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
-msgstr ""
+msgstr "봇이 재사용할 수 있는 작업 방식을 가르치세요."
 
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
@@ -23197,24 +23237,24 @@ msgstr "기술 세부 정보"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Technical work"
-msgstr ""
+msgstr "기술 작업"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
-msgstr ""
+msgstr "가게 정보 알려주기"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
-msgstr ""
+msgstr "봇에게 변경할 내용 말하기"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Tell us where you heard about VNBot"
-msgstr ""
+msgstr "VNBot을 알게 된 경로를 알려주세요"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Tells customers"
-msgstr ""
+msgstr "고객에게 안내"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Template"
@@ -23232,24 +23272,24 @@ msgstr "연결 테스트"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model"
-msgstr ""
+msgstr "모델 테스트"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model?"
-msgstr ""
+msgstr "모델을 테스트할까요?"
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Testing…"
-msgstr ""
+msgstr "테스트 중…"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Text processed"
-msgstr ""
+msgstr "처리된 텍스트"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
-msgstr ""
+msgstr "월"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Thanks for being an early user. Running VNBot in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
@@ -23311,19 +23351,19 @@ msgstr "이 서버에서 제공하지 않는 음성이어서 대신 {served}을(
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "The {trialDays}-day Standard trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
-msgstr ""
+msgstr "{trialDays}일 스탠다드 무료 체험에는 소형 봇 컴퓨터에서 약 10시간의 봇 작업이 포함됩니다. Zalo로 전화번호를 인증하세요. 카드는 필요 없습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "The API key is invalid. Check the connection."
-msgstr ""
+msgstr "API 키가 유효하지 않습니다. 연결을 확인하세요."
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will create the folder {folder}."
-msgstr ""
+msgstr "어시스턴트가 {folder} 폴더를 생성합니다."
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will run the command below."
-msgstr ""
+msgstr "어시스턴트가 아래 명령을 실행합니다."
 
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
@@ -23331,7 +23371,7 @@ msgstr "백업 모델이 응답하지 못했습니다. 크레딧을 확인하거
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
-msgstr ""
+msgstr "봇이 고객에게 말하기 전에 먼저 물어봅니다."
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23360,11 +23400,11 @@ msgstr "제공업체의 주간 한도에 도달해 봇이 답변하지 못했습
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
-msgstr ""
+msgstr "봇이 나중에 연락할 것을 제안합니다"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot wanted to name a price or offer you have not listed"
-msgstr ""
+msgstr "봇이 목록에 없는 가격이나 할인을 제시하려 했습니다"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -23381,15 +23421,15 @@ msgstr "소리가 끊겨 통화가 종료되었습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "The call ended. Check the chat before calling again."
-msgstr ""
+msgstr "통화가 종료되었습니다. 다시 걸기 전에 채팅을 확인하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its task limit. Start a new call."
-msgstr ""
+msgstr "통화가 작업 한도에 도달했습니다. 새 통화를 시작하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its time limit. Start a new call."
-msgstr ""
+msgstr "통화가 시간 한도에 도달했습니다. 새 통화를 시작하세요."
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -23398,16 +23438,16 @@ msgstr "발신자의 요청:"
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer changed. Refresh its status and try again."
-msgstr ""
+msgstr "컴퓨터가 변경되었습니다. 상태를 새로고침하고 다시 시도하세요."
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
-msgstr ""
+msgstr "컴퓨터 연결이 끊어졌습니다. 전화를 끊고 다시 연결하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer did not start. Try again."
-msgstr ""
+msgstr "컴퓨터가 시작되지 않았습니다. 다시 시도하세요."
 
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
@@ -23424,12 +23464,12 @@ msgstr "컴퓨터가 마지막으로 저장된 작업 공간으로 돌아갑니�
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer is in use. Wait for it to finish and try again."
-msgstr ""
+msgstr "컴퓨터가 사용 중입니다. 끝날 때까지 기다린 후 다시 시도하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer stopped responding. Try again."
-msgstr ""
+msgstr "컴퓨터 응답이 중지되었습니다. 다시 시도하세요."
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "The computer your bots work on."
@@ -23442,19 +23482,19 @@ msgstr "통화 연결이 끊어졌습니다"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
-msgstr ""
+msgstr "고객이 마지막으로 메시지를 보낸 지 48시간이 넘었습니다. Zalo 요금이 부과되므로 봇이 중지했습니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
-msgstr ""
+msgstr "고객이 마지막으로 메시지를 보낸 지 7일이 넘어 Zalo 정책상 봇이 먼저 메시지를 보낼 수 없습니다."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount bought additional credits."
-msgstr ""
+msgstr "초과 금액으로 추가 크레딧을 구매했습니다."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount extended your plan."
-msgstr ""
+msgstr "초과 금액으로 요금제 기간이 연장되었습니다."
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
@@ -23466,12 +23506,12 @@ msgstr "{names} 그룹도 각 그룹의 메시지, 파일, 페이지와 함께 �
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
-msgstr ""
+msgstr "최신 릴리스를 읽을 수 없습니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "The microphone is in use. End the call or dictation first."
-msgstr ""
+msgstr "마이크가 사용 중입니다. 먼저 통화나 받아쓰기를 종료하세요."
 
 #: packages/i18n/src/voice.ts
 msgid "The model couldn't answer. Check your model credits or switch models."
@@ -23504,11 +23544,11 @@ msgstr "모델 제공업체에서 오류를 반환했습니다."
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model replied without the expected tool call."
-msgstr ""
+msgstr "모델이 예상된 도구 호출 없이 응답했습니다."
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model returned a valid tool call."
-msgstr ""
+msgstr "모델이 유효한 도구 호출을 반환했습니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23517,15 +23557,15 @@ msgstr "모델이 사용할 수 없는 응답을 반환했습니다. 다시 시�
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model test timed out."
-msgstr ""
+msgstr "모델 테스트 시간이 초과되었습니다."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts as soon as VNBot confirms full payment."
-msgstr ""
+msgstr "VNBot이 전체 결제를 확인하면 새 요금제가 즉시 시작됩니다."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
-msgstr ""
+msgstr "새 요금제는 지금 시작되며 이번 기간의 차액을 결제합니다."
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -23533,7 +23573,7 @@ msgstr "소유자가 링크를 끄거나 페이지를 삭제했을 수 있습니
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
-msgstr ""
+msgstr "이 컴퓨터의 소유자가 아직 Composio 키를 추가하지 않았습니다."
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -23587,7 +23627,7 @@ msgstr "선택한 기억 서비스는 현재 빌드에서 사용할 수 없습�
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server accepted the request but the reply was incomplete."
-msgstr ""
+msgstr "서버가 요청을 수락했지만 응답이 불완전합니다."
 
 #: apps/mobile/lib/api/api.ts
 #: apps/mobile/lib/devices/paired-phone.ts
@@ -23596,7 +23636,7 @@ msgstr "요청을 시작하는 중 서버가 변경되었습니다"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server denied access. Check the connection credentials."
-msgstr ""
+msgstr "서버가 접근을 거부했습니다. 연결 자격 증명을 확인하세요."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -23614,7 +23654,7 @@ msgstr "서버에 문제가 발생했습니다. 잠시 후 다시 시도하세�
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server returned an error. Check the model, thinking level and protocol or try again later."
-msgstr ""
+msgstr "서버가 오류를 반환했습니다. 모델, 사고 수준, 프로토콜을 확인하거나 나중에 다시 시도하세요."
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "The server's environment sets these clients until you add one here."
@@ -23622,11 +23662,11 @@ msgstr "여기에서 클라이언트를 추가하기 전까지는 서버 환경�
 
 #: packages/i18n/src/user-error.ts
 msgid "The service has run out of credit."
-msgstr ""
+msgstr "서비스의 크레딧이 부족합니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "The service took too long to respond. Try again."
-msgstr ""
+msgstr "서비스 응답 시간이 너무 깁니다. 다시 시도하세요."
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
@@ -23635,7 +23675,7 @@ msgstr "공유 링크가 더 이상 작동하지 않음"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "The Space owner's connection is selected. You can also choose your own."
-msgstr ""
+msgstr "스페이스 소유자의 연결이 선택되었습니다. 본인 연결을 선택할 수도 있습니다."
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -23650,7 +23690,7 @@ msgstr "사용하지 않은 차액은 다음 청구서에 적립됩니다."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The value left on your current plan is deducted."
-msgstr ""
+msgstr "현재 요금제의 남은 가치가 차감됩니다."
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
@@ -23663,7 +23703,7 @@ msgstr "상대방"
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
-msgstr ""
+msgstr "봇 스토어에서 직원 추가"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Theme"
@@ -23672,7 +23712,7 @@ msgstr "테마"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Theo mức của từng người"
-msgstr ""
+msgstr "각자 요금제에 따름"
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
@@ -23706,7 +23746,7 @@ msgstr "이 조직의 모든 스페이스에 대한 접근 권한을 잃습니�
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Thiết lập"
-msgstr ""
+msgstr "설정"
 
 #: apps/web/src/pages/shell/point-ask/point-ask-send.ts
 msgid "Things picked on screen can only be sent to one bot."
@@ -23732,7 +23772,7 @@ msgstr "생각 깊이"
 #: apps/web/src/components/call/CallCard.tsx
 msgctxt "call status"
 msgid "Thinking"
-msgstr ""
+msgstr "생각 중"
 
 #. placeholder {0}: thinkingLevelLabel(displayedThinking)
 #: apps/web/src/pages/model-settings/models-in-use.tsx
@@ -23757,7 +23797,7 @@ msgstr "생각 중…"
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is being updated. Try again."
-msgstr ""
+msgstr "이 계정이 업데이트 중입니다. 다시 시도하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
@@ -23765,19 +23805,19 @@ msgstr "이 계정은 비활성화되었습니다"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr ""
+msgstr "이 계정이 다른 곳의 Zalo Web에 열려 있습니다. 그곳에서 닫은 뒤 다시 연결하세요."
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
-msgstr ""
+msgstr "이 계정 또는 전화번호는 이미 무료 체험을 사용했을 수 있습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
-msgstr ""
+msgstr "이 작업은 이 컴퓨터에서 사용할 수 없습니다. 상태를 확인하거나 소유자에게 도움을 요청하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "This action needs approval each time. Choose Ask or Block."
-msgstr ""
+msgstr "이 작업은 매번 승인이 필요합니다. 묻기 또는 차단을 선택하세요."
 
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
@@ -23785,7 +23825,7 @@ msgstr "메시지 필터도 함께 삭제됩니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
-msgstr ""
+msgstr "이 앱은 사용할 수 없습니다. 다른 앱을 선택하거나 관리자에게 활성화를 요청하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -23803,7 +23843,7 @@ msgstr "이 백업을 읽지 못했습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot already has a linked chat. Unlink it in Settings first."
-msgstr ""
+msgstr "이 봇에는 이미 연결된 채팅이 있습니다. 먼저 설정에서 연결을 해제하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -23816,7 +23856,7 @@ msgstr "이 봇에는 이름이 없습니다. 검토하여 이름을 지정하�
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr ""
+msgstr "이 봇은 앱 접근 권한이 필요합니다. 앱 관리자에게 권한을 요청하세요."
 
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
@@ -23854,11 +23894,11 @@ msgstr "이 전화는 더 이상 울리지 않습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This call model is unavailable. Choose another model in Voice settings."
-msgstr ""
+msgstr "이 통화 모델은 사용할 수 없습니다. 음성 설정에서 다른 모델을 선택하세요."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
-msgstr ""
+msgstr "몇 분 정도 걸릴 수 있습니다."
 
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
@@ -23881,24 +23921,24 @@ msgstr "이 코드는 만료되었습니다. 다시 시작하세요."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This code has expired."
-msgstr ""
+msgstr "이 코드는 만료되었습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
-msgstr ""
+msgstr "이 컴퓨터는 타이머로 깨울 수 없습니다. 상태를 확인하거나 다른 컴퓨터를 선택하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
-msgstr ""
+msgstr "이 컴퓨터가 아직 봇 접근을 허용하지 않았습니다. 데스크톱 앱에서 설정 → 봇 컴퓨터를 열고 “봇이 이 컴퓨터를 사용하도록 허용”을 켜세요."
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "This computer must be on at {onAt}."
-msgstr ""
+msgstr "이 컴퓨터는 {onAt}에 켜져 있어야 합니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer stopped working. Recover the computer to rebuild it."
-msgstr ""
+msgstr "이 컴퓨터가 작동을 멈췄습니다. 컴퓨터를 복구하여 재구성하세요."
 
 #: apps/mobile/app/(settings)/computers.tsx
 msgid "This computer will stop running bots for your account"
@@ -23907,11 +23947,11 @@ msgstr "이 컴퓨터는 더 이상 내 계정의 봇을 실행하지 않습니�
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
-msgstr ""
+msgstr "이 컴퓨터의 시스템이 손상되었습니다. 컴퓨터를 복구하여 재구성하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
-msgstr ""
+msgstr "이 연결에는 추가 권한이 필요합니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23964,15 +24004,15 @@ msgstr "이 이메일에는 이미 계정이 있습니다. 이전과 같은 방�
 
 #: packages/i18n/src/user-error.ts
 msgid "This email is not approved for VNBot yet"
-msgstr ""
+msgstr "이 이메일은 아직 VNBot에서 승인되지 않았습니다"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
-msgstr ""
+msgstr "이 작업으로 해당 사용자에게 이미 등록된 모든 기기의 접근 권한이 종료됩니다."
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "This export is missing some board data. Keep the originals for these boards."
-msgstr ""
+msgstr "이 내보내기에는 일부 보드 데이터가 누락되어 있습니다. 해당 보드의 원본을 보관하세요."
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is newer than VNBot can read. Update VNBot and try again."
@@ -24002,7 +24042,7 @@ msgstr "이 파일은 너무 커서 미리볼 수 없습니다. 공유하여 다
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."
-msgstr ""
+msgstr "이 ID와 bot-으로 시작하는 ID는 VNBot 전용으로 예약되어 있습니다."
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
@@ -24010,7 +24050,7 @@ msgstr "이미 사용된 가져오기입니다. 파일을 다시 선택하세요
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "This installation"
-msgstr ""
+msgstr "이 설치"
 
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 msgid "This invitation is no longer valid."
@@ -24022,7 +24062,7 @@ msgstr "이 초대 링크는 더 이상 유효하지 않습니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This is the quickest one. I suggest it."
-msgstr ""
+msgstr "가장 빠른 방법입니다. 이 방법을 추천합니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -24045,7 +24085,7 @@ msgstr "이 모델은 이미지를 읽을 수 없습니다. 이미지를 지원�
 
 #: packages/i18n/src/run-error.ts
 msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr ""
+msgstr "현재 로그인으로는 이 모델을 사용할 수 없습니다. 설정에서 다른 모델을 선택하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24054,7 +24094,7 @@ msgstr "이 모델은 일시적으로 사용할 수 없습니다. {time} 이후�
 
 #: packages/i18n/src/run-error.ts
 msgid "This model provider is not allowed on this server."
-msgstr ""
+msgstr "이 모델 제공업체는 이 서버에서 허용되지 않습니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24077,11 +24117,11 @@ msgstr "이번 달 컴퓨터 시간을 모두 사용했습니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This month's Zalo messages are used up."
-msgstr ""
+msgstr "이번 달 Zalo 메시지를 모두 사용했습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This network has reached its daily code limit. Try tomorrow or use another network."
-msgstr ""
+msgstr "이 네트워크가 일일 코드 한도에 도달했습니다. 내일 시도하거나 다른 네트워크를 사용하세요."
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "This note changed"
@@ -24135,7 +24175,7 @@ msgstr "이 비밀번호는 데이터 유출에서 발견되었습니다. 다른
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay."
-msgstr ""
+msgstr "이 컴퓨터를 사용하는 모든 봇의 모든 데이터(웹사이트 로그인 포함)가 영구적으로 삭제됩니다. 채팅은 유지됩니다."
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
@@ -24162,24 +24202,24 @@ msgstr "이 휴대전화"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price and QR code are good until {heldUntil}. After that, create a new order instead of paying with this code."
-msgstr ""
+msgstr "이 가격과 QR 코드는 {heldUntil}까지 유효합니다. 그 이후에는 이 코드로 결제하지 말고 새 주문을 생성하세요."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price is good until {heldUntil}. After that, the amount left may change."
-msgstr ""
+msgstr "이 가격은 {heldUntil}까지 유효합니다. 그 이후에는 남은 금액이 변경될 수 있습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This private model server is blocked. Ask your administrator to allow the connection."
-msgstr ""
+msgstr "이 비공개 모델 서버는 차단되었습니다. 관리자에게 연결 허용을 요청하세요."
 
 #: apps/mobile/app/dashboard/index.tsx
 msgid "This prompt is no longer awaiting an answer."
-msgstr ""
+msgstr "이 프롬프트는 더 이상 답변을 기다리고 있지 않습니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
-msgstr ""
+msgstr "이 녹음은 이미 열려 있습니다. 먼저 그곳에서 닫으세요."
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
@@ -24224,11 +24264,11 @@ msgstr "이 재설정 링크는 유효하지 않거나 만료되었습니다"
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "This room only"
-msgstr ""
+msgstr "이 방만"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine can run when a connected app reports an event, such as a new order."
-msgstr ""
+msgstr "연결된 앱이 새 주문 등의 이벤트를 보고할 때 이 루틴을 실행할 수 있습니다."
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -24236,7 +24276,7 @@ msgstr "이 자동 실행은 더 이상 존재하지 않습니다"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "This saved connection is unavailable until you verify it again."
-msgstr ""
+msgstr "이 저장된 연결은 다시 확인할 때까지 사용할 수 없습니다."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
@@ -24269,11 +24309,11 @@ msgstr "이 서버는 이미 연결되어 있습니다. 다시 인증하려면 �
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
-msgstr ""
+msgstr "이 서버는 하나의 서비스를 통해 Gmail, Google Drive, GitHub 및 기타 앱에 로그인합니다. 키를 한 번만 붙여넣고 각 앱을 탭 한 번으로 연결하세요."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
-msgstr ""
+msgstr "이 서버에 포함된 음성은 실시간 통화를 지원하지 않습니다. 본인 음성 제공업체를 연결하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24286,19 +24326,19 @@ msgstr "이 설정 링크는 유효하지 않거나 만료되었습니다."
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link does not exist."
-msgstr ""
+msgstr "이 공유 링크가 존재하지 않습니다."
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link has expired."
-msgstr ""
+msgstr "이 공유 링크가 만료되었습니다."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
-msgstr ""
+msgstr "이 공유 컴퓨터는 비공개 채팅에서 사용할 수 없습니다. 봇 또는 스페이스 소유자가 봇 설정에서 대화 모드를 변경할 수 있습니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "This sign-in link has expired. Connect the account again."
-msgstr ""
+msgstr "이 로그인 링크가 만료되었습니다. 계정을 다시 연결하세요."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "This sign-in method isn’t linked. Continue with email and leave the password blank to get a code."
@@ -24316,7 +24356,7 @@ msgstr "이 스페이스에는 별도의 보관함이 있습니다. 이 스페�
 
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "This Space uses its own voice settings."
-msgstr ""
+msgstr "이 스페이스는 자체 음성 설정을 사용합니다."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -24334,15 +24374,15 @@ msgstr "이 템플릿이 방금 업데이트되었습니다. 다시 확인하세
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
-msgstr ""
+msgstr "이 대화록은 여러 메시지로 나뉘어 전송됩니다."
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "This types the login's authenticator code."
-msgstr ""
+msgstr "로그인의 인증 코드를 입력합니다."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "이 음성은 말할 수 있지만 앱을 제어할 수 없습니다. 계정 음성에서 ChatGPT 요금제를 선택하세요."
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
@@ -24350,7 +24390,7 @@ msgstr "이번 주"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
-msgstr ""
+msgstr "이 Zalo Bot은 이미 다른 서비스에 연결되어 있습니다. 그곳에서 연결을 해제한 뒤 다시 연결하세요."
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24379,11 +24419,11 @@ msgstr "종료"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Thử lại"
-msgstr ""
+msgstr "다시 시도"
 
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Thường"
-msgstr ""
+msgstr "보통"
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -24391,7 +24431,7 @@ msgstr "목요일"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Ticket"
-msgstr ""
+msgstr "티켓"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Tie"
@@ -24399,11 +24439,11 @@ msgstr "넥타이"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tiện lợi"
-msgstr ""
+msgstr "편리함"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Tiếp tục thanh toán"
-msgstr ""
+msgstr "결제 계속하기"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24412,7 +24452,7 @@ msgstr "시간"
 
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Time limit reached"
-msgstr ""
+msgstr "시간 한도에 도달했습니다"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -24456,7 +24496,7 @@ msgstr "종료"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "To"
-msgstr ""
+msgstr "받는 사람"
 
 #. placeholder {0}: day(filters.dateRange.to)
 #: apps/web/src/pages/space/ActivityList.tsx
@@ -24496,7 +24536,7 @@ msgstr "오늘"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Today at the shop"
-msgstr ""
+msgstr "오늘의 가게"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"
@@ -24522,12 +24562,12 @@ msgstr "시도 횟수가 너무 많습니다. 몇 분 후 다시 시도하세요
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many calls. Wait a moment and try again."
-msgstr ""
+msgstr "통화가 너무 많습니다. 잠시 후 다시 시도하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Too many computer requests. Try again later."
-msgstr ""
+msgstr "컴퓨터 요청이 너무 많습니다. 나중에 다시 시도하세요."
 
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Too many for one import. Untick some, then import the rest after."
@@ -24535,11 +24575,11 @@ msgstr "한 번에 가져오기에는 너무 많습니다. 일부 선택을 해�
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again later."
-msgstr ""
+msgstr "요청이 너무 많습니다. 나중에 다시 시도하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again shortly."
-msgstr ""
+msgstr "요청이 너무 많습니다. 잠시 후 다시 시도하세요."
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Too many sign-in attempts. Wait a moment before trying again."
@@ -24586,7 +24626,7 @@ msgstr "도구"
 
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Tools and commands"
-msgstr ""
+msgstr "도구 및 명령"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 msgid "Tools for your bot."
@@ -24594,7 +24634,7 @@ msgstr "봇을 위한 도구입니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
-msgstr ""
+msgstr "회의 계정을 충전한 후 다시 시도하세요."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Topic"
@@ -24682,12 +24722,12 @@ msgstr "대화 기록은 이 스페이스와 공유됩니다."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer content"
-msgstr ""
+msgstr "이체 내용"
 
 #. placeholder {0}: formatBillingAmount(remainingAmount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer the remaining {0} with the same transfer content below to activate your plan."
-msgstr ""
+msgstr "요금제를 활성화하려면 아래 동일한 이체 내용으로 남은 {0}을(를) 이체하세요."
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "Transport"
@@ -24699,7 +24739,7 @@ msgstr "트레이"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Tre"
-msgstr ""
+msgstr "Tre"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
@@ -24708,7 +24748,7 @@ msgstr "사람처럼 대하기"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Trên Ubuntu hoặc Debian, chạy lệnh sau."
-msgstr ""
+msgstr "Ubuntu 또는 Debian에서는 아래 명령을 실행하세요."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24728,11 +24768,11 @@ msgstr "악용을 막기 위해 체험 기간에는 시간이 더 적게 제공�
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "trigger"
-msgstr ""
+msgstr "트리거"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Trò chuyện khi máy bot đang tắt không tốn credits."
-msgstr ""
+msgstr "봇 컴퓨터가 꺼져 있을 때의 채팅은 크레딧을 소모하지 않습니다."
 
 #: apps/web/src/components/ErrorNotice.tsx
 msgid "Troubleshoot"
@@ -24783,7 +24823,7 @@ msgstr "다시 시도"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Try again in {retrySeconds}s."
-msgstr ""
+msgstr "{retrySeconds}초 후 다시 시도하세요."
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -24837,7 +24877,7 @@ msgstr "다시 시도하세요."
 
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Try asking your bot"
-msgstr ""
+msgstr "봇에게 물어보기"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
@@ -24846,7 +24886,7 @@ msgstr "사용해 보기"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Try it: write to it from another Zalo account."
-msgstr ""
+msgstr "해보기: 다른 Zalo 계정에서 메시지를 보내 보세요."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24871,16 +24911,16 @@ msgstr "켜기"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 msgid "Turn on admin access to set these apps up yourself."
-msgstr ""
+msgstr "이 앱들을 직접 설정하려면 관리자 권한을 켜세요."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Turn on remote access"
-msgstr ""
+msgstr "원격 접근 켜기"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Turned on"
-msgstr ""
+msgstr "켜짐"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -24921,11 +24961,11 @@ msgstr "섹션 없음"
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Unavailable"
-msgstr ""
+msgstr "사용 불가"
 
 #: packages/i18n/src/voice.ts
 msgid "Unavailable connection"
-msgstr ""
+msgstr "사용할 수 없는 연결"
 
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
@@ -24935,7 +24975,7 @@ msgstr "사용할 수 없는 조직 모델"
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Underpaid"
-msgstr ""
+msgstr "부족 결제"
 
 #: apps/mobile/components/cards/change-undo.tsx
 #: apps/mobile/components/media/image-markup.tsx
@@ -24946,15 +24986,15 @@ msgstr "실행 취소"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Undo changes"
-msgstr ""
+msgstr "변경 사항 취소"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Ứng dụng đã thử khởi động Docker. Hãy mở Docker rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "앱이 Docker 시작을 시도했습니다. Docker를 연 다음 앱을 재시작하세요."
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Ứng dụng kết nối"
-msgstr ""
+msgstr "연결된 앱"
 
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Unified inbox"
@@ -24972,16 +25012,16 @@ msgstr "단위"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Unit"
-msgstr ""
+msgstr "단위"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Unknown"
-msgstr ""
+msgstr "알 수 없음"
 
 #: packages/i18n/src/run-error.ts
 msgid "Unknown model for that provider"
-msgstr ""
+msgstr "해당 제공업체에 알 수 없는 모델입니다"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -24995,7 +25035,7 @@ msgstr "목록에 없는 모델"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsUnlock.tsx
 msgid "Unlock Cloud operations"
-msgstr ""
+msgstr "클라우드 운영 잠금 해제"
 
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/mobile/components/calls/floating-call.ios.tsx
@@ -25065,7 +25105,7 @@ msgstr "지원하지 않는 파일 형식: {0}"
 #. placeholder {0}: i18n.date(new Date(commerce.data.demoEndsAt), { dateStyle: "medium" })
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Until {0}."
-msgstr ""
+msgstr "{0}까지."
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -25105,7 +25145,7 @@ msgstr "최대 {limit}개 사이트."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Up to {members} people"
-msgstr ""
+msgstr "최대 {members}명"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Up to {vcpus} vCPU and {memoryGb} GB, {hours} Standard computer hours a month"
@@ -25132,7 +25172,7 @@ msgstr "업데이트"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update “{name}”?"
-msgstr ""
+msgstr "“{name}”을(를) 업데이트할까요?"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update available"
@@ -25140,7 +25180,7 @@ msgstr "업데이트 가능"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
-msgstr ""
+msgstr "봇 업데이트"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Update failed"
@@ -25156,11 +25196,11 @@ msgstr "{name}의 업데이트: {text}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
-msgstr ""
+msgstr "그룹 업데이트"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update group “{name}”?"
-msgstr ""
+msgstr "그룹 “{name}”을(를) 업데이트할까요?"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -25170,7 +25210,7 @@ msgstr "지침을 업데이트할까요?"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
-msgstr ""
+msgstr "환경설정 업데이트"
 
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Update progress"
@@ -25183,11 +25223,11 @@ msgstr "업데이트가 필요합니다"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
-msgstr ""
+msgstr "일정 업데이트"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
-msgstr ""
+msgstr "메모장 업데이트"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update server"
@@ -25195,11 +25235,11 @@ msgstr "서버 업데이트"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
-msgstr ""
+msgstr "스킬 업데이트"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
-msgstr ""
+msgstr "티켓 업데이트"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
 msgid "Update VNBot to connect your calendar from the desktop app."
@@ -25234,31 +25274,31 @@ msgstr "{name}의 컴퓨터 업데이트 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating a schedule"
-msgstr ""
+msgstr "일정 업데이트 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
-msgstr ""
+msgstr "봇 설정 업데이트 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
-msgstr ""
+msgstr "그룹 업데이트 중: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating instructions"
-msgstr ""
+msgstr "지침 업데이트 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
-msgstr ""
+msgstr "환경설정 업데이트 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
-msgstr ""
+msgstr "일정 업데이트 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
-msgstr ""
+msgstr "메모장 업데이트 중"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Updating server…"
@@ -25266,11 +25306,11 @@ msgstr "서버 업데이트 중…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating settings"
-msgstr ""
+msgstr "설정 업데이트 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
-msgstr ""
+msgstr "스킬 업데이트 중: {detail}"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Updating Team Computer"
@@ -25278,11 +25318,11 @@ msgstr "팀 컴퓨터 업데이트 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your calendar"
-msgstr ""
+msgstr "캘린더 업데이트 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your task list"
-msgstr ""
+msgstr "할 일 목록 업데이트 중"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -25313,11 +25353,11 @@ msgstr "URL"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US East"
-msgstr ""
+msgstr "미국 동부"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US West"
-msgstr ""
+msgstr "미국 서부"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
@@ -25327,7 +25367,7 @@ msgstr "사용량"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Usage level"
-msgstr ""
+msgstr "사용 수준"
 
 #: packages/i18n/src/run-error.ts
 msgid "Usage limit reached. Retrying at {time}. Switch models to continue now."
@@ -25355,7 +25395,7 @@ msgstr "{0} 사용"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use {app} on your computer?"
-msgstr ""
+msgstr "컴퓨터에서 {app}을(를) 사용할까요?"
 
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
@@ -25377,7 +25417,7 @@ msgstr "2~64자를 사용하세요"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use a browser"
-msgstr ""
+msgstr "브라우저 사용"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Use a custom server"
@@ -25386,7 +25426,7 @@ msgstr "사용자 지정 서버 사용"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Use a dedicated API key and set a spending limit with your provider if available."
-msgstr ""
+msgstr "전용 API 키를 사용하고 가능하면 제공업체에서 지출 한도를 설정하세요."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -25408,7 +25448,7 @@ msgstr "같은 이메일 주소의 계정을 사용하세요"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use an app on your computer?"
-msgstr ""
+msgstr "컴퓨터의 앱을 사용할까요?"
 
 #: apps/mobile/app/meeting-calendar.tsx
 msgid "Use an app password made for VNBot. VNBot reads your upcoming meetings, and you choose which ones your bot joins."
@@ -25424,7 +25464,7 @@ msgstr "클라우드만 사용"
 
 #: apps/web/src/pages/settings/ServerAdminRow.tsx
 msgid "Use Copy command to include the launcher that loads your server settings."
-msgstr ""
+msgstr "서버 설정을 로드하는 런처를 포함하려면 명령 복사를 사용하세요."
 
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
@@ -25479,7 +25519,7 @@ msgstr "비밀번호는 보호된 입력을 사용하세요."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
-msgstr ""
+msgstr "서비스 사용"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Use Sessions"
@@ -25491,7 +25531,7 @@ msgstr "스페이스 기본값 사용"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use the computer"
-msgstr ""
+msgstr "컴퓨터 사용"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Use up to {ROUTINE_EVENT_CONTAINS_MAX} words or phrases of at most {ROUTINE_EVENT_PHRASE_MAX_LENGTH} characters each."
@@ -25508,7 +25548,7 @@ msgstr "VNBot 크레딧 사용"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Use VNBot on your computer"
-msgstr ""
+msgstr "내 컴퓨터에서 VNBot 사용"
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25521,7 +25561,7 @@ msgstr "스크립트와 다른 에이전트에서 봇 사용"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your business's Official Account."
-msgstr ""
+msgstr "비즈니스 공식 계정을 사용합니다."
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
@@ -25529,11 +25569,11 @@ msgstr "ChatGPT 또는 Claude 구독을 사용하거나, API 키를 추가하거
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
-msgstr ""
+msgstr "내 컴퓨터 사용"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Use your existing AI subscription"
-msgstr ""
+msgstr "기존 AI 구독 사용"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your own AI or ours"
@@ -25545,7 +25585,7 @@ msgstr "내 키 사용"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your own Zalo number. Community plugin."
-msgstr ""
+msgstr "내 Zalo 번호 사용. 커뮤니티 플러그인."
 
 #. placeholder {0}: formatRelativeTime(key.lastUsedAt)
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
@@ -25588,7 +25628,7 @@ msgstr "사용자 이름 입력란 레이블"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Uses a little of your own AI."
-msgstr ""
+msgstr "본인 AI를 조금 사용합니다."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Uses computer hours while idle."
@@ -25612,32 +25652,32 @@ msgstr "이 서버의 {source} 자격 증명으로 {provider}에 접근합니다
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
-msgstr ""
+msgstr "{name} 사용 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
-msgstr ""
+msgstr "{server}: {tool} 사용 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
-msgstr ""
+msgstr "{tool} 사용 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
-msgstr ""
+msgstr "도구 사용 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Using an app"
-msgstr ""
+msgstr "앱 사용 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
-msgstr ""
+msgstr "서비스 사용 중: {detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
-msgstr ""
+msgstr "페이지 사용 중"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Using your API key"
@@ -25649,11 +25689,11 @@ msgstr "내 API 키를 사용 중입니다. 무료 플랜이 {freeUntil}에 종�
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
-msgstr ""
+msgstr "내 컴퓨터 사용 중"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "UTM source"
-msgstr ""
+msgstr "UTM 소스"
 
 #: apps/mobile/components/vault/login-fields-editor.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -25691,11 +25731,11 @@ msgstr "옵션은 최대 {RESTOCK_VARIANT_MAX}자까지 입력할 수 있습니�
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "VAT"
-msgstr ""
+msgstr "VAT"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "VAT invoice details saved"
-msgstr ""
+msgstr "VAT 세금계산서 정보가 저장되었습니다"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25712,15 +25752,15 @@ msgstr "보관함 가득 참"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification attempts left ({checksLeft})."
-msgstr ""
+msgstr "인증 시도 남은 횟수 ({checksLeft})."
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code"
-msgstr ""
+msgstr "인증 코드"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code is invalid or expired"
-msgstr ""
+msgstr "인증 코드가 유효하지 않거나 만료되었습니다"
 
 #: apps/mobile/components/models/cli-connection-section.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -25751,7 +25791,7 @@ msgstr "버전"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "Version {targetTag} is available."
-msgstr ""
+msgstr "{targetTag} 버전을 사용할 수 있습니다."
 
 #: apps/mobile/app/artifact.tsx
 msgid "Versions"
@@ -25774,15 +25814,15 @@ msgstr "동영상 모델"
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Việc đầu tiên"
-msgstr ""
+msgstr "첫 번째 일"
 
 #: apps/web/src/lib/locale/local-timezone.ts
 msgid "Vietnam time"
-msgstr ""
+msgstr "베트남 시간"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Vietnamese documentation"
-msgstr ""
+msgstr "베트남어 문서"
 
 #: apps/mobile/components/integrations/integration-plugins.tsx
 msgid "View all"
@@ -25813,7 +25853,7 @@ msgstr "게시물 보기"
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "View Pro plan"
-msgstr ""
+msgstr "Pro 요금제 보기"
 
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 msgid "View profile"
@@ -25826,11 +25866,11 @@ msgstr "소스 보기"
 
 #: apps/mobile/components/thread/reply-line.tsx
 msgid "View thread"
-msgstr ""
+msgstr "스레드 보기"
 
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 msgid "View thread: {excerpt}"
-msgstr ""
+msgstr "스레드 보기: {excerpt}"
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -25843,7 +25883,7 @@ msgstr "대화 기록 보기: {platform}, {time}"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Viewer"
-msgstr ""
+msgstr "뷰어"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -25861,19 +25901,19 @@ msgstr "VNBot"
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
-msgstr ""
+msgstr "VNBot이 업데이트 설정을 읽을 수 없습니다. 서버 관리자에게 접근 권한 확인을 요청하세요."
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"
-msgstr ""
+msgstr "VNBot Cloud"
 
 #: apps/web/src/components/billing/Benefits.tsx
 msgid "VNBot Cloud is coming soon."
-msgstr ""
+msgstr "VNBot Cloud가 곧 출시됩니다."
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
-msgstr ""
+msgstr "VNBot Cloud가 곧 출시됩니다. Windows, macOS, Linux용 무료 VNBot 데스크톱 앱을 다운로드하여 바로 시작하세요."
 
 #: apps/mobile/components/billing/prepaid-plans.tsx
 #: apps/web/src/components/billing/PrepaidCloudTerms.tsx
@@ -25882,7 +25922,7 @@ msgstr "VNBot Cloud는 사용자가 연결한 AI로 봇을 실행합니다."
 
 #: apps/web/src/pages/auth/AuthFields.tsx
 msgid "VNBot community"
-msgstr ""
+msgstr "VNBot 커뮤니티"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -25891,15 +25931,15 @@ msgstr "VNBot 크레딧"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "VNBot for teams on your infrastructure"
-msgstr ""
+msgstr "자사 인프라의 팀을 위한 VNBot"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
-msgstr ""
+msgstr "VNBot은 봇에게 책상, 컴퓨터, 기억력을 제공합니다. 두뇌는 VNBot이 아닌 AI 회사에 결제하는 본인 AI 요금제입니다."
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot is restarting. Wait a moment and call again."
-msgstr ""
+msgstr "VNBot이 재시작 중입니다. 잠시 후 다시 전화하세요."
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25917,11 +25957,11 @@ msgstr "음성"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Voice calls are off on this server."
-msgstr ""
+msgstr "이 서버에서는 음성 통화가 꺼져 있습니다."
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Voice calls were turned off. Hang up to close this call."
-msgstr ""
+msgstr "음성 통화가 꺼졌습니다. 전화를 끊어 종료하세요."
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Voice calls work best with a connected voice provider in Voice settings."
@@ -25933,7 +25973,7 @@ msgstr "음성 채팅"
 
 #: packages/i18n/src/user-error.ts
 msgid "Voice connection failed. Check Voice settings and try again."
-msgstr ""
+msgstr "음성 연결에 실패했습니다. 음성 설정을 확인하고 다시 시도하세요."
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25943,7 +25983,7 @@ msgstr "음성 ID"
 #: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgid "Voice isn’t set up for calls on this device."
-msgstr ""
+msgstr "이 기기에는 통화용 음성이 설정되어 있지 않습니다."
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -25966,7 +26006,7 @@ msgstr "음성 설정이 변경되었습니다. 다시 시도하세요."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
-msgstr ""
+msgstr "VNBot 키로 사용하는 음성, 이미지, 영상 기능은 곧 출시됩니다"
 
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -25998,19 +26038,19 @@ msgstr "Chrome 페어링을 기다리는 중입니다. Chrome 확장 프로그�
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "마이크 오디오 대기 중…"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "마이크 오디오 대기 중…"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Waiting for network"
-msgstr ""
+msgstr "네트워크 대기 중"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
-msgstr ""
+msgstr "로그인 대기 중…"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Waiting for this bot’s response."
@@ -26018,11 +26058,11 @@ msgstr "이 봇의 응답을 기다리는 중입니다."
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Waiting for transfer confirmation…"
-msgstr ""
+msgstr "이체 확인 대기 중…"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Waiting for you"
-msgstr ""
+msgstr "답변 대기 중"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
@@ -26039,7 +26079,7 @@ msgstr "서비스 응답 대기 중"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Waiting for Zalo"
-msgstr ""
+msgstr "Zalo 대기 중"
 
 #: apps/web/src/lib/chat/roster-status.ts
 msgid "Waiting in line…"
@@ -26047,7 +26087,7 @@ msgstr "줄에서 기다리는 중…"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
-msgstr ""
+msgstr "보류 중"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Waiting sound"
@@ -26064,7 +26104,7 @@ msgstr "깨우기"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Wake your bot"
-msgstr ""
+msgstr "봇 깨우기"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -26074,33 +26114,33 @@ msgstr "지갑"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
-msgstr ""
+msgstr "봇이 더 많은 작업을 할 수 있도록 앱을 연결할까요?"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want your bot to do something differently next time?"
-msgstr ""
+msgstr "다음번에 봇이 다르게 행동하길 원하시나요?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Wants a file"
-msgstr ""
+msgstr "파일 요청"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
-msgstr ""
+msgstr "이체 내역을 확인하고 있습니다"
 
 #. placeholder {0}: formatBillingAmount(order.receivedAmount, order.currency, locale)
 #. placeholder {1}: formatBillingAmount(order.amount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
-msgstr ""
+msgstr "{1} 중 {0}을(를) 받았습니다."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
-msgstr ""
+msgstr "웹 가져오기"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
-msgstr ""
+msgstr "웹 검색"
 
 #: packages/i18n/src/chat/working-label.ts
 msgid "Web searches · {count}"
@@ -26125,7 +26165,7 @@ msgstr "웹훅"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Webhook address"
-msgstr ""
+msgstr "웹훅 주소"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
@@ -26162,11 +26202,11 @@ msgstr "매주"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly meal plan, outing schedule"
-msgstr ""
+msgstr "주간 식단, 나들이 일정"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly posts, photo ideas"
-msgstr ""
+msgstr "주간 게시물, 사진 아이디어"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -26187,11 +26227,11 @@ msgstr "{0}에게 허용되는 작업"
 #. placeholder {0}: channel.botName
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What {0} knows about your shop"
-msgstr ""
+msgstr "{0}이(가) 가게에 대해 아는 것"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
-msgstr ""
+msgstr "{customer}에게 전달되는 내용"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -26203,7 +26243,7 @@ msgstr "이 스페이스에서 무엇을 사용할 수 있나요?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What customers may hear"
-msgstr ""
+msgstr "고객이 들을 수 있는 내용"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "What do you most want VNBot to help with?"
@@ -26250,7 +26290,7 @@ msgstr "이 루틴이 실행될 때마다 무엇을 해야 하나요?"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "What this bot can do"
-msgstr ""
+msgstr "이 봇이 할 수 있는 일"
 
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
@@ -26273,7 +26313,7 @@ msgstr "감시 대상"
 #: apps/web/src/pages/shell/feature-list.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "What VNBot can do"
-msgstr ""
+msgstr "VNBot이 할 수 있는 일"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
@@ -26281,7 +26321,7 @@ msgstr "결과물"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr ""
+msgstr "판매 상품, 가격, 배송, 반품, 영업시간. 봇은 고객에게 이 내용만 안내하므로 비공개 정보는 제외하세요."
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26289,7 +26329,7 @@ msgstr "봇이 채팅 사이에 기억하는 내용."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "What’s included"
-msgstr ""
+msgstr "포함된 내용"
 
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "What's new"
@@ -26297,11 +26337,11 @@ msgstr "새로운 기능"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "What’s taking most of your time these days?"
-msgstr ""
+msgstr "요즘 가장 시간이 많이 드는 일은 무엇인가요?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or other chats for them. Skills change how it talks, never that."
-msgstr ""
+msgstr "고객이 무엇을 쓰더라도 {botName}은(는) 파일, 메모리, 앱, 컴퓨터 또는 다른 채팅을 열 수 없습니다. 스킬은 말투만 바꾸며 이 제한은 바뀌지 않습니다."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -26313,7 +26353,7 @@ msgstr "WhatsApp AI 어시스턴트는 EEA, BR, TR에서만 사용할 수 있습
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "When a bot asks for your approval, its conversation context and card appear here."
-msgstr ""
+msgstr "봇이 승인을 요청하면 대화 맥락과 카드가 여기에 표시됩니다."
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -26340,7 +26380,7 @@ msgstr "작업을 완료하거나 입력이 필요할 때"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "When someone writes to your shop, the chat shows here."
-msgstr ""
+msgstr "누군가 가게로 메시지를 보내면 채팅이 여기에 표시됩니다."
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
@@ -26370,15 +26410,15 @@ msgstr "사용 시점"
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "When you’re away"
-msgstr ""
+msgstr "자리 비움 시"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Where customers heard about VNBot"
-msgstr ""
+msgstr "VNBot을 알게 된 경로"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Where did you hear about VNBot?"
-msgstr ""
+msgstr "VNBot을 어디에서 알게 되셨나요?"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Where it runs"
@@ -26390,15 +26430,15 @@ msgstr "봇이 결제에 사용하는 곳."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Which bot answers customers?"
-msgstr ""
+msgstr "어떤 봇이 고객에게 답변할까요?"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use {displayName}?"
-msgstr ""
+msgstr "어떤 봇이 {displayName}을(를) 사용할 수 있나요?"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use it?"
-msgstr ""
+msgstr "어떤 봇이 사용할 수 있나요?"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
@@ -26406,19 +26446,19 @@ msgstr "봇이 사용하는 LLM."
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Which one?"
-msgstr ""
+msgstr "어느 쪽인가요?"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
-msgstr ""
+msgstr "해결할 수 있는 사람: AI 제공업체."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the Space owner."
-msgstr ""
+msgstr "해결할 수 있는 사람: 스페이스 소유자."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: you."
-msgstr ""
+msgstr "해결할 수 있는 사람: 본인."
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -26440,11 +26480,11 @@ msgstr "보기 권한"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
-msgstr ""
+msgstr "누구에게 답변할까요?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Will write to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}에게 보낼 예정: {thing}"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26465,16 +26505,16 @@ msgstr "{names} 제외"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Without a connection, your Team Computers are unavailable. VNBot only removes the connection. Your provider may keep the machine running and charge you."
-msgstr ""
+msgstr "연결이 없으면 팀 컴퓨터를 사용할 수 없습니다. VNBot은 연결만 제거합니다. 제공업체에서 머신이 계속 실행되어 요금이 부과될 수 있습니다."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Without one your bot can’t start working. Sign up on the AI company’s page, then come back here to connect it."
-msgstr ""
+msgstr "이것이 없으면 봇이 작업을 시작할 수 없습니다. AI 회사 페이지에서 가입한 뒤 여기로 돌아와 연결하세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Wizard hat"
-msgstr ""
+msgstr "마법사 모자"
 
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
@@ -26489,7 +26529,7 @@ msgstr "업무"
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "workflow"
-msgstr ""
+msgstr "워크플로"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
@@ -26540,7 +26580,7 @@ msgstr "워크스페이스"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
-msgstr ""
+msgstr "워크스페이스 캘린더"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
@@ -26549,7 +26589,7 @@ msgstr "워크스페이스 파일"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Would you like your bot to do this again on a schedule?"
-msgstr ""
+msgstr "봇이 이 작업을 일정에 따라 반복하도록 할까요?"
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
@@ -26563,15 +26603,15 @@ msgstr "메시지 작성"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit documents"
-msgstr ""
+msgstr "문서 작성 및 편집"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit presentations"
-msgstr ""
+msgstr "프레젠테이션 작성 및 편집"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
-msgstr ""
+msgstr "파일 쓰기"
 
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Write manually"
@@ -26579,7 +26619,7 @@ msgstr "직접 작성"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
-msgstr ""
+msgstr "{name}에게 보내기"
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -26587,58 +26627,58 @@ msgstr "이 자동 실행이 할 일을 적어 주세요."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Write your answer to {customer}"
-msgstr ""
+msgstr "{customer}에게 보낼 답변 작성"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
-msgstr ""
+msgstr "{detail} 작성 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a draft"
-msgstr ""
+msgstr "초안 작성 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
-msgstr ""
+msgstr "파일 작성 중"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a message"
-msgstr ""
+msgstr "메시지 작성 중"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
-msgstr ""
+msgstr "페이지 코드 작성 중"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Writing…"
-msgstr ""
+msgstr "작성 중…"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Xác nhận"
-msgstr ""
+msgstr "확인"
 
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Xem"
-msgstr ""
+msgstr "보기"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Xem gói"
-msgstr ""
+msgstr "요금제 보기"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Xem khác biệt"
-msgstr ""
+msgstr "차이 보기"
 
 #: apps/mobile/components/computers/computer-size-row.tsx
 msgid "Xóa bớt file trong máy bot để sao lưu lại."
-msgstr ""
+msgstr "다시 백업하려면 봇 컴퓨터의 파일을 줄여 주세요."
 
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Xuất file bot"
-msgstr ""
+msgstr "봇 파일 내보내기"
 
 #: packages/i18n/src/billing.ts
 msgid "year"
@@ -26657,7 +26697,7 @@ msgstr "연간 −{percent}%"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Yearly offer"
-msgstr ""
+msgstr "연간 혜택"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/components/views/board-view.tsx
@@ -26694,20 +26734,20 @@ msgstr "나"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You agree to each one. Never at night, and not once they write first."
-msgstr ""
+msgstr "각 항목마다 직접 동의합니다. 밤에는 보내지 않으며, 고객이 먼저 연락한 후에도 보내지 않습니다."
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You answer"
-msgstr ""
+msgstr "직접 답변"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering this customer. {botName} is resting."
-msgstr ""
+msgstr "직접 이 고객에게 답변하고 있습니다. {botName}은(는) 쉬고 있습니다."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "You can choose the same level as in your chats or a stricter one."
-msgstr ""
+msgstr "채팅과 같은 수준 또는 더 엄격한 수준을 선택할 수 있습니다."
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -26728,7 +26768,7 @@ msgstr "보유한 크레딧으로 VNBot를 체험할 수 있습니다. 크레딧
 
 #: packages/i18n/src/user-error.ts
 msgid "You can't erase this computer."
-msgstr ""
+msgstr "이 컴퓨터는 지울 수 없습니다."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -26745,7 +26785,7 @@ msgstr "친구가 새 카드로 체험을 시작하면 나는 한 달 무료를 
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "You have already imported a bot from this share link."
-msgstr ""
+msgstr "이 공유 링크에서 이미 봇을 가져왔습니다."
 
 #: packages/i18n/src/integration-summary.ts
 msgid "You need an active Space in this organization to view integrations."
@@ -26754,15 +26794,15 @@ msgstr "연동을 보려면 이 조직에 활성 스페이스가 있어야 합�
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "You read every reply first"
-msgstr ""
+msgstr "모든 답변을 먼저 확인합니다"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You read replies before they go out"
-msgstr ""
+msgstr "전송 전에 답변을 확인합니다"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"
-msgstr ""
+msgstr "{customer}에게 보내지 않음으로 거부: {thing}"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "You're a server admin"
@@ -26778,11 +26818,11 @@ msgstr "서버 관리자가 아닙니다"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of this month's included AI usage."
-msgstr ""
+msgstr "이번 달 포함된 AI 사용량을 모두 소진했습니다."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of VNBot credits."
-msgstr ""
+msgstr "VNBot 크레딧이 모두 소진되었습니다."
 
 #: apps/mobile/lib/models/model-sign-in.ts
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -26816,7 +26856,7 @@ msgstr "내 계정"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Your account email is not allowed to use this share link."
-msgstr ""
+msgstr "이 계정 이메일은 이 공유 링크를 사용할 수 없습니다."
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Your account voice was saved, but this phone couldn’t save the change."
@@ -26832,7 +26872,7 @@ msgstr "계정이 만들어졌습니다."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your AI"
-msgstr ""
+msgstr "내 AI"
 
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -26855,19 +26895,19 @@ msgstr "내 봇"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot is awake!"
-msgstr ""
+msgstr "봇이 깨어났습니다!"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Your bot needs an AI account to reply. You can connect one now or later."
-msgstr ""
+msgstr "봇이 답변하려면 AI 계정이 필요합니다. 지금 또는 나중에 연결할 수 있습니다."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot needs an AI plan to work"
-msgstr ""
+msgstr "봇이 작동하려면 AI 요금제가 필요합니다"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Your bot uses your AI account to read the link and asks you to confirm what it finds."
-msgstr ""
+msgstr "봇이 AI 계정을 사용하여 링크를 읽고 찾은 내용을 확인하도록 요청합니다."
 
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
@@ -26902,11 +26942,11 @@ msgstr "변경 사항이 저장되지 않았습니다. 연결을 확인하세요
 
 #: packages/i18n/src/user-error.ts
 msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
-msgstr ""
+msgstr "ChatGPT 요금제의 음성 시간이 남지 않았습니다. 나중에 시도하거나 음성 설정에서 다른 통화 모델을 선택하세요."
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
-msgstr ""
+msgstr "Composio API 키"
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Your computer joined a local network. Restart the local server to allow phones."
@@ -26919,11 +26959,11 @@ msgstr "컴퓨터 디스크가 거의 가득 찼습니다. 더 이상 필요 없
 
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "Your connection key no longer works"
-msgstr ""
+msgstr "연결 키가 더 이상 작동하지 않습니다"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."
-msgstr ""
+msgstr "현재 요금제의 가치가 이 요금제보다 높습니다. 연간 요금제를 선택하거나 기간 종료 후 전환하세요."
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Your data"
@@ -26935,15 +26975,15 @@ msgstr "평일 아침마다 하루 일정을 한눈에 보여 줍니다"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses the server's model."
-msgstr ""
+msgstr "이 스페이스의 기본값은 서버 모델을 사용합니다."
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses VNBot credits."
-msgstr ""
+msgstr "이 스페이스의 기본값은 VNBot 크레딧을 사용합니다."
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses your own connection."
-msgstr ""
+msgstr "이 스페이스의 기본값은 본인 연결을 사용합니다."
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -26966,7 +27006,7 @@ msgstr "사용 중인 모델 제공업체"
 
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
-msgstr ""
+msgstr "모델 제공업체"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26979,7 +27019,7 @@ msgstr "이름"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Your next order will not be filled in for you. Orders still waiting for an invoice keep their details until it is issued."
-msgstr ""
+msgstr "다음 주문에는 자동 입력되지 않습니다. 세금계산서 발급 대기 중인 주문은 발급될 때까지 정보를 유지합니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26993,11 +27033,11 @@ msgstr "사용 중인 OpenRouter"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
-msgstr ""
+msgstr "조직에서 이 설정을 제한하고 있습니다. 묻기를 선택하거나 관리자에게 문의하세요."
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Your other pages"
-msgstr ""
+msgstr "다른 페이지"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
@@ -27017,7 +27057,7 @@ msgstr "체험 기간이 끝나면 요금제가 연 {price}(으)로 바뀝니다
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Your plan becomes {price} / year."
-msgstr ""
+msgstr "요금제는 연 {price}이 됩니다."
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Your plan becomes {price} when your trial ends."
@@ -27053,11 +27093,11 @@ msgstr "서비스가 아직 페어링되지 않았습니다. 페어링 명령을
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Your provider may charge you for Team Computers in Spaces you own. Dedicated computers cannot use this connection."
-msgstr ""
+msgstr "소유한 스페이스의 팀 컴퓨터에 대해 제공업체가 요금을 부과할 수 있습니다. 전용 컴퓨터는 이 연결을 사용할 수 없습니다."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
-msgstr ""
+msgstr "녹음은 텍스트로 변환되며 들려 달라고 요청한 내용은 소리 내어 읽힙니다."
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
@@ -27069,7 +27109,7 @@ msgstr "세션이 만료되었습니다"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"
-msgstr ""
+msgstr "가게 페이지 및 메시지"
 
 #: apps/mobile/components/models/model-sign-in-action.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -27104,7 +27144,7 @@ msgstr "나만의 AI 봇 팀"
 
 #: apps/web/src/pages/Welcome.tsx
 msgid "Your team of always-on bots<0/>that you can give real work to."
-msgstr ""
+msgstr "항상 켜져 있어 실제 일을 맡길 수 있는<0/>봇 팀."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -27123,7 +27163,7 @@ msgstr "체험판 컴퓨터 시간을 모두 사용했습니다."
 
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 msgid "Your unsent files are still on this device. Try loading them again."
-msgstr ""
+msgstr "보내지 않은 파일이 이 기기에 남아 있습니다. 다시 불러와 보세요."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -27132,55 +27172,55 @@ msgstr "보관함이 가득 찼습니다. 더 이상 필요 없는 항목을 삭
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
-msgstr ""
+msgstr "음성 제공업체 계정의 크레딧이 부족합니다. 그곳에서 충전하거나 설정에서 다른 음성을 선택하세요."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
-msgstr ""
+msgstr "음성 제공업체가 실시간 통화를 지원하지 않습니다. 지원하는 제공업체를 선택하세요."
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice settings changed. Start a new call."
-msgstr ""
+msgstr "음성 설정이 변경되었습니다. 새 통화를 시작하세요."
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"
-msgstr ""
+msgstr "Zalo 커뮤니티"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not accept this. Check that you pasted all of it."
-msgstr ""
+msgstr "Zalo에서 수락하지 않았습니다. 전체를 붙여넣었는지 확인하세요."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."
-msgstr ""
+msgstr "Zalo 공식 기능이 아니므로 계정이 잠길 수 있습니다. 예비 번호를 사용하세요. 본인 책임입니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo does not accept this kind of file."
-msgstr ""
+msgstr "Zalo는 이 파일 형식을 허용하지 않습니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is asking the bot to slow down. It goes on by itself in a while."
-msgstr ""
+msgstr "Zalo가 봇에게 속도를 줄이도록 요청했습니다. 잠시 후 자동으로 계속됩니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is not answering right now. The bot keeps trying."
-msgstr ""
+msgstr "지금 Zalo가 응답하지 않습니다. 봇이 계속 시도하고 있습니다."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot."
-msgstr ""
+msgstr "Zalo OA에는 인터넷에서 접근 가능한 주소가 필요합니다. 먼저 이 컴퓨터의 원격 접근을 켜거나 Zalo Bot을 사용하세요."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sends you a code. Copy all of it and paste it here."
-msgstr ""
+msgstr "Zalo가 코드를 보냅니다. 전체를 복사해서 여기에 붙여넣으세요."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sign-in code"
-msgstr ""
+msgstr "Zalo 로그인 코드"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo signed this account out. Connect it again."
-msgstr ""
+msgstr "Zalo가 이 계정을 로그아웃했습니다. 다시 연결하세요."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx

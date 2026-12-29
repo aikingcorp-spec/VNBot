@@ -349,7 +349,7 @@ msgstr "{0} आपको कॉल कर रहा है"
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
-msgstr ""
+msgstr "{0} कनेक्ट नहीं है, इसलिए {1} वहाँ किसी को जवाब नहीं देता।"
 
 #. placeholder {0}: updated.name
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -372,7 +372,7 @@ msgstr "{0} KB"
 #. placeholder {0}: untold.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} knows nothing about your shop yet, so it asks you about everything."
-msgstr ""
+msgstr "{0} को अभी आपकी दुकान के बारे में कुछ नहीं पता, इसलिए वह आपसे सब कुछ पूछता है।"
 
 #. placeholder {0}: usd(creditsUsd)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -551,7 +551,7 @@ msgstr "{botCount, plural, one {{name} और उसका # बॉट हटा
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
-msgstr ""
+msgstr "{botName} इस ग्राहक को जवाब दे रहा है।"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1092,7 +1092,7 @@ msgstr "{provider} अनुरोधों की दर सीमित कर
 
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr ""
+msgstr "{provider} अस्थायी रूप से अनुपलब्ध है। थोड़ी देर में फिर से कोशिश करें।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1815,7 +1815,7 @@ msgstr "{title} को कार्ट में जोड़ें"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Add a backup AI"
-msgstr ""
+msgstr "बैकअप AI जोड़ें"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -1836,7 +1836,7 @@ msgstr "डिवाइस जोड़ें"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Add a file"
-msgstr ""
+msgstr "फ़ाइल जोड़ें"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a file or folder to watch"
@@ -2179,7 +2179,7 @@ msgstr "एडमिन"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr ""
+msgstr "इस कंप्यूटर पर अभी एडमिन एक्सेस चालू नहीं है। इसे चालू करने के लिए गाइड खोलें।"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2223,7 +2223,7 @@ msgstr "के बाद (सेकंड)"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr ""
+msgstr "इसके बाद ग्राहक अगले दिन तक आपका इंतज़ार करते हैं, ताकि आपका AI खत्म न हो।"
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2766,11 +2766,11 @@ msgstr "ग्राहकों को सीधे Zalo पर जवाब �
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answer customers without asking me"
-msgstr ""
+msgstr "मुझसे पूछे बिना ग्राहकों को जवाब दें"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
-msgstr ""
+msgstr "ग्रुप में नाम लेने पर जवाब दें"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -2787,7 +2787,7 @@ msgstr "उत्तर: {answer}"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answers you taught it"
-msgstr ""
+msgstr "आपके सिखाए गए जवाब"
 
 #: packages/i18n/src/model-provider.ts
 msgid "Anthropic Messages"
@@ -3125,7 +3125,7 @@ msgstr "पूछें"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Ask {botName} for a page"
-msgstr ""
+msgstr "{botName} से पेज माँगें"
 
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
@@ -3148,7 +3148,7 @@ msgstr "पहले पूछें"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me each time"
-msgstr ""
+msgstr "हर बार मुझसे पूछें"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3169,7 +3169,7 @@ msgstr "समूह को डिलीट करने या उसका इ
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask the shop's owner"
-msgstr ""
+msgstr "दुकान के मालिक से पूछें"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -3220,6 +3220,11 @@ msgstr "दूसरे बॉट से मदद मांग रहे है
 msgid "Asking the bot"
 msgstr "बॉट से पूछ रहे हैं"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "आपसे प्रश्न पूछ रहे हैं"
@@ -3230,7 +3235,7 @@ msgstr "आपको नियंत्रण लेने के लिए क�
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
-msgstr ""
+msgstr "डिलीवरी के बारे में पूछता है"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3239,11 +3244,11 @@ msgstr "आपके ऐप्स में कुछ भी भेजने, �
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks for a discount"
-msgstr ""
+msgstr "छूट माँगता है"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
-msgstr ""
+msgstr "ऐसा कुछ पूछता है जो बॉट नहीं जानता"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -3515,7 +3520,7 @@ msgstr "टिप्पणियों पर वापस जाएँ"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Back to customers"
-msgstr ""
+msgstr "ग्राहकों पर वापस जाएँ"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -4632,7 +4637,7 @@ msgstr "आपके द्वारा मंज़ूर किए गए य�
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Care"
-msgstr ""
+msgstr "ग्राहक सेवा"
 
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
@@ -4697,11 +4702,11 @@ msgstr "बॉट बदलें"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change customer care"
-msgstr ""
+msgstr "ग्राहक सेवा बदलें"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
-msgstr ""
+msgstr "बदलें कि आपका बॉट ग्राहकों का ध्यान कैसे रखता है?"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4746,6 +4751,11 @@ msgstr "बदलावों की सूची"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "बदलाव अगली बार कंप्यूटर शुरू होने पर लागू होंगे। वैकल्पिक ब्राउज़र पहली बार उपयोग पर डाउनलोड होते हैं और उनके साइन-इन अलग होते हैं।"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "बदला जा रहा है…"
@@ -4756,7 +4766,7 @@ msgstr "चैनल"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
-msgstr ""
+msgstr "चैनल"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -5049,6 +5059,11 @@ msgstr "टास्क और स्किल्स जांच रहे ह�
 msgid "Checking the schedule"
 msgstr "शेड्यूल जांच रहे हैं"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "उपयोग जांच रहे हैं"
@@ -5200,7 +5215,7 @@ msgstr "कलेक्शन चुनें"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Choose a customer to read the chat."
-msgstr ""
+msgstr "चैट पढ़ने के लिए कोई ग्राहक चुनें।"
 
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
@@ -6350,7 +6365,7 @@ msgstr "iMessage कनेक्ट करें"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Connect it"
-msgstr ""
+msgstr "कनेक्ट करें"
 
 #: packages/i18n/src/import-need.ts
 msgid "Connect it again"
@@ -6394,7 +6409,7 @@ msgstr "वेब या डेस्कटॉप ऐप में अपना 
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
-msgstr ""
+msgstr "अपनी दुकान का Zalo कनेक्ट करें। वहाँ लिखने वाले ग्राहक यहाँ दिखेंगे और आपका बॉट उन्हें जवाब देगा।"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 #: apps/web/src/pages/space/Shop.tsx
@@ -6847,7 +6862,7 @@ msgstr "टेक्स्ट कॉपी करें"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Copy the bot's instructions"
-msgstr ""
+msgstr "बॉट के निर्देश कॉपी करें"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Copy the three codes from the app back here."
@@ -6903,7 +6918,7 @@ msgstr "स्रोत नहीं जोड़ा जा सका"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Could not add this file"
-msgstr ""
+msgstr "यह फ़ाइल नहीं जोड़ी जा सकी"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
@@ -6927,7 +6942,7 @@ msgstr "बॉट आर्काइव नहीं किया जा सक�
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
-msgstr ""
+msgstr "{botName} से नहीं पूछा जा सका"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -7001,7 +7016,7 @@ msgstr "प्लान बदला नहीं जा सका"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not change this page"
-msgstr ""
+msgstr "यह पेज बदला नहीं जा सका"
 
 #: apps/mobile/components/settings/space-availability.tsx
 #: apps/web/src/components/integrations/space-availability.tsx
@@ -7014,7 +7029,7 @@ msgstr "यह नहीं बदला जा सका कि कौन-स�
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not change who answers"
-msgstr ""
+msgstr "जवाब कौन देगा यह बदला नहीं जा सका"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
@@ -7869,11 +7884,11 @@ msgstr "आपका खाता लोड नहीं हो सका"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load your customers right now."
-msgstr ""
+msgstr "अभी आपके ग्राहक लोड नहीं हो सके।"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not load your pages right now."
-msgstr ""
+msgstr "अभी आपके पेज लोड नहीं हो सके।"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -7882,7 +7897,7 @@ msgstr "आपकी रिकॉर्डिंग लोड नहीं ह�
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not load your shop right now."
-msgstr ""
+msgstr "अभी आपकी दुकान लोड नहीं हो सकी।"
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -8396,7 +8411,7 @@ msgstr "आवाज़ सेटिंग्स सहेजी नहीं �
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Could not save whom it answers"
-msgstr ""
+msgstr "किसको जवाब देना है यह सहेजा नहीं जा सका"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
@@ -8477,7 +8492,7 @@ msgstr "सत्यापन कोड नहीं भेजा जा सक�
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not send. Try again."
-msgstr ""
+msgstr "भेजा नहीं जा सका। फिर कोशिश करें।"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9513,7 +9528,7 @@ msgstr "कस्टम…"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
-msgstr ""
+msgstr "ग्राहक"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
@@ -10252,7 +10267,7 @@ msgstr "डिक्टेशन विफल रहा।"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
-msgstr ""
+msgstr "{customer} को “{thing}” नहीं भेजा गया: आपकी सूची में नहीं है"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
@@ -10293,7 +10308,7 @@ msgstr "बदलाव छोड़ें?"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Discard message"
-msgstr ""
+msgstr "संदेश हटाएँ"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
@@ -10520,7 +10535,7 @@ msgstr "खाता नहीं है?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
-msgstr ""
+msgstr "न भेजें"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -11436,7 +11451,7 @@ msgstr "इस स्पेस में सभी लोग"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
-msgstr ""
+msgstr "इस नंबर पर लिखने वाला हर कोई"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11456,7 +11471,7 @@ msgstr "उदाहरण"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr ""
+msgstr "उदाहरण: नीली जैकेट 245.000 đ, साइज़ S से L। शहर में डिलीवरी 30.000 đ, 1 से 2 दिन। 7 दिनों में बदला जा सकता है।"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
@@ -11714,12 +11729,12 @@ msgstr "फ़ाइलें सुरक्षित रहेंगी, च�
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
-msgstr ""
+msgstr "ग्राहकों के लिए फ़ाइलें"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files customers can get"
-msgstr ""
+msgstr "ग्राहकों के लिए फ़ाइलें"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -11910,7 +11925,7 @@ msgstr "{trialDays} दिनों के लिए"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "For a number only the shop uses."
-msgstr ""
+msgstr "ऐसे नंबर के लिए जिसे केवल दुकान उपयोग करती है।"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11943,7 +11958,7 @@ msgstr "सीक्रेट भूल जाएं"
 #. placeholder {0}: entry.question
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Forget the answer to {0}"
-msgstr ""
+msgstr "{0} का जवाब भूल जाएँ"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
@@ -12023,7 +12038,7 @@ msgstr "दोस्त, X, सर्च…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Friends and family are never read, saved or answered."
-msgstr ""
+msgstr "दोस्तों और परिवार के संदेश कभी पढ़े, सहेजे या जवाब नहीं दिए जाते।"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12303,7 +12318,7 @@ msgstr "बॉट पर जाएं"
 #. placeholder {0}: due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Goes out {0}, unless they write first"
-msgstr ""
+msgstr "{0} को भेजा जाएगा, जब तक वे पहले न लिखें"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Gói của {organizationName}"
@@ -12540,7 +12555,7 @@ msgstr "इसके लिए नई स्किल बनाने में 
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
-msgstr ""
+msgstr "{channelName} पर मेरे ग्राहकों की देखभाल सेट करने में मेरी मदद करें। मुझसे कुछ छोटे सवाल पूछें, फिर मेरे लिए सेट अप कर दें।"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
@@ -12641,7 +12656,7 @@ msgstr "उच्च"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Hold prices and offers I have not listed"
-msgstr ""
+msgstr "जो कीमतें और ऑफ़र मैंने नहीं लिखे उन्हें रोकें"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
@@ -12698,7 +12713,7 @@ msgstr "आपने हमारे बारे में कैसे सु�
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "How files go out"
-msgstr ""
+msgstr "फ़ाइलें कैसे जाती हैं"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -12720,7 +12735,7 @@ msgstr "एक्सेस कैसे पाएँ"
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "How to get the key"
-msgstr ""
+msgstr "कुंजी कैसे प्राप्त करें"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -12803,7 +12818,7 @@ msgstr "मैं दूसरे AI का उपयोग करता हू�
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "I will answer"
-msgstr ""
+msgstr "मैं जवाब दूँगा"
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13333,7 +13348,7 @@ msgstr "हो सकता है इसे हटा दिया गया �
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr ""
+msgstr "यह आपकी दुकान को लाइव दिखाता है। तैयार होने पर इसे अपनी दुकान पर पिन करने के लिए यहाँ पाएँगे। लाइव ग्राहक सूचियाँ केवल आपको दिखती हैं, भले ही आप पेज साझा करें।"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -13746,7 +13761,7 @@ msgstr "पिछली बार इस्तेमाल किया"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Lately"
-msgstr ""
+msgstr "हाल ही में"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -13809,7 +13824,7 @@ msgstr "बाएँ"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Left out for {customer}: {thing}"
-msgstr ""
+msgstr "{customer} के लिए छोड़ा गया: {thing}"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
@@ -13826,7 +13841,7 @@ msgstr "बॉट्स को यह कंप्यूटर उपयोग �
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Let the bot answer again"
-msgstr ""
+msgstr "बॉट को फिर से जवाब देने दें"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -14063,7 +14078,7 @@ msgstr "कलेक्शन लोड हो रहे हैं…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading customers…"
-msgstr ""
+msgstr "ग्राहक लोड हो रहे हैं…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -14098,7 +14113,7 @@ msgstr "मेमोरी सेटिंग्स लोड हो रही �
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading messages…"
-msgstr ""
+msgstr "संदेश लोड हो रहे हैं…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14116,7 +14131,7 @@ msgstr "पेज लोड हो रहा है…"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Loading pages…"
-msgstr ""
+msgstr "पेज लोड हो रहे हैं…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14165,7 +14180,7 @@ msgstr "आवाज़ प्रोवाइडर्स लोड हो र�
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Loading your shop…"
-msgstr ""
+msgstr "आपकी दुकान लोड हो रही है…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Loading Zalo…"
@@ -14306,7 +14321,7 @@ msgstr "अपना कंप्यूटर देखें"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
-msgstr ""
+msgstr "दुकान के उत्पाद खोजें"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
@@ -14336,6 +14351,11 @@ msgstr "विवरण खोज रहे हैं"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Looking up simple dishes for six…"
 msgstr "छह लोगों के लिए सरल व्यंजन खोज रहे हैं…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -14413,7 +14433,7 @@ msgstr "नया कोड बनाएं"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr ""
+msgstr "मेरी लाइव दुकान सूचियों से \"आज दुकान पर\" पेज बनाएँ: इंतज़ार कर रहे ग्राहक, हर किसी की ज़रूरत, आपने क्या भेजा और मुझे कहाँ ज़रूरत है।"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14680,11 +14700,11 @@ msgstr "छोटा कंप्यूटर"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "May not have arrived. Check the chat in its own app."
-msgstr ""
+msgstr "शायद नहीं पहुँचा। उसके अपने ऐप में चैट जाँचें।"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "May not have reached {customer}: {thing}"
-msgstr ""
+msgstr "शायद {customer} तक नहीं पहुँचा: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
@@ -14935,7 +14955,7 @@ msgstr "समूह को संदेश भेजें"
 
 #: apps/web/src/pages/shell/composer/use-offline-sends.ts
 msgid "Message not sent"
-msgstr ""
+msgstr "संदेश नहीं भेजा गया"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15269,7 +15289,7 @@ msgstr "और प्रोवाइडर"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "More settings"
-msgstr ""
+msgstr "अधिक सेटिंग्स"
 
 #: packages/i18n/src/bot-template-copy.ts
 msgid "Morning briefing"
@@ -15281,12 +15301,12 @@ msgstr "सबसे लोकप्रिय"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Most replies a day"
-msgstr ""
+msgstr "एक दिन में अधिकतम जवाब"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
-msgstr ""
+msgstr "एक दिन में अधिकतम जवाब"
 
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-reorder-list.tsx
@@ -15945,7 +15965,7 @@ msgstr "कोई बातचीत नहीं है"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "No customer channel yet"
-msgstr ""
+msgstr "अभी कोई ग्राहक चैनल नहीं"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
@@ -15953,7 +15973,7 @@ msgstr "कोई ग्राहक नहीं मिला।"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "No customers yet"
-msgstr ""
+msgstr "अभी कोई ग्राहक नहीं"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -15980,7 +16000,7 @@ msgstr "कोई इंटीग्रेशन दर्ज नहीं ह�
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "No internet connection. Your draft is still here."
-msgstr ""
+msgstr "इंटरनेट कनेक्शन नहीं है। आपका ड्राफ़्ट अभी भी यहाँ है।"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -15997,7 +16017,7 @@ msgstr "कोई सीमा नहीं"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No list"
-msgstr ""
+msgstr "कोई सूची नहीं"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -16092,7 +16112,7 @@ msgstr "कोई मॉडल कैटलॉग उपलब्ध नही�
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
-msgstr ""
+msgstr "इसे भरने की ज़रूरत नहीं। {botName} को उसकी चैट में वैसे ही बताएँ जैसे किसी इंसान को बताते हैं: “नीली जैकेट अब 200.000 đ की है” या “जब वे माँगें तो यह कीमत सूची भेज देना”।"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
@@ -16311,7 +16331,7 @@ msgstr "कोई नहीं"
 #. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
-msgstr ""
+msgstr "अभी कोई नहीं है, इसलिए बॉट फ़ाइलें नहीं भेजता। कीमत सूची या कैटलॉग जोड़ें, अधिकतम {0}।"
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -16449,7 +16469,7 @@ msgstr "नहीं भेजा गया। फिर कोशिश कर�
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Not sent. The customer has not seen this."
-msgstr ""
+msgstr "नहीं भेजा गया। ग्राहक ने इसे नहीं देखा है।"
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts
@@ -16477,7 +16497,7 @@ msgstr "नोट {0}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Note about a customer"
-msgstr ""
+msgstr "ग्राहक के बारे में नोट"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -16506,7 +16526,7 @@ msgstr "अभी तक कुछ याद नहीं किया गया
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Nothing right now."
-msgstr ""
+msgstr "अभी कुछ नहीं।"
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -16557,6 +16577,11 @@ msgstr "जब \"{title}\" ({variant}) फिर से स्टॉक मे�
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "जब \"{title}\" फिर से स्टॉक में आए तो मुझे सूचित करें: {url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "नंबर"
@@ -16601,7 +16626,7 @@ msgstr "बंद"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
-msgstr ""
+msgstr "बंद: हर जवाब भेजने से पहले आप पढ़ते हैं।"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16670,7 +16695,7 @@ msgstr "अपनी होम स्क्रीन पर touch और hold �
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "On your shop"
-msgstr ""
+msgstr "आपकी दुकान पर"
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -16679,7 +16704,7 @@ msgstr "ऑन-डिवाइस ट्रांसक्रिप्शन उ
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "One key to connect your apps"
-msgstr ""
+msgstr "आपके ऐप्स जोड़ने के लिए एक कुंजी"
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -16726,7 +16751,7 @@ msgstr "सिर्फ़ मालिक और एडमिन इंटी�
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Only people who are not my Zalo friends"
-msgstr ""
+msgstr "केवल वे लोग जो मेरे Zalo मित्र नहीं हैं"
 
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
@@ -16896,7 +16921,7 @@ msgstr "बातचीत खोलें"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open customer chats"
-msgstr ""
+msgstr "ग्राहक चैट खोलें"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
@@ -17024,7 +17049,7 @@ msgstr "इस नंबर वाले फ़ोन पर Zalo खोले�
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
-msgstr ""
+msgstr "अपने फ़ोन पर Zalo खोलें और “Zalo Bot Manager” खोजें।"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17888,7 +17913,7 @@ msgstr "पिन करें"
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pin {0}"
-msgstr ""
+msgstr "{0} पिन करें"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18098,7 +18123,7 @@ msgstr "ट्रांसक्रिप्ट तैयार हो रहा
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
-msgstr ""
+msgstr "Create bot दबाएँ। नाम “Bot” से शुरू होना चाहिए, जैसे “Bot Lan Coffee”।"
 
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
@@ -18246,11 +18271,11 @@ msgstr "स्वतः सुझाव"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Product details customers can hear"
-msgstr ""
+msgstr "ग्राहकों के लिए उत्पाद विवरण"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Product list"
-msgstr ""
+msgstr "उत्पाद सूची"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -18263,7 +18288,7 @@ msgstr "उत्पाद"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Products and prices"
-msgstr ""
+msgstr "उत्पाद और कीमतें"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -18462,7 +18487,7 @@ msgstr "समय सीमा पूरी हो गई"
 #. placeholder {0}: action.summary
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Reached today's {0} replies. {customer} waits for you."
-msgstr ""
+msgstr "आज के {0} जवाब पूरे हो गए। {customer} आपका इंतज़ार कर रहा है।"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18475,7 +18500,7 @@ msgstr "प्रतिक्रियाएँ"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read a customer's file"
-msgstr ""
+msgstr "ग्राहक की फ़ाइल पढ़ें"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -18503,7 +18528,7 @@ msgstr "फ़ाइलें पढ़ें और लिखें"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read customer care"
-msgstr ""
+msgstr "ग्राहक सेवा पढ़ें"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Read designs"
@@ -18600,6 +18625,11 @@ msgstr "कॉल ट्रांसक्रिप्ट पढ़ रहे �
 msgid "Reading chat history"
 msgstr "चैट इतिहास पढ़ रहे हैं"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "ईमेल पढ़ रहे हैं"
@@ -18635,6 +18665,11 @@ msgstr "पेज पढ़ रहे हैं: {detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "स्किल पढ़ रहे हैं: {detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -19011,7 +19046,7 @@ msgstr "चीज़ें याद रखें"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Remember this answer for other customers"
-msgstr ""
+msgstr "अन्य ग्राहकों के लिए यह जवाब याद रखें"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Remote access"
@@ -20627,7 +20662,7 @@ msgstr "इवेंट शेड्यूल करें"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Schedule it"
-msgstr ""
+msgstr "शेड्यूल करें"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Schedule work for your bot to do regularly."
@@ -20946,7 +20981,7 @@ msgstr "अन्य AI सेवाएं देखें"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "See the chat"
-msgstr ""
+msgstr "चैट देखें"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "See the exact amount on the payment page."
@@ -20958,7 +20993,7 @@ msgstr "देखें कि आपका बॉट अपने कंप्�
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
-msgstr ""
+msgstr "अपने ग्राहक देखें, खुद जवाब दें और तय करें कि आपके बॉट क्या कर सकते हैं"
 
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Seen"
@@ -21098,7 +21133,7 @@ msgstr "सहेजे गए मॉडल पर एक नमूना अन
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send a shop file"
-msgstr ""
+msgstr "दुकान की फ़ाइल भेजें"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -21107,7 +21142,7 @@ msgstr "हर चैट के लिए एक स्थिर सेशन ID
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Send again"
-msgstr ""
+msgstr "फिर भेजें"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -21189,7 +21224,7 @@ msgstr "यह प्रॉम्प्ट अपने असिस्टें
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
-msgstr ""
+msgstr "ग्राहक को भेजें"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21202,7 +21237,7 @@ msgstr "हमें रसीद भेजें"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Send when a customer asks, and tell me"
-msgstr ""
+msgstr "जब ग्राहक माँगे तो भेजें और मुझे बताएँ"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21219,6 +21254,11 @@ msgstr "प्रेषक"
 msgid "Sending a message"
 msgstr "संदेश भेज रहे हैं"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
 msgstr "ईमेल भेज रहे हैं"
@@ -21234,7 +21274,7 @@ msgstr "भेजने का समय समाप्त हो गया। 
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
-msgstr ""
+msgstr "{customer} को भेजा जा रहा है: {thing}"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21265,7 +21305,7 @@ msgstr "भेजा गया"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sent to {customer}: {thing}"
-msgstr ""
+msgstr "{customer} को भेजा गया: {thing}"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Separate email addresses with commas and delete any extra commas."
@@ -21389,7 +21429,7 @@ msgstr "तारीख सेट करें"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
-msgstr ""
+msgstr "चैट करके सेट करें"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -21705,11 +21745,11 @@ msgstr "आपके कंप्यूटर पर शेल"
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
-msgstr ""
+msgstr "दुकान"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shop overview"
-msgstr ""
+msgstr "दुकान का अवलोकन"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"
@@ -22078,7 +22118,7 @@ msgstr "{email} के रूप में साइन इन है"
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Signing code"
-msgstr ""
+msgstr "साइनिंग कोड"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22158,11 +22198,11 @@ msgstr "स्किल्स ({0})"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
-msgstr ""
+msgstr "कौशल बॉट को आपके व्यापार में ग्राहकों से बात करना सिखाते हैं। इंटीग्रेशन में पैक जोड़ें या सेटिंग्स में खुद लिखें।"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills with customers"
-msgstr ""
+msgstr "ग्राहकों के साथ कौशल"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/computer.tsx
@@ -22860,7 +22900,7 @@ msgstr "टीम लर्निंग सुझाएं"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Suggest writing to customers later"
-msgstr ""
+msgstr "बाद में ग्राहकों को लिखने का सुझाव दें"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/thread/chat-suggestions.tsx
@@ -22890,7 +22930,7 @@ msgstr "सुझाव"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Suggests writing to customers later"
-msgstr ""
+msgstr "बाद में ग्राहकों को लिखने का सुझाव देता है"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -22968,7 +23008,7 @@ msgstr "खाते स्विच करें, {0} के रूप मे�
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Switch AI"
-msgstr ""
+msgstr "AI बदलें"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -23097,12 +23137,12 @@ msgstr "VNBot डाउनलोड करें"
 #. placeholder {0}: file.name
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Take {0} off the list"
-msgstr ""
+msgstr "{0} को सूची से हटाएँ"
 
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Take {0} off your shop"
-msgstr ""
+msgstr "{0} को अपनी दुकान से हटाएँ"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -23201,7 +23241,7 @@ msgstr "तकनीकी कार्य"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
-msgstr ""
+msgstr "इसे अपनी दुकान के बारे में बताएँ"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
@@ -23214,7 +23254,7 @@ msgstr "हमें बताएं कि आपने VNBot के बार�
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Tells customers"
-msgstr ""
+msgstr "ग्राहकों को बताता है"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Template"
@@ -23331,7 +23371,7 @@ msgstr "बैकअप मॉडल जवाब नहीं दे सका�
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
-msgstr ""
+msgstr "बॉट ग्राहक को बताने से पहले आपसे पूछता है।"
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23360,11 +23400,11 @@ msgstr "बॉट जवाब नहीं दे सका क्योंक�
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
-msgstr ""
+msgstr "बॉट उन्हें बाद में लिखने का सुझाव देता है"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot wanted to name a price or offer you have not listed"
-msgstr ""
+msgstr "बॉट ऐसी कीमत या ऑफ़र बताना चाहता था जो आपने नहीं लिखा है"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -23442,7 +23482,7 @@ msgstr "कॉल से कनेक्शन टूट गया"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
-msgstr ""
+msgstr "ग्राहक ने आखिरी बार 48 घंटे से ज़्यादा पहले लिखा था। बॉट रुक गया क्योंकि Zalo इस संदेश का शुल्क लेगा।"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
@@ -23816,7 +23856,7 @@ msgstr "इस बॉट का कोई नाम नहीं है। न�
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr ""
+msgstr "इस बॉट को ऐप का एक्सेस चाहिए। ऐप प्रबंधित करने वाले व्यक्ति से इसे एक्सेस देने को कहें।"
 
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
@@ -23893,7 +23933,7 @@ msgstr "इस कंप्यूटर ने बॉट्स को पहु�
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "This computer must be on at {onAt}."
-msgstr ""
+msgstr "यह कंप्यूटर {onAt} पर चालू होना चाहिए।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24045,7 +24085,7 @@ msgstr "यह मॉडल चित्र नहीं पढ़ सकता�
 
 #: packages/i18n/src/run-error.ts
 msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr ""
+msgstr "यह मॉडल आपके वर्तमान साइन-इन के साथ उपलब्ध नहीं है। सेटिंग्स में दूसरा मॉडल चुनें।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24054,7 +24094,7 @@ msgstr "यह मॉडल अस्थायी रूप से उपलब�
 
 #: packages/i18n/src/run-error.ts
 msgid "This model provider is not allowed on this server."
-msgstr ""
+msgstr "इस सर्वर पर यह मॉडल प्रदाता अनुमत नहीं है।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24269,7 +24309,7 @@ msgstr "यह सर्वर पहले से कनेक्टेड ह�
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
-msgstr ""
+msgstr "यह सर्वर एक सेवा के माध्यम से Gmail, Google Drive, GitHub और अन्य ऐप्स में साइन इन करता है। इसकी कुंजी एक बार पेस्ट करें, फिर एक टैप से हर ऐप कनेक्ट करें।"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
@@ -24350,7 +24390,7 @@ msgstr "इस सप्ताह"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
-msgstr ""
+msgstr "यह Zalo Bot पहले से किसी अन्य सेवा से जुड़ा है। इसे वहाँ डिस्कनेक्ट करें, फिर दोबारा कनेक्ट करें।"
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24496,7 +24536,7 @@ msgstr "आज"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Today at the shop"
-msgstr ""
+msgstr "आज दुकान पर"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"
@@ -24846,7 +24886,7 @@ msgstr "आज़माएँ"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Try it: write to it from another Zalo account."
-msgstr ""
+msgstr "आज़माएँ: किसी अन्य Zalo खाते से इसे लिखें।"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24871,11 +24911,11 @@ msgstr "चालू करें"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 msgid "Turn on admin access to set these apps up yourself."
-msgstr ""
+msgstr "इन ऐप्स को खुद सेट करने के लिए एडमिन एक्सेस चालू करें।"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Turn on remote access"
-msgstr ""
+msgstr "रिमोट एक्सेस चालू करें"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -24946,7 +24986,7 @@ msgstr "पूर्ववत करें"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Undo changes"
-msgstr ""
+msgstr "बदलाव पूर्ववत करें"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Ứng dụng đã thử khởi động Docker. Hãy mở Docker rồi khởi động lại ứng dụng."
@@ -24981,7 +25021,7 @@ msgstr "अज्ञात"
 
 #: packages/i18n/src/run-error.ts
 msgid "Unknown model for that provider"
-msgstr ""
+msgstr "उस प्रदाता के लिए अज्ञात मॉडल"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -26006,7 +26046,7 @@ msgstr "माइक्रोफ़ोन ऑडियो की प्रती
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Waiting for network"
-msgstr ""
+msgstr "नेटवर्क की प्रतीक्षा"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
@@ -26022,7 +26062,7 @@ msgstr "ट्रांसफ़र की पुष्टि की प्र�
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Waiting for you"
-msgstr ""
+msgstr "आपकी प्रतीक्षा में"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
@@ -26082,7 +26122,7 @@ msgstr "क्या आप चाहते हैं कि अगली बा
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Wants a file"
-msgstr ""
+msgstr "फ़ाइल चाहता है"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
@@ -26187,11 +26227,11 @@ msgstr "{0} क्या कर सकते हैं"
 #. placeholder {0}: channel.botName
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What {0} knows about your shop"
-msgstr ""
+msgstr "{0} आपकी दुकान के बारे में क्या जानता है"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
-msgstr ""
+msgstr "{customer} को क्या मिलता है"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -26203,7 +26243,7 @@ msgstr "यह स्पेस क्या उपयोग कर सकता 
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What customers may hear"
-msgstr ""
+msgstr "ग्राहक क्या सुन सकते हैं"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "What do you most want VNBot to help with?"
@@ -26281,7 +26321,7 @@ msgstr "आपको क्या मिलेगा"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr ""
+msgstr "आप क्या बेचते हैं, कीमतें, डिलीवरी, रिटर्न, खुलने का समय। बॉट ग्राहकों को केवल यही बताता है, इसलिए कोई निजी जानकारी न लिखें।"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26301,7 +26341,7 @@ msgstr "इन दिनों आपका सबसे ज़्यादा �
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or other chats for them. Skills change how it talks, never that."
-msgstr ""
+msgstr "ग्राहक चाहे जो लिखे, {botName} उनके लिए आपकी फ़ाइलें, मेमोरी, ऐप्स, कंप्यूटर या अन्य चैट नहीं खोल सकता। कौशल केवल बात करने का तरीका बदलते हैं, यह नहीं।"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -26340,7 +26380,7 @@ msgstr "जब काम पूरा हो या आपकी जानका
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "When someone writes to your shop, the chat shows here."
-msgstr ""
+msgstr "जब कोई आपकी दुकान को लिखता है, तो चैट यहाँ दिखती है।"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
@@ -26410,15 +26450,15 @@ msgstr "कौन-सा?"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
-msgstr ""
+msgstr "कौन ठीक कर सकता है: AI प्रदाता।"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the Space owner."
-msgstr ""
+msgstr "कौन ठीक कर सकता है: Space का मालिक।"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: you."
-msgstr ""
+msgstr "कौन ठीक कर सकता है: आप।"
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -26440,11 +26480,11 @@ msgstr "कौन देख सकता है"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
-msgstr ""
+msgstr "इसे किसे जवाब देना चाहिए?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Will write to {customer}: {thing}"
-msgstr ""
+msgstr "{customer} को लिखेगा: {thing}"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26579,7 +26619,7 @@ msgstr "मैन्युअल रूप से लिखें"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
-msgstr ""
+msgstr "{name} को लिखें"
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -26587,7 +26627,7 @@ msgstr "लिखें कि इस रूटीन को क्या कर
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Write your answer to {customer}"
-msgstr ""
+msgstr "{customer} के लिए अपना जवाब लिखें"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
@@ -26694,15 +26734,15 @@ msgstr "आप"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You agree to each one. Never at night, and not once they write first."
-msgstr ""
+msgstr "आप हर एक के लिए सहमति देते हैं। रात में कभी नहीं, और जब वे पहले लिख दें तो नहीं।"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You answer"
-msgstr ""
+msgstr "आप जवाब देते हैं"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering this customer. {botName} is resting."
-msgstr ""
+msgstr "आप इस ग्राहक को जवाब दे रहे हैं। {botName} आराम कर रहा है।"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -26754,15 +26794,15 @@ msgstr "इंटीग्रेशन देखने के लिए आप�
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "You read every reply first"
-msgstr ""
+msgstr "आप पहले हर जवाब पढ़ते हैं"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You read replies before they go out"
-msgstr ""
+msgstr "भेजने से पहले आप जवाब पढ़ते हैं"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"
-msgstr ""
+msgstr "आपने {customer} के लिए मना किया: {thing}"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "You're a server admin"
@@ -26919,7 +26959,7 @@ msgstr "आपके कंप्यूटर की डिस्क लगभ�
 
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "Your connection key no longer works"
-msgstr ""
+msgstr "आपकी कनेक्शन कुंजी अब काम नहीं करती"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."
@@ -26966,7 +27006,7 @@ msgstr "आपका मॉडल प्रदाता"
 
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
-msgstr ""
+msgstr "आपका मॉडल प्रदाता"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26997,7 +27037,7 @@ msgstr "आपका संगठन इस सेटिंग को प्र�
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Your other pages"
-msgstr ""
+msgstr "आपके अन्य पेज"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"

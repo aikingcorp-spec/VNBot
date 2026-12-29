@@ -6,6 +6,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-30
+
 ### Trước khi nâng cấp bản tự cài đặt
 
 - Sao lưu trước. Sau khi chạy 0.8.0, muốn quay về bản cũ thì khôi phục từ bản sao lưu, đừng chỉ cài lại ứng dụng bản cũ.
@@ -21,7 +23,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - **Bot nào được dùng:** với từng ứng dụng, chọn cho mọi bot hoặc chỉ vài bot dùng.
 - **Zalo:** bot trả lời khách nhắn vào Zalo Bot, Zalo OA hoặc một số Zalo cá nhân. Telegram Business cũng vào chung chỗ này. Khách nhắn liền mấy tin thì bot đọc hết rồi trả lời một lần. Hỏi bot trong VNBot thì bot biết mình đang nối Zalo và xem lại được khách đã nói gì. Kết nối số cá nhân là plugin cộng đồng, có thể khiến Zalo khóa số, nên hãy dùng số riêng của cửa hàng. Mặc định bot không đọc, không lưu và không trả lời bạn bè, người thân của số đó; trong nhóm, bot chỉ trả lời khi bạn bật lên và có người gọi tên nó.
 - **Cửa hàng:** nối kênh khách rồi thì có thêm mục Cửa hàng, ai không nối thì không thấy. Trong đó có việc đang chờ bạn, nhật ký bot đã gửi gì cho khách, mọi cuộc trò chuyện với khách và các trang của cửa hàng. Bạn tự trả lời lúc nào cũng được, lúc đó bot đứng yên.
-- **Bạn chọn bot được làm gì với khách:** cho biết gì về cửa hàng, gửi tệp nào, tra danh sách hàng nào, trả lời tối đa mấy lần một ngày. Giá và ưu đãi bạn chưa cho thì tin nằm chờ bạn. Khách nhắn gì cũng không mở được tệp, trí nhớ, ứng dụng hay máy tính của bạn.
+- **Bạn chọn bot được làm gì với khách:** cho biết gì về cửa hàng, gửi tệp nào, tra danh sách hàng nào, trả lời tối đa mấy lần một ngày. Không cần vào Cài đặt: nhắn bot trong chat như dặn một người ("áo xanh giờ còn 200.000 đ") là bot tự đổi rồi báo lại. Lúc bot vừa đọc chữ của người khác, hoặc định ghi một giá, số tài khoản hay tệp bạn chưa nhắc, bot hiện thẻ cho bạn bấm đồng ý trước. Khách không đổi được gì. Giá và ưu đãi bạn chưa cho thì tin nằm chờ bạn. Khách nhắn gì cũng không mở được tệp, trí nhớ, ứng dụng hay máy tính của bạn.
+- **Tệp khách gửi:** bot xem được ảnh, nghe được tin thoại và đọc được Word, Excel, PowerPoint, văn bản. Tệp chạy được, tệp nén, trang web và Office đời cũ bị bỏ qua ngay từ đầu.
 - **Kỹ năng khi trả lời khách:** chọn kỹ năng tự viết hoặc gói cài thêm để bot nói chuyện đúng nghề. Kỹ năng chỉ đổi cách nói, không đổi được quyền.
 - **Trang của cửa hàng:** nhờ bot làm trang tự cập nhật theo khách và nhật ký cửa hàng. Chia sẻ trang thì người khác vẫn không thấy thông tin khách.
 - **Bot sống động hơn:** hình bot lớn hơn, mỗi trạng thái (đang nghĩ, đang làm, chờ bạn, gặp lỗi) có cử động riêng. Máy bật giảm chuyển động thì hình đứng yên.
@@ -215,6 +218,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - 22 mẫu bot tiếng Việt trong Kho bot miễn phí trên VNBot Desktop.
 - Bộ cài cho Windows (.exe, .msi), macOS Universal (.dmg) và Linux (.AppImage, .deb).
 
-[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.7.1...main
+[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.8.0...main
+[0.8.0]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.8.0
+[0.7.2]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.2
 [0.7.1]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.1
 [0.7.0]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.0

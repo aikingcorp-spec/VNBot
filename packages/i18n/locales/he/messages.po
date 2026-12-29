@@ -349,7 +349,7 @@ msgstr "{0} מתקשר אליך"
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
-msgstr ""
+msgstr "{0} לא מחובר, ולכן {1} לא עונה שם לאף אחד."
 
 #. placeholder {0}: updated.name
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -372,7 +372,7 @@ msgstr "{0} KB"
 #. placeholder {0}: untold.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} knows nothing about your shop yet, so it asks you about everything."
-msgstr ""
+msgstr "{0} עדיין לא יודע כלום על החנות שלך, ולכן הוא שואל אותך על הכל."
 
 #. placeholder {0}: usd(creditsUsd)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -551,7 +551,7 @@ msgstr "{botCount, plural, one {למחוק את {name} ואת הבוט שלו?} 
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
-msgstr ""
+msgstr "{botName} עונה ללקוח הזה."
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1092,7 +1092,7 @@ msgstr "{provider} מגביל את קצב הבקשות. אפשר לנסות שו
 
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr ""
+msgstr "{provider} לא זמין זמנית. נסה שוב בעוד רגע."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1815,7 +1815,7 @@ msgstr "הוספת {title} לעגלה"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Add a backup AI"
-msgstr ""
+msgstr "הוספת AI גיבוי"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -1836,7 +1836,7 @@ msgstr "הוספת מכשיר"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Add a file"
-msgstr ""
+msgstr "הוספת קובץ"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a file or folder to watch"
@@ -2179,7 +2179,7 @@ msgstr "מנהל"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr ""
+msgstr "גישת מנהל עדיין לא מופעלת במחשב הזה. פתח את המדריך כדי להפעיל אותה."
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2223,7 +2223,7 @@ msgstr "אחרי (שניות)"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr ""
+msgstr "לאחר מכן הלקוחות יחכו לך עד למחרת, כדי שה-AI שלך לא ייגמר."
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2766,11 +2766,11 @@ msgstr "ענה ללקוחות ישירות ב-Zalo"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answer customers without asking me"
-msgstr ""
+msgstr "לענות ללקוחות בלי לשאול אותי"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
-msgstr ""
+msgstr "לענות בקבוצות כשקוראים בשמו"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -2787,7 +2787,7 @@ msgstr "נענה: {answer}"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answers you taught it"
-msgstr ""
+msgstr "תשובות שלימדת אותו"
 
 #: packages/i18n/src/model-provider.ts
 msgid "Anthropic Messages"
@@ -3125,7 +3125,7 @@ msgstr "לשאול"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Ask {botName} for a page"
-msgstr ""
+msgstr "בקש עמוד מ-{botName}"
 
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
@@ -3148,7 +3148,7 @@ msgstr "לשאול קודם"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me each time"
-msgstr ""
+msgstr "שאל אותי בכל פעם"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3169,7 +3169,7 @@ msgstr "בקש מיוצר הקבוצה או מבעל מרחב למחוק את ה
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask the shop's owner"
-msgstr ""
+msgstr "שאל את בעל החנות"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -3220,6 +3220,11 @@ msgstr "מבקש מבוט אחר עזרה"
 msgid "Asking the bot"
 msgstr "שואל את הבוט"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "שואל אותך שאלה"
@@ -3230,7 +3235,7 @@ msgstr "מבקש ממך להשתלט"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
-msgstr ""
+msgstr "שואל על משלוח"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3239,11 +3244,11 @@ msgstr "שואל לפני שליחה, הוצאת כסף או שינוי של מ�
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks for a discount"
-msgstr ""
+msgstr "מבקש הנחה"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
-msgstr ""
+msgstr "שואל משהו שהבוט לא יודע"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -3515,7 +3520,7 @@ msgstr "חזרה לתגובות"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Back to customers"
-msgstr ""
+msgstr "חזרה ללקוחות"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -4632,7 +4637,7 @@ msgstr "כרטיסים שאישרת או ענית עליהם יופיעו כאן
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Care"
-msgstr ""
+msgstr "שירות לקוחות"
 
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
@@ -4697,11 +4702,11 @@ msgstr "החלפת בוט"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change customer care"
-msgstr ""
+msgstr "שינוי שירות לקוחות"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
-msgstr ""
+msgstr "לשנות את הדרך שבה הבוט מטפל בלקוחות?"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4746,6 +4751,11 @@ msgstr "יומן שינויים"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "השינויים יחולו בהפעלה הבאה של המחשב. דפדפנים אופציונליים יורדו בשימוש הראשון, וההתחברות אליהם נפרדת."
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "משנה…"
@@ -4756,7 +4766,7 @@ msgstr "ערוץ"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
-msgstr ""
+msgstr "ערוץ"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -5049,6 +5059,11 @@ msgstr "בודק משימות ומיומנויות"
 msgid "Checking the schedule"
 msgstr "בודק את התזמון"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "בודק שימוש"
@@ -5200,7 +5215,7 @@ msgstr "בחירת אוסף"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Choose a customer to read the chat."
-msgstr ""
+msgstr "בחר לקוח כדי לקרוא את השיחה."
 
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
@@ -6350,7 +6365,7 @@ msgstr "חיבור iMessage"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Connect it"
-msgstr ""
+msgstr "חיבור"
 
 #: packages/i18n/src/import-need.ts
 msgid "Connect it again"
@@ -6394,7 +6409,7 @@ msgstr "אפשר לחבר חשבון Linq חינמי משלך באפליקציי
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
-msgstr ""
+msgstr "חבר את ה-Zalo של החנות שלך. לקוחות שיכתבו שם יופיעו כאן, והבוט שלך יענה להם."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 #: apps/web/src/pages/space/Shop.tsx
@@ -6847,7 +6862,7 @@ msgstr "העתקת הטקסט"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Copy the bot's instructions"
-msgstr ""
+msgstr "העתקת הוראות הבוט"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Copy the three codes from the app back here."
@@ -6903,7 +6918,7 @@ msgstr "לא ניתן להוסיף את המקור"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Could not add this file"
-msgstr ""
+msgstr "לא ניתן להוסיף קובץ זה"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
@@ -6927,7 +6942,7 @@ msgstr "לא ניתן להעביר את הבוט לארכיון"
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
-msgstr ""
+msgstr "לא ניתן לשאול את {botName}"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -7001,7 +7016,7 @@ msgstr "לא ניתן לשנות את התוכנית"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not change this page"
-msgstr ""
+msgstr "לא ניתן לשנות עמוד זה"
 
 #: apps/mobile/components/settings/space-availability.tsx
 #: apps/web/src/components/integrations/space-availability.tsx
@@ -7014,7 +7029,7 @@ msgstr "לא ניתן לשנות אילו בוטים יכולים להשתמש �
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not change who answers"
-msgstr ""
+msgstr "לא ניתן לשנות מי עונה"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
@@ -7869,11 +7884,11 @@ msgstr "לא ניתן לטעון את החשבון שלך"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load your customers right now."
-msgstr ""
+msgstr "לא ניתן לטעון את הלקוחות שלך כרגע."
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not load your pages right now."
-msgstr ""
+msgstr "לא ניתן לטעון את העמודים שלך כרגע."
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -7882,7 +7897,7 @@ msgstr "לא ניתן לטעון את ההקלטות שלך."
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not load your shop right now."
-msgstr ""
+msgstr "לא ניתן לטעון את החנות שלך כרגע."
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -8396,7 +8411,7 @@ msgstr "לא ניתן לשמור את הגדרות הקול"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Could not save whom it answers"
-msgstr ""
+msgstr "לא ניתן לשמור למי הוא עונה"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
@@ -8477,7 +8492,7 @@ msgstr "לא ניתן לשלוח קוד אימות"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not send. Try again."
-msgstr ""
+msgstr "לא ניתן לשלוח. נסה שוב."
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9513,7 +9528,7 @@ msgstr "מותאם אישית…"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
-msgstr ""
+msgstr "לקוח"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
@@ -10252,7 +10267,7 @@ msgstr "ההכתבה נכשלה."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
-msgstr ""
+msgstr "לא נשלח אל {customer}: «{thing}» לא נמצא ברשימה שלך"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
@@ -10293,7 +10308,7 @@ msgstr "לבטל את השינויים?"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Discard message"
-msgstr ""
+msgstr "מחיקת הודעה"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
@@ -10520,7 +10535,7 @@ msgstr "אין חשבון?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
-msgstr ""
+msgstr "לא לשלוח"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -11436,7 +11451,7 @@ msgstr "כל מי שבמרחב הזה"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
-msgstr ""
+msgstr "כל מי שכותב למספר הזה"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11456,7 +11471,7 @@ msgstr "דוגמה"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr ""
+msgstr "דוגמה: מעיל כחול 245.000 đ, מידות S עד L. משלוח בעיר 30.000 đ, יום עד יומיים. החלפה תוך 7 ימים."
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
@@ -11714,12 +11729,12 @@ msgstr "הקבצים נשמרים, התוכניות הפעילות ייעצרו.
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
-msgstr ""
+msgstr "קבצים זמינים ללקוחות"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files customers can get"
-msgstr ""
+msgstr "קבצים זמינים ללקוחות"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -11910,7 +11925,7 @@ msgstr "למשך {trialDays} ימים"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "For a number only the shop uses."
-msgstr ""
+msgstr "למספר שרק החנות משתמשת בו."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11943,7 +11958,7 @@ msgstr "שכח סוד"
 #. placeholder {0}: entry.question
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Forget the answer to {0}"
-msgstr ""
+msgstr "לשכוח את התשובה ל-{0}"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
@@ -12023,7 +12038,7 @@ msgstr "חבר, X, חיפוש…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Friends and family are never read, saved or answered."
-msgstr ""
+msgstr "הודעות מחברים ומשפחה לעולם לא נקראות, נשמרות או נענות."
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12303,7 +12318,7 @@ msgstr "מעבר לבוט"
 #. placeholder {0}: due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Goes out {0}, unless they write first"
-msgstr ""
+msgstr "יישלח {0}, אלא אם יכתבו קודם"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Gói của {organizationName}"
@@ -12540,7 +12555,7 @@ msgstr "עזור לי ליצור מיומנות חדשה עבור "
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
-msgstr ""
+msgstr "עזור לי להגדיר איך אתה מטפל בלקוחות שלי ב-{channelName}. שאל אותי כמה שאלות קצרות ואז הגדר זאת עבורי."
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
@@ -12641,7 +12656,7 @@ msgstr "גבוהה"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Hold prices and offers I have not listed"
-msgstr ""
+msgstr "עצור מחירים והצעות שלא רשמתי"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
@@ -12698,7 +12713,7 @@ msgstr "איך שמעת עלינו?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "How files go out"
-msgstr ""
+msgstr "איך קבצים נשלחים"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -12720,7 +12735,7 @@ msgstr "איך מקבלים גישה"
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "How to get the key"
-msgstr ""
+msgstr "איך להשיג את המפתח"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -12803,7 +12818,7 @@ msgstr "אני משתמש ב-AI אחר"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "I will answer"
-msgstr ""
+msgstr "אני אענה"
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13333,7 +13348,7 @@ msgstr "ייתכן שהוא נמחק או שהוא שייך למישהו אחר.
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr ""
+msgstr "הוא מציג את החנות שלך בזמן אמת. כשיהיה מוכן תמצא אותו כאן כדי להצמיד לחנות. רשימות הלקוחות החיות מוצגות רק לך, גם אם תשתף את העמוד."
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -13746,7 +13761,7 @@ msgstr "שימוש אחרון"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Lately"
-msgstr ""
+msgstr "לאחרונה"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -13809,7 +13824,7 @@ msgstr "שמאלה"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Left out for {customer}: {thing}"
-msgstr ""
+msgstr "הושמט עבור {customer}: {thing}"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
@@ -13826,7 +13841,7 @@ msgstr "לאפשר לבוטים להשתמש במחשב הזה"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Let the bot answer again"
-msgstr ""
+msgstr "תן לבוט לענות שוב"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -14063,7 +14078,7 @@ msgstr "טוען אוספים…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading customers…"
-msgstr ""
+msgstr "טוען לקוחות…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -14098,7 +14113,7 @@ msgstr "טוען הגדרות זיכרון…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading messages…"
-msgstr ""
+msgstr "טוען הודעות…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14116,7 +14131,7 @@ msgstr "טוען עמוד…"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Loading pages…"
-msgstr ""
+msgstr "טוען עמודים…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14165,7 +14180,7 @@ msgstr "טוען ספקי קול…"
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Loading your shop…"
-msgstr ""
+msgstr "טוען את החנות שלך…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Loading Zalo…"
@@ -14306,7 +14321,7 @@ msgstr "התבוננות במחשב שלך"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
-msgstr ""
+msgstr "חיפוש מוצרי חנות"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
@@ -14336,6 +14351,11 @@ msgstr "מחפש פרטים"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Looking up simple dishes for six…"
 msgstr "מחפש מנות פשוטות לשישה…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -14413,7 +14433,7 @@ msgstr "יצירת קוד חדש"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr ""
+msgstr "צור עמוד \"היום בחנות\" מרשימות החנות החיות שלי: לקוחות שממתינים, מה כל אחד צריך, מה שלחת ומה דורש אותי."
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14680,11 +14700,11 @@ msgstr "מחשב קטן"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "May not have arrived. Check the chat in its own app."
-msgstr ""
+msgstr "ייתכן שלא הגיע. בדוק את השיחה באפליקציה שלה."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "May not have reached {customer}: {thing}"
-msgstr ""
+msgstr "ייתכן שלא הגיע אל {customer}: {thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
@@ -14935,7 +14955,7 @@ msgstr "שליחת הודעה לקבוצה"
 
 #: apps/web/src/pages/shell/composer/use-offline-sends.ts
 msgid "Message not sent"
-msgstr ""
+msgstr "ההודעה לא נשלחה"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15269,7 +15289,7 @@ msgstr "ספקים נוספים"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "More settings"
-msgstr ""
+msgstr "הגדרות נוספות"
 
 #: packages/i18n/src/bot-template-copy.ts
 msgid "Morning briefing"
@@ -15281,12 +15301,12 @@ msgstr "הפופולרית ביותר"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Most replies a day"
-msgstr ""
+msgstr "מקסימום תשובות ביום"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
-msgstr ""
+msgstr "מקסימום תשובות ביום"
 
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-reorder-list.tsx
@@ -15945,7 +15965,7 @@ msgstr "אין שיחות"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "No customer channel yet"
-msgstr ""
+msgstr "עדיין אין ערוץ לקוחות"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
@@ -15953,7 +15973,7 @@ msgstr "לא נמצאו לקוחות."
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "No customers yet"
-msgstr ""
+msgstr "עדיין אין לקוחות"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -15980,7 +16000,7 @@ msgstr "לא נרשמו אינטגרציות"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "No internet connection. Your draft is still here."
-msgstr ""
+msgstr "אין חיבור לאינטרנט. הטיוטה שלך עדיין כאן."
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -15997,7 +16017,7 @@ msgstr "ללא הגבלה"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No list"
-msgstr ""
+msgstr "אין רשימה"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -16092,7 +16112,7 @@ msgstr "אין קטלוג מודלים זמין."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
-msgstr ""
+msgstr "אין צורך למלא את זה. אמור ל-{botName} בצ'אט שלו כמו שהיית אומר לאדם: «המעיל הכחול עולה עכשיו 200.000 đ» או «שלח את המחירון הזה כששואלים»."
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
@@ -16311,7 +16331,7 @@ msgstr "ללא"
 #. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
-msgstr ""
+msgstr "עדיין אין, ולכן הבוט לא שולח קבצים. הוסף מחירון או קטלוג, עד {0}."
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -16449,7 +16469,7 @@ msgstr "לא נשלחה. הקשה לניסיון חוזר"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Not sent. The customer has not seen this."
-msgstr ""
+msgstr "לא נשלח. הלקוח לא ראה את זה."
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts
@@ -16477,7 +16497,7 @@ msgstr "הערה {0}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Note about a customer"
-msgstr ""
+msgstr "הערה על לקוח"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -16506,7 +16526,7 @@ msgstr "עדיין אין זיכרונות"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Nothing right now."
-msgstr ""
+msgstr "שום דבר כרגע."
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -16557,6 +16577,11 @@ msgstr "תעדכן אותי כש-\"{title}\" ({variant}) חוזר למלאי: {u
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "תעדכן אותי כש-\"{title}\" חוזר למלאי: {url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "מספר"
@@ -16601,7 +16626,7 @@ msgstr "כבוי"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
-msgstr ""
+msgstr "כבוי: אתה קורא כל תשובה לפני שהיא נשלחת."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16670,7 +16695,7 @@ msgstr "במסך הבית, לחצו לחיצה ארוכה ואז בחרו ערי
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "On your shop"
-msgstr ""
+msgstr "בחנות שלך"
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -16679,7 +16704,7 @@ msgstr "התמלול במכשיר אינו זמין. יש לבדוק את שפת
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "One key to connect your apps"
-msgstr ""
+msgstr "מפתח אחד לחיבור האפליקציות שלך"
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -16726,7 +16751,7 @@ msgstr "רק בעלים ומנהלים יכולים לראות אינטגרצי�
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Only people who are not my Zalo friends"
-msgstr ""
+msgstr "רק אנשים שאינם חברים שלי ב-Zalo"
 
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
@@ -16896,7 +16921,7 @@ msgstr "פתיחת השיחה"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open customer chats"
-msgstr ""
+msgstr "פתיחת שיחות לקוחות"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
@@ -17024,7 +17049,7 @@ msgstr "פתח את Zalo בטלפון עם המספר הזה, הקש על סור
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
-msgstr ""
+msgstr "פתח את Zalo בטלפון וחפש «Zalo Bot Manager»."
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17888,7 +17913,7 @@ msgstr "הצמדה"
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pin {0}"
-msgstr ""
+msgstr "הצמד {0}"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18098,7 +18123,7 @@ msgstr "מכין תמליל…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
-msgstr ""
+msgstr "לחץ על Create bot. השם חייב להתחיל ב-«Bot», לדוגמה «Bot Lan Coffee»."
 
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
@@ -18246,11 +18271,11 @@ msgstr "הצעות יזומות"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Product details customers can hear"
-msgstr ""
+msgstr "פרטי מוצר שלקוחות יכולים לשמוע"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Product list"
-msgstr ""
+msgstr "רשימת מוצרים"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -18263,7 +18288,7 @@ msgstr "מוצרים"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Products and prices"
-msgstr ""
+msgstr "מוצרים ומחירים"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -18462,7 +18487,7 @@ msgstr "הגיע למגבלת הזמן"
 #. placeholder {0}: action.summary
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Reached today's {0} replies. {customer} waits for you."
-msgstr ""
+msgstr "הגעת ל-{0} התשובות של היום. {customer} מחכה לך."
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18475,7 +18500,7 @@ msgstr "אמוג׳י"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read a customer's file"
-msgstr ""
+msgstr "קריאת קובץ של לקוח"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -18503,7 +18528,7 @@ msgstr "קריאה וכתיבת קבצים"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read customer care"
-msgstr ""
+msgstr "קריאת שירות לקוחות"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Read designs"
@@ -18600,6 +18625,11 @@ msgstr "קורא תמליל שיחה"
 msgid "Reading chat history"
 msgstr "קורא היסטוריית צ׳אט"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "קורא אימייל"
@@ -18635,6 +18665,11 @@ msgstr "קורא דף: {detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "קורא מיומנות: {detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -19011,7 +19046,7 @@ msgstr "שמירת דברים בזיכרון"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Remember this answer for other customers"
-msgstr ""
+msgstr "זכור תשובה זו ללקוחות אחרים"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Remote access"
@@ -20627,7 +20662,7 @@ msgstr "תזמון אירועים"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Schedule it"
-msgstr ""
+msgstr "תזמן"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Schedule work for your bot to do regularly."
@@ -20946,7 +20981,7 @@ msgstr "צפה בשירותי AI אחרים"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "See the chat"
-msgstr ""
+msgstr "צפה בשיחה"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "See the exact amount on the payment page."
@@ -20958,7 +20993,7 @@ msgstr "ראה מה הבוט שלך עושה במחשב שלו."
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
-msgstr ""
+msgstr "ראה את הלקוחות שלך, ענה להם בעצמך והחלט מה הבוטים שלך יכולים לעשות"
 
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Seen"
@@ -21098,7 +21133,7 @@ msgstr "שלח בקשת דוגמה למודל השמור. הספק שלך עשו
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send a shop file"
-msgstr ""
+msgstr "שליחת קובץ חנות"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -21107,7 +21142,7 @@ msgstr "שליחת מזהה סשן יציב לכל שיחה"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Send again"
-msgstr ""
+msgstr "שלח שוב"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -21189,7 +21224,7 @@ msgstr "יש לשלוח את ההנחיה הזו לעוזר שלך"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
-msgstr ""
+msgstr "שלח ללקוח"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21202,7 +21237,7 @@ msgstr "שלח לנו את הקבלה"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Send when a customer asks, and tell me"
-msgstr ""
+msgstr "שלח כשלקוח מבקש, והודע לי"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21219,6 +21254,11 @@ msgstr "שולח"
 msgid "Sending a message"
 msgstr "שולח הודעה"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
 msgstr "שולח אימייל"
@@ -21234,7 +21274,7 @@ msgstr "זמן השליחה פג. בדקו את החיבור ונסו שוב."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
-msgstr ""
+msgstr "שולח אל {customer}: {thing}"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21265,7 +21305,7 @@ msgstr "נשלח"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sent to {customer}: {thing}"
-msgstr ""
+msgstr "נשלח אל {customer}: {thing}"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Separate email addresses with commas and delete any extra commas."
@@ -21389,7 +21429,7 @@ msgstr "הגדרת תאריך"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
-msgstr ""
+msgstr "הגדרה דרך שיחה"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -21705,11 +21745,11 @@ msgstr "Shell במחשב שלך"
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
-msgstr ""
+msgstr "חנות"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shop overview"
-msgstr ""
+msgstr "סקירת חנות"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"
@@ -22078,7 +22118,7 @@ msgstr "מחובר בתור {email}"
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Signing code"
-msgstr ""
+msgstr "קוד חתימה"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22158,11 +22198,11 @@ msgstr "מיומנויות ({0})"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
-msgstr ""
+msgstr "מיומנויות מלמדות את הבוט איך לדבר עם לקוחות בתחום שלך. הוסף חבילה באינטגרציות או כתוב משלך בהגדרות."
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills with customers"
-msgstr ""
+msgstr "מיומנויות עם לקוחות"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/computer.tsx
@@ -22860,7 +22900,7 @@ msgstr "הצעת למידת צוות"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Suggest writing to customers later"
-msgstr ""
+msgstr "להציע לכתוב ללקוחות מאוחר יותר"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/thread/chat-suggestions.tsx
@@ -22890,7 +22930,7 @@ msgstr "הצעות"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Suggests writing to customers later"
-msgstr ""
+msgstr "מציע לכתוב ללקוחות מאוחר יותר"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -22968,7 +23008,7 @@ msgstr "החלפת חשבון, מחובר בתור {0}"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Switch AI"
-msgstr ""
+msgstr "החלפת AI"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -23097,12 +23137,12 @@ msgstr "הורדת VNBot"
 #. placeholder {0}: file.name
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Take {0} off the list"
-msgstr ""
+msgstr "הסר את {0} מהרשימה"
 
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Take {0} off your shop"
-msgstr ""
+msgstr "הסר את {0} מהחנות שלך"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -23201,7 +23241,7 @@ msgstr "עבודה טכנית"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
-msgstr ""
+msgstr "ספר לו על החנות שלך"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
@@ -23214,7 +23254,7 @@ msgstr "ספר לנו איפה שמעת על VNBot"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Tells customers"
-msgstr ""
+msgstr "אומר ללקוחות"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Template"
@@ -23331,7 +23371,7 @@ msgstr "מודל הגיבוי לא הצליח לענות. יש לבדוק את �
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
-msgstr ""
+msgstr "הבוט שואל אותך לפני שהוא אומר את זה ללקוח."
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23360,11 +23400,11 @@ msgstr "הבוט לא הצליח לענות כי הספק שלו הגיע למג
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
-msgstr ""
+msgstr "הבוט מציע לכתוב להם מאוחר יותר"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot wanted to name a price or offer you have not listed"
-msgstr ""
+msgstr "הבוט רצה לציין מחיר או הצעה שלא רשמת"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -23442,7 +23482,7 @@ msgstr "החיבור לשיחה אבד"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
-msgstr ""
+msgstr "הלקוח כתב לאחרונה לפני יותר מ-48 שעות. הבוט עצר, כי Zalo יחייב על הודעה זו."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
@@ -23816,7 +23856,7 @@ msgstr "לבוט הזה אין שם. יש לבדוק אותו כדי לתת לו
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr ""
+msgstr "הבוט צריך גישה לאפליקציה. בקש ממי שמנהל אותה לתת לו גישה."
 
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
@@ -23893,7 +23933,7 @@ msgstr "המחשב הזה לא נתן גישה לבוטים. באפליקציי�
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "This computer must be on at {onAt}."
-msgstr ""
+msgstr "המחשב הזה חייב להיות דולק ב-{onAt}."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24045,7 +24085,7 @@ msgstr "המודל הזה לא יכול לקרוא תמונות. בחרו מוד
 
 #: packages/i18n/src/run-error.ts
 msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr ""
+msgstr "המודל הזה לא זמין עם ההתחברות הנוכחית שלך. בחר מודל אחר בהגדרות."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24054,7 +24094,7 @@ msgstr "המודל הזה אינו זמין זמנית. אפשר לנסות שו
 
 #: packages/i18n/src/run-error.ts
 msgid "This model provider is not allowed on this server."
-msgstr ""
+msgstr "ספק מודל זה לא מורשה בשרת הזה."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24269,7 +24309,7 @@ msgstr "השרת הזה כבר מחובר. יש לנתק אותו קודם כד�
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
-msgstr ""
+msgstr "השרת הזה מתחבר ל-Gmail, Google Drive, GitHub ואפליקציות אחרות דרך שירות אחד. הדבק את המפתח שלו פעם אחת ואז חבר כל אפליקציה בהקשה."
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
@@ -24350,7 +24390,7 @@ msgstr "השבוע"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
-msgstr ""
+msgstr "ה-Zalo Bot הזה כבר מחובר לשירות אחר. נתק אותו שם וחבר מחדש."
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24496,7 +24536,7 @@ msgstr "היום"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Today at the shop"
-msgstr ""
+msgstr "היום בחנות"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"
@@ -24846,7 +24886,7 @@ msgstr "לנסות"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Try it: write to it from another Zalo account."
-msgstr ""
+msgstr "נסה את זה: כתוב לו מחשבון Zalo אחר."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24871,11 +24911,11 @@ msgstr "הפעלה"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 msgid "Turn on admin access to set these apps up yourself."
-msgstr ""
+msgstr "הפעל גישת מנהל כדי להגדיר את האפליקציות האלה בעצמך."
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Turn on remote access"
-msgstr ""
+msgstr "הפעלת גישה מרחוק"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
@@ -24946,7 +24986,7 @@ msgstr "ביטול"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Undo changes"
-msgstr ""
+msgstr "בטל שינויים"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Ứng dụng đã thử khởi động Docker. Hãy mở Docker rồi khởi động lại ứng dụng."
@@ -24981,7 +25021,7 @@ msgstr "לא ידוע"
 
 #: packages/i18n/src/run-error.ts
 msgid "Unknown model for that provider"
-msgstr ""
+msgstr "מודל לא מוכר עבור ספק זה"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -26006,7 +26046,7 @@ msgstr "ממתין לשמע מהמיקרופון…"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Waiting for network"
-msgstr ""
+msgstr "ממתין לרשת"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
@@ -26022,7 +26062,7 @@ msgstr "ממתין לאישור ההעברה…"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Waiting for you"
-msgstr ""
+msgstr "ממתין לך"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
@@ -26082,7 +26122,7 @@ msgstr "רוצה שהבוט יעשה משהו אחרת בפעם הבאה?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Wants a file"
-msgstr ""
+msgstr "רוצה קובץ"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
@@ -26187,11 +26227,11 @@ msgstr "מה מותר ל-{0} לעשות"
 #. placeholder {0}: channel.botName
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What {0} knows about your shop"
-msgstr ""
+msgstr "מה ש-{0} יודע על החנות שלך"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
-msgstr ""
+msgstr "מה {customer} מקבל"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -26203,7 +26243,7 @@ msgstr "במה המרחב הזה יכול להשתמש?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What customers may hear"
-msgstr ""
+msgstr "מה לקוחות יכולים לשמוע"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "What do you most want VNBot to help with?"
@@ -26281,7 +26321,7 @@ msgstr "מה מקבלים בחזרה"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr ""
+msgstr "מה אתה מוכר, מחירים, משלוח, החזרות, שעות פתיחה. הבוט אומר ללקוחות רק את זה, אז השאר מידע פרטי בחוץ."
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26301,7 +26341,7 @@ msgstr "מה לוקח לך הכי הרבה זמן בימים אלה?"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or other chats for them. Skills change how it talks, never that."
-msgstr ""
+msgstr "לא משנה מה לקוח כותב, {botName} לא יכול לפתוח את הקבצים, הזיכרון, האפליקציות, המחשב או שיחות אחרות שלך עבורו. מיומנויות משנות את איך שהוא מדבר, לעולם לא את זה."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -26340,7 +26380,7 @@ msgstr "כשהוא מסיים או זקוק לקלט"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "When someone writes to your shop, the chat shows here."
-msgstr ""
+msgstr "כשמישהו כותב לחנות שלך, השיחה תופיע כאן."
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
@@ -26410,15 +26450,15 @@ msgstr "איזה מהם?"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
-msgstr ""
+msgstr "מי יכול לתקן: ספק ה-AI."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the Space owner."
-msgstr ""
+msgstr "מי יכול לתקן: בעל המרחב."
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: you."
-msgstr ""
+msgstr "מי יכול לתקן: אתה."
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -26440,11 +26480,11 @@ msgstr "מי יכול לצפות"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
-msgstr ""
+msgstr "למי הוא צריך לענות?"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Will write to {customer}: {thing}"
-msgstr ""
+msgstr "יכתוב אל {customer}: {thing}"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26579,7 +26619,7 @@ msgstr "כתיבה ידנית"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
-msgstr ""
+msgstr "כתוב אל {name}"
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -26587,7 +26627,7 @@ msgstr "יש לכתוב מה הרוטינה הזו צריכה לעשות."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Write your answer to {customer}"
-msgstr ""
+msgstr "כתוב את התשובה שלך אל {customer}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
@@ -26694,15 +26734,15 @@ msgstr "אני"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You agree to each one. Never at night, and not once they write first."
-msgstr ""
+msgstr "אתה מאשר כל אחד. לעולם לא בלילה, ולא לאחר שכתבו קודם."
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You answer"
-msgstr ""
+msgstr "אתה עונה"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering this customer. {botName} is resting."
-msgstr ""
+msgstr "אתה עונה ללקוח הזה. {botName} נח."
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -26754,15 +26794,15 @@ msgstr "צריך מרחב פעיל בארגון הזה כדי לראות אינ�
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "You read every reply first"
-msgstr ""
+msgstr "אתה קורא כל תשובה קודם"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You read replies before they go out"
-msgstr ""
+msgstr "אתה קורא תשובות לפני שהן נשלחות"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"
-msgstr ""
+msgstr "סירבת עבור {customer}: {thing}"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "You're a server admin"
@@ -26919,7 +26959,7 @@ msgstr "הדיסק של המחשב כמעט מלא. פנה מקום על ידי 
 
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "Your connection key no longer works"
-msgstr ""
+msgstr "מפתח החיבור שלך כבר לא עובד"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."
@@ -26966,7 +27006,7 @@ msgstr "ספק המודל"
 
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
-msgstr ""
+msgstr "ספק המודל שלך"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26997,7 +27037,7 @@ msgstr "הארגון שלך מגביל את ההגדרה הזו. בחר שאל �
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Your other pages"
-msgstr ""
+msgstr "העמודים האחרים שלך"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"

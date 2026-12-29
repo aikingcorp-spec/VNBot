@@ -349,7 +349,7 @@ msgstr "{0} 正在呼叫你"
 #. placeholder {1}: offline.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} is not connected, so {1} answers nobody there."
-msgstr ""
+msgstr "{0}尚未连接，因此{1}不会在那里回复任何人。"
 
 #. placeholder {0}: updated.name
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
@@ -372,7 +372,7 @@ msgstr "{0} KB"
 #. placeholder {0}: untold.botName
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "{0} knows nothing about your shop yet, so it asks you about everything."
-msgstr ""
+msgstr "{0}还不了解您的店铺，因此所有问题都会先问您。"
 
 #. placeholder {0}: usd(creditsUsd)
 #: apps/web/src/components/billing/PlanUsage.tsx
@@ -551,7 +551,7 @@ msgstr "{botCount, plural, other {删除 {name} 及其 # 个 Bot？}}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
-msgstr ""
+msgstr "{botName}正在回复此客户。"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
@@ -1092,7 +1092,7 @@ msgstr "{provider} 正在限制请求频率。请稍后重试。"
 
 #: packages/i18n/src/run-error.ts
 msgid "{provider} is temporarily unavailable. Try again in a moment."
-msgstr ""
+msgstr "{provider}暂时不可用，请稍后再试。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -1815,7 +1815,7 @@ msgstr "将 {title} 加入购物车"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Add a backup AI"
-msgstr ""
+msgstr "添加备用 AI"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
@@ -1836,7 +1836,7 @@ msgstr "添加设备"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Add a file"
-msgstr ""
+msgstr "添加文件"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Add a file or folder to watch"
@@ -2179,7 +2179,7 @@ msgstr "管理员"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "Admin access is not on for this computer yet. Open the guide to turn it on."
-msgstr ""
+msgstr "此电脑尚未开启管理员访问权限。请打开指南进行开启。"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -2223,7 +2223,7 @@ msgstr "延迟（秒）"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "After that customers wait for you until the next day, so your AI is not used up."
-msgstr ""
+msgstr "超过后，客户将等待您到第二天，以免耗尽您的 AI 用量。"
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2766,11 +2766,11 @@ msgstr "直接在 Zalo 中回复客户"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answer customers without asking me"
-msgstr ""
+msgstr "无需询问我即可回复客户"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
-msgstr ""
+msgstr "在群组中被叫到名字时回复"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -2787,7 +2787,7 @@ msgstr "已回答：{answer}"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Answers you taught it"
-msgstr ""
+msgstr "您教过的回复"
 
 #: packages/i18n/src/model-provider.ts
 msgid "Anthropic Messages"
@@ -3125,7 +3125,7 @@ msgstr "询问"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Ask {botName} for a page"
-msgstr ""
+msgstr "让{botName}生成页面"
 
 #: apps/mobile/components/bots/ask-bot-button.tsx
 #: apps/web/src/components/spaces/AskBotButton.tsx
@@ -3148,7 +3148,7 @@ msgstr "先询问"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Ask me each time"
-msgstr ""
+msgstr "每次询问我"
 
 #: packages/i18n/src/user-error.ts
 msgid "Ask the bot creator to add this trigger to the routine."
@@ -3169,7 +3169,7 @@ msgstr "请联系群组创建者或空间所有者删除群组或清空历史记
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Ask the shop's owner"
-msgstr ""
+msgstr "询问店主"
 
 #: apps/mobile/app/routines.tsx
 msgid "Ask this Bot in chat to set up a routine."
@@ -3220,6 +3220,11 @@ msgstr "正在请求其他 Bot 协助"
 msgid "Asking the bot"
 msgstr "正在询问 Bot"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Asking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Asking you a question"
 msgstr "正在向你提问"
@@ -3230,7 +3235,7 @@ msgstr "正在请求你接管操作"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks about delivery"
-msgstr ""
+msgstr "询问配送"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -3239,11 +3244,11 @@ msgstr "在你的应用中发送、花费或更改任何内容前都会询问。
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks for a discount"
-msgstr ""
+msgstr "要求折扣"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
-msgstr ""
+msgstr "询问机器人不知道的问题"
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -3515,7 +3520,7 @@ msgstr "返回评论"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Back to customers"
-msgstr ""
+msgstr "返回客户列表"
 
 #: apps/mobile/app/shared-pages.tsx
 msgid "Back to first page"
@@ -4632,7 +4637,7 @@ msgstr "需要你审批或回答的卡片将显示在这里。"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Care"
-msgstr ""
+msgstr "客服"
 
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
@@ -4697,11 +4702,11 @@ msgstr "更换 Bot"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Change customer care"
-msgstr ""
+msgstr "更改客服设置"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Change how your bot looks after customers?"
-msgstr ""
+msgstr "更改机器人接待客户的方式？"
 
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
@@ -4746,6 +4751,11 @@ msgstr "更新日志"
 msgid "Changes apply the next time the computer starts. Optional browsers download on first use and have separate sign-ins."
 msgstr "更改将在电脑下次启动时生效。可选浏览器会在首次使用时下载，并需单独登录。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Changing customer care"
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "正在修改…"
@@ -4756,7 +4766,7 @@ msgstr "频道"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Channel"
-msgstr ""
+msgstr "渠道"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
@@ -5049,6 +5059,11 @@ msgstr "正在检查任务和技能"
 msgid "Checking the schedule"
 msgstr "正在检查计划"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Checking the shop"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Checking usage"
 msgstr "正在检查用量"
@@ -5200,7 +5215,7 @@ msgstr "选择集合"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Choose a customer to read the chat."
-msgstr ""
+msgstr "选择一位客户查看聊天记录。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Choose a different window without private information and share it again."
@@ -6350,7 +6365,7 @@ msgstr "连接 iMessage"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Connect it"
-msgstr ""
+msgstr "立即连接"
 
 #: packages/i18n/src/import-need.ts
 msgid "Connect it again"
@@ -6394,7 +6409,7 @@ msgstr "请在网页版或桌面应用中连接你自己的免费 Linq 账户。
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
-msgstr ""
+msgstr "连接您店铺的 Zalo。在那里联系的客户会显示在这里，并由机器人回复。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 #: apps/web/src/pages/space/Shop.tsx
@@ -6847,7 +6862,7 @@ msgstr "复制文本"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Copy the bot's instructions"
-msgstr ""
+msgstr "复制机器人指令"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Copy the three codes from the app back here."
@@ -6903,7 +6918,7 @@ msgstr "无法添加来源"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Could not add this file"
-msgstr ""
+msgstr "无法添加此文件"
 
 #: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Could not approve plugin"
@@ -6927,7 +6942,7 @@ msgstr "无法归档 Bot"
 #: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
-msgstr ""
+msgstr "无法向{botName}请求"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -7001,7 +7016,7 @@ msgstr "无法更改方案"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not change this page"
-msgstr ""
+msgstr "无法更改此页面"
 
 #: apps/mobile/components/settings/space-availability.tsx
 #: apps/web/src/components/integrations/space-availability.tsx
@@ -7014,7 +7029,7 @@ msgstr "无法更改哪些 Bot 可以使用此应用"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not change who answers"
-msgstr ""
+msgstr "无法更改回复人"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/OpenPage.tsx
@@ -7869,11 +7884,11 @@ msgstr "无法加载你的账户"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not load your customers right now."
-msgstr ""
+msgstr "暂时无法加载客户列表。"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not load your pages right now."
-msgstr ""
+msgstr "暂时无法加载页面。"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Could not load your recordings."
@@ -7882,7 +7897,7 @@ msgstr "无法加载你的录音。"
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not load your shop right now."
-msgstr ""
+msgstr "暂时无法加载店铺信息。"
 
 #: apps/mobile/app/(settings)/skills.tsx
 msgid "Could not load your skills"
@@ -8396,7 +8411,7 @@ msgstr "无法保存语音设置"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Could not save whom it answers"
-msgstr ""
+msgstr "无法保存回复对象"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Could not save your Composio key"
@@ -8477,7 +8492,7 @@ msgstr "无法发送验证码"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Could not send. Try again."
-msgstr ""
+msgstr "无法发送，请重试。"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -9513,7 +9528,7 @@ msgstr "自定义…"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Customer"
-msgstr ""
+msgstr "客户"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Customer conversations"
@@ -10252,7 +10267,7 @@ msgstr "语音输入失败。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Did not send {customer} “{thing}”: not on your list"
-msgstr ""
+msgstr "未向{customer}发送“{thing}”：不在您的列表中"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Did you mean {email}?"
@@ -10293,7 +10308,7 @@ msgstr "要放弃更改吗？"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Discard message"
-msgstr ""
+msgstr "丢弃消息"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Discard recording"
@@ -10520,7 +10535,7 @@ msgstr "还没有账户？"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Don't send"
-msgstr ""
+msgstr "不发送"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-status.ts
@@ -11436,7 +11451,7 @@ msgstr "此空间中的所有人"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
-msgstr ""
+msgstr "所有联系此号码的人"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11456,7 +11471,7 @@ msgstr "示例"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr ""
+msgstr "例如：蓝色夹克 245,000 đ，尺码 S 到 L。市内配送 30,000 đ，1 到 2 天。7 天内可退换。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
@@ -11714,12 +11729,12 @@ msgstr "文件仍会保留，正在运行的程序将停止。"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
-msgstr ""
+msgstr "客户可接收的文件"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Files customers can get"
-msgstr ""
+msgstr "客户可接收的文件"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
@@ -11910,7 +11925,7 @@ msgstr "共 {trialDays} 天"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "For a number only the shop uses."
-msgstr ""
+msgstr "适用于仅店铺使用的号码。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "For businesses"
@@ -11943,7 +11958,7 @@ msgstr "忘记密钥"
 #. placeholder {0}: entry.question
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Forget the answer to {0}"
-msgstr ""
+msgstr "忘记对{0}的回复"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Forget this approval to choose hands-free or manual control next time."
@@ -12023,7 +12038,7 @@ msgstr "朋友、X、搜索…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Friends and family are never read, saved or answered."
-msgstr ""
+msgstr "朋友和家人的消息不会被读取、保存或回复。"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Friends counted"
@@ -12303,7 +12318,7 @@ msgstr "前往 Bot"
 #. placeholder {0}: due.toLocaleString(i18n.locale, { dateStyle: "medium", timeStyle: "short" })
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Goes out {0}, unless they write first"
-msgstr ""
+msgstr "如果对方未先联系，将在{0}发出"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Gói của {organizationName}"
@@ -12540,7 +12555,7 @@ msgstr "帮我创建一个新技能，用于"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
-msgstr ""
+msgstr "帮我设置在{channelName}上如何接待客户。请先问我几个简短的问题，然后帮我配置好。"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
@@ -12641,7 +12656,7 @@ msgstr "高"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Hold prices and offers I have not listed"
-msgstr ""
+msgstr "暂缓发送未列出的价格和优惠"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
@@ -12698,7 +12713,7 @@ msgstr "你是怎么知道我们的？"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "How files go out"
-msgstr ""
+msgstr "文件发送方式"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -12720,7 +12735,7 @@ msgstr "如何获取访问权限"
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "How to get the key"
-msgstr ""
+msgstr "如何获取密钥"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "How to know it worked"
@@ -12803,7 +12818,7 @@ msgstr "我使用其他 AI"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "I will answer"
-msgstr ""
+msgstr "我来回复"
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/components/cards/ComputerCard.tsx
@@ -13333,7 +13348,7 @@ msgstr "它可能已被删除，或属于其他人。"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr ""
+msgstr "实时显示您的店铺动态。准备好后会显示在这里，方便您固定到店铺。即使分享页面，实时客户列表也仅您可见。"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -13746,7 +13761,7 @@ msgstr "上次使用"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Lately"
-msgstr ""
+msgstr "最近"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -13809,7 +13824,7 @@ msgstr "向左"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Left out for {customer}: {thing}"
-msgstr ""
+msgstr "未向{customer}发送：{thing}"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
@@ -13826,7 +13841,7 @@ msgstr "允许 Bot 使用这台电脑"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Let the bot answer again"
-msgstr ""
+msgstr "让机器人重新回复"
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
@@ -14063,7 +14078,7 @@ msgstr "正在加载合集…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading customers…"
-msgstr ""
+msgstr "正在加载客户…"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Loading events…"
@@ -14098,7 +14113,7 @@ msgstr "正在加载记忆设置…"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Loading messages…"
-msgstr ""
+msgstr "正在加载消息…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -14116,7 +14131,7 @@ msgstr "正在加载页面…"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Loading pages…"
-msgstr ""
+msgstr "正在加载页面…"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Loading plugins"
@@ -14165,7 +14180,7 @@ msgstr "正在加载语音提供商…"
 #: apps/web/src/pages/space/Shop.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Loading your shop…"
-msgstr ""
+msgstr "正在加载店铺…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Loading Zalo…"
@@ -14306,7 +14321,7 @@ msgstr "查看你的电脑"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
-msgstr ""
+msgstr "查询店铺商品"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Looking at {detail}"
@@ -14336,6 +14351,11 @@ msgstr "正在查询详情"
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Looking up simple dishes for six…"
 msgstr "正在查找六人份的简单菜谱…"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Looking up the shop's products"
+msgstr ""
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
@@ -14413,7 +14433,7 @@ msgstr "生成新代码"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr ""
+msgstr "根据我的实时店铺列表生成一个“店铺今日动态”页面：等待中的客户、各自需求、已发送内容以及需要我处理的事项。"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14680,11 +14700,11 @@ msgstr "小型电脑"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "May not have arrived. Check the chat in its own app."
-msgstr ""
+msgstr "可能未送达。请在原应用中查看聊天记录。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "May not have reached {customer}: {thing}"
-msgstr ""
+msgstr "可能未送达给{customer}：{thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Maybe later"
@@ -14935,7 +14955,7 @@ msgstr "向群组发消息"
 
 #: apps/web/src/pages/shell/composer/use-offline-sends.ts
 msgid "Message not sent"
-msgstr ""
+msgstr "消息未发送"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -15269,7 +15289,7 @@ msgstr "更多提供商"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "More settings"
-msgstr ""
+msgstr "更多设置"
 
 #: packages/i18n/src/bot-template-copy.ts
 msgid "Morning briefing"
@@ -15281,12 +15301,12 @@ msgstr "最受欢迎"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Most replies a day"
-msgstr ""
+msgstr "每日最多回复数"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Most replies a day"
-msgstr ""
+msgstr "每日最多回复数"
 
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/mobile/components/inbox/bot-reorder-list.tsx
@@ -15945,7 +15965,7 @@ msgstr "没有会话"
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "No customer channel yet"
-msgstr ""
+msgstr "暂无客户渠道"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "No customers found."
@@ -15953,7 +15973,7 @@ msgstr "未找到客户。"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "No customers yet"
-msgstr ""
+msgstr "暂无客户"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -15980,7 +16000,7 @@ msgstr "未记录任何集成"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "No internet connection. Your draft is still here."
-msgstr ""
+msgstr "没有网络连接，您的草稿已保留。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "No invoices yet."
@@ -15997,7 +16017,7 @@ msgstr "无限制"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No list"
-msgstr ""
+msgstr "无列表"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -16092,7 +16112,7 @@ msgstr "没有可用的模型目录。"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
-msgstr ""
+msgstr "无需手动填写。像对人说话一样在聊天中告诉{botName}：“蓝色夹克现在 200,000 đ”或“客户问起时发送这份价目表”。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
@@ -16311,7 +16331,7 @@ msgstr "无"
 #. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
-msgstr ""
+msgstr "暂无文件，机器人不会发送任何文件。请添加价目表或目录，最多{0}个。"
 
 #: packages/i18n/src/import-need.ts
 msgid "Not a valid skill"
@@ -16449,7 +16469,7 @@ msgstr "未发送。轻点重试"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Not sent. The customer has not seen this."
-msgstr ""
+msgstr "未发送，客户没有看到此消息。"
 
 #: apps/web/src/pages/shell/bots/import-status.ts
 #: packages/i18n/src/import-need.ts
@@ -16477,7 +16497,7 @@ msgstr "备注 {0}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Note about a customer"
-msgstr ""
+msgstr "客户备注"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/mobile/lib/collections/crm-sheets.tsx
@@ -16506,7 +16526,7 @@ msgstr "暂无记忆"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Nothing right now."
-msgstr ""
+msgstr "暂无。"
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -16557,6 +16577,11 @@ msgstr "“{title}”（{variant}）补货时通知我：{url}"
 msgid "Notify me when \"{title}\" is back in stock: {url}"
 msgstr "“{title}”补货时通知我：{url}"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Noting what the customer needs"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Number"
 msgstr "号码"
@@ -16601,7 +16626,7 @@ msgstr "关闭"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Off: you read every reply before it goes out."
-msgstr ""
+msgstr "关闭：每条回复发送前均由您审核。"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -16670,7 +16695,7 @@ msgstr "在主屏幕上长按，然后依次选择“编辑”→“添加小组
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "On your shop"
-msgstr ""
+msgstr "您的店铺"
 
 #: apps/web/src/lib/calls/live-voice-client.ts
 msgid "On-device transcription is unavailable. Check your Mac’s speech language or turn off local transcription in Live control."
@@ -16679,7 +16704,7 @@ msgstr "设备端转写不可用。请检查 Mac 的语音语言,或在实时控
 #: apps/web/src/components/integrations/personal-composio.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "One key to connect your apps"
-msgstr ""
+msgstr "一个密钥连接您的应用"
 
 #: packages/i18n/src/cron.ts
 msgid "One-time"
@@ -16726,7 +16751,7 @@ msgstr "只有所有者和管理员可以查看集成。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Only people who are not my Zalo friends"
-msgstr ""
+msgstr "仅限非我的 Zalo 好友"
 
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 msgid "Only the bot owner and Space owners will have access."
@@ -16896,7 +16921,7 @@ msgstr "打开对话"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open customer chats"
-msgstr ""
+msgstr "打开客户聊天"
 
 #: apps/web/src/components/pages/PageAppButton.tsx
 msgid "Open desktop app"
@@ -17024,7 +17049,7 @@ msgstr "在绑定此号码的手机上打开 Zalo，点击扫码器并扫描。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Open Zalo on your phone and search for “Zalo Bot Manager”."
-msgstr ""
+msgstr "在手机上打开 Zalo，搜索“Zalo Bot Manager”。"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -17888,7 +17913,7 @@ msgstr "置顶"
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pin {0}"
-msgstr ""
+msgstr "固定{0}"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18098,7 +18123,7 @@ msgstr "正在准备文字记录…"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
-msgstr ""
+msgstr "点击 Create bot。名称必须以“Bot”开头，例如“Bot Lan Coffee”。"
 
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press keys…"
@@ -18246,11 +18271,11 @@ msgstr "主动建议"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Product details customers can hear"
-msgstr ""
+msgstr "可告知客户的商品详情"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Product list"
-msgstr ""
+msgstr "商品列表"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
@@ -18263,7 +18288,7 @@ msgstr "商品"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Products and prices"
-msgstr ""
+msgstr "商品与价格"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -18462,7 +18487,7 @@ msgstr "已达到时长上限"
 #. placeholder {0}: action.summary
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Reached today's {0} replies. {customer} waits for you."
-msgstr ""
+msgstr "已达今日回复上限{0}条。{customer}正在等您回复。"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -18475,7 +18500,7 @@ msgstr "表情回应"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read a customer's file"
-msgstr ""
+msgstr "读取客户文件"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -18503,7 +18528,7 @@ msgstr "读写文件"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Read customer care"
-msgstr ""
+msgstr "读取客服设置"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Read designs"
@@ -18600,6 +18625,11 @@ msgstr "正在读取通话文字记录"
 msgid "Reading chat history"
 msgstr "正在读取聊天历史"
 
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading customer care"
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading email"
 msgstr "正在读取邮件"
@@ -18635,6 +18665,11 @@ msgstr "正在读取页面：{detail}"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Reading skill: {detail}"
 msgstr "正在读取技能：{detail}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Reading the customer's file"
+msgstr ""
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
@@ -19011,7 +19046,7 @@ msgstr "记住信息"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Remember this answer for other customers"
-msgstr ""
+msgstr "记住此回复以供其他客户使用"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Remote access"
@@ -20627,7 +20662,7 @@ msgstr "安排日程"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Schedule it"
-msgstr ""
+msgstr "定时执行"
 
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Schedule work for your bot to do regularly."
@@ -20946,23 +20981,23 @@ msgstr "查看其他 AI 服务"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "See the chat"
-msgstr ""
+msgstr "查看聊天"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "See the exact amount on the payment page."
-msgstr ""
+msgstr "请在付款页面查看准确金额。"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "See what your bot is doing on its computer."
-msgstr ""
+msgstr "查看机器人正在其电脑上执行的操作。"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
-msgstr ""
+msgstr "查看客户、亲自回复，并决定机器人可以做什么"
 
 #: apps/web/src/pages/shell/feature-list.tsx
 msgid "Seen"
-msgstr ""
+msgstr "已读"
 
 #: apps/mobile/app/new-bot.tsx
 #: apps/mobile/app/new-section.tsx
@@ -20979,7 +21014,7 @@ msgstr "选择 {0}"
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "Select a card"
-msgstr ""
+msgstr "选择卡片"
 
 #: apps/web/src/pages/space/Mail.tsx
 msgid "Select a conversation to read"
@@ -21014,7 +21049,7 @@ msgstr "指定人员"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Self-diagnosis"
-msgstr ""
+msgstr "自检诊断"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Self-hosted"
@@ -21032,19 +21067,19 @@ msgstr "自托管指南"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Self-hosting setup: install the CLI on the computer running VNBot, run this command to sign in, then select Verify."
-msgstr ""
+msgstr "自托管设置：在运行 VNBot 的电脑上安装 CLI，运行此命令登录，然后点击验证。"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "Selling"
-msgstr ""
+msgstr "销售"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Selling and helping customers"
-msgstr ""
+msgstr "销售与客服"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sen"
-msgstr ""
+msgstr "Sen"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/app/mail/index.tsx
@@ -21094,11 +21129,11 @@ msgstr "发送新验证码"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Send a sample request to the saved model. Your provider may charge for it. No tools will run."
-msgstr ""
+msgstr "向已保存的模型发送示例请求。您的服务商可能会收取费用。不会运行任何工具。"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send a shop file"
-msgstr ""
+msgstr "发送店铺文件"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -21107,7 +21142,7 @@ msgstr "为每个对话发送固定的会话 ID"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Send again"
-msgstr ""
+msgstr "重新发送"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Send answer"
@@ -21121,7 +21156,7 @@ msgstr "作为文件发送"
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Send code"
-msgstr ""
+msgstr "发送验证码"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Send data to {name}?"
@@ -21134,7 +21169,7 @@ msgstr "发送删除验证码"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send email"
-msgstr ""
+msgstr "发送邮件"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -21143,7 +21178,7 @@ msgstr "发送邮件？"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send event"
-msgstr ""
+msgstr "发送事件"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -21160,7 +21195,7 @@ msgstr "提交审核"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Send message"
-msgstr ""
+msgstr "发送消息"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Send recording"
@@ -21189,7 +21224,7 @@ msgstr "将此提示词发送给你的助手"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
-msgstr ""
+msgstr "发送给客户"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21198,11 +21233,11 @@ msgstr "发送文字记录"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Send us the receipt"
-msgstr ""
+msgstr "发送收据给我们"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Send when a customer asks, and tell me"
-msgstr ""
+msgstr "客户询问时发送并通知我"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21217,16 +21252,21 @@ msgstr "发送者"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending a message"
+msgstr "正在发送消息"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending a shop file"
 msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending an email"
-msgstr ""
+msgstr "正在发送邮件"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Sending feedback"
-msgstr ""
+msgstr "正在发送反馈"
 
 #: apps/web/src/pages/shell/composer/use-composer-actions.ts
 msgid "Sending timed out. Check your connection and try again."
@@ -21234,7 +21274,7 @@ msgstr "发送超时。请检查网络连接后重试。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
-msgstr ""
+msgstr "正在发送给{customer}：{thing}"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -21265,11 +21305,11 @@ msgstr "已发送"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sent to {customer}: {thing}"
-msgstr ""
+msgstr "已发送给{customer}：{thing}"
 
 #: packages/i18n/src/approval-action.ts
 msgid "Separate email addresses with commas and delete any extra commas."
-msgstr ""
+msgstr "请用逗号分隔邮箱地址，并删除多余的逗号。"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Separately from this chat"
@@ -21303,7 +21343,7 @@ msgstr "服务器聊天应用"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Server command"
-msgstr ""
+msgstr "服务器命令"
 
 #: apps/web/src/pages/auth/AdminDefaultsPage.tsx
 #: apps/web/src/pages/auth/AdminPage.tsx
@@ -21365,11 +21405,11 @@ msgstr "设置"
 #: apps/web/src/pages/settings/places/use-places.ts
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Set a schedule"
-msgstr ""
+msgstr "设置定时任务"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Set a time for your bot to repeat a task."
-msgstr ""
+msgstr "设置机器人重复执行任务的时间。"
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Set by this Space"
@@ -21377,11 +21417,11 @@ msgstr "由此空间设定"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child bot model"
-msgstr ""
+msgstr "设置子机器人模型"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Set child instructions"
-msgstr ""
+msgstr "设置子指令"
 
 #: apps/mobile/lib/collections/crm-sheets.tsx
 msgid "Set date"
@@ -21389,7 +21429,7 @@ msgstr "设置日期"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Set it up by chatting"
-msgstr ""
+msgstr "通过聊天设置"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -21429,28 +21469,28 @@ msgstr "设置 VNBot"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
-msgstr ""
+msgstr "正在设置机器人模型"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up a group"
-msgstr ""
+msgstr "正在设置群组"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting up an email address"
-msgstr ""
+msgstr "正在设置邮箱地址"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "Setting up the bot computer (first start only)…"
-msgstr ""
+msgstr "正在设置机器人电脑（仅首次启动）…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up the schedule"
-msgstr ""
+msgstr "正在设置定时任务"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Setting up your bots"
-msgstr ""
+msgstr "正在设置您的机器人"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -21548,7 +21588,7 @@ msgstr "共享“{title}”"
 #. placeholder {0}: bot.name
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share {0}"
-msgstr ""
+msgstr "分享{0}"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/image-artifact-viewer.tsx
@@ -21575,11 +21615,11 @@ msgstr "共享为模板"
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Share bot"
-msgstr ""
+msgstr "分享机器人"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Share bots with coworkers and students by link"
-msgstr ""
+msgstr "通过链接与同事和学生分享机器人"
 
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 msgid "Share data with {name}?"
@@ -21597,7 +21637,7 @@ msgstr "分享链接"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Share links"
-msgstr ""
+msgstr "分享链接"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
@@ -21610,7 +21650,7 @@ msgstr "共享空间"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Share this code privately with the operator. It expires in 24 hours and can be used once."
-msgstr ""
+msgstr "请私下将此代码分享给管理员。它将在 24 小时后过期，且仅可使用一次。"
 
 #: apps/mobile/app/share.tsx
 msgid "Share to"
@@ -21657,11 +21697,11 @@ msgstr "共享的 Bot"
 #. placeholder {0}: data.sharedByName
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Shared by {0}"
-msgstr ""
+msgstr "由{0}分享"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Shared chat with {name}"
-msgstr ""
+msgstr "与{name}的共享聊天"
 
 #: apps/web/src/pages/settings/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
@@ -21691,29 +21731,29 @@ msgstr "将共享其名称、描述、指令、例行任务和技能。聊天、
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell"
-msgstr ""
+msgstr "Shell"
 
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Shell commands"
-msgstr ""
+msgstr "Shell 命令"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shell on your computer"
-msgstr ""
+msgstr "电脑上的 Shell"
 
 #: apps/web/src/pages/space/Shop.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Shop"
-msgstr ""
+msgstr "店铺"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Shop overview"
-msgstr ""
+msgstr "店铺概览"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Short example, without using your AI account"
-msgstr ""
+msgstr "不消耗您 AI 账号的简短示例"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
@@ -21769,7 +21809,7 @@ msgstr "显示 Bot"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Show chat"
-msgstr ""
+msgstr "显示聊天"
 
 #: apps/mobile/components/thread/header/chat-route-header.tsx
 msgid "Show chats"
@@ -21845,7 +21885,7 @@ msgstr "显示照片"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Show products"
-msgstr ""
+msgstr "显示商品"
 
 #: apps/mobile/components/bots/bot-member-picker.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -21888,7 +21928,7 @@ msgstr "正在显示上次获取的数据"
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Showing products"
-msgstr ""
+msgstr "正在显示商品"
 
 #: apps/mobile/components/thread/thread-error-notice.tsx
 msgid "Showing the last loaded messages."
@@ -21896,7 +21936,7 @@ msgstr "正在显示最近加载的消息。"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 msgid "Shown only once."
-msgstr ""
+msgstr "仅显示一次。"
 
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/mobile/components/thread/header/chat-route-header.tsx
@@ -21910,7 +21950,7 @@ msgstr "侧边聊天"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Side chats and attachments in private chats stay behind. Some large or unreadable files may be missing. Save these separately before deleting the originals."
-msgstr ""
+msgstr "侧边聊天和私聊中的附件将会保留。部分较大或无法读取的文件可能会缺失。删除原始文件前请另行保存。"
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/settings-search.ts
@@ -21978,11 +22018,11 @@ msgstr "重新登录 {0}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Sign in to {host} with {title}?"
-msgstr ""
+msgstr "使用{title}登录{host}？"
 
 #: packages/i18n/src/user-error.ts
 msgid "Sign in to ChatGPT again in Models settings, then call again."
-msgstr ""
+msgstr "请在模型设置中重新登录 ChatGPT，然后再拨打电话。"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -21995,7 +22035,7 @@ msgstr "登录 VNBot"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Sign in to Zalo OA"
-msgstr ""
+msgstr "登录 Zalo OA"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Sign in with demo account"
@@ -22078,7 +22118,7 @@ msgstr "已登录为 {email}"
 
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
 msgid "Signing code"
-msgstr ""
+msgstr "签名代码"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Signing in deletes unsent messages."
@@ -22109,7 +22149,7 @@ msgstr "你登录的网站会对此空间的所有成员保持登录状态"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Six, and one person is vegetarian."
-msgstr ""
+msgstr "6 个人，其中一位吃素。"
 
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 msgid "Size"
@@ -22154,15 +22194,15 @@ msgstr "技能"
 #. placeholder {0}: primary.skills.length
 #: apps/web/src/components/bot-shares/snapshot-content.tsx
 msgid "Skills ({0})"
-msgstr ""
+msgstr "技能（{0}）"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills teach the bot how to talk to customers in your trade. Add a pack in Integrations, or write your own in Settings."
-msgstr ""
+msgstr "技能会教机器人如何按您的行业方式与客户沟通。可在集成中添加技能包，或在设置中自行编写。"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Skills with customers"
-msgstr ""
+msgstr "客服技能"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/computer.tsx
@@ -22190,7 +22230,7 @@ msgstr "跳过或使用部署密钥"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Skip the example"
-msgstr ""
+msgstr "跳过示例"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
@@ -22223,7 +22263,7 @@ msgstr "已跳过 {items}"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Sleeping"
-msgstr ""
+msgstr "休眠中"
 
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Slide up to lock"
@@ -22231,7 +22271,7 @@ msgstr "上滑锁定"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Small"
-msgstr ""
+msgstr "小"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
@@ -22247,7 +22287,7 @@ msgstr "已延后"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Số credits"
-msgstr ""
+msgstr "积分数量"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
@@ -22257,19 +22297,19 @@ msgstr "部分登录信息可能已保存。再次导入该文件时会跳过它
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
 msgid "Some messages may be missing"
-msgstr ""
+msgstr "可能缺失部分消息"
 
 #: apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx
 msgid "Some messages may be missing. Check {name} from {from} to {until}."
-msgstr ""
+msgstr "可能缺失部分消息。请检查{name}从{from}到{until}的记录。"
 
 #: apps/mobile/app/routine.tsx
 msgid "Some messages may be missing. Open this routine on the web to see when."
-msgstr ""
+msgstr "可能缺失部分消息。请在网页端打开此例程查看时间。"
 
 #: apps/web/src/pages/plugins/plugin-library.tsx
 msgid "Some plugin sources are unavailable."
-msgstr ""
+msgstr "部分插件来源不可用。"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
@@ -22281,7 +22321,7 @@ msgstr "部分插件无法加载。"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Some recordings could not load. Their audio is still on this device."
-msgstr ""
+msgstr "部分录音无法加载。其音频仍保存在此设备上。"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Some settings are not imported"
@@ -22447,7 +22487,7 @@ msgstr "语音识别已跟不上。请重启 Live 以再次使用麦克风。"
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
 msgid "Speech server"
-msgstr ""
+msgstr "语音服务器"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -22504,7 +22544,7 @@ msgstr "开始 {trialDays} 天免费试用"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Start cloud agent"
-msgstr ""
+msgstr "启动云端智能体"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start free trial"
@@ -22512,15 +22552,15 @@ msgstr "开始免费试用"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Start from a link"
-msgstr ""
+msgstr "从链接开始"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live from the VNBot menu or use your shortcut."
-msgstr ""
+msgstr "从 VNBot 菜单或使用快捷键启动 Live。"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
 msgid "Start Live with this shortcut"
-msgstr ""
+msgstr "使用此快捷键启动 Live"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22551,7 +22591,7 @@ msgstr "请从你的 MCP 客户端发起连接。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Start trial"
-msgstr ""
+msgstr "开始试用"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Start using VNBot"
@@ -22594,11 +22634,11 @@ msgstr "正在开始"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Starting a call"
-msgstr ""
+msgstr "正在发起通话"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Starting a cloud agent"
-msgstr ""
+msgstr "正在启动云端智能体"
 
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Starting microphone…"
@@ -22618,13 +22658,13 @@ msgstr "开始时间"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Starts"
-msgstr ""
+msgstr "开始"
 
 #. placeholder {0}: formatBillingDate(order.periodStartsAt, locale)
 #. placeholder {0}: formatBillingDate(order.startsAt, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Starts {0}, when your current plan ends."
-msgstr ""
+msgstr "将于您当前方案结束后的{0}开始。"
 
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -22702,7 +22742,7 @@ msgstr "停止共享"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Stop subagent"
-msgstr ""
+msgstr "停止子智能体"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Stop teaching"
@@ -22723,7 +22763,7 @@ msgstr "已停止"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopped {tool}"
-msgstr ""
+msgstr "已停止{tool}"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
@@ -22732,20 +22772,20 @@ msgstr "已停止。"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Stopping another bot’s work"
-msgstr ""
+msgstr "正在停止其他机器人的工作"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Stopping helper"
-msgstr ""
+msgstr "正在停止助手"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Storage"
-msgstr ""
+msgstr "存储"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Storage error. Only {duration} confirmed saved."
-msgstr ""
+msgstr "存储错误。仅确认保存了{duration}。"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Store chat messages for batched memory extraction."
@@ -22765,11 +22805,11 @@ msgstr "流式回复"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Study and research"
-msgstr ""
+msgstr "学习与研究"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "study plans, comparing sources"
-msgstr ""
+msgstr "学习计划、资料对比"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: packages/i18n/src/identity-display.ts
@@ -22789,7 +22829,7 @@ msgstr "主题"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Subject"
-msgstr ""
+msgstr "主题"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
@@ -22818,7 +22858,7 @@ msgstr "以每月 {price} 订阅"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to {name}"
-msgstr ""
+msgstr "订阅{name}"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Subscribe to AI included"
@@ -22830,7 +22870,7 @@ msgstr "使用自己的 AI 订阅"
 
 #: packages/i18n/src/billing.ts
 msgid "Subscription"
-msgstr ""
+msgstr "订阅"
 
 #: apps/mobile/lib/auth/use-subscription-sign-in.ts
 msgid "Subscription connected."
@@ -22843,7 +22883,7 @@ msgstr "需要订阅"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Sức mạnh máy"
-msgstr ""
+msgstr "机器性能"
 
 #: apps/mobile/app/(settings)/organization/activity.tsx
 #: apps/web/src/components/audit/AuditFilters.tsx
@@ -22852,15 +22892,15 @@ msgstr "成功"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
-msgstr ""
+msgstr "建议审批规则"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest team learning"
-msgstr ""
+msgstr "建议团队学习内容"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Suggest writing to customers later"
-msgstr ""
+msgstr "建议稍后联系客户"
 
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/thread/chat-suggestions.tsx
@@ -22868,19 +22908,19 @@ msgstr ""
 #: apps/web/src/pages/settings/settings-search.ts
 #: apps/web/src/pages/shell/chat/chat-suggestions.tsx
 msgid "Suggested next messages"
-msgstr ""
+msgstr "推荐后续消息"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Suggested next step"
-msgstr ""
+msgstr "推荐下一步"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting a team learning"
-msgstr ""
+msgstr "正在建议团队学习内容"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Suggesting an approval rule"
-msgstr ""
+msgstr "正在建议审批规则"
 
 #: apps/mobile/components/bots/memory-suggestions.tsx
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
@@ -22890,7 +22930,7 @@ msgstr "建议"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Suggests writing to customers later"
-msgstr ""
+msgstr "建议稍后联系客户"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -22915,7 +22955,7 @@ msgstr "周日"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sunday lunch"
-msgstr ""
+msgstr "周日午餐"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Sunglasses"
@@ -22923,15 +22963,15 @@ msgstr "墨镜"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Sương"
-msgstr ""
+msgstr "Sương"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Support"
-msgstr ""
+msgstr "支持"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Support info copied."
-msgstr ""
+msgstr "已复制支持信息。"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
@@ -22940,7 +22980,7 @@ msgstr "支持 VNBot"
 
 #: apps/web/src/components/call/LiveVoiceNeeds.tsx
 msgid "Supported: {providers}, or your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "支持：{providers}，或“账号语音”下的 ChatGPT 方案。"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -22949,7 +22989,7 @@ msgstr "支持图片"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Sure. How many people are coming?"
-msgstr ""
+msgstr "好的，请问一共几位？"
 
 #. Switches the account's timezone to this device's
 #: apps/mobile/app/(settings)/billing.tsx
@@ -22968,7 +23008,7 @@ msgstr "切换账户，已登录为 {0}"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Switch AI"
-msgstr ""
+msgstr "切换 AI"
 
 #: apps/mobile/lib/thread/send/unsent-send-warning.ts
 msgid "Switch anyway"
@@ -22996,7 +23036,7 @@ msgstr "切换到 {account}"
 #: apps/mobile/components/thread/thread-run-error.ts
 #: apps/web/src/pages/shell/composer/composer-model-picker.tsx
 msgid "Switch to {model} and retry"
-msgstr ""
+msgstr "切换到{model}并重试"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Switch to {name}?"
@@ -23010,7 +23050,7 @@ msgstr "切换到 {place} 时间？"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Switch to {targetName}?"
-msgstr ""
+msgstr "切换到{targetName}？"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Switch to {tierTargetName}?"
@@ -23042,7 +23082,7 @@ msgstr "切换服务器将删除未发送的消息。"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Switching to computer mode"
-msgstr ""
+msgstr "正在切换到电脑模式"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 #: apps/web/src/pages/model-settings/space-bots-model.tsx
@@ -23079,30 +23119,30 @@ msgstr "表格"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker Desktop."
-msgstr ""
+msgstr "账号没有使用 Docker Desktop 的权限。"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tài khoản chưa có quyền dùng Docker. Chạy lệnh sau, đăng xuất, đăng nhập lại rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "账号没有使用 Docker 的权限。请运行以下命令，注销并重新登录后重启应用。"
 
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải về"
-msgstr ""
+msgstr "下载"
 
 #: apps/web/src/components/RemotePortal.tsx
 #: apps/web/src/pages/Downloads.tsx
 msgid "Tải VNBot"
-msgstr ""
+msgstr "下载 VNBot"
 
 #. placeholder {0}: file.name
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Take {0} off the list"
-msgstr ""
+msgstr "从列表中移除{0}"
 
 #. placeholder {0}: page.title
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Take {0} off your shop"
-msgstr ""
+msgstr "从店铺中移除{0}"
 
 #: apps/mobile/app/computer.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -23116,16 +23156,16 @@ msgstr "免提对话"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "tặng 2 tháng"
-msgstr ""
+msgstr "赠送 2 个月"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bản của tôi"
-msgstr ""
+msgstr "创建我的副本"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tạo bot"
-msgstr ""
+msgstr "创建机器人"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Tap Start within 10 minutes, or send {code} to {address}."
@@ -23137,7 +23177,7 @@ msgstr "请在 10 分钟内点按“开始”，或将 <0>{code}</0> 发送到 <
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Tap the bot to wake it up"
-msgstr ""
+msgstr "点击机器人即可唤醒"
 
 #: apps/mobile/components/media/inline-image-attachment.tsx
 msgid "Tap to open"
@@ -23153,19 +23193,19 @@ msgstr "任务"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Task catalog"
-msgstr ""
+msgstr "任务目录"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Tất cả"
-msgstr ""
+msgstr "全部"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Tax code or citizen ID"
-msgstr ""
+msgstr "税号或身份证号"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Tax ID"
-msgstr ""
+msgstr "税号"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Teach a task"
@@ -23173,7 +23213,7 @@ msgstr "示范任务"
 
 #: apps/web/src/pages/settings/places/use-places.ts
 msgid "Teach your bot a way of working it can reuse."
-msgstr ""
+msgstr "教机器人一套可复用的工作方法。"
 
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 msgid "Teaching in progress. Stop teaching before sending a new message."
@@ -23197,24 +23237,24 @@ msgstr "技术详情"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Technical work"
-msgstr ""
+msgstr "技术工作"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Tell it about your shop"
-msgstr ""
+msgstr "告诉它您的店铺信息"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Tell my bot what to change"
-msgstr ""
+msgstr "告诉我的机器人要修改什么"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Tell us where you heard about VNBot"
-msgstr ""
+msgstr "告诉我们您从哪里了解到 VNBot"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Tells customers"
-msgstr ""
+msgstr "告知客户"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Template"
@@ -23232,24 +23272,24 @@ msgstr "测试连接"
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model"
-msgstr ""
+msgstr "测试模型"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Test model?"
-msgstr ""
+msgstr "测试模型？"
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Testing…"
-msgstr ""
+msgstr "正在测试…"
 
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Text processed"
-msgstr ""
+msgstr "已处理文本"
 
 #: apps/web/src/components/billing/PlanControls.tsx
 msgid "Tháng"
-msgstr ""
+msgstr "月"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Thanks for being an early user. Running VNBot in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
@@ -23311,19 +23351,19 @@ msgstr "此服务器不提供该语音，因此改用了 {served}。"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "The {trialDays}-day Standard trial includes about 10 hours of bot work on a small bot computer. Verify your phone number through Zalo. No card needed."
-msgstr ""
+msgstr "{trialDays} 天标准版试用包含在小型机器人电脑上约 10 小时的机器人工作时间。通过 Zalo 验证手机号即可，无需绑卡。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The API key is invalid. Check the connection."
-msgstr ""
+msgstr "API 密钥无效，请检查连接。"
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will create the folder {folder}."
-msgstr ""
+msgstr "助手将创建文件夹 {folder}。"
 
 #: packages/i18n/src/approval-action.ts
 msgid "The assistant will run the command below."
-msgstr ""
+msgstr "助手将运行以下命令。"
 
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
@@ -23331,7 +23371,7 @@ msgstr "备用模型无法回答。请检查其额度或切换模型。"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "The bot asks you before it tells a customer one."
-msgstr ""
+msgstr "机器人在告知客户前会先询问您。"
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23360,11 +23400,11 @@ msgstr "Bot 无法回复，因为已达到其提供商的每周限额。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
-msgstr ""
+msgstr "机器人建议稍后再联系他们"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot wanted to name a price or offer you have not listed"
-msgstr ""
+msgstr "机器人想提及您未列出的价格或优惠"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -23381,15 +23421,15 @@ msgstr "通话因声音中断而结束。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The call ended. Check the chat before calling again."
-msgstr ""
+msgstr "通话已结束。重新拨打前请查看聊天记录。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its task limit. Start a new call."
-msgstr ""
+msgstr "通话已达到任务上限，请开始新通话。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The call reached its time limit. Start a new call."
-msgstr ""
+msgstr "通话已达到时间上限，请开始新通话。"
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -23398,16 +23438,16 @@ msgstr "来电方需要："
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer changed. Refresh its status and try again."
-msgstr ""
+msgstr "电脑状态已变更，请刷新状态后重试。"
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "The computer connection was lost. Hang up and reconnect."
-msgstr ""
+msgstr "电脑连接已断开，请挂断后重新连接。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer did not start. Try again."
-msgstr ""
+msgstr "电脑未能启动，请重试。"
 
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
@@ -23424,12 +23464,12 @@ msgstr "电脑将恢复到上次保存的工作区。未保存的工作将丢失
 
 #: packages/i18n/src/user-error.ts
 msgid "The computer is in use. Wait for it to finish and try again."
-msgstr ""
+msgstr "电脑正在使用中，请等待其完成后重试。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The computer stopped responding. Try again."
-msgstr ""
+msgstr "电脑停止响应，请重试。"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "The computer your bots work on."
@@ -23442,19 +23482,19 @@ msgstr "与通话的连接已断开"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message."
-msgstr ""
+msgstr "客户上次发消息已超过 48 小时。由于 Zalo 会对此消息收费，机器人已停止。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first."
-msgstr ""
+msgstr "客户上次发消息已超过 7 天，Zalo 不再允许机器人主动发消息。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount bought additional credits."
-msgstr ""
+msgstr "超额部分已用于购买额外积分。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "The extra amount extended your plan."
-msgstr ""
+msgstr "超额部分已用于延长您的方案期限。"
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
@@ -23466,12 +23506,12 @@ msgstr "群组 {names} 也会被删除，包括其中的消息、文件和页面
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
-msgstr ""
+msgstr "无法读取最新版本。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "The microphone is in use. End the call or dictation first."
-msgstr ""
+msgstr "麦克风正在使用中，请先结束通话或听写。"
 
 #: packages/i18n/src/voice.ts
 msgid "The model couldn't answer. Check your model credits or switch models."
@@ -23504,11 +23544,11 @@ msgstr "模型提供商返回了错误。"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model replied without the expected tool call."
-msgstr ""
+msgstr "模型返回结果中缺少预期的工具调用。"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model returned a valid tool call."
-msgstr ""
+msgstr "模型返回了有效的工具调用。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23517,15 +23557,15 @@ msgstr "模型返回了无法使用的回复。请重试。"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The model test timed out."
-msgstr ""
+msgstr "模型测试超时。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts as soon as VNBot confirms full payment."
-msgstr ""
+msgstr "VNBot 确认全额付款后，新方案将立即生效。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The new plan starts now; you pay the difference for this period."
-msgstr ""
+msgstr "新方案立即生效；您只需支付本周期的差价。"
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "The owner may have turned off its link or deleted it."
@@ -23533,7 +23573,7 @@ msgstr "所有者可能已关闭其链接或删除了它。"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "The owner of this computer has not added a Composio key yet."
-msgstr ""
+msgstr "此电脑的所有者尚未添加 Composio 密钥。"
 
 #: packages/i18n/src/page-review.ts
 msgid "The page and selected comment are sent to draft a revision."
@@ -23587,7 +23627,7 @@ msgstr "所选记忆提供商在此构建中不可用。"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server accepted the request but the reply was incomplete."
-msgstr ""
+msgstr "服务器已接受请求，但回复不完整。"
 
 #: apps/mobile/lib/api/api.ts
 #: apps/mobile/lib/devices/paired-phone.ts
@@ -23596,7 +23636,7 @@ msgstr "请求开始时服务器已更改"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server denied access. Check the connection credentials."
-msgstr ""
+msgstr "服务器拒绝访问，请检查连接凭据。"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -23614,7 +23654,7 @@ msgstr "服务器出现问题。请稍后重试。"
 
 #: packages/i18n/src/model-provider.ts
 msgid "The server returned an error. Check the model, thinking level and protocol or try again later."
-msgstr ""
+msgstr "服务器返回错误。请检查模型、思考级别和协议，或稍后重试。"
 
 #: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 msgid "The server's environment sets these clients until you add one here."
@@ -23622,11 +23662,11 @@ msgstr "在你于此处添加客户端之前，这些客户端由服务器的环
 
 #: packages/i18n/src/user-error.ts
 msgid "The service has run out of credit."
-msgstr ""
+msgstr "服务额度已用尽。"
 
 #: packages/i18n/src/user-error.ts
 msgid "The service took too long to respond. Try again."
-msgstr ""
+msgstr "服务响应时间过长，请重试。"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
@@ -23635,7 +23675,7 @@ msgstr "共享链接将失效"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "The Space owner's connection is selected. You can also choose your own."
-msgstr ""
+msgstr "已选择空间所有者的连接。您也可以选择自己的连接。"
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
@@ -23650,7 +23690,7 @@ msgstr "未使用的差额将抵扣到你的下一张账单。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "The value left on your current plan is deducted."
-msgstr ""
+msgstr "您当前方案的剩余价值将会抵扣。"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
@@ -23663,7 +23703,7 @@ msgstr "对方"
 #: apps/mobile/app/index.tsx
 #: apps/web/src/pages/shell/sidebar/put-away-chats.tsx
 msgid "Thêm nhân viên từ Kho bot"
-msgstr ""
+msgstr "从机器人商店添加员工"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Theme"
@@ -23672,7 +23712,7 @@ msgstr "主题"
 #: apps/web/src/components/computers/CloudComputerSizes.tsx
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Theo mức của từng người"
-msgstr ""
+msgstr "按个人额度"
 
 #: apps/mobile/lib/bots/grok-bot-import.ts
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
@@ -23706,7 +23746,7 @@ msgstr "他们将无法访问此组织中的所有空间。他们拥有的空间
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Thiết lập"
-msgstr ""
+msgstr "设置"
 
 #: apps/web/src/pages/shell/point-ask/point-ask-send.ts
 msgid "Things picked on screen can only be sent to one bot."
@@ -23732,7 +23772,7 @@ msgstr "思考"
 #: apps/web/src/components/call/CallCard.tsx
 msgctxt "call status"
 msgid "Thinking"
-msgstr ""
+msgstr "思考中"
 
 #. placeholder {0}: thinkingLevelLabel(displayedThinking)
 #: apps/web/src/pages/model-settings/models-in-use.tsx
@@ -23757,7 +23797,7 @@ msgstr "思考中…"
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is being updated. Try again."
-msgstr ""
+msgstr "此账号正在更新，请重试。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This account is deactivated"
@@ -23765,19 +23805,19 @@ msgstr "此账户已停用"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr ""
+msgstr "此账号已在其他地方的 Zalo Web 上打开。请先在那里关闭，然后重新连接。"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
-msgstr ""
+msgstr "此账号或手机号可能已使用过免费试用。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This action is unavailable on this computer. Check its status or ask the owner for help."
-msgstr ""
+msgstr "此操作在此电脑上不可用。请检查状态或联系所有者寻求帮助。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This action needs approval each time. Choose Ask or Block."
-msgstr ""
+msgstr "此操作每次都需要审批。请选择“询问”或“阻止”。"
 
 #: apps/mobile/app/routine.tsx
 msgid "This also removes its message filter."
@@ -23785,7 +23825,7 @@ msgstr "这也会移除它的消息筛选器。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This app is unavailable. Choose another app or ask the administrator to enable it."
-msgstr ""
+msgstr "此应用不可用。请选择其他应用或请管理员启用它。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This app needs its own sign-in setup to connect."
@@ -23803,7 +23843,7 @@ msgstr "无法读取此备份。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot already has a linked chat. Unlink it in Settings first."
-msgstr ""
+msgstr "此机器人已关联聊天。请先在设置中取消关联。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -23816,7 +23856,7 @@ msgstr "此 Bot 没有名称。请检查并为它命名。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
-msgstr ""
+msgstr "此机器人需要应用访问权限。请向应用管理员申请授权。"
 
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
@@ -23854,11 +23894,11 @@ msgstr "此通话已不再响铃。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This call model is unavailable. Choose another model in Voice settings."
-msgstr ""
+msgstr "此通话模型不可用。请在语音设置中选择其他模型。"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This can take a few minutes."
-msgstr ""
+msgstr "这可能需要几分钟时间。"
 
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/artifacts.tsx
@@ -23881,24 +23921,24 @@ msgstr "此验证码已过期，请重新开始。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This code has expired."
-msgstr ""
+msgstr "此代码已过期。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer cannot stay awake on a timer. Check its status or choose another computer."
-msgstr ""
+msgstr "此电脑无法按定时器保持唤醒。请检查状态或选择其他电脑。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This computer has not given bots access. In the desktop app, open Settings → Bot computer and turn on “Let bots use this computer”."
-msgstr ""
+msgstr "此电脑尚未授予机器人访问权限。请在桌面应用中打开“设置 → 机器人电脑”，并开启“允许机器人使用此电脑”。"
 
 #: apps/web/src/pages/routines/RoutineEditor.tsx
 msgid "This computer must be on at {onAt}."
-msgstr ""
+msgstr "此电脑必须在{onAt}处于开机状态。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer stopped working. Recover the computer to rebuild it."
-msgstr ""
+msgstr "此电脑已停止工作。请恢复电脑以重新构建。"
 
 #: apps/mobile/app/(settings)/computers.tsx
 msgid "This computer will stop running bots for your account"
@@ -23907,11 +23947,11 @@ msgstr "此电脑将停止为你的账户运行 Bot"
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
-msgstr ""
+msgstr "此电脑的系统已损坏。请恢复电脑以重新构建。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
-msgstr ""
+msgstr "此连接需要更多权限。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -23964,15 +24004,15 @@ msgstr "此邮箱已有账户。请用之前的方式登录，然后在设置中
 
 #: packages/i18n/src/user-error.ts
 msgid "This email is not approved for VNBot yet"
-msgstr ""
+msgstr "此邮箱尚未获准使用 VNBot"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "This ends access from all devices already enrolled for this person."
-msgstr ""
+msgstr "这将终止该人员已注册的所有设备的访问权限。"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "This export is missing some board data. Keep the originals for these boards."
-msgstr ""
+msgstr "此导出缺少部分看板数据。请保留这些看板的原始数据。"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is newer than VNBot can read. Update VNBot and try again."
@@ -24002,7 +24042,7 @@ msgstr "此文件过大，无法预览。请分享后在其他应用中打开。
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "This ID and IDs starting with bot- are reserved for VNBot."
-msgstr ""
+msgstr "此 ID 以及以 bot- 开头的 ID 为 VNBot 保留。"
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
@@ -24010,7 +24050,7 @@ msgstr "此导入已使用过。请重新选择文件。"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "This installation"
-msgstr ""
+msgstr "此安装"
 
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 msgid "This invitation is no longer valid."
@@ -24022,7 +24062,7 @@ msgstr "此邀请链接已失效。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This is the quickest one. I suggest it."
-msgstr ""
+msgstr "这是最快的方式，推荐选择。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -24045,7 +24085,7 @@ msgstr "此模型无法读取图片。请选择支持图片的模型。"
 
 #: packages/i18n/src/run-error.ts
 msgid "This model is not available with your current sign-in. Choose another model in Settings."
-msgstr ""
+msgstr "当前登录状态无法使用此模型。请在设置中选择其他模型。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24054,7 +24094,7 @@ msgstr "此模型暂时不可用。请在 {time} 之后重试。"
 
 #: packages/i18n/src/run-error.ts
 msgid "This model provider is not allowed on this server."
-msgstr ""
+msgstr "此服务器不允许使用该模型服务商。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24077,11 +24117,11 @@ msgstr "本月的电脑时长已用完。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This month's Zalo messages are used up."
-msgstr ""
+msgstr "本月 Zalo 消息额度已用完。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This network has reached its daily code limit. Try tomorrow or use another network."
-msgstr ""
+msgstr "此网络已达到每日验证码上限。请明天重试或更换网络。"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "This note changed"
@@ -24135,7 +24175,7 @@ msgstr "此密码曾出现在数据泄露中。请换一个。"
 
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "This permanently deletes everything on this computer, including website sign-ins, for every bot that uses it. Chats stay."
-msgstr ""
+msgstr "这将永久删除此电脑上的所有内容（包括网站登录状态），影响所有使用此电脑的机器人。聊天记录会保留。"
 
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/routines.tsx
@@ -24162,24 +24202,24 @@ msgstr "此手机"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price and QR code are good until {heldUntil}. After that, create a new order instead of paying with this code."
-msgstr ""
+msgstr "此价格和二维码有效期至{heldUntil}。过期后请勿使用此码付款，请重新创建订单。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "This price is good until {heldUntil}. After that, the amount left may change."
-msgstr ""
+msgstr "此价格有效期至{heldUntil}。过期后剩余金额可能会变化。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This private model server is blocked. Ask your administrator to allow the connection."
-msgstr ""
+msgstr "此私有模型服务器已被阻止。请联系管理员允许连接。"
 
 #: apps/mobile/app/dashboard/index.tsx
 msgid "This prompt is no longer awaiting an answer."
-msgstr ""
+msgstr "此提示不再等待回复。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This recording is already open. Close it there first."
-msgstr ""
+msgstr "此录音已打开。请先在那边关闭。"
 
 #: apps/mobile/lib/bots/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
@@ -24224,11 +24264,11 @@ msgstr "此重置链接无效或已过期"
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
 msgid "This room only"
-msgstr ""
+msgstr "仅限此房间"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine can run when a connected app reports an event, such as a new order."
-msgstr ""
+msgstr "当已连接的应用报告新订单等事件时，此例程可以自动运行。"
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -24236,7 +24276,7 @@ msgstr "此例行任务已不存在"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "This saved connection is unavailable until you verify it again."
-msgstr ""
+msgstr "此已保存的连接需重新验证后才能使用。"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "This server cannot be assigned without a bot."
@@ -24269,11 +24309,11 @@ msgstr "此服务器已连接。请先断开再重新授权。"
 
 #: apps/web/src/components/integrations/integration-key-help.tsx
 msgid "This server signs in to Gmail, Google Drive, GitHub and other apps through one service. Paste its key once, then connect each app with one tap."
-msgstr ""
+msgstr "此服务器通过一个服务登录 Gmail、Google Drive、GitHub 等应用。只需粘贴一次密钥，即可一键连接每个应用。"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This server’s included voice doesn’t support live calls. Connect your own voice provider."
-msgstr ""
+msgstr "此服务器内置的语音不支持实时通话。请连接您自己的语音服务商。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -24286,19 +24326,19 @@ msgstr "此设置链接无效或已过期。"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link does not exist."
-msgstr ""
+msgstr "此分享链接不存在。"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "This share link has expired."
-msgstr ""
+msgstr "此分享链接已过期。"
 
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "This shared computer is unavailable in private chat. The bot or space owner can change the conversation mode in bot settings."
-msgstr ""
+msgstr "此共享电脑在私聊中不可用。机器人或空间所有者可在机器人设置中更改对话模式。"
 
 #: packages/i18n/src/user-error.ts
 msgid "This sign-in link has expired. Connect the account again."
-msgstr ""
+msgstr "此登录链接已过期。请重新连接账号。"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "This sign-in method isn’t linked. Continue with email and leave the password blank to get a code."
@@ -24316,7 +24356,7 @@ msgstr "此空间使用独立的保管库。其中的 Bot 会在该保管库中�
 
 #: apps/web/src/pages/shell/point-ask/point-ask-layout.tsx
 msgid "This Space uses its own voice settings."
-msgstr ""
+msgstr "此空间使用其自己的语音设置。"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -24334,15 +24374,15 @@ msgstr "此模板刚刚更新，请重新查看。"
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "This transcript will be sent in multiple messages."
-msgstr ""
+msgstr "此转写文本将分多条消息发送。"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "This types the login's authenticator code."
-msgstr ""
+msgstr "此操作会输入登录的动态验证码。"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "This voice can talk but can’t control apps. Choose your ChatGPT plan under Account voice."
-msgstr ""
+msgstr "此语音可以对话，但无法控制应用。请在“账号语音”中选择您的 ChatGPT 方案。"
 
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "This week"
@@ -24350,7 +24390,7 @@ msgstr "本周"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
-msgstr ""
+msgstr "此 Zalo Bot 已连接到其他服务。请先在那里断开，然后再重新连接。"
 
 #: apps/web/src/components/messages/ToolActivityDisclosure.tsx
 msgid "Thought"
@@ -24379,11 +24419,11 @@ msgstr "截至"
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Thử lại"
-msgstr ""
+msgstr "重试"
 
 #: apps/web/src/components/computers/ComputerPowerLevels.tsx
 msgid "Thường"
-msgstr ""
+msgstr "普通"
 
 #: packages/i18n/src/cron.ts
 msgid "Thursday"
@@ -24391,7 +24431,7 @@ msgstr "周四"
 
 #: packages/i18n/src/workspace-apps.ts
 msgid "Ticket"
-msgstr ""
+msgstr "工单"
 
 #: packages/i18n/src/app-icon.ts
 msgid "Tie"
@@ -24399,11 +24439,11 @@ msgstr "领带"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Tiện lợi"
-msgstr ""
+msgstr "便捷"
 
 #: apps/web/src/components/billing/CreditTopUp.tsx
 msgid "Tiếp tục thanh toán"
-msgstr ""
+msgstr "继续付款"
 
 #: apps/mobile/lib/calendar/new-event-sheet.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24412,7 +24452,7 @@ msgstr "时间"
 
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Time limit reached"
-msgstr ""
+msgstr "已达时间上限"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -24456,7 +24496,7 @@ msgstr "到"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "To"
-msgstr ""
+msgstr "收件人"
 
 #. placeholder {0}: day(filters.dateRange.to)
 #: apps/web/src/pages/space/ActivityList.tsx
@@ -24496,7 +24536,7 @@ msgstr "今天"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Today at the shop"
-msgstr ""
+msgstr "店铺今日动态"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"
@@ -24522,12 +24562,12 @@ msgstr "尝试次数过多。请过几分钟再试。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many calls. Wait a moment and try again."
-msgstr ""
+msgstr "通话次数过多，请稍后再试。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "Too many computer requests. Try again later."
-msgstr ""
+msgstr "电脑请求过多，请稍后再试。"
 
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Too many for one import. Untick some, then import the rest after."
@@ -24535,11 +24575,11 @@ msgstr "一次导入的数量过多。请取消勾选部分项目，之后再导
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again later."
-msgstr ""
+msgstr "请求过多，请稍后再试。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Too many requests. Try again shortly."
-msgstr ""
+msgstr "请求过多，请稍后重试。"
 
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Too many sign-in attempts. Wait a moment before trying again."
@@ -24586,7 +24626,7 @@ msgstr "工具"
 
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Tools and commands"
-msgstr ""
+msgstr "工具与命令"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 msgid "Tools for your bot."
@@ -24594,7 +24634,7 @@ msgstr "为你的 Bot 提供的工具。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Top up your meeting account and try again."
-msgstr ""
+msgstr "请为会议账号充值后重试。"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Topic"
@@ -24682,12 +24722,12 @@ msgstr "文字记录将与此空间共享。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer content"
-msgstr ""
+msgstr "转账备注"
 
 #. placeholder {0}: formatBillingAmount(remainingAmount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Transfer the remaining {0} with the same transfer content below to activate your plan."
-msgstr ""
+msgstr "请使用下方相同的转账备注转入剩余的{0}以激活您的方案。"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 msgid "Transport"
@@ -24699,7 +24739,7 @@ msgstr "托盘"
 
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Tre"
-msgstr ""
+msgstr "Tre"
 
 #: apps/mobile/app/(settings)/team-conversation.tsx
 #: apps/web/src/pages/settings/ExternalConversationSettings.tsx
@@ -24708,7 +24748,7 @@ msgstr "当作真人"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Trên Ubuntu hoặc Debian, chạy lệnh sau."
-msgstr ""
+msgstr "在 Ubuntu 或 Debian 上，运行以下命令。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
@@ -24728,11 +24768,11 @@ msgstr "为防止滥用，试用期的时长较少。"
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "trigger"
-msgstr ""
+msgstr "触发器"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Trò chuyện khi máy bot đang tắt không tốn credits."
-msgstr ""
+msgstr "机器人电脑关闭时聊天不消耗积分。"
 
 #: apps/web/src/components/ErrorNotice.tsx
 msgid "Troubleshoot"
@@ -24783,7 +24823,7 @@ msgstr "重试"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Try again in {retrySeconds}s."
-msgstr ""
+msgstr "请在{retrySeconds}秒后重试。"
 
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -24837,7 +24877,7 @@ msgstr "请重试。"
 
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Try asking your bot"
-msgstr ""
+msgstr "试试问机器人"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
@@ -24846,7 +24886,7 @@ msgstr "试一试"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Try it: write to it from another Zalo account."
-msgstr ""
+msgstr "试试看：用另一个 Zalo 账号给它发消息。"
 
 #: apps/mobile/app/paywall.tsx
 msgid "Try with VNBot credits"
@@ -24871,16 +24911,16 @@ msgstr "开启"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 msgid "Turn on admin access to set these apps up yourself."
-msgstr ""
+msgstr "开启管理员访问权限以自行配置这些应用。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Turn on remote access"
-msgstr ""
+msgstr "开启远程访问"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Turned on"
-msgstr ""
+msgstr "已开启"
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -24921,11 +24961,11 @@ msgstr "未分配"
 #: apps/mobile/components/inbox/account-inboxes.tsx
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Unavailable"
-msgstr ""
+msgstr "不可用"
 
 #: packages/i18n/src/voice.ts
 msgid "Unavailable connection"
-msgstr ""
+msgstr "不可用的连接"
 
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
@@ -24935,7 +24975,7 @@ msgstr "不可用的组织模型"
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Underpaid"
-msgstr ""
+msgstr "未付足"
 
 #: apps/mobile/components/cards/change-undo.tsx
 #: apps/mobile/components/media/image-markup.tsx
@@ -24946,15 +24986,15 @@ msgstr "撤销"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Undo changes"
-msgstr ""
+msgstr "撤销更改"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Ứng dụng đã thử khởi động Docker. Hãy mở Docker rồi khởi động lại ứng dụng."
-msgstr ""
+msgstr "应用已尝试启动 Docker。请打开 Docker 后重启应用。"
 
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Ứng dụng kết nối"
-msgstr ""
+msgstr "已连接应用"
 
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Unified inbox"
@@ -24972,16 +25012,16 @@ msgstr "单位"
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Unit"
-msgstr ""
+msgstr "单位"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 #: apps/web/src/components/messages/CodeModeActivity.tsx
 msgid "Unknown"
-msgstr ""
+msgstr "未知"
 
 #: packages/i18n/src/run-error.ts
 msgid "Unknown model for that provider"
-msgstr ""
+msgstr "该服务商下无此模型"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -24995,7 +25035,7 @@ msgstr "未列出的模型"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsUnlock.tsx
 msgid "Unlock Cloud operations"
-msgstr ""
+msgstr "解锁云端运维"
 
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/mobile/components/calls/floating-call.ios.tsx
@@ -25065,7 +25105,7 @@ msgstr "不支持的文件类型：{0}"
 #. placeholder {0}: i18n.date(new Date(commerce.data.demoEndsAt), { dateStyle: "medium" })
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Until {0}."
-msgstr ""
+msgstr "至{0}。"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -25105,7 +25145,7 @@ msgstr "最多 {limit} 个网站。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Up to {members} people"
-msgstr ""
+msgstr "最多{members}人"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Up to {vcpus} vCPU and {memoryGb} GB, {hours} Standard computer hours a month"
@@ -25132,7 +25172,7 @@ msgstr "更新"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update “{name}”?"
-msgstr ""
+msgstr "更新“{name}”？"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update available"
@@ -25140,7 +25180,7 @@ msgstr "有可用更新"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update bot"
-msgstr ""
+msgstr "更新机器人"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Update failed"
@@ -25156,11 +25196,11 @@ msgstr "来自 {name} 的更新：{text}"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update group"
-msgstr ""
+msgstr "更新群组"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Update group “{name}”?"
-msgstr ""
+msgstr "更新群组“{name}”？"
 
 #: apps/mobile/components/cards/AskTitle.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -25170,7 +25210,7 @@ msgstr "更新指令？"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update preferences"
-msgstr ""
+msgstr "更新偏好设置"
 
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Update progress"
@@ -25183,11 +25223,11 @@ msgstr "需要更新"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update schedule"
-msgstr ""
+msgstr "更新定时任务"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update scratchpad"
-msgstr ""
+msgstr "更新便笺"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Update server"
@@ -25195,11 +25235,11 @@ msgstr "更新服务器"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update skill"
-msgstr ""
+msgstr "更新技能"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Update ticket"
-msgstr ""
+msgstr "更新工单"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
 msgid "Update VNBot to connect your calendar from the desktop app."
@@ -25234,31 +25274,31 @@ msgstr "正在更新 {name} 的电脑"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating a schedule"
-msgstr ""
+msgstr "正在更新定时任务"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating bot settings"
-msgstr ""
+msgstr "正在更新机器人设置"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating group: {detail}"
-msgstr ""
+msgstr "正在更新群组：{detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating instructions"
-msgstr ""
+msgstr "正在更新指令"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating preferences"
-msgstr ""
+msgstr "正在更新偏好设置"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating schedule"
-msgstr ""
+msgstr "正在更新定时任务"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating scratchpad"
-msgstr ""
+msgstr "正在更新便笺"
 
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
 msgid "Updating server…"
@@ -25266,11 +25306,11 @@ msgstr "正在更新服务器…"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating settings"
-msgstr ""
+msgstr "正在更新设置"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Updating skill: {detail}"
-msgstr ""
+msgstr "正在更新技能：{detail}"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Updating Team Computer"
@@ -25278,11 +25318,11 @@ msgstr "正在更新团队电脑"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your calendar"
-msgstr ""
+msgstr "正在更新您的日历"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Updating your task list"
-msgstr ""
+msgstr "正在更新您的任务列表"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 #: apps/web/src/pages/auth/ServerUpdateSection.tsx
@@ -25313,11 +25353,11 @@ msgstr "URL"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US East"
-msgstr ""
+msgstr "美国东部"
 
 #: apps/web/src/pages/shell/meetings/meeting-connection.tsx
 msgid "US West"
-msgstr ""
+msgstr "美国西部"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/pages/settings/settings-nav.ts
@@ -25327,7 +25367,7 @@ msgstr "用量"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Usage level"
-msgstr ""
+msgstr "使用级别"
 
 #: packages/i18n/src/run-error.ts
 msgid "Usage limit reached. Retrying at {time}. Switch models to continue now."
@@ -25355,7 +25395,7 @@ msgstr "使用 {0}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use {app} on your computer?"
-msgstr ""
+msgstr "在您的电脑上使用{app}？"
 
 #: apps/mobile/components/models/voice-model-connection-actions.tsx
 #: apps/web/src/pages/settings/voice-model-connection-actions.tsx
@@ -25377,7 +25417,7 @@ msgstr "请使用 2 到 64 个字符"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use a browser"
-msgstr ""
+msgstr "使用浏览器"
 
 #: apps/mobile/app/sign-in.tsx
 msgid "Use a custom server"
@@ -25386,7 +25426,7 @@ msgstr "使用自定义服务器"
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-provider.ts
 msgid "Use a dedicated API key and set a spending limit with your provider if available."
-msgstr ""
+msgstr "请使用专用 API 密钥，并在服务商允许的情况下设置消费上限。"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -25408,7 +25448,7 @@ msgstr "请使用相同邮箱地址的账户"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Use an app on your computer?"
-msgstr ""
+msgstr "使用电脑上的应用？"
 
 #: apps/mobile/app/meeting-calendar.tsx
 msgid "Use an app password made for VNBot. VNBot reads your upcoming meetings, and you choose which ones your bot joins."
@@ -25424,7 +25464,7 @@ msgstr "仅使用云端"
 
 #: apps/web/src/pages/settings/ServerAdminRow.tsx
 msgid "Use Copy command to include the launcher that loads your server settings."
-msgstr ""
+msgstr "使用“复制命令”以包含加载服务器设置的启动器。"
 
 #: apps/mobile/app/server.tsx
 msgid "Use default server"
@@ -25479,7 +25519,7 @@ msgstr "输入密码时请使用“受保护输入”。"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use service"
-msgstr ""
+msgstr "使用服务"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Use Sessions"
@@ -25491,7 +25531,7 @@ msgstr "使用空间默认"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Use the computer"
-msgstr ""
+msgstr "使用电脑"
 
 #: apps/web/src/lib/routines/routine-draft.ts
 msgid "Use up to {ROUTINE_EVENT_CONTAINS_MAX} words or phrases of at most {ROUTINE_EVENT_PHRASE_MAX_LENGTH} characters each."
@@ -25508,7 +25548,7 @@ msgstr "使用 VNBot 额度"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Use VNBot on your computer"
-msgstr ""
+msgstr "在您的电脑上使用 VNBot"
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25521,7 +25561,7 @@ msgstr "从脚本和其他智能体中使用你的 Bot"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your business's Official Account."
-msgstr ""
+msgstr "使用您企业的官方账号。"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your ChatGPT or Claude subscription, add an API key, or buy AI credits."
@@ -25529,11 +25569,11 @@ msgstr "使用你的 ChatGPT 或 Claude 订阅、添加 API 密钥，或购买 A
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Use your computer"
-msgstr ""
+msgstr "使用您的电脑"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Use your existing AI subscription"
-msgstr ""
+msgstr "使用您现有的 AI 订阅"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "Use your own AI or ours"
@@ -25545,7 +25585,7 @@ msgstr "使用自己的密钥"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Use your own Zalo number. Community plugin."
-msgstr ""
+msgstr "使用您自己的 Zalo 号码。社区插件。"
 
 #. placeholder {0}: formatRelativeTime(key.lastUsedAt)
 #: apps/web/src/components/settings/ApiKeysSettings.tsx
@@ -25588,7 +25628,7 @@ msgstr "用户名字段标签"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Uses a little of your own AI."
-msgstr ""
+msgstr "仅消耗少量您自己的 AI 用量。"
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Uses computer hours while idle."
@@ -25612,32 +25652,32 @@ msgstr "使用此服务器自己的 {source} 凭据访问 {provider}。"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {name}"
-msgstr ""
+msgstr "正在使用{name}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {server}: {tool}"
-msgstr ""
+msgstr "正在使用{server}：{tool}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using {tool}"
-msgstr ""
+msgstr "正在使用{tool}"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using a tool"
-msgstr ""
+msgstr "正在使用工具"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Using an app"
-msgstr ""
+msgstr "正在使用应用"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using service: {detail}"
-msgstr ""
+msgstr "正在使用服务：{detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using the page"
-msgstr ""
+msgstr "正在使用页面"
 
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Using your API key"
@@ -25649,11 +25689,11 @@ msgstr "正在使用你的 API 密钥。免费方案将于 {freeUntil} 结束。
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Using your computer"
-msgstr ""
+msgstr "正在使用您的电脑"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "UTM source"
-msgstr ""
+msgstr "UTM 来源"
 
 #: apps/mobile/components/vault/login-fields-editor.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -25691,11 +25731,11 @@ msgstr "款式最多 {RESTOCK_VARIANT_MAX} 个字符"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "VAT"
-msgstr ""
+msgstr "增值税"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "VAT invoice details saved"
-msgstr ""
+msgstr "已保存增值税发票信息"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25712,15 +25752,15 @@ msgstr "保管库已满"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification attempts left ({checksLeft})."
-msgstr ""
+msgstr "剩余验证次数（{checksLeft}）。"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code"
-msgstr ""
+msgstr "验证码"
 
 #: apps/web/src/components/billing/PhoneTrialDialog.tsx
 msgid "Verification code is invalid or expired"
-msgstr ""
+msgstr "验证码无效或已过期"
 
 #: apps/mobile/components/models/cli-connection-section.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -25751,7 +25791,7 @@ msgstr "版本"
 
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "Version {targetTag} is available."
-msgstr ""
+msgstr "有新版本{targetTag}可用。"
 
 #: apps/mobile/app/artifact.tsx
 msgid "Versions"
@@ -25774,15 +25814,15 @@ msgstr "视频模型"
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Việc đầu tiên"
-msgstr ""
+msgstr "第一件事"
 
 #: apps/web/src/lib/locale/local-timezone.ts
 msgid "Vietnam time"
-msgstr ""
+msgstr "越南时间"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Vietnamese documentation"
-msgstr ""
+msgstr "越南语文档"
 
 #: apps/mobile/components/integrations/integration-plugins.tsx
 msgid "View all"
@@ -25813,7 +25853,7 @@ msgstr "查看帖子"
 
 #: apps/mobile/app/(settings)/benefits.tsx
 msgid "View Pro plan"
-msgstr ""
+msgstr "查看 Pro 方案"
 
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 msgid "View profile"
@@ -25826,11 +25866,11 @@ msgstr "查看源代码"
 
 #: apps/mobile/components/thread/reply-line.tsx
 msgid "View thread"
-msgstr ""
+msgstr "查看会话"
 
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 msgid "View thread: {excerpt}"
-msgstr ""
+msgstr "查看会话：{excerpt}"
 
 #: apps/mobile/app/meetings.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
@@ -25843,7 +25883,7 @@ msgstr "查看文字记录：{platform}，{time}"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Viewer"
-msgstr ""
+msgstr "查看者"
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -25861,19 +25901,19 @@ msgstr "VNBot"
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot cannot read the update settings. Ask your server administrator to check access."
-msgstr ""
+msgstr "VNBot 无法读取更新设置。请联系服务器管理员检查访问权限。"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "VNBot Cloud"
-msgstr ""
+msgstr "VNBot Cloud"
 
 #: apps/web/src/components/billing/Benefits.tsx
 msgid "VNBot Cloud is coming soon."
-msgstr ""
+msgstr "VNBot Cloud 即将推出。"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "VNBot Cloud is coming soon. Download the free VNBot Desktop app for Windows, macOS, and Linux to start right away."
-msgstr ""
+msgstr "VNBot Cloud 即将推出。下载适用于 Windows、macOS 和 Linux 的免费 VNBot 桌面应用即可立即开始使用。"
 
 #: apps/mobile/components/billing/prepaid-plans.tsx
 #: apps/web/src/components/billing/PrepaidCloudTerms.tsx
@@ -25882,7 +25922,7 @@ msgstr "VNBot Cloud 使用你连接的 AI 运行机器人。"
 
 #: apps/web/src/pages/auth/AuthFields.tsx
 msgid "VNBot community"
-msgstr ""
+msgstr "VNBot 社区"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -25891,15 +25931,15 @@ msgstr "VNBot 额度"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "VNBot for teams on your infrastructure"
-msgstr ""
+msgstr "面向自有基础设施团队的 VNBot"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "VNBot gives your bot a desk, a computer and a memory. Its brain is your own AI plan, which you pay to the AI company, not to VNBot."
-msgstr ""
+msgstr "VNBot 为机器人提供工位、电脑和记忆。它的大脑是您自己的 AI 方案，费用直接支付给 AI 公司，而非 VNBot。"
 
 #: packages/i18n/src/user-error.ts
 msgid "VNBot is restarting. Wait a moment and call again."
-msgstr ""
+msgstr "VNBot 正在重启，请稍后再拨打。"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -25917,11 +25957,11 @@ msgstr "语音"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Voice calls are off on this server."
-msgstr ""
+msgstr "此服务器已关闭语音通话功能。"
 
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Voice calls were turned off. Hang up to close this call."
-msgstr ""
+msgstr "语音通话已关闭，请挂断以结束通话。"
 
 #: apps/mobile/lib/thread/thread-voice.ts
 msgid "Voice calls work best with a connected voice provider in Voice settings."
@@ -25933,7 +25973,7 @@ msgstr "语音通话"
 
 #: packages/i18n/src/user-error.ts
 msgid "Voice connection failed. Check Voice settings and try again."
-msgstr ""
+msgstr "语音连接失败。请检查语音设置后重试。"
 
 #: apps/mobile/lib/voice/VoiceIdLookupSection.tsx
 #: apps/web/src/pages/settings/VoiceIdLookupRow.tsx
@@ -25943,7 +25983,7 @@ msgstr "声纹 ID"
 #: apps/mobile/lib/calls/incoming-calls.ts
 #: apps/web/src/components/call/IncomingCall.tsx
 msgid "Voice isn’t set up for calls on this device."
-msgstr ""
+msgstr "此设备尚未设置通话语音。"
 
 #: apps/web/src/pages/settings/settings-search.ts
 msgid "Voice provider"
@@ -25966,7 +26006,7 @@ msgstr "语音设置已更改。请重试。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Voice, images and video with VNBot’s key are coming soon"
-msgstr ""
+msgstr "使用 VNBot 密钥的语音、图像和视频功能即将推出"
 
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
@@ -25998,19 +26038,19 @@ msgstr "正在等待 Chrome 配对。请将连接码粘贴到 Chrome 扩展程�
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "正在等待麦克风音频…"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 msgid "Waiting for microphone audio…"
-msgstr ""
+msgstr "正在等待麦克风音频…"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
 msgid "Waiting for network"
-msgstr ""
+msgstr "等待网络"
 
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 msgid "Waiting for sign-in…"
-msgstr ""
+msgstr "等待登录…"
 
 #: apps/mobile/components/thread/ask-block.tsx
 msgid "Waiting for this bot’s response."
@@ -26018,11 +26058,11 @@ msgstr "正在等待这个 Bot 的回复。"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "Waiting for transfer confirmation…"
-msgstr ""
+msgstr "等待转账确认…"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Waiting for you"
-msgstr ""
+msgstr "等待您处理"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Waiting for you to sign in"
@@ -26039,7 +26079,7 @@ msgstr "正在等待你的提供商"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Waiting for Zalo"
-msgstr ""
+msgstr "等待 Zalo"
 
 #: apps/web/src/lib/chat/roster-status.ts
 msgid "Waiting in line…"
@@ -26047,7 +26087,7 @@ msgstr "排队等候…"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Waiting on hold"
-msgstr ""
+msgstr "等待处理"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Waiting sound"
@@ -26064,7 +26104,7 @@ msgstr "唤醒"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Wake your bot"
-msgstr ""
+msgstr "唤醒您的机器人"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -26074,33 +26114,33 @@ msgstr "钱包"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want to connect an app so your bot can do more of this work?"
-msgstr ""
+msgstr "想要连接一个应用，让机器人完成更多这类工作吗？"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Want your bot to do something differently next time?"
-msgstr ""
+msgstr "希望机器人下次有不同的处理方式吗？"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Wants a file"
-msgstr ""
+msgstr "想要文件"
 
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We are checking your transfer"
-msgstr ""
+msgstr "正在核实您的转账"
 
 #. placeholder {0}: formatBillingAmount(order.receivedAmount, order.currency, locale)
 #. placeholder {1}: formatBillingAmount(order.amount, order.currency, locale)
 #: apps/web/src/pages/billing/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
-msgstr ""
+msgstr "已收到{1}中的{0}。"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
-msgstr ""
+msgstr "网页抓取"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web search"
-msgstr ""
+msgstr "网页搜索"
 
 #: packages/i18n/src/chat/working-label.ts
 msgid "Web searches · {count}"
@@ -26125,7 +26165,7 @@ msgstr "Webhook"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Webhook address"
-msgstr ""
+msgstr "Webhook 地址"
 
 #: apps/web/src/pages/settings/messaging/DeploymentMessagingSection.tsx
 #: apps/web/src/pages/settings/messaging/PersonalLinqDialog.tsx
@@ -26162,11 +26202,11 @@ msgstr "每周"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly meal plan, outing schedule"
-msgstr ""
+msgstr "每周餐食计划、出游日程"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "weekly posts, photo ideas"
-msgstr ""
+msgstr "每周帖子、图片创意"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
@@ -26187,11 +26227,11 @@ msgstr "{0} 可执行的操作"
 #. placeholder {0}: channel.botName
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What {0} knows about your shop"
-msgstr ""
+msgstr "{0}对您店铺的了解"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
-msgstr ""
+msgstr "{customer}将收到的内容"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -26203,7 +26243,7 @@ msgstr "这个空间可以使用什么？"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What customers may hear"
-msgstr ""
+msgstr "可告知客户的内容"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "What do you most want VNBot to help with?"
@@ -26250,7 +26290,7 @@ msgstr "每次运行时，这个例行任务应做什么？"
 
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "What this bot can do"
-msgstr ""
+msgstr "此机器人可以做什么"
 
 #: apps/mobile/app/(settings)/bot-templates/share.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
@@ -26273,7 +26313,7 @@ msgstr "监视内容"
 #: apps/web/src/pages/shell/feature-list.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
 msgid "What VNBot can do"
-msgstr ""
+msgstr "VNBot 可以做什么"
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
@@ -26281,7 +26321,7 @@ msgstr "返回结果"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr ""
+msgstr "所售商品、价格、配送、退换货、营业时间。机器人只会向客户告知这些内容，请勿填写私密信息。"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "What your bots remember between chats."
@@ -26289,7 +26329,7 @@ msgstr "你的 Bot 在对话之间记住的内容。"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "What’s included"
-msgstr ""
+msgstr "包含内容"
 
 #: apps/web/src/components/account/ProductChangelogCard.tsx
 msgid "What's new"
@@ -26297,11 +26337,11 @@ msgstr "新功能"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "What’s taking most of your time these days?"
-msgstr ""
+msgstr "最近什么事情占用了您最多时间？"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Whatever a customer writes, {botName} cannot open your files, memory, apps, computer or other chats for them. Skills change how it talks, never that."
-msgstr ""
+msgstr "无论客户发送什么，{botName}都无法为他们打开您的文件、记忆、应用、电脑或其他聊天。技能只会改变说话方式，绝不会改变此限制。"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "WhatsApp & iMessage"
@@ -26313,7 +26353,7 @@ msgstr "WhatsApp AI 助手仅限 EEA、BR 和 TR 地区使用。"
 
 #: apps/web/src/pages/space/Dashboard.tsx
 msgid "When a bot asks for your approval, its conversation context and card appear here."
-msgstr ""
+msgstr "当机器人请求您审批时，其对话上下文和卡片会显示在这里。"
 
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -26340,7 +26380,7 @@ msgstr "完成任务或需要输入时"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "When someone writes to your shop, the chat shows here."
-msgstr ""
+msgstr "当有人给您的店铺发消息时，聊天记录会显示在这里。"
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
@@ -26370,15 +26410,15 @@ msgstr "何时使用"
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "When you’re away"
-msgstr ""
+msgstr "当您离开时"
 
 #: apps/web/src/pages/auth/cloud-operations/CloudOperationsPage.tsx
 msgid "Where customers heard about VNBot"
-msgstr ""
+msgstr "客户了解 VNBot 的渠道"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Where did you hear about VNBot?"
-msgstr ""
+msgstr "您是从哪里了解到 VNBot 的？"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Where it runs"
@@ -26390,15 +26430,15 @@ msgstr "你的 Bot 使用的付款方式。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Which bot answers customers?"
-msgstr ""
+msgstr "由哪个机器人回复客户？"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use {displayName}?"
-msgstr ""
+msgstr "哪些机器人可以使用{displayName}？"
 
 #: apps/web/src/pages/plugins/app-bots.tsx
 msgid "Which bots can use it?"
-msgstr ""
+msgstr "哪些机器人可以使用它？"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Which LLMs your bots use."
@@ -26406,19 +26446,19 @@ msgstr "你的 Bot 使用哪些 LLM。"
 
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "Which one?"
-msgstr ""
+msgstr "哪一个？"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
-msgstr ""
+msgstr "可解决问题方：AI 服务商。"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the Space owner."
-msgstr ""
+msgstr "可解决问题方：空间所有者。"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: you."
-msgstr ""
+msgstr "可解决问题方：您。"
 
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
@@ -26440,11 +26480,11 @@ msgstr "谁可以查看"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
-msgstr ""
+msgstr "应该回复谁？"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Will write to {customer}: {thing}"
-msgstr ""
+msgstr "将发送给{customer}：{thing}"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -26465,16 +26505,16 @@ msgstr "不含 {names}"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Without a connection, your Team Computers are unavailable. VNBot only removes the connection. Your provider may keep the machine running and charge you."
-msgstr ""
+msgstr "没有连接时，您的团队电脑将不可用。VNBot 只会移除连接，您的服务商可能会继续运行该机器并向您计费。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Without one your bot can’t start working. Sign up on the AI company’s page, then come back here to connect it."
-msgstr ""
+msgstr "没有它，机器人无法开始工作。请先在 AI 公司页面注册，然后回到这里连接。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/avatar-messages.ts
 msgid "Wizard hat"
-msgstr ""
+msgstr "魔法帽"
 
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
@@ -26489,7 +26529,7 @@ msgstr "工作"
 #. js-lingui-explicit-id
 #: packages/i18n/src/routine-event-messages.ts
 msgid "workflow"
-msgstr ""
+msgstr "工作流"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx
@@ -26540,7 +26580,7 @@ msgstr "工作区"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Workspace calendar"
-msgstr ""
+msgstr "工作区日历"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
@@ -26549,7 +26589,7 @@ msgstr "工作区文件"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
 msgid "Would you like your bot to do this again on a schedule?"
-msgstr ""
+msgstr "是否让机器人按计划重复执行此操作？"
 
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
@@ -26563,15 +26603,15 @@ msgstr "发送一条消息"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit documents"
-msgstr ""
+msgstr "编写和编辑文档"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Write and edit presentations"
-msgstr ""
+msgstr "编写和编辑演示文稿"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Write file"
-msgstr ""
+msgstr "写入文件"
 
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Write manually"
@@ -26579,7 +26619,7 @@ msgstr "手动编写"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
-msgstr ""
+msgstr "发给{name}"
 
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
@@ -26587,58 +26627,58 @@ msgstr "写下此例行任务要做的事。"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Write your answer to {customer}"
-msgstr ""
+msgstr "撰写给{customer}的回复"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing {detail}"
-msgstr ""
+msgstr "正在写入{detail}"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a draft"
-msgstr ""
+msgstr "正在撰写草稿"
 
 #: apps/web/src/lib/tool-activity-label.ts
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing a file"
-msgstr ""
+msgstr "正在写入文件"
 
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Writing a message"
-msgstr ""
+msgstr "正在撰写消息"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Writing the page code"
-msgstr ""
+msgstr "正在编写页面代码"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Writing…"
-msgstr ""
+msgstr "正在写入…"
 
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Xác nhận"
-msgstr ""
+msgstr "确认"
 
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Xem"
-msgstr ""
+msgstr "查看"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/web/src/components/billing/BillingOverview.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "Xem gói"
-msgstr ""
+msgstr "查看方案"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Xem khác biệt"
-msgstr ""
+msgstr "查看差异"
 
 #: apps/mobile/components/computers/computer-size-row.tsx
 msgid "Xóa bớt file trong máy bot để sao lưu lại."
-msgstr ""
+msgstr "请删除机器人电脑中的部分文件以便重新备份。"
 
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Xuất file bot"
-msgstr ""
+msgstr "导出机器人文件"
 
 #: packages/i18n/src/billing.ts
 msgid "year"
@@ -26657,7 +26697,7 @@ msgstr "按年 −{percent}%"
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Yearly offer"
-msgstr ""
+msgstr "年度优惠"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/components/views/board-view.tsx
@@ -26694,20 +26734,20 @@ msgstr "你"
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "You agree to each one. Never at night, and not once they write first."
-msgstr ""
+msgstr "每条都需您同意。夜间不会发送，客户先发消息后也不会发送。"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You answer"
-msgstr ""
+msgstr "由您回复"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "You are answering this customer. {botName} is resting."
-msgstr ""
+msgstr "您正在回复此客户。{botName}正在休息。"
 
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "You can choose the same level as in your chats or a stricter one."
-msgstr ""
+msgstr "您可以选择与聊天中相同的级别或更严格的级别。"
 
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
@@ -26728,7 +26768,7 @@ msgstr "你可以用现有额度试用 VNBot。额度用完后，请连接你自
 
 #: packages/i18n/src/user-error.ts
 msgid "You can't erase this computer."
-msgstr ""
+msgstr "您无法抹除此电脑。"
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -26745,7 +26785,7 @@ msgstr "对方用新卡开始试用后，你将获得一个月免费。"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "You have already imported a bot from this share link."
-msgstr ""
+msgstr "您已从此分享链接导入过机器人。"
 
 #: packages/i18n/src/integration-summary.ts
 msgid "You need an active Space in this organization to view integrations."
@@ -26754,15 +26794,15 @@ msgstr "你需要在此组织中拥有一个活跃空间，才能查看集成。
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "You read every reply first"
-msgstr ""
+msgstr "每条回复发送前均由您查看"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You read replies before they go out"
-msgstr ""
+msgstr "发送前由您审核回复"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"
-msgstr ""
+msgstr "您拒绝发送给{customer}：{thing}"
 
 #: packages/i18n/src/account/server-admin.ts
 msgid "You're a server admin"
@@ -26778,11 +26818,11 @@ msgstr "你不是服务器管理员"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of this month's included AI usage."
-msgstr ""
+msgstr "您本月的内置 AI 用量已用完。"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "You're out of VNBot credits."
-msgstr ""
+msgstr "您的 VNBot 积分已用完。"
 
 #: apps/mobile/lib/models/model-sign-in.ts
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -26816,7 +26856,7 @@ msgstr "你的账户"
 
 #: apps/web/src/pages/bot-share/BotSharePage.tsx
 msgid "Your account email is not allowed to use this share link."
-msgstr ""
+msgstr "您的账号邮箱无权使用此分享链接。"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Your account voice was saved, but this phone couldn’t save the change."
@@ -26832,7 +26872,7 @@ msgstr "你的账户已创建。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your AI"
-msgstr ""
+msgstr "您的 AI"
 
 #: apps/mobile/components/cards/AskActions.tsx
 #: apps/web/src/components/messages/AskCard.tsx
@@ -26855,19 +26895,19 @@ msgstr "你的 Bot"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot is awake!"
-msgstr ""
+msgstr "您的机器人已唤醒！"
 
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Your bot needs an AI account to reply. You can connect one now or later."
-msgstr ""
+msgstr "机器人需要 AI 账号才能回复。您可以现在连接，也可以稍后再连。"
 
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Your bot needs an AI plan to work"
-msgstr ""
+msgstr "机器人需要 AI 方案才能工作"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Your bot uses your AI account to read the link and asks you to confirm what it finds."
-msgstr ""
+msgstr "机器人使用您的 AI 账号读取链接，并请您确认找到的内容。"
 
 #: apps/mobile/app/meeting-calendar.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
@@ -26902,11 +26942,11 @@ msgstr "你的更改尚未保存。请检查网络连接。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your ChatGPT plan has no voice time left. Try later or choose another call model in Voice settings."
-msgstr ""
+msgstr "您的 ChatGPT 方案已无剩余语音时长。请稍后再试，或在语音设置中选择其他通话模型。"
 
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Your Composio API key"
-msgstr ""
+msgstr "您的 Composio API 密钥"
 
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
 msgid "Your computer joined a local network. Restart the local server to allow phones."
@@ -26919,11 +26959,11 @@ msgstr "电脑的磁盘快满了。请删除不再需要的构建输出和缓存
 
 #: apps/web/src/components/messages/SecretAskCard.tsx
 msgid "Your connection key no longer works"
-msgstr ""
+msgstr "您的连接密钥已失效"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Your current plan is worth more than this one. Choose a yearly plan, or switch when it ends."
-msgstr ""
+msgstr "您当前的方案价值高于此方案。请选择年度方案，或在当前方案结束后切换。"
 
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Your data"
@@ -26935,15 +26975,15 @@ msgstr "每个工作日早上，一眼了解当天安排"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses the server's model."
-msgstr ""
+msgstr "您在此空间的默认设置使用服务器模型。"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses VNBot credits."
-msgstr ""
+msgstr "您在此空间的默认设置使用 VNBot 积分。"
 
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Your default in this Space uses your own connection."
-msgstr ""
+msgstr "您在此空间的默认设置使用您自己的连接。"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -26966,7 +27006,7 @@ msgstr "你的模型提供商"
 
 #: packages/i18n/src/run-error.ts
 msgid "Your model provider"
-msgstr ""
+msgstr "您的模型服务商"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26979,7 +27019,7 @@ msgstr "你的名字"
 
 #: apps/web/src/pages/billing/CompanyInvoiceForm.tsx
 msgid "Your next order will not be filled in for you. Orders still waiting for an invoice keep their details until it is issued."
-msgstr ""
+msgstr "下次订单将不再为您自动填写。仍在等待开票的订单会在开票前保留原有信息。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -26993,11 +27033,11 @@ msgstr "你的 OpenRouter"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your organization restricts this setting. Choose Ask or contact an administrator."
-msgstr ""
+msgstr "您的组织限制了此设置。请选择“询问”或联系管理员。"
 
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Your other pages"
-msgstr ""
+msgstr "您的其他页面"
 
 #: apps/web/src/components/spaces/SharedSpaceRules.tsx
 msgid "Your other spaces stay private"
@@ -27017,7 +27057,7 @@ msgstr "试用结束后，你的方案将变为每年 {price}。"
 
 #: apps/web/src/components/billing/BillingOverview.tsx
 msgid "Your plan becomes {price} / year."
-msgstr ""
+msgstr "您的方案将变为 {price} / 年。"
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Your plan becomes {price} when your trial ends."
@@ -27053,11 +27093,11 @@ msgstr "你的提供商尚未配对。请运行配对命令，然后重试。"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Your provider may charge you for Team Computers in Spaces you own. Dedicated computers cannot use this connection."
-msgstr ""
+msgstr "对于您拥有的空间中的团队电脑，您的服务商可能会向您计费。专用电脑无法使用此连接。"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are converted to text and the content you ask to hear is read aloud."
-msgstr ""
+msgstr "您的录音会转为文字，您要求收听的内容会被朗读出来。"
 
 #: apps/mobile/lib/settings/ai-consent.ts
 msgid "Your recordings are sent for transcription, and text you play is sent to generate speech."
@@ -27069,7 +27109,7 @@ msgstr "会话已过期"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Your shop's Page and messages"
-msgstr ""
+msgstr "您店铺的主页和消息"
 
 #: apps/mobile/components/models/model-sign-in-action.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -27104,7 +27144,7 @@ msgstr "你的 AI Bot 团队"
 
 #: apps/web/src/pages/Welcome.tsx
 msgid "Your team of always-on bots<0/>that you can give real work to."
-msgstr ""
+msgstr "一支始终在线、<0/>可托付实际工作的机器人团队。"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -27123,7 +27163,7 @@ msgstr "试用期的电脑时长已用完。"
 
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 msgid "Your unsent files are still on this device. Try loading them again."
-msgstr ""
+msgstr "未发送的文件仍保存在此设备上。请尝试重新加载。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -27132,55 +27172,55 @@ msgstr "你的保管库已满。请移除不再需要的项目，然后重试。
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice provider account is out of credit. Top it up there or choose another voice in Settings."
-msgstr ""
+msgstr "您的语音服务商账号额度不足。请在服务商处充值或在设置中选择其他语音。"
 
 #: apps/web/src/components/call/LiveVoiceBlockText.tsx
 msgid "Your voice provider doesn’t support live calls. Choose one that does."
-msgstr ""
+msgstr "您的语音服务商不支持实时通话。请选择支持该功能的服务商。"
 
 #: packages/i18n/src/user-error.ts
 msgid "Your voice settings changed. Start a new call."
-msgstr ""
+msgstr "您的语音设置已更改。请开始新通话。"
 
 #: apps/web/src/components/DesktopOnly.tsx
 msgid "Zalo community"
-msgstr ""
+msgstr "Zalo 社区"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not accept this. Check that you pasted all of it."
-msgstr ""
+msgstr "Zalo 未接受此内容。请检查是否已完整粘贴。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo did not make this one, and may lock the account. Use a spare number. It is your call."
-msgstr ""
+msgstr "这不是 Zalo 官方提供的功能，可能会导致账号被封。请使用备用号码，风险自负。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo does not accept this kind of file."
-msgstr ""
+msgstr "Zalo 不接受此类型的文件。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is asking the bot to slow down. It goes on by itself in a while."
-msgstr ""
+msgstr "Zalo 要求机器人降低发送频率。稍后会自动继续。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo is not answering right now. The bot keeps trying."
-msgstr ""
+msgstr "Zalo 暂时无响应。机器人正在继续尝试。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo OA needs an address reachable from the internet. Turn on remote access for this computer first, or use Zalo Bot."
-msgstr ""
+msgstr "Zalo OA 需要可从互联网访问的地址。请先开启此电脑的远程访问，或使用 Zalo Bot。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sends you a code. Copy all of it and paste it here."
-msgstr ""
+msgstr "Zalo 会向您发送一段代码。请完整复制并粘贴到此处。"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo sign-in code"
-msgstr ""
+msgstr "Zalo 登录代码"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Zalo signed this account out. Connect it again."
-msgstr ""
+msgstr "Zalo 已退出此账号。请重新连接。"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx

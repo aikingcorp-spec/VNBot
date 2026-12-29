@@ -20,7 +20,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
-import { customerSendStopped } from "./customers/customer-gate.js";
+import { sendStopped } from "./customers/customer-gate.js";
 import { messageBotName } from "./message-bot-name.js";
 import {
   applyMessagingOutboundStatus,
@@ -782,8 +782,7 @@ export class MessagingOutboundQueue {
     context: AdapterContext,
     attach: ReturnType<typeof attachmentLoader>,
   ): Promise<SendOutcome> {
-    if (!row.threadId || (await customerSendStopped(this.deps.prisma, row)))
-      return { kind: "failed" };
+    if (!row.threadId || (await sendStopped(this.deps.prisma, row))) return { kind: "failed" };
     const provider = providerOfThreadId(row.threadId);
     const file = fileArtifactId(row.idempotencyKey) !== null;
     const group = row.kind === "group" || row.kind === "intro";
