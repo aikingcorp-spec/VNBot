@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, Group, Me, Space, ThreadSnapshot } from "@rakazo/contracts";
-import { formatShortHistoryDate, inboxFilterPicker } from "@rakazo/core";
+import { formatShortHistoryDate, inboxFilterPicker, isRunWaitingOnUser } from "@rakazo/core";
 import type { RosterDropAction, RosterDropTarget } from "@rakazo/core/bot-sections";
 import {
   BotAvatar,
@@ -20,7 +20,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@rakazo/ui-web";
-import { ChevronDown, CircleAlert, Globe, Pencil, Settings, Trash2 } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleHelp, Globe, Pencil, Settings, Trash2 } from "lucide-react";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { useChatPreload } from "../../../lib/chat/preload-chats";
 import {
@@ -304,14 +304,25 @@ export function SidebarRoster({
                   item.kind === "bot" &&
                   (rosterHasUndismissedRunError(item.chat.runErrorId, dismissedRunErrorIds) ||
                     (active?.id === item.chat.id && Boolean(displayedRunError)));
+                const rowWaiting =
+                  item.kind === "bot" && !rowError && isRunWaitingOnUser(item.chat.status);
                 const compactStatusLabel =
                   (compact || mini || tiles) && item.kind === "bot"
                     ? rowError
                       ? t`Error`
                       : compactRosterStatusLabel(item.chat.status)
                     : null;
+                const attentionStatusLabel =
+                  item.kind === "bot"
+                    ? rowError
+                      ? t`Error`
+                      : rowWaiting
+                        ? compactRosterStatusLabel(item.chat.status)
+                        : null
+                    : null;
                 const previewLine =
                   workStatusLabel ??
+                  attentionStatusLabel ??
                   (item.kind === "bot"
                     ? askCardText(item.chat.preview) ||
                       (compactRosterStatusLabel(item.chat.status) ?? "")
@@ -479,12 +490,6 @@ export function SidebarRoster({
                     {mini || tiles ? (
                       <span className="relative shrink-0">
                         {avatar}
-                        {rowError ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute -end-0.5 bottom-0 size-2 rounded-full bg-destructive ring-2 ring-sidebar"
-                          />
-                        ) : null}
                         {compactStatusLabel ? (
                           <span
                             className="sr-only"
@@ -594,28 +599,50 @@ export function SidebarRoster({
                               className={`mt-0.5 flex items-center gap-1 text-label ${
                                 rowError
                                   ? "font-medium text-destructive"
-                                  : workStatusLabel
-                                    ? "font-semibold text-status-working"
-                                    : "font-medium text-foreground/75"
+                                  : rowWaiting
+                                    ? "font-medium text-warning"
+                                    : workStatusLabel
+                                      ? "font-semibold text-status-working"
+                                      : "font-medium text-foreground/75"
                               }`}
                             >
-                              {rowError ? <CircleAlert size={12} aria-hidden="true" /> : null}
+                              {rowError ? (
+                                <CircleAlert size={12} className="shrink-0" aria-hidden="true" />
+                              ) : rowWaiting ? (
+                                <CircleHelp size={12} className="shrink-0" aria-hidden="true" />
+                              ) : null}
                               <span>{compactStatusLabel}</span>
                             </div>
                           ) : null
                         ) : (
                           <div
                             dir="auto"
-                            data-roster-preview={!workStatusLabel ? "true" : undefined}
-                            className={`mt-1 truncate text-label ${
-                              workStatusLabel
-                                ? "font-semibold text-status-working"
-                                : item.chat.unread
-                                  ? "font-medium text-foreground/75"
-                                  : "text-muted-foreground"
+                            data-roster-preview={!workStatusLabel && !attentionStatusLabel ? "true" : undefined}
+                            data-roster-status={
+                              rowError
+                                ? "error"
+                                : rowWaiting && item.kind === "bot"
+                                  ? item.chat.status
+                                  : undefined
+                            }
+                            className={`mt-1 flex min-w-0 items-center gap-1 text-label ${
+                              rowError
+                                ? "font-medium text-destructive"
+                                : rowWaiting
+                                  ? "font-medium text-warning"
+                                  : workStatusLabel
+                                    ? "font-semibold text-status-working"
+                                    : item.chat.unread
+                                      ? "font-medium text-foreground/75"
+                                      : "text-muted-foreground"
                             }`}
                           >
-                            {rosterLine}
+                            {rowError ? (
+                              <CircleAlert size={12} className="shrink-0" aria-hidden="true" />
+                            ) : rowWaiting ? (
+                              <CircleHelp size={12} className="shrink-0" aria-hidden="true" />
+                            ) : null}
+                            <span className="truncate">{rosterLine}</span>
                           </div>
                         )}
                       </div>

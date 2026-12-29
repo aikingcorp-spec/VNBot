@@ -32,6 +32,7 @@ import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import { createBotInSpace } from "./shell/bots/create-bot-in-space";
 import { NewBotPrompt, showNewBotPromptFor } from "./shell/bots/new-bot-prompt";
 import { useTeaching } from "./shell/bots/use-teaching";
+import { chatWorkingState } from "./shell/chat/chat-activity-label";
 import { ChatColumn } from "./shell/chat/chat-column";
 import { useChatMenu } from "./shell/chat/chat-context-menu";
 import { ChatHeader } from "./shell/chat/chat-header";
@@ -664,6 +665,14 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const chatCovered =
     computerChat.covered ||
     (rightPanel.panelCoversChat && !computerChat.beside && !narrowComputerChat);
+  const headerActivityLabel =
+    !inGroup && view.transcriptProps.running
+      ? chatWorkingState(
+          activeSnapshot?.messages ?? [],
+          showToolActivity,
+          view.transcriptProps.workingRoutine,
+        ).workingLabel
+      : undefined;
   const offersPaused = Boolean(chatCovered || searchParams.get("m") || call);
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
     floatingHeader: !pointAsk,
@@ -837,6 +846,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
+            running={view.transcriptProps.running}
+            activityLabel={headerActivityLabel}
             panelOpen={!narrowComputerChat && chatPanelOpen}
             onOpenNavigation={() => setMobileSidebarOpen(true)}
             onTogglePanel={toggleChatPanel}

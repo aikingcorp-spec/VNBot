@@ -1,17 +1,27 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { MEETING_CALENDAR_RETURN_PARAM } from "@rakazo/contracts";
-import { meetingDestination, shownBotThreadId } from "@rakazo/core";
+import { isRunWaitingOnUser, meetingDestination, shownBotThreadId } from "@rakazo/core";
 import { BotAvatar, Button, cn, GroupAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Gift, Menu, Monitor, PackagePlus, Video } from "lucide-react";
+import {
+  ArrowLeft,
+  CircleAlert,
+  CircleHelp,
+  Gift,
+  Menu,
+  Monitor,
+  PackagePlus,
+  Video,
+} from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
 import { lazyOverlay } from "../../../components/ErrorBoundary";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { WindowChrome } from "../../../components/WindowChrome";
+import { compactRosterStatusLabel } from "../../../lib/chat/roster-status";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { usePreloadRecoveryState } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
@@ -31,6 +41,8 @@ export function ChatHeader({
   active,
   activeGroup,
   activeSnapshot,
+  running,
+  activityLabel,
   meetingsEnabled,
   panelOpen,
   onTemplateUpdate,
@@ -43,6 +55,8 @@ export function ChatHeader({
   active: Bot | undefined;
   activeGroup: Group | undefined;
   activeSnapshot: ThreadSnapshot | null;
+  running?: boolean;
+  activityLabel?: string;
   meetingsEnabled?: boolean;
   panelOpen: boolean;
   onTemplateUpdate?: (id: string) => void;
@@ -52,11 +66,23 @@ export function ChatHeader({
   onTogglePanel: () => void;
 }) {
   const { t } = useLingui();
+  const phone = useIsMobile();
   const billing = useBilling().status;
   const referral = billing?.referral;
   const friendInvites = billing?.friendInvites;
   const [inviteOpen, setInviteOpen] = useState(false);
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
+  const waiting = !inGroup && Boolean(active && isRunWaitingOnUser(active.status));
+  const failed = !inGroup && active?.status === "failed";
+  const headerStatusText = !inGroup && active
+    ? running && activityLabel
+      ? activityLabel
+      : waiting || failed
+        ? compactRosterStatusLabel(active.status)
+        : null
+    : null;
+  const emphasized = !inGroup && Boolean(headerStatusText);
+  const botAvatarSize = emphasized ? (phone ? 30 : 34) : 26;
   return (
     <div
       data-testid="chat-header"
@@ -86,9 +112,13 @@ export function ChatHeader({
           variant="floating"
           size="lg"
           data-testid="bot-settings-trigger"
+          data-bot-status={headerStatusText ? (failed ? "error" : waiting ? "waiting" : "working") : undefined}
           aria-expanded={panelOpen}
           onClick={onTogglePanel}
-          className="app-no-drag min-w-0 max-w-full justify-self-center gap-1 ps-1.5 pe-2 md:gap-2 md:pe-3.5"
+          className={cn(
+            "app-no-drag min-w-0 max-w-full justify-self-center gap-1.5 ps-1.5 pe-2.5 md:gap-2 md:pe-3.5",
+            emphasized && "h-auto min-h-11 gap-2.5 ps-2.5 py-1.5 md:gap-2.5 md:pe-4",
+          )}
         >
           {inGroup ? (
             <GroupAvatar
@@ -101,17 +131,22 @@ export function ChatHeader({
                 avatarSet={active.avatarSet}
                 color={active.color}
                 identity={active.id}
-                size={26}
+                size={botAvatarSize}
                 status={active.status}
               />
             </AvatarDownloadMenu>
           ) : null}
-          <span className="flex min-w-0 flex-col text-start md:flex-row md:items-center md:gap-2">
+          <span
+            className={cn(
+              "flex min-w-0 flex-col text-start",
+              !emphasized && "md:flex-row md:items-center md:gap-2",
+            )}
+          >
             <span
               className={cn(
                 "block truncate text-body-lg font-medium text-foreground",
-                // Two lines share the chip on a phone.
-                onBack && "max-md:leading-tight",
+                // Two lines share the chip on a phone or while status is shown.
+                (onBack || emphasized) && "leading-tight",
               )}
               dir="auto"
             >
@@ -119,7 +154,27 @@ export function ChatHeader({
                 ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
                 : active?.name}
             </span>
-            {onBack ? (
+            {headerStatusText ? (
+              <span
+                data-testid="chat-header-activity"
+                dir="auto"
+                className={cn(
+                  "flex min-w-0 items-center gap-1 text-label leading-tight",
+                  failed
+                    ? "font-medium text-destructive"
+                    : waiting
+                      ? "font-medium text-warning"
+                      : "text-muted-foreground",
+                )}
+              >
+                {failed ? (
+                  <CircleAlert size={12} className="shrink-0" aria-hidden="true" />
+                ) : waiting ? (
+                  <CircleHelp size={12} className="shrink-0" aria-hidden="true" />
+                ) : null}
+                <span className="truncate">{headerStatusText}</span>
+              </span>
+            ) : onBack ? (
               <span className="truncate text-label leading-tight text-muted-foreground md:shrink-0">
                 {t`Thread`}
               </span>
