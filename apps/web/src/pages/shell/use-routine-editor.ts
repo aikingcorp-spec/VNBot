@@ -52,7 +52,9 @@ export function useRoutineEditor({
   messagingIdentities,
   chatConnections,
   messagingProviders,
+  selfHosted = false,
 }: {
+  selfHosted?: boolean;
   rpc: ReturnType<typeof createSpaceRpc>;
   active: Bot | undefined;
   activeBotId: RefObject<string | undefined>;
@@ -499,6 +501,7 @@ export function useRoutineEditor({
           setPanel("settings");
         },
         onConnectApps,
+        selfHosted,
       } satisfies ComponentProps<typeof RoutineEditor>)
     : null;
   const deleteDialogProps = deleteRoutineTarget

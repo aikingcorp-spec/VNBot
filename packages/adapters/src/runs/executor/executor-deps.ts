@@ -78,6 +78,8 @@ export interface ExecutorDeps {
   secrets: string[];
   secretStore: SecretStore;
   billingEnabled?: boolean;
+  /** On self-hosted computers, ask once instead of auto-running a missed scheduled occurrence. */
+  askOnMissedRoutine?: boolean;
   /** Measures when a run first spends an own-key plan's credit grant. */
   analytics?: ProductAnalytics;
   /** Which A/B variant a person gets; every test is at its control without it. */

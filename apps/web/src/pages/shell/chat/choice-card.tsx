@@ -112,7 +112,7 @@ export function ChoiceCard({
               }
               disabled={
                 block.sendOnClick
-                  ? sentIds.has(option.id) || pending
+                  ? Boolean(block.answerId) || sentIds.has(option.id) || pending
                   : Boolean(block.answerId) || pending
               }
               onboardingTarget={block.draft ? "starter" : undefined}

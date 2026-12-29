@@ -307,6 +307,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
     ...routineMessaging,
+    selfHosted:
+      (bootstrapMe?.serverAdminSetup !== undefined && bootstrapMe?.isMachineOwner === true) ||
+      bootstrapMe?.computerHost === "this-mac",
     onConnectApps: () => setOverlay({ kind: "integrations" }),
   });
   // Until this visit's read lands, a bot shows the skills it had last time.

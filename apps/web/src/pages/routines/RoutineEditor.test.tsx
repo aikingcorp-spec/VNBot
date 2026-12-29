@@ -56,7 +56,7 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 let latestDraft: RoutineDraftState;
 
-function Harness({ editing }: { editing: Routine | null }) {
+function Harness({ editing, selfHosted = false }: { editing: Routine | null; selfHosted?: boolean }) {
   const [draft, setDraft] = useState(
     editing ? draftStateFromRoutine(editing) : emptyRoutineDraftState(),
   );
@@ -86,6 +86,7 @@ function Harness({ editing }: { editing: Routine | null }) {
       onRotateWebhook={async () => {}}
       onRevealWebhook={async () => {}}
       onHideWebhook={noop}
+      selfHosted={selfHosted}
     />
   );
 }
@@ -318,4 +319,25 @@ it("edits a restock watch's page and variant and shows what its last check saw",
   expect(host.textContent).toContain("Variant (optional)");
   expect(host.textContent).not.toContain("Fields to compare");
   expect(watchFromDraft(latestDraft.watch!)).toHaveProperty("watch.variant", "Blue / M");
+});
+
+it("reminds self-hosted owners when the computer must be on at save time", async () => {
+  await act(async () =>
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <Harness editing={routine} selfHosted />
+      </I18nProvider>,
+    ),
+  );
+  expect(host.querySelector('[data-testid="routine-machine-on-note"]')?.textContent).toBe(
+    "Máy này phải bật lúc 9:00.",
+  );
+  await act(async () =>
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <Harness editing={routine} selfHosted={false} />
+      </I18nProvider>,
+    ),
+  );
+  expect(host.querySelector('[data-testid="routine-machine-on-note"]')).toBeNull();
 });

@@ -45,3 +45,59 @@ export function lateRoutineRunDueAt(
   if (now.getTime() - latest < LATE_ROUTINE_RUN_MS) return undefined;
   return new Date(latest);
 }
+
+function localParts(date: Date, timezone: string): { dayKey: string; clock: string } {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  let year = "";
+  let month = "";
+  let day = "";
+  let hour = "";
+  let minute = "";
+  for (const part of formatter.formatToParts(date)) {
+    if (part.type === "year") year = part.value;
+    else if (part.type === "month") month = part.value;
+    else if (part.type === "day") day = part.value;
+    else if (part.type === "hour") hour = part.value;
+    else if (part.type === "minute") minute = part.value;
+  }
+  const normalizedHour = hour === "24" ? "00" : String(Number(hour));
+  return {
+    dayKey: `${year}-${month}-${day}`,
+    clock: `${normalizedHour}:${minute}`,
+  };
+}
+
+/** Vietnamese one-line catch-up question shown when a self-hosted machine was off at a routine's time. */
+export function missedRoutineQuestion(
+  name: string,
+  dueAt: Date,
+  now: Date,
+  timezone: string,
+): string {
+  const safeZone = (() => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(dueAt);
+      return timezone;
+    } catch {
+      return "UTC";
+    }
+  })();
+  const due = localParts(dueAt, safeZone);
+  const today = localParts(now, safeZone);
+  const yesterday = localParts(new Date(now.getTime() - 24 * 60 * 60_000), safeZone);
+  const when =
+    due.dayKey === yesterday.dayKey
+      ? `Hôm qua ${due.clock}`
+      : due.dayKey === today.dayKey
+        ? `Hôm nay ${due.clock}`
+        : `${Number(due.dayKey.slice(8, 10))}/${Number(due.dayKey.slice(5, 7))} lúc ${due.clock}`;
+  return `${when} máy tắt nên chưa chạy “${name}”. Chạy bù không?`;
+}

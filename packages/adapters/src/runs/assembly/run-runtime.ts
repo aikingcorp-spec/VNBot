@@ -457,6 +457,7 @@ export function createRunRuntime(
     },
     deploymentModelKey: env.deploymentModelKey,
     deploymentModelConfigured: env.deploymentModelConfigured,
+    askOnMissedRoutine: deps.billingEnabled === false,
     dataDir: env.dataDir,
     deploymentLabs: env.deploymentLabs,
     phoneCallsEnabled: env.phoneCallsEnabled,

@@ -1,7 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Routine, RoutineEventTrigger } from "@rakazo/contracts";
 import { appTriggerKey, ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
-import { cronFromPreset, isOneShotRoutineCrons, routineCanEnd, wallClock } from "@rakazo/core";
+import {
+  cronFromPreset,
+  isOneShotRoutineCrons,
+  localizedClock,
+  routineCanEnd,
+  routineScheduleUsesTime,
+  wallClock,
+} from "@rakazo/core";
 import { eventContainsText } from "@rakazo/core/routine-presets";
 import {
   Button,
@@ -76,6 +83,7 @@ export function RoutineEditor({
   onRevealWebhook,
   onHideWebhook,
   onConnectApps,
+  selfHosted = false,
 }: {
   bot: { id: string; name: string };
   draft: RoutineDraftState;
@@ -103,6 +111,8 @@ export function RoutineEditor({
   onRevealWebhook: () => Promise<void>;
   onHideWebhook: () => void;
   onConnectApps?: () => void;
+  /** True on a self-hosted machine so the editor reminds the owner when the computer must be on. */
+  selfHosted?: boolean;
 }) {
   const { t } = useLingui();
   const fieldId = useId();
@@ -501,6 +511,23 @@ export function RoutineEditor({
       </fieldset>
 
       <div className="mt-5">
+        {selfHosted && draft.active && !readOnly ? (() => {
+          const times = draft.schedules
+            .filter((preset) => routineScheduleUsesTime(preset.freq))
+            .map((preset) => {
+              const hhmm = localizedClock(preset.time, "en-GB").padStart(5, "0");
+              return hhmm.startsWith("0") ? hhmm.slice(1) : hhmm;
+            });
+          const uniqueTimes = [...new Set(times)];
+          return uniqueTimes.length > 0 ? (
+            <p
+              data-testid="routine-machine-on-note"
+              className="mb-2 text-body-sm text-muted-foreground"
+            >
+              {t`Máy này phải bật lúc ${uniqueTimes.join(", ")}.`}
+            </p>
+          ) : null;
+        })() : null}
         {readOnly ? (
           // A one-time routine is set up from chat, so it has no copy here.
           isOneShotRoutineCrons(editing.crons) ? null : (
