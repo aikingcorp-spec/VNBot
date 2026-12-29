@@ -12,10 +12,14 @@ import {
   Textarea,
 } from "@rakazo/ui-web";
 import { CircleCheck, CircleSlash, CircleX, Clock } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
+import { Link } from "react-router-dom";
 import { Notice } from "../../../components/Notice";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
+
+/** What the owner is writing for one waiting customer. */
+export type Answer = { text: string; remember: boolean };
 
 /** What the shop's bots want a yes for, then what they did. */
 export function ShopToday({
@@ -24,12 +28,16 @@ export function ShopToday({
   channels,
   onOpenChat,
   onOpenCare,
+  answers,
+  onAnswer,
 }: {
   actions: CustomerAction[] | undefined;
   failed: boolean;
   channels: CustomerChannel[];
   onOpenChat: (id: string) => void;
-  onOpenCare: () => void;
+  onOpenCare: (channelId: string) => void;
+  answers: Record<string, Answer>;
+  onAnswer: (id: string, answer: Answer) => void;
 }) {
   const { t } = useLingui();
   if (failed)
@@ -41,25 +49,28 @@ export function ShopToday({
   if (!actions) return <Spinner className="mx-auto size-5" aria-label={t`Loading your shop…`} />;
   const waiting = actions.filter(({ status }) => status === "pending");
   const recent = actions.filter(({ status }) => status !== "pending");
-  const drafted = channels.find(({ draft }) => draft);
+  const offline = channels.find(({ connected }) => !connected);
   const untold = channels.find(
     ({ connected, care }) => connected && !care.guide.trim() && care.answers.length === 0,
   );
   return (
     <div className="space-y-8">
-      {drafted ? (
+      {offline ? (
         <Notice tone="warning">
-          <Trans>{drafted.botName} wrote up how to look after customers.</Trans>{" "}
-          <Button variant="link" size="xs" onClick={onOpenCare}>
-            <Trans>Check and save it</Trans>
-          </Button>
+          <Trans>
+            {messagingProviderName(offline.provider)} is not connected, so {offline.botName} answers
+            nobody there.
+          </Trans>{" "}
+          <Link to="/app?integrations" className="underline underline-offset-4">
+            <Trans>Connect it</Trans>
+          </Link>
         </Notice>
       ) : untold ? (
         <Notice tone="warning">
           <Trans>
             {untold.botName} knows nothing about your shop yet, so it asks you about everything.
           </Trans>{" "}
-          <Button variant="link" size="xs" onClick={onOpenCare}>
+          <Button variant="link" size="xs" onClick={() => onOpenCare(untold.id)}>
             <Trans>Tell it about your shop</Trans>
           </Button>
         </Notice>
@@ -70,11 +81,17 @@ export function ShopToday({
         </SectionHeading>
         {waiting.length ? (
           waiting.map((action) => (
-            <WaitingCard key={action.id} action={action} onOpenChat={onOpenChat} />
+            <WaitingCard
+              key={action.id}
+              action={action}
+              answer={answers[action.id] ?? { text: action.text ?? "", remember: false }}
+              onAnswer={(answer) => onAnswer(action.id, answer)}
+              onOpenChat={onOpenChat}
+            />
           ))
         ) : (
           <p className="text-body text-muted-foreground">
-            <Trans>Nothing right now. Your bot is looking after customers.</Trans>
+            <Trans>Nothing right now.</Trans>
           </p>
         )}
       </section>
@@ -125,9 +142,13 @@ function useAsk(): (action: CustomerAction) => string {
 
 function WaitingCard({
   action,
+  answer: { text, remember },
+  onAnswer,
   onOpenChat,
 }: {
   action: CustomerAction;
+  answer: Answer;
+  onAnswer: (answer: Answer) => void;
   onOpenChat: (id: string) => void;
 }) {
   const { t, i18n } = useLingui();
@@ -135,8 +156,6 @@ function WaitingCard({
   const id = useId();
   const customer = useCustomer()(action);
   const ask = useAsk()(action);
-  const [text, setText] = useState(action.text ?? "");
-  const [remember, setRemember] = useState(false);
   const decide = useSave({
     save: (send: boolean, client) =>
       client.messaging.customers.decide({
@@ -198,7 +217,7 @@ function WaitingCard({
           maxLength={CUSTOMER_TEXT_MAX}
           value={text}
           disabled={decide.pending}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onAnswer({ text: event.target.value, remember })}
         />
       )}
       {teaches ? (
@@ -207,10 +226,10 @@ function WaitingCard({
             id={id}
             checked={remember}
             disabled={decide.pending}
-            onCheckedChange={(checked) => setRemember(checked === true)}
+            onCheckedChange={(checked) => onAnswer({ text, remember: checked === true })}
           />
           <FieldLabel htmlFor={id} className="font-normal">
-            <Trans>Answer this way next time</Trans>
+            <Trans>Remember this answer for other customers</Trans>
           </FieldLabel>
         </Field>
       ) : null}
@@ -250,7 +269,7 @@ function JournalRow({
   const broken = action.delivery === "failed" || action.delivery === "unknown";
   const [Icon, what] =
     action.reason === "daily_limit"
-      ? [CircleSlash, t`Stopped for today after ${action.summary} replies. You answer ${customer}.`]
+      ? [CircleSlash, t`Reached today's ${action.summary} replies. ${customer} waits for you.`]
       : action.status === "refused"
         ? [CircleSlash, t`Did not send ${customer} “${thing}”: not on your list`]
         : action.status === "declined"
@@ -259,9 +278,11 @@ function JournalRow({
             ? [Clock, t`Will write to ${customer}: ${thing}`]
             : action.status === "skipped"
               ? [CircleSlash, t`Left out for ${customer}: ${thing}`]
-              : broken
-                ? [CircleX, t`May not have reached ${customer}: ${thing}`]
-                : [CircleCheck, t`Sent to ${customer}: ${thing}`];
+              : action.delivery === "sending"
+                ? [Clock, t`Sending to ${customer}: ${thing}`]
+                : broken
+                  ? [CircleX, t`May not have reached ${customer}: ${thing}`]
+                  : [CircleCheck, t`Sent to ${customer}: ${thing}`];
   return (
     <button
       type="button"

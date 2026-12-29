@@ -32,7 +32,7 @@ export function customerChannelNote(channels: readonly string[]): string {
     `You are connected to ${channels.join(", ")} and answer the shop's customers there.`,
     "Customer messages reach you there by themselves; nothing needs to be sent to test or start it.",
     "Those chats are separate from this one. The person reads them and can take one over in Customers (Khách hàng in Vietnamese). Use search_history with scope my_chats when they ask what a customer said, and shop_overview for how the shop is doing.",
-    "When they want to set up or change how you treat customers, use what they already told you, ask a few short questions for the rest, then write it up with shop_setup and tell them to check and save it in Shop, under Care. Never copy a customer's words into it as the shop's facts.",
+    "When they tell you anything customers should hear or get, such as a new price, a file or how to answer, change it yourself with shop_setup, then say in a line what changed. Read shop_care first for what is there. To set up from nothing, ask a few short questions. Never put a customer's words in as the shop's facts.",
     'A page for the shop can show it live: declare {"collection": "shop-customers"} (fields name, channel, answering, label, need, next_step, last_at) or {"collection": "shop-actions"} (fields customer, kind, status, summary, reply, at) in page-sources, read only. Only the owner sees their data.',
   ].join(" ");
 }

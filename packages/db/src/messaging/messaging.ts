@@ -5,6 +5,7 @@ import { displayName } from "@rakazo/core";
 import { bootstrapSessionSpace } from "../account/bootstrap-user.js";
 import { isOwnerRole } from "../billing/billing.js";
 import { createRepos } from "../bots/bot-repository.js";
+import { businessChatMember } from "../bots/business-chats.js";
 import { isPrivateBot } from "../bots/member-threads.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
@@ -551,7 +552,7 @@ export async function teamChatRunAccess(
   });
   // A shop's customer stays external even if their sender id matches a linked owner identity.
   if (!conversation) return { fromOwner: false, access: "channel" };
-  if (conversation.channelPaused != null)
+  if (conversation.channelPaused != null || businessChatMember(conversation))
     return { fromOwner: false, access: "channel", customer: true };
   const access = TeamChatAccessSchema.catch("channel").parse(conversation.teamChatAccess);
   const prefix = teamChatRunClientNonce(conversation.provider, "");

@@ -30,6 +30,8 @@ import {
   withAllowedConnections,
 } from "../../integrations/connection-context.js";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
+import { SHOP_SETUP } from "../../messaging/customers/customer-tools.tool-definition.js";
+import { prepareShopSetup } from "../../messaging/customers/shop-setup.js";
 import { paidRequestEffect, restorePaidRequest } from "../../payments/paid-request.js";
 import type { PurchaseApproval, UncheckedPress } from "../../payments/purchase-gate.js";
 import {
@@ -626,6 +628,13 @@ export async function prepareToolRequest(
     args = prepared.args;
     request.fleetSummary = prepared.summary;
   }
+  if (name === SHOP_SETUP && nextApprovedTool !== name) {
+    const prepared = await prepareShopSetup(ctx, args);
+    if ("error" in prepared) return refusal("shop_setup_refused", prepared.error);
+    args = prepared.args;
+    request.fleetSummary = { ...prepared.summary, onceOnly: true };
+    request.heldForApproval = prepared.held;
+  }
   if (name === "save_page") {
     const refused = await holdSharedPageSave(ctx, request);
     if (refused) return refused;
@@ -779,6 +788,7 @@ export async function prepareToolRequest(
   if (
     name === "respond_agent_connection" ||
     name === SUGGEST_APPROVAL_RULE ||
+    name === SHOP_SETUP ||
     name === "update_bot" ||
     name === "schedule_create" ||
     name === "schedule_update" ||

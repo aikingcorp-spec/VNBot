@@ -22,6 +22,7 @@ import {
   READ_MEETING_TRANSCRIPT,
 } from "../../meetings/meeting-chat.tool-definition.js";
 import { customerToolHandlers } from "../../messaging/customers/customer-tools.js";
+import { OWN_WORDS_TOOLS } from "../../messaging/customers/shop-setup.js";
 import { teamChatTools } from "../../messaging/team-chat/team-chat-tools.js";
 import { BROADCAST_TEAM_CHAT_REPLY } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "../../models/model-vision.js";
@@ -499,6 +500,7 @@ async function dispatchTimedTool(
       return result;
     } finally {
       recordOutsideText(ctx, result);
+      if (!OWN_WORDS_TOOLS.has(gate.call.name)) ctx.state.readOthers = true;
     }
   };
   if (!gate.call.applied) return runHandler();

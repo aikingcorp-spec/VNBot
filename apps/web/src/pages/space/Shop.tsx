@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { CustomerCare } from "@rakazo/contracts";
 import {
   Badge,
   buttonVariants,
@@ -16,6 +17,7 @@ import {
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Store } from "lucide-react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { WindowChrome } from "../../components/WindowChrome";
 import { useSpaceQueries } from "../../lib/query/query";
@@ -23,6 +25,7 @@ import { useAppRail } from "../shell/app-rail";
 import { ShopCare } from "./shop/care";
 import { CustomerChats } from "./shop/customer-chats";
 import { ShopPages } from "./shop/pages";
+import type { Answer } from "./shop/today";
 import { ShopToday } from "./shop/today";
 
 const TABS = ["today", "chats", "care", "pages"] as const;
@@ -39,6 +42,9 @@ export function ShopPage() {
     ...queries.messaging.customers.actions.queryOptions(),
     refetchOnWindowFocus: "always",
   });
+  // Kept here so that looking at another tab loses nothing.
+  const [edits, setEdits] = useState<Record<string, Partial<CustomerCare>>>({});
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
   const chatId = params.get("chat");
   const asked = TABS.find((name) => name === params.get("tab"));
@@ -107,9 +113,13 @@ export function ShopPage() {
             </EmptyTitle>
             <EmptyDescription>
               <Trans>
-                Connect Zalo in Integrations. Customers who write there then show up here.
+                Connect your shop's Zalo. Customers who write there then show up here, and your bot
+                answers them.
               </Trans>
             </EmptyDescription>
+            <Link to="/app?integrations" className={buttonVariants()}>
+              <Trans>Connect Zalo</Trans>
+            </Link>
           </EmptyHeader>
         </Empty>
       ) : tab === "chats" ? (
@@ -123,10 +133,18 @@ export function ShopPage() {
                 failed={actions.isError}
                 channels={channels.data}
                 onOpenChat={openChat}
-                onOpenCare={() => setParams({ tab: "care" })}
+                onOpenCare={(channel) => setParams({ tab: "care", channel })}
+                answers={answers}
+                onAnswer={(id, answer) => setAnswers((now) => ({ ...now, [id]: answer }))}
               />
             ) : tab === "care" ? (
-              <ShopCare channels={channels.data} />
+              <ShopCare
+                channels={channels.data}
+                chosen={params.get("channel")}
+                onChoose={(channel) => setParams({ tab: "care", channel }, { replace: true })}
+                edits={edits}
+                onEdit={(id, edit) => setEdits((now) => ({ ...now, [id]: edit }))}
+              />
             ) : (
               <ShopPages channels={channels.data} />
             )}

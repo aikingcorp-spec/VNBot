@@ -86,8 +86,8 @@ export function ShopPages({ channels }: { channels: CustomerChannel[] }) {
         </SectionHeading>
         <p className="text-body-sm text-muted-foreground">
           <Trans>
-            It shows your shop live. Your customers' details stay visible to you alone, even if you
-            share the page.
+            It shows your shop live. When it is ready you find it here, to pin on your shop. The
+            live customer lists show only to you, even if you share the page.
           </Trans>
         </p>
         <div className="flex flex-wrap gap-2">

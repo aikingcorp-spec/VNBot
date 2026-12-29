@@ -47,6 +47,7 @@ import { resolveBotWorkspacePath } from "../../computers/screens/computer-suppor
 import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
+import { SHOP_SETUP } from "../../messaging/customers/customer-tools.tool-definition.js";
 import {
   findConnectedModelCredential,
   hasHostedModelCredits,
@@ -365,7 +366,13 @@ export async function gateToolCall(
   const plan = planActionGate({
     resolved: approvalResolved,
     // A suggested rule changes what the owner approves, so it waits for them even in Never ask.
-    mode: personalDraft || (name === SUGGEST_APPROVAL_RULE && mode === "never") ? "ask" : mode,
+    // Shop care is held only over words that may not be the owner's, which no reviewer can settle.
+    mode:
+      personalDraft ||
+      (name === SUGGEST_APPROVAL_RULE && mode === "never") ||
+      (name === SHOP_SETUP && request.heldForApproval)
+        ? "ask"
+        : mode,
     mandatory: mandatoryInAnyRun,
     consequential: requiresApprovalByDefault,
     checkerConfigured,

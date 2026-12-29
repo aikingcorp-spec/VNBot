@@ -6,7 +6,6 @@ CREATE TABLE "customer_channels" (
   "spaceId" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
   "care" JSONB NOT NULL,
-  "draft" JSONB,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "customer_channels_pkey" PRIMARY KEY ("id"),
@@ -50,6 +49,10 @@ CREATE TABLE "customer_actions" (
 CREATE INDEX "customer_actions_spaceId_userId_createdAt_idx" ON "customer_actions"("spaceId", "userId", "createdAt");
 CREATE INDEX "customer_actions_externalConversationId_status_idx" ON "customer_actions"("externalConversationId", "status");
 CREATE INDEX "customer_actions_botId_idx" ON "customer_actions"("botId");
+
+-- People who write to a Telegram Business account are customers, those from before this included.
+UPDATE "external_conversations" SET "channelPaused" = false
+WHERE "workspaceId" LIKE 'biz:%' AND "channelPaused" IS NULL;
 
 ALTER TABLE "pages" ADD COLUMN "shopPinnedAt" TIMESTAMP(3);
 

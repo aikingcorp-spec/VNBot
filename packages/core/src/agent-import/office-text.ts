@@ -18,7 +18,7 @@ const plain = (xml: string) =>
     return point <= 0x10ffff ? String.fromCodePoint(point) : "";
   });
 const runs = (xml: string, tag: string) =>
-  [...xml.matchAll(new RegExp(`<${tag}(?: [^>]*)?>([^<]*)</${tag}>`, "g"))]
+  [...xml.matchAll(new RegExp(`<${tag}(?: [^<>]*)?>([^<]*)</${tag}>`, "g"))]
     .map(([, text = ""]) => text)
     .join("");
 
@@ -27,6 +27,8 @@ const runs = (xml: string, tag: string) =>
  * read, as text: nothing in it runs, links out or is followed. Throws when it is not such a file.
  */
 export function officeText(bytes: Uint8Array, max: number): string {
+  // Only a ZIP: the importer behind this also opens gzip, which no such document is.
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error("Not an Office document");
   const archive = openAgentImportArchive(bytes, LIMITS, {
     findHome: false,
     keepTexts: false,
@@ -67,7 +69,7 @@ export function officeText(bytes: Uint8Array, max: number): string {
       : [];
     const cell = (xml: string) => {
       const value = runs(xml, "v");
-      if (/<c [^>]*t="s"/.test(xml)) return shared[Number(value)] ?? "";
+      if (/<c [^<>]*t="s"/.test(xml)) return shared[Number(value)] ?? "";
       return value || runs(xml, "t");
     };
     for (const sheet of sheets)

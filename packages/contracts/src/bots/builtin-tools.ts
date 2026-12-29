@@ -79,6 +79,7 @@ export const BUILTIN_TOOL_NAMES = [
   "ask_shop",
   "note_customer",
   "shop_overview",
+  "shop_care",
   "shop_setup",
   "broadcast_team_chat_reply",
   "get_team_chat_message_link",

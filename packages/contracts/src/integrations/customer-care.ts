@@ -62,8 +62,6 @@ const CustomerChannelSchema = z.object({
   connected: z.boolean(),
   chats: z.number().int().nonnegative(),
   care: CustomerCareSchema,
-  /** What the bot wrote up for the owner to look over; saving any care settles it. */
-  draft: CustomerCareSchema.nullable(),
 });
 export type CustomerChannel = z.infer<typeof CustomerChannelSchema>;
 
@@ -121,8 +119,9 @@ export type ShopPage = z.infer<typeof ShopPageSchema>;
 
 export const customerCareRpc = {
   channels: oc.output(z.array(CustomerChannelSchema)),
+  /** Changes only the settings given, so an open form never undoes what was taught meanwhile. */
   saveCare: oc
-    .input(z.object({ channelId: z.string().max(300), care: CustomerCareSchema }))
+    .input(z.object({ channelId: z.string().max(300), care: CustomerCareSchema.partial() }))
     .output(CustomerChannelSchema),
   /** What waits for the owner first, then what happened lately. */
   actions: oc.output(z.array(CustomerActionSchema)),

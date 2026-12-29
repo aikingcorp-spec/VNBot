@@ -3,7 +3,7 @@ import type {
   MessagingInboundAttachment,
   TeamChatInboundMessage,
 } from "@rakazo/adapter-kit";
-import { teamChatEngageJob } from "@rakazo/adapter-kit";
+import { customerActionJob, teamChatEngageJob } from "@rakazo/adapter-kit";
 import type { TeamChat, TranscriptFiles } from "@rakazo/adapters";
 import {
   acceptsCustomerFile,
@@ -27,6 +27,7 @@ import {
   dropBotTurns,
   isUniqueViolation,
   LeaseHeldError,
+  shopDayStart,
   spacePaused,
   withLease,
 } from "@rakazo/db";
@@ -87,14 +88,19 @@ const LOOP_REPLIES = 15;
 const LOOP_WINDOW_MS = 10 * 60_000;
 
 async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId: string) {
-  const lastTakeover = await tx.externalMessage.findFirst({
-    where: { externalConversationId: id, engagementReason: "customer_takeover" },
+  const windowStart = new Date(Date.now() - LOOP_WINDOW_MS);
+  // The reason is stored encrypted, so it is compared here and never in the query.
+  const marked = await tx.externalMessage.findMany({
+    where: {
+      externalConversationId: id,
+      engagementReason: { not: null },
+      createdAt: { gt: windowStart },
+    },
     orderBy: { createdAt: "desc" },
-    select: { createdAt: true },
+    select: { createdAt: true, engagementReason: true },
   });
-  const since = new Date(
-    Math.max(Date.now() - LOOP_WINDOW_MS, lastTakeover?.createdAt.getTime() ?? 0),
-  );
+  const lastTakeover = marked.find((row) => row.engagementReason === "customer_takeover");
+  const since = lastTakeover?.createdAt ?? windowStart;
   // Count replies, not chunks.
   const sent = await tx.messagingOutbound.findMany({
     where: {
@@ -112,32 +118,45 @@ async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId:
   return sent.length === LOOP_REPLIES;
 }
 
-/** Whether this channel's bot has answered as often today as its owner lets it. */
+/**
+ * Whether this channel's bot has answered as often today as its owner lets it. The customer then
+ * waits for a person, who hears of it once, and the bot answers again the next day.
+ */
 async function dayUsedUp(
   tx: Prisma.TransactionClient,
   chat: { id: string; spaceId: string; userId: string; botId: string; workspaceId: string },
   provider: string,
+  jobs: Pick<JobPublisher, "enqueueIn">,
 ): Promise<boolean> {
   const channel = { provider, workspaceId: chat.workspaceId };
   const { dailyReplies } = await customerCare(tx, channel);
-  const answered = await tx.externalMessage.count({
-    where: {
-      externalConversation: channel,
-      runId: { not: null },
-      createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },
-    },
+  const today = { gte: shopDayStart() };
+  const answered = await tx.externalMessage.findMany({
+    where: { externalConversation: channel, runId: { not: null }, createdAt: today },
+    distinct: ["runId"],
+    select: { id: true },
+    take: dailyReplies,
   });
-  if (answered < dailyReplies) return false;
-  await createCustomerAction(tx, chat, {
-    kind: "other",
-    status: "refused",
-    reason: "daily_limit",
-    summary: String(dailyReplies),
+  if (answered.length < dailyReplies) return false;
+  const told = await tx.customerAction.findFirst({
+    where: { externalConversationId: chat.id, reason: "daily_limit", createdAt: today },
+    select: { id: true },
   });
+  if (!told) {
+    const { id } = await createCustomerAction(tx, chat, {
+      kind: "other",
+      status: "refused",
+      reason: "daily_limit",
+      summary: String(dailyReplies),
+    });
+    await jobs.enqueueIn(tx, customerActionJob(id));
+  }
   return true;
 }
 
 const CUSTOMER_MESSAGES_WITH_FILES = 200;
+/** What one bot keeps of strangers' files a day, so nobody can fill the shop's disk. */
+const CUSTOMER_BYTES_A_DAY = 1024 ** 3;
 
 /** Takes from a customer only what a shop needs, and never over a file of the shop's own. */
 function customerFileStore(
@@ -150,7 +169,14 @@ function customerFileStore(
       throw new InboundAttachmentUnavailableError("unsupported type", "Not taken from customers");
     if (size > CUSTOMER_FILE_MAX_BYTES)
       throw new InboundAttachmentUnavailableError("too large", "Too large from a customer");
-    return store({ ...input, standalone: true });
+    const fetch = async () => {
+      const bytes = await input.attachment.fetch();
+      // The size a chat app reports is only its word.
+      if (bytes.byteLength > CUSTOMER_FILE_MAX_BYTES)
+        throw new InboundAttachmentUnavailableError("too large", "Too large from a customer");
+      return bytes;
+    };
+    return store({ ...input, attachment: { ...input.attachment, fetch }, standalone: true });
   };
 }
 
@@ -465,10 +491,10 @@ export class TeamChatBridge {
             (customer.self ||
               (!current.channelPaused &&
                 !customer.human &&
-                ((await needsTakeover(tx, conversation.id, message.conversationId)) ||
-                  (await dayUsedUp(tx, conversation, this.deps.providerId)))));
+                (await needsTakeover(tx, conversation.id, message.conversationId))));
           const paused = Boolean(current.channelPaused || takeover);
-          quiet ||= paused;
+          quiet ||=
+            paused || (await dayUsedUp(tx, conversation, this.deps.providerId, this.deps.jobs));
           await tx.externalConversation.update({
             where: { id: conversation.id },
             data: {
@@ -500,7 +526,10 @@ export class TeamChatBridge {
           const claimed = await tx.externalMessage.updateMany({
             where: {
               id: existing.id,
-              ...(history ? { engagementReason: "thread_history" } : unanswered),
+              // Encrypted, so only its presence can be asked for; it was compared above.
+              ...(history
+                ? { status: existing.status, engagementReason: { not: null } }
+                : unanswered),
             },
             data: live,
           });
@@ -591,7 +620,7 @@ export class TeamChatBridge {
       {
         clientNonce: (index) => teamChatAttachmentNonce(externalMessageId, index),
         limit:
-          customer && (await this.sentTooMuch(externalMessageId))
+          customer && (await this.sentTooMuch(conversation.botId, externalMessageId))
             ? 0
             : (options.limit ?? ATTACHMENT_MAX_COUNT),
         reasons: customer,
@@ -611,14 +640,23 @@ export class TeamChatBridge {
   }
 
   /** A stranger who writes this often in a day is not filling the owner's storage as well. */
-  private async sentTooMuch(externalMessageId: string): Promise<boolean> {
+  private async sentTooMuch(botId: string, externalMessageId: string): Promise<boolean> {
     const sent = await this.deps.prisma.externalMessage.count({
       where: {
         externalConversation: { messages: { some: { id: externalMessageId } } },
         createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },
       },
     });
-    return sent > CUSTOMER_MESSAGES_WITH_FILES;
+    if (sent > CUSTOMER_MESSAGES_WITH_FILES) return true;
+    const kept = await this.deps.prisma.artifact.aggregate({
+      where: {
+        botId,
+        clientNonce: { startsWith: "teamchat-attachment:" },
+        createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },
+      },
+      _sum: { size: true },
+    });
+    return Number(kept._sum.size ?? 0) > CUSTOMER_BYTES_A_DAY;
   }
 
   private async backfillThreadHistory(message: TeamChatInboundMessage): Promise<void> {

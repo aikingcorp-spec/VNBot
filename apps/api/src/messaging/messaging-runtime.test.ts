@@ -124,6 +124,7 @@ describe("startMessagingRuntime", () => {
       messagingOutbound: { findMany: vi.fn(async () => []) },
       externalMessage: {
         findFirst: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
         findUnique: vi.fn(async () => null),
         count: vi.fn(async () => 0),
         create: vi.fn(async ({ data }: { data: { kind: string; status: string } }) => ({

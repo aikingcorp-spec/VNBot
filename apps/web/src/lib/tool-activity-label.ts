@@ -49,6 +49,10 @@ const APPROVAL_CARD_TITLES: readonly Line[] = [
   [/^Create group “(.+)”\?$/su, (name) => t`Create group “${name}”?`],
   [/^Update group “(.+)”\?$/su, (name) => t`Update group “${name}”?`],
   [/^Change the model of (.+)\?$/su, (name) => t`Change the model of ${name}?`],
+  [
+    /^Change how your bot looks after customers\?$/u,
+    () => t`Change how your bot looks after customers?`,
+  ],
   [/^Schedule “(.+)” for (.+)\?$/su, (name, bot) => t`Schedule “${name}” for ${bot}?`],
   [/^Replace the instructions of (.+)\?$/su, (name) => t`Replace the instructions of ${name}?`],
 ];
@@ -122,6 +126,18 @@ function argumentName(name: string): string | undefined {
       return t({ message: "Subject", context: "approval card field" });
     case "Query":
       return t({ message: "Search for", context: "approval card field" });
+    case "Tells customers":
+      return t({ message: "Tells customers", context: "approval card field" });
+    case "Files for customers":
+      return t({ message: "Files customers can get", context: "approval card field" });
+    case "Product details shown":
+      return t({ message: "Product details customers can hear", context: "approval card field" });
+    case "You read every reply":
+      return t({ message: "You read every reply first", context: "approval card field" });
+    case "Suggests writing first":
+      return t({ message: "Suggests writing to customers later", context: "approval card field" });
+    case "Replies a day":
+      return t({ message: "Most replies a day", context: "approval card field" });
     case "Method":
       return t({ message: "Method", context: "approval card field" });
     default:

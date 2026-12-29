@@ -52,7 +52,6 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     connected: true,
     chats: 2,
     care: DEFAULT_CUSTOMER_CARE,
-    draft: null,
   };
   const action = (id: string, patch: Partial<CustomerAction>): CustomerAction => ({
     id,
@@ -95,7 +94,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     const row = chats.find(({ id }) => id === input.chatId);
     if (name === "setPaused") row!.paused = input.paused;
     if (name === "reply") messages.push({ ...line(4, "shop", input.text), delivery: "failed" });
-    if (name === "saveCare") channel.care = input.care;
+    if (name === "saveCare") channel.care = { ...channel.care, ...input.care };
     if (name === "decide") {
       decided.push(input);
       actions = actions.map((entry) =>
@@ -139,6 +138,12 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await view.getByRole("tab", { name: "Cách chăm khách" }).click();
   await view.getByRole("textbox", { name: /biết gì về cửa hàng/ }).fill("Áo khoác 245.000 đ.");
   await view.getByRole("switch", { name: "Trả lời khách mà không cần hỏi tôi" }).click();
+  // Looking elsewhere and coming back keeps what was not saved yet.
+  await view.getByRole("tab", { name: "Trang", exact: true }).click();
+  await view.getByRole("tab", { name: "Cách chăm khách" }).click();
+  await expect(view.getByRole("textbox", { name: /biết gì về cửa hàng/ })).toHaveValue(
+    "Áo khoác 245.000 đ.",
+  );
   await captureScreenshot(page, testInfo, "shop-care");
   await view.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect
@@ -172,4 +177,13 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await view.getByRole("button", { name: "Quay lại danh sách khách", exact: true }).click();
   await expect(view.getByTestId("customer-row").first()).toBeVisible();
   await captureScreenshot(page, testInfo, "customers-phone-list");
+  await page.emulateMedia({ colorScheme: "dark" });
+  for (const [name, shot] of [
+    ["Hôm nay", "shop-today"],
+    ["Cách chăm khách", "shop-care"],
+    ["Trang", "shop-pages"],
+  ] as const) {
+    await view.getByRole("tab", { name }).click();
+    await captureScreenshot(page, testInfo, `${shot}-phone-dark`);
+  }
 });

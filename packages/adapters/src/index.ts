@@ -200,6 +200,7 @@ export {
   CUSTOMER_FILE_MAX_BYTES,
 } from "./messaging/customers/customer-files.js";
 export { customerToolHandlers } from "./messaging/customers/customer-tools.js";
+export { prepareShopSetup } from "./messaging/customers/shop-setup.js";
 export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-codecs.js";
 export * from "./messaging/deployment-messaging-settings.js";
 export * from "./messaging/deployment-messaging-surface.js";

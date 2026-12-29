@@ -5,6 +5,7 @@ import { formatFileSize, messagingProviderName } from "@rakazo/core";
 import {
   Button,
   Checkbox,
+  Disclosure,
   Field,
   FieldDescription,
   FieldLabel,
@@ -21,7 +22,6 @@ import { FileText, ShieldCheck, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Notice } from "../../../components/Notice";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { selectedSpaceId } from "../../../lib/query/rpc";
@@ -29,9 +29,20 @@ import { selectedSpaceId } from "../../../lib/query/rpc";
 const FILE_MAX_BYTES = 25 * 1024 * 1024;
 
 /** How each channel's bot looks after customers, and the only things it may do for one. */
-export function ShopCare({ channels }: { channels: CustomerChannel[] }) {
+export function ShopCare({
+  channels,
+  chosen,
+  onChoose,
+  edits,
+  onEdit,
+}: {
+  channels: CustomerChannel[];
+  chosen: string | null;
+  onChoose: (id: string) => void;
+  edits: Record<string, Partial<CustomerCare>>;
+  onEdit: (id: string, edit: Partial<CustomerCare>) => void;
+}) {
   const { t } = useLingui();
-  const [chosen, setChosen] = useState(channels[0]!.id);
   const channel = channels.find(({ id }) => id === chosen) ?? channels[0]!;
   return (
     <div className="space-y-6">
@@ -43,34 +54,49 @@ export function ShopCare({ channels }: { channels: CustomerChannel[] }) {
             value: id,
             label: `${messagingProviderName(provider)} (${botName})`,
           }))}
-          onValueChange={setChosen}
+          onValueChange={onChoose}
         />
       ) : null}
-      <CareForm key={`${channel.id}:${JSON.stringify(channel.draft)}`} channel={channel} />
+      <CareForm
+        key={channel.id}
+        channel={channel}
+        edit={edits[channel.id] ?? {}}
+        onEdit={(edit) => onEdit(channel.id, edit)}
+      />
     </div>
   );
 }
 
-function CareForm({ channel }: { channel: CustomerChannel }) {
+function CareForm({
+  channel,
+  edit,
+  onEdit,
+}: {
+  channel: CustomerChannel;
+  edit: Partial<CustomerCare>;
+  onEdit: (edit: Partial<CustomerCare>) => void;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const navigate = useNavigate();
-  // What the bot wrote up is already in the form; it counts once the owner saves it.
-  const [care, setCare] = useState(channel.draft ?? channel.care);
-  const change = (next: Partial<CustomerCare>) => setCare((now) => ({ ...now, ...next }));
+  // Only what the owner touched, over what is saved: the bot can change this too, from its chat.
+  const care = { ...channel.care, ...edit };
+  const change = (next: Partial<CustomerCare>) => onEdit({ ...edit, ...next });
   const dirty = JSON.stringify(care) !== JSON.stringify(channel.care);
   const save = useSave({
-    save: (next: CustomerCare, client) =>
+    save: (next: Partial<CustomerCare>, client) =>
       client.messaging.customers.saveCare({ channelId: channel.id, care: next }),
     stale: [queries.messaging.customers.key()],
+    onSaved: () => onEdit({}),
     failed: t`Could not save`,
   });
   const { botId, botName } = channel;
+  const channelName = messagingProviderName(channel.provider);
   const ask = useSave({
     save: (_: undefined, client) =>
       client.threads.send({
         botId,
-        text: t`Help me set up how you look after my customers. Ask me a few short questions, then write it up for me to check.`,
+        text: t`Help me set up how you look after my customers on ${channelName}. Ask me a few short questions, then set it up for me.`,
         clientNonce: crypto.randomUUID(),
       }),
     onSaved: () => void navigate(`/app/${botId}`),
@@ -82,40 +108,44 @@ function CareForm({ channel }: { channel: CustomerChannel }) {
       className="space-y-8"
       onSubmit={(event) => {
         event.preventDefault();
-        save.run(care);
+        save.run(edit);
       }}
     >
-      {channel.draft ? (
-        <Notice tone="warning">
-          <Trans>{botName} filled this in for you. Look it over, then save it to use it.</Trans>
-        </Notice>
-      ) : (
+      <div className="space-y-2 rounded-2xl bg-muted/50 p-4">
+        <p className="text-body-sm text-muted-foreground">
+          <Trans>
+            No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the
+            blue jacket is 200.000 đ now” or “send this price list when they ask”.
+          </Trans>
+        </p>
         <Button
           type="button"
           variant="secondary"
           disabled={ask.pending}
           onClick={() => ask.run(undefined)}
         >
-          <Trans>Let {botName} set this up with me</Trans>
+          <Trans>Set it up by chatting</Trans>
         </Button>
-      )}
+      </div>
       <Guide channel={channel} guide={care.guide} onChange={(guide) => change({ guide })} />
-      <Skills chosen={care.skills} onChange={(skills) => change({ skills })} />
       <Products value={care.products} onChange={(products) => change({ products })} />
       <Files channel={channel} care={care} onChange={change} />
-      <section className="space-y-4">
-        <SectionHeading as="h2">
-          <Trans>What {botName} does by itself</Trans>
-        </SectionHeading>
-        <Toggle
-          label={t`Answer customers without asking me`}
-          about={t`Off: you read every reply before it goes out.`}
-          checked={care.replies === "auto"}
-          onChange={(auto) => change({ replies: auto ? "auto" : "review" })}
-        />
+      <Toggle
+        label={t`Answer customers without asking me`}
+        about={t`Off: you read every reply before it goes out.`}
+        checked={care.replies === "auto"}
+        onChange={(auto) => change({ replies: auto ? "auto" : "review" })}
+      />
+      <Answers answers={care.answers} onChange={(answers) => change({ answers })} />
+      <Disclosure
+        summary={<Trans>More settings</Trans>}
+        summaryClassName="text-body text-muted-foreground"
+        contentClassName="space-y-6 pt-4"
+      >
+        <Skills chosen={care.skills} onChange={(skills) => change({ skills })} />
         <Toggle
           label={t`Hold prices and offers I have not listed`}
-          about={t`They wait for you, even when a customer talks the bot into them.`}
+          about={t`The bot asks you before it tells a customer one.`}
           checked={care.guardPrices}
           onChange={(guardPrices) => change({ guardPrices })}
         />
@@ -126,8 +156,7 @@ function CareForm({ channel }: { channel: CustomerChannel }) {
           onChange={(followUps) => change({ followUps })}
         />
         <Daily value={care.dailyReplies} onChange={(dailyReplies) => change({ dailyReplies })} />
-      </section>
-      <Answers answers={care.answers} onChange={(answers) => change({ answers })} />
+      </Disclosure>
       <p className="flex gap-2.5 rounded-2xl bg-muted/50 p-4 text-body-sm text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <Trans>
@@ -140,7 +169,7 @@ function CareForm({ channel }: { channel: CustomerChannel }) {
           type="button"
           variant="ghost"
           disabled={!dirty || save.pending}
-          onClick={() => (channel.draft ? save.run(channel.care) : setCare(channel.care))}
+          onClick={() => onEdit({})}
         >
           <Trans>Undo changes</Trans>
         </Button>
@@ -483,7 +512,9 @@ function Daily({ value, onChange }: { value: number; onChange: (value: number) =
           <Trans>Most replies a day</Trans>
         </FieldLabel>
         <FieldDescription>
-          <Trans>After that you answer. It keeps a prankster from using up your AI.</Trans>
+          <Trans>
+            After that customers wait for you until the next day, so your AI is not used up.
+          </Trans>
         </FieldDescription>
       </div>
       <Input

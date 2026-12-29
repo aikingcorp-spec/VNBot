@@ -1,8 +1,9 @@
-import { messagingProviderName } from "@rakazo/core";
+import { ClientError, messagingProviderName } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   CUSTOMER_REPLY_KEY,
   createThreadMessageInTransaction,
+  customerCare,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import type { ExecutorDeps } from "../../runs/executor/executor-deps.js";
@@ -12,6 +13,7 @@ import type { MessagingDelivery } from "../messaging-delivery.js";
 const ACTION = {
   id: true,
   status: true,
+  reason: true,
   kind: true,
   summary: true,
   text: true,
@@ -22,14 +24,14 @@ const ACTION = {
   userId: true,
   botId: true,
   runId: true,
+  externalConversationId: true,
   bot: { select: { name: true } },
   externalConversation: {
     select: {
       provider: true,
+      workspaceId: true,
       conversationId: true,
       displayName: true,
-      channelPaused: true,
-      channelInboundAt: true,
       thread: { select: { id: true } },
     },
   },
@@ -60,9 +62,32 @@ export async function sendCustomerAction(
       select: { id: true, name: true, mimeType: true, size: true },
     }));
   if (!body && !artifact) return false;
+  // Taken off the list since the bot asked: the owner no longer gives it to customers.
+  if (artifact) {
+    const { files } = await customerCare(prisma, chat);
+    if (!files.some((file) => file.artifactId === artifact.id))
+      throw new ClientError("CONFLICT", "This file is no longer on your list for customers.");
+  }
   const parts = body ? await delivery.split(chat.provider, body) : [];
   const lane = { identityId: null, threadId: chat.conversationId };
   const sent = await prisma.$transaction(async (tx) => {
+    if (from === "scheduled") {
+      // Under the chat's lock, so a customer's message or a takeover comes before it or after it.
+      const now = await tx.externalConversation.update({
+        where: { id: action.externalConversationId },
+        data: { updatedAt: new Date() },
+        select: { channelPaused: true, channelInboundAt: true },
+      });
+      const wrote =
+        now.channelInboundAt && action.decidedAt && now.channelInboundAt > action.decidedAt;
+      if (wrote || now.channelPaused) {
+        await tx.customerAction.updateMany({
+          where: { id, status: "scheduled" },
+          data: { status: "skipped", reason: wrote ? "customer_wrote" : "taken_over" },
+        });
+        return false;
+      }
+    }
     const claimed = await tx.customerAction.updateMany({
       where: { id, status: from },
       data: { status: "sent", text: body || null, decidedAt: action.decidedAt ?? new Date() },
@@ -117,7 +142,8 @@ export async function customerActionDue(
   const action = await load(deps.prisma, id);
   const chat = action?.externalConversation;
   if (!action || !chat?.thread) return;
-  if (action.status === "pending") {
+  const spent = action.reason === "daily_limit";
+  if (action.status === "pending" || spent) {
     await notifyRun(
       deps,
       {
@@ -130,7 +156,9 @@ export async function customerActionDue(
       {
         kind: "help",
         title: `${chat.displayName ?? action.bot.name} (${messagingProviderName(chat.provider)})`,
-        body: action.summary.split("\n")[0]!.slice(0, 180),
+        body: spent
+          ? `Bot đã trả lời đủ ${action.summary} lượt hôm nay. Khách đang chờ bạn.`
+          : action.summary.split("\n")[0]!.slice(0, 180),
         botId: action.botId,
         threadId: chat.thread.id,
       },
@@ -138,19 +166,13 @@ export async function customerActionDue(
     return;
   }
   if (action.status !== "scheduled" || !deps.messagingDelivery) return;
+  // The job that announced it can still run right after the owner schedules it.
+  if (action.dueAt && action.dueAt.getTime() > Date.now()) return;
   // A customer who wrote again, or whom the owner now answers, no longer needs a nudge.
-  const wrote =
-    chat.channelInboundAt && action.decidedAt && chat.channelInboundAt > action.decidedAt;
-  if (wrote || chat.channelPaused)
-    await deps.prisma.customerAction.updateMany({
-      where: { id, status: "scheduled" },
-      data: { status: "skipped", reason: wrote ? "customer_wrote" : "taken_over" },
-    });
-  else
-    await sendCustomerAction(
-      { prisma: deps.prisma, delivery: deps.messagingDelivery },
-      id,
-      "scheduled",
-    );
+  await sendCustomerAction(
+    { prisma: deps.prisma, delivery: deps.messagingDelivery },
+    id,
+    "scheduled",
+  );
   await deps.events.publishSpaceChange?.(action.spaceId, "integrations");
 }

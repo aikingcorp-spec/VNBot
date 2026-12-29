@@ -7,6 +7,7 @@ export const ASK_SHOP = "ask_shop";
 export const READ_CUSTOMER_FILE = "read_customer_file";
 export const NOTE_CUSTOMER = "note_customer";
 export const SHOP_OVERVIEW = "shop_overview";
+export const SHOP_CARE = "shop_care";
 export const SHOP_SETUP = "shop_setup";
 
 export const shopProductsArgs = z.object({ query: z.string().trim().max(200).optional() });
@@ -79,8 +80,8 @@ const offered: ConnectorTool[] = [
 /** Listed outright: a customer's run has no tool search to load them with. */
 export const customerTools: ConnectorTool[] = offered.map((tool) => ({ ...tool, deferred: false }));
 
-/** Offered in the owner's own chats, where a shop channel is connected. */
-export const shopOwnerTools: ConnectorTool[] = [
+/** What the owner asks their bot about the shop. */
+const ownerTools: ConnectorTool[] = [
   {
     name: SHOP_OVERVIEW,
     description:
@@ -89,9 +90,22 @@ export const shopOwnerTools: ConnectorTool[] = [
     readOnly: true,
   },
   {
+    name: SHOP_CARE,
+    description:
+      "How you look after customers now, on each channel: what you may tell them, the files they can get and your limits. Read it before changing it with shop_setup.",
+    inputSchema: schema(noArgs),
+    readOnly: true,
+  },
+  {
     name: SHOP_SETUP,
     description:
-      "Write up how you should look after customers, for the owner to check and save in their shop. Nothing changes until they do. guide: everything a customer may hear, in the owner's facts only. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. Leave out what stays as it is.",
+      "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. guide: everything a customer may hear, in the owner's facts only; it replaces the current one, so keep what still holds. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. Leave out what stays as it is.",
     inputSchema: schema(shopSetupArgs),
   },
 ];
+
+/** Offered in the owner's own chats, where a shop channel is connected. */
+export const shopOwnerTools: ConnectorTool[] = ownerTools.map((tool) => ({
+  ...tool,
+  deferred: false,
+}));

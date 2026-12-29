@@ -29,7 +29,10 @@ export async function gateCustomerReply(
   files: FileRef[],
 ): Promise<{ files: FileRef[]; hold?: (tx: Prisma.TransactionClient) => Promise<Words> }> {
   const chat = await prisma.externalConversation.findFirst({
-    where: { id: message.externalConversation.id, channelPaused: { not: null } },
+    where: {
+      id: message.externalConversation.id,
+      OR: [{ channelPaused: { not: null } }, { workspaceId: { startsWith: "biz:" } }],
+    },
     select: {
       id: true,
       provider: true,
@@ -82,16 +85,41 @@ export async function gateCustomerReply(
   };
 }
 
-/** Whether a row is a bot's word to a customer its owner answers now. */
-export async function ownerAnswers(
-  prisma: Pick<PrismaClient, "message">,
+/**
+ * Whether a row must not reach its customer: it is the bot's word in a chat the owner answers
+ * now, or the owner has unlinked the business account it would go out through.
+ */
+export async function customerSendStopped(
+  prisma: Pick<PrismaClient, "message" | "messagingIdentity">,
   row: { kind: string; idempotencyKey: string; sourceMessageId: string | null },
 ): Promise<boolean> {
   if (row.kind !== "team" || !row.sourceMessageId) return false;
-  if (row.idempotencyKey.startsWith(CUSTOMER_REPLY_KEY)) return false;
   const source = await prisma.message.findUnique({
     where: { id: row.sourceMessageId },
-    select: { thread: { select: { externalConversation: { select: { channelPaused: true } } } } },
+    select: {
+      thread: {
+        select: {
+          externalConversation: {
+            select: {
+              channelPaused: true,
+              provider: true,
+              workspaceId: true,
+              userId: true,
+              botId: true,
+            },
+          },
+        },
+      },
+    },
   });
-  return source?.thread.externalConversation?.channelPaused === true;
+  const chat = source?.thread.externalConversation;
+  if (!chat) return false;
+  if (chat.channelPaused && !row.idempotencyKey.startsWith(CUSTOMER_REPLY_KEY)) return true;
+  // Zalo checks its own connection when it sends.
+  if (chat.provider.startsWith("zalo") || !chat.workspaceId.startsWith("biz:")) return false;
+  const { provider, userId, botId } = chat;
+  return !(await prisma.messagingIdentity.findFirst({
+    where: { provider, userId, botId },
+    select: { id: true },
+  }));
 }

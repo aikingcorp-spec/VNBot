@@ -129,6 +129,11 @@ export async function dropBotTurns(
     where: { externalConversationId: chat.id, status: { in: ["observed", "received", "running"] } },
     data: { status: "ignored" },
   });
+  // An answer still waiting for a yes was worded before the person spoke; it could contradict them.
+  await tx.customerAction.updateMany({
+    where: { externalConversationId: chat.id, status: "pending" },
+    data: { status: "skipped", reason: "taken_over" },
+  });
   await tx.messagingOutbound.updateMany({
     where: {
       threadId: chat.conversationId,

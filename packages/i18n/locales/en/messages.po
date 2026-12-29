@@ -345,6 +345,12 @@ msgstr "{0} in credits added"
 msgid "{0} is calling you"
 msgstr "{0} is calling you"
 
+#. placeholder {0}: messagingProviderName(offline.provider)
+#. placeholder {1}: offline.botName
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "{0} is not connected, so {1} answers nobody there."
+msgstr "{0} is not connected, so {1} answers nobody there."
+
 #. placeholder {0}: updated.name
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "{0} is not working"
@@ -426,11 +432,6 @@ msgstr "{0} TB"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "{0} vCPU"
 msgstr "{0} vCPU"
-
-#. placeholder {0}: drafted.botName
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "{0} wrote up how to look after customers."
-msgstr "{0} wrote up how to look after customers."
 
 #. placeholder {0}: schedule(routine.crons)
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
@@ -547,10 +548,6 @@ msgstr "{bot}, linked to {app}"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "{botName} filled this in for you. Look it over, then save it to use it."
-msgstr "{botName} filled this in for you. Look it over, then save it to use it."
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
@@ -2225,8 +2222,8 @@ msgid "After (seconds)"
 msgstr "After (seconds)"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "After that you answer. It keeps a prankster from using up your AI."
-msgstr "After that you answer. It keeps a prankster from using up your AI."
+msgid "After that customers wait for you until the next day, so your AI is not used up."
+msgstr "After that customers wait for you until the next day, so your AI is not used up."
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Agenda"
@@ -2774,10 +2771,6 @@ msgstr "Answer customers without asking me"
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Answer in groups when someone calls its name"
 msgstr "Answer in groups when someone calls its name"
-
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "Answer this way next time"
-msgstr "Answer this way next time"
 
 #: apps/mobile/components/cards/SettledApprovalRow.tsx
 #: apps/mobile/components/cards/ToolQuestionCard.tsx
@@ -4702,6 +4695,14 @@ msgstr "Change {title}"
 msgid "Change bot"
 msgstr "Change bot"
 
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Change customer care"
+msgstr "Change customer care"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Change how your bot looks after customers?"
+msgstr "Change how your bot looks after customers?"
+
 #: apps/mobile/lib/cards/run-error-presentation.ts
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -4860,10 +4861,6 @@ msgstr "Check again"
 #: apps/web/src/components/integrations/personal-composio.tsx
 msgid "Check and save"
 msgstr "Check and save"
-
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "Check and save it"
-msgstr "Check and save it"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
@@ -6351,6 +6348,10 @@ msgstr "Connect credential proxy"
 msgid "Connect iMessage"
 msgstr "Connect iMessage"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Connect it"
+msgstr "Connect it"
+
 #: packages/i18n/src/import-need.ts
 msgid "Connect it again"
 msgstr "Connect it again"
@@ -6391,13 +6392,14 @@ msgstr "Connect your AI account"
 msgid "Connect your own free Linq account in the web or desktop app."
 msgstr "Connect your own free Linq account in the web or desktop app."
 
+#: apps/web/src/pages/space/Shop.tsx
+msgid "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
+msgstr "Connect your shop's Zalo. Customers who write there then show up here, and your bot answers them."
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
+#: apps/web/src/pages/space/Shop.tsx
 msgid "Connect Zalo"
 msgstr "Connect Zalo"
-
-#: apps/web/src/pages/space/Shop.tsx
-msgid "Connect Zalo in Integrations. Customers who write there then show up here."
-msgstr "Connect Zalo in Integrations. Customers who write there then show up here."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -11714,6 +11716,11 @@ msgstr "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgid "Files customers can get"
 msgstr "Files customers can get"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Files customers can get"
+msgstr "Files customers can get"
+
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Files or folders on the computer"
 msgstr "Files or folders on the computer"
@@ -12532,8 +12539,8 @@ msgid "Help me create a new skill for "
 msgstr "Help me create a new skill for "
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Help me set up how you look after my customers. Ask me a few short questions, then write it up for me to check."
-msgstr "Help me set up how you look after my customers. Ask me a few short questions, then write it up for me to check."
+msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
+msgstr "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
 
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
@@ -13325,8 +13332,8 @@ msgid "It may have been deleted, or it belongs to someone else."
 msgstr "It may have been deleted, or it belongs to someone else."
 
 #: apps/web/src/pages/space/shop/pages.tsx
-msgid "It shows your shop live. Your customers' details stay visible to you alone, even if you share the page."
-msgstr "It shows your shop live. Your customers' details stay visible to you alone, even if you share the page."
+msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
+msgstr "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
 
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
@@ -13807,10 +13814,6 @@ msgstr "Left out for {customer}: {thing}"
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Lệnh cài cho máy chủ Linux"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Let {botName} set this up with me"
-msgstr "Let {botName} set this up with me"
 
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
@@ -15264,6 +15267,10 @@ msgstr "More models"
 msgid "More providers"
 msgstr "More providers"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "More settings"
+msgstr "More settings"
+
 #: packages/i18n/src/bot-template-copy.ts
 msgid "Morning briefing"
 msgstr "Morning briefing"
@@ -15273,6 +15280,11 @@ msgid "Most popular"
 msgstr "Most popular"
 
 #: apps/web/src/pages/space/shop/care.tsx
+msgid "Most replies a day"
+msgstr "Most replies a day"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
 msgid "Most replies a day"
 msgstr "Most replies a day"
 
@@ -16078,6 +16090,10 @@ msgstr "No model"
 msgid "No model catalog is available."
 msgstr "No model catalog is available."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
+msgstr "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
+
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
 msgstr "No offers yet."
@@ -16489,8 +16505,8 @@ msgid "Nothing remembered yet"
 msgstr "Nothing remembered yet"
 
 #: apps/web/src/pages/space/shop/today.tsx
-msgid "Nothing right now. Your bot is looking after customers."
-msgstr "Nothing right now. Your bot is looking after customers."
+msgid "Nothing right now."
+msgstr "Nothing right now."
 
 #: apps/mobile/app/(settings)/vault.tsx
 msgid "Nothing saved yet."
@@ -18227,6 +18243,11 @@ msgstr "Private workspace with its own bots and groups."
 msgid "Proactive suggestions"
 msgstr "Proactive suggestions"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Product details customers can hear"
+msgstr "Product details customers can hear"
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Product list"
 msgstr "Product list"
@@ -18438,6 +18459,11 @@ msgstr "Rated {0} out of 5"
 msgid "Reached the time limit"
 msgstr "Reached the time limit"
 
+#. placeholder {0}: action.summary
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Reached today's {0} replies. {customer} waits for you."
+msgstr "Reached today's {0} replies. {customer} waits for you."
+
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "React"
@@ -18474,6 +18500,10 @@ msgstr "Read and update tables"
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Read and write files"
 msgstr "Read and write files"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Read customer care"
+msgstr "Read customer care"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Read designs"
@@ -18978,6 +19008,10 @@ msgstr "Remember reported and skipped items"
 #: apps/web/src/pages/shell/bot-capability-map.tsx
 msgid "Remember things"
 msgstr "Remember things"
+
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Remember this answer for other customers"
+msgstr "Remember this answer for other customers"
 
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Remote access"
@@ -21198,6 +21232,10 @@ msgstr "Sending feedback"
 msgid "Sending timed out. Check your connection and try again."
 msgstr "Sending timed out. Check your connection and try again."
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Sending to {customer}: {thing}"
+msgstr "Sending to {customer}: {thing}"
+
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
 msgid "Sending when transcription finishes…"
@@ -21348,6 +21386,10 @@ msgstr "Set child instructions"
 #: apps/mobile/lib/collections/crm-sheets.tsx
 msgid "Set date"
 msgstr "Set date"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Set it up by chatting"
+msgstr "Set it up by chatting"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -22683,11 +22725,6 @@ msgstr "Stopped"
 msgid "Stopped {tool}"
 msgstr "Stopped {tool}"
 
-#. placeholder {0}: action.summary
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "Stopped for today after {0} replies. You answer {customer}."
-msgstr "Stopped for today after {0} replies. You answer {customer}."
-
 #. js-lingui-explicit-id
 #: apps/web/src/lib/platform/browser-notifications.ts
 msgid "Stopped."
@@ -22849,6 +22886,11 @@ msgstr "Suggesting an approval rule"
 #: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx
 msgid "Suggestions"
 msgstr "Suggestions"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Suggests writing to customers later"
+msgstr "Suggests writing to customers later"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -23169,6 +23211,11 @@ msgstr "Tell my bot what to change"
 msgid "Tell us where you heard about VNBot"
 msgstr "Tell us where you heard about VNBot"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Tells customers"
+msgstr "Tells customers"
+
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Template"
 msgstr "Template"
@@ -23281,6 +23328,10 @@ msgstr "The assistant will run the command below."
 #: packages/i18n/src/voice.ts
 msgid "The backup model couldn't answer. Check its credits or switch models."
 msgstr "The backup model couldn't answer. Check its credits or switch models."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot asks you before it tells a customer one."
+msgstr "The bot asks you before it tells a customer one."
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23652,10 +23703,6 @@ msgstr "They get {weeks} weeks free."
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 msgid "They lose access to all spaces in this organization. Any spaces they own pass to another member or to you."
 msgstr "They lose access to all spaces in this organization. Any spaces they own pass to another member or to you."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "They wait for you, even when a customer talks the bot into them."
-msgstr "They wait for you, even when a customer talks the bot into them."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "Thiết lập"
@@ -26142,10 +26189,6 @@ msgstr "What {0} can do"
 msgid "What {0} knows about your shop"
 msgstr "What {0} knows about your shop"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What {botName} does by itself"
-msgstr "What {botName} does by itself"
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
 msgstr "What {customer} gets"
@@ -26538,10 +26581,6 @@ msgstr "Write manually"
 msgid "Write to {name}"
 msgstr "Write to {name}"
 
-#: packages/i18n/src/chat/builtin-tool-labels.ts
-msgid "Write up customer care"
-msgstr "Write up customer care"
-
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Write what this routine should do."
@@ -26711,6 +26750,11 @@ msgstr "You have already imported a bot from this share link."
 #: packages/i18n/src/integration-summary.ts
 msgid "You need an active Space in this organization to view integrations."
 msgstr "You need an active Space in this organization to view integrations."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "You read every reply first"
+msgstr "You read every reply first"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You read replies before they go out"

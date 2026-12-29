@@ -65,7 +65,10 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
           where: { id: action.chatId },
           select: { provider: true, workspaceId: true, spaceId: true, userId: true },
         });
-        const question = action.summary.split("\n")[0]!.slice(0, 500);
+        // The bot's own question comes first, then what this one customer needs. A held reply has
+        // the customer's whole message.
+        const asked = action.kind === "reply" ? action.summary : action.summary.split("\n")[0]!;
+        const question = asked.slice(0, 500);
         await prisma.$transaction((tx) =>
           rememberCustomerAnswer(tx, chat, { question, answer: text.slice(0, 2_000) }),
         );
