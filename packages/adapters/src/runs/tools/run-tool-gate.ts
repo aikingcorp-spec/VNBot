@@ -287,7 +287,9 @@ export async function gateToolCall(
   // A reviewed call still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault;
   // In Ask and Auto these ask a person every time, whatever started the run.
-  const mandatoryInAnyRun = personalDraft || paying || explicitApproval;
+  // Shop care is held only over words that may not be the owner's, which no rule or reviewer settles.
+  const shopSetupHeld = name === SHOP_SETUP && request.heldForApproval;
+  const mandatoryInAnyRun = personalDraft || paying || explicitApproval || shopSetupHeld;
   const [mode, rules] = await Promise.all([
     approvalModeForRunContext(ctx),
     ctx.trust.loadApprovalRules(),
@@ -366,11 +368,8 @@ export async function gateToolCall(
   const plan = planActionGate({
     resolved: approvalResolved,
     // A suggested rule changes what the owner approves, so it waits for them even in Never ask.
-    // Shop care is held only over words that may not be the owner's, which no reviewer can settle.
     mode:
-      personalDraft ||
-      (name === SUGGEST_APPROVAL_RULE && mode === "never") ||
-      (name === SHOP_SETUP && request.heldForApproval)
+      personalDraft || (name === SUGGEST_APPROVAL_RULE && mode === "never") || shopSetupHeld
         ? "ask"
         : mode,
     mandatory: mandatoryInAnyRun,
