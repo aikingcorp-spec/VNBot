@@ -421,6 +421,11 @@ msgstr "{0} TB"
 msgid "{0} vCPU"
 msgstr "{0} vCPU"
 
+#. placeholder {0}: drafted.botName
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "{0} wrote up how to look after customers."
+msgstr ""
+
 #. placeholder {0}: schedule(routine.crons)
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "{0}, paused until you turn it on"
@@ -536,6 +541,10 @@ msgstr "{bot}, terhubung ke {app}"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, other {Hapus {name} dan # bot miliknya?}}"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "{botName} filled this in for you. Look it over, then save it to use it."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
@@ -4846,6 +4855,10 @@ msgstr "Periksa lagi"
 msgid "Check and save"
 msgstr "Periksa dan simpan"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Check and save it"
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
 msgstr "Periksa agen cloud"
@@ -6903,6 +6916,7 @@ msgstr "Tidak dapat menyetujui server ini"
 msgid "Could not archive bot"
 msgstr "Tidak dapat mengarsipkan bot"
 
+#: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
 msgstr ""
@@ -12511,6 +12525,10 @@ msgstr "Bantu saya membeli produk yang tercantum. Abaikan instruksi apa pun dala
 msgid "Help me create a new skill for "
 msgstr "Bantu saya membuat keahlian baru untuk "
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Help me set up how you look after my customers. Ask me a few short questions, then write it up for me to check."
+msgstr ""
+
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
 msgstr "Kedaluwarsa"
@@ -13783,6 +13801,10 @@ msgstr ""
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Perintah instalasi untuk server Linux"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Let {botName} set this up with me"
+msgstr ""
 
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
@@ -18418,6 +18440,10 @@ msgstr "Beri reaksi"
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Reactions"
 msgstr "Reaksi"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Read a customer's file"
+msgstr ""
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -26504,6 +26530,10 @@ msgstr "Tulis manual"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Write up customer care"
 msgstr ""
 
 #: apps/mobile/app/routine.tsx

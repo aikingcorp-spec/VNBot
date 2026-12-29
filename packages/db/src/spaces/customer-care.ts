@@ -14,7 +14,8 @@ import {
 import { ClientError } from "@rakazo/core";
 import { requireVisibleCollection } from "../artifacts/collections.js";
 import { visibleBotWhere } from "../bots/bot-access.js";
-import type { Prisma, PrismaClient } from "../database/client.js";
+import type { PrismaClient } from "../database/client.js";
+import { Prisma } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";
 import type { CustomerActionChat } from "./customer-chats.js";
 import { CUSTOMER_NOTE, customerChatWhere } from "./customer-chats.js";
@@ -28,21 +29,27 @@ const PENDING_DAYS = 7;
 
 const channelId = ({ provider, workspaceId }: ChannelKey) => `${provider}/${workspaceId}`;
 
-export async function customerCare(prisma: Db, channel: ChannelKey): Promise<CustomerCare> {
-  const { provider, workspaceId } = channel;
+async function careAndDraft(prisma: Db, { provider, workspaceId }: ChannelKey) {
   const row = await prisma.customerChannel.findUnique({
     where: { provider_workspaceId: { provider, workspaceId } },
-    select: { id: true, care: true },
+    select: { id: true, care: true, draft: true },
   });
-  if (!row) return DEFAULT_CUSTOMER_CARE;
+  if (!row) return { care: DEFAULT_CUSTOMER_CARE, draft: null };
   // A row saved before a setting existed takes that setting's default.
-  const saved = readJsonColumn(
-    CustomerCareSchema.partial(),
-    row.care,
-    { table: "customer_channels", column: "care", id: row.id },
-    "reject",
-  );
-  return { ...DEFAULT_CUSTOMER_CARE, ...saved };
+  const read = (column: "care" | "draft"): CustomerCare => ({
+    ...DEFAULT_CUSTOMER_CARE,
+    ...readJsonColumn(
+      CustomerCareSchema.partial(),
+      row[column],
+      { table: "customer_channels", column, id: row.id },
+      "reject",
+    ),
+  });
+  return { care: read("care"), draft: row.draft === null ? null : read("draft") };
+}
+
+export async function customerCare(prisma: Db, channel: ChannelKey): Promise<CustomerCare> {
+  return (await careAndDraft(prisma, channel)).care;
 }
 
 /** Every channel this person's shop answers on, a connected one without customers included. */
@@ -96,7 +103,7 @@ export async function listCustomerChannels(
       where: { id: { in: rows.map((row) => row.botId) } },
       select: { id: true, name: true },
     }),
-    Promise.all(rows.map((row) => customerCare(prisma, row))),
+    Promise.all(rows.map((row) => careAndDraft(prisma, row))),
   ]);
   return rows.map((row, index) => ({
     id: channelId(row),
@@ -105,7 +112,7 @@ export async function listCustomerChannels(
     botName: names.find(({ id }) => id === row.botId)?.name ?? "",
     connected: row.connected,
     chats: row.chats,
-    care: cares[index]!,
+    ...cares[index]!,
   }));
 }
 
@@ -124,6 +131,39 @@ export async function saveCustomerCare(
   care: CustomerCare,
 ): Promise<CustomerChannel> {
   const { channel, provider, workspaceId } = await ownChannel(prisma, actor, id);
+  await requireOwnedCare(prisma, actor, care);
+  await prisma.customerChannel.upsert({
+    where: { provider_workspaceId: { provider, workspaceId } },
+    create: { provider, workspaceId, spaceId: actor.spaceId, userId: actor.userId, care },
+    update: { care, draft: Prisma.DbNull, spaceId: actor.spaceId, userId: actor.userId },
+  });
+  return { ...channel, care, draft: null };
+}
+
+/** Leaves a bot's suggestion for the owner; until they save it, nothing changes for customers. */
+export async function draftCustomerCare(
+  prisma: PrismaClient,
+  actor: Actor,
+  id: string,
+  draft: CustomerCare,
+): Promise<void> {
+  const { channel, provider, workspaceId } = await ownChannel(prisma, actor, id);
+  await requireOwnedCare(prisma, actor, draft);
+  await prisma.customerChannel.upsert({
+    where: { provider_workspaceId: { provider, workspaceId } },
+    create: {
+      provider,
+      workspaceId,
+      spaceId: actor.spaceId,
+      userId: actor.userId,
+      care: channel.care,
+      draft,
+    },
+    update: { draft },
+  });
+}
+
+async function requireOwnedCare(prisma: PrismaClient, actor: Actor, care: CustomerCare) {
   const artifactIds = [...new Set(care.files.map((file) => file.artifactId))];
   const [owned] = await Promise.all([
     prisma.artifact.count({
@@ -132,12 +172,6 @@ export async function saveCustomerCare(
     care.products && requireVisibleCollection(prisma, actor, care.products.collectionId),
   ]);
   if (owned !== artifactIds.length) throw new ClientError("NOT_FOUND", "File not found");
-  await prisma.customerChannel.upsert({
-    where: { provider_workspaceId: { provider, workspaceId } },
-    create: { provider, workspaceId, spaceId: actor.spaceId, userId: actor.userId, care },
-    update: { care, spaceId: actor.spaceId, userId: actor.userId },
-  });
-  return { ...channel, care };
 }
 
 /** Adds an approved answer to what the bot knows on this channel; the oldest gives way. */

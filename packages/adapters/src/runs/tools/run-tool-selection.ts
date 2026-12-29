@@ -27,7 +27,7 @@ import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-defini
 import { selectMemoryTools } from "../../memory/memory-tools.js";
 import {
   customerTools,
-  SHOP_OVERVIEW,
+  shopOwnerTools,
 } from "../../messaging/customers/customer-tools.tool-definition.js";
 import {
   BROADCAST_TEAM_CHAT_REPLY,
@@ -244,6 +244,7 @@ export const CUSTOMER_TOOLS: ReadonlySet<string> = new Set([
   "read_history",
   ...customerTools.map((tool) => tool.name),
 ]);
+const SHOP_OWNER_TOOLS: ReadonlySet<string> = new Set(shopOwnerTools.map((tool) => tool.name));
 const CUSTOMER_ONLY_TOOLS: ReadonlySet<string> = new Set(customerTools.map((tool) => tool.name));
 
 /** Looking only, on the computer the person can watch. A call that would ask for approval is refused. */
@@ -481,7 +482,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.teamChatCapabilities?.messageLinks || tool.name !== GET_TEAM_CHAT_MESSAGE_LINK) &&
       (options.teamChatCapabilities?.deleteOwnMessage || tool.name !== DELETE_TEAM_CHAT_MESSAGE) &&
       (options.customerRun ? CUSTOMER_TOOLS.has(tool.name) : !CUSTOMER_ONLY_TOOLS.has(tool.name)) &&
-      (options.shopConnected || tool.name !== SHOP_OVERVIEW) &&
+      (options.shopConnected || !SHOP_OWNER_TOOLS.has(tool.name)) &&
       (!options.messagingChannelRun ||
         CUSTOMER_TOOLS.has(tool.name) ||
         NON_OWNER_CHAT_ALLOWED_TOOLS.has(tool.name) ||

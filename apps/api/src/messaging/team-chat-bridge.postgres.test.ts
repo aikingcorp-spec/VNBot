@@ -682,15 +682,12 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
         orderBy: { createdAt: "asc" },
       });
 
-    // The first delivery records the message, then fails, so Telegram sends it again.
-    vi.spyOn(chat, "startAgentRun").mockRejectedValueOnce(new Error("connection lost"));
-    await expect(deliver(business("conn-1", "222:21"))).rejects.toThrow("connection lost");
-    const [recorded] = await taken();
+    // Telegram sends a message again when it did not hear that the first delivery was taken.
+    await deliver(business("conn-1", "222:21"));
     await system.messagingIdentity.update({
       where: { id: link.id },
       data: { botId: second!.id },
     });
-    await chat.engageJob(recorded!.id);
     await deliver(business("conn-1", "222:21"));
     await deliver(business("conn-1", "222:22"));
     await deliver(business("conn-2", "222:21"));
@@ -704,9 +701,9 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
         status,
       ]),
     ).toEqual([
-      ["telegram:biz:conn-1:222", "222:21", first!.id, "running"],
-      ["telegram:biz:conn-1:222", "222:22", second!.id, "running"],
-      ["telegram:biz:conn-2:222", "222:21", second!.id, "running"],
+      ["telegram:biz:conn-1:222", "222:21", first!.id, "observed"],
+      ["telegram:biz:conn-1:222", "222:22", second!.id, "observed"],
+      ["telegram:biz:conn-2:222", "222:21", second!.id, "observed"],
     ]);
   });
 });

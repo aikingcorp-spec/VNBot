@@ -2,6 +2,7 @@ import type { MessagingSurface, TeamChatInboundMessage } from "@rakazo/adapter-k
 import { readResponseWithin } from "@rakazo/core";
 import { runAsSystem } from "@rakazo/db";
 import { MessagingSendError } from "../../../messaging/chat-sdk-surface.js";
+import { CUSTOMER_FILE_MAX_BYTES } from "../../../messaging/customers/customer-files.js";
 import { InstalledMessagingSurface } from "../../../messaging/installed-messaging-surface.js";
 import { fetchSafeWebBytes } from "../../../web/web-ssrf.js";
 import { splitText } from "./protocol.js";
@@ -217,7 +218,7 @@ export class ZaloChannel extends ZaloConnections {
             fetch: async () => {
               const res = await fetchSafeWebBytes(f.url, {
                 allowedPorts: [443],
-                maxBytes: 50 * 1024 * 1024,
+                maxBytes: CUSTOMER_FILE_MAX_BYTES,
                 timeoutMs: 10000,
               });
               return res.body;

@@ -41,12 +41,20 @@ export function ShopToday({
   if (!actions) return <Spinner className="mx-auto size-5" aria-label={t`Loading your shop…`} />;
   const waiting = actions.filter(({ status }) => status === "pending");
   const recent = actions.filter(({ status }) => status !== "pending");
+  const drafted = channels.find(({ draft }) => draft);
   const untold = channels.find(
     ({ connected, care }) => connected && !care.guide.trim() && care.answers.length === 0,
   );
   return (
     <div className="space-y-8">
-      {untold ? (
+      {drafted ? (
+        <Notice tone="warning">
+          <Trans>{drafted.botName} wrote up how to look after customers.</Trans>{" "}
+          <Button variant="link" size="xs" onClick={onOpenCare}>
+            <Trans>Check and save it</Trans>
+          </Button>
+        </Notice>
+      ) : untold ? (
         <Notice tone="warning">
           <Trans>
             {untold.botName} knows nothing about your shop yet, so it asks you about everything.

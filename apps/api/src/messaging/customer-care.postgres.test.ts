@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import type { MessagingSurface } from "@rakazo/adapter-kit";
-import { customerActionDue, customerToolHandlers, MessagingDelivery } from "@rakazo/adapters";
+import {
+  customerActionDue,
+  customerToolHandlers,
+  MessagingDelivery,
+  TeamChat,
+} from "@rakazo/adapters";
 import type { Actor, CustomerCare } from "@rakazo/contracts";
 import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
@@ -18,6 +23,7 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
+import { TeamChatBridge } from "./team-chat-bridge.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(databaseUrl);
@@ -30,6 +36,12 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
   let router: ReturnType<typeof createRouter>;
   const sent: { body: string; file?: string }[] = [];
   const jobs = { enqueue: vi.fn(), enqueueIn: vi.fn(), cancel: vi.fn(), cancelIn: vi.fn() };
+
+  const artifacts = {
+    get: vi.fn(async () => new Uint8Array([1])),
+    put: vi.fn(),
+    remove: vi.fn(),
+  };
 
   beforeAll(() => {
     const db = createDb(databaseUrl!);
@@ -48,11 +60,6 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
         return { handle: randomUUID() };
       }),
     } as unknown as MessagingSurface;
-    const artifacts = {
-      get: vi.fn(async () => new Uint8Array([1])),
-      put: vi.fn(),
-      remove: vi.fn(),
-    };
     delivery = new MessagingDelivery({ prisma, messaging, events, jobs, artifacts } as never);
     router = createRouter({
       prisma,
@@ -194,9 +201,11 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     const use = (name: keyof typeof customerToolHandlers, args: object, customerRun = true) =>
       customerToolHandlers[name]!(
         {
-          deps: { prisma, events, jobs },
+          deps: { prisma, events, jobs, artifacts },
+          context: {},
           run: { ...owner.actor, id: "run", botId: owner.botId, threadId: thread.id },
           runId: "run",
+          bot: { id: owner.botId },
           thread,
           secrets: [],
           source: { customerRun, messagingChannelRun: customerRun },
@@ -256,6 +265,63 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     await expect(save({ files: [{ artifactId: theirs.id, name: "Khac.pdf" }] })).rejects.toThrow();
   });
 
+  it("takes from a customer what a shop needs and nothing that runs", async () => {
+    const { owner, chat, file, use } = await shop();
+    const stored: { name: string; standalone?: boolean }[] = [];
+    const bridge = new TeamChatBridge({
+      prisma,
+      jobs: jobs as never,
+      teamChat: new TeamChat({ prisma, events, jobs: jobs as never }),
+      providerId: "telegram",
+      botId: owner.botId,
+      storeAttachment: async ({ attachment, standalone }) => {
+        stored.push({ name: attachment.name, standalone });
+        const kept = await file(attachment.name);
+        await prisma.artifact.update({
+          where: { id: kept.id },
+          data: { mimeType: attachment.mimeType },
+        });
+        return { id: kept.id, name: kept.name, mimeType: attachment.mimeType, size: 1 };
+      },
+    });
+    const sendFile = (name: string, mimeType: string) => ({
+      name,
+      mimeType,
+      fetch: async () => new Uint8Array([1]),
+    });
+    await bridge.receive(
+      {
+        eventId: randomUUID(),
+        workspaceId: chat.workspaceId,
+        conversationKey: "77",
+        conversationId: chat.conversationId,
+        kind: "ambient",
+        senderId: "77",
+        senderName: "Lan",
+        content: "Xem giúp chị",
+        replyThreadId: null,
+        attachments: [
+          sendFile("mau.jpg", "image/jpeg"),
+          sendFile("don.txt", "text/plain"),
+          sendFile("qua.exe", "application/octet-stream"),
+          sendFile("anh.zip", "application/zip"),
+          sendFile("gia.html", "text/html"),
+          sendFile("macro.xls", "application/vnd.ms-excel"),
+        ],
+      } as never,
+      { customer: { self: false, time: new Date() } },
+    );
+    expect(stored).toEqual([
+      { name: "mau.jpg", standalone: true },
+      { name: "don.txt", standalone: true },
+    ]);
+    artifacts.get.mockResolvedValueOnce(new TextEncoder().encode("10 áo size M"));
+    expect(await use("read_customer_file", { file: "don.txt" })).toMatchObject({
+      text: "10 áo size M",
+    });
+    expect(await use("read_customer_file", { file: "Bang luong.xlsx" })).toHaveProperty("error");
+  });
+
   it("looks products up through the fields the owner shares, and only for a customer", async () => {
     const { owner, save, use, answer } = await shop();
     const list = await createCollection(prisma, owner.actor, {
@@ -307,6 +373,27 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       status: "skipped",
       reason: "customer_wrote",
     });
+  });
+
+  it("lets the bot write care up, and only the owner's save puts it to use", async () => {
+    const { owner, chat, save, file, use, answer } = await shop({ guide: "Áo 245.000 đ." });
+    await file("Bang gia.pdf");
+    const wish = { guide: "Áo 200.000 đ.", files: ["Bang gia.pdf", "Khac.pdf"] };
+    expect(await use("shop_setup", wish)).toHaveProperty("error");
+    expect(await use("shop_setup", wish, false)).toMatchObject({ notFound: ["Khac.pdf"] });
+    const [channel] = await owner.customers.channels();
+    expect(channel!.care.guide).toBe("Áo 245.000 đ.");
+    expect(channel!.draft).toMatchObject({
+      guide: "Áo 200.000 đ.",
+      files: [{ name: "Bang gia.pdf" }],
+    });
+    await answer("Giá?", "Dạ 200k ạ.");
+    expect(sent.at(-1)!.body).not.toContain("200");
+    await save(channel!.draft!);
+    expect((await owner.customers.channels())[0]!.draft).toBeNull();
+    await answer("Giá?", "Dạ 200k ạ.");
+    expect(sent.at(-1)!.body).toBe("Dạ 200k ạ.");
+    expect(chat.channelPaused).toBe(false);
   });
 
   it("belongs to the shop's owner alone", async () => {

@@ -52,6 +52,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     connected: true,
     chats: 2,
     care: DEFAULT_CUSTOMER_CARE,
+    draft: null,
   };
   const action = (id: string, patch: Partial<CustomerAction>): CustomerAction => ({
     id,

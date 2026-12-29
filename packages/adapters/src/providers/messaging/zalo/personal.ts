@@ -9,7 +9,10 @@ import { ChannelFailure, Inbound, splitText } from "./protocol.js";
 function personalMessage(event: Message) {
   const data = fields(event.data);
   const content = fields(data.content);
-  const files = media(content, data.msgType === "chat.photo");
+  const files =
+    data.msgType === "chat.voice"
+      ? media({ ...content, name: "voice.m4a", mimeType: "audio/mp4" })
+      : media(content, data.msgType === "chat.photo");
   return Inbound.safeParse({
     audienceChecked: true,
     human: data.is_bot === false || data.isBot === false,

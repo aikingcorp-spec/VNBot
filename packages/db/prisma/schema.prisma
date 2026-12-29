@@ -4600,6 +4600,8 @@ model CustomerChannel {
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   care        Json
+  /// What a bot suggests instead; nothing in it counts until the owner saves it.
+  draft       Json?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

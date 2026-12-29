@@ -223,6 +223,7 @@ export async function startMessagingRuntime({
       teamChat,
       jobs,
       storeAttachment: stores.teamChat,
+      transcribe: inboundDeps.transcribe,
       providerId: "zalo",
       botId,
       workspaceId: message.workspaceId,

@@ -6,6 +6,7 @@ CREATE TABLE "customer_channels" (
   "spaceId" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
   "care" JSONB NOT NULL,
+  "draft" JSONB,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "customer_channels_pkey" PRIMARY KEY ("id"),

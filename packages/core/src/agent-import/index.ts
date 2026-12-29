@@ -527,3 +527,4 @@ export function resolveAgentImportNames(
     }),
   };
 }
+export { officeText } from "./office-text.js";

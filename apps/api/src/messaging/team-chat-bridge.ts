@@ -6,6 +6,8 @@ import type {
 import { teamChatEngageJob } from "@rakazo/adapter-kit";
 import type { TeamChat, TranscriptFiles } from "@rakazo/adapters";
 import {
+  acceptsCustomerFile,
+  CUSTOMER_FILE_MAX_BYTES,
   mentionEditFileKey,
   TEAM_CHAT_ENGAGE_BACKUP_MS,
   TEAM_CHAT_ROUTING_MS,
@@ -31,6 +33,7 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { InboundAttachmentStore, InboundVoiceTranscriber } from "./inbound-attachments.js";
 import {
+  InboundAttachmentUnavailableError,
   storeInboundAttachments,
   transcribeStoredAttachments,
   VOICE_TRANSCRIBE_BUDGET_MS,
@@ -132,6 +135,23 @@ async function dayUsedUp(
     summary: String(dailyReplies),
   });
   return true;
+}
+
+const CUSTOMER_MESSAGES_WITH_FILES = 200;
+
+/** Takes from a customer only what a shop needs, and never over a file of the shop's own. */
+function customerFileStore(
+  store: InboundAttachmentStore | undefined,
+): InboundAttachmentStore | undefined {
+  if (!store) return undefined;
+  return async (input) => {
+    const { name, mimeType, size = 0 } = input.attachment;
+    if (!acceptsCustomerFile({ name, mimeType }))
+      throw new InboundAttachmentUnavailableError("unsupported type", "Not taken from customers");
+    if (size > CUSTOMER_FILE_MAX_BYTES)
+      throw new InboundAttachmentUnavailableError("too large", "Too large from a customer");
+    return store({ ...input, standalone: true });
+  };
 }
 
 type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0] & {
@@ -563,13 +583,18 @@ export class TeamChatBridge {
       signal?: AbortSignal;
     } = {},
   ): Promise<TranscriptFiles> {
+    const customer = businessChatMember(conversation) !== null;
     const { stored, unavailable } = await storeInboundAttachments(
-      this.deps.storeAttachment,
+      customer ? customerFileStore(this.deps.storeAttachment) : this.deps.storeAttachment,
       conversation,
       attachments,
       {
         clientNonce: (index) => teamChatAttachmentNonce(externalMessageId, index),
-        limit: options.limit ?? ATTACHMENT_MAX_COUNT,
+        limit:
+          customer && (await this.sentTooMuch(externalMessageId))
+            ? 0
+            : (options.limit ?? ATTACHMENT_MAX_COUNT),
+        reasons: customer,
         downloadDeadline: options.downloadDeadline,
         memberUserId: businessChatMember(conversation) ?? undefined,
       },
@@ -583,6 +608,17 @@ export class TeamChatBridge {
         )
       : stored.map(({ artifact }) => artifact);
     return { artifacts, unavailable };
+  }
+
+  /** A stranger who writes this often in a day is not filling the owner's storage as well. */
+  private async sentTooMuch(externalMessageId: string): Promise<boolean> {
+    const sent = await this.deps.prisma.externalMessage.count({
+      where: {
+        externalConversation: { messages: { some: { id: externalMessageId } } },
+        createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },
+      },
+    });
+    return sent > CUSTOMER_MESSAGES_WITH_FILES;
   }
 
   private async backfillThreadHistory(message: TeamChatInboundMessage): Promise<void> {

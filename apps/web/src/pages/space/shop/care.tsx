@@ -20,6 +20,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText, ShieldCheck, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Notice } from "../../../components/Notice";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { selectedSpaceId } from "../../../lib/query/rpc";
@@ -44,7 +46,7 @@ export function ShopCare({ channels }: { channels: CustomerChannel[] }) {
           onValueChange={setChosen}
         />
       ) : null}
-      <CareForm key={channel.id} channel={channel} />
+      <CareForm key={`${channel.id}:${JSON.stringify(channel.draft)}`} channel={channel} />
     </div>
   );
 }
@@ -52,7 +54,9 @@ export function ShopCare({ channels }: { channels: CustomerChannel[] }) {
 function CareForm({ channel }: { channel: CustomerChannel }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
-  const [care, setCare] = useState(channel.care);
+  const navigate = useNavigate();
+  // What the bot wrote up is already in the form; it counts once the owner saves it.
+  const [care, setCare] = useState(channel.draft ?? channel.care);
   const change = (next: Partial<CustomerCare>) => setCare((now) => ({ ...now, ...next }));
   const dirty = JSON.stringify(care) !== JSON.stringify(channel.care);
   const save = useSave({
@@ -61,7 +65,18 @@ function CareForm({ channel }: { channel: CustomerChannel }) {
     stale: [queries.messaging.customers.key()],
     failed: t`Could not save`,
   });
-  const { botName } = channel;
+  const { botId, botName } = channel;
+  const ask = useSave({
+    save: (_: undefined, client) =>
+      client.threads.send({
+        botId,
+        text: t`Help me set up how you look after my customers. Ask me a few short questions, then write it up for me to check.`,
+        clientNonce: crypto.randomUUID(),
+      }),
+    onSaved: () => void navigate(`/app/${botId}`),
+    failed: t`Could not ask ${botName}`,
+    closesScreen: true,
+  });
   return (
     <form
       className="space-y-8"
@@ -70,6 +85,20 @@ function CareForm({ channel }: { channel: CustomerChannel }) {
         save.run(care);
       }}
     >
+      {channel.draft ? (
+        <Notice tone="warning">
+          <Trans>{botName} filled this in for you. Look it over, then save it to use it.</Trans>
+        </Notice>
+      ) : (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={ask.pending}
+          onClick={() => ask.run(undefined)}
+        >
+          <Trans>Let {botName} set this up with me</Trans>
+        </Button>
+      )}
       <Guide channel={channel} guide={care.guide} onChange={(guide) => change({ guide })} />
       <Skills chosen={care.skills} onChange={(skills) => change({ skills })} />
       <Products value={care.products} onChange={(products) => change({ products })} />
@@ -111,7 +140,7 @@ function CareForm({ channel }: { channel: CustomerChannel }) {
           type="button"
           variant="ghost"
           disabled={!dirty || save.pending}
-          onClick={() => setCare(channel.care)}
+          onClick={() => (channel.draft ? save.run(channel.care) : setCare(channel.care))}
         >
           <Trans>Undo changes</Trans>
         </Button>

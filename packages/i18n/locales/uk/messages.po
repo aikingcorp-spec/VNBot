@@ -422,6 +422,11 @@ msgstr "{0} ТБ"
 msgid "{0} vCPU"
 msgstr "{0} vCPU"
 
+#. placeholder {0}: drafted.botName
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "{0} wrote up how to look after customers."
+msgstr ""
+
 #. placeholder {0}: schedule(routine.crons)
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 msgid "{0}, paused until you turn it on"
@@ -537,6 +542,10 @@ msgstr "{bot}, пов'язаний із {app}"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name} and its # bots?}}"
 msgstr "{botCount, plural, one {Видалити {name} і його # бота?} few {Видалити {name} і його # боти?} many {Видалити {name} і його # ботів?} other {Видалити {name} і його # бота?}}"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "{botName} filled this in for you. Look it over, then save it to use it."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "{botName} is answering this customer."
@@ -4847,6 +4856,10 @@ msgstr "Перевірити ще раз"
 msgid "Check and save"
 msgstr "Перевірити й зберегти"
 
+#: apps/web/src/pages/space/shop/today.tsx
+msgid "Check and save it"
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Check cloud agent"
 msgstr "Перевірити хмарного агента"
@@ -6904,6 +6917,7 @@ msgstr "Не вдалося схвалити цей сервер"
 msgid "Could not archive bot"
 msgstr "Не вдалося заархівувати бота"
 
+#: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
 msgstr ""
@@ -12512,6 +12526,10 @@ msgstr "Допоможи мені купити перелічені товари
 msgid "Help me create a new skill for "
 msgstr "Допоможи мені створити нову навичку для "
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Help me set up how you look after my customers. Ask me a few short questions, then write it up for me to check."
+msgstr ""
+
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
 msgstr "Минуло"
@@ -13784,6 +13802,10 @@ msgstr ""
 #: apps/web/src/pages/Downloads.tsx
 msgid "Lệnh cài cho máy chủ Linux"
 msgstr "Команда встановлення для сервера Linux"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Let {botName} set this up with me"
+msgstr ""
 
 #: apps/mobile/app/(settings)/this-phone.tsx
 msgid "Let bots read app usage"
@@ -18419,6 +18441,10 @@ msgstr "Реакція"
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Reactions"
 msgstr "Реакції"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Read a customer's file"
+msgstr ""
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Read aloud"
@@ -26505,6 +26531,10 @@ msgstr "Написати вручну"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Write up customer care"
 msgstr ""
 
 #: apps/mobile/app/routine.tsx

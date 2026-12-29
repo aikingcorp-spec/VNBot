@@ -6,6 +6,7 @@ import {
   containsMeetingTranscript,
   customerCareBlock,
   customerChannelNote,
+  customerFilesNote,
   isAppConnectionFollowUp,
   isCallClientNonce,
   isConversationalRun,
@@ -204,8 +205,12 @@ export async function prepareRunComputer(
   const canOffer = preview
     ? preview.canOffer
     : await deps.sandbox.canOfferComputer?.(homeKey, context);
+  const { customerRun } = parts.records;
+  // The computer holds the owner's files, so a stranger's run has none and nothing they sent lands on it.
   const computerAvailable =
-    !computerOff && (canOffer ?? !sandboxKindCapabilities(computerKind).unavailable);
+    !customerRun &&
+    !computerOff &&
+    (canOffer ?? !sandboxKindCapabilities(computerKind).unavailable);
   const workspaceCheckpoint = createRunWorkspaceCheckpoint(
     async (target) => {
       const id = storedComputer.id;
@@ -314,7 +319,11 @@ export async function prepareRunComputer(
     await workspaceCheckpoint.flush().catch(() => undefined);
     throw error;
   }
+  const sentFiles = customerRun
+    ? (turnBlocks ?? []).flatMap((block) => (block.kind === "file" ? [block.name] : []))
+    : [];
   const attachedFilesPrompt = [
+    sentFiles.length ? customerFilesNote(sentFiles) : undefined,
     currentTurnFilesInstruction(currentTurnFiles),
     recentThreadFilesInstruction(recentThreadFiles),
   ]

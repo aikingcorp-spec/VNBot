@@ -62,6 +62,8 @@ const CustomerChannelSchema = z.object({
   connected: z.boolean(),
   chats: z.number().int().nonnegative(),
   care: CustomerCareSchema,
+  /** What the bot wrote up for the owner to look over; saving any care settles it. */
+  draft: CustomerCareSchema.nullable(),
 });
 export type CustomerChannel = z.infer<typeof CustomerChannelSchema>;
 

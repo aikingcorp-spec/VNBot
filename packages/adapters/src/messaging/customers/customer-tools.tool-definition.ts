@@ -4,11 +4,14 @@ import { z } from "zod";
 export const SHOP_PRODUCTS = "shop_products";
 export const SEND_SHOP_FILE = "send_shop_file";
 export const ASK_SHOP = "ask_shop";
+export const READ_CUSTOMER_FILE = "read_customer_file";
 export const NOTE_CUSTOMER = "note_customer";
 export const SHOP_OVERVIEW = "shop_overview";
+export const SHOP_SETUP = "shop_setup";
 
 export const shopProductsArgs = z.object({ query: z.string().trim().max(200).optional() });
 export const sendShopFileArgs = z.object({ file: z.string().trim().min(1).max(255) });
+export const readCustomerFileArgs = z.object({ file: z.string().trim().min(1).max(255) });
 export const askShopArgs = z.object({
   kind: z.enum(["question", "discount", "delivery", "follow_up", "other"]),
   need: z.string().trim().min(1).max(600),
@@ -20,6 +23,18 @@ export const noteCustomerArgs = z.object({
   label: z.string().trim().min(1).max(30),
   need: z.string().trim().min(1).max(400),
   next_step: z.string().trim().max(300).optional(),
+});
+export const shopSetupArgs = z.object({
+  channel: z.string().max(300).optional(),
+  guide: z.string().trim().max(8_000).optional(),
+  files: z.array(z.string().trim().min(1).max(255)).max(20).optional(),
+  product_list: z
+    .object({ collection_id: z.string(), fields: z.array(z.string()).min(1).max(60) })
+    .optional(),
+  skills: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
+  read_every_reply: z.boolean().optional(),
+  suggest_follow_ups: z.boolean().optional(),
+  replies_a_day: z.number().int().min(1).max(2_000).optional(),
 });
 const noArgs = z.object({});
 
@@ -39,6 +54,13 @@ const offered: ConnectorTool[] = [
     description:
       "Send the customer one of the shop's own files, by its name in your instructions. It goes out with your reply, or waits for the shop; the result says which.",
     inputSchema: schema(sendShopFileArgs),
+  },
+  {
+    name: READ_CUSTOMER_FILE,
+    description:
+      "Read the words of a Word, Excel, PowerPoint or text file this customer sent here, by its name. You see their photos without it.",
+    inputSchema: schema(readCustomerFileArgs),
+    readOnly: true,
   },
   {
     name: ASK_SHOP,
@@ -65,5 +87,11 @@ export const shopOwnerTools: ConnectorTool[] = [
       "The owner's shop: its channels, customers and where they stand, what waits for the owner and what you sent lately.",
     inputSchema: schema(noArgs),
     readOnly: true,
+  },
+  {
+    name: SHOP_SETUP,
+    description:
+      "Write up how you should look after customers, for the owner to check and save in their shop. Nothing changes until they do. guide: everything a customer may hear, in the owner's facts only. files: names of files the owner sent you that customers may get. product_list: a list and the field ids customers may hear, never costs. Leave out what stays as it is.",
+    inputSchema: schema(shopSetupArgs),
   },
 ];
