@@ -1,10 +1,10 @@
 import { Trans } from "@lingui/react/macro";
-import type { Bot, BotAvatarSet, BotSection, Space, SpaceBot, SpaceGroup } from "@rakazo/contracts";
+import type { Bot, BotAvatarSet, Space } from "@rakazo/contracts";
 import { DEFAULT_NEW_BOT_AVATAR_SET } from "@rakazo/contracts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { ComponentProps, RefObject } from "react";
+import type { RefObject } from "react";
 import { Suspense, useDeferredValue, useEffect, useState } from "react";
-import { ErrorBoundary, lazyOverlay } from "../../components/ErrorBoundary";
+import { lazyOverlay } from "../../components/ErrorBoundary";
 import { forgetBotDrafts, forgetUnsavedDrafts } from "../../lib/composer/composer-draft";
 import { PAGE_PARAM } from "../../lib/pages/pages";
 import { lazyComponent } from "../../lib/platform/preload-recovery";
@@ -21,9 +21,6 @@ const CreateBotDialog = lazyComponent(() =>
 const CommandPalette = lazyComponent(() =>
   import("./command-palette").then((module) => module.CommandPalette),
 );
-const KeyboardShortcutsDialog = lazyComponent(() =>
-  import("./keyboard-shortcuts-dialog").then((module) => module.KeyboardShortcutsDialog),
-);
 
 import {
   ClearConversationDialog,
@@ -34,62 +31,14 @@ import {
   RenameBotSectionDialog,
 } from "./create-delete-dialogs";
 import type { Panel } from "./right-panel-state";
+import type { ShellDialogsState } from "./use-shell-dialogs";
+
+export type { ShellDialogsState } from "./use-shell-dialogs";
+export { KeyboardShortcuts, useShellDialogs } from "./use-shell-dialogs";
 
 const BotShareDialog = lazyOverlay(() =>
   import("../../components/bot-shares/bot-share-dialog").then((module) => module.BotShareDialog),
 );
-
-type ChatTarget = { kind: "bot"; chat: SpaceBot } | { kind: "group"; chat: SpaceGroup };
-type NewSectionTarget = ChatTarget | { kind: "empty" };
-type SectionTarget = { section: BotSection; spaceId: string };
-
-export function KeyboardShortcuts(props: ComponentProps<typeof KeyboardShortcutsDialog>) {
-  return props.open ? (
-    <ErrorBoundary fallback={null}>
-      <Suspense fallback={null}>
-        <KeyboardShortcutsDialog {...props} />
-      </Suspense>
-    </ErrorBoundary>
-  ) : null;
-}
-
-/** Which of the shell's dialogs and menus are open, and on what. */
-export function useShellDialogs() {
-  const [deleteTarget, setDeleteTarget] = useState<SpaceBot | null>(null);
-  const [deleteGroupTarget, setDeleteGroupTarget] = useState<SpaceGroup | null>(null);
-  const [shareTarget, setShareTarget] = useState<SpaceBot | null>(null);
-  const [clearTarget, setClearTarget] = useState<ChatTarget | null>(null);
-  const [newSectionTarget, setNewSectionTarget] = useState<NewSectionTarget | null>(null);
-  const [renameSectionTarget, setRenameSectionTarget] = useState<SectionTarget | null>(null);
-  const [deleteSectionTarget, setDeleteSectionTarget] = useState<SectionTarget | null>(null);
-  const [newSpaceOpen, setNewSpaceOpen] = useState<boolean | { spaceId: string }>(false);
-  const [createBotOpen, setCreateBotOpen] = useState(false);
-  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-  return {
-    deleteTarget,
-    setDeleteTarget,
-    deleteGroupTarget,
-    setDeleteGroupTarget,
-    shareTarget,
-    setShareTarget,
-    clearTarget,
-    setClearTarget,
-    newSectionTarget,
-    setNewSectionTarget,
-    renameSectionTarget,
-    setRenameSectionTarget,
-    deleteSectionTarget,
-    setDeleteSectionTarget,
-    newSpaceOpen,
-    setNewSpaceOpen,
-    createBotOpen,
-    setCreateBotOpen,
-    commandPaletteOpen,
-    setCommandPaletteOpen,
-  };
-}
-
-export type ShellDialogsState = ReturnType<typeof useShellDialogs>;
 
 /** The shell's confirmation dialogs and command palette. */
 export function ShellDialogs({
