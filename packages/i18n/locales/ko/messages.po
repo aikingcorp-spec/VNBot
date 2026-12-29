@@ -11541,7 +11541,7 @@ msgstr "{date} 만료"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "prepaid.expires"
-msgstr "prepaid.expires"
+msgstr "{day}에 만료"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/vault/kinds.tsx

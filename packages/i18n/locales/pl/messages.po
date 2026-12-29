@@ -11541,7 +11541,7 @@ msgstr "Wygasa {date}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "prepaid.expires"
-msgstr "Wygasa"
+msgstr "Wygasa {day}"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/vault/kinds.tsx

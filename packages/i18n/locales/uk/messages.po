@@ -11536,7 +11536,7 @@ msgstr "Діє до {date}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "prepaid.expires"
-msgstr "Діє до"
+msgstr "Спливає {day}"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/vault/kinds.tsx

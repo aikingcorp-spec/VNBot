@@ -11541,7 +11541,7 @@ msgstr "تنتهي الصلاحية في {date}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "prepaid.expires"
-msgstr "تنتهي الصلاحية"
+msgstr "تنتهي الصلاحية {day}"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/vault/kinds.tsx

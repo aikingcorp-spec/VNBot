@@ -11541,7 +11541,7 @@ msgstr "Läuft ab {date}"
 #. js-lingui-explicit-id
 #: packages/i18n/src/billing.ts
 msgid "prepaid.expires"
-msgstr "prepaid.expires"
+msgstr "Läuft am {day} ab"
 
 #: apps/web/src/components/bot-shares/bot-share-dialog.tsx
 #: apps/web/src/components/vault/kinds.tsx
