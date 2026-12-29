@@ -7,10 +7,15 @@ import { LinkCards } from "./text.js";
 
 const html = (element: React.ReactElement) => renderToStaticMarkup(element);
 
-it("draws nothing for a name outside the set, including object keys", () => {
+it("falls back to a neutral icon for unknown non-empty names and draws nothing when blank", () => {
   expect(html(<Icon name="plane" />)).toContain("<path");
-  expect(html(<Icon name="airplane" />)).toBe("");
-  expect(html(<Icon name="toString" />)).toBe("");
+  const fallback = html(<Icon name="airplane" />);
+  expect(fallback).toContain('class="lucide lucide-circle rk-icon"');
+  expect(fallback).toContain('data-fallback="true"');
+  expect(html(<Icon name="toString" />)).toContain('data-fallback="true"');
+  expect(html(<Icon name="" />)).toBe("");
+  expect(html(<Icon name="   " />)).toBe("");
+  expect(html(<Icon />)).toBe("");
 });
 
 it("names an icon only when given a label", () => {
@@ -26,7 +31,7 @@ it("mirrors only icons that point along the reading direction", () => {
   expect(html(<Icon name="plane" />)).not.toContain("data-mirror");
 });
 
-it("draws an item's icon before its label and leaves unknown ones out", () => {
+it("draws an item's icon before its label and falls back neutrally for unknown ones", () => {
   const markup = html(
     <>
       <Metrics metrics={[{ value: "3", label: "Nights", icon: "bed" }]} />
@@ -47,7 +52,7 @@ it("draws an item's icon before its label and leaves unknown ones out", () => {
       <Callout lead="Passport" tone="warning" icon="inn" />
     </>,
   );
-  expect(unknown).not.toContain("rk-icon");
-  expect(unknown).not.toContain("data-leads");
+  expect(unknown.match(/data-fallback="true"/g)).toHaveLength(2);
+  expect(unknown).toContain("data-leads");
   expect(unknown).toContain("rk-callout-icon");
 });
