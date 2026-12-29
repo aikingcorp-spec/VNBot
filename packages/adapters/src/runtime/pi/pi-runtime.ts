@@ -534,8 +534,13 @@ export class PiAgentRuntime implements AgentRuntime {
               bounded: policy.getDecision()?.strategy !== "current",
             };
           },
-          onSwitch: async (target) => {
-            await request.onModelChange?.(target.config.provider, target.config.id);
+          onSwitch: async (target, backupReason) => {
+            await request.onModelChange?.(
+              target.config.provider,
+              target.config.id,
+              undefined,
+              backupReason,
+            );
             activeStreamTarget = target;
             contextPolicy = contextPolicyFor(target);
             host.activeModel = target;

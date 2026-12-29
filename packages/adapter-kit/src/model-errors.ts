@@ -125,7 +125,7 @@ export function isRetryableProviderUnavailable(error: unknown): boolean {
     return true;
   if (statuses.has(400)) return false;
   // The ChatGPT subscription (Codex) runtime reports an exhausted usage window without a status.
-  if (/you have hit your chatgpt usage limit/.test(text)) return true;
+  if (/you have hit your chatgpt usage limit|\busage_limit_reached\b/.test(text)) return true;
   // OpenAI reports spent prepaid API credits as `credit_balance_exhausted`. Inside a stream that
   // already answered 200 the error carries no status, so only that explicit code or wording counts.
   if (statuses.size === 0 && OPENAI_CREDITS_EXHAUSTED.test(text) && !NOT_EXHAUSTION.test(text))
@@ -211,7 +211,7 @@ export function isTransientModelError(error: unknown): boolean {
     );
   return (
     isRetryableProviderUnavailable(error) &&
-    !/insufficient_quota|credit_balance_exhausted|no credits remaining|exceeded your current quota|quota exhausted|(?:chatgpt|5-hour|weekly(?: \(7-day\))?|monthly) usage limit|credit balance|insufficient (?:funds|balance|credits)|out of budget/.test(
+    !/insufficient_quota|credit_balance_exhausted|no credits remaining|exceeded your current quota|quota exhausted|\busage_limit_reached\b|(?:chatgpt|5-hour|weekly(?: \(7-day\))?|monthly) usage limit|credit balance|insufficient (?:funds|balance|credits)|out of budget/.test(
       text,
     ) &&
     // OpenAI's per-minute limits link to billing as a way to raise them.

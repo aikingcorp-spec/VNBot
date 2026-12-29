@@ -93,7 +93,7 @@ export interface FallbackStreamState {
   retriesEmptyReply?(): boolean;
   requiresImageInput(): boolean;
   onRetrying?(active: boolean): void;
-  onSwitch(target: RuntimeModelTarget): Promise<void>;
+  onSwitch(target: RuntimeModelTarget, backupReason?: string): Promise<void>;
   onContextLimit(contextWindow: number): void;
   /**
    * The context a backup's own context policy would send on its first call. The policy shortens
@@ -336,7 +336,7 @@ export function fallbackAwareModelStream(
     const next = await nextBackup(current);
     if (!next || signalAborted()) return false;
     state.messagesBeforeSwitch = context.messages.length;
-    await state.onSwitch(next);
+    await state.onSwitch(next, state.primaryFailure);
     if (!signalAborted()) setRetrying(true);
     return true;
   };

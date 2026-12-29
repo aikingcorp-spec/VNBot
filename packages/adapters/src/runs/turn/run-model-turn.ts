@@ -6,6 +6,7 @@ import {
   containsMeetingTranscript,
   isAppConnectionFollowUp,
   isOwnerStartedRun,
+  normalizeRunError,
   redactSecrets,
 } from "@rakazo/core";
 import { codeModeRecorder, isDatabaseUnavailable, recordUsage } from "@rakazo/db";
@@ -39,6 +40,7 @@ import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { bindRunShutdown } from "../lifecycle/run-attempt.js";
 import { completeRun } from "../lifecycle/run-complete.js";
 import { failRun, handoffEndedTurn, requeueRunAfterDatabaseOutage } from "../lifecycle/run-fail.js";
+import { publishInterimMessage } from "../lifecycle/run-progress.js";
 import { searchRunTools } from "../tools/run-tool-search.js";
 import {
   COMPUTER_TOOL_NAMES,
@@ -254,6 +256,23 @@ function modelTurnRequest(
   const turnData = currentTurnDataInPrompt
     ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext)
     : undefined;
+  let announcedBackupSwitch = false;
+  const displayProvider = (provider: string) => {
+    switch (provider) {
+      case "openai-codex":
+        return "ChatGPT";
+      case "openai":
+        return "OpenAI";
+      case "anthropic":
+        return "Anthropic";
+      case "openrouter":
+        return "OpenRouter";
+      case "google":
+        return "Gemini";
+      default:
+        return provider;
+    }
+  };
   return {
     botId: bot.id,
     verbatimMcpServers,
@@ -420,7 +439,7 @@ function modelTurnRequest(
             );
           }
         : undefined,
-    onModelChange: async (provider, modelId, computerMode) => {
+    onModelChange: async (provider, modelId, computerMode, backupReason) => {
       const roleModel =
         [mainRunModel, computerModel].some(
           (model) => model?.provider === provider && model.id === modelId,
@@ -441,6 +460,25 @@ function modelTurnRequest(
         });
         if (updated.count !== 1) {
           throw new Error("Run lease was lost before the backup model could be used");
+        }
+        if (
+          backupReason &&
+          !announcedBackupSwitch &&
+          (provider !== mainRunModel.provider || modelId !== mainRunModel.id)
+        ) {
+          announcedBackupSwitch = true;
+          const classified = normalizeRunError(backupReason);
+          const primaryName = displayProvider(mainRunModel.provider);
+          const backupName = `${displayProvider(provider)} (${modelId})`;
+          const quotaExhausted =
+            classified.kind === "credit" ||
+            classified.kind === "spending" ||
+            classified.kind === "key" ||
+            /usage[_ ]limit/i.test(backupReason);
+          const line = quotaExhausted
+            ? `Hết hạn mức ${primaryName}, mình đang trả lời tiếp bằng AI dự phòng ${backupName}.`
+            : `${primaryName} tạm gián đoạn, mình đang trả lời tiếp bằng AI dự phòng ${backupName}.`;
+          await bestEffort("announce backup model switch", publishInterimMessage(ctx, line));
         }
       }
       activeModel["model.provider"] = provider;

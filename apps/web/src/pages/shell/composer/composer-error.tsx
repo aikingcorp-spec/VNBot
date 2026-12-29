@@ -238,10 +238,14 @@ export function ComposerError({
   );
   const recoveryAction =
     recovery === "model"
-      ? {
-          label: canSwitchModelOnError ? t`Switch model` : t`Choose a model`,
-          onClick: canSwitchModelOnError && onSwitchModel ? onSwitchModel : onOpenModels,
-        }
+      ? normalizedRunError?.kind === "credit" || normalizedRunError?.kind === "spending"
+        ? canSwitchModelOnError && onSwitchModel
+          ? { label: t`Đổi AI`, onClick: onSwitchModel }
+          : { label: t`Thêm AI dự phòng`, onClick: onOpenConnections }
+        : {
+            label: canSwitchModelOnError ? t`Switch model` : t`Choose a model`,
+            onClick: canSwitchModelOnError && onSwitchModel ? onSwitchModel : onOpenModels,
+          }
       : recovery === "connection"
         ? {
             label: normalizedRunError?.kind === "auth" ? t`Replace key` : t`Connect a model`,
