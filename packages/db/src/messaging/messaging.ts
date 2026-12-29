@@ -538,9 +538,10 @@ export async function teamChatRunFromOwner(
 ): Promise<boolean> {
   const conversation = await prisma.externalConversation.findUnique({
     where: { id: input.externalConversationId },
-    select: { provider: true, workspaceId: true, userId: true, botId: true },
+    select: { provider: true, workspaceId: true, userId: true, botId: true, channelPaused: true },
   });
-  if (!conversation) return false;
+  // A customer stays external even if their sender id matches a linked owner identity.
+  if (!conversation || conversation.channelPaused != null) return false;
   const prefix = teamChatRunClientNonce(conversation.provider, "");
   if (!input.sourceClientNonce?.startsWith(prefix)) return false;
   const waking = await prisma.externalMessage.findUnique({

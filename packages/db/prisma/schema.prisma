@@ -4266,6 +4266,9 @@ model VaultCredentialLimit {
 }
 
 model ExternalConversation {
+  /// Null for workspaces, false for automatic customer replies, true for human takeover.
+  channelPaused Boolean?
+  channelInboundAt DateTime?
   id                       String            @id @default(cuid())
   provider                 String
   workspaceId              String
@@ -4568,6 +4571,11 @@ model UserActionAutoReviewPreference {
 }
 
 model MessagingInstallation {
+  channelWay String?
+  channelState String?
+  channelError String?
+  channelSession String?
+  requests MessagingInstallSession[]
   id String @id @default(cuid())
   provider String
   workspaceId String
@@ -4589,6 +4597,9 @@ model MessagingInstallation {
 }
 
 model MessagingInstallSession {
+  channelCiphertext String?
+  installationId String?
+  installation MessagingInstallation? @relation(fields: [installationId], references: [id], onDelete: Cascade)
   id String @id
   provider String
   spaceId String
@@ -4599,6 +4610,7 @@ model MessagingInstallSession {
   bot Bot @relation(fields: [botId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   @@index([expiresAt])
+  @@index([installationId])
   @@map("messaging_install_sessions")
 }
 
