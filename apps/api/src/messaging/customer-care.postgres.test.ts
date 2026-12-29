@@ -657,6 +657,48 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     expect(sent.at(-1)!.body).not.toContain("90.000");
   });
 
+  it("finds the right thing in a long list, and knows the price of every one", async () => {
+    const { owner, save, use, answer } = await shop();
+    const list = await createCollection(prisma, owner.actor, {
+      name: "Hàng",
+      fields: [
+        { id: "name", name: "Tên", type: "text", primary: true },
+        { id: "price", name: "Giá", type: "number" },
+        { id: "note", name: "Ghi chú", type: "text" },
+      ],
+    });
+    const { spaceId } = owner.actor;
+    const row = (name: string, price: number, note = "", at = 0) => ({
+      spaceId,
+      collectionId: list.id,
+      values: { name, price, note },
+      updatedAt: new Date(Date.now() - at),
+    });
+    await prisma.collectionRecord.createMany({
+      data: [
+        row("Áo khoác màu xanh", 245_000, "nhà cung cấp Bảy", 1_000_000),
+        row("Áo khoác đỏ", 255_000, "", 1_000_000),
+        ...Array.from({ length: 230 }, (_, index) => row(`Vớ số ${index}`, 15_000 + index)),
+      ],
+    });
+    await save({ products: { collectionId: list.id, fieldIds: ["name", "price"] } });
+    const names = async (query: string) =>
+      ((await use("shop_products", { query })).products as { Tên: string }[]).map(
+        (product) => product.Tên,
+      );
+    // Its words in any order, without accents, and the nearest when one of them is not there.
+    expect(await names("áo khoác xanh")).toEqual(["Áo khoác màu xanh"]);
+    expect(await names("xanh ao khoac")).toEqual(["Áo khoác màu xanh"]);
+    expect((await names("áo khoác xanh size M"))[0]).toBe("Áo khoác màu xanh");
+    // A field customers do not hear of gives nothing away, not even that it matches.
+    expect(await names("Bảy")).toEqual([]);
+    // It stands after more than two hundred others, and its price is still the shop's own.
+    await answer("Áo khoác xanh bao nhiêu?", "Dạ 245k ạ.");
+    expect(sent.at(-1)!.body).toBe("Dạ 245k ạ.");
+    await answer("Bớt đi em", "Dạ 244k ạ.");
+    expect(sent.at(-1)!.body).not.toContain("244");
+  });
+
   it("keeps a follow-up for the owner and drops it once the customer writes", async () => {
     const { owner, chat, save, use } = await shop();
     const ask = {

@@ -80,7 +80,7 @@ const offered: ConnectorTool[] = [
   {
     name: SHOP_PRODUCTS,
     description:
-      "Look up the shop's products, prices and stock. Quote only what it returns. Omit query to list them.",
+      "Look up the shop's products, prices, stock and whatever else it lists. Quote only what it returns. query: a few telling words, in any order, with accents or without; the best matches come first. Omit it to list them.",
     inputSchema: schema(shopProductsArgs),
     readOnly: true,
   },

@@ -22,12 +22,11 @@ import { FileText, ShieldCheck, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { getMaxUploadSizeBytes } from "../../../lib/bootstrap";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { selectedSpaceId } from "../../../lib/query/rpc";
 import { useChannelNames } from "./channel-names";
-
-const FILE_MAX_BYTES = 25 * 1024 * 1024;
 
 /** What the owner touched and has not saved. */
 type Edit = Partial<CustomerCare>;
@@ -381,6 +380,7 @@ function Files({
   onChange: (next: (care: CustomerCare) => Edit) => void;
 }) {
   const { t } = useLingui();
+  const maxBytes = getMaxUploadSizeBytes();
   const input = useRef<HTMLInputElement>(null);
   const upload = useSave({
     save: async (file: File) => {
@@ -422,10 +422,8 @@ function Files({
           onChange={(event) => {
             const [file] = event.target.files ?? [];
             event.target.value = "";
-            if (file && file.size > FILE_MAX_BYTES)
-              toast.error(
-                t`This file is too large. The most is ${formatFileSize(FILE_MAX_BYTES)}.`,
-              );
+            if (file && file.size > maxBytes)
+              toast.error(t`This file is too large. The most is ${formatFileSize(maxBytes)}.`);
             else if (file) upload.run(file);
           }}
         />
@@ -459,7 +457,7 @@ function Files({
         <p className="text-body-sm text-muted-foreground">
           <Trans>
             None yet, so the bot sends no files. Add a price list or catalog, up to{" "}
-            {formatFileSize(FILE_MAX_BYTES)}.
+            {formatFileSize(maxBytes)}.
           </Trans>
         </p>
       )}

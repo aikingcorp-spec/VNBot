@@ -16605,7 +16605,7 @@ msgstr "Brak"
 msgid "None"
 msgstr "Brak"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "Jeszcze brak, więc bot nie wysyła plików. Dodaj cennik lub katalog (maks. {0})."
@@ -24460,8 +24460,9 @@ msgstr "Ten plik jest zbyt duży do importu."
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "Ten plik jest zbyt duży do podglądu. Udostępnij go, aby otworzyć w innej aplikacji."
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr ""
 

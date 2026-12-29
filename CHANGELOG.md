@@ -43,6 +43,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Thay đổi
 
+- **Tải tệp lên tới 50 MB** thay vì 10 MB. Máy chủ tự cài đã đặt `MAX_UPLOAD_SIZE_MB` thì giữ mức đó.
 - Mất mạng vẫn nhắn được: tin chờ trên máy, có nhãn đang chờ, và gửi đúng một lần khi có mạng lại.
 - Gói ChatGPT hết lượt thì bot chuyển sang AI dự phòng và báo một dòng. AI dự phòng tính tiền thì hỏi bạn trước.
 - Lỗi AI nói rõ vì sao, khi nào dùng lại được và ai là người sửa.
@@ -53,6 +54,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Đã sửa
 
+- **Danh sách tìm dễ hơn:** gõ vài chữ theo thứ tự nào cũng ra, có dấu hay không dấu. Bot trả lời khách cũng tìm theo cách này, và chỉ tìm trong các cột bạn cho khách nghe.
+- Cửa hàng có hơn 200 sản phẩm không còn bị giữ lại giá đúng của mình.
 - **Zalo Bot:** lúc Zalo tự lỗi, VNBot thử lại thay vì báo sai mã và bắt bạn dán lại.
 - **Tin nhắn chờ khi mất mạng lâu** tự gửi khi có mạng lại, không còn phải bấm gửi lại từng tin.
 - Trang cập nhật máy chủ không còn báo xong kèm số bản cũ.

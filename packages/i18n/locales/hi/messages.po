@@ -16605,7 +16605,7 @@ msgstr "कोई नहीं"
 msgid "None"
 msgstr "कोई नहीं"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "अभी कोई नहीं है, इसलिए बॉट फ़ाइलें नहीं भेजता। कीमत सूची या कैटलॉग जोड़ें, अधिकतम {0}।"
@@ -24460,8 +24460,9 @@ msgstr "यह फ़ाइल इम्पोर्ट करने के ल�
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "यह फ़ाइल प्रीव्यू के लिए बहुत बड़ी है। इसे किसी दूसरे ऐप में खोलने के लिए शेयर करें।"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr ""
 

@@ -8,11 +8,13 @@ import {
   requireVisibleCollection,
 } from "@rakazo/db";
 
+const PRODUCTS_CHECKED = 5_000;
+
 /** What the shop lets a customer hear of its product list, as text a reply can be checked against. */
 export async function shopProducts(
   prisma: PrismaClient,
   chat: { spaceId: string; userId: string; provider: string; workspaceId: string },
-  query?: string,
+  { query, limit = 200 }: { query?: string; limit?: number } = {},
 ): Promise<Record<string, unknown>[]> {
   const { products } = await customerCare(prisma, chat);
   if (!products) return [];
@@ -24,8 +26,9 @@ export async function shopProducts(
     );
     const records = await listCollectionRecords(prisma, actor, {
       collectionId: products.collectionId,
-      ...(query && { query }),
-      limit: 200,
+      // Only by what a customer may hear: a match on a hidden field would tell them it is there.
+      ...(query && { query, fieldIds: products.fieldIds, closest: true }),
+      limit,
     });
     return records.map(({ values }) =>
       Object.fromEntries(
@@ -55,9 +58,8 @@ export async function heldFigures(
 ): Promise<string[]> {
   const contacts = unlistedContacts(text, []);
   if (contacts.length + unlistedFigures(text, []).length === 0) return [];
-  const [care, products, about, approved, heard] = await Promise.all([
+  const [care, about, approved, heard] = await Promise.all([
     customerCare(prisma, chat),
-    shopProducts(prisma, chat),
     aboutCustomer(prisma, chat.id),
     prisma.customerAction.findMany({
       where: { externalConversationId: chat.id, status: "sent", decidedAt: { not: null } },
@@ -78,11 +80,16 @@ export async function heldFigures(
     care.guide,
     about ?? "",
     ...care.answers.map(({ answer }) => answer),
-    ...products.flatMap((record) => Object.values(record).map(String)),
     ...approved.flatMap((action) => action.text ?? []),
   ];
-  return [
-    ...unlistedFigures(text, shop),
-    ...unlistedContacts(text, [...shop, ...heard.map(({ content }) => content)]),
+  const said = heard.map(({ content }) => content);
+  const held = (known: readonly string[]) => [
+    ...unlistedFigures(text, known),
+    ...unlistedContacts(text, [...known, ...said]),
   ];
+  const left = held(shop);
+  if (left.length === 0) return left;
+  // Every product counts, however many there are, and is read only for a figure nothing else backs.
+  const products = await shopProducts(prisma, chat, { limit: PRODUCTS_CHECKED });
+  return held([...shop, ...products.flatMap((record) => Object.values(record).map(String))]);
 }

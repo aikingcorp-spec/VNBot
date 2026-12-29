@@ -16605,7 +16605,7 @@ msgstr "Không có"
 msgid "None"
 msgstr "Không có"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "Chưa có, nên bot không gửi tệp nào. Thêm bảng giá hoặc catalog, tối đa {0}."
@@ -24460,8 +24460,9 @@ msgstr "Tệp này quá lớn để nhập."
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "Tệp quá lớn để xem trước. Hãy dùng nút chia sẻ để mở tệp trong ứng dụng khác."
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr "Tệp này lớn quá. Tối đa {0}."
 

@@ -16606,7 +16606,7 @@ msgstr "無"
 msgid "None"
 msgstr "無"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "暫無檔案，機器人不會傳送任何檔案。請新增價目表或目錄，最多{0}個。"
@@ -24461,8 +24461,9 @@ msgstr "此檔案太大，無法匯入。"
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "此檔案過大,無法預覽。請分享檔案,以便在其他應用程式中開啟。"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr ""
 

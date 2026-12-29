@@ -16605,7 +16605,7 @@ msgstr "없음"
 msgid "None"
 msgstr "없음"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "아직 없어서 봇이 파일을 보내지 않습니다. 가격표나 카탈로그를 최대 {0}개까지 추가하세요."
@@ -24460,8 +24460,9 @@ msgstr "이 파일은 너무 커서 가져올 수 없습니다."
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "이 파일은 너무 커서 미리볼 수 없습니다. 공유하여 다른 앱에서 여세요."
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr ""
 

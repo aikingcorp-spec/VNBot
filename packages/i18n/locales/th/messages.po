@@ -16599,7 +16599,7 @@ msgstr "ไม่มี"
 msgid "None"
 msgstr "ไม่มี"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "ยังไม่มีไฟล์ บอทจึงไม่ส่งไฟล์ใดๆ เพิ่มใบราคาหรือแค็ตตาล็อกได้สูงสุด {0} ไฟล์"
@@ -24454,8 +24454,9 @@ msgstr "ไฟล์นี้มีขนาดใหญ่เกินกว่
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "ไฟล์นี้มีขนาดใหญ่เกินกว่าจะแสดงตัวอย่างได้ แชร์ไฟล์เพื่อเปิดในแอปอื่น"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr ""
 

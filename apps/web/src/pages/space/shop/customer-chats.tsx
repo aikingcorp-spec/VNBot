@@ -11,7 +11,7 @@ import {
   CUSTOMER_REPLY_FILES_MAX,
   CUSTOMER_REPLY_MAX,
 } from "@rakazo/contracts";
-import { copyableMessageText } from "@rakazo/core";
+import { copyableMessageText, formatFileSize } from "@rakazo/core";
 import {
   Badge,
   BotAvatar,
@@ -29,12 +29,14 @@ import {
   Spinner,
   Switch,
   Textarea,
+  toast,
 } from "@rakazo/ui-web";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../components/Notice";
+import { getMaxUploadSizeBytes } from "../../../lib/bootstrap";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
@@ -496,6 +498,7 @@ function ReplyBox({
   const { text, files } = kept ?? { text: "", files: [] };
   const change = (next: (draft: ReplyDraft) => Partial<ReplyDraft>) =>
     onDraft((now = emptyDraft()) => ({ ...now, ...next(now) }));
+  const maxBytes = getMaxUploadSizeBytes();
   const picker = useRef<HTMLInputElement>(null);
   const name = useCustomerName()(chat);
   const upload = useSave({
@@ -574,7 +577,9 @@ function ReplyBox({
           onChange={(event) => {
             const [file] = event.target.files ?? [];
             event.target.value = "";
-            if (file) upload.run(file);
+            if (file && file.size > maxBytes)
+              toast.error(t`This file is too large. The most is ${formatFileSize(maxBytes)}.`);
+            else if (file) upload.run(file);
           }}
         />
         <Button

@@ -16605,7 +16605,7 @@ msgstr "Geen"
 msgid "None"
 msgstr "Geen"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "Nog geen, dus de bot verstuurt geen bestanden. Voeg een prijslijst of catalogus toe, max. {0}."
@@ -24460,8 +24460,9 @@ msgstr "Dit bestand is te groot om te importeren."
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "Dit bestand is te groot om een voorbeeld van te tonen. Deel het om het in een andere app te openen."
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr ""
 

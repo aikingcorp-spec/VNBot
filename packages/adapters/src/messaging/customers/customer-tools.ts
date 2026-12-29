@@ -54,6 +54,8 @@ const OWNER_DECIDES = {
   note: "The shop's owner decides. Do not say it is agreed.",
 };
 const PRODUCTS_SHOWN = 40;
+/** Long descriptions fill an answer sooner; the best matches come first. */
+const PRODUCTS_SHOWN_CHARS = 20_000;
 const FOLLOW_UP_MAX_DAYS = 30;
 /** Nobody is written to first at night, Vietnam time. */
 const QUIET_FROM = 21;
@@ -107,10 +109,15 @@ export const customerToolHandlers: ToolHandlers = {
     if (!input.success) return call.finish(misused(input.error));
     const chat = await customerChat(ctx);
     if (!chat) return call.finish(refused);
-    const products = await shopProducts(ctx.deps.prisma, chat, input.data.query);
+    const products = await shopProducts(ctx.deps.prisma, chat, { query: input.data.query });
+    let room = PRODUCTS_SHOWN_CHARS;
+    const shown = products.slice(0, PRODUCTS_SHOWN).filter((product, index) => {
+      room -= JSON.stringify(product).length;
+      return index === 0 || room >= 0;
+    });
     return call.finish({
-      products: products.slice(0, PRODUCTS_SHOWN),
-      ...(products.length > PRODUCTS_SHOWN && { more: products.length - PRODUCTS_SHOWN }),
+      products: shown,
+      ...(products.length > shown.length && { more: products.length - shown.length }),
       ...(products.length === 0 && {
         note: input.data.query
           ? "Nothing matches. Try fewer words or no query, then ask the shop instead of guessing."

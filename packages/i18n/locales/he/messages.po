@@ -16605,7 +16605,7 @@ msgstr "ללא"
 msgid "None"
 msgstr "ללא"
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "None yet, so the bot sends no files. Add a price list or catalog, up to {0}."
 msgstr "עדיין אין, ולכן הבוט לא שולח קבצים. הוסף מחירון או קטלוג, עד {0}."
@@ -24460,8 +24460,9 @@ msgstr "הקובץ הזה גדול מדי לייבוא."
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "הקובץ הזה גדול מכדי להציג תצוגה מקדימה. אפשר לשתף אותו כדי לפתוח אותו באפליקציה אחרת."
 
-#. placeholder {0}: formatFileSize(FILE_MAX_BYTES)
+#. placeholder {0}: formatFileSize(maxBytes)
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "This file is too large. The most is {0}."
 msgstr ""
 
