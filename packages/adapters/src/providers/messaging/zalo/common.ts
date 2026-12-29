@@ -34,7 +34,7 @@ export function upload(attachment: NonNullable<Send["attachment"]>, max: number,
   body.append(field, new Blob([bytes], { type: attachment.mimeType }), attachment.name);
   return body;
 }
-export async function responseFields(res: Response) {
+export async function responseFields(res: Response, refused: readonly number[] = [401, 403]) {
   if (res.status === 429) {
     let body: Record<string, unknown>;
     try {
@@ -46,10 +46,12 @@ export async function responseFields(res: Response) {
       /quota|hạn mức/i.test(str(body.description)) ? "quota_exceeded" : "rate_limited",
     );
   }
-  if (res.status === 401 || res.status === 403) throw new ChannelFailure("invalid_credentials");
+  if (refused.includes(res.status))
+    throw new ChannelFailure("invalid_credentials", `HTTP ${res.status}`);
   if ([413, 424, 431, 432, 433].includes(res.status))
     throw new ChannelFailure("unsupported_attachment");
   const body = fields(await res.json());
-  if (!res.ok && !body.error && !body.error_code) throw new ChannelFailure("unavailable");
+  if (!res.ok && !body.error && !body.error_code)
+    throw new ChannelFailure("unavailable", `HTTP ${res.status}`);
   return body;
 }

@@ -5,7 +5,7 @@ import { deferred } from "./deferred.js";
 import { OfficialAccount } from "./oa.js";
 import { Personal } from "./personal.js";
 import type { Command, Emit, Result } from "./protocol.js";
-import { failure, ToChild } from "./protocol.js";
+import { failure, failureDetail, ToChild } from "./protocol.js";
 
 const pending = new Map<string, (ok: boolean) => void>();
 let readyAt: number | undefined;
@@ -47,7 +47,9 @@ async function receive(command: Command): Promise<Result> {
         await bot.start();
         void (async () => {
           while (process.connected) await bot.poll();
-        })().catch((error) => emit({ type: "status", error: failure(error) }));
+        })().catch((error) =>
+          emit({ type: "status", error: failure(error), detail: failureDetail(error) }),
+        );
       } else if (c.way === "oa") {
         provider = new OfficialAccount(c, emit);
         await provider.start();
@@ -79,6 +81,9 @@ process.on("message", async (raw) => {
     pending.get(frame.id)?.(frame.saved);
     return;
   }
-  const result = await receive(frame.command).catch((error) => ({ error: failure(error) }));
+  const result = await receive(frame.command).catch((error) => ({
+    error: failure(error),
+    detail: failureDetail(error),
+  }));
   if (process.connected) process.send!({ v: 1, id: frame.id, result });
 });

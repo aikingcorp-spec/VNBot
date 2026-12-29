@@ -180,6 +180,7 @@ export class ChannelWorker {
       /** Whether it got as far as answering customers before it stopped. */
       let answered = false;
       let stopped: ZaloError | undefined;
+      let detail: string | undefined;
       const echoes = new Set<string>();
       let sending: Promise<unknown> = Promise.resolve();
       const current = async () => {
@@ -260,6 +261,7 @@ export class ChannelWorker {
           }
           case "status":
             stopped = event.error;
+            detail = event.detail;
             child.stop();
         }
       };
@@ -344,8 +346,10 @@ export class ChannelWorker {
           return sent;
         });
         const started = await child.call({ type: "start", credentials });
-        if (started.error) stopped ??= started.error;
-        else {
+        if (started.error) {
+          stopped ??= started.error;
+          detail ??= started.detail;
+        } else {
           const monitor = new AbortController();
           void child.exited.then(() => monitor.abort());
           let checkedAt = Date.now();
@@ -375,8 +379,14 @@ export class ChannelWorker {
       lease.signal.throwIfAborted();
       // A downloaded release that never got going may be the one at fault; the packaged one decides.
       const conclusive = answered || scanning || release.version === packaged;
+      if (stopped)
+        getLogger().warn("channel stopped", {
+          provider,
+          way: row.channelWay,
+          reason: stopped,
+          answer: detail,
+        });
       if (stopped && terminal(stopped) && conclusive) {
-        getLogger().warn("channel stopped", { provider, way: row.channelWay, reason: stopped });
         await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");
         return;
       }

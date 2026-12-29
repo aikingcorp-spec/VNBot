@@ -109,6 +109,23 @@ it("does not echo a bot token or provider error to the caller", async () => {
       ).start(),
     ).rejects.toMatchObject({ code });
 });
+it.each([
+  // Zalo's list of codes: 401 is a bad token, 403 a fault of its own, 503 maintenance.
+  [{ ok: false, error_code: 401 }, 200, "invalid_credentials", "getMe 401"],
+  [{ ok: false, error_code: 403 }, 200, "unavailable", "getMe 403"],
+  [{ ok: false, error_code: 503 }, 200, "unavailable", "getMe 503"],
+  [{ ok: false, error_code: 403 }, 403, "unavailable", "getMe 403"],
+  [{ ok: true, result: {} }, 200, "unavailable", "getMe without an id"],
+  [{ ok: false, error_code: 408 }, 200, "unavailable", "getMe without an id"],
+])("only gives up on a token Zalo refuses: %j", async (body, status, code, detail) => {
+  await expect(
+    new Bot(
+      "1:sample",
+      async () => {},
+      async () => Response.json(body, { status }),
+    ).start(),
+  ).rejects.toMatchObject({ code, detail });
+});
 const credentials = {
   way: "oa" as const,
   appId: "12",

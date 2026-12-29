@@ -92,6 +92,7 @@ export const Command = z.discriminatedUnion("type", [
 export type Command = z.infer<typeof Command>;
 export const Result = z.object({
   error: ZaloErrorSchema.optional(),
+  detail: z.string().max(80).optional(),
   handle: id.optional(),
   rejected: z.boolean().optional(),
   ways: z.array(ZaloWaySchema).max(3).optional(),
@@ -100,7 +101,11 @@ export const Result = z.object({
 export type Result = z.infer<typeof Result>;
 export const Event = z.discriminatedUnion("type", [
   z.object({ type: z.literal("inbound"), message: Inbound }),
-  z.object({ type: z.literal("status"), error: ZaloErrorSchema }),
+  z.object({
+    type: z.literal("status"),
+    error: ZaloErrorSchema,
+    detail: z.string().max(80).optional(),
+  }),
   z.object({ type: z.literal("ready"), account: id }),
   z.object({ type: z.literal("credentials-changed"), credentials: Credentials }),
 ]);
@@ -112,9 +117,16 @@ export const ToChild = envelope
   .or(envelope.extend({ saved: z.boolean() }));
 export const FromChild = envelope.extend({ event: Event }).or(envelope.extend({ result: Result }));
 export class ChannelFailure extends Error {
-  constructor(readonly code: ZaloError) {
+  constructor(
+    readonly code: ZaloError,
+    /** What Zalo answered, as a number and never its words: for the server's log alone. */
+    readonly detail?: string,
+  ) {
     super(code);
   }
+}
+export function failureDetail(error: unknown): string | undefined {
+  return error instanceof ChannelFailure ? error.detail : undefined;
 }
 export function failure(error: unknown): ZaloError {
   return error instanceof ChannelFailure ? error.code : "unavailable";

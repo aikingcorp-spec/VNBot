@@ -5,7 +5,10 @@ import { ChannelFailure, Inbound, splitText } from "./protocol.js";
 
 /** The code inside what was pasted: people copy the whole message Zalo sent them. */
 export function pastedToken(text: string): string {
-  return /\d{5,}:[A-Za-z0-9_-]{8,}/.exec(text)?.[0] ?? text.replace(/[\s\u200b-\u200d\ufeff]/g, "");
+  return (
+    /\d{5,}:[A-Za-z0-9_.:-]{8,}/.exec(text)?.[0].replace(/[.:]+$/, "") ??
+    text.replace(/[\s\u200b-\u200d\ufeff]/g, "")
+  );
 }
 
 export function botMessage(update: unknown) {
@@ -52,7 +55,8 @@ export class Bot {
     private request = fetch,
   ) {}
   private async call(method: string, data: FormData | Record<string, string>) {
-    if (!/^[A-Za-z0-9_.:-]+$/.test(this.token)) throw new ChannelFailure("invalid_credentials");
+    if (!/^[A-Za-z0-9_.:-]+$/.test(this.token))
+      throw new ChannelFailure("invalid_credentials", "not a token");
     const res = await this.request(`https://bot-api.zaloplatforms.com/bot${this.token}/${method}`, {
       method: "POST",
       redirect: "error",
@@ -62,21 +66,25 @@ export class Bot {
         : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
     });
     if (res.status === 408) return;
-    const body = await responseFields(res);
+    // Zalo's own list of codes: only 401 is about the token. 403 is a fault on its side, to try
+    // again, and must not have the owner paste a good token over and over.
+    const body = await responseFields(res, [401]);
     if (body.ok !== true) {
       const code = Number(body.error_code ?? body.code);
       if (code === 408 || code === -408) return;
       if (/quota|hạn mức/i.test(str(body.description))) throw new ChannelFailure("quota_exceeded");
       if (code === 429) throw new ChannelFailure("rate_limited");
-      if ([401, 403, 404].includes(code)) throw new ChannelFailure("invalid_credentials");
+      if (code === 401 || code === 404)
+        throw new ChannelFailure("invalid_credentials", `${method} ${code}`);
       if ([424, 431, 432, 433].includes(code)) throw new ChannelFailure("unsupported_attachment");
-      throw new ChannelFailure("unavailable");
+      throw new ChannelFailure("unavailable", `${method} ${code}`);
     }
     return body.result;
   }
   async start() {
+    // A slow or unusual answer says nothing against the token either.
     const account = str(fields(await this.call("getMe", {})).id);
-    if (!account) throw new ChannelFailure("invalid_credentials");
+    if (!account) throw new ChannelFailure("unavailable", "getMe without an id");
     const webhook = await this.call("getWebhookInfo", {});
     if (webhook === undefined) throw new ChannelFailure("unavailable");
     if (str(fields(webhook).url).trim()) throw new ChannelFailure("webhook_in_use");

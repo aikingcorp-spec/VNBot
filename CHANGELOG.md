@@ -53,6 +53,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Đã sửa
 
+- **Zalo Bot:** lúc Zalo tự lỗi, VNBot thử lại thay vì báo sai mã và bắt bạn dán lại.
 - **Tin nhắn chờ khi mất mạng lâu** tự gửi khi có mạng lại, không còn phải bấm gửi lại từng tin.
 - Trang cập nhật máy chủ không còn báo xong kèm số bản cũ.
 - **Thẻ bị mất sau cuộc gọi:** trong lúc gọi, thẻ kết nối ứng dụng, ô nhập khóa, câu hỏi chưa trả lời, tệp, ảnh và trang bot làm ra không còn bị gập mất vào cuộc gọi.
