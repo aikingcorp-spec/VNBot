@@ -7,16 +7,18 @@ import { checkPageSource, PAGE_KIT_GUIDE, PAGE_LISTS_GUIDE } from "./validate.js
 const page = (body: string) => `${body}\nexport default App;\n`;
 
 describe("checkPageSource", () => {
-  it("accepts the guide's own example, so the help text never teaches a rejected page", () => {
-    const example = PAGE_KIT_GUIDE.slice(
-      PAGE_KIT_GUIDE.indexOf("## Example") + "## Example".length,
+  it("accepts every example in the guide, so the help text never teaches a rejected page", () => {
+    const blocks = [...PAGE_KIT_GUIDE.matchAll(/```jsx\n([\s\S]*?)\n```/g)].map(
+      (match) => match[1]!,
     );
-    // It also carries the viewer code, compiled once here for the save to keep.
-    expect(checkPageSource(example)).toEqual({
-      ok: true,
-      code: pageViewerCode(example),
-      abilities: [],
-    });
+    expect(blocks.length).toBeGreaterThanOrEqual(3);
+    for (const example of blocks) {
+      expect(checkPageSource(example)).toEqual({
+        ok: true,
+        code: pageViewerCode(example),
+        abilities: [],
+      });
+    }
     const lists = PAGE_LISTS_GUIDE.slice(
       PAGE_LISTS_GUIDE.indexOf("### Example") + "### Example".length,
     );
@@ -249,9 +251,9 @@ describe("checkPageSource", () => {
       code: expect.any(String),
       abilities: [],
       warnings: [
-        'line 1: no kit icon is named "airplane", and an unknown icon draws nothing. Did you mean "plane"?',
-        'line 3: no kit icon is named "alert-triangle", and an unknown icon draws nothing. Did you mean "triangle-alert", "circle-alert"?',
-        'line 4: no kit icon is named "HomeSweet", and an unknown icon draws nothing. Pick one from the icon list in the guide.',
+        'line 1: no kit icon is named "airplane", so a neutral icon is shown instead. Did you mean "plane"?',
+        'line 3: no kit icon is named "alert-triangle", so a neutral icon is shown instead. Did you mean "triangle-alert", "circle-alert"?',
+        'line 4: no kit icon is named "HomeSweet", so a neutral icon is shown instead. Pick one from the icon list in the guide.',
       ],
     });
   });
