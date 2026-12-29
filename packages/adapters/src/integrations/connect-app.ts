@@ -169,7 +169,7 @@ export async function zaloCatalogItem(
     name: "Zalo",
     description: "Answer the shop's customers on Zalo: a personal number, Zalo OA or Zalo Bot",
     connected: connected !== null,
-  } as ConnectorCatalogItem;
+  };
 }
 
 export const isZaloApp = (app: unknown) => typeof app === "string" && /^\s*zalo\b/iu.test(app);
@@ -184,15 +184,16 @@ export async function connectApp(
   providers: ManagedConnectorProvider[],
   context: AdapterContext,
   target: { id: string; spaceId: string; threadId: string; botId: string },
-  app: unknown,
+  wanted: unknown,
   effectId: string,
   presets: readonly McpSourcePreset[] = [],
 ) {
-  if (typeof app !== "string" || !app.trim() || app.length > 100) {
+  if (typeof wanted !== "string" || !wanted.trim() || wanted.length > 100) {
     return { error: "Provide an app name or slug of at most 100 characters." };
   }
   context.signal.throwIfAborted();
-  const zalo = isZaloApp(app);
+  const zalo = isZaloApp(wanted);
+  const app = zalo ? "zalo" : wanted;
   const lookups = await Promise.allSettled(
     (zalo ? [] : providers).map(async (provider) => {
       const query = await provider.catalog(context, app.trim());
@@ -220,7 +221,6 @@ export async function connectApp(
     ? await mcpPresetCatalogItems(deps.prisma, context, presets)
     : [];
   context.signal.throwIfAborted();
-  if (zalo) app = "zalo";
   const catalog = zalo
     ? [await zaloCatalogItem(deps.prisma, context)]
     : appendPresetsOutsideCatalog(managedCatalog, presetCatalog);
