@@ -46,7 +46,11 @@ export function readInventory() {
       ...listIn(overlay, /const SETTINGS_SECTIONS = \[([\s\S]*?)\]/, /"([\w-]+)"/g).map(
         (id) => `settings:${id}`,
       ),
+<<<<<<< HEAD
       ...listIn(overlay, /export type ShellOverlay =([\s\S]*?)\n {2}\| null;/, /kind: "(\w+)"/g)
+=======
+      ...listIn(overlay, /export type ShellOverlay =([\s\S]*?)\nconst OVERLAY_KEYS/, /kind: "(\w+)"/g)
+>>>>>>> feat/080-code-map
         .filter((kind) => kind !== "settings")
         .map((kind) => `overlay:${kind}`),
       ...listIn(

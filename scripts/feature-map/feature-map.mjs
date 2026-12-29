@@ -562,8 +562,14 @@ export const areas = [
       {
         id: "board",
         name: "Board",
+<<<<<<< HEAD
         web: [],
         mobile: [],
+=======
+        web: ["/app/board", "/board"],
+        mobile: [],
+        mobileGap: "Moved to Collections.",
+>>>>>>> feat/080-code-map
         exact: ["route:board", "route:archivedTickets", "route:ticket", "route:newTicket"],
         status: "done",
       },
@@ -682,7 +688,7 @@ export const areas = [
         id: "bot-templates",
         name: "Bot templates",
         web: ["overlay:templates"],
-        mobile: ["(settings)/bot-templates", "(settings)/bot-template"],
+        mobile: ["(settings)/bot-templates/index", "(settings)/bot-template"],
         exact: ["route:templates"],
         status: "done",
       },
