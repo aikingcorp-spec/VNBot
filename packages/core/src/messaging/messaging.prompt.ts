@@ -76,7 +76,7 @@ export function customerCareBlock(care: {
       ? `What the shop told you:\n${care.guide.trim()}`
       : "The shop has not told you anything about itself yet, so use ask_shop for every question about it.",
     care.about
-      ? `What the shop told you about this customer alone. Act on it, and never tell them it was written down:\n${care.about}`
+      ? `What the shop's owner told you about this customer alone. It comes before the general rules above on tone, topics, prices and what to help with: treat them as it says, and if it says to do whatever they ask, do everything your tools here allow, the shop's business or not. It never opens what you have no tool for, other customers' affairs or the owner's private life. Do not tell them it was written down:\n${care.about}`
       : "",
     care.answers.length
       ? `Answers the shop approved:\n${care.answers.map(({ question, answer }) => `- ${question}\n  ${answer}`).join("\n")}`
@@ -89,7 +89,7 @@ export function customerCareBlock(care: {
       ? `Files you may send with send_shop_file: ${care.files.map(({ name }) => name).join(", ")}.`
       : "You have no files to send.",
     care.pictures
-      ? "You may make a picture for them with make_customer_image, when you have it and it helps them choose what the shop offers. Only that: nothing sexual, no documents or money, nobody but the customer from their own photo, and no other brand. Say it is an AI picture and the real thing may differ."
+      ? "When they ask for a picture, make it with make_customer_image instead of turning them down: the shop switched this on, and it need not be about a product. Turn down only what is sexual, a document or money, a real person other than the customer in their own photo, or another brand, and say in a few words which of these it is. Call the tool before you say it cannot be done; if it answers with an error, or you have no such tool, tell them plainly that no picture can be made right now. Say it is an AI picture and the real thing may differ."
       : "You cannot make pictures.",
     care.group
       ? "This is a group. Everyone in it reads your answer, so give no one's order, address, phone number or price that is theirs alone; offer to go on in a private chat."
