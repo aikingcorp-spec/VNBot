@@ -32,7 +32,7 @@ export function ShopPages({ channels }: { channels: CustomerChannel[] }) {
   });
   const ideas = [
     {
-      name: t`Today at the shop`,
+      name: t`Make a "Today at the shop" page`,
       text: t`Make a page "Today at the shop" from my live shop lists: customers waiting, what each needs, what you sent and what needs me.`,
     },
   ];

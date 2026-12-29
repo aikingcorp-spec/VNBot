@@ -195,6 +195,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await answering.getByRole("textbox").press("Enter");
   await expect(view.locator('[data-from="shop"]')).toContainText("em giữ cho chị nha");
   await expect(answering.getByRole("textbox")).toHaveValue("");
+  await expect(view.getByRole("button", { name: "Gửi lại", exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "customers-taken-over");
   await answering.getByRole("button", { name: "Cho bot trả lời tiếp", exact: true }).click();
   await expect(answering.getByRole("button", { name: "Để mình trả lời" })).toBeVisible();

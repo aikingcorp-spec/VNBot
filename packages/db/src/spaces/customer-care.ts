@@ -23,8 +23,6 @@ type Db = PrismaClient | Prisma.TransactionClient;
 type ChannelKey = { provider: string; workspaceId: string };
 
 const RECENT_ACTIONS = 60;
-/** Waiting longer than this, the customer has moved on. */
-const PENDING_DAYS = 7;
 
 const channelId = ({ provider, workspaceId }: ChannelKey) => `${provider}/${workspaceId}`;
 
@@ -170,6 +168,31 @@ export const notFromCustomers = {
   OR: [{ clientNonce: null }, { NOT: { clientNonce: { startsWith: "teamchat-attachment:" } } }],
 } satisfies Prisma.ArtifactWhereInput;
 
+/**
+ * An account connected again gets a new id. What the owner taught the bot on the last one they
+ * had there comes along, unless this one has its own already.
+ */
+export async function inheritCustomerCare(
+  tx: Prisma.TransactionClient,
+  { provider, workspaceId, spaceId, userId }: ChannelKey & Pick<Actor, "spaceId" | "userId">,
+) {
+  const last = await tx.customerChannel.findFirst({
+    where: { provider, spaceId, userId },
+    orderBy: { updatedAt: "desc" },
+    select: { workspaceId: true, care: true },
+  });
+  if (!last || last.workspaceId === workspaceId) return;
+  const connected = await tx.messagingInstallation.count({
+    where: { provider, spaceId, userId, channelState: { not: null } },
+  });
+  // With another account still there, its care is that shop's.
+  if (connected > 1) return;
+  await tx.customerChannel.createMany({
+    data: [{ provider, workspaceId, spaceId, userId, care: last.care as Prisma.InputJsonValue }],
+    skipDuplicates: true,
+  });
+}
+
 /** Refuses care that hands out a file or list which is not this person's. */
 export async function requireOwnedCare(prisma: PrismaClient, actor: Actor, care: CustomerCare) {
   const artifactIds = [...new Set(care.files.map((file) => file.artifactId))];
@@ -271,13 +294,13 @@ export async function listCustomerActions(
     spaceId: actor.spaceId,
     userId: actor.userId,
     kind: { notIn: [CUSTOMER_NOTE, CUSTOMER_ABOUT] },
+    status: { not: "making" },
     ...(id && { id }),
   } satisfies Prisma.CustomerActionWhereInput;
-  const since = new Date(Date.now() - PENDING_DAYS * 24 * 60 * 60_000);
-  const waiting = { status: "pending", createdAt: { gt: since } };
+  const waiting = { status: "pending" };
   const [pending, recent] = await Promise.all([
     prisma.customerAction.findMany({
-      where: { ...where, ...waiting },
+      where: { AND: [where, waiting] },
       orderBy: { createdAt: "asc" },
       take: 200,
       select: ACTION,
@@ -312,10 +335,7 @@ export async function listCustomerActions(
     botId: row.botId,
     botName: row.bot.name,
     kind: CustomerActionKindSchema.catch("other").parse(row.kind),
-    status:
-      row.status === "pending" && row.createdAt <= since
-        ? "skipped"
-        : (row.status as CustomerAction["status"]),
+    status: row.status as CustomerAction["status"],
     reason: row.reason as CustomerAction["reason"],
     summary: row.summary,
     text: row.text,
@@ -334,7 +354,8 @@ export async function listCustomerActions(
 type NewCustomerAction = {
   runId?: string;
   kind: CustomerActionKind;
-  status: CustomerAction["status"];
+  /** "making": a picture whose allowance is taken and which is not there yet; never listed. */
+  status: CustomerAction["status"] | "making";
   reason?: CustomerAction["reason"];
   summary: string;
   text?: string;

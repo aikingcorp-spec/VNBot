@@ -649,7 +649,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         where: { id: message.id, status: "running" },
         data: { status: "delivered" },
       });
-      if (claimed.count !== 1 || (!body && files.length === 0)) return false;
+      if (claimed.count !== 1 || (!body && files.length === 0 && !hold)) return false;
       const text = hold
         ? await hold(tx)
         : { body, sourceMessageId: reply?.id ?? run.sourceMessageId };

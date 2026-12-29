@@ -578,11 +578,11 @@ export class MessagingOutboundQueue {
       await this.deps.jobs.cancelIn(tx, messagingSendJobKey(row.id));
       if (
         outcome.kind === "failed" &&
+        // A shop's customer hears nothing of it; its owner sees it on their shop.
+        !row.threadId?.includes(":biz:") &&
         (attachmentName || (row.kind === "team" && fileArtifactId(row.idempotencyKey)))
       ) {
-        // The reply's text went out on its own rows; say the file did not follow instead of
-        // dropping it silently. Keyed so it is recorded once, and given the file's place so the
-        // rows queued behind the file still wait for it.
+        // Say the file did not follow its text. Recorded once by its key, in the file's place.
         const notice = await tx.messagingOutbound.createManyAndReturn({
           data: [
             {

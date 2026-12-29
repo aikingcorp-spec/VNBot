@@ -6,6 +6,46 @@ import { botMessage } from "./bot.js";
 import { Personal } from "./personal.js";
 import type { Event } from "./protocol.js";
 
+it("reads a shared link as words and a short clip as a file", async () => {
+  const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
+  const got: { text: string; files?: { name: string; mimeType: string }[] }[] = [];
+  const personal = new Personal(
+    async (event) => {
+      if (event.type === "inbound") got.push(event.message);
+    },
+    async () => {},
+    { people: "everyone", groups: false },
+  );
+  await personal.start("{}", {
+    login: async () => ({
+      listener,
+      getOwnId: () => "shop",
+      getAllFriends: async () => [],
+      getGroupInfo: async () => ({ gridInfoMap: {} }),
+      sendMessage: vi.fn(),
+    }),
+    loginQR: vi.fn(),
+  });
+  const href = "https://example.test/a";
+  for (const [msgId, msgType, content] of [
+    ["1", "chat.recommended", { title: "Bài hay", href }],
+    ["2", "chat.video.msg", { title: "", href }],
+    ["3", "chat.photo", { title: "Mẫu này nha", href }],
+  ] as const)
+    listener.emit("message", {
+      threadId: "customer",
+      type: 0,
+      isSelf: false,
+      data: { msgId, uidFrom: "customer", msgType, content },
+    });
+  await vi.waitFor(() => expect(got).toHaveLength(3));
+  expect(got).toMatchObject([
+    { text: href, files: [] },
+    { text: "", files: [{ name: "video.mp4", mimeType: "video/mp4" }] },
+    { text: "Mẫu này nha", files: [{ name: "photo.jpg", mimeType: "image/jpeg" }] },
+  ]);
+});
+
 it("checks friendship and explicit account mentions before reading any personal content", async () => {
   const friends = vi.fn(async () => [{ userId: "friend" }]);
   const read = vi.fn(() => "hello");

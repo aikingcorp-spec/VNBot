@@ -1564,6 +1564,10 @@ msgctxt "approval card field"
 msgid "About this customer"
 msgstr "Про цього клієнта"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer:"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "Про вас"
@@ -1866,6 +1870,10 @@ msgstr "Додати нотатку"
 #: apps/web/src/components/account/PasskeyOffer.tsx
 msgid "Add a passkey for faster sign-in?"
 msgstr "Додати ключ доступу для швидшого входу?"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Add a picture or file"
+msgstr ""
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -6957,6 +6965,7 @@ msgid "Could not add source"
 msgstr "Не вдалося додати джерело"
 
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not add this file"
 msgstr "Не вдалося додати цей файл"
 
@@ -7890,6 +7899,10 @@ msgstr "Не вдалося завантажити цей файл."
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "Не вдалося завантажити цю сторінку."
+
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Could not load this picture."
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11783,6 +11796,11 @@ msgstr "Файл бота занадто великий."
 msgid "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgstr "Файли залишаться без змін, але запущені програми зупиняться."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Files"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
 msgstr "Файли для клієнтів"
@@ -14486,6 +14504,10 @@ msgstr "Основна пам'ять"
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "Основна модель"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Make a \"Today at the shop\" page"
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -19206,13 +19228,14 @@ msgstr "Вилучити"
 
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
-#. placeholder {0}: item.name
+#. placeholder {0}: file.name
 #: apps/mobile/components/thread/thread-cart.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Remove {0}"
 msgstr "Вилучити {0}"
 
@@ -19985,6 +20008,7 @@ msgstr "Відновити сповіщення"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Retry"
 msgstr "Повторити"
@@ -21246,6 +21270,7 @@ msgid "Send a stable session ID per chat"
 msgstr "Надсилати стабільний ID сеансу для кожного чату"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Send again"
 msgstr "Надіслати ще раз"
 
@@ -21327,6 +21352,14 @@ msgstr "Надіслати цю підказку {assistantName}"
 msgid "Send this prompt to your assistant"
 msgstr "Надіслати цю підказку вашому помічникові"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your customer?"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send to a customer"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
 msgstr "Надіслати клієнту"
@@ -21376,6 +21409,11 @@ msgstr "Час очікування надсилання вичерпано. П�
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
 msgstr "Надсилання {customer}: {thing}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending to the customer"
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23513,6 +23551,10 @@ msgid "The bot made this picture for them"
 msgstr "Бот створив це зображення для них"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot ran into a problem and could not answer. Write to them yourself"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Бот пропонує написати їм пізніше"
 
@@ -24651,10 +24693,6 @@ msgstr "Кому:"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Today"
 msgstr "Сьогодні"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Today at the shop"
-msgstr "Сьогодні в магазині"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"

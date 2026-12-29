@@ -96,6 +96,7 @@ const BUILTIN_TOOL_ACTIVITY: Record<BuiltinToolName, ActivityFormatter> = {
   note_customer: "Noting what the customer needs",
   shop_overview: "Checking the shop",
   shop_care: "Reading customer care",
+  message_customer: "Sending to the customer",
   shop_customer: "Changing how one customer is treated",
   shop_setup: "Changing customer care",
   broadcast_team_chat_reply: "Replying in team chat",

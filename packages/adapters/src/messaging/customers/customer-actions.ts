@@ -162,6 +162,8 @@ export async function customerActionDue(
         botId: action.botId,
         threadId: chat.thread.id,
       },
+      // The job runs again: a customer waiting unseen is worse than a second look.
+      { retryOnFailure: true },
     );
     return;
   }

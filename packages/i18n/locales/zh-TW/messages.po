@@ -1570,6 +1570,10 @@ msgctxt "approval card field"
 msgid "About this customer"
 msgstr "關於此客戶"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer:"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "關於你"
@@ -1872,6 +1876,10 @@ msgstr "新增備註"
 #: apps/web/src/components/account/PasskeyOffer.tsx
 msgid "Add a passkey for faster sign-in?"
 msgstr "新增通行金鑰以更快登入？"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Add a picture or file"
+msgstr ""
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -6963,6 +6971,7 @@ msgid "Could not add source"
 msgstr "無法新增來源"
 
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not add this file"
 msgstr "無法新增此檔案"
 
@@ -7896,6 +7905,10 @@ msgstr "無法載入此檔案。"
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "無法載入此頁面。"
+
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Could not load this picture."
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11789,6 +11802,11 @@ msgstr "機器人檔案過大。"
 msgid "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgstr "檔案仍會保留，正在執行的程式將停止。"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Files"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
 msgstr "客戶可接收的檔案"
@@ -14492,6 +14510,10 @@ msgstr "主要記憶"
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "主模型"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Make a \"Today at the shop\" page"
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -19212,13 +19234,14 @@ msgstr "移除"
 
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
-#. placeholder {0}: item.name
+#. placeholder {0}: file.name
 #: apps/mobile/components/thread/thread-cart.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Remove {0}"
 msgstr "移除 {0}"
 
@@ -19991,6 +20014,7 @@ msgstr "恢復通知"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Retry"
 msgstr "重試"
@@ -21252,6 +21276,7 @@ msgid "Send a stable session ID per chat"
 msgstr "每個對話傳送固定的工作階段 ID"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Send again"
 msgstr "重新傳送"
 
@@ -21333,6 +21358,14 @@ msgstr "將此提示詞傳送給 {assistantName}"
 msgid "Send this prompt to your assistant"
 msgstr "將此提示詞傳送給你的助理"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your customer?"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send to a customer"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
 msgstr "傳送給客戶"
@@ -21382,6 +21415,11 @@ msgstr "傳送逾時。請檢查網路連線後再試一次。"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
 msgstr "正在傳送給{customer}：{thing}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending to the customer"
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23519,6 +23557,10 @@ msgid "The bot made this picture for them"
 msgstr "機器人為他們產生了這張圖片"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot ran into a problem and could not answer. Write to them yourself"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "機器人建議稍後再聯繫他們"
 
@@ -24657,10 +24699,6 @@ msgstr "收件人："
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Today"
 msgstr "今天"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Today at the shop"
-msgstr "商店今日動態"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"

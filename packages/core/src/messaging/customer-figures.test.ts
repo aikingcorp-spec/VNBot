@@ -29,6 +29,8 @@ describe("unlistedFigures", () => {
     ["Dạ hai trăm nghìn thôi ạ", "200000"],
     ["Để chị hai trăm nha", "200000"],
     ["Để chị 200 nha", "200000"],
+    ["Giá 250000 nha", "250000"],
+    ["Cả bộ 1250000 ạ", "1250000"],
     ["Em giảm mười lăm phần trăm", "15%"],
     ["Mua 2 tặng 1 nha chị", "2+1"],
     ["Giá 199.000 thôi ạ", "199000"],

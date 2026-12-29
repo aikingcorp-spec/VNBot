@@ -1,7 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
 import type { CustomerChat, CustomerMessage, MessageBlock } from "@rakazo/contracts";
-import { CUSTOMER_ABOUT_MAX, CUSTOMER_REPLY_MAX } from "@rakazo/contracts";
+import {
+  CUSTOMER_ABOUT_MAX,
+  CUSTOMER_REPLY_FILES_MAX,
+  CUSTOMER_REPLY_MAX,
+} from "@rakazo/contracts";
 import { copyableMessageText, messagingProviderName } from "@rakazo/core";
 import {
   Badge,
@@ -18,12 +22,14 @@ import {
   Textarea,
 } from "@rakazo/ui-web";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Hand, Store, Users } from "lucide-react";
+import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../components/Notice";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
+import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
+import { selectedSpaceId } from "../../../lib/query/rpc";
 import { ZaloIcon } from "../../plugins/zalo-view";
 import { ChatPicture } from "./chat-picture";
 import { WhoAnswers } from "./today";
@@ -283,7 +289,7 @@ function CustomerThread({ chat, onBack }: { chat: CustomerChat; onBack: () => vo
               </Button>
             ) : null}
             {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} botId={chat.botId} />
+              <MessageBubble key={message.id} message={message} chat={chat} />
             ))}
             <div ref={end} />
           </div>
@@ -346,7 +352,14 @@ function About({ chat }: { chat: CustomerChat }) {
     return (
       <div className="flex items-start gap-3 border-b border-border px-4 py-2 text-body-sm">
         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words" dir="auto">
-          {chat.about || (
+          {chat.about ? (
+            <>
+              <span className="text-muted-foreground">
+                <Trans>About this customer:</Trans>
+              </span>{" "}
+              {chat.about}
+            </>
+          ) : (
             <span className="text-muted-foreground">
               <Trans>Anything {botName} should know about this customer alone?</Trans>
             </span>
@@ -392,53 +405,129 @@ function ReplyBox({ chat }: { chat: CustomerChat }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<{ id: string; name: string }[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
   const nonce = useRef(crypto.randomUUID());
   const name = useCustomerName()(chat);
+  const upload = useSave({
+    save: async (file: File) => {
+      const { id } = await uploadArtifactFile(
+        { botId: chat.botId },
+        file,
+        {
+          name: file.name,
+          mimeType: file.type || "application/octet-stream",
+          clientNonce: crypto.randomUUID(),
+        },
+        selectedSpaceId(),
+      );
+      return { id, name: file.name };
+    },
+    onSaved: (file) => setFiles((now) => [...now, file]),
+    failed: t`Could not add this file`,
+  });
   const send = useSave({
     save: (words: string, client) =>
-      client.messaging.customers.reply({ chatId: chat.id, text: words, nonce: nonce.current }),
+      client.messaging.customers.reply({
+        chatId: chat.id,
+        text: words,
+        ...(files.length && { artifactIds: files.map(({ id }) => id) }),
+        nonce: nonce.current,
+      }),
     stale: [queries.messaging.customers.key()],
     onSaved: () => {
       nonce.current = crypto.randomUUID();
       setText("");
+      setFiles([]);
     },
     failed: t`Could not send. Try again.`,
   });
   const words = text.trim();
+  const ready = Boolean(words || files.length) && !send.pending && !upload.pending;
   const submit = () => {
-    if (words && !send.pending) send.run(words);
+    if (ready) send.run(words);
   };
+  const full = files.length >= CUSTOMER_REPLY_FILES_MAX;
   return (
     <form
-      className="flex w-full items-end gap-2"
+      className="w-full space-y-2"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <Textarea
-        aria-label={t`Write to ${name}`}
-        placeholder={t`Write to ${name}`}
-        className="max-h-40 min-h-11 flex-1 resize-none bg-background"
-        rows={1}
-        maxLength={CUSTOMER_REPLY_MAX}
-        value={text}
-        disabled={send.pending}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          submit();
-        }}
-      />
-      <Button type="submit" size="lg" disabled={!words || send.pending}>
-        {send.pending ? <Trans>Sending…</Trans> : <Trans>Send</Trans>}
-      </Button>
+      {files.length ? (
+        <ul className="flex flex-wrap gap-2">
+          {files.map((file) => (
+            <li
+              key={file.id}
+              className="flex max-w-full items-center gap-1 rounded-xl border border-border bg-background ps-3 text-body-sm"
+            >
+              <span className="truncate">{file.name}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={send.pending}
+                aria-label={t`Remove ${file.name}`}
+                onClick={() => setFiles((now) => now.filter(({ id }) => id !== file.id))}
+              >
+                <X />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="flex items-end gap-2">
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          data-testid="customer-file-input"
+          onChange={(event) => {
+            const [file] = event.target.files ?? [];
+            event.target.value = "";
+            if (file) upload.run(file);
+          }}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-lg"
+          disabled={full || send.pending || upload.pending}
+          aria-label={t`Add a picture or file`}
+          onClick={() => picker.current?.click()}
+        >
+          {upload.pending ? <Spinner /> : <Paperclip />}
+        </Button>
+        <Textarea
+          aria-label={t`Write to ${name}`}
+          placeholder={t`Write to ${name}`}
+          className="max-h-40 min-h-11 flex-1 resize-none bg-background"
+          rows={1}
+          maxLength={CUSTOMER_REPLY_MAX}
+          value={text}
+          disabled={send.pending}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            submit();
+          }}
+        />
+        <Button type="submit" size="lg" disabled={!ready}>
+          {send.pending ? <Trans>Sending…</Trans> : <Trans>Send</Trans>}
+        </Button>
+      </div>
     </form>
   );
 }
 
-function MessageBubble({ message, botId }: { message: CustomerMessage; botId: string }) {
+function MessageBubble({ message, chat }: { message: CustomerMessage; chat: CustomerChat }) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const { botId } = chat;
+  const nonce = useRef(crypto.randomUUID());
   const fromBot = message.from === "bot";
   const own = message.from !== "customer";
   const files = message.blocks.filter(
@@ -453,6 +542,17 @@ function MessageBubble({ message, botId }: { message: CustomerMessage; botId: st
     )
     .filter(Boolean)
     .join("\n\n");
+  const again = useSave({
+    save: (_: undefined, client) =>
+      client.messaging.customers.reply({
+        chatId: chat.id,
+        text,
+        artifactIds: [...pictures, ...files.map(({ artifactId }) => artifactId)],
+        nonce: nonce.current,
+      }),
+    stale: [queries.messaging.customers.key()],
+    failed: t`Could not send. Try again.`,
+  });
   const other = text || files.length || pictures.length ? "" : copyableMessageText(message);
   if (!text && !files.length && !pictures.length && !other) return null;
   return (
@@ -485,6 +585,16 @@ function MessageBubble({ message, botId }: { message: CustomerMessage; botId: st
         <ChatPicture key={artifactId} botId={botId} artifactId={artifactId} />
       ))}
       <DeliveryNote delivery={message.delivery} />
+      {message.from === "shop" && message.delivery === "failed" ? (
+        <Button
+          variant="link"
+          size="xs"
+          disabled={again.pending}
+          onClick={() => again.run(undefined)}
+        >
+          <Trans>Send again</Trans>
+        </Button>
+      ) : null}
       {files.map((file) => (
         <ArtifactFileCard
           key={file.artifactId}

@@ -6,8 +6,8 @@ const AMOUNT =
   /(\d[\d.,\s]*\d|\d)\s*(%|phần trăm|percent|đồng|vnđ|vnd|đ(?![\p{L}])|₫|k(?![\p{L}])|nghìn|ngàn|triệu|tr(?![\p{L}])|củ(?![\p{L}])|usd|\$)/giu;
 /** 1tr5 and 1tr250 are how a shop writes 1.500.000 and 1.250.000. */
 const SPLIT_MILLION = /(\d+)\s*(?:tr|triệu|củ)\s*(\d{1,3})(?!\d)/giu;
-/** 245.000 without a unit still reads as money. */
-const GROUPED = /(?<![\d.,])\d{1,3}(?:[.,]\d{3})+(?![\d]|[.,]\d)/gu;
+/** 245.000 without a unit still reads as money, and so does 245000. */
+const GROUPED = /(?<![\d.,])(?:\d{1,3}(?:[.,]\d{3})+|\d{2,5}000)(?![\d]|[.,]\d)/gu;
 const OFFERS: readonly [string, RegExp][] = [
   ["free", /miễn phí|free\s?ship|không tính (?:tiền|phí)|\bfree\b/iu],
   ["gift", /tặng (?:kèm|thêm|bạn|chị|anh|mình|quà)|quà tặng/iu],
@@ -44,7 +44,7 @@ const SPELLED_BARE = new RegExp(
 );
 /** "Để chị 200 nha" leaves the thousands unsaid. */
 const BARE_PRICE = new RegExp(
-  `(?<![\\p{L}])(?:giá|để|bớt|giảm|lấy|tính)(?:\\s+(?:còn|cho|chị|anh|bạn|mình|em|là|có))*\\s+(\\d{2,3})${SENTENCE_END}`,
+  `(?<![\\p{L}])(?:giá|để|bớt|giảm|lấy|tính)(?:\\s+(?:còn|cho|chị|anh|bạn|mình|em|là|có))*\\s+(\\d{2,7})${SENTENCE_END}`,
   "giu",
 );
 const BUY_GET = new RegExp(
@@ -116,7 +116,8 @@ function customerFigures(text: string, from: keyof typeof NO_OFFER): Set<string>
   }
   for (const [, words = ""] of plain.matchAll(SPELLED_BARE))
     found.add(String(spelledNumber(words) * 1e3));
-  for (const [, raw = ""] of plain.matchAll(BARE_PRICE)) found.add(String(Number(raw) * 1e3));
+  for (const [, raw = ""] of plain.matchAll(BARE_PRICE))
+    found.add(String(Number(raw) * (raw.length > 3 ? 1 : 1e3)));
   for (const [, buy = "", get = ""] of plain.matchAll(BUY_GET))
     found.add(`${Number(buy) || spelledNumber(buy)}+${Number(get) || spelledNumber(get)}`);
   for (const [raw] of plain.matchAll(GROUPED)) found.add(String(numberOf(raw, false)));

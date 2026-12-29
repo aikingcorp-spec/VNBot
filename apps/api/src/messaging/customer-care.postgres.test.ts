@@ -5,6 +5,7 @@ import {
   customerActionDue,
   customerToolHandlers,
   MessagingDelivery,
+  prepareCustomerMessage,
   prepareShopCustomer,
   prepareShopSetup,
   TeamChat,
@@ -125,7 +126,12 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     await save(care);
     let seq = 0;
     /** A finished run that answered `asked` with `text`, and any files it attached. */
-    async function answer(asked: string, text: string, files: string[] = []) {
+    async function answer(
+      asked: string,
+      text: string,
+      files: string[] = [],
+      status: "completed" | "failed" = "completed",
+    ) {
       seq += 10;
       const key = { spaceId: owner.actor.spaceId, botId: owner.botId, threadId: thread.id };
       const run = await prisma.run.create({
@@ -133,7 +139,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           ...key,
           userId: owner.actor.userId,
           prompt: asked,
-          status: "completed",
+          status,
           trigger: "messaging",
         },
       });
@@ -179,7 +185,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           ...key,
           runId: run.id,
           seq,
-          type: "run.completed",
+          type: `run.${status}`,
           payload: { explicitSilence: false },
         },
       });
@@ -203,19 +209,29 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     const use = (name: keyof typeof customerToolHandlers, args: object, customerRun = true) =>
       customerToolHandlers[name]!(
         {
-          deps: { prisma, events, jobs, artifacts },
+          deps: { prisma, events, jobs, artifacts, messagingDelivery: delivery },
           context: {},
           run: { ...owner.actor, id: "run", botId: owner.botId, threadId: thread.id },
           runId: "run",
           bot: { id: owner.botId },
           thread,
           secrets: [],
+          providers: { media: {} },
           source: { customerRun, messagingChannelRun: customerRun },
         } as never,
-        { args, finish: async (result: unknown) => result } as never,
+        {
+          args,
+          effectKey: randomUUID(),
+          finish: async (result: unknown) => result,
+        } as never,
       ) as Promise<Record<string, unknown>>;
     const asOwner =
-      (prepare: typeof prepareShopSetup | typeof prepareShopCustomer) =>
+      (
+        prepare:
+          | typeof prepareShopSetup
+          | typeof prepareShopCustomer
+          | typeof prepareCustomerMessage,
+      ) =>
       (args: object, state = {}, source = {}) =>
         prepare(
           {
@@ -229,7 +245,9 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           } as never,
           args as Record<string, unknown>,
         );
-    const [setup, treat] = [asOwner(prepareShopSetup), asOwner(prepareShopCustomer)];
+    const setup = asOwner(prepareShopSetup);
+    const treat = asOwner(prepareShopCustomer);
+    const tell = asOwner(prepareCustomerMessage);
     /** Another customer on the same channel. */
     const twin = (displayName: string) =>
       prisma.externalConversation.create({
@@ -246,7 +264,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           thread: { create: { spaceId: owner.actor.spaceId, userId: owner.actor.userId } },
         },
       });
-    return { owner, chat, thread, channelId, save, answer, file, use, setup, treat, twin };
+    return { owner, chat, thread, channelId, save, answer, file, use, setup, treat, tell, twin };
   }
 
   it("holds a price the shop never gave until the owner words it, then knows it", async () => {
@@ -479,6 +497,100 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     await owner.customers.decide({ actionId: waiting!.id, send: true });
     expect(sent.flatMap(({ file: name }) => name ?? [])).toEqual(["anh-ai.png"]);
     await save({ images: "off" });
+  });
+
+  it("tells the owner when the bot could not answer, and the customer that someone will", async () => {
+    const { owner, answer } = await shop({ guide: "Áo 245.000 đ." });
+    await answer("Còn áo không?", "", [], "failed");
+    expect(sent.map(({ body }) => body)).toEqual([expect.stringContaining("kiểm tra lại")]);
+    expect(await owner.customers.actions()).toMatchObject([
+      { status: "pending", reason: "bot_failed", summary: "Còn áo không?", text: null },
+    ]);
+    expect(jobs.enqueueIn).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ name: "customer.action" }),
+    );
+  });
+
+  it("sends a customer what the owner asks their bot to send, and what the owner attaches", async () => {
+    const { owner, chat, file, use, tell } = await shop();
+    const [made, planted] = [await file("generated-1.png"), await file("la.png")];
+    await prisma.artifact.update({
+      where: { id: planted.id },
+      data: { clientNonce: `teamchat-attachment:${randomUUID()}:0` },
+    });
+    const wish = { customer: "Lan", text: "Em gửi ảnh ạ", files: [made.id] };
+    const prepared = await tell(wish);
+    expect(prepared).toMatchObject({ held: false });
+    await use("message_customer", (prepared as { args: object }).args, false);
+    expect(sent.map((one) => one.file ?? one.body)).toEqual(["Em gửi ảnh ạ", "generated-1.png"]);
+    // Who answers stays as it was; the bot only passed something on.
+    expect((await owner.customers.list())[0]).toMatchObject({ paused: false });
+    expect((await owner.customers.actions())[0]).toMatchObject({ kind: "file", status: "sent" });
+
+    expect(await tell({ ...wish, files: ["la.png"] })).toHaveProperty("error");
+    expect(await tell(wish, {}, { ownerStartedRun: false })).toHaveProperty("error");
+    expect(await tell(wish, { readOthers: true })).toMatchObject({ held: true });
+    expect(await tell({ ...wish, text: "Giảm còn 90k ạ" })).toMatchObject({ held: true });
+
+    sent.length = 0;
+    const reply = { chatId: chat.id, text: "", artifactIds: [made.id], nonce: "one" };
+    await owner.customers.reply(reply);
+    await owner.customers.reply(reply);
+    expect(sent.map((one) => one.file)).toEqual(["generated-1.png"]);
+    await expect(
+      owner.customers.reply({ ...reply, artifactIds: [planted.id], nonce: "two" }),
+    ).rejects.toThrow("File not found");
+  });
+
+  it("takes a picture's place in the day before it is paid for", async () => {
+    const { chat, use, setup, save } = await shop({ images: "auto", imagesPerCustomer: 1 });
+    const wish = { prompt: "Ghế trong phòng khách" };
+    // No image service here, so the first fails and gives its place back.
+    expect(await use("make_customer_image", wish)).toMatchObject({
+      error: expect.stringContaining("could not be made"),
+    });
+    expect(await prisma.customerAction.count({ where: { externalConversationId: chat.id } })).toBe(
+      0,
+    );
+    const { id: _, ...taken } = {
+      id: "",
+      spaceId: chat.spaceId,
+      userId: chat.userId,
+      botId: chat.botId,
+      externalConversationId: chat.id,
+      kind: "image",
+      status: "making",
+      summary: "",
+    };
+    await prisma.customerAction.create({ data: taken });
+    expect(await use("make_customer_image", wish)).toMatchObject({
+      error: expect.stringContaining("No more pictures"),
+    });
+    await save({});
+
+    // Two channels, and nothing says which one is meant.
+    const workspaceId = `biz:${randomUUID()}`;
+    await prisma.externalConversation.create({
+      data: {
+        provider: "telegram",
+        workspaceId,
+        externalKey: "1",
+        conversationId: `telegram:${workspaceId}:1`,
+        channelPaused: false,
+        spaceId: chat.spaceId,
+        userId: chat.userId,
+        botId: chat.botId,
+        thread: { create: { spaceId: chat.spaceId, userId: chat.userId } },
+      },
+    });
+    const either = await setup({ guide: "Mở cửa 8 giờ." });
+    expect(either).toMatchObject({ error: expect.stringContaining(workspaceId) });
+    const channel = `telegram/${workspaceId}`;
+    expect(await setup({ channel, guide: "Mở cửa 8 giờ." })).toMatchObject({
+      args: { channelId: channel },
+    });
+    expect(await setup({ channel: "telegram/la", guide: "x" })).toHaveProperty("error");
   });
 
   it("looks products up through the fields the owner shares, and only for a customer", async () => {

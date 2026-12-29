@@ -1569,6 +1569,10 @@ msgctxt "approval card field"
 msgid "About this customer"
 msgstr "Về khách này"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer:"
+msgstr "Dặn riêng về khách này:"
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "Về bạn"
@@ -1871,6 +1875,10 @@ msgstr "Thêm ghi chú"
 #: apps/web/src/components/account/PasskeyOffer.tsx
 msgid "Add a passkey for faster sign-in?"
 msgstr "Thêm khóa truy cập để đăng nhập nhanh hơn?"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Add a picture or file"
+msgstr "Thêm ảnh hoặc tệp"
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -6962,6 +6970,7 @@ msgid "Could not add source"
 msgstr "Không thể thêm nguồn"
 
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not add this file"
 msgstr "Không thêm được tệp này"
 
@@ -7895,6 +7904,10 @@ msgstr "Không thể tải tệp này."
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "Không thể tải trang này."
+
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Could not load this picture."
+msgstr "Không tải được ảnh này."
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11788,6 +11801,11 @@ msgstr "File bot quá lớn."
 msgid "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgstr "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Files"
+msgstr "Tệp"
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
 msgstr "Tệp khách được nhận"
@@ -14491,6 +14509,10 @@ msgstr "Bộ nhớ chính"
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "Mô hình chính"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Make a \"Today at the shop\" page"
+msgstr "Làm trang \"Cửa hàng hôm nay\""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -19211,13 +19233,14 @@ msgstr "Gỡ bỏ"
 
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
-#. placeholder {0}: item.name
+#. placeholder {0}: file.name
 #: apps/mobile/components/thread/thread-cart.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Remove {0}"
 msgstr "Gỡ {0}"
 
@@ -19990,6 +20013,7 @@ msgstr "Bật lại thông báo"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Retry"
 msgstr "Thử lại"
@@ -21251,6 +21275,7 @@ msgid "Send a stable session ID per chat"
 msgstr "Gửi cùng một mã phiên cho các tin nhắn trong mỗi hội thoại"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Send again"
 msgstr "Gửi lại"
 
@@ -21332,6 +21357,14 @@ msgstr "Gửi lời nhắc này cho {assistantName}"
 msgid "Send this prompt to your assistant"
 msgstr "Gửi lời nhắc này cho trợ lý của bạn"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your customer?"
+msgstr "Gửi cho khách nội dung này?"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send to a customer"
+msgstr "Gửi cho khách"
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
 msgstr "Gửi khách"
@@ -21381,6 +21414,11 @@ msgstr "Gửi bị quá thời gian. Hãy kiểm tra kết nối và thử lại
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
 msgstr "Đang gửi {customer}: {thing}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending to the customer"
+msgstr "Đang gửi cho khách"
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23518,6 +23556,10 @@ msgid "The bot made this picture for them"
 msgstr "Bot làm ảnh này cho khách"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot ran into a problem and could not answer. Write to them yourself"
+msgstr "Bot gặp lỗi nên chưa trả lời được. Bạn trả lời khách giúp nhé"
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Bot muốn nhắn lại khách sau"
 
@@ -24656,10 +24698,6 @@ msgstr "Đến:"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Today"
 msgstr "Hôm nay"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Today at the shop"
-msgstr "Cửa hàng hôm nay"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"

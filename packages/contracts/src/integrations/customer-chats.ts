@@ -49,6 +49,7 @@ const CustomerMessageSchema = z.object({
 export type CustomerMessage = z.infer<typeof CustomerMessageSchema>;
 
 export const CUSTOMER_REPLY_MAX = 8_000;
+export const CUSTOMER_REPLY_FILES_MAX = 5;
 export const CUSTOMER_ABOUT_MAX = 1_000;
 
 const target = z.object({ chatId: Id });
@@ -64,7 +65,14 @@ export const customerChatsRpc = {
   ),
   /** Sends a person's own words and leaves the chat with them. A repeated nonce sends once. */
   reply: oc
-    .input(target.extend({ text: z.string().trim().min(1).max(CUSTOMER_REPLY_MAX), nonce: Id }))
+    .input(
+      target.extend({
+        /** Empty only with a file. */
+        text: z.string().trim().max(CUSTOMER_REPLY_MAX),
+        artifactIds: z.array(Id).max(CUSTOMER_REPLY_FILES_MAX).optional(),
+        nonce: Id,
+      }),
+    )
     .output(CustomerChatSchema),
   ...customerCareRpc,
   setAbout: oc

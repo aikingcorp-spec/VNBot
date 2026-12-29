@@ -1,14 +1,13 @@
-import { ATTACHMENT_IMAGE_MIME_TYPES } from "@rakazo/contracts";
+import { customerActionJob } from "@rakazo/adapter-kit";
+import { redactSecrets } from "@rakazo/core";
 import { createCustomerAction, customerCare, shopDayStart, storedMessageBlocks } from "@rakazo/db";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import type { ToolCall } from "../../runs/tools/run-tool-gate.js";
 import { callMediaTool } from "../../runs/tools/run-tools-files.js";
+import { lockChannelAllowance, PENDING_PER_CHAT } from "./customer-day.js";
 import type { makeCustomerImageArgs } from "./customer-tools.tool-definition.js";
 
 const CUSTOMER_PHOTOS = 2;
-
-export const isImage = (mimeType: string) =>
-  (ATTACHMENT_IMAGE_MIME_TYPES as readonly string[]).includes(mimeType);
 
 type Chat = {
   id: string;
@@ -22,35 +21,46 @@ type Chat = {
 /**
  * Makes a picture for the customer this run answers, from the shop's listed photos and the ones
  * they sent here, and nothing else the owner has. The bot names no file: the server picks them.
- * Returns the picture's file, and the message that carries it to the customer.
+ * `ask`: it waits for the owner, else it goes out with the reply.
  */
 export async function makeCustomerImage(
   ctx: RunContext,
   call: ToolCall,
   chat: Chat,
   wanted: ReturnType<(typeof makeCustomerImageArgs)["parse"]>,
-): Promise<{ error: string } | { artifactId: string; messageId?: string; ask: boolean }> {
+): Promise<{ error: string } | { ask: boolean }> {
   const { prisma } = ctx.deps;
   const care = await customerCare(prisma, chat);
   if (care.images === "off") return { error: "The shop does not make pictures for customers." };
-  const today = { kind: "image", createdAt: { gte: shopDayStart() } };
-  const [forThem, forAll] = await Promise.all([
-    prisma.customerAction.count({ where: { ...today, externalConversationId: chat.id } }),
-    prisma.customerAction.count({
-      where: {
-        ...today,
-        externalConversation: { provider: chat.provider, workspaceId: chat.workspaceId },
-      },
-    }),
-  ]);
-  if (forThem >= care.imagesPerCustomer || forAll >= care.imagesADay)
-    return { error: "No more pictures today. Offer to make one tomorrow." };
   const names = (wanted.shop_photos ?? []).map((name) => name.toLowerCase());
   const listed = care.files.filter(({ name }) => names.includes(name.toLowerCase()));
   if (listed.length < names.length) return { error: "The shop has no such photo for customers." };
   const photos = wanted.use_their_photos ? await customerPhotos(ctx) : [];
   if (wanted.use_their_photos && photos.length === 0)
     return { error: "The customer sent no photo here. Ask them for one." };
+  const ask = care.images === "ask";
+  // Taken before the picture is paid for, so customers asking at once cannot pass the limit.
+  const taken = await prisma.$transaction(async (tx) => {
+    await lockChannelAllowance(tx, chat);
+    const today = { kind: "image", createdAt: { gte: shopDayStart() } };
+    const { provider, workspaceId, ...owner } = chat;
+    const [forThem, forAll, waiting] = await Promise.all([
+      tx.customerAction.count({ where: { ...today, externalConversationId: chat.id } }),
+      tx.customerAction.count({
+        where: { ...today, externalConversation: { provider, workspaceId } },
+      }),
+      tx.customerAction.count({ where: { externalConversationId: chat.id, status: "pending" } }),
+    ]);
+    if (forThem >= care.imagesPerCustomer || forAll >= care.imagesADay) return null;
+    if (ask && waiting >= PENDING_PER_CHAT) return null;
+    return createCustomerAction(tx, owner, {
+      runId: ctx.runId,
+      kind: "image",
+      status: "making",
+      summary: redactSecrets(wanted.prompt.slice(0, 600), ctx.secrets),
+    });
+  });
+  if (!taken) return { error: "No more pictures today. Offer to make one tomorrow." };
   const result = await callMediaTool(
     ctx,
     { ...call, name: "generate_image", args: { prompt: wanted.prompt } },
@@ -58,10 +68,12 @@ export async function makeCustomerImage(
     [...photos, ...listed.map(({ artifactId }) => artifactId)],
   );
   const artifactId = result && "artifactId" in result ? result.artifactId : undefined;
-  if (!artifactId)
+  if (!artifactId) {
+    await prisma.customerAction.delete({ where: { id: taken.id } });
     return {
       error: "The picture could not be made. Do not try again; use ask_shop if they need it.",
     };
+  }
   const carried = await prisma.message.findMany({
     where: { runId: ctx.runId, role: "bot" },
     orderBy: { seq: "desc" },
@@ -73,17 +85,18 @@ export async function makeCustomerImage(
       (block) => block.kind === "image" && block.artifactId === artifactId,
     ),
   );
-  const ask = care.images === "ask";
-  if (!ask)
-    await createCustomerAction(prisma, chat, {
-      runId: ctx.runId,
-      kind: "image",
-      status: "sent",
-      summary: wanted.prompt.slice(0, 600),
-      artifactId,
-      ...(message && { messageId: message.id }),
+  await prisma.$transaction(async (tx) => {
+    await tx.customerAction.update({
+      where: { id: taken.id },
+      data: {
+        artifactId,
+        status: ask ? "pending" : "sent",
+        ...(!ask && message && { messageId: message.id }),
+      },
     });
-  return { artifactId, ask };
+    if (ask) await ctx.deps.jobs.enqueueIn(tx, customerActionJob(taken.id));
+  });
+  return { ask };
 }
 
 /** The newest photos this customer sent in this chat. */

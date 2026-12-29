@@ -6,13 +6,28 @@ import { fields, media, str, timestamp } from "./common.js";
 import type { Emit, Send } from "./protocol.js";
 import { ChannelFailure, Inbound, splitText } from "./protocol.js";
 
+/** Zalo names the kind of a message, not of its file, which may come without an extension. */
+function personalFiles(kind: string, content: Record<string, unknown>) {
+  const named = (name: string, mimeType: string) => {
+    const title = str(content.title);
+    return media({ ...content, name: /\.\w{2,5}$/.test(title) ? title : name, mimeType });
+  };
+  if (kind === "chat.voice") return media({ ...content, name: "voice.m4a", mimeType: "audio/mp4" });
+  if (kind === "chat.photo") return media({ ...content, name: "photo.jpg" }, true);
+  if (kind === "chat.gif") return named("image.gif", "image/gif");
+  if (kind.startsWith("chat.video")) return named("video.mp4", "video/mp4");
+  return kind === "share.file" ? media(content) : [];
+}
+
 function personalMessage(event: Message) {
   const data = fields(event.data);
   const content = fields(data.content);
-  const files =
-    data.msgType === "chat.voice"
-      ? media({ ...content, name: "voice.m4a", mimeType: "audio/mp4" })
-      : media(content, data.msgType === "chat.photo");
+  const files = personalFiles(str(data.msgType), content);
+  // A photo's caption is its title.
+  const caption = data.msgType === "chat.photo" ? str(content.title) : "";
+  const words = str(data.content) || caption || str(content.description);
+  // Anything else that points somewhere, a shared link or a sticker page, is only words.
+  const link = files.length || str(data.content) ? "" : str(content.href);
   return Inbound.safeParse({
     audienceChecked: true,
     human: data.is_bot === false || data.isBot === false,
@@ -23,7 +38,7 @@ function personalMessage(event: Message) {
     group: event.type === 1,
     name: str(data.dName),
     time: timestamp(data.ts),
-    text: str(data.content) || str(content.description),
+    text: [words, link !== words ? link : ""].filter(Boolean).join("\n"),
     files,
   }).data;
 }

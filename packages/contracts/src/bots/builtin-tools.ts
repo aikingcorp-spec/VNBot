@@ -81,6 +81,7 @@ export const BUILTIN_TOOL_NAMES = [
   "note_customer",
   "shop_overview",
   "shop_care",
+  "message_customer",
   "shop_customer",
   "shop_setup",
   "broadcast_team_chat_reply",

@@ -153,6 +153,7 @@ const LINES: readonly Line[] = [
   [/^Noting what the customer needs$/u, () => t`Noting what the customer needs`],
   [/^Checking the shop$/u, () => t`Checking the shop`],
   [/^Reading customer care$/u, () => t`Reading customer care`],
+  [/^Sending to the customer$/u, () => t`Sending to the customer`],
   [/^Changing how one customer is treated$/u, () => t`Changing how one customer is treated`],
   [/^Changing customer care$/u, () => t`Changing customer care`],
   [/^Creating group: (.*)$/su, (detail) => t`Creating group: ${detail}`],

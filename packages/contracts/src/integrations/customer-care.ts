@@ -108,6 +108,7 @@ const CustomerActionSchema = z.object({
       "customer_wrote",
       "taken_over",
       "daily_limit",
+      "bot_failed",
     ])
     .nullable(),
   summary: z.string(),

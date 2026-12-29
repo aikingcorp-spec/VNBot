@@ -1569,6 +1569,10 @@ msgctxt "approval card field"
 msgid "About this customer"
 msgstr "इस ग्राहक के बारे में"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer:"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "आपके बारे में"
@@ -1871,6 +1875,10 @@ msgstr "नोट जोड़ें"
 #: apps/web/src/components/account/PasskeyOffer.tsx
 msgid "Add a passkey for faster sign-in?"
 msgstr "तेज़ साइन-इन के लिए पासकी जोड़ें?"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Add a picture or file"
+msgstr ""
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -6962,6 +6970,7 @@ msgid "Could not add source"
 msgstr "स्रोत नहीं जोड़ा जा सका"
 
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not add this file"
 msgstr "यह फ़ाइल नहीं जोड़ी जा सकी"
 
@@ -7895,6 +7904,10 @@ msgstr "यह फ़ाइल लोड नहीं हो सकी।"
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "यह पेज लोड नहीं हो सका।"
+
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Could not load this picture."
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11788,6 +11801,11 @@ msgstr "बॉट फ़ाइल बहुत बड़ी है।"
 msgid "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgstr "फ़ाइलें सुरक्षित रहेंगी, चल रहे प्रोग्राम बंद हो जाएंगे।"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Files"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
 msgstr "ग्राहकों के लिए फ़ाइलें"
@@ -14491,6 +14509,10 @@ msgstr "मुख्य मेमोरी"
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "मुख्य मॉडल"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Make a \"Today at the shop\" page"
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -19211,13 +19233,14 @@ msgstr "हटाएं"
 
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
-#. placeholder {0}: item.name
+#. placeholder {0}: file.name
 #: apps/mobile/components/thread/thread-cart.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Remove {0}"
 msgstr "{0} हटाएं"
 
@@ -19990,6 +20013,7 @@ msgstr "सूचनाएँ फिर शुरू करें"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Retry"
 msgstr "फिर कोशिश करें"
@@ -21251,6 +21275,7 @@ msgid "Send a stable session ID per chat"
 msgstr "हर चैट के लिए एक स्थिर सेशन ID भेजें"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Send again"
 msgstr "फिर भेजें"
 
@@ -21332,6 +21357,14 @@ msgstr "यह प्रॉम्प्ट {assistantName} को भेजे�
 msgid "Send this prompt to your assistant"
 msgstr "यह प्रॉम्प्ट अपने असिस्टेंट को भेजें"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your customer?"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send to a customer"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
 msgstr "ग्राहक को भेजें"
@@ -21381,6 +21414,11 @@ msgstr "भेजने का समय समाप्त हो गया। 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
 msgstr "{customer} को भेजा जा रहा है: {thing}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending to the customer"
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23518,6 +23556,10 @@ msgid "The bot made this picture for them"
 msgstr "बॉट ने यह तस्वीर उनके लिए बनाई"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot ran into a problem and could not answer. Write to them yourself"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "बॉट उन्हें बाद में लिखने का सुझाव देता है"
 
@@ -24656,10 +24698,6 @@ msgstr "प्रति:"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Today"
 msgstr "आज"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Today at the shop"
-msgstr "आज दुकान पर"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"

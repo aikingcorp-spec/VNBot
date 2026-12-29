@@ -8,11 +8,13 @@ import type { TeamChat, TranscriptFiles } from "@rakazo/adapters";
 import {
   acceptsCustomerFile,
   CUSTOMER_FILE_MAX_BYTES,
+  customerDaySpent,
   mentionEditFileKey,
   TEAM_CHAT_ENGAGE_BACKUP_MS,
   TEAM_CHAT_ROUTING_MS,
   teamChatAttachmentNonce,
   teamChatMirrorLeaseKey,
+  tellDaySpent,
   updateUnderLease,
   voiceTranscriptsFor,
 } from "@rakazo/adapters";
@@ -27,7 +29,6 @@ import {
   dropBotTurns,
   isUniqueViolation,
   LeaseHeldError,
-  shopDayStart,
   spacePaused,
   withLease,
 } from "@rakazo/db";
@@ -118,42 +119,6 @@ async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId:
   return sent.length === LOOP_REPLIES;
 }
 
-/**
- * Whether this channel's bot has answered as often today as its owner lets it. The customer then
- * waits for a person, who hears of it once, and the bot answers again the next day.
- */
-async function dayUsedUp(
-  tx: Prisma.TransactionClient,
-  chat: { id: string; spaceId: string; userId: string; botId: string; workspaceId: string },
-  provider: string,
-  jobs: Pick<JobPublisher, "enqueueIn">,
-): Promise<boolean> {
-  const channel = { provider, workspaceId: chat.workspaceId };
-  const { dailyReplies } = await customerCare(tx, channel);
-  const today = { gte: shopDayStart() };
-  const answered = await tx.externalMessage.findMany({
-    where: { externalConversation: channel, runId: { not: null }, createdAt: today },
-    distinct: ["runId"],
-    select: { id: true },
-    take: dailyReplies,
-  });
-  if (answered.length < dailyReplies) return false;
-  const told = await tx.customerAction.findFirst({
-    where: { externalConversationId: chat.id, reason: "daily_limit", createdAt: today },
-    select: { id: true },
-  });
-  if (!told) {
-    const { id } = await createCustomerAction(tx, chat, {
-      kind: "other",
-      status: "refused",
-      reason: "daily_limit",
-      summary: String(dailyReplies),
-    });
-    await jobs.enqueueIn(tx, customerActionJob(id));
-  }
-  return true;
-}
-
 /** Someone who never wrote before, on a channel whose owner picks who the bot answers. */
 async function waitsForOwner(
   tx: Prisma.TransactionClient,
@@ -177,6 +142,10 @@ async function waitsForOwner(
   await jobs.enqueueIn(tx, customerActionJob(id));
   return true;
 }
+
+/** A customer's message the bot leaves alone: paused, new, or past the day's limit. */
+const unanswered = (live: LiveMessage) =>
+  live.status === "ignored" && businessChatMember(live.externalConversation) !== null;
 
 const CUSTOMER_MESSAGES_WITH_FILES = 200;
 /** What one bot keeps of strangers' files a day, so nobody can fill the shop's disk. */
@@ -205,7 +174,8 @@ function customerFileStore(
 }
 
 type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0] & {
-  externalConversation: { workspaceId: string };
+  externalConversation: { workspaceId: string; userId: string };
+  status: string;
 };
 
 /** Outlasts storing a message's files and transcribing them, with room for the mirror after. */
@@ -356,7 +326,8 @@ export class TeamChatBridge {
         live.id,
         live.externalConversation,
         message.attachments ?? [],
-        { transcribe: true, signal: lease.signal },
+        // Nobody answers these words now, so hearing them would cost the owner for nothing.
+        { transcribe: !unanswered(live), signal: lease.signal },
       );
       await this.deps.teamChat.mirrorTranscript(live, files, {
         recordVoiceTranscripts: this.hearsVoice(message),
@@ -364,7 +335,8 @@ export class TeamChatBridge {
       });
       return files;
     }
-    if (current.voiceTranscripts !== null || !this.hearsVoice(message)) return undefined;
+    if (current.voiceTranscripts !== null || !this.hearsVoice(message) || unanswered(live))
+      return undefined;
     return this.transcribeKept(live, message, lease);
   }
 
@@ -523,8 +495,16 @@ export class TeamChatBridge {
             current.channelInboundAt === null &&
             (await waitsForOwner(tx, conversation, this.deps.providerId, message, this.deps.jobs));
           const paused = Boolean(current.channelPaused || takeover || isNew);
-          quiet ||=
-            paused || (await dayUsedUp(tx, conversation, this.deps.providerId, this.deps.jobs));
+          if (!quiet && !paused) {
+            // Counted again when the run starts; here it spares storing and hearing for nothing.
+            const channel = { ...conversation, provider: this.deps.providerId };
+            const limit = await customerDaySpent(tx, channel);
+            if (limit) {
+              await tellDaySpent(tx, this.deps.jobs, channel, limit);
+              quiet = true;
+            }
+          }
+          quiet ||= paused;
           await tx.externalConversation.update({
             where: { id: conversation.id },
             data: {
@@ -650,7 +630,7 @@ export class TeamChatBridge {
       {
         clientNonce: (index) => teamChatAttachmentNonce(externalMessageId, index),
         limit:
-          customer && (await this.sentTooMuch(conversation.botId, externalMessageId))
+          customer && (await this.sentTooMuch(conversation, externalMessageId))
             ? 0
             : (options.limit ?? ATTACHMENT_MAX_COUNT),
         reasons: customer,
@@ -670,7 +650,10 @@ export class TeamChatBridge {
   }
 
   /** A stranger who writes this often in a day is not filling the owner's storage as well. */
-  private async sentTooMuch(botId: string, externalMessageId: string): Promise<boolean> {
+  private async sentTooMuch(
+    { spaceId, botId }: { spaceId: string; botId: string },
+    externalMessageId: string,
+  ): Promise<boolean> {
     const sent = await this.deps.prisma.externalMessage.count({
       where: {
         externalConversation: { messages: { some: { id: externalMessageId } } },
@@ -680,6 +663,7 @@ export class TeamChatBridge {
     if (sent > CUSTOMER_MESSAGES_WITH_FILES) return true;
     const kept = await this.deps.prisma.artifact.aggregate({
       where: {
+        spaceId,
         botId,
         clientNonce: { startsWith: "teamchat-attachment:" },
         createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },

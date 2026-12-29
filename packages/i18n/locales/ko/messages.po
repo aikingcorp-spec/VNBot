@@ -1569,6 +1569,10 @@ msgctxt "approval card field"
 msgid "About this customer"
 msgstr "이 고객 정보"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer:"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "나에 대한 정보"
@@ -1871,6 +1875,10 @@ msgstr "메모 추가"
 #: apps/web/src/components/account/PasskeyOffer.tsx
 msgid "Add a passkey for faster sign-in?"
 msgstr "더 빠르게 로그인하도록 패스키를 추가할까요?"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Add a picture or file"
+msgstr ""
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -6962,6 +6970,7 @@ msgid "Could not add source"
 msgstr "소스를 추가하지 못했습니다"
 
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not add this file"
 msgstr "이 파일을 추가할 수 없습니다"
 
@@ -7895,6 +7904,10 @@ msgstr "파일을 불러오지 못했습니다."
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "이 페이지를 불러오지 못했습니다."
+
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Could not load this picture."
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11788,6 +11801,11 @@ msgstr "봇 파일이 너무 큽니다."
 msgid "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgstr "파일은 유지되지만 실행 중인 프로그램은 중지됩니다."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Files"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
 msgstr "고객이 받을 수 있는 파일"
@@ -14491,6 +14509,10 @@ msgstr "기본 기억"
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "기본 모델"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Make a \"Today at the shop\" page"
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -19211,13 +19233,14 @@ msgstr "삭제"
 
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
-#. placeholder {0}: item.name
+#. placeholder {0}: file.name
 #: apps/mobile/components/thread/thread-cart.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Remove {0}"
 msgstr "{0} 삭제"
 
@@ -19990,6 +20013,7 @@ msgstr "알림 다시 켜기"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Retry"
 msgstr "다시 시도"
@@ -21251,6 +21275,7 @@ msgid "Send a stable session ID per chat"
 msgstr "채팅마다 고정된 세션 ID 보내기"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Send again"
 msgstr "다시 보내기"
 
@@ -21332,6 +21357,14 @@ msgstr "이 프롬프트를 {assistantName}에 보내기"
 msgid "Send this prompt to your assistant"
 msgstr "이 프롬프트를 어시스턴트에 보내기"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your customer?"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send to a customer"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
 msgstr "고객에게 보내기"
@@ -21381,6 +21414,11 @@ msgstr "전송 시간이 초과되었습니다. 연결을 확인하고 다시 �
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
 msgstr "{customer}에게 보내는 중: {thing}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending to the customer"
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23518,6 +23556,10 @@ msgid "The bot made this picture for them"
 msgstr "봇이 고객을 위해 이 이미지를 만들었습니다"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot ran into a problem and could not answer. Write to them yourself"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "봇이 나중에 연락할 것을 제안합니다"
 
@@ -24656,10 +24698,6 @@ msgstr "받는 사람:"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Today"
 msgstr "오늘"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Today at the shop"
-msgstr "오늘의 가게"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"

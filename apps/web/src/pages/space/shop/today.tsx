@@ -132,6 +132,8 @@ function useAsk(): (action: CustomerAction) => string {
   return (action) => {
     if (action.reason === "unlisted_price")
       return t`The bot wanted to name a price or offer you have not listed`;
+    if (action.reason === "bot_failed")
+      return t`The bot ran into a problem and could not answer. Write to them yourself`;
     if (action.reason === "review_replies") return t`You read replies before they go out`;
     switch (action.kind) {
       case "discount":

@@ -11,6 +11,14 @@ export const SHOP_OVERVIEW = "shop_overview";
 export const SHOP_CARE = "shop_care";
 export const SHOP_SETUP = "shop_setup";
 export const SHOP_CUSTOMER = "shop_customer";
+export const MESSAGE_CUSTOMER = "message_customer";
+
+/** What only the owner's own request sets going: worked out first, and put on a card if unsure. */
+export const SHOP_REQUESTS: ReadonlySet<string> = new Set([
+  SHOP_SETUP,
+  SHOP_CUSTOMER,
+  MESSAGE_CUSTOMER,
+]);
 
 export const shopProductsArgs = z.object({ query: z.string().trim().max(200).optional() });
 export const sendShopFileArgs = z.object({ file: z.string().trim().min(1).max(255) });
@@ -53,6 +61,11 @@ export const shopCustomerArgs = z.object({
   customer: z.string().trim().min(1).max(150),
   bot_answers: z.boolean().optional(),
   about: z.string().trim().max(1_000).optional(),
+});
+export const messageCustomerArgs = z.object({
+  customer: z.string().trim().min(1).max(150),
+  text: z.string().trim().max(4_000).optional(),
+  files: z.array(z.string().trim().min(1).max(255)).max(5).optional(),
 });
 const noArgs = z.object({});
 
@@ -130,6 +143,12 @@ const ownerTools: ConnectorTool[] = [
     description:
       "Change how you treat one customer when the owner asks: whether you answer them (bot_answers), and what the owner says about them (about), such as a wholesale price that is theirs alone. about replaces what was there; empty clears it. customer: their name as the owner says it.",
     inputSchema: schema(shopCustomerArgs),
+  },
+  {
+    name: MESSAGE_CUSTOMER,
+    description:
+      "Send one customer a message, a picture or a file, in their own Zalo or Telegram chat, only when the owner asks you to send it. text: the words as the shop would write them. files: a picture you made or a file the owner sent here, by artifactId or name. To show the owner a draft first, write it in this chat instead.",
+    inputSchema: schema(messageCustomerArgs),
   },
 ];
 

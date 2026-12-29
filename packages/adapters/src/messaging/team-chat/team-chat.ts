@@ -29,6 +29,7 @@ import {
   inboundDeliveryClientNonce,
   messagingWakeIdempotencyKey,
 } from "../../webhooks/inbound-delivery.js";
+import { DaySpentError, takeDailyReply, tellDaySpent } from "../customers/customer-day.js";
 import { unavailableFileLine } from "../intake/settle-inbound.js";
 import { mentionEditFileKey, teamChatAttachmentNonce, transcriptFiles } from "./team-chat-files.js";
 import type { TeamChatEngagementJudge } from "./team-chat-judge.js";
@@ -106,6 +107,7 @@ function batchPromptFor(
 
 const CONVERSATION = {
   channelPaused: true,
+  workspaceId: true,
   id: true,
   provider: true,
   conversationId: true,
@@ -368,12 +370,20 @@ export class TeamChat {
             data: link(runId),
           });
           if (claimed.count !== 1) return false;
+          if (conversation.channelPaused !== null) await takeDailyReply(tx, conversation, runId);
           await this.deps.jobs.cancelIn(tx, teamChatEngageJobKey(message.id));
           return true;
         },
       });
     } catch (error) {
       if (error instanceof SendClaimLostError) return;
+      if (error instanceof DaySpentError) {
+        await this.settle(message.id, from, { status: "ignored" });
+        await this.deps.prisma.$transaction((tx) =>
+          tellDaySpent(tx, this.deps.jobs, conversation, error.limit),
+        );
+        return;
+      }
       if (error instanceof SpaceDeletionInProgressError) {
         await this.settle(message.id, from, { status: "ignored" });
         getLogger().info("messaging inbound dropped", { reason: "space being deleted" });

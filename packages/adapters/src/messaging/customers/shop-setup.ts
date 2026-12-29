@@ -1,6 +1,6 @@
 import type { Actor, CustomerCare } from "@rakazo/contracts";
 import { CustomerCareSchema } from "@rakazo/contracts";
-import { ClientError, redactSecrets } from "@rakazo/core";
+import { ClientError, messagingProviderName, redactSecrets } from "@rakazo/core";
 import {
   listCustomerChannels,
   notFromCustomers,
@@ -12,12 +12,7 @@ import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
-import {
-  SHOP_CARE,
-  SHOP_CUSTOMER,
-  SHOP_SETUP,
-  shopSetupArgs,
-} from "./customer-tools.tool-definition.js";
+import { SHOP_CARE, SHOP_REQUESTS, shopSetupArgs } from "./customer-tools.tool-definition.js";
 import { notOwnersWords, ownerWords } from "./owner-words.js";
 
 export const NO_CHANNEL =
@@ -26,8 +21,7 @@ export const NO_CHANNEL =
 /** Tools whose answers hold only the owner's words or VNBot's own; any other may carry a stranger's. */
 export const OWN_WORDS_TOOLS: ReadonlySet<string> = new Set([
   SHOP_CARE,
-  SHOP_CUSTOMER,
-  SHOP_SETUP,
+  ...SHOP_REQUESTS,
   "ask_user",
   "message_user",
   "remember",
@@ -63,11 +57,23 @@ export async function prepareShopSetup(
   const wanted = input.data;
   const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
   const channels = await listCustomerChannels(prisma, actor);
-  const channel =
-    channels.find(({ id }) => id === wanted.channel) ??
-    channels.find(({ botId }) => botId === ctx.bot.id) ??
-    channels[0];
-  if (!channel) return { error: NO_CHANNEL };
+  if (channels.length === 0) return { error: NO_CHANNEL };
+  // Two shops must never get each other's words, so only the one they can mean will do.
+  const own = channels.filter(({ botId }) => botId === ctx.bot.id);
+  const meant = wanted.channel
+    ? channels.filter(({ id }) => id === wanted.channel)
+    : own.length
+      ? own
+      : channels;
+  const [channel] = meant;
+  if (!channel || meant.length > 1)
+    return {
+      error: `Say which channel, by its id: ${channels
+        .map(
+          ({ id, provider, botName }) => `${id} (${messagingProviderName(provider)}, ${botName})`,
+        )
+        .join("; ")}. Ask the owner if you cannot tell.`,
+    };
   const [files, skills, words] = await Promise.all([
     wanted.files?.length
       ? prisma.artifact.findMany({

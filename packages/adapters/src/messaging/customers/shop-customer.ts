@@ -1,11 +1,16 @@
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
+import type { Actor, CustomerChat } from "@rakazo/contracts";
 import { messagingProviderName, redactSecrets } from "@rakazo/core";
-import { handCustomerChat, listCustomerChats, setAboutCustomer } from "@rakazo/db";
+import {
+  handCustomerChat,
+  listCustomerChats,
+  notFromCustomers,
+  setAboutCustomer,
+} from "@rakazo/db";
 import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
-import { shopCustomerArgs } from "./customer-tools.tool-definition.js";
+import { messageCustomerArgs, shopCustomerArgs } from "./customer-tools.tool-definition.js";
 import { notOwnersWords, ownerWords } from "./owner-words.js";
 
 export const PreparedShopCustomer = z.object({
@@ -19,9 +24,27 @@ type PreparedShopCustomer = z.infer<typeof PreparedShopCustomer>;
 const flat = (text: string) => ` ${(text.toLowerCase().match(/[\p{L}\d]+/gu) ?? []).join(" ")} `;
 
 /**
- * Finds the one customer the owner means and what changes for them. A name two customers share is
- * refused even when one matches better: anyone can give themselves another customer's name.
+ * The one customer the owner means. A name two customers share is refused even when one matches
+ * better: anyone can give themselves another customer's name.
  */
+async function findCustomer(
+  ctx: RunContext,
+  customer: string,
+): Promise<{ error: string } | CustomerChat> {
+  const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
+  const wanted = flat(customer);
+  const matches = (await listCustomerChats(ctx.deps.prisma, actor)).filter(({ name }) =>
+    flat(name).includes(wanted),
+  );
+  if (!wanted.trim() || matches.length === 0) return { error: "No customer has that name." };
+  if (matches.length === 1) return matches[0]!;
+  return {
+    error:
+      "Several customers have that name. Ask the owner for the full name, or to do it in Shop, Customers.",
+  };
+}
+
+/** What changes for one customer, and whether the owner should confirm it. */
 export async function prepareShopCustomer(
   ctx: RunContext,
   given: Record<string, unknown>,
@@ -33,19 +56,8 @@ export async function prepareShopCustomer(
   const input = shopCustomerArgs.safeParse(given);
   if (!input.success) return { error: z.prettifyError(input.error) };
   const { customer, bot_answers: botAnswers, about } = input.data;
-  const { prisma } = ctx.deps;
-  const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
-  const wanted = flat(customer);
-  const matches = (await listCustomerChats(prisma, actor)).filter(({ name }) =>
-    flat(name).includes(wanted),
-  );
-  if (!wanted.trim() || matches.length === 0) return { error: "No customer has that name." };
-  const [chat] = matches;
-  if (!chat || matches.length > 1)
-    return {
-      error:
-        "Several customers have that name. Ask the owner for the full name, or to do it in Shop, Customers.",
-    };
+  const chat = await findCustomer(ctx, customer);
+  if ("error" in chat) return chat;
   const note = about === undefined ? undefined : redactSecrets(about, ctx.secrets);
   const known = [chat.about ?? "", ...(await ownerWords(ctx))];
   const yes = (value: boolean) => (value ? "Yes" : "No");
@@ -80,4 +92,64 @@ export async function applyShopCustomer(ctx: RunContext, change: PreparedShopCus
     if (await handCustomerChat(tx, actor, change.chatId, !change.botAnswers))
       await jobs.enqueueIn(tx, teamChatAmbientJob(change.chatId, new Date()));
   });
+}
+
+export const PreparedCustomerMessage = z.object({
+  chatId: z.string(),
+  name: z.string(),
+  text: z.string(),
+  artifactIds: z.array(z.string()),
+});
+
+/** Whom a message goes to and what it carries, from files the owner has in hand and no others. */
+export async function prepareCustomerMessage(
+  ctx: RunContext,
+  given: Record<string, unknown>,
+): Promise<
+  | { error: string }
+  | {
+      args: z.infer<typeof PreparedCustomerMessage>;
+      summary: FleetCardSummary;
+      held: boolean;
+    }
+> {
+  if (ctx.source.messagingChannelRun || !ctx.source.ownerStartedRun)
+    return { error: "Only the shop's owner can have this sent, from their own chat." };
+  const input = messageCustomerArgs.safeParse(given);
+  if (!input.success) return { error: z.prettifyError(input.error) };
+  const wanted = input.data.files ?? [];
+  const text = redactSecrets(input.data.text ?? "", ctx.secrets);
+  if (!text && wanted.length === 0) return { error: "Give text or files." };
+  const chat = await findCustomer(ctx, input.data.customer);
+  if ("error" in chat) return chat;
+  const found = await ctx.deps.prisma.artifact.findMany({
+    where: {
+      spaceId: ctx.run.spaceId,
+      userId: ctx.run.userId,
+      AND: [notFromCustomers, { OR: [{ id: { in: wanted } }, { name: { in: wanted } }] }],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    select: { id: true, name: true },
+  });
+  const files = wanted.map((ref) => found.find(({ id, name }) => id === ref || name === ref));
+  if (files.some((file) => !file)) return { error: "One of these files is not here." };
+  const own = [chat.about ?? "", ...(await ownerWords(ctx))];
+  return {
+    args: {
+      chatId: chat.id,
+      name: chat.name,
+      text,
+      artifactIds: files.map((file) => file!.id),
+    },
+    summary: {
+      title: "Send this to your customer?",
+      lines: [
+        `Customer: ${chat.name} (${messagingProviderName(chat.provider)})`,
+        ...(files.length ? [`Files: ${files.map((file) => file!.name).join(", ")}`] : []),
+        ...(text ? [`Message: ${text}`] : []),
+      ],
+    },
+    held: ctx.state.readOthers === true || notOwnersWords(ctx, text, own),
+  };
 }

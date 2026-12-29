@@ -1,18 +1,16 @@
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
+import { writeToCustomer } from "@rakazo/adapters";
 import type { Actor, CustomerMessage } from "@rakazo/contracts";
 import { ClientError, pollUntil } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   CUSTOMER_REPLY_KEY,
-  createThreadMessageInTransaction,
   customerChatWhere,
   customerDeliveries,
   handCustomerChat,
-  isUniqueViolation,
   listCustomerChats,
   markThreadReadFor,
   setAboutCustomer,
-  THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 import { loadMessagePage } from "../threads/thread-message-pages.js";
@@ -135,42 +133,15 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
       const { actor } = context;
       const delivery = deps.messagingDelivery;
       if (!delivery) throw new ClientError("SERVICE_UNAVAILABLE", "Connection unavailable");
-      const chat = await ownChat(prisma, actor, input.chatId);
-      const clientNonce = `${CUSTOMER_REPLY_KEY}${actor.userId}:${input.nonce}`;
-      const parts = await delivery.split(chat.provider, input.text);
-      const lane = { identityId: null, threadId: chat.conversationId };
-      await prisma
-        .$transaction(async (tx) => {
-          await handCustomerChat(tx, actor, chat.id, true);
-          const message = await createThreadMessageInTransaction(tx, {
-            threadId: chat.threadId,
-            // What the shop said is part of what its bot has said once it answers again.
-            role: "bot",
-            markUnread: false,
-            botId: chat.botId,
-            authorUserId: actor.userId,
-            clientNonce,
-            blocks: [{ kind: "text", text: input.text }],
-          });
-          await delivery.recordIn(
-            tx,
-            lane,
-            parts.map((body, index) => ({
-              idempotencyKey: `${CUSTOMER_REPLY_KEY}${message.id}:${index}`,
-              kind: "team",
-              threadId: chat.conversationId,
-              body,
-              sourceMessageId: message.id,
-            })),
-          );
-        }, THREAD_LOCK_TRANSACTION_OPTIONS)
-        .catch((error: unknown) => {
-          // The same words sent again after a lost answer are already on their way.
-          if (!isUniqueViolation(error)) throw error;
-        });
-      await delivery.send([lane]);
+      await writeToCustomer({ prisma, delivery }, actor, {
+        chatId: input.chatId,
+        text: input.text,
+        artifactIds: input.artifactIds ?? [],
+        nonce: input.nonce,
+        by: "person",
+      });
       await changed(actor, "integrations");
-      return one(actor, chat.id);
+      return one(actor, input.chatId);
     }),
     setAbout: customers.setAbout.handler(async ({ context, input }) => {
       await prisma.$transaction((tx) =>

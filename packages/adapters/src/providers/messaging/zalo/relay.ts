@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { withAbort } from "@rakazo/core";
 import { runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import * as z from "zod";
 import { EncryptedSecretStore } from "../../../secrets/secrets.js";
 import { deferred } from "./deferred.js";
@@ -110,7 +110,10 @@ export class ChannelRelay {
             return;
           const result =
             data.session === row.channelSession
-              ? await handle(row, payload).catch(() => ({ error: "unavailable" }))
+              ? await handle(row, payload).catch((error: unknown) => {
+                  getLogger().error("channel request failed", error);
+                  return { error: "unavailable" };
+                })
               : { error: "unavailable" };
           await realtime.publish(response(key), JSON.stringify(result));
         }),

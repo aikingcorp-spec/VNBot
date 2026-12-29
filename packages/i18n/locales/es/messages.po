@@ -1569,6 +1569,10 @@ msgctxt "approval card field"
 msgid "About this customer"
 msgstr "Sobre este cliente"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "About this customer:"
+msgstr ""
+
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "About you"
 msgstr "Sobre ti"
@@ -1871,6 +1875,10 @@ msgstr "Añadir una nota"
 #: apps/web/src/components/account/PasskeyOffer.tsx
 msgid "Add a passkey for faster sign-in?"
 msgstr "¿Añadir una llave de acceso para iniciar sesión más rápido?"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Add a picture or file"
+msgstr ""
 
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Add a run time for this one-shot."
@@ -6962,6 +6970,7 @@ msgid "Could not add source"
 msgstr "No se pudo agregar la fuente"
 
 #: apps/web/src/pages/space/shop/care.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Could not add this file"
 msgstr "No se pudo añadir este archivo"
 
@@ -7895,6 +7904,10 @@ msgstr "No se pudo cargar este archivo."
 #: apps/mobile/app/page.tsx
 msgid "Could not load this page."
 msgstr "No se pudo cargar esta página."
+
+#: apps/web/src/pages/space/shop/chat-picture.tsx
+msgid "Could not load this picture."
+msgstr ""
 
 #: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/phone-calls/PhoneCallCard.tsx
@@ -11788,6 +11801,11 @@ msgstr "El archivo de bot es demasiado grande."
 msgid "File vẫn giữ nguyên, chương trình đang chạy sẽ dừng."
 msgstr "Los archivos se conservan; los programas en ejecución se detendrán."
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "Files"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Files customers can get"
 msgstr "Archivos para clientes"
@@ -14491,6 +14509,10 @@ msgstr "Memoria principal"
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Main model"
 msgstr "Modelo principal"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Make a \"Today at the shop\" page"
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
@@ -19211,13 +19233,14 @@ msgstr "Quitar"
 
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
-#. placeholder {0}: item.name
+#. placeholder {0}: file.name
 #: apps/mobile/components/thread/thread-cart.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/settings/SpaceBrowserSyncSetting.tsx
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Remove {0}"
 msgstr "Quitar {0}"
 
@@ -19990,6 +20013,7 @@ msgstr "Reanudar notificaciones"
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/space/Collections.tsx
+#: apps/web/src/pages/space/shop/chat-picture.tsx
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Retry"
 msgstr "Reintentar"
@@ -21251,6 +21275,7 @@ msgid "Send a stable session ID per chat"
 msgstr "Enviar un ID de sesión estable por chat"
 
 #: apps/web/src/pages/shell/composer/offline-status.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Send again"
 msgstr "Enviar de nuevo"
 
@@ -21332,6 +21357,14 @@ msgstr "Envía este prompt a {assistantName}"
 msgid "Send this prompt to your assistant"
 msgstr "Envía este prompt a tu asistente"
 
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your customer?"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Send to a customer"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Send to customer"
 msgstr "Enviar al cliente"
@@ -21381,6 +21414,11 @@ msgstr "Se agotó el tiempo de envío. Comprueba tu conexión e inténtalo de nu
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Sending to {customer}: {thing}"
 msgstr "Enviando a {customer}: {thing}"
+
+#: apps/web/src/lib/tool-activity-label.ts
+#: packages/i18n/src/chat/tool-activity.ts
+msgid "Sending to the customer"
+msgstr ""
 
 #: apps/mobile/components/meetings/in-person-meeting.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
@@ -23518,6 +23556,10 @@ msgid "The bot made this picture for them"
 msgstr "El bot creó esta imagen para ellos"
 
 #: apps/web/src/pages/space/shop/today.tsx
+msgid "The bot ran into a problem and could not answer. Write to them yourself"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "El bot sugiere escribirles más tarde"
 
@@ -24656,10 +24698,6 @@ msgstr "Para:"
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Today"
 msgstr "Hoy"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Today at the shop"
-msgstr "Hoy en la tienda"
 
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Toggle sidebar"

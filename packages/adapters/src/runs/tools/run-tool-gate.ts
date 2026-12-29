@@ -47,10 +47,7 @@ import { resolveBotWorkspacePath } from "../../computers/screens/computer-suppor
 import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
-import {
-  SHOP_CUSTOMER,
-  SHOP_SETUP,
-} from "../../messaging/customers/customer-tools.tool-definition.js";
+import { SHOP_REQUESTS } from "../../messaging/customers/customer-tools.tool-definition.js";
 import {
   findConnectedModelCredential,
   hasHostedModelCredits,
@@ -291,7 +288,7 @@ export async function gateToolCall(
   const gated = requiresApprovalByDefault;
   // In Ask and Auto these ask a person every time, whatever started the run.
   // Shop care is held only over words that may not be the owner's, which no rule or reviewer settles.
-  const shopSetupHeld = (name === SHOP_SETUP || name === SHOP_CUSTOMER) && request.heldForApproval;
+  const shopSetupHeld = SHOP_REQUESTS.has(name) && request.heldForApproval;
   const mandatoryInAnyRun = personalDraft || paying || explicitApproval || shopSetupHeld;
   const [mode, rules] = await Promise.all([
     approvalModeForRunContext(ctx),

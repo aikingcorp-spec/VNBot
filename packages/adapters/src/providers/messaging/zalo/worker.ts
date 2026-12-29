@@ -4,12 +4,13 @@ import { abortableDelay, retry } from "@rakazo/core";
 import type { HeldLease } from "@rakazo/db";
 import {
   assertLeaseHeld,
+  inheritCustomerCare,
   isUniqueViolation,
   LeaseHeldError,
   runAsSystem,
   withLease,
 } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { startChannel } from "./process.js";
 import type { Event } from "./protocol.js";
 import { ChannelFailure, failure } from "./protocol.js";
@@ -26,6 +27,12 @@ const terminal = (code: ZaloError) =>
     "webhook_in_use",
     "quota_exceeded",
   ].includes(code);
+
+const INTAKE_DELAYS_MS = [1_000, 5_000, 15_000, 30_000, 60_000];
+/** Each account runs a process of its own; past this another worker process has to take it. */
+const ACCOUNTS_PER_WORKER = 60;
+/** Spreads a restart, so a worker with many accounts does not start them all in one moment. */
+const START_SPACING_MS = 200;
 
 export class ChannelWorker {
   private running = new Map<
@@ -57,9 +64,12 @@ export class ChannelWorker {
           where: { provider, channelState: { in: ["scan", "starting", "connected"] } },
           select: { id: true },
         });
-        await Promise.all(
-          [...new Set([...rows.map((r) => r.id), ...this.running.keys()])].map(reload),
-        );
+        await Promise.all([...this.running.keys()].map(reload));
+        for (const { id } of rows) {
+          if (this.running.has(id)) continue;
+          await reload(id);
+          if (this.running.has(id)) await abortableDelay(START_SPACING_MS);
+        }
         await prisma.messagingInstallSession.deleteMany({
           where: { provider, expiresAt: { lt: new Date() } },
         });
@@ -85,6 +95,12 @@ export class ChannelWorker {
       if (this.running.has(id)) return;
     }
     if (!row) return;
+    if (this.running.size >= ACCOUNTS_PER_WORKER) {
+      getLogger().warn("channel worker is full; another one has to take this account", {
+        accounts: this.running.size,
+      });
+      return;
+    }
     const stop = new AbortController();
     const { prisma } = this.connections.deps;
     const unhealthy = new Set<string>();
@@ -174,6 +190,7 @@ export class ChannelWorker {
                   data: { workspaceId: key, channelState: "connected", channelError: null },
                 });
                 if (!updated.count) throw new ChannelFailure("account_in_use");
+                await inheritCustomerCare(tx, businessScope(row));
               });
               scanning = false;
               ready = true;
@@ -191,8 +208,21 @@ export class ChannelWorker {
               await sending;
               if (echoes.has(event.message.event)) return;
             }
-            const result = await this.relay.send(active, event);
-            if (result.error) throw new ChannelFailure(result.error);
+            // Zalo tells a personal account of a message once, so a server restarting or a
+            // database out of reach for a moment must not lose it. Intake keeps one per event.
+            await retry(
+              async () => {
+                const result = await this.relay.send(await current(), event);
+                if (result.error) throw new ChannelFailure(result.error);
+              },
+              {
+                // An official account's webhook is sent again by Zalo itself.
+                attempts: active.channelWay === "oa" ? 1 : INTAKE_DELAYS_MS.length + 1,
+                delayMs: INTAKE_DELAYS_MS,
+                signal: lease.signal,
+                retryable: () => true,
+              },
+            );
             break;
           }
           case "status":

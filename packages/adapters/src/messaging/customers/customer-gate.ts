@@ -40,6 +40,7 @@ export async function gateCustomerReply(
       spaceId: true,
       userId: true,
       botId: true,
+      channelPaused: true,
       thread: { select: { id: true } },
     },
   });
@@ -48,20 +49,30 @@ export async function gateCustomerReply(
     customerCare(prisma, chat),
     // Pictures this run made for this customer, once the shop lets them go out unasked.
     prisma.customerAction.findMany({
-      where: { runId: run.id, externalConversationId: chat.id, kind: "image", status: "sent" },
+      where: {
+        runId: run.id,
+        externalConversationId: chat.id,
+        kind: "image",
+        status: "sent",
+        // One the owner said yes to has gone out by itself.
+        decidedAt: null,
+      },
       select: { artifactId: true },
     }),
   ]);
   const allowed = files.filter(({ artifactId }) =>
     [...care.files, ...pictures].some((file) => file.artifactId === artifactId),
   );
-  if (!body || run.status !== "completed") return { files: allowed };
+  // The customer waits for an answer that will not come: the owner has to know.
+  const failed = run.status === "failed" && !chat.channelPaused;
+  if (!failed && (!body || run.status !== "completed")) return { files: allowed };
   const review = care.replies === "review";
-  const unlisted = care.guardPrices && (await heldFigures(prisma, chat, body)).length > 0;
-  if (!review && !unlisted) return { files: allowed };
-  const { thread, provider: _, workspaceId: __, ...owner } = chat;
+  const unlisted =
+    !failed && care.guardPrices && (await heldFigures(prisma, chat, body)).length > 0;
+  if (!failed && !review && !unlisted) return { files: allowed };
+  const { thread, provider: _, workspaceId: __, channelPaused: ___, ...owner } = chat;
   return {
-    files: allowed,
+    files: failed ? [] : allowed,
     hold: async (tx) => {
       const [asked, waiting] = await Promise.all([
         tx.externalMessage.findUnique({ where: { id: message.id }, select: { content: true } }),
@@ -73,9 +84,9 @@ export async function gateCustomerReply(
         runId: run.id,
         kind: "reply",
         status: "pending",
-        reason: review ? "review_replies" : "unlisted_price",
+        reason: failed ? "bot_failed" : review ? "review_replies" : "unlisted_price",
         summary: asked?.content.slice(0, 600) || body.slice(0, 200),
-        text: body,
+        ...(!failed && { text: body }),
       });
       await jobs.enqueueIn(tx, customerActionJob(id));
       // One such line is polite; a second before the owner has answered is not.

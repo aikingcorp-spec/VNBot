@@ -195,12 +195,17 @@ export {
 export * from "./messaging/bot-messages.js";
 export * from "./messaging/chat-sdk-surface.js";
 export { customerActionDue, sendCustomerAction } from "./messaging/customers/customer-actions.js";
+export { customerDaySpent, tellDaySpent } from "./messaging/customers/customer-day.js";
 export {
   acceptsCustomerFile,
   CUSTOMER_FILE_MAX_BYTES,
 } from "./messaging/customers/customer-files.js";
+export { writeToCustomer } from "./messaging/customers/customer-send.js";
 export { customerToolHandlers } from "./messaging/customers/customer-tools.js";
-export { prepareShopCustomer } from "./messaging/customers/shop-customer.js";
+export {
+  prepareCustomerMessage,
+  prepareShopCustomer,
+} from "./messaging/customers/shop-customer.js";
 export { prepareShopSetup } from "./messaging/customers/shop-setup.js";
 export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-codecs.js";
 export * from "./messaging/deployment-messaging-settings.js";

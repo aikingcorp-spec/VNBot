@@ -57,6 +57,7 @@ const APPROVAL_CARD_TITLES: readonly Line[] = [
     /^Change how your bot treats this customer\?$/u,
     () => t`Change how your bot treats this customer?`,
   ],
+  [/^Send this to your customer\?$/u, () => t`Send this to your customer?`],
   [/^Schedule “(.+)” for (.+)\?$/su, (name, bot) => t`Schedule “${name}” for ${bot}?`],
   [/^Replace the instructions of (.+)\?$/su, (name) => t`Replace the instructions of ${name}?`],
 ];
@@ -148,6 +149,8 @@ function argumentName(name: string): string | undefined {
       return t({ message: "Pictures a day", context: "approval card field" });
     case "Tells customers":
       return t({ message: "Tells customers", context: "approval card field" });
+    case "Files":
+      return t({ message: "Files", context: "approval card field" });
     case "Files for customers":
       return t({ message: "Files customers can get", context: "approval card field" });
     case "Product details shown":
@@ -393,6 +396,8 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Checking the shop`;
     case "shop_care":
       return t`Reading customer care`;
+    case "message_customer":
+      return t`Sending to the customer`;
     case "shop_customer":
       return t`Changing how one customer is treated`;
     case "shop_setup":

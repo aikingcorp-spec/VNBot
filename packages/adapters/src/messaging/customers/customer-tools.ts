@@ -13,12 +13,15 @@ import {
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { publishMessage } from "../../runs/assembly/run-messages.js";
 import type { ToolHandlers } from "../../runs/tools/run-tool-gate.js";
+import { PENDING_PER_CHAT } from "./customer-day.js";
 import { readCustomerFile } from "./customer-files.js";
 import { makeCustomerImage } from "./customer-images.js";
+import { writeToCustomer } from "./customer-send.js";
 import {
   ASK_SHOP,
   askShopArgs,
   MAKE_CUSTOMER_IMAGE,
+  MESSAGE_CUSTOMER,
   makeCustomerImageArgs,
   NOTE_CUSTOMER,
   noteCustomerArgs,
@@ -33,12 +36,18 @@ import {
   sendShopFileArgs,
   shopProductsArgs,
 } from "./customer-tools.tool-definition.js";
-import { applyShopCustomer, PreparedShopCustomer } from "./shop-customer.js";
+import {
+  applyShopCustomer,
+  PreparedCustomerMessage,
+  PreparedShopCustomer,
+} from "./shop-customer.js";
 import { shopProducts } from "./shop-facts.js";
 import { NO_CHANNEL, PreparedShopSetup } from "./shop-setup.js";
 
-/** One customer can keep this many things waiting; more is somebody playing with the bot. */
-const PENDING_PER_CHAT = 5;
+const OWNER_DECIDES = {
+  status: "waiting",
+  note: "The shop's owner decides. Do not say it is agreed.",
+};
 const PRODUCTS_SHOWN = 40;
 const FOLLOW_UP_MAX_DAYS = 30;
 /** Nobody is written to first at night, Vietnam time. */
@@ -63,7 +72,8 @@ async function customerChat(ctx: RunContext) {
       thread: { id: ctx.source.conversationThreadId ?? ctx.thread.id },
       spaceId: ctx.run.spaceId,
       botId: ctx.run.botId,
-      channelPaused: { not: null },
+      // Once a person answers, a turn still under way spends and does nothing more here.
+      channelPaused: false,
     },
     select: CHAT,
   });
@@ -210,14 +220,7 @@ export const customerToolHandlers: ToolHandlers = {
     const made = await makeCustomerImage(ctx, call, chat, input.data);
     if ("error" in made) return call.finish(made);
     await changed(ctx);
-    if (!made.ask) return call.finish({ ok: true, sends: "with your reply" });
-    return call.finish(
-      await askOwner(ctx, chat, {
-        kind: "image",
-        summary: redactSecrets(input.data.prompt.slice(0, 600), ctx.secrets),
-        artifactId: made.artifactId,
-      }),
-    );
+    return call.finish(made.ask ? OWNER_DECIDES : { ok: true, sends: "with your reply" });
   },
 
   [NOTE_CUSTOMER]: async (ctx, call) => {
@@ -278,6 +281,22 @@ export const customerToolHandlers: ToolHandlers = {
     await applyShopCustomer(ctx, change);
     await changed(ctx);
     return call.finish({ ok: true, customer: change.name });
+  },
+
+  [MESSAGE_CUSTOMER]: async (ctx, call) => {
+    const { chatId, name, text, artifactIds } = PreparedCustomerMessage.parse(call.args);
+    const { prisma, messagingDelivery: delivery } = ctx.deps;
+    if (!delivery) return call.finish({ error: "The channel is not available right now." });
+    const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
+    await writeToCustomer({ prisma, delivery }, actor, {
+      chatId,
+      text,
+      artifactIds,
+      nonce: call.effectKey,
+      by: "bot",
+    });
+    await changed(ctx);
+    return call.finish({ ok: true, sent_to: name });
   },
 
   [SHOP_OVERVIEW]: async (ctx, call) => {
@@ -346,5 +365,5 @@ async function askOwner(
     await jobs.enqueueIn(tx, customerActionJob(id));
   });
   await changed(ctx);
-  return { status: "waiting", note: "The shop's owner decides. Do not say it is agreed." };
+  return OWNER_DECIDES;
 }

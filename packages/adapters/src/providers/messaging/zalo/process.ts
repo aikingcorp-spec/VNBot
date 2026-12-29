@@ -47,7 +47,8 @@ export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
       requests.get(frame.id)?.(frame.result);
       return;
     }
-    if (++events > 32) return stop();
+    // Messages wait here while the server is away for a moment; more than this is a fault.
+    if (++events > 256) return stop();
     const ack = (saved: boolean) => {
       events--;
       if (child.connected)
