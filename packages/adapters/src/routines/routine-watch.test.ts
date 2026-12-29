@@ -2779,6 +2779,7 @@ describe("tracked result regressions", () => {
 it("loads authorized connection context for discovery, creation validation and connector rules", async () => {
   const connection = {
     id: "connection-1",
+    allBots: true,
     connectorId: "pipedream",
     provider: "google_drive",
     providerRef: "fake-account",

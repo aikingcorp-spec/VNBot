@@ -369,7 +369,7 @@ class AccountImporter implements ArchiveSink {
   }
 
   private async importRecord(record: AccountExportRecord) {
-    if (record.type === "browser_sync_connection") return;
+    if (record.type === "browser_sync_connection" || record.type === "connection_access") return;
     const space = this.current!;
     const { prisma } = this.deps;
     const { spaceId } = space;

@@ -44,7 +44,9 @@ import { formatAgentEnvironmentInstruction } from "../../computers/sandbox/agent
 import { credentialProxyInstruction } from "../../credential-proxy/credential-proxy.prompt.js";
 import {
   connectedContext,
+  loadAppConnections,
   loadLivePlugins,
+  permittedConnections,
   persistLivePluginConnections,
   selectRunConnections,
 } from "../../integrations/connection-context.js";
@@ -425,23 +427,7 @@ export async function loadRunRecords(
       ? loadBotMessageContext(deps.prisma, run.sourceMessageId)
       : Promise.resolve(undefined),
     taskPromise,
-    filters.then(({ connections }) =>
-      deps.prisma.connection.findMany({
-        where: connections,
-        // This order feeds the system prompt and must survive updates to the same rows.
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: {
-          id: true,
-          organizationId: true,
-          connectorId: true,
-          provider: true,
-          providerRef: true,
-          displayName: true,
-          status: true,
-          updatedAt: true,
-        },
-      }),
-    ),
+    filters.then(({ connections }) => loadAppConnections(deps.prisma, run, connections)),
     Promise.all([filters, botPromise, taskPromise]).then(([{ skills }, bot, task]) =>
       runSkillCatalog(
         deps.prisma,
@@ -728,7 +714,12 @@ export async function connectRun(
       connectedComposio.map((connection) => connection.provider),
     );
   }
+  // Reconcile every sibling first. Hiding a connected sibling too early could promote a
+  // pending sign-in for the same app and route the bot back to the restricted account.
+  const { permitted, restrictedApps } = permittedConnections(connectedPlugins);
+  connectedPlugins = permitted;
   const context = {
+    restrictedApps,
     operationId: runId,
     traceId: runId,
     spaceId: run.spaceId,

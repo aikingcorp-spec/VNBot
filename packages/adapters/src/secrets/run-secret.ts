@@ -9,7 +9,13 @@ import {
 } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isSecretAskBlock } from "@rakazo/core";
 import type { PrismaClient, RunSecretWriter } from "@rakazo/db";
-import { runCodeKind, runLoginKind, runSecretKind, withTransactionRetry } from "@rakazo/db";
+import {
+  connectionForBot,
+  runCodeKind,
+  runLoginKind,
+  runSecretKind,
+  withTransactionRetry,
+} from "@rakazo/db";
 import type { ApprovalPausedToolResult } from "../approvals/approval-effect.js";
 import {
   internalTerminatingResult,
@@ -96,6 +102,7 @@ export async function reconcileManagedConnection(
   const row = await prisma.connection.findFirst({
     where: {
       id: connectionId,
+      ...connectionForBot(context),
       spaceId: run.spaceId,
       userId: run.userId,
     },
@@ -323,6 +330,7 @@ export async function tryCompleteConnectionWithCode(
   const row = await prisma.connection.findFirst({
     where: {
       id: connectionId,
+      ...connectionForBot(context),
       spaceId: run.spaceId,
       userId: run.userId,
       status: { in: ["pending", "connected"] },

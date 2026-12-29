@@ -2023,6 +2023,7 @@ model Bot {
   runs              Run[]
   steeringMessages  SteeringMessage[]
   mcpServers        BotMcpServer[]
+  appConnections    BotConnection[]
   vaultCredentials  VaultCredentialBot[]
   agentImports      AgentImport[]
   templateShares    BotTemplateShare[]
@@ -2952,7 +2953,21 @@ model AgentSkill {
   @@map("agent_skills")
 }
 
+model BotConnection {
+  connectionId String
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  spaceId      String
+  botId        String
+  bot          Bot        @relation(fields: [botId, spaceId], references: [id, spaceId], onDelete: Cascade)
+
+  @@id([connectionId, botId])
+  @@index([spaceId, botId])
+  @@map("bot_connections")
+}
+
 model Connection {
+  allBots        Boolean       @default(true)
+  assignments    BotConnection[]
   id             String        @id @default(cuid())
   spaceId        String?
   space          Space?        @relation(fields: [spaceId], references: [id], onDelete: Cascade)

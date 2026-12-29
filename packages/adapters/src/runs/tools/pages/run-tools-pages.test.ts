@@ -825,6 +825,7 @@ describe("saving a page with live sources", () => {
   function withTools(tools: unknown[], secrets: string[] = []) {
     const tx = { page: { create: vi.fn(async () => ({ id: "page-1", title: "Sales" })) } };
     const ctx = context(tx, undefined, secrets);
+    Object.assign(ctx, { context: { connectedConnections: [] } });
     const discoverTools = vi.fn(async () => tools);
     Object.assign((ctx as RunContext).deps, { connector: { discoverTools } });
     return { tx, ctx, discoverTools };

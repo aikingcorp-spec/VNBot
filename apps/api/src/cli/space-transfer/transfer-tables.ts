@@ -171,6 +171,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
   bot_email_sends: { space: `"botId" IN (${SPACE_BOTS})` },
   bot_mcp_servers: bySpace,
+  bot_connections: bySpace,
   bot_skills: { space: `"botId" IN (${SPACE_BOTS})` },
   bot_secrets: { space: IN_SPACES, secrets: [{ column: "ciphertext", recordId: rowId }] },
   agent_connections: {

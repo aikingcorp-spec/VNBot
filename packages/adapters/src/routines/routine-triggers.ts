@@ -35,7 +35,13 @@ import {
   routinesMatchingSubscription,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { JsonColumnMismatchError, readJsonColumn, reportJsonColumnOnce } from "@rakazo/db";
+import {
+  APP_ACCESS_REFUSAL,
+  JsonColumnMismatchError,
+  readJsonColumn,
+  reportJsonColumnOnce,
+  triggerAccountAccess,
+} from "@rakazo/db";
 import { persistPreparedSecret } from "../secrets/secret-persistence.js";
 
 type RoutineCreated = Extract<AnalyticsEvent, { name: "routine_created" }>;
@@ -587,21 +593,24 @@ export async function resolveRoutineEvents(
       }
     }
     if (typeof deps.prisma.externalTriggerAccount?.findMany === "function") {
+      if (!bot.spaceId) return { error: "Connected trigger account not found for this app." };
       const accountIds = [...new Set(appEvents.map((sub) => sub.accountId))];
       const accounts = await deps.prisma.externalTriggerAccount.findMany({
         where: {
-          ...(bot.spaceId ? { spaceId: bot.spaceId } : {}),
+          spaceId: bot.spaceId,
           userId,
           id: { in: accountIds },
         },
-        select: { id: true, provider: true, app: true },
+        select: { id: true, provider: true, app: true, externalAccountId: true },
       });
       const byId = new Map(accounts.map((a) => [a.id, a]));
+      const allowed = await triggerAccountAccess(deps.prisma, { spaceId: bot.spaceId, userId });
       for (const sub of appEvents) {
         const account = byId.get(sub.accountId);
         if (!account || account.provider !== sub.provider || account.app !== sub.app) {
           return { error: "Connected trigger account not found for this app." };
         }
+        if (!allowed(account, bot.id)) return { error: APP_ACCESS_REFUSAL };
       }
     }
   }

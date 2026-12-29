@@ -57,6 +57,7 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  APP_ACCESS_REFUSAL,
   assertCanChangeBot,
   IsolationError,
   isPrivateBot,
@@ -67,6 +68,7 @@ import {
   safeIsSpaceOwner,
   subscriptionSnapshot,
   THREAD_LOCK_TRANSACTION_OPTIONS,
+  triggerAccountAccess,
   visibleBotWhere,
   withTransactionRetry,
 } from "@rakazo/db";
@@ -129,6 +131,7 @@ async function readMcpEvents<T>(read: () => Promise<T>): Promise<T> {
 async function assertAppTriggerSubscriptions(
   deps: RouterContext["deps"],
   actor: Actor,
+  botId: string,
   subscriptions: readonly RoutineSubscription[] | undefined,
 ): Promise<void> {
   const appSubs = subscriptions?.filter((sub) => sub.kind === "app") ?? [];
@@ -145,9 +148,10 @@ async function assertAppTriggerSubscriptions(
   const accountIds = [...new Set(appSubs.map((sub) => sub.accountId))];
   const accounts = await deps.prisma.externalTriggerAccount.findMany({
     where: { spaceId: actor.spaceId, userId: actor.userId, id: { in: accountIds } },
-    select: { id: true, provider: true, app: true },
+    select: { id: true, provider: true, app: true, externalAccountId: true },
   });
   const byId = new Map(accounts.map((a) => [a.id, a]));
+  const allowed = await triggerAccountAccess(deps.prisma, actor);
   for (const sub of appSubs) {
     const account = byId.get(sub.accountId);
     if (!account || account.provider !== sub.provider || account.app !== sub.app) {
@@ -157,6 +161,7 @@ async function assertAppTriggerSubscriptions(
         "TRIGGER_ACCOUNT_MISSING",
       );
     }
+    if (!allowed(account, botId)) throw new ClientError("FORBIDDEN", APP_ACCESS_REFUSAL);
   }
 }
 
@@ -412,7 +417,7 @@ export function routinesRoutes(ctx: RouterContext) {
           }
           await assertEmailTrigger(deps.prisma, deps.env.inboundEmailDomain, bot.id);
         }
-        await assertAppTriggerSubscriptions(deps, context.actor, events.subscriptions);
+        await assertAppTriggerSubscriptions(deps, context.actor, bot.id, events.subscriptions);
         await assertRoutineModel(deps, context.actor, input, codexCatalog);
         const data = routineRowData(
           context.actor,
@@ -559,7 +564,7 @@ export function routinesRoutes(ctx: RouterContext) {
           await assertEmailTrigger(deps.prisma, deps.env.inboundEmailDomain, bot.id);
         }
         if (input.subscriptions !== undefined) {
-          await assertAppTriggerSubscriptions(deps, context.actor, input.subscriptions);
+          await assertAppTriggerSubscriptions(deps, context.actor, bot.id, input.subscriptions);
         }
         const modelProvider =
           input.modelProvider === undefined ? existing.modelProvider : input.modelProvider;

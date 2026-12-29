@@ -46,6 +46,7 @@ import { checkPageSource, PAGE_KIT_GUIDE, PAGE_LISTS_GUIDE } from "@rakazo/page-
 import { z } from "zod";
 import { MAX_APPROVAL_DETAIL_LENGTH } from "../../../approvals/approval-ask.js";
 import { argumentGiven } from "../../../bots/update-bot-patch.js";
+import { withAllowedConnections } from "../../../integrations/connection-context.js";
 import { declaredRead } from "../../../routines/routine-watch.js";
 import { TOOL_RESULT_TEXT_LIMIT } from "../../../runtime/pi/pi-runtime-limits.js";
 import { editText } from "../../../tools/text-edits.js";
@@ -323,7 +324,9 @@ async function liveWriteTool(ctx: RunContext, source: string): Promise<string | 
   if (!connector || !bindings.length) return undefined;
   let tools: ConnectorTool[];
   try {
-    tools = await connector.discoverTools(ctx.context);
+    tools = await connector.discoverTools(
+      await withAllowedConnections(ctx.deps.prisma, ctx.context),
+    );
   } catch {
     return undefined;
   }

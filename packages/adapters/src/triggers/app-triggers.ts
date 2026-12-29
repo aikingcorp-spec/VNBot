@@ -23,6 +23,7 @@ import {
   readJsonColumn,
   runAsSystem,
   runAsTenant,
+  triggerAccountAccess,
   withLease,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -179,7 +180,10 @@ export class AppTriggerService {
     return results;
   }
 
-  async listAccounts(actor: { spaceId: string; userId: string }, onIncomplete?: () => void) {
+  async listAccounts(
+    actor: { spaceId: string; userId: string; botId?: string },
+    onIncomplete?: () => void,
+  ) {
     for (const provider of this.registry.list()) {
       if (!provider.listConnectedAccounts) continue;
       const providerId = provider.describe().id;
@@ -195,7 +199,7 @@ export class AppTriggerService {
         await this.storeAccount(actor, { ...account, provider: providerId }, provider);
       }
     }
-    return this.prisma.externalTriggerAccount.findMany({
+    const accounts = await this.prisma.externalTriggerAccount.findMany({
       where: { spaceId: actor.spaceId, userId: actor.userId },
       orderBy: [{ createdAt: "asc" }],
       select: {
@@ -207,6 +211,10 @@ export class AppTriggerService {
         createdAt: true,
       },
     });
+    const { botId } = actor;
+    if (!botId || !accounts.length) return accounts;
+    const allowed = await triggerAccountAccess(this.prisma, actor);
+    return accounts.filter((account) => allowed(account, botId));
   }
 
   private signOAuthState(payload: {
@@ -449,7 +457,7 @@ export class AppTriggerService {
     const [routines, existingTriggers, accounts] = await Promise.all([
       this.prisma.routine.findMany({
         where: { spaceId, userId, active: true, bot: { archivedAt: null } },
-        select: { subscriptions: true },
+        select: { botId: true, subscriptions: true },
       }),
       this.prisma.externalTrigger.findMany({
         where: { spaceId, userId },
@@ -461,12 +469,18 @@ export class AppTriggerService {
     ]);
 
     const accountById = new Map(accounts.map((a) => [a.id, a]));
+    const allowed =
+      accounts.length && routines.length
+        ? await triggerAccountAccess(this.prisma, { spaceId, userId })
+        : undefined;
     const wanted = new Map<string, { sub: AppTriggerRoutineSubscription; configHash: string }>();
     for (const routine of routines) {
       const parsed = RoutineSubscriptionsSchema.safeParse(routine.subscriptions);
       if (!parsed.success) continue;
       for (const sub of parsed.data) {
         if (sub.kind !== "app") continue;
+        const account = accountById.get(sub.accountId);
+        if (!account || !allowed?.(account, routine.botId)) continue;
         const configHash = appTriggerConfigHash(sub.config);
         const key = appTriggerKey(sub);
         if (!wanted.has(key)) wanted.set(key, { sub, configHash });

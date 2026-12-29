@@ -1,7 +1,7 @@
 import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
 import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
 import { routinesMatchingAppTrigger } from "@rakazo/core";
-import { accountDeactivated, spacePaused } from "@rakazo/db";
+import { accountDeactivated, spacePaused, triggerAccountAccess } from "@rakazo/db";
 import { linkedChatThread } from "../threads/linked-chat-thread.js";
 import type { WebhookDeliveryDeps } from "../webhooks/deliver-webhook-event.js";
 import { deliverWebhookEvent } from "../webhooks/deliver-webhook-event.js";
@@ -37,8 +37,21 @@ export async function deliverAppTrigger(
   });
   if (rows.length === 0) return;
 
+  const account = await deps.prisma.externalTriggerAccount.findFirst({
+    where: {
+      id: event.accountId,
+      spaceId: event.spaceId,
+      userId: event.userId,
+      provider: event.provider,
+      app: event.app,
+    },
+    select: { provider: true, app: true, externalAccountId: true },
+  });
+  if (!account) return;
+  const allowed = await triggerAccountAccess(deps.prisma, event);
   const byBot = new Map<string, typeof rows>();
   for (const row of rows) {
+    if (!allowed(account, row.botId)) continue;
     const list = byBot.get(row.botId) ?? [];
     list.push(row);
     byBot.set(row.botId, list);

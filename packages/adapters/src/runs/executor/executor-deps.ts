@@ -102,6 +102,7 @@ export interface ExecutorDeps {
     getProvider(id: string): unknown;
     reconcileForOwner(spaceId: string, userId: string): Promise<void>;
     listAccounts?(actor: {
+      botId?: string;
       spaceId: string;
       userId: string;
     }): Promise<Array<{ id: string; provider: string; app: string; label: string }>>;

@@ -192,9 +192,7 @@ export const taskTools: ToolHandlers = {
 
     const [sources, appAccounts] = await Promise.all([
       deps.mcpEvents ? deps.mcpEvents.servers(scope) : Promise.resolve([]),
-      deps.appTriggers?.listAccounts
-        ? deps.appTriggers.listAccounts({ spaceId: run.spaceId, userId: run.userId })
-        : Promise.resolve([]),
+      deps.appTriggers?.listAccounts ? deps.appTriggers.listAccounts(scope) : Promise.resolve([]),
     ]);
     return {
       sources,
