@@ -136,7 +136,8 @@ export class OfficialAccount {
         },
         body: body instanceof FormData ? body : JSON.stringify(body),
       });
-      const result = res.status === 401 ? { error: -216 } : await responseFields(res);
+      const result: Record<string, unknown> =
+        res.status === 401 ? { error: -216 } : await responseFields(res);
       const error = Number(result.error ?? 0);
       if (!error) return fields(result.data);
       if ([-124, -216].includes(error)) {

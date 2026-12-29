@@ -9,7 +9,13 @@ export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
   signal.throwIfAborted();
   const child = spawn(
     process.execPath,
-    ["--permission", "--max-old-space-size=192", "--input-type=module", "-"],
+    [
+      "--permission",
+      ...(process.allowedNodeEnvironmentFlags.has("--allow-net") ? ["--allow-net"] : []),
+      "--max-old-space-size=384",
+      "--input-type=module",
+      "-",
+    ],
     {
       env: process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {},
       stdio: ["pipe", "ignore", "ignore", "ipc"],

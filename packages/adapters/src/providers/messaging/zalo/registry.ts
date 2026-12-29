@@ -39,6 +39,12 @@ function compare(a: string, b: string) {
   );
 }
 const packaged = "1.0.0";
+
+export async function hasChannelUpdate(dir: string, version: string) {
+  if (!registryKey) return false;
+  for await (const release of releases(dir)) return compare(release.version, version) > 0;
+  return false;
+}
 let bundled: Promise<string> | undefined;
 export async function* releases(
   dir: string,
@@ -47,8 +53,11 @@ export async function* releases(
   request = fetch,
 ) {
   if (key) {
-    await mkdir(dir, { recursive: true, mode: 0o700 });
-    const installed = (await readdir(dir))
+    const installed = (
+      await mkdir(dir, { recursive: true, mode: 0o700 })
+        .then(() => readdir(dir))
+        .catch(() => [] as string[])
+    )
       .filter((v) => version.safeParse(v).success && compare(v, packaged) > 0)
       .sort((a, b) => compare(b, a));
     if (url.startsWith("https://")) {

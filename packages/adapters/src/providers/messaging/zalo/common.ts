@@ -3,7 +3,7 @@ import type { Send } from "./protocol.js";
 import { ChannelFailure } from "./protocol.js";
 
 const object = z.record(z.string(), z.unknown());
-export function fields(value: unknown) {
+export function fields(value: unknown): Record<string, unknown> {
   return object.safeParse(value).data ?? {};
 }
 export function str(value: unknown) {
@@ -35,7 +35,12 @@ export function upload(attachment: NonNullable<Send["attachment"]>, max: number,
   return body;
 }
 export async function responseFields(res: Response) {
-  if (res.status === 429) throw new ChannelFailure("rate_limited");
+  if (res.status === 429) {
+    const body = fields(await res.json().catch(() => null));
+    throw new ChannelFailure(
+      /quota|hạn mức/i.test(str(body.description)) ? "quota_exceeded" : "rate_limited",
+    );
+  }
   if (res.status === 401 || res.status === 403) throw new ChannelFailure("invalid_credentials");
   if ([413, 424, 431, 432, 433].includes(res.status))
     throw new ChannelFailure("unsupported_attachment");
