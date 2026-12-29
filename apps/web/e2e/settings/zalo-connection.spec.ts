@@ -45,7 +45,12 @@ async function serveZalo(page: Page, bots: Bot[]) {
     const answer = { list: status, pollQr: qr, disconnect: { ok: true } }[name];
     await route.fulfill({ json: { json: answer ?? row ?? connections.at(-1) } });
   });
-  return { sent, scan: (state: ZaloQr["state"]) => (qr = { state }) };
+  return {
+    sent,
+    scan: (state: ZaloQr["state"]) => (qr = { state }),
+    pause: (lastError: ZaloConnection["lastError"]) =>
+      Object.assign(connections[0]!, { status: "paused", lastError }),
+  };
 }
 
 test("Zalo connects in three ways and one bot answers", async ({ page }, testInfo) => {
@@ -109,4 +114,18 @@ test("Zalo connects in three ways and one bot answers", async ({ page }, testInf
   ]);
   expect(zalo.sent[0]!.input).toMatchObject({ audience: { people: "strangers", groups: false } });
   expect(zalo.sent.at(-1)!.input).toMatchObject({ way: "bot", token: "123:example-code" });
+
+  // What a renewal brings back by itself is not something to connect again.
+  zalo.pause("plan_ended");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.reload();
+  await page.getByRole("button", { name: "Kết nối ứng dụng", exact: true }).click();
+  await dialog
+    .getByTestId("featured-connectors")
+    .getByRole("button", { name: /Zalo/ })
+    .first()
+    .click();
+  await expect(connected.getByText(/^Gói của bạn đã hết hạn/)).toBeVisible();
+  await expect(connected.getByRole("button", { name: "Kết nối lại", exact: true })).toHaveCount(0);
+  await captureScreenshot(page, testInfo, "zalo-plan-ended");
 });
