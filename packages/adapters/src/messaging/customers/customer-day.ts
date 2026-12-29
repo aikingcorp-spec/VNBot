@@ -1,6 +1,6 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { customerActionJob } from "@rakazo/adapter-kit";
-import type { Prisma } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import { createCustomerAction, customerCare, lockCustomerChannel, shopDayStart } from "@rakazo/db";
 
 type Chat = {
@@ -107,4 +107,23 @@ export async function tellDaySpent(
     { kind: "other", status: "refused", reason: "daily_limit", summary: String(limit) },
   );
   await jobs.enqueueIn(tx, customerActionJob(id));
+}
+
+const ANSWER_WAIT_MS = 3 * 60_000;
+
+/** Whether the bot is still writing this customer's last answer; one that hangs is not waited for. */
+export async function stillAnswering(
+  prisma: PrismaClient,
+  chat: { id: string; channelPaused?: boolean | null },
+): Promise<boolean> {
+  if (chat.channelPaused !== false) return false;
+  const running = await prisma.externalMessage.findFirst({
+    where: {
+      externalConversationId: chat.id,
+      status: "running",
+      updatedAt: { gt: new Date(Date.now() - ANSWER_WAIT_MS) },
+    },
+    select: { id: true },
+  });
+  return running !== null;
 }

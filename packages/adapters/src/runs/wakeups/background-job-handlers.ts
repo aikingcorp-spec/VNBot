@@ -84,7 +84,7 @@ import type { MemoryProviderResolver } from "../../memory/memory-provider-factor
 import { customerActionDue } from "../../messaging/customers/customer-actions.js";
 import { settleInboundMessage } from "../../messaging/intake/settle-inbound.js";
 import type { MessagingDelivery } from "../../messaging/messaging-delivery.js";
-import { outboundThreadSpace } from "../../messaging/messaging-outbound-queue.js";
+import { outboundThreadSpace } from "../../messaging/outbound-space.js";
 import type { TeamChat } from "../../messaging/team-chat/team-chat.js";
 import type { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { pollPurchase } from "../../payments/purchase-poll.js";

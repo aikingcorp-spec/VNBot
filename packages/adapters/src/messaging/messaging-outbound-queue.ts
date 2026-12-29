@@ -29,6 +29,7 @@ import {
   pruneStaleDeliveryReceipts,
 } from "./messaging-delivery-status.js";
 import { attachmentLoader, fileArtifactId } from "./outbound-files.js";
+import { handleKept, outboundThreadSpace } from "./outbound-space.js";
 
 /**
  * Margin under vendor consecutive-outbound caps (sendblue enforces one hard):
@@ -52,33 +53,6 @@ export const MESSAGING_SEND_TIMEOUT_MS = 60_000;
  */
 export const MESSAGING_SEND_STALE_MS = 2 * MESSAGING_SEND_TIMEOUT_MS;
 const STALE_MARGIN_MS = 10_000;
-
-/**
- * The Space a message to a provider thread belongs to. A group's thread is one of ours; a team or
- * customer chat is known by what was queued for it.
- */
-export async function outboundThreadSpace(
-  prisma: PrismaClient,
-  threadId: string,
-): Promise<{ spaceId: string } | null> {
-  const thread = await prisma.thread.findUnique({
-    where: { id: threadId },
-    select: { spaceId: true },
-  });
-  if (thread) return thread;
-  const queued = await prisma.messagingOutbound.findFirst({
-    where: { threadId, sourceMessageId: { not: null } },
-    orderBy: { createdAt: "desc" },
-    select: { sourceMessageId: true },
-  });
-  const source =
-    queued?.sourceMessageId &&
-    (await prisma.message.findUnique({
-      where: { id: queued.sourceMessageId },
-      select: { thread: { select: { spaceId: true } } },
-    }));
-  return source ? source.thread : null;
-}
 
 /** When a recorded message's backup job is due: once its send's claim would be stale. */
 export const MESSAGING_SEND_BACKUP_MS = MESSAGING_SEND_STALE_MS + 30_000;
@@ -596,13 +570,7 @@ export class MessagingOutboundQueue {
         data,
       });
       // Zalo's worker records the handle itself, so that a crash right after cannot send twice.
-      const recorded =
-        settled.count === 0 &&
-        outcome.kind === "sent" &&
-        Boolean(outcome.handle) &&
-        (await tx.messagingOutbound.count({
-          where: { id: row.id, status: "sent", providerHandle: outcome.handle },
-        })) === 1;
+      const recorded = outcome.kind === "sent" && (await handleKept(tx, row.id, outcome.handle));
       if (settled.count !== 1 && !recorded) return false;
       if (consumedReceiptId) {
         await tx.messagingDeliveryReceipt.delete({ where: { id: consumedReceiptId } });

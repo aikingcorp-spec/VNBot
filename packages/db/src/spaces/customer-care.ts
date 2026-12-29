@@ -17,7 +17,12 @@ import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";
 import type { CustomerActionChat } from "./customer-chats.js";
-import { CUSTOMER_ABOUT, CUSTOMER_NOTE, customerChatWhere } from "./customer-chats.js";
+import {
+  CUSTOMER_ABOUT,
+  CUSTOMER_NOTE,
+  customerChatWhere,
+  customerDeliveries,
+} from "./customer-chats.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 type CareDb = Pick<PrismaClient, "customerChannel">;
@@ -297,44 +302,6 @@ export function shopDayStart(now = Date.now()): Date {
   const day = 24 * 60 * 60_000;
   const offset = 7 * 60 * 60_000;
   return new Date(Math.floor((now + offset) / day) * day - offset);
-}
-
-type Delivery = NonNullable<CustomerAction["delivery"]>;
-
-/**
- * How far each thread message got to the customer, by the least lucky of its pieces. The chats
- * they were sent to keep this from reading the whole outbox.
- */
-export async function customerDeliveries(
-  prisma: PrismaClient,
-  conversationIds: string[],
-  messageIds: string[],
-): Promise<Map<string, Delivery>> {
-  const result = new Map<string, Delivery>();
-  if (messageIds.length === 0) return result;
-  const rows = await prisma.messagingOutbound.findMany({
-    where: {
-      kind: "team",
-      threadId: { in: [...new Set(conversationIds)] },
-      sourceMessageId: { in: messageIds },
-    },
-    select: { sourceMessageId: true, status: true, providerHandle: true, deliveryStatus: true },
-  });
-  const worst: Delivery[] = ["sent", "sending", "unknown", "failed"];
-  for (const row of rows) {
-    // A chat app can take a message and report later that it never arrived.
-    const failed = row.status === "failed" || row.deliveryStatus === "failed";
-    const state: Delivery = failed
-      ? row.deliveryStatus === "unknown"
-        ? "unknown"
-        : "failed"
-      : row.providerHandle === null
-        ? "sending"
-        : "sent";
-    const known = result.get(row.sourceMessageId!) ?? "sent";
-    result.set(row.sourceMessageId!, worst.indexOf(state) > worst.indexOf(known) ? state : known);
-  }
-  return result;
 }
 
 /** What waits for the owner, oldest first, then what happened lately. */

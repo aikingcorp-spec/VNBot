@@ -21,6 +21,7 @@ import { withModelServerCheck } from "./models/pi-model-server-check.js";
 import { shouldRecordFinishedToolCall } from "./pi-runtime-checkpoint.js";
 import {
   assistantText,
+  emptyTurnText,
   messageHasToolCall,
   modelFailure,
   providerFailureText,
@@ -500,8 +501,7 @@ export function createTurnOutput(host: ToolHost, quotaContinuation?: { text: str
       } else if (toolWorkPendingFinal && !request.allowSilentEmpty) {
         throw new ModelOutputError(MISSING_TOOL_FINAL_RESPONSE_ERROR);
       } else if (wouldEndEmpty()) {
-        if (request.emptyFails) throw new ModelOutputError(MISSING_TOOL_FINAL_RESPONSE_ERROR);
-        streamed = request.emptyResponseText?.trim() || "No response. Try again.";
+        streamed = emptyTurnText(request);
         queue.push({ type: "text", text: streamed });
       }
     }

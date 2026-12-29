@@ -17,7 +17,6 @@ import {
 import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   assertLeaseHeld,
-  heldLeases,
   runAsSystem,
   SendClaimLostError,
   SpaceDeletionInProgressError,
@@ -29,14 +28,20 @@ import {
   inboundDeliveryClientNonce,
   messagingWakeIdempotencyKey,
 } from "../../webhooks/inbound-delivery.js";
-import { DaySpentError, takeDailyReply, tellDaySpent } from "../customers/customer-day.js";
+import {
+  DaySpentError,
+  stillAnswering,
+  takeDailyReply,
+  tellDaySpent,
+} from "../customers/customer-day.js";
 import { unavailableFileLine } from "../intake/settle-inbound.js";
+import { mirroredBy, teamChatMirrorLeaseKey } from "./mirror-lease.js";
 import { mentionEditFileKey, teamChatAttachmentNonce, transcriptFiles } from "./team-chat-files.js";
 import type { TeamChatEngagementJudge } from "./team-chat-judge.js";
 import type { TranscriptFiles, WithVoiceTranscripts } from "./voice-transcripts.js";
 import { said, voiceTranscriptsFor, voiceTranscriptsOf } from "./voice-transcripts.js";
 
-export { type TranscriptFiles, voiceTranscriptsFor };
+export { type TranscriptFiles, teamChatMirrorLeaseKey, voiceTranscriptsFor };
 
 /** A received message's run starts at once; its backup job takes over after this. */
 export const TEAM_CHAT_ENGAGE_BACKUP_MS = 60_000;
@@ -52,7 +57,6 @@ export const TEAM_CHAT_ROUTING_MS = 2 * 60_000;
 const DEFAULT_AMBIENT_DEBOUNCE_MS = 15_000;
 /** Long enough for the next line of a thought, short enough that a customer sees a prompt answer. */
 const CUSTOMER_DEBOUNCE_MS = 4_000;
-const ANSWER_WAIT_MS = 3 * 60_000;
 const AMBIENT_BATCH_SIZE = 100;
 const AMBIENT_CONTEXT_MESSAGES = 20;
 /** Messages stuck this long in a waiting state have lost the job that moves them on. */
@@ -168,14 +172,6 @@ async function lockAmbientSchedule(
   conversationId: string,
 ): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`team_chat.ambient:${conversationId}`}, 0))`;
-}
-
-/**
- * Held by the process storing, transcribing and mirroring a live message, so a redelivery to
- * another process and the conversation's ambient decision wait for its voice note words.
- */
-export function teamChatMirrorLeaseKey(externalMessageId: string): string {
-  return `teamchat-mirror:${externalMessageId}`;
 }
 
 /** A send claim that commits only while `lease` is still held. */
@@ -539,7 +535,10 @@ export class TeamChat {
         // A message still being stored and transcribed elsewhere would be judged without its
         // voice notes' words. Its mirror schedules the decision when it finishes; this one runs
         // only if that process stops and its lease lapses.
-        const mirroredBy = await this.mirroredBy(observed.map(({ id }) => id));
+        const mirroredBy = await mirroredBy(
+          this.deps.prisma,
+          observed.map(({ id }) => id),
+        );
         if (mirroredBy) {
           await this.deps.prisma.$transaction(async (tx) => {
             await lockAmbientSchedule(tx, conversation.id);
@@ -550,7 +549,7 @@ export class TeamChat {
         await this.refreshMirrorState(observed);
         if (available) for (const message of observed) await this.mirrorTranscript(message);
         // Someone who writes in pieces gets one answer that has read them all, not two at once.
-        if (policy && (await this.answering(conversation))) {
+        if (policy && (await stillAnswering(this.deps.prisma, conversation))) {
           await this.deps.prisma.$transaction((tx) => this.scheduleAmbientIn(tx, conversation.id));
           return;
         }
@@ -588,35 +587,6 @@ export class TeamChat {
       if (Number.isFinite(nextAt))
         await this.deps.jobs.enqueueIn(tx, teamChatAmbientJob(conversationId, new Date(nextAt)));
     });
-  }
-
-  /** Whether the bot is still writing this customer's last answer; one that hangs is not waited for. */
-  private async answering(conversation: {
-    id: string;
-    channelPaused?: boolean | null;
-  }): Promise<boolean> {
-    if (conversation.channelPaused !== false) return false;
-    const running = await this.deps.prisma.externalMessage.findFirst({
-      where: {
-        externalConversationId: conversation.id,
-        status: "running",
-        updatedAt: { gt: new Date(Date.now() - ANSWER_WAIT_MS) },
-      },
-      select: { id: true },
-    });
-    return running !== null;
-  }
-
-  /**
-   * When the last mirror lease held on any of these messages lapses unless renewed, or nothing
-   * when no process is mirroring them.
-   */
-  private async mirroredBy(externalMessageIds: string[]): Promise<Date | undefined> {
-    const held = await heldLeases(this.deps.prisma, externalMessageIds.map(teamChatMirrorLeaseKey));
-    if (held.size === 0) return undefined;
-    return new Date(
-      Math.max(...[...held.values()].map((expiresAt) => expiresAt.getTime()), Date.now() + 1_000),
-    );
   }
 
   /**

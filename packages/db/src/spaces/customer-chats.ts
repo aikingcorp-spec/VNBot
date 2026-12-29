@@ -1,4 +1,4 @@
-import type { Actor, CustomerChat } from "@rakazo/contracts";
+import type { Actor, CustomerAction, CustomerChat } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
@@ -6,7 +6,6 @@ import type { SidebarPreviewMessage } from "../threads/preview-messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
 import { readStateFor, unreadFor } from "../threads/thread-reads.js";
-import { customerDeliveries } from "./customer-care.js";
 
 const LIST_SIZE = 200;
 /** A run leaves its prompt and notes in the thread too, so the last words said are further back. */
@@ -25,6 +24,44 @@ export const customerChatWhere = (actor: Actor) =>
     thread: { isNot: null },
     bot: { archivedAt: null, AND: [visibleBotWhere(actor.userId, false)] },
   }) satisfies Prisma.ExternalConversationWhereInput;
+
+type Delivery = NonNullable<CustomerAction["delivery"]>;
+
+/**
+ * How far each thread message got to the customer, by the least lucky of its pieces. The chats
+ * they were sent to keep this from reading the whole outbox.
+ */
+export async function customerDeliveries(
+  prisma: PrismaClient,
+  conversationIds: string[],
+  messageIds: string[],
+): Promise<Map<string, Delivery>> {
+  const result = new Map<string, Delivery>();
+  if (messageIds.length === 0) return result;
+  const rows = await prisma.messagingOutbound.findMany({
+    where: {
+      kind: "team",
+      threadId: { in: [...new Set(conversationIds)] },
+      sourceMessageId: { in: messageIds },
+    },
+    select: { sourceMessageId: true, status: true, providerHandle: true, deliveryStatus: true },
+  });
+  const worst: Delivery[] = ["sent", "sending", "unknown", "failed"];
+  for (const row of rows) {
+    // A chat app can take a message and report later that it never arrived.
+    const failed = row.status === "failed" || row.deliveryStatus === "failed";
+    const state: Delivery = failed
+      ? row.deliveryStatus === "unknown"
+        ? "unknown"
+        : "failed"
+      : row.providerHandle === null
+        ? "sending"
+        : "sent";
+    const known = result.get(row.sourceMessageId!) ?? "sent";
+    result.set(row.sourceMessageId!, worst.indexOf(state) > worst.indexOf(known) ? state : known);
+  }
+  return result;
+}
 
 export async function listCustomerChats(
   prisma: PrismaClient,

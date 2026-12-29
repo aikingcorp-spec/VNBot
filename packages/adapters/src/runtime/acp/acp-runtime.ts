@@ -12,21 +12,15 @@ import type {
   AgentRuntime,
   AgentRuntimeEvent,
 } from "@rakazo/adapter-kit";
-import { ModelOutputError } from "@rakazo/adapter-kit";
 import { DEFAULT_THINKING_LEVEL } from "@rakazo/contracts";
-import {
-  abortableDelay,
-  clampCatalogThinkingLevel,
-  MISSING_TOOL_FINAL_RESPONSE_ERROR,
-  pollUntil,
-} from "@rakazo/core";
+import { abortableDelay, clampCatalogThinkingLevel, pollUntil } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { isTerminatingReplyResult, terminatingReplyText } from "../../approvals/approval-effect.js";
 import { cliEnv, privateFolder } from "../../cli-models/cli-process.js";
 import type { PersonalCliAccessCheck } from "../../cli-models/personal-access.js";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
 import { agentCliModelSeesImages } from "../../models/model-vision.js";
-import { sanitizeSensitiveText } from "../pi/pi-runtime-errors.js";
+import { emptyTurnText, sanitizeSensitiveText } from "../pi/pi-runtime-errors.js";
 import { modelStreamIdleTimeoutMs } from "../pi/pi-runtime-limits.js";
 import { createRuntimeModels } from "../pi/pi-runtime-models.js";
 import { COMPUTER_MODE_TOOLS } from "../pi/tools/pi-runtime-computer-mode.js";
@@ -670,10 +664,8 @@ async function runAcpTurn(
         : !host.pausePending && !replyText.trim() && !request.allowSilentEmpty
           ? compact
             ? "Compaction finished."
-            : request.emptyResponseText?.trim() || "No response. Try again."
+            : emptyTurnText(request)
           : undefined;
-    if (ending && !budgetStopped && !terminatedReply && !compact && request.emptyFails)
-      throw new ModelOutputError(MISSING_TOOL_FINAL_RESPONSE_ERROR);
     if (ending) {
       const text = replyText.trim() ? `\n\n${ending}` : ending;
       push({ type: "text", text });
