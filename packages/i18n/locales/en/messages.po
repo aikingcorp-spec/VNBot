@@ -26219,3 +26219,12 @@ msgstr "Item not found"
 
 msgid "Not a member of this Space"
 msgstr "Not a member of this Space"
+
+msgid "Nhắn gì đó để bắt đầu"
+msgstr "Nhắn gì đó để bắt đầu"
+
+msgid "Could not change which bots can use this app"
+msgstr "Could not change which bots can use this app"
+
+msgid "This app is connected, but this bot cannot use it. Ask the person who manages the connection to select this bot in the app's settings."
+msgstr "This app is connected, but this bot cannot use it. Ask the person who manages the connection to select this bot in the app's settings."

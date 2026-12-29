@@ -26219,3 +26219,12 @@ msgstr "Không tìm thấy mục này."
 
 msgid "Not a member of this Space"
 msgstr "Bạn không phải là thành viên của không gian này."
+
+msgid "Nhắn gì đó để bắt đầu"
+msgstr "Nhắn gì đó để bắt đầu"
+
+msgid "Could not change which bots can use this app"
+msgstr "Không thể thay đổi danh sách bot được dùng ứng dụng này."
+
+msgid "This app is connected, but this bot cannot use it. Ask the person who manages the connection to select this bot in the app's settings."
+msgstr "Ứng dụng đã kết nối nhưng bot này chưa được phép dùng. Hãy nhờ người quản lý kết nối chọn bot này trong phần cài đặt ứng dụng."
