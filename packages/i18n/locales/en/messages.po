@@ -27836,3 +27836,30 @@ msgstr "ZIP or postal code"
 
 msgid "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
 msgstr "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
+
+msgid "Receiving account"
+msgstr "Receiving account"
+
+msgid "No transfer QR"
+msgstr "No transfer QR"
+
+msgid "Order"
+msgstr "Order"
+
+msgid "Order status"
+msgstr "Order status"
+
+msgid "Waiting for transfer"
+msgstr "Waiting for transfer"
+
+msgid "Payment received"
+msgstr "Payment received"
+
+msgid "Transfer amount"
+msgstr "Transfer amount"
+
+msgid "Send a QR instead (amount in VND)"
+msgstr "Send a QR instead (amount in VND)"
+
+msgid "Create order"
+msgstr "Create order"

@@ -77,6 +77,7 @@ export const BUILTIN_TOOL_NAMES = [
   "send_shop_file",
   "read_customer_file",
   "ask_shop",
+  "create_order",
   "make_customer_image",
   "note_customer",
   "shop_overview",

@@ -521,6 +521,31 @@ export class TeamChatBridge {
               quiet = true;
             }
           }
+          // A picture or a customer's word is never proof of settlement. Keep the
+          // transcript, notify the owner and leave this turn out of automatic replies.
+          if (
+            !customer.history &&
+            !customer.self &&
+            (message.attachments?.some((file) => file.mimeType.startsWith("image/")) ||
+              /(?:da|vua|moi)\s*(?:ck|chuyen|thanh toan|tra tien)|(?:ck|chuyen(?: khoan| tien)?|thanh toan|gui tien|tra tien)\s*(?:xong|roi|r\b)|bien lai|da gui tien|paid|sent (?:the )?(?:payment|money)|payment sent/iu.test(
+                message.content.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/giu, "d"),
+              ))
+          ) {
+            const order = await tx.shopOrder.findFirst({
+              where: { externalConversationId: conversation.id, state: "waiting" },
+              select: { id: true },
+              orderBy: { createdAt: "desc" },
+            });
+            if (order) {
+              const { id } = await createCustomerAction(tx, conversation, {
+                kind: "reply",
+                status: "pending",
+                summary: `Bạn kiểm tra giúp tiền chuyển khoản cho đơn ${order.id} nhé.\n${message.content.slice(0, 400)}`,
+              });
+              await this.deps.jobs.enqueueIn(tx, customerActionJob(id));
+              quiet = true;
+            }
+          }
           quiet ||= paused;
           await tx.externalConversation.update({
             where: { id: conversation.id },

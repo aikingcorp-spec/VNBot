@@ -65,6 +65,7 @@ const LABELS: Record<BuiltinToolName | RetiredToolName, () => string> = {
   shop_products: () => t`Look up shop products`,
   send_shop_file: () => t`Send a shop file`,
   read_customer_file: () => t`Read a customer's file`,
+  create_order: () => t`Create order`,
   ask_shop: () => t`Ask the shop's owner`,
   make_customer_image: () => t`Make a picture for a customer`,
   note_customer: () => t`Note about a customer`,

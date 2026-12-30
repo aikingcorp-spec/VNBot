@@ -11,6 +11,36 @@ export const CUSTOMER_STUCK_MAX = 300;
 const CUSTOMER_ANSWERS_MAX = 200;
 export const CUSTOMER_TEXT_MAX = 4_000;
 
+// NAPAS transfer BINs, from https://api.vietqr.io/v2/banks (transferSupported).
+export const SHOP_BANKS = {
+  ACB: "970416",
+  Agribank: "970405",
+  BIDV: "970418",
+  HDBank: "970437",
+  MBBank: "970422",
+  Sacombank: "970403",
+  Techcombank: "970407",
+  TPBank: "970423",
+  VIB: "970441",
+  Vietcombank: "970436",
+  VietinBank: "970415",
+  VPBank: "970432",
+} as const;
+export const ReceivingAccountSchema = z.strictObject({
+  bank: z.enum(Object.keys(SHOP_BANKS) as (keyof typeof SHOP_BANKS)[]),
+  number: z.string().regex(/^[0-9]{6,19}$/),
+  holder: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[\p{L}\p{M} .'-]+$/u),
+});
+export type ReceivingAccount = z.infer<typeof ReceivingAccountSchema>;
+export const OrderAmount = z.number().int().positive().max(999_999_999);
+export const OrderState = z.enum(["waiting", "paid", "cancelled"]);
+export const OrderSummary = z.object({ code: Id, total: OrderAmount, state: OrderState });
+
 /** What the owner of a shop set for its bot on one channel. The server holds the bot to it. */
 export const CustomerCareSchema = z.object({
   /** How to talk, and what the shop sells and promises. The bot knows only this about the shop. */
@@ -39,6 +69,7 @@ export const CustomerCareSchema = z.object({
   products: z
     .object({ collectionId: Id, fieldIds: z.array(z.string().max(80)).min(1).max(60) })
     .nullable(),
+  receivingAccount: ReceivingAccountSchema.nullish(),
   /** The only files a customer can be sent. */
   files: z.array(z.object({ artifactId: Id, name: z.string().max(255) })).max(CUSTOMER_FILES_MAX),
   /** Whether the bot makes AI pictures for customers. */
@@ -62,6 +93,7 @@ export const DEFAULT_CUSTOMER_CARE: CustomerCare = {
   repliesWhenOn: "auto",
   newCustomers: "answer",
   products: null,
+  receivingAccount: null,
   files: [],
   images: "off",
   imagesADay: 20,
@@ -111,6 +143,7 @@ const CustomerActionSchema = z.object({
   id: Id,
   chatId: Id,
   customer: z.string(),
+  orderCode: Id.optional(),
   provider: z.string(),
   /** The shop channel they wrote to. */
   channelId: z.string(),
@@ -159,6 +192,7 @@ export const customerCareRpc = {
       z.object({
         actionId: Id,
         send: z.boolean(),
+        transferVnd: OrderAmount.optional(),
         /** The owner's own wording in place of the bot's. */
         text: z.string().trim().min(1).max(CUSTOMER_TEXT_MAX).optional(),
         /** Keeps the answer for the next customer who asks. */
@@ -166,6 +200,9 @@ export const customerCareRpc = {
       }),
     )
     .output(CustomerActionSchema),
+  setOrderState: oc
+    .input(z.object({ chatId: Id, code: Id, state: OrderState }))
+    .output(z.boolean()),
   pages: oc.output(z.array(ShopPageSchema)),
   pinPage: oc.input(z.object({ pageId: Id, pinned: z.boolean() })).output(z.array(ShopPageSchema)),
 };

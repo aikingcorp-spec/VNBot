@@ -1,7 +1,8 @@
 import type { Actor, CollectionField, CustomerChat } from "@rakazo/contracts";
 import type { PrismaClient } from "../database/client.js";
 import { listCustomerActions } from "./customer-care.js";
-import { listCustomerChats } from "./customer-chats.js";
+import { customerChatWhere, listCustomerChats } from "./customer-chats.js";
+import { orderDetails } from "./shop-orders.js";
 
 type Row = { id: string; values: Record<string, unknown>; createdAt: string; updatedAt: string };
 
@@ -54,6 +55,49 @@ const SHOP_LISTS = {
         createdAt: chat.createdAt,
         updatedAt: chat.updatedAt,
       })),
+  },
+  "shop-orders": {
+    name: "Đơn hàng",
+    fields: [
+      text("code", "Mã đơn", true),
+      text("customer", "Khách"),
+      text("chat", "Cuộc trò chuyện"),
+      text("items", "Món × số lượng × đơn giá"),
+      { id: "total", name: "Tổng tiền", type: "number" as const },
+      text("note", "Ghi chú"),
+      text("state", "Tình trạng"),
+      time("at", "Lúc"),
+    ],
+    rows: async (prisma: PrismaClient, reader: Actor): Promise<Row[]> => {
+      const orders = await prisma.shopOrder.findMany({
+        where: { externalConversation: await customerChatWhere(prisma, reader) },
+        include: {
+          externalConversation: { select: { displayName: true, participantNames: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 200,
+      });
+      return orders.map((row) => {
+        const { items, note } = orderDetails(row);
+        const chat = row.externalConversation;
+        const at = row.createdAt.toISOString();
+        return {
+          id: row.id,
+          createdAt: at,
+          updatedAt: row.updatedAt.toISOString(),
+          values: {
+            code: row.id,
+            customer: chat.displayName ?? chat.participantNames[0] ?? "",
+            chat: row.externalConversationId,
+            items: items.map((i) => `${i.product} × ${i.quantity} × ${i.unitPrice}`).join("\n"),
+            total: row.total,
+            note,
+            state: row.state,
+            at,
+          },
+        };
+      });
+    },
   },
   "shop-actions": {
     name: "Nhật ký cửa hàng",

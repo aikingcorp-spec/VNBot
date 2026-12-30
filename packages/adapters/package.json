@@ -100,6 +100,7 @@
     "sendblue": "3.24.8",
     "sharp": "0.35.6",
     "smol-toml": "1.9.1",
+    "toqr": "0.1.1",
     "typebox": "1.4.9",
     "undici": "8.14.1",
     "werift": "0.29.4",

@@ -4281,6 +4281,7 @@ model ExternalConversation {
   thread                   Thread?
   messages                 ExternalMessage[]
   customerActions          CustomerAction[]
+  shopOrders               ShopOrder[]
   createdAt                DateTime          @default(now())
   updatedAt                DateTime          @updatedAt
 
@@ -4593,6 +4594,7 @@ model MessagingInstallation {
 
 /// How the shop's bot looks after customers on one connected channel; defaults apply without one.
 model CustomerChannel {
+  receivingAccount Json?
   id          String   @id @default(cuid())
   provider    String
   /// The ExternalConversation.workspaceId its chats carry.
@@ -4614,6 +4616,7 @@ model CustomerChannel {
 
 /// What a bot did or wants to do for a customer beyond answering: the owner's shop journal.
 model CustomerAction {
+  orderCode String?
   id                     String               @id @default(cuid())
   spaceId                String
   space                  Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -4645,6 +4648,24 @@ model CustomerAction {
   @@index([externalConversationId, status])
   @@index([botId])
   @@map("customer_actions")
+}
+
+model ShopOrder {
+  /// Short transfer reference printed on the QR.
+  id String @id
+  spaceId String
+  userId String
+  externalConversationId String
+  externalConversation ExternalConversation @relation(fields: [externalConversationId], references: [id], onDelete: Cascade)
+  details Json
+  total Int
+  state String @default("waiting")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([externalConversationId, state])
+  @@index([spaceId, createdAt])
+  @@map("shop_orders")
 }
 
 model MessagingInstallSession {

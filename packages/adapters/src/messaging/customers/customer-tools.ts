@@ -21,10 +21,13 @@ import { listAgentSkillRecords } from "../../tools/skill-tools.js";
 import { tooManyWaiting } from "./customer-day.js";
 import { readCustomerFile } from "./customer-files.js";
 import { makeCustomerImage } from "./customer-images.js";
+import { askPrice, prepareOrder } from "./customer-order.js";
 import { writeToCustomer } from "./customer-send.js";
 import {
   ASK_SHOP,
   askShopArgs,
+  CREATE_ORDER,
+  createOrderArgs,
   MAKE_CUSTOMER_IMAGE,
   MESSAGE_CUSTOMER,
   makeCustomerImageArgs,
@@ -41,6 +44,7 @@ import {
   sendShopFileArgs,
   shopProductsArgs,
 } from "./customer-tools.tool-definition.js";
+import { sendApprovedTransfer } from "./order-delivery.js";
 import { plainName } from "./owner-words.js";
 import {
   applyShopCustomer,
@@ -127,6 +131,21 @@ export const customerToolHandlers: ToolHandlers = {
     });
   },
 
+  [CREATE_ORDER]: async (ctx, call) => {
+    const chat = await customerChat(ctx);
+    if (!chat) return call.finish(refused);
+    const parsed = createOrderArgs.safeParse(call.args);
+    if (!parsed.success) return call.finish(askPrice);
+    const result = await prepareOrder(
+      ctx.deps.prisma,
+      chat,
+      ctx.runId,
+      parsed.data,
+      ctx.run.prompt,
+    );
+    if ("ok" in result) await changed(ctx);
+    return call.finish(result);
+  },
   [SEND_SHOP_FILE]: async (ctx, call) => {
     const input = sendShopFileArgs.safeParse(call.args);
     if (!input.success) return call.finish(misused(input.error));
@@ -275,6 +294,7 @@ export const customerToolHandlers: ToolHandlers = {
         answers: care.answers,
         files: care.files.map(({ name }) => name),
         productList: care.products,
+        receivingAccount: care.receivingAccount,
         skills: skills
           .filter(({ id: skill }) => care.skills.includes(skill))
           .map(({ name }) => name),
@@ -292,6 +312,7 @@ export const customerToolHandlers: ToolHandlers = {
   },
 
   [SHOP_SETUP]: async (ctx, call) => {
+    if (ctx.source.customerRun || ctx.source.messagingChannelRun) return call.finish(refused);
     const prepared = PreparedShopSetup.parse(call.args);
     const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
     const { channelIds, answering, care } = prepared;
@@ -303,6 +324,7 @@ export const customerToolHandlers: ToolHandlers = {
   },
 
   [SHOP_CUSTOMER]: async (ctx, call) => {
+    if (ctx.source.customerRun || ctx.source.messagingChannelRun) return call.finish(refused);
     const change = PreparedShopCustomer.parse(call.args);
     await applyShopCustomer(ctx, change);
     await changed(ctx);
@@ -310,10 +332,23 @@ export const customerToolHandlers: ToolHandlers = {
   },
 
   [MESSAGE_CUSTOMER]: async (ctx, call) => {
-    const { chatId, name, text, artifactIds, scheduled } = PreparedCustomerMessage.parse(call.args);
+    if (ctx.source.customerRun || ctx.source.messagingChannelRun) return call.finish(refused);
+    const { chatId, name, text, artifactIds, scheduled, transferVnd } =
+      PreparedCustomerMessage.parse(call.args);
     const { prisma, messagingDelivery: delivery } = ctx.deps;
     if (!delivery) return call.finish({ error: "The channel is not available right now." });
     const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
+    if (transferVnd) {
+      if (ctx.source.messagingChannelRun || !ctx.source.ownerStartedRun)
+        return call.finish(refused);
+      await sendApprovedTransfer({ prisma, delivery }, actor, {
+        chatId,
+        amount: transferVnd,
+        nonce: call.effectKey,
+      });
+      await changed(ctx);
+      return call.finish({ ok: true, sent_to: name });
+    }
     const status = await writeToCustomer({ prisma, delivery }, actor, {
       timer: scheduled ? ctx.run : undefined,
       chatId,
@@ -353,6 +388,7 @@ export const customerToolHandlers: ToolHandlers = {
         channel: chat.provider,
         answering: chat.paused ? "owner" : chat.botName,
         lastAt: chat.updatedAt,
+        ...(chat.order && { order: chat.order }),
         ...(chat.about && { about: chat.about }),
         ...chat.note,
       })),

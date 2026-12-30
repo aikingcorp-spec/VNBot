@@ -10,11 +10,19 @@ import {
 /** What the shop lets a customer hear of its product list. */
 export async function shopProducts(
   prisma: PrismaClient,
-  chat: { spaceId: string; userId: string; provider: string; workspaceId: string },
+  chat: ShopChat,
+  options: { query?: string; limit?: number } = {},
+) {
+  return (await shopCatalog(prisma, chat, options))?.rows ?? [];
+}
+type ShopChat = { spaceId: string; userId: string; provider: string; workspaceId: string };
+export async function shopCatalog(
+  prisma: PrismaClient,
+  chat: ShopChat,
   { query, limit = 200 }: { query?: string; limit?: number } = {},
-): Promise<Record<string, unknown>[]> {
+) {
   const { products } = await customerCare(prisma, chat);
-  if (!products) return [];
+  if (!products) return null;
   const actor = { spaceId: chat.spaceId, userId: chat.userId };
   try {
     const collection = await requireVisibleCollection(prisma, actor, products.collectionId);
@@ -27,7 +35,7 @@ export async function shopProducts(
       ...(query && { query, fieldIds: products.fieldIds, closest: true }),
       limit,
     });
-    return records.map(({ values }) =>
+    const rows = records.map(({ values }) =>
       Object.fromEntries(
         shown.flatMap((field) => {
           const value = values[field.id];
@@ -37,9 +45,10 @@ export async function shopProducts(
         }),
       ),
     );
+    return { products, shown, rows };
   } catch (error) {
     // The list was removed or taken back: the bot has no products to speak of.
-    if (error instanceof ClientError) return [];
+    if (error instanceof ClientError) return null;
     throw error;
   }
 }

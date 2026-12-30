@@ -481,6 +481,7 @@ function CustomerThread({
           {chat.note.nextStep ? ` → ${chat.note.nextStep}` : ""}
         </p>
       ) : null}
+      {chat.order ? <ChatOrder chatId={chat.id} order={chat.order} /> : null}
       <div
         data-testid="customer-messages"
         className="rk-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4"
@@ -549,7 +550,43 @@ function CustomerThread({
   );
 }
 
-/** What the bot should know about this one customer, in the owner's words. */
+function ChatOrder({
+  chatId,
+  order,
+}: {
+  chatId: string;
+  order: NonNullable<CustomerChat["order"]>;
+}) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const save = useSave({
+    save: (state: typeof order.state, client) =>
+      client.messaging.customers.setOrderState({ chatId, code: order.code, state }),
+    stale: [queries.messaging.customers.key()],
+    failed: t`Could not save`,
+  });
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-body-sm">
+      <span>
+        {order.code} · {order.total.toLocaleString("vi-VN")} đ
+      </span>
+      <OptionSelect
+        size="sm"
+        className="w-fit"
+        aria-label={t`Order status`}
+        disabled={save.pending}
+        value={order.state}
+        options={[
+          { value: "waiting", label: t`Waiting for transfer` },
+          { value: "paid", label: t`Payment received` },
+          { value: "cancelled", label: t`Cancelled` },
+        ]}
+        onValueChange={(state) => save.run(state as typeof order.state)}
+      />
+    </div>
+  );
+}
+
 function About({ chat }: { chat: CustomerChat }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();

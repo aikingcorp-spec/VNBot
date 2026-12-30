@@ -1125,6 +1125,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
         },
       ],
       ["messaging/customers/actions"],
+      [
+        "messaging/customers/setOrderState",
+        { chatId: "missing-chat", code: "DHDEMO", state: "paid" },
+      ],
       ["messaging/customers/decide", { actionId: "missing-action", send: false }],
       ["messaging/customers/pages"],
       ["messaging/customers/setAnswering", { on: false }],

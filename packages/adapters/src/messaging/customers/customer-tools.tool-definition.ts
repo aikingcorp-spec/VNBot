@@ -1,9 +1,27 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { CUSTOMER_STUCK_MAX } from "@rakazo/contracts";
+import {
+  CUSTOMER_STUCK_MAX,
+  OrderAmount,
+  OrderState,
+  ReceivingAccountSchema,
+} from "@rakazo/contracts";
 import { z } from "zod";
 
 export const SHOP_PRODUCTS = "shop_products";
 export const SEND_SHOP_FILE = "send_shop_file";
+export const CREATE_ORDER = "create_order";
+export const createOrderArgs = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        product: z.string().trim().min(1).max(200),
+        quantity: z.number().int().min(1).max(99),
+      }),
+    )
+    .min(1)
+    .max(20),
+  note: z.string().trim().max(300).optional(),
+});
 export const ASK_SHOP = "ask_shop";
 export const READ_CUSTOMER_FILE = "read_customer_file";
 export const MAKE_CUSTOMER_IMAGE = "make_customer_image";
@@ -42,6 +60,7 @@ export const noteCustomerArgs = z.object({
   next_step: z.string().trim().max(300).optional(),
 });
 export const shopSetupArgs = z.object({
+  receiving_account: ReceivingAccountSchema.nullish(),
   channel: z.string().max(300).optional(),
   guide: z.string().trim().max(8_000).optional(),
   files: z.array(z.string().trim().min(1).max(255)).max(20).optional(),
@@ -62,11 +81,13 @@ export const shopSetupArgs = z.object({
   replies_a_day: z.number().int().min(1).max(2_000).optional(),
 });
 export const shopCustomerArgs = z.object({
+  order: z.object({ code: z.string().regex(/^DH[A-F0-9]{12}$/), state: OrderState }).optional(),
   customer: z.string().trim().min(1).max(150),
   bot_answers: z.boolean().optional(),
   about: z.string().trim().max(1_000).optional(),
 });
 export const messageCustomerArgs = z.object({
+  transfer_vnd: OrderAmount.optional(),
   customer: z.string().trim().min(1).max(150),
   text: z.string().trim().max(4_000).optional(),
   files: z.array(z.string().trim().min(1).max(255)).max(5).optional(),
@@ -83,6 +104,12 @@ const offered: ConnectorTool[] = [
       "Look up the shop's products, prices, stock and whatever else it lists. Quote only what it returns. query: a few telling words, in any order, with accents or without; the best matches come first. Omit it to list them.",
     inputSchema: schema(shopProductsArgs),
     readOnly: true,
+  },
+  {
+    name: CREATE_ORDER,
+    description:
+      "After agreement, request a transfer QR for the exact product names in shop_products and quantities. Only a short delivery note is optional. Never supply prices or account details. Use ask_shop instead for discounts, special prices, payment claims or any uncertainty. The server sends the instructions with this reply. Do not repeat them.",
+    inputSchema: schema(createOrderArgs),
   },
   {
     name: SEND_SHOP_FILE,
@@ -144,6 +171,7 @@ const ownerTools: ConnectorTool[] = [
       "guide: who you are to the people who write there, what you help with, how you talk, and every fact they may hear, in the owner's facts only. It can be a shop, a class, support, a community or anything else.",
       "files: names of files customers may get, sent in this chat or listed already.",
       "skills: names of the skills you use with customers.",
+      "receiving_account: bank, number and holder for VietQR. Only from the owner's own words in this message. null disables transfers.",
       "product_list: a list and the field ids customers may hear, never costs; null stops using it.",
       "forget_answers: questions whose approved answer no longer holds.",
       "answer_customers: false switches you off for every customer there until it is true again.",
@@ -159,13 +187,13 @@ const ownerTools: ConnectorTool[] = [
   {
     name: SHOP_CUSTOMER,
     description:
-      "Change how you treat one customer when the owner asks: whether you answer them (bot_answers), and what the owner says about them (about), such as a wholesale price that is theirs alone. about replaces what was there, so repeat what still holds from shop_overview; empty clears it. bot_answers true also answers what a new customer already wrote. Nothing is sent by the note itself. customer: their name, or their id from shop_overview.",
+      "order: only when the owner confirms a specific order by code, set its state to paid, cancelled or waiting. Never infer payment from a customer. Change how you treat one customer when the owner asks: whether you answer them (bot_answers), and what the owner says about them (about), such as a wholesale price that is theirs alone. about replaces what was there, so repeat what still holds from shop_overview; empty clears it. bot_answers true also answers what a new customer already wrote. Nothing is sent by the note itself. customer: their name, or their id from shop_overview.",
     inputSchema: schema(shopCustomerArgs),
   },
   {
     name: MESSAGE_CUSTOMER,
     description:
-      "Send one customer or known work group a message, a picture or a file, in their own Zalo or Telegram chat, only when the owner asks you to send it. It goes out at once: for recurring group posts use schedule_create with postToGroup. customer: their name, or their id from shop_overview. text: the words as the shop would write them. files: a picture you made, a file the owner sent here or one of the shop's files, by artifactId or name. Who answers them stays as it is. To show the owner a draft first, write it in this chat instead.",
+      "transfer_vnd: send a customer just a transfer QR and bank details for the exact whole VND the owner explicitly asks for, without text or files. Send one customer or known work group a message, a picture or a file, in their own Zalo or Telegram chat, only when the owner asks you to send it. It goes out at once: for recurring group posts use schedule_create with postToGroup. customer: their name, or their id from shop_overview. text: the words as the shop would write them. files: a picture you made, a file the owner sent here or one of the shop's files, by artifactId or name. Who answers them stays as it is. To show the owner a draft first, write it in this chat instead.",
     inputSchema: schema(messageCustomerArgs),
   },
 ];
