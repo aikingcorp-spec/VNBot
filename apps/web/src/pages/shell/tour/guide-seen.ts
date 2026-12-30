@@ -19,3 +19,15 @@ export function markSeen(key: string, id: string) {
     // The list also reads completed tasks from the account.
   }
 }
+
+/** Where the first walk stands on this device: null before it, a step's id during it, "1" after. */
+export function firstWalk(userId: string | null | undefined, next?: string): string | null {
+  const key = `rakazo:tour-offered:${userId}`;
+  try {
+    if (next) localStorage.setItem(key, next);
+    return localStorage.getItem(key);
+  } catch {
+    // Without storage it would come back on every visit.
+    return "1";
+  }
+}

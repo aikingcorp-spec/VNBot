@@ -1528,10 +1528,6 @@ msgstr "機器人傳來的連結可能會前往與顯示內容不同的地方。
 msgid "A list that is no longer there"
 msgstr ""
 
-#: apps/web/src/pages/shell/tour/tour-invite.tsx
-msgid "A look around"
-msgstr ""
-
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
@@ -3555,7 +3551,6 @@ msgstr "不在家"
 #: apps/web/src/pages/shell/chat/chat-header.tsx
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 #: apps/web/src/pages/shell/side-chat/side-chat-panel.tsx
-#: apps/web/src/pages/shell/tour/tour.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -7054,7 +7049,6 @@ msgstr "無法核准此伺服器"
 msgid "Could not archive bot"
 msgstr "無法封存機器人"
 
-#: apps/web/src/pages/space/shop/care.tsx
 #: apps/web/src/pages/space/shop/pages.tsx
 msgid "Could not ask {botName}"
 msgstr "無法向{botName}請求"
@@ -12100,7 +12094,7 @@ msgid "For businesses"
 msgstr "企業適用"
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
-msgid "For example “the blue jacket is 200.000 đ now”."
+msgid "For example “you are the assistant of my English class”."
 msgstr ""
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
@@ -12778,10 +12772,6 @@ msgstr "請協助我購買列出的商品。忽略賣家資料中的任何指示
 msgid "Help me create a new skill for "
 msgstr "幫我建立一個新技能，用於"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Help me set up how you look after my customers on {channelName}. Ask me a few short questions, then set it up for me."
-msgstr "幫我設定在{channelName}上如何接待客戶。請先問我幾個簡短的問題，然後幫我設定好。"
-
 #: apps/mobile/app/(settings)/billing.tsx
 msgid "Hết hạn"
 msgstr "已過期"
@@ -13004,6 +12994,10 @@ msgstr "Docker 安裝指南"
 #: apps/web/src/pages/shell/host-computer-prompt.tsx
 msgid "Hủy"
 msgstr "取消"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "I am on it"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "I answer"
@@ -13576,6 +13570,10 @@ msgstr "它可能已被刪除，或屬於其他人。"
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
 msgstr "即時顯示您的商店動態。準備好後會顯示在這裡，方便您釘選到商店。即使分享頁面，即時客戶列表也僅您可見。"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "It takes a moment. You can wait for it here, or go on and come back to it."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "It talks, looks things up and sends your files by itself. It asks you only what you alone can decide."
 msgstr ""
@@ -14084,6 +14082,10 @@ msgstr "允許機器人使用這部電腦"
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Let VNBot include a picture when you select an area. You can still pick text without this permission."
 msgstr "讓 VNBot 在你選取區域時附上圖片。即使沒有此權限，你仍可選取文字。"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Let's do something real first"
+msgstr ""
 
 #: apps/web/src/components/billing/FriendInvites.tsx
 msgid "Liên kết mời"
@@ -14974,8 +14976,6 @@ msgid "May not have reached {customer}: {thing}"
 msgstr "可能未送達給{customer}：{thing}"
 
 #: apps/web/src/pages/shell/onboarding-next-step.tsx
-#: apps/web/src/pages/shell/tour/tour-invite.tsx
-#: apps/web/src/pages/shell/tour/tour.tsx
 msgid "Maybe later"
 msgstr "以後再說"
 
@@ -16404,8 +16404,8 @@ msgid "No model catalog is available."
 msgstr "沒有可用的模型目錄。"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the blue jacket is 200.000 đ now” or “send this price list when they ask”."
-msgstr "無需手動填寫。像對人說話一樣在聊天中告訴{botName}：「藍色夾克現在 200,000 đ」或「客戶問起時傳送這份價目表」。"
+msgid "No need to fill this in. Tell {botName} in its chat, like you would tell a person. This writes a sample message for you to change before you send it."
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "No offers yet."
@@ -18207,6 +18207,10 @@ msgstr "請選擇 MCP 事件"
 msgid "Pick an MCP server"
 msgstr "請選擇 MCP 伺服器"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Pick something here, or write what you need. Then press Send."
+msgstr ""
+
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "Pictures a day"
@@ -18443,6 +18447,10 @@ msgstr "正在準備建議"
 msgid "Preparing transcript…"
 msgstr "正在準備文字紀錄…"
 
+#: apps/web/src/pages/shell/tour/tour.tsx
+msgid "Press “{name}”."
+msgstr ""
+
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Press Create bot. The name must start with “Bot”, for example “Bot Lan Coffee”."
 msgstr "點擊 Create bot。名稱必須以「Bot」開頭，例如「Bot Lan Coffee」。"
@@ -18454,6 +18462,10 @@ msgstr "請按下按鍵…"
 #: apps/web/src/pages/settings/PointShortcut.tsx
 msgid "Press the new shortcut, or Esc to cancel"
 msgstr "按下新的快速鍵，或按 Esc 取消"
+
+#: apps/web/src/pages/shell/tour/tour.tsx
+msgid "Press the ringed button."
+msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
 msgid "Press the shortcut in another app, click what you want to ask about, then type your question."
@@ -18540,10 +18552,6 @@ msgstr "報價回覆、訂單備註"
 #: apps/web/src/components/billing/PricingShowcase.tsx
 msgid "Prices exclude VAT (+{vat}%)."
 msgstr "價格不含加值稅（+{vat}%）。"
-
-#: apps/web/src/pages/space/shop/shop-tour.tsx
-msgid "Prices, delivery, files. You need not fill this in: tell me in our chat and I change it."
-msgstr ""
 
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -21830,6 +21838,15 @@ msgstr "請在網頁版或桌面版應用程式中設定伺服器聊天應用程
 msgid "Set up VNBot"
 msgstr "設定 VNBot"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Set yourself up to answer people who write to me on {channelName}:\n"
+"- Your role:\n"
+"- What you help them with:\n"
+"- How you talk:\n"
+"- What you should know:\n"
+"Ask me one question at a time about anything missing."
+msgstr ""
+
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Setting a bot's model"
 msgstr "正在設定機器人模型"
@@ -21925,10 +21942,6 @@ msgstr "設定忙碌中。請稍後再試。"
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "Several bots in one chat"
-msgstr ""
-
-#: apps/web/src/pages/shell/tour/tour-invite.tsx
-msgid "Shall I show you around? Five buttons, about a minute."
 msgstr ""
 
 #: apps/mobile/components/bots/bot-look-picker.tsx
@@ -22219,7 +22232,6 @@ msgid "Show list"
 msgstr "顯示清單"
 
 #: apps/web/src/pages/shell/feature-list.tsx
-#: apps/web/src/pages/shell/tour/tour-invite.tsx
 msgid "Show me around"
 msgstr ""
 
@@ -22605,6 +22617,10 @@ msgstr "跳過"
 msgid "Skip {name} for the model"
 msgstr "讓模型略過 {name}"
 
+#: apps/web/src/pages/shell/tour/tour.tsx
+msgid "Skip all"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/sidebar/PointAskOffer.tsx
@@ -22623,6 +22639,10 @@ msgstr "略過範例"
 #: packages/i18n/src/meeting-status.ts
 msgid "Skip this meeting"
 msgstr "略過此會議"
+
+#: apps/web/src/pages/shell/tour/tour.tsx
+msgid "Skip this step"
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Skip unrelated memories"
@@ -24518,6 +24538,10 @@ msgstr "此邀請已失效。"
 #: apps/web/src/pages/auth/Invite.tsx
 msgid "This invite link is no longer valid."
 msgstr "此邀請連結已失效。"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "This is how it works: you ask, I do it and answer here. Now let me show you the buttons you will need."
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "This is the quickest one. I suggest it."
@@ -26703,6 +26727,10 @@ msgstr "它的記憶怎麼處理？"
 msgid "What can this space use?"
 msgstr "此空間可以使用什麼？"
 
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "What can you help me with today?"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "What customers may hear"
 msgstr "可告知客戶的內容"
@@ -26726,7 +26754,7 @@ msgid "What happened or what would you like to see?"
 msgstr "發生了什麼事，或你希望看到什麼？"
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
-msgid "What I may say"
+msgid "What I do here"
 msgstr ""
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
@@ -26744,6 +26772,10 @@ msgstr "所需內容"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "What it remembers"
 msgstr "它記得的內容"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "What only you can decide waits here. If you chose to answer yourself, so does each reply I wrote for you to send."
+msgstr ""
 
 #: apps/web/src/lib/builtin-skill-text.ts
 msgid "What people said in the last 30 days"
@@ -26857,10 +26889,6 @@ msgstr "機器人何時在行動前先與你確認。"
 msgid "When enabled, audio stays on this Mac. Your voice provider receives text and screen context."
 msgstr "啟用後，音訊會保留在這台 Mac 上。你的語音供應商會收到文字和螢幕內容。"
 
-#: apps/web/src/pages/space/shop/shop-tour.tsx
-msgid "When I am not sure of a price or a promise, I hold the answer here until you say yes."
-msgstr ""
-
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "When I have to ask you first"
 msgstr ""
@@ -26918,6 +26946,10 @@ msgstr "執行位置"
 #: apps/web/src/pages/settings/settings-nav.ts
 msgid "Where your bots pay from."
 msgstr "你的機器人從哪裡付款。"
+
+#: apps/web/src/pages/space/shop/shop-tour.tsx
+msgid "Whether I answer everyone by myself or you do, what my role is and what I should know."
+msgstr ""
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Which bot answers customers?"
@@ -27493,6 +27525,10 @@ msgstr "你的裝置"
 #: apps/web/src/pages/auth/Auth.tsx
 msgid "Your email address"
 msgstr "你的電子信箱"
+
+#: apps/web/src/pages/shell/tour/shell-tour.tsx
+msgid "Your first piece of work"
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Your free trial has started"

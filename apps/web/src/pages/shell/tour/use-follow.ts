@@ -12,7 +12,7 @@ export type Followed = {
 
 const LOOK_EVERY_MS = 150;
 
-const visible = (el: HTMLElement | null | undefined) =>
+export const visible = (el: HTMLElement | null | undefined) =>
   el?.getClientRects().length && !el.closest('[inert],[aria-hidden="true"],[hidden]') ? el : null;
 
 /** An open dialog makes the page behind it inert, so the guide has to stand inside it. */
@@ -26,33 +26,54 @@ function standIn(target: HTMLElement | null): HTMLElement {
   );
 }
 
+/** Long enough for a place to open; after that the button is not coming by itself. */
+const LOST_MS = 3_000;
+
 /**
- * Where the button of step `at` is on screen, followed while its page opens, scrolls or resizes,
- * and the element the guide can stand in beside it. `begin` runs once a step, `onFound` once its
- * button is there.
+ * Where step `at` is on screen: what it is about once that is open, else the next button on the
+ * way there. It is followed while the page opens, scrolls or resizes, with the element the guide
+ * can stand in beside it. `begin` runs once a step, `onArrive` once what it is about is there, and
+ * `onLost` when nothing of it can be found.
  */
 export function useFollow(
   at: number,
   find: () => HTMLElement | null | undefined,
-  { begin, onFound }: { begin: () => void; onFound: () => void },
+  way: () => (HTMLElement | null | undefined)[],
+  { begin, onArrive, onLost }: { begin: () => void; onArrive: () => void; onLost: () => void },
 ) {
+  const [on, setOn] = useState<{ el: HTMLElement; arrived: boolean } | null>(null);
   const [stand, setStand] = useState<HTMLElement>(() => document.body);
   const [rect, setRect] = useState<Followed | null>(null);
   const start = useEffectEvent(begin);
-  const found = useEffectEvent(onFound);
-  const target = useEffectEvent(() => visible(find()));
+  const arrive = useEffectEvent(onArrive);
+  const lose = useEffectEvent(onLost);
+  const target = useEffectEvent(() => {
+    const there = visible(find());
+    if (there) return { el: there, arrived: true };
+    const next = way().findLast((el) => visible(el));
+    return next ? { el: next, arrived: false } : null;
+  });
   const known = useRef<HTMLElement | null>(null);
+  const missing = useRef(0);
   useEffect(() => {
     known.current = null;
+    missing.current = Date.now();
     start();
   }, [at]);
   const look = useEffectEvent(() => {
-    const el = target();
-    if (el && el !== known.current) {
-      el.scrollIntoView?.({ block: "center", inline: "nearest" });
-      found();
+    const next = target();
+    const el = next?.el ?? null;
+    if (next && el !== known.current) {
+      next.el.scrollIntoView?.({ block: "center", inline: "nearest" });
+      if (next.arrived) arrive();
+    }
+    if (next) missing.current = Date.now();
+    else if (Date.now() - missing.current > LOST_MS) {
+      missing.current = Number.POSITIVE_INFINITY;
+      lose();
     }
     known.current = el;
+    setOn((was) => (was?.el === next?.el && was?.arrived === next?.arrived ? was : (next ?? null)));
     setStand(standIn(el));
     const box = el?.getBoundingClientRect();
     setRect((was) => {
@@ -66,5 +87,5 @@ export function useFollow(
   // Nothing tells when a place has opened, scrolled or moved, so it is looked for again.
   const now = useNow(LOOK_EVERY_MS);
   useEffect(() => look(), [at, now]);
-  return { stand, rect };
+  return { stand, rect, el: on?.el ?? null, arrived: on?.arrived === true };
 }

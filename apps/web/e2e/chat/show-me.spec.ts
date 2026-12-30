@@ -70,14 +70,29 @@ for (const width of [390, 1280]) {
     const tour = page.locator("[data-tour]");
     const arrived = () =>
       tour.evaluate((el) => Promise.allSettled(el.getAnimations().map((move) => move.finished)));
+    /** Presses the ringed button until what the step is about is open. */
+    const follow = async (id: string) => {
+      const next = tour.getByRole("button", { name: /^(Tiếp|Xong)$/ });
+      const ringed = page.locator(`[data-tour-ring="${id}"]`);
+      for (let press = 0; press < 8; press++) {
+        await expect(ringed).toBeVisible();
+        await arrived();
+        if (await next.isVisible()) return next;
+        await captureScreenshot(page, testInfo, `${width}-tour-${id}-press-${press}`);
+        const said = await tour.textContent();
+        const box = (await ringed.boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect.poll(() => tour.textContent()).not.toBe(said);
+      }
+      throw new Error(`the walk never reached ${id}`);
+    };
     for (const [index, id] of ["message", "model", "bot", "app", "routine"].entries()) {
       await expect(tour).toHaveAttribute("data-tour", id);
       await expect(tour).toContainText(`${index + 1}/5`);
-      await expect(page.locator(`[data-tour-ring="${id}"]`)).toBeVisible();
-      await arrived();
+      const next = await follow(id);
       await expect(tour).toBeInViewport({ ratio: 1 });
       await shot(`tour-${id}`);
-      await tour.getByRole("button", { name: index === 4 ? "Xong" : "Tiếp", exact: true }).click();
+      await next.click();
     }
     await expect(tour).toHaveAttribute("data-tour", "end");
     await shot("tour-end");
@@ -89,11 +104,10 @@ for (const width of [390, 1280]) {
       const id = (await tour.getAttribute("data-tour"))!;
       if (id === "end") break;
       walked.push(id);
-      await expect(page.locator(`[data-tour-ring="${id}"]`)).toBeVisible();
-      await arrived();
+      const next = await follow(id);
       await expect(tour).toBeInViewport({ ratio: 1 });
       await captureScreenshot(page, testInfo, `${width}-tour-${id}`);
-      await tour.getByRole("button", { name: /^(Tiếp|Xong)$/ }).click();
+      await next.click();
     }
     expect(walked.slice(0, 4)).toEqual(["skills", "mcp", "memory", "confirmations"]);
     await tour.getByRole("button", { name: "Đóng", exact: true }).click();

@@ -246,6 +246,7 @@ export function SidebarFooter({
               size="lg"
               className="w-full justify-start gap-2.5 font-normal"
               aria-label={t`Settings`}
+              data-onboarding-target="settings"
               onClick={onSettings}
             >
               <Settings className="text-muted-foreground" strokeWidth={1.75} />
@@ -255,6 +256,7 @@ export function SidebarFooter({
               variant="ghost"
               size="lg"
               className="w-full justify-start gap-2.5 font-normal"
+              data-onboarding-target="skills"
               onClick={onSkills}
             >
               <ScrollText className="text-muted-foreground" strokeWidth={1.75} />

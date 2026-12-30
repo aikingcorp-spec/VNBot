@@ -13,6 +13,7 @@ import type { ShellOverlay } from "./shell-overlay-url";
 
 type Routing = {
   setOverlay: (overlay: ShellOverlay) => void;
+  setMobileSidebarOpen: (open: boolean) => void;
   rightPanel: {
     setPanel: (next: Panel) => void;
     setModelFocusRequest: (fn: (value: number) => number) => void;
@@ -144,6 +145,7 @@ export function useShowMe(scope: PlaceScope | null, routing: Routing): Navigatio
 
   if (!scope) return null;
   const leave = () => {
+    routing.setMobileSidebarOpen(false);
     routing.setOverlay(null);
     routing.rightPanel.setPanel(null);
     routing.dialogs.setCreateBotOpen(false);

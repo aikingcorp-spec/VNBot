@@ -35,7 +35,14 @@ export function AddMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={t`Add custom`} />}
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t`Add custom`}
+            data-onboarding-target="add-source"
+          />
+        }
       >
         <Plus />
       </DropdownMenuTrigger>
@@ -64,7 +71,7 @@ export function AddMenu({
           </DropdownMenuItem>
         ) : null}
         {onOpenMcp ? (
-          <DropdownMenuItem onClick={onOpenMcp}>
+          <DropdownMenuItem data-onboarding-target="mcp" onClick={onOpenMcp}>
             <Trans>Manage MCP servers</Trans>
           </DropdownMenuItem>
         ) : null}

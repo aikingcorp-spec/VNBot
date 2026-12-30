@@ -15,8 +15,8 @@ import { useSidebarApps } from "./app-rail";
 import { OnboardingNextStep } from "./onboarding-next-step";
 import type { ShellOverlay } from "./shell-overlay-url";
 import { ShowMeContext, useShowMe } from "./show-me";
+import { firstWalk } from "./tour/guide-seen";
 import type { TourChapter } from "./tour/shell-tour";
-import { TourInvite, tourOffered } from "./tour/tour-invite";
 
 const FeatureList = lazyComponent(() =>
   import("./feature-list").then((module) => module.FeatureList),
@@ -150,7 +150,8 @@ export function useOnboardingGuide({
   const [requested, setRequested] = useState<string>();
   const manual = Boolean(botId && requested === botId);
   const [tour, setTour] = useState<TourChapter>();
-  const [invited, setInvited] = useState(() => tourOffered(userId));
+  /** Someone new is walked through from their first piece of work on, without being asked. */
+  const [walking, setWalking] = useState<boolean>();
   const hasShop = useSidebarApps().some(({ id }) => id === "customers");
   const openShopTour = () => navigate("/app/customers", { state: { tour: true } });
   const [followedFirstDayHere, setFollowedFirstDayHere] = useState(false);
@@ -193,6 +194,19 @@ export function useOnboardingGuide({
   const completed = new Set(
     checklist.data?.steps.filter((step) => step.completed).map((step) => step.id),
   );
+  const mine = messages.some(({ role, author }) => role === "user" && author?.id === userId);
+  const firstDayDone = status?.firstDay ? auto && followedFirstDayHere : !mine;
+  const walk = firstWalk(userId);
+  const newcomer =
+    ready &&
+    Boolean(snapshot && status && me && !me.needsModel) &&
+    status?.botId === botId &&
+    walk !== "1" &&
+    (walk !== null || firstDayDone);
+  if (newcomer && walking === undefined) {
+    setWalking(true);
+    setTour("basic");
+  }
   const visible =
     ready &&
     !overlay &&
@@ -224,9 +238,26 @@ export function useOnboardingGuide({
               chapter={tour}
               nav={nav}
               guide={active}
-              onChapter={setTour}
+              first={
+                walking && tour === "basic"
+                  ? {
+                      sent: mine,
+                      settled:
+                        !running &&
+                        messages.findLast(({ role }) => role === "bot" || role === "user")?.role ===
+                          "bot",
+                    }
+                  : undefined
+              }
+              onChapter={(next) => {
+                setWalking(false);
+                setTour(next);
+              }}
               onShop={hasShop ? openShopTour : undefined}
-              onClose={() => setTour(undefined)}
+              onClose={() => {
+                setWalking(false);
+                setTour(undefined);
+              }}
             />
           </Suspense>
         ) : null}
@@ -241,16 +272,7 @@ export function useOnboardingGuide({
       : undefined,
     /** What the slot above the composer shows, or `otherwise` when the guide has nothing. */
     offer: (otherwise: (paused: boolean) => React.ReactNode) =>
-      visible && auto && status?.completedRunId && !invited && !tour ? (
-        <TourInvite
-          guide={active}
-          onAnswer={(accepted) => {
-            setInvited(true);
-            tourOffered(userId, true);
-            if (accepted) setTour("basic");
-          }}
-        />
-      ) : visible && auto && snapshot && userId && botId && status && checklist.data ? (
+      visible && !tour && auto && snapshot && userId && botId && status && checklist.data ? (
         <OnboardingNextStep
           key={`${userId}:${botId}`}
           botId={botId}

@@ -14,6 +14,9 @@ export function shopTourSeen(userId: string | null | undefined, done = false): b
   }
 }
 
+const tabButton = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-testid="shop-tabs"] [data-tab="${id}"]`);
+
 /** The shop, explained by the bot that answers its customers. */
 export function ShopTour({
   guide,
@@ -28,16 +31,17 @@ export function ShopTour({
   const tab = (id: "today" | "chats" | "care" | "pages") => ({
     id,
     show: () => onTab(id),
-    find: () =>
-      document.querySelector<HTMLElement>(
-        '[data-testid="shop-tabs"] [role="tab"][aria-selected="true"]',
-      ),
+    way: () => [tabButton(id)],
+    find: () => {
+      const button = tabButton(id);
+      return button?.getAttribute("aria-selected") === "true" ? button : null;
+    },
   });
   const steps: TourStep[] = [
     {
       ...tab("today"),
       title: t`What waits for you`,
-      about: t`When I am not sure of a price or a promise, I hold the answer here until you say yes.`,
+      about: t`What only you can decide waits here. If you chose to answer yourself, so does each reply I wrote for you to send.`,
     },
     {
       ...tab("chats"),
@@ -46,9 +50,9 @@ export function ShopTour({
     },
     {
       ...tab("care"),
-      title: t`What I may say`,
-      about: t`Prices, delivery, files. You need not fill this in: tell me in our chat and I change it.`,
-      example: t`For example “the blue jacket is 200.000 đ now”.`,
+      title: t`What I do here`,
+      about: t`Whether I answer everyone by myself or you do, what my role is and what I should know.`,
+      example: t`For example “you are the assistant of my English class”.`,
     },
     {
       ...tab("pages"),
@@ -59,7 +63,6 @@ export function ShopTour({
       id: "switch",
       title: t`The one switch`,
       about: t`Off, and I answer nobody on any account. On, and each goes back to how it was.`,
-      show: () => onTab("today"),
       find: () => document.querySelector<HTMLElement>('[data-testid="shop-answering"]'),
     },
   ];

@@ -30,12 +30,14 @@ export function AskBotButton({
   label,
   variant = "secondary",
   size = "default",
+  disabled,
 }: {
   bots: readonly AskBotTarget[];
   prompt: string;
   label?: ReactNode;
   variant?: "default" | "secondary";
   size?: "sm" | "default";
+  disabled?: boolean;
 }) {
   const navigate = useNavigate();
   const activeBots = bots.filter((bot) => !bot.archivedAt);
@@ -55,7 +57,12 @@ export function AskBotButton({
 
   if (activeBots.length === 1) {
     return (
-      <Button variant={variant} size={size} onClick={() => openBotWithPrompt(activeBots[0]!)}>
+      <Button
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        onClick={() => openBotWithPrompt(activeBots[0]!)}
+      >
         <MessageCircle data-icon="inline-start" aria-hidden="true" />
         {buttonLabel}
       </Button>
@@ -64,7 +71,7 @@ export function AskBotButton({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant={variant} size={size} />}>
+      <DropdownMenuTrigger render={<Button variant={variant} size={size} disabled={disabled} />}>
         <MessageCircle data-icon="inline-start" aria-hidden="true" />
         {buttonLabel}
         <ChevronDown data-icon="inline-end" aria-hidden="true" />

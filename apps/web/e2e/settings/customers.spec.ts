@@ -153,8 +153,14 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await expect(tour).toContainText("1/5");
   await captureScreenshot(page, testInfo, "shop-tour");
   await tour.getByRole("button", { name: "Tiếp", exact: true }).click();
-  await expect(tour).toContainText("2/5");
-  await tour.getByRole("button", { name: "Để sau" }).click();
+  // The person presses each tab themselves, and nothing else meanwhile.
+  await expect(tour).toContainText("Bấm vào “Khách hàng”");
+  await expect(
+    view.getByRole("tab", { name: "Chăm khách" }).click({ timeout: 1000 }),
+  ).rejects.toThrow();
+  await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
+  await expect(tour).toContainText("Mọi khách");
+  await tour.getByRole("button", { name: "Bỏ qua hết" }).click();
   await expect(tour).toHaveCount(0);
   await page.reload();
   const waiting = view.getByTestId("shop-waiting");

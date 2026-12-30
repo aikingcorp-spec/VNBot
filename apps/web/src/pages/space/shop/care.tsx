@@ -21,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText, ShieldCheck, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { AskBotButton } from "../../../components/spaces/AskBotButton";
 import { getMaxUploadSizeBytes } from "../../../lib/bootstrap";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
@@ -95,7 +95,6 @@ function CareForm({
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
-  const navigate = useNavigate();
   // Only what the owner touched, over what is saved: the bot can change this too, from its chat.
   const care = { ...channel.care, ...edit };
   const change = (next: Edit | ((care: CustomerCare) => Edit)) =>
@@ -114,17 +113,7 @@ function CareForm({
   });
   const { botId, botName } = channel;
   const channelName = messagingProviderName(channel.provider);
-  const ask = useSave({
-    save: (_: undefined, client) =>
-      client.threads.send({
-        botId,
-        text: t`Help me set up how you look after my customers on ${channelName}. Ask me a few short questions, then set it up for me.`,
-        clientNonce: crypto.randomUUID(),
-      }),
-    onSaved: () => void navigate(`/app/${botId}`),
-    failed: t`Could not ask ${botName}`,
-    closesScreen: true,
-  });
+  const bot = useQuery(queries.bots.list.queryOptions()).data?.find(({ id }) => id === botId);
   return (
     <form
       className="space-y-8"
@@ -136,19 +125,24 @@ function CareForm({
       <div className="space-y-2 rounded-2xl bg-muted/50 p-4">
         <p className="text-body-sm text-muted-foreground">
           <Trans>
-            No need to fill this in. Tell {botName} in its chat, like you would tell a person: “the
-            blue jacket is 200.000 đ now” or “send this price list when they ask”.
+            No need to fill this in. Tell {botName} in its chat, like you would tell a person. This
+            writes a sample message for you to change before you send it.
           </Trans>
         </p>
-        <Button
-          type="button"
-          variant="secondary"
-          // It leaves this screen, and what is not saved with it.
-          disabled={ask.pending || dirty}
-          onClick={() => ask.run(undefined)}
-        >
-          <Trans>Set it up by chatting</Trans>
-        </Button>
+        {bot ? (
+          <AskBotButton
+            bots={[bot]}
+            // It leaves this screen, and what is not saved with it.
+            disabled={dirty}
+            label={<Trans>Set it up by chatting</Trans>}
+            prompt={t`Set yourself up to answer people who write to me on ${channelName}:
+- Your role:
+- What you help them with:
+- How you talk:
+- What you should know:
+Ask me one question at a time about anything missing.`}
+          />
+        ) : null}
       </div>
       <Answering care={care} alone={alone} onChange={change} />
       <Guide channel={channel} guide={care.guide} onChange={(guide) => change({ guide })} />

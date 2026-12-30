@@ -116,6 +116,14 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   }
 }
 
+/** The walk a new account begins with blocks the page; a test about it takes this back. */
+async function skipFirstWalk(page: Page, created: { user?: { id?: string } }) {
+  await page.addInitScript((id) => {
+    if (sessionStorage.getItem("first-walk") !== "wanted")
+      localStorage.setItem(`rakazo:tour-offered:${id}`, "1");
+  }, created.user?.id);
+}
+
 /**
  * Creates the account through the auth API, as the sign-up form does, and opens
  * the page the form would land on. Passing testInfo goes through the form to
@@ -138,7 +146,9 @@ export async function signup(
     headers: { origin },
   });
   if (!response.ok()) throw new Error(`sign-up ${response.status()}: ${await response.text()}`);
-  const verify = signupRequiresEmailVerification(await response.json());
+  const created = await response.json();
+  await skipFirstWalk(page, created);
+  const verify = signupRequiresEmailVerification(created);
   if (verify) {
     const verifyUrl = await verificationLink(page, email);
     const verified = await page.request.get(verifyUrl, { maxRedirects: 0 });
@@ -204,7 +214,9 @@ export async function signupThroughForm(
       response.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Create account" }).click();
-  if (signupRequiresEmailVerification(await (await signedUp).json())) {
+  const created = await (await signedUp).json();
+  await skipFirstWalk(page, created);
+  if (signupRequiresEmailVerification(created)) {
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await page.goto(await verificationLink(page, email));
     await page.goto("/sign-in");

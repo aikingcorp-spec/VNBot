@@ -115,17 +115,17 @@ export function ShopPage() {
             data-testid="shop-tabs"
             className="max-md:w-full max-md:group-data-horizontal/tabs:h-auto max-md:[&_[role=tab]]:flex-auto max-md:[&_[role=tab]]:px-1 max-md:[&_[role=tab]]:text-body-sm"
           >
-            <TabsTrigger value="today">
+            <TabsTrigger value="today" data-tab="today">
               <Trans>Today</Trans>
               {waiting ? <Badge>{waiting}</Badge> : null}
             </TabsTrigger>
-            <TabsTrigger value="chats">
+            <TabsTrigger value="chats" data-tab="chats">
               <Trans>Customers</Trans>
             </TabsTrigger>
-            <TabsTrigger value="care">
+            <TabsTrigger value="care" data-tab="care">
               <Trans>Care</Trans>
             </TabsTrigger>
-            <TabsTrigger value="pages">
+            <TabsTrigger value="pages" data-tab="pages">
               <Trans>Pages</Trans>
             </TabsTrigger>
           </TabsList>

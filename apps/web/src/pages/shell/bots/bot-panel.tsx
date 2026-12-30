@@ -761,6 +761,7 @@ export function BotSettings({
                     variant="ghost"
                     size="icon-xs"
                     data-testid={view === "settings" ? "routine-create-button" : undefined}
+                    data-onboarding-target={view === "settings" ? "routine" : undefined}
                     aria-label={t`Create routine`}
                     onClick={routines.onCreate}
                   >
@@ -784,6 +785,7 @@ export function BotSettings({
           <SectionHeading variant="label" className="flex min-h-6 items-center">
             <button
               type="button"
+              data-onboarding-target="bot-settings"
               aria-expanded={settingsOpen}
               aria-controls={`${ids}-settings`}
               onClick={() => setSettingsOpen((open) => !open)}

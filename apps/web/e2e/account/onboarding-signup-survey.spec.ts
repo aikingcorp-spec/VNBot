@@ -77,6 +77,11 @@ for (const width of [390, 1280]) {
     });
     try {
       await signup(page, `wake-${width}-${Date.now()}@example.test`, "password12", "Demo User");
+      await page.evaluate(() => {
+        sessionStorage.setItem("first-walk", "wanted");
+        for (const key of Object.keys(localStorage))
+          if (key.startsWith("rakazo:tour-offered:")) localStorage.removeItem(key);
+      });
       const wake = button("Đánh thức bot của bạn");
       await expect(wake).toBeFocused();
       await shotBoth("01-asleep");
@@ -131,17 +136,29 @@ for (const width of [390, 1280]) {
       const starters = page.locator('[data-onboarding-target="starter"]');
       await expect(starters).toHaveCount(3);
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
-      await shotBoth("09-starters");
       const next = page.getByRole("region", { name: "Gợi ý bước tiếp theo" });
-      const invite = page.getByRole("region", { name: "Đi một vòng" });
+      // The walk begins by itself with a real piece of work, and nothing else can be pressed.
+      const tour = page.locator("[data-tour]");
+      await expect(tour).toHaveAttribute("data-tour", "task");
+      await expect(
+        page.getByTestId("bot-settings-trigger").click({ timeout: 1000 }),
+      ).rejects.toThrow();
+      await shotBoth("09-starters");
       await page.getByRole("button", { name: /Lên thực đơn trong tuần/ }).click();
       await expect(page.getByText("done. i handled:", { exact: false }).last()).toContainText(
         "lên thực đơn",
       );
-      await expect(invite).toHaveCount(1);
-      await shotBoth("10a-tour-invite");
-      await invite.getByRole("button", { name: "Để sau" }).click();
-      await expect(invite).toHaveCount(0);
+      await expect(tour).toHaveAttribute("data-tour", "result");
+      await expect(tour).toContainText("Việc đầu tiên đã xong");
+      await shotBoth("10a-tour-result");
+      await page.reload();
+      await expect(tour).toHaveAttribute("data-tour", "result");
+      await tour.getByRole("button", { name: "Tiếp", exact: true }).click();
+      await expect(tour).toHaveAttribute("data-tour", "model");
+      await expect(tour.getByRole("button", { name: "Bỏ qua bước này" })).toBeVisible();
+      await shotBoth("10b-tour-press");
+      await tour.getByRole("button", { name: "Bỏ qua hết" }).click();
+      await expect(tour).toHaveCount(0);
       await expect(next).toHaveCount(1);
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
       await expect(
