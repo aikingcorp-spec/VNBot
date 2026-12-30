@@ -89,6 +89,8 @@ export class Bot {
     const body = await responseFields(res, [401]);
     if (body.ok !== true) {
       const code = Number(body.error_code ?? body.code);
+      // What a new bot answers while it has no webhook. Its token is good: getMe came first.
+      if (code === 404 && ["getWebhookInfo", "deleteWebhook"].includes(method)) return {};
       if (code === 408 || code === -408) return;
       if (/quota|hạn mức/i.test(str(body.description))) throw new ChannelFailure("quota_exceeded");
       if (code === 429) throw new ChannelFailure("rate_limited");

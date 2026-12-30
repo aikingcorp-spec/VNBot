@@ -81,6 +81,26 @@ it("refuses to start polling when another service receives the bot's messages", 
   expect(events).toEqual([]);
 });
 const here = "https://shop.example.com/hook/1";
+it("connects a new bot, for which Zalo has no webhook to tell of, and still refuses a bad token", async () => {
+  const missing = Response.json({ ok: false, error_code: 404, description: "Not found" });
+  const start = (known: boolean, address?: string) => {
+    const { events, emit } = sink();
+    const bot = new Bot(account, emit, async (url) => {
+      const method = String(url).split("/").at(-1)!;
+      if (method === "getMe" && known) return Response.json({ ok: true, result: { id: "shop" } });
+      if (method === "setWebhook")
+        return Response.json({ ok: true, result: { verification: { ok: false } } });
+      return missing.clone();
+    });
+    return { events, started: bot.start(address) };
+  };
+  for (const address of [undefined, here]) {
+    const { events, started } = start(true, address);
+    expect(await started).toBe(false);
+    expect(events.at(-1)).toEqual({ type: "ready", account: "shop" });
+  }
+  await expect(start(false).started).rejects.toMatchObject({ code: "invalid_credentials" });
+});
 function webhookBot(reachable: boolean, saved = {}, set = "") {
   const { events, emit } = sink();
   const calls: string[] = [];
