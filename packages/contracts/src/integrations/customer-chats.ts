@@ -9,6 +9,7 @@ const CustomerChatSchema = z.object({
   id: Id,
   provider: z.string(),
   name: z.string(),
+  accountOwner: z.object({ id: Id, name: z.string() }),
   /** Several people write in it, and the bot answers when they call its name. */
   group: z.boolean(),
   botId: Id,

@@ -1,8 +1,10 @@
 import type { Actor, CustomerAction, CustomerChat } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { visibleBotWhere } from "../bots/bot-access.js";
+import { safeIsSpaceOwner, visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import { runAsTenant } from "../database/row-security.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
+import { loadMessageAuthors } from "../threads/messages.js";
 import type { SidebarPreviewMessage } from "../threads/preview-messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
@@ -13,18 +15,31 @@ const LIST_SIZE = 200;
 const PREVIEW_FROM = 8;
 const TRANSCRIPT_KEY = "teamchat-transcript:";
 
-/**
- * Chats that customers started with the shop. They belong to the person who connected the
- * account, whatever anyone's role in the Space.
- */
-export const customerChatWhere = (actor: Actor) =>
-  ({
-    spaceId: actor.spaceId,
-    userId: actor.userId,
+/** Customer access follows the current answering bot, including for a system-run tool. */
+export async function shopAccess(db: Pick<PrismaClient, "spaceMember">, actor: Actor) {
+  const { spaceId, userId } = actor;
+  const owner = await safeIsSpaceOwner(db, actor);
+  const bot = {
+    spaceId,
+    archivedAt: null,
+    space: { memberships: { some: { userId } } },
+    AND: [
+      visibleBotWhere(userId, owner),
+      ...(owner ? [] : [{ OR: [{ userId }, { conversationMode: { not: "private" } }] }]),
+    ],
+  } satisfies Prisma.BotWhereInput;
+  const chat = {
+    spaceId,
     channelPaused: { not: null },
     thread: { isNot: null },
-    bot: { archivedAt: null, AND: [visibleBotWhere(actor.userId, false)] },
-  }) satisfies Prisma.ExternalConversationWhereInput;
+    bot,
+  } satisfies Prisma.ExternalConversationWhereInput;
+  return { owner, bot, chat };
+}
+
+export async function customerChatWhere(db: Pick<PrismaClient, "spaceMember">, actor: Actor) {
+  return (await shopAccess(db, actor)).chat;
+}
 
 type Delivery = NonNullable<CustomerAction["delivery"]>;
 
@@ -70,11 +85,12 @@ export async function listCustomerChats(
   id?: string,
 ): Promise<CustomerChat[]> {
   const rows = await prisma.externalConversation.findMany({
-    where: { ...customerChatWhere(actor), ...(id && { id }) },
+    where: { ...(await customerChatWhere(prisma, actor)), ...(id && { id }) },
     select: {
       id: true,
       provider: true,
       displayName: true,
+      userId: true,
       externalKey: true,
       workspaceId: true,
       participantNames: true,
@@ -90,17 +106,31 @@ export async function listCustomerChats(
     take: LIST_SIZE,
   });
   const ids = rows.map((row) => row.id);
-  const [threads, notes, off, asides] = await Promise.all([
+  const [threads, notes, people, off, asides] = await Promise.all([
     withNewestThreadMessages(prisma, rows, PREVIEW_FROM),
     customerNotes(prisma, ids),
-    prisma.customerChannel.findMany({
-      where: {
-        spaceId: actor.spaceId,
-        userId: actor.userId,
-        care: { path: ["replies"], equals: "off" },
-      },
-      select: { provider: true, workspaceId: true },
-    }),
+    loadMessageAuthors(
+      prisma,
+      rows.map((row) => row.userId),
+    ),
+    // Channel settings remain account-private. Only read the switch for authorized chats.
+    Promise.all(
+      [...new Set(rows.map((row) => row.userId))].map((userId) =>
+        runAsTenant({ spaceId: actor.spaceId, userId }, () =>
+          prisma.customerChannel.findMany({
+            where: {
+              spaceId: actor.spaceId,
+              userId,
+              workspaceId: {
+                in: rows.filter((row) => row.userId === userId).map((row) => row.workspaceId),
+              },
+              care: { path: ["replies"], equals: "off" },
+            },
+            select: { provider: true, workspaceId: true },
+          }),
+        ),
+      ),
+    ).then((groups) => groups.flat()),
     prisma.customerAction.findMany({
       where: {
         externalConversationId: { in: ids },
@@ -146,6 +176,7 @@ export async function listCustomerChats(
       ? {
           id: row.id,
           provider: row.provider,
+          accountOwner: people.get(row.userId) ?? { id: row.userId, name: "" },
           name: row.displayName ?? row.participantNames[0] ?? "",
           group: row.externalKey.startsWith("group:"),
           botId: row.botId,
@@ -241,7 +272,7 @@ export async function aboutCustomer(
 
 async function ownChatIn(tx: Prisma.TransactionClient, actor: Actor, id: string) {
   const chat = await tx.externalConversation.findFirst({
-    where: { ...customerChatWhere(actor), id },
+    where: { ...(await customerChatWhere(tx, actor)), id },
     select: { id: true, spaceId: true, userId: true, botId: true, conversationId: true },
   });
   if (!chat) throw new ClientError("NOT_FOUND", "Chat not found");

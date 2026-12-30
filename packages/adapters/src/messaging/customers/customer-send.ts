@@ -33,7 +33,7 @@ export async function writeToCustomer(
   { chatId, text, artifactIds, nonce, by }: CustomerWords,
 ): Promise<void> {
   const chat = await prisma.externalConversation.findFirst({
-    where: { ...customerChatWhere(actor), id: chatId },
+    where: { ...(await customerChatWhere(prisma, actor)), id: chatId },
     select: {
       id: true,
       spaceId: true,

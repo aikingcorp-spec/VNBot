@@ -257,7 +257,9 @@ export const customerToolHandlers: ToolHandlers = {
     if (ctx.source.messagingChannelRun)
       return call.finish({ error: "Only the shop's owner can see this." });
     const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
-    const channels = await listCustomerChannels(ctx.deps.prisma, actor);
+    const channels = (await listCustomerChannels(ctx.deps.prisma, actor)).filter(
+      (channel) => channel.canEditCare,
+    );
     if (channels.length === 0) return call.finish({ channels, note: NO_CHANNEL });
     const skills = channels.some(({ care }) => care.skills.length)
       ? await listAgentSkillRecords(ctx.deps.prisma, actor)

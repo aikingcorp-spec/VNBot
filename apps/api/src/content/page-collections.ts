@@ -76,8 +76,7 @@ async function connected(
   if (!binding || role === null || !open) throw new IsolationError();
   const actor = pageOwnerActor(page);
   if (shopList(binding.collection)) {
-    // The shop is its owner's alone, on a shared page too.
-    if (page.userId !== viewer.userId) throw new IsolationError();
+    if (!inSpace || viewer.spaceId !== page.spaceId) throw new IsolationError();
     return { actor: { ...actor, authorUserId: viewer.userId }, binding, bindings, can: [] };
   }
   const collection = await requireVisibleCollection(prisma, actor, binding.collection);

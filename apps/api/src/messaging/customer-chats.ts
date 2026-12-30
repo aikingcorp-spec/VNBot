@@ -9,6 +9,7 @@ import {
   customerDeliveries,
   handCustomerChat,
   listCustomerChats,
+  loadMessageAuthor,
   markThreadReadFor,
   setAboutCustomer,
 } from "@rakazo/db";
@@ -24,10 +25,11 @@ const HANDED_OVER_WAIT_MS = 12_000;
 
 async function ownChat(prisma: PrismaClient, actor: Actor, id: string) {
   const row = await prisma.externalConversation.findFirst({
-    where: { ...customerChatWhere(actor), id },
+    where: { ...(await customerChatWhere(prisma, actor)), id },
     select: {
       id: true,
       botId: true,
+      userId: true,
       provider: true,
       conversationId: true,
       externalKey: true,
@@ -41,10 +43,15 @@ async function ownChat(prisma: PrismaClient, actor: Actor, id: string) {
 type Chat = Awaited<ReturnType<typeof ownChat>>;
 
 /** A page of the chat as people wrote it, without the prompts the bot's runs were given. */
-async function readPage(prisma: PrismaClient, chat: Chat, before: number | undefined) {
+async function readPage(
+  prisma: PrismaClient,
+  chat: Chat,
+  before: number | undefined,
+  viewerId: string,
+) {
   const page = await loadMessagePage(prisma, chat.threadId, before, PAGE_SIZE);
   const ids = page.messages.map(({ id }) => id);
-  const [stored, written, sends] = await Promise.all([
+  const [stored, written, sends, account] = await Promise.all([
     prisma.message.findMany({
       where: { id: { in: ids } },
       select: { id: true, clientNonce: true },
@@ -54,19 +61,31 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
       select: { threadMessageId: true, senderId: true, senderName: true },
     }),
     customerDeliveries(prisma, [chat.conversationId], ids),
+    loadMessageAuthor(prisma, chat.userId),
   ]);
   const nonces = new Map(stored.map((row) => [row.id, row.clientNonce ?? ""]));
   const senders = new Map(written.map((row) => [row.threadMessageId, row]));
   // `group:<id>` and `user:<id>`, or the bare id where a channel has no groups.
   const [customer, kind] = chat.externalKey.split(":").toReversed();
   const messages = page.messages.flatMap(
-    ({ id, seq, role, blocks, createdAt }): CustomerMessage[] => {
+    ({ id, seq, role, blocks, createdAt, author }): CustomerMessage[] => {
       const delivery = sends.get(id);
       // Notes on the way to an answer, and answers a person cut off, never went to the customer.
       const nonce = nonces.get(id) ?? "";
       const own =
         nonce.startsWith(CUSTOMER_REPLY_KEY) && !nonce.startsWith(`${CUSTOMER_REPLY_KEY}action:`);
-      if (own) return [{ id, seq, from: "shop", delivery, blocks, createdAt }];
+      if (own)
+        return [
+          {
+            id,
+            seq,
+            from: "shop",
+            delivery,
+            blocks,
+            createdAt,
+            sender: author?.id === viewerId ? undefined : (author?.name ?? ""),
+          },
+        ];
       if (role === "bot" && !delivery) return [];
       if (role === "bot") return [{ id, seq, from: "bot", delivery, blocks, createdAt }];
       const sender = senders.get(id);
@@ -77,7 +96,11 @@ async function readPage(prisma: PrismaClient, chat: Chat, before: number | undef
           id,
           seq,
           from: group || sender.senderId === customer ? "customer" : "shop",
-          ...(group && { sender: sender.senderName }),
+          sender: group
+            ? sender.senderName
+            : sender.senderId !== customer && chat.userId !== viewerId
+              ? (account?.name ?? "")
+              : undefined,
           blocks,
           createdAt,
         },
@@ -118,7 +141,12 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
     list: customers.list.handler(({ context }) => listCustomerChats(prisma, context.actor)),
     messages: customers.messages.handler(async ({ context, input }) => {
       const chat = await ownChat(prisma, context.actor, input.chatId);
-      const { newestSeq, ...page } = await readPage(prisma, chat, input.before);
+      const { newestSeq, ...page } = await readPage(
+        prisma,
+        chat,
+        input.before,
+        context.actor.userId,
+      );
       if (input.before === undefined && newestSeq !== undefined) {
         const read = await markThreadReadFor(
           prisma,

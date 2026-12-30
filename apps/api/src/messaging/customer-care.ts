@@ -3,10 +3,13 @@ import { sendCustomerAction } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import {
+  customerChatWhere,
+  editableCustomerChannel,
   listCustomerActions,
   listCustomerChannels,
   listShopPages,
   rememberCustomerAnswer,
+  runAsTenant,
   saveCustomerCare,
   setShopAnswering,
 } from "@rakazo/db";
@@ -42,7 +45,16 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
       // Who answers a new customer is chosen on the chat; there is nothing here to send.
       if (action.status !== "pending" || action.kind === "new_customer") throw gone();
       const text = input.text ?? action.text ?? undefined;
-      const mine = { id: action.id, userId: actor.userId, status: "pending" };
+      const teach =
+        input.send && input.remember && text
+          ? await editableCustomerChannel(prisma, actor, action.channelId)
+          : null;
+      const replyAuthorUserId = input.text && input.text !== action.text ? actor.userId : undefined;
+      const mine = {
+        id: action.id,
+        externalConversation: await customerChatWhere(prisma, actor),
+        status: "pending",
+      };
       if (!input.send) {
         const declined = await prisma.customerAction.updateMany({
           where: mine,
@@ -55,7 +67,7 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
         await prisma.$transaction(async (tx) => {
           const scheduled = await tx.customerAction.updateMany({
             where: mine,
-            data: { status: "scheduled", decidedAt: new Date(), text },
+            data: { status: "scheduled", decidedAt: new Date(), text, replyAuthorUserId },
           });
           if (scheduled.count !== 1) throw gone();
           await deps.jobs.enqueueIn(tx, customerActionJob(action.id, dueAt));
@@ -65,20 +77,27 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
         if (!delivery) throw new ClientError("SERVICE_UNAVAILABLE", "Connection unavailable");
         if (!text && !action.fileName && !action.pictureId)
           throw new ClientError("BAD_REQUEST", "Write what to send.");
-        if (!(await sendCustomerAction({ prisma, delivery }, action.id, "pending", text)))
+        if (
+          !(await sendCustomerAction(
+            { prisma, delivery },
+            action.id,
+            "pending",
+            text,
+            replyAuthorUserId,
+          ))
+        )
           throw gone();
       }
-      if (input.send && input.remember && text) {
-        const chat = await prisma.externalConversation.findUniqueOrThrow({
-          where: { id: action.chatId },
-          select: { provider: true, workspaceId: true, spaceId: true, userId: true },
-        });
+      if (teach && text) {
+        const chat = { ...teach, spaceId: actor.spaceId };
         // The bot's own question comes first, then what this one customer needs. A held reply has
         // the customer's whole message.
         const asked = action.kind === "reply" ? action.summary : action.summary.split("\n")[0]!;
         const question = asked.slice(0, 500);
-        await prisma.$transaction((tx) =>
-          rememberCustomerAnswer(tx, chat, { question, answer: text.slice(0, 2_000) }),
+        await runAsTenant(chat, () =>
+          prisma.$transaction((tx) =>
+            rememberCustomerAnswer(tx, chat, { question, answer: text.slice(0, 2_000) }),
+          ),
         );
       }
       await changed(actor);
