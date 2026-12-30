@@ -47,12 +47,7 @@ import { DemoCheckout } from "./enterprise/DemoCheckout";
 import { PhoneTrialDialog, PhoneTrialTerms } from "./enterprise/PhoneTrialDialog";
 import { PlanChoiceError } from "./enterprise/PlanChoiceError";
 import { PrepaidCloudTerms } from "./enterprise/PrepaidCloudTerms";
-import {
-  PricingBanner,
-  PricingExtras,
-  PricingPlans,
-  PricingSpecs,
-} from "./enterprise/PricingShowcase";
+import * as Pricing from "./enterprise/PricingShowcase";
 import { planText } from "./enterprise/plan-text";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
@@ -503,7 +498,7 @@ function TierChoice({
   const canPay = status.canPay ?? status.canManage;
   const canStartTrial = canPay && status.canManage;
   const cloud = status.cloudPricing;
-  const Extras = cloud ? PricingExtras : Fragment;
+  const Extras = cloud ? Pricing.PricingExtras : Fragment;
   const deadline = cloud?.foundingEndsAt ? Date.parse(cloud.foundingEndsAt) : 0;
   const now = useNow(deadline > Date.now() ? 1000 : null);
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
@@ -587,7 +582,7 @@ function TierChoice({
   return (
     <>
       {cloud && (
-        <PricingBanner
+        <Pricing.PricingBanner
           cloud={cloud}
           seconds={interval === "month" ? seconds : 0}
           account={account}
@@ -687,7 +682,7 @@ function TierChoice({
       {status.prepaid ? (
         <>
           {cloud && (
-            <PricingPlans
+            <Pricing.PricingPlans
               cloud={cloud}
               interval={interval}
               foundActive={
@@ -907,7 +902,7 @@ function TierChoice({
                   <Trans>Voice, images and video with VNBot’s key are coming soon</Trans>
                 </p>
               )}
-              <PricingSpecs tiers={tiers} />
+              <Pricing.PricingSpecs tiers={tiers} />
             </footer>
           </Extras>
         </>
