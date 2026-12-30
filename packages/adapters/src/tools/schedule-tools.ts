@@ -14,7 +14,7 @@ import {
   ONCE_ROUTINE_CRON,
   offsetDateTime,
 } from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { Prisma, PrismaClient, RoutineGroupPost, ThreadEvents } from "@rakazo/db";
 import { assertCanChangeBot, IsolationError, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { McpEventClient } from "../mcp/events/event-client.js";
@@ -157,6 +157,7 @@ async function activeRoutineConflict(
 }
 
 type ScheduleCreateInput = {
+  groupPost?: RoutineGroupPost;
   spaceId: string;
   botId: string;
   userId: string;
@@ -307,6 +308,7 @@ export async function createScheduleFromTool(deps: ScheduleToolDeps, input: Sche
         memberUserId: input.memberUserId ?? null,
         name,
         prompt,
+        ...(input.groupPost && { groupPost: input.groupPost }),
         crons: eventsOnly ? [] : [resolved.cron],
         timezone,
         notify: true,

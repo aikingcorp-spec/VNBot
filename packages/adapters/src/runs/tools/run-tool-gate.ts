@@ -186,6 +186,11 @@ export async function gateToolCall(
     toolRequiresExplicitApproval(name) || connectorTool?.explicitApproval === true;
   const { toolDiscoveryRead, declaredReadOnlyFor, vettedReadFor, vettedRead } =
     await connectorReads(ctx, connectorCall, connectorTool, batch, approvalName, name);
+  if (run.trigger === "routine" && connectorTool) {
+    if (toolDiscoveryRead) request.reportRead = "discovery";
+    else if (!unidentifiedAction && approvalToolNames.every(vettedRead))
+      request.reportRead = "records";
+  }
   const personal = isPersonalCheckIn(run);
   const draft =
     personal && connectorTool
@@ -288,7 +293,9 @@ export async function gateToolCall(
   const gated = requiresApprovalByDefault;
   // In Ask and Auto these ask a person every time, whatever started the run.
   // Shop care is held only over words that may not be the owner's, which no rule or reviewer settles.
-  const shopSetupHeld = SHOP_REQUESTS.has(name) && request.heldForApproval;
+  const shopSetupHeld =
+    (SHOP_REQUESTS.has(name) || (name === "schedule_create" && Boolean(args.postToGroup))) &&
+    request.heldForApproval;
   const mandatoryInAnyRun = personalDraft || paying || explicitApproval || shopSetupHeld;
   const [mode, rules] = await Promise.all([
     approvalModeForRunContext(ctx),

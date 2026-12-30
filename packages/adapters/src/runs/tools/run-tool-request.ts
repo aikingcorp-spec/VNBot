@@ -48,6 +48,7 @@ import {
   purchaseApprovalOf,
   purchaseCardSummary,
 } from "../../payments/purchase-gate.js";
+import { prepareGroupSchedule } from "../../routines/routine-group.js";
 import { routineRunUsesOwnerComputer } from "../../routines/routine-owner-computer.js";
 import { reachesManagedRoutines } from "../../routines/routine-target.js";
 import { canonicalToolEvents } from "../../routines/routine-triggers.js";
@@ -110,6 +111,7 @@ export interface ToolRequest {
   fleetSummary: FleetCardSummary | undefined;
   /** Gated like a consequential action, even when the tool alone is not. */
   heldForApproval: boolean;
+  reportRead?: "records" | "discovery";
   /** This page tool call completes a purchase, which a person approves each time. */
   purchase: PurchaseApproval | undefined;
   /** This page tool call types a saved card into a checkout, which a person approves each time. */
@@ -533,6 +535,15 @@ export async function prepareToolRequest(
   if (name === "schedule_create" && nextApprovedTool !== name) {
     const refused = await scheduleCreateRefusal(ctx, args);
     if (refused) return refusal("schedule_create_refused", refused.error);
+    if (argumentGiven(args.postToGroup)) {
+      if (typeof args.postToGroup !== "string" || isSubagentToolExecution(executionId))
+        return refusal("schedule_create_refused", "Give the group name in the owner's chat.");
+      const group = await prepareGroupSchedule(ctx, args);
+      if (!group.args) return refusal("schedule_create_refused", group.error);
+      args = group.args;
+      request.fleetSummary = group.summary;
+      request.heldForApproval = true;
+    }
   }
   // A bot passing its own id is working on its own routines, which need no bot management. A
   // name may be shared, so it goes through the lookup below.
@@ -637,6 +648,12 @@ export async function prepareToolRequest(
     request.fleetSummary = prepared.summary;
   }
   if (SHOP_REQUESTS.has(name) && nextApprovedTool !== name) {
+    if (
+      name === MESSAGE_CUSTOMER &&
+      run.trigger === "routine" &&
+      isSubagentToolExecution(executionId)
+    )
+      return refusal("shop_setup_refused", "Only the scheduled run can post to the group.");
     const prepare =
       name === MESSAGE_CUSTOMER
         ? prepareCustomerMessage

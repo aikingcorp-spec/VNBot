@@ -71,7 +71,7 @@ const RUN_OF_WORDS = 6;
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
 
 /** Whether `text` repeats a stretch of what others wrote that the owner's own words do not hold. */
-function repeatsOthers(text: string, own: readonly string[], others: string): boolean {
+export function repeatsOthers(text: string, own: readonly string[], others: string): boolean {
   if (!others) return false;
   const flat = (parts: readonly string[]) => ` ${parts.join(" ")} `;
   const theirs = flat(wordsOf(others));

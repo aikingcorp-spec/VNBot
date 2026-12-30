@@ -1,5 +1,5 @@
 import { redactSecrets, textEditsGiven } from "@rakazo/core";
-import { isPrivateBot, routineVisibleWhere } from "@rakazo/db";
+import { isPrivateBot, RoutineGroupPost, routineVisibleWhere } from "@rakazo/db";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { approvalDetailLength, MAX_APPROVAL_SUMMARY_LENGTH } from "../../approvals/approval-ask.js";
 import { DEV_SANDBOX_TOOL } from "../../computers/dev-sandboxes/dev-sandbox.tool-definition.js";
@@ -14,6 +14,7 @@ import {
   protectedComputerLifecycleRefusal,
 } from "../../providers/computer/desktop/desktop-command-guard.js";
 import { firstBotEarlyTurn } from "../../routines/first-routine-offer.js";
+import { connectedGroup, groupPostFailure } from "../../routines/routine-group.js";
 import { findRoutinesTarget } from "../../routines/routine-target.js";
 import {
   addScratchpadItemFromTool,
@@ -213,7 +214,17 @@ export const taskTools: ToolHandlers = {
     const { args } = call;
     const refusal = commandWatchGuardError(ctx, args.watch);
     if (refusal) return call.finish({ error: refusal });
+    const groupPost = isScheduleValueProvided(args.postToGroup)
+      ? RoutineGroupPost.parse(args.postToGroup)
+      : undefined;
+    if (
+      groupPost &&
+      (call.nextApprovedTool !== "schedule_create" ||
+        !(await connectedGroup(deps.prisma, run, groupPost)))
+    )
+      return call.finish({ error: groupPostFailure(ctx.userLocale) });
     const created = await createScheduleFromTool(deps, {
+      groupPost,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,

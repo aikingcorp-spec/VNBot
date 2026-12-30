@@ -22,8 +22,9 @@ import { FIRST_ROUTINE_OFFER_NOTE } from "../../routines/first-routine-offer.pro
 import { routineItemsPrompt } from "../../routines/items/routine-items.prompt.js";
 import { ROUTINE_ITEMS_TOOL } from "../../routines/items/routine-items.tool-definition.js";
 import { routineEnded } from "../../routines/routine-end.js";
+import { scheduledGroup } from "../../routines/routine-group.js";
 import { lateRoutineRunInstruction } from "../../routines/routine-lateness.prompt.js";
-import { routineRunInstruction } from "../../routines/routine-run.prompt.js";
+import { groupPostInstruction, routineRunInstruction } from "../../routines/routine-run.prompt.js";
 import {
   formatCompactedSummary,
   formatRecalledMemory,
@@ -574,6 +575,7 @@ export async function buildTurnPrompt(
                 where: { id: run.routineId },
                 select: {
                   name: true,
+                  groupPost: true,
                   timezone: true,
                   crons: true,
                   watch: true,
@@ -629,6 +631,10 @@ export async function buildTurnPrompt(
       routine ? routineEnded(routine) : false,
       Boolean(codeModeRuntime(run.botId)),
     );
+    if (routine?.groupPost) {
+      const post = await scheduledGroup(deps.prisma, run);
+      if (post) routineNote += `\n${groupPostInstruction(post)}`;
+    }
     if (routine && lateSince)
       lateRoutineNote = lateRoutineRunInstruction(lateSince, executionStartedAt, routine.timezone);
   }

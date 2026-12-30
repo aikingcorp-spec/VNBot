@@ -165,7 +165,7 @@ const ownerTools: ConnectorTool[] = [
   {
     name: MESSAGE_CUSTOMER,
     description:
-      "Send one customer a message, a picture or a file, in their own Zalo or Telegram chat, only when the owner asks you to send it. It goes out at once: for a later time, set a reminder instead. customer: their name, or their id from shop_overview. text: the words as the shop would write them. files: a picture you made, a file the owner sent here or one of the shop's files, by artifactId or name. Who answers them stays as it is. To show the owner a draft first, write it in this chat instead.",
+      "Send one customer or known work group a message, a picture or a file, in their own Zalo or Telegram chat, only when the owner asks you to send it. It goes out at once: for recurring group posts use schedule_create with postToGroup. customer: their name, or their id from shop_overview. text: the words as the shop would write them. files: a picture you made, a file the owner sent here or one of the shop's files, by artifactId or name. Who answers them stays as it is. To show the owner a draft first, write it in this chat instead.",
     inputSchema: schema(messageCustomerArgs),
   },
 ];

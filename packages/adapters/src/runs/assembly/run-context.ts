@@ -255,6 +255,8 @@ export interface RunState {
   outsideText: string;
   /** A tool answered this run with words that may be someone else's than the owner's. */
   readOthers?: boolean;
+  /** Only a fresh read of the owner's records can supply a group report. */
+  groupReportData?: string | false;
   /**
    * The instructions this attempt's model works from: the attempt-start snapshot its prompt
    * was built with, restored from the turn checkpoint on resume, and advanced only after a
@@ -727,6 +729,7 @@ export function restoreTurnCheckpointEffects(
       // The saved turn's tool results are outside content this run already read.
       ctx.state.outsideText = appendOutsideText(ctx.state.outsideText, message.content);
       ctx.state.readOthers = true;
+      ctx.state.groupReportData = false;
     }
     const unresolved = new Set(unresolvedTurnCheckpointCalls(saved.messages));
     const { listed, deferred } = partitionTools(ctx.tools.offered);

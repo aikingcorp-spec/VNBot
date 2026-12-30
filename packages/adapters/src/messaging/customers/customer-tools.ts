@@ -307,11 +307,12 @@ export const customerToolHandlers: ToolHandlers = {
   },
 
   [MESSAGE_CUSTOMER]: async (ctx, call) => {
-    const { chatId, name, text, artifactIds } = PreparedCustomerMessage.parse(call.args);
+    const { chatId, name, text, artifactIds, scheduled } = PreparedCustomerMessage.parse(call.args);
     const { prisma, messagingDelivery: delivery } = ctx.deps;
     if (!delivery) return call.finish({ error: "The channel is not available right now." });
     const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
-    await writeToCustomer({ prisma, delivery }, actor, {
+    const status = await writeToCustomer({ prisma, delivery }, actor, {
+      timer: scheduled ? ctx.run : undefined,
       chatId,
       text,
       artifactIds,
@@ -319,7 +320,7 @@ export const customerToolHandlers: ToolHandlers = {
       by: "bot",
     });
     await changed(ctx);
-    return call.finish({ ok: true, sent_to: name });
+    return call.finish(status === "queued" ? { queued: true } : { ok: true, sent_to: name });
   },
 
   [SHOP_OVERVIEW]: async (ctx, call) => {

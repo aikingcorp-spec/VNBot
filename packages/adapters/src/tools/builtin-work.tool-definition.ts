@@ -176,7 +176,21 @@ export function scheduleTimingBranches(target: Record<string, unknown> = {}) {
 }
 
 const scheduleCreateInputSchema = {
-  oneOf: [...scheduleTimingBranches(), scheduleCreateBranch(["watch"])],
+  oneOf: [
+    ...scheduleTimingBranches({
+      postToGroup: {
+        type: "string",
+        description:
+          "Only for recurring text posts requested by the owner. Exact work group name, or its id after disambiguation. Set inChat false. Put the exact reminder text in prompt, or use groupReport for a changing report.",
+      },
+      groupReport: {
+        type: "boolean",
+        description:
+          "True only for a report. In prompt, specify the owner’s data sources and what to summarize.",
+      },
+    }),
+    scheduleCreateBranch(["watch"]),
+  ],
 };
 
 const SCHEDULE_CREATE_USE =
@@ -188,7 +202,7 @@ function scheduleCreateTool(teammates: boolean): ConnectorTool {
     : "";
   return {
     name: "schedule_create",
-    description: `Create a reminder or recurring job for this bot${routing}. ${SCHEDULE_CREATE_USE}`,
+    description: `Create a reminder or recurring job for this bot${routing}. For recurring work group messages use postToGroup on this bot. ${SCHEDULE_CREATE_USE}`,
     inputSchema: scheduleCreateInputSchema,
   };
 }
