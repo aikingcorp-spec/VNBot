@@ -1,15 +1,22 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { customerActionJob } from "@rakazo/adapter-kit";
+import { unlistedContacts, unlistedFigures } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  aboutCustomer,
   CUSTOMER_REPLY_KEY,
   createCustomerAction,
   createThreadMessageInTransaction,
   customerCare,
+  lockCustomerChannel,
 } from "@rakazo/db";
+import type { OutboundRow } from "../outbound-lane.js";
+import { transferRows } from "./order-delivery.js";
+import { shopProducts } from "./shop-facts.js";
+import { transferText } from "./vietqr.js";
 
 type FileRef = { messageId: string; artifactId: string };
-type Words = { body: string; sourceMessageId: string | null };
+type Words = { rows?: OutboundRow[]; body: string; sourceMessageId: string | null };
 
 /**
  * What of a run's answer may reach a customer by itself. Its files are cut to the ones the owner
@@ -37,6 +44,7 @@ export async function gateCustomerReply(
       userId: true,
       botId: true,
       channelPaused: true,
+      conversationId: true,
       thread: { select: { id: true } },
     },
   });
@@ -60,11 +68,85 @@ export async function gateCustomerReply(
     [...care.files, ...pictures].some((file) => file.artifactId === artifactId),
   );
   // Switched off while this answer was being written.
-  if (care.replies === "off")
+  if (care.replies === "off" || chat.channelPaused)
     return { files: [], hold: async () => ({ body: "", sourceMessageId: null }) };
   // The customer waits for an answer that will not come: the owner has to know.
   const failed = run.status !== "completed" && !chat.channelPaused;
-  const review = care.replies === "review";
+  // A transfer replaces free-form model output. Neither figures nor files from the model
+  // can add a second destination to the server's payment request.
+  const request = failed
+    ? null
+    : await prisma.customerAction.findFirst({
+        where: {
+          externalConversationId: chat.id,
+          runId: run.id,
+          status: "making",
+          orderCode: { not: null },
+        },
+        select: { id: true, orderCode: true, text: true },
+      });
+  if (request?.orderCode) {
+    const code = request.orderCode;
+    return {
+      files: [],
+      hold: async (tx) => {
+        const quiet = { body: "", sourceMessageId: null };
+        await lockCustomerChannel(tx, chat);
+        const current = await customerCare(tx, chat);
+        const order = await tx.shopOrder.findFirst({
+          where: {
+            id: code,
+            externalConversationId: chat.id,
+            state: "waiting",
+            externalConversation: { channelPaused: false, botId: chat.botId },
+          },
+        });
+        if (
+          !order ||
+          current.replies === "off" ||
+          !current.receivingAccount ||
+          request.text !== transferText(current.receivingAccount, order)
+        ) {
+          await tx.customerAction.update({
+            where: { id: request.id },
+            data: { status: "skipped" },
+          });
+          return quiet;
+        }
+        if (current.replies === "review") {
+          await tx.customerAction.update({
+            where: { id: request.id },
+            data: { status: "pending", reason: "review_replies" },
+          });
+          await jobs.enqueueIn(tx, customerActionJob(request.id));
+          return quiet;
+        }
+        return { ...quiet, rows: await transferRows(tx, chat, request.id, code) };
+      },
+    };
+  }
+  const payment =
+    /nhan (?:duoc )?(?:tien|chuyen khoan|thanh toan|du|roi)|da nhan (?:duoc|ck)|tien (?:da )?(?:ve|vao|den)|da (?:thanh toan|chuyen khoan)|giao dich thanh cong|paid|payment (?:received|confirmed|successful)|received (?:the |your )?(?:money|payment|transfer)|so tai khoan|\bstk\b|vietqr/iu.test(
+      body.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/giu, "d"),
+    );
+  let review = care.replies === "review" || payment;
+  if (
+    care.receivingAccount &&
+    !review &&
+    (unlistedFigures(body, []).length || unlistedContacts(body, []).length)
+  ) {
+    const known = [
+      care.guide,
+      ...care.answers.map((a) => a.answer),
+      (await aboutCustomer(prisma, chat.id)) ?? "",
+    ];
+    const values = care.products
+      ? (await shopProducts(prisma, chat)).flatMap((row) => Object.values(row).map(String))
+      : [];
+    review =
+      unlistedContacts(body, known).length > 0 ||
+      unlistedFigures(body, [...known, ...values]).length > 0;
+  }
   if (!failed && !body && !(review && allowed.length)) return { files: allowed };
   if (!failed && !review) return { files: allowed };
   const { thread, provider: _, workspaceId: __, channelPaused: ___, ...owner } = chat;

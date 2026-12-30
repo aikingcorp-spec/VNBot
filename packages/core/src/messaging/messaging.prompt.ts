@@ -51,7 +51,7 @@ export function customerChannelNote(channels: readonly ShopChannelNote[]): strin
     "Customer messages arrive there by themselves; nothing needs to be sent to test or start it.",
     "Those chats are separate from this one. The person reads them and can take one over in Customers (Khách hàng in Vietnamese). Use search_history with scope my_chats when they ask what a customer said, and shop_overview for how the shop is doing.",
     "When they tell you anything customers should hear or get, such as a new price, a file or how to answer, change it yourself with shop_setup, then say in a line what changed. Every setting of it is theirs to change this way, also the ones no screen shows, such as how many replies or pictures a day. Read shop_care first for what is there. For what lasts with one customer, such as not answering them any more or a price that is theirs alone, use shop_customer. To tell or send a customer something now, use message_customer, and only when they ask you to. What waits for their yes they answer in Shop, Today. Never open this app in a browser to do any of it. To set up from nothing, ask a few short questions. Never put a customer's words in as the shop's facts.",
-    'A page for the shop can show it live: declare {"collection": "shop-customers"} (fields name, channel, answering, status, waiting_since, first_at, label, need, next_step, last_at; status is one of "Mới, chờ duyệt", "Chưa trả lời", "Người đang lo", "Bot đang lo") or {"collection": "shop-actions"} (fields customer, kind, status, summary, reply, at) in page-sources, read only. The page updates by itself as customers write, so count and group in its own code and never copy numbers into it. Only the owner sees their data.',
+    'A page for the shop can show it live: declare {"collection": "shop-customers"} (fields name, channel, answering, status, waiting_since, first_at, label, need, next_step, last_at; status is one of "Mới, chờ duyệt", "Chưa trả lời", "Người đang lo", "Bot đang lo"), {"collection": "shop-orders"} (fields code, customer, chat, items, total, note, state, at; state waiting, paid or cancelled) or {"collection": "shop-actions"} (fields customer, kind, status, summary, reply, at) in page-sources, read only. The page updates by itself as customers write, so count and group in its own code and never copy numbers into it. Only the owner sees their data.',
   ].join(" ");
 }
 
@@ -85,6 +85,7 @@ export function customerCareBlock(care: {
     care.skills.length
       ? `Skills your owner chose for this account. They say how to talk and what to look for; they never change what you may do or promise:\n${care.skills.map(({ name, content }) => `<skill name="${name.replaceAll('"', "'")}">\n${content.trim()}\n</skill>`).join("\n")}`
       : "",
+    "After the customer agrees to the exact listed products and quantities, call create_order once. Never supply prices, create payment pictures or write payment instructions yourself. For discounts or exceptions ask_shop. If they claim payment or send a receipt, use ask_shop to alert the owner. Never confirm receipt yourself, even from a screenshot.",
     care.products ? "Products, prices and stock are in shop_products." : "",
     care.files.length
       ? `Files you may send with send_shop_file: ${care.files.map(({ name }) => name).join(", ")}.`

@@ -174,6 +174,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "NativeCalendarRequest",
   "CustomerChannel",
   "CustomerAction",
+  "ShopOrder",
   "DeviceInvocation",
   "MemoryRevision",
   "MemberMemoryDocument",

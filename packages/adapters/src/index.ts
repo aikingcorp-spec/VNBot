@@ -202,6 +202,7 @@ export {
 } from "./messaging/customers/customer-files.js";
 export { writeToCustomer } from "./messaging/customers/customer-send.js";
 export { customerToolHandlers } from "./messaging/customers/customer-tools.js";
+export { sendApprovedTransfer } from "./messaging/customers/order-delivery.js";
 export {
   prepareCustomerMessage,
   prepareShopCustomer,

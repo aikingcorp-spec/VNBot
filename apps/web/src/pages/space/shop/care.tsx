@@ -1,6 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CustomerCare, CustomerChannel } from "@rakazo/contracts";
-import { CUSTOMER_FILES_MAX, CUSTOMER_GUIDE_MAX, CUSTOMER_SKILLS_MAX } from "@rakazo/contracts";
+import {
+  CUSTOMER_FILES_MAX,
+  CUSTOMER_GUIDE_MAX,
+  CUSTOMER_SKILLS_MAX,
+  ReceivingAccountSchema,
+  SHOP_BANKS,
+} from "@rakazo/contracts";
 import { formatFileSize, messagingProviderName } from "@rakazo/core";
 import {
   Button,
@@ -9,6 +15,7 @@ import {
   Field,
   FieldDescription,
   FieldLabel,
+  Input,
   OptionSelect,
   RadioGroup,
   RadioGroupItem,
@@ -120,7 +127,11 @@ function CareForm({
       className="space-y-8"
       onSubmit={(event) => {
         event.preventDefault();
-        save.run(edit);
+        if (
+          !edit.receivingAccount ||
+          ReceivingAccountSchema.safeParse(edit.receivingAccount).success
+        )
+          save.run(edit);
       }}
     >
       <div className="space-y-2 rounded-2xl bg-muted/50 p-4">
@@ -154,6 +165,10 @@ Ask me one question at a time about anything missing.`}
         summaryClassName="text-body text-muted-foreground"
         contentClassName="space-y-6 pt-4"
       >
+        <TransferAccount
+          value={care.receivingAccount}
+          onChange={(receivingAccount) => change({ receivingAccount })}
+        />
         <Products value={care.products} onChange={(products) => change({ products })} />
         <Skills chosen={care.skills} onChange={(skills) => change({ skills })} />
         <Toggle
@@ -187,7 +202,16 @@ Ask me one question at a time about anything missing.`}
           >
             <Trans>Undo changes</Trans>
           </Button>
-          <Button type="submit" disabled={save.pending}>
+          <Button
+            type="submit"
+            disabled={
+              save.pending ||
+              Boolean(
+                care.receivingAccount &&
+                  !ReceivingAccountSchema.safeParse(care.receivingAccount).success,
+              )
+            }
+          >
             {save.pending ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}
           </Button>
         </div>
@@ -299,6 +323,71 @@ function Skills({ chosen, onChange }: { chosen: string[]; onChange: (chosen: str
           </Trans>
         </p>
       )}
+    </section>
+  );
+}
+
+function TransferAccount({
+  value,
+  onChange,
+}: {
+  value: CustomerCare["receivingAccount"];
+  onChange: (next: CustomerCare["receivingAccount"]) => void;
+}) {
+  const { t } = useLingui();
+  const number = useId(),
+    holder = useId();
+  return (
+    <section className="space-y-3">
+      <SectionHeading as="h2">
+        <Trans>Receiving account</Trans>
+      </SectionHeading>
+      <OptionSelect
+        aria-label={t`Bank`}
+        value={value?.bank ?? ""}
+        options={[
+          { value: "", label: t`No transfer QR` },
+          ...Object.keys(SHOP_BANKS).map((bank) => ({ value: bank, label: bank })),
+        ]}
+        onValueChange={(bank) =>
+          onChange(
+            bank
+              ? { number: "", holder: "", ...value, bank: bank as keyof typeof SHOP_BANKS }
+              : null,
+          )
+        }
+      />
+      {value ? (
+        <>
+          <Field>
+            <FieldLabel htmlFor={number}>
+              <Trans>Account number</Trans>
+            </FieldLabel>
+            <Input
+              id={number}
+              inputMode="numeric"
+              autoComplete="off"
+              required
+              maxLength={19}
+              value={value.number}
+              onChange={(e) => onChange({ ...value, number: e.target.value })}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={holder}>
+              <Trans>Account holder</Trans>
+            </FieldLabel>
+            <Input
+              id={holder}
+              autoComplete="off"
+              required
+              maxLength={80}
+              value={value.holder}
+              onChange={(e) => onChange({ ...value, holder: e.target.value })}
+            />
+          </Field>
+        </>
+      ) : null}
     </section>
   );
 }

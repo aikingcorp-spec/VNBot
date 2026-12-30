@@ -148,6 +148,12 @@ function argumentName(name: string): string | undefined {
       return t({ message: "Forgets the answer to", context: "approval card field" });
     case "The bot answers":
       return t({ message: "The bot answers", context: "approval card field" });
+    case "Receiving account":
+      return t`Receiving account`;
+    case "Order":
+      return t`Order`;
+    case "Transfer amount":
+      return t`Transfer amount`;
     case "About this customer":
       return t({ message: "About this customer", context: "approval card field" });
     case "New customers wait for you":
@@ -396,6 +402,8 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Sending a shop file`;
     case "read_customer_file":
       return t`Reading the customer's file`;
+    case "create_order":
+      return t`Create order`;
     case "ask_shop":
       return t`Asking the shop`;
     case "make_customer_image":

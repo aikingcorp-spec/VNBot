@@ -11,13 +11,15 @@ import {
   CustomerActionReasonSchema,
   CustomerCareSchema,
   DEFAULT_CUSTOMER_CARE,
+  ReceivingAccountSchema,
   ZaloWaySchema,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { z } from "zod";
 import { requireVisibleCollection } from "../artifacts/collections.js";
 import { assertEditableBotInSpace, canEditBotRecord } from "../bots/bot-access.js";
-import type { Prisma, PrismaClient } from "../database/client.js";
+import type { PrismaClient } from "../database/client.js";
+import { Prisma } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import type { CustomerActionChat } from "./customer-chats.js";
@@ -48,7 +50,7 @@ export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise
   const { provider, workspaceId } = channel;
   const row = await prisma.customerChannel.findUnique({
     where: { provider_workspaceId: { provider, workspaceId } },
-    select: { id: true, care: true },
+    select: { id: true, care: true, receivingAccount: true },
   });
   if (!row) return DEFAULT_CUSTOMER_CARE;
   // A row saved before a setting existed takes that setting's default.
@@ -58,7 +60,13 @@ export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise
     { table: "customer_channels", column: "care", id: row.id },
     "reject",
   );
-  return { ...DEFAULT_CUSTOMER_CARE, ...saved };
+  const receivingAccount = readJsonColumn(
+    ReceivingAccountSchema.nullable(),
+    row.receivingAccount,
+    { table: "customer_channels", column: "receivingAccount", id: row.id },
+    "reject",
+  );
+  return { ...DEFAULT_CUSTOMER_CARE, ...saved, receivingAccount };
 }
 
 /** Only the channel metadata is shared. Installation rows also contain private login material. */
@@ -244,10 +252,12 @@ async function updateCare(
       )
         throw new ClientError("NOT_FOUND", "Channel not found");
       const next = change(await customerCare(tx, key));
+      const { receivingAccount, ...care } = next;
+      const settings = { care, receivingAccount: receivingAccount ?? Prisma.DbNull };
       await tx.customerChannel.upsert({
         where: { provider_workspaceId: key },
-        create: { ...key, spaceId, userId, account: await channelAccount(tx, key), care: next },
-        update: { care: next },
+        create: { ...key, spaceId, userId, account: await channelAccount(tx, key), ...settings },
+        update: settings,
       });
       return next;
     }),
@@ -338,7 +348,7 @@ export async function inheritCustomerCare(
   );
   const quiet = cares.length > 0 && cares.every(({ replies }) => replies === "off");
   if (!last && !quiet) return;
-  const care = last
+  const { receivingAccount, ...care } = last
     ? await customerCare(tx, { provider, workspaceId: last.workspaceId })
     : DEFAULT_CUSTOMER_CARE;
   await tx.customerChannel.create({
@@ -348,6 +358,7 @@ export async function inheritCustomerCare(
       spaceId,
       userId,
       account,
+      receivingAccount: receivingAccount ?? Prisma.DbNull,
       care: {
         ...care,
         ...(quiet && care.replies !== "off" && { replies: "off", repliesWhenOn: care.replies }),
@@ -400,6 +411,7 @@ export async function rememberCustomerAnswer(
 }
 
 const ACTION = {
+  orderCode: true,
   id: true,
   kind: true,
   status: true,
@@ -477,6 +489,7 @@ export async function listCustomerActions(
   return rows.map((row) => ({
     id: row.id,
     chatId: row.externalConversationId,
+    ...(row.orderCode && { orderCode: row.orderCode }),
     customer:
       row.externalConversation.displayName ?? row.externalConversation.participantNames[0] ?? "",
     provider: row.externalConversation.provider,
@@ -501,6 +514,7 @@ export async function listCustomerActions(
 }
 
 type NewCustomerAction = {
+  orderCode?: string;
   runId?: string;
   kind: CustomerActionKind;
   /** "making": a picture whose allowance is taken and which is not there yet; never listed. */

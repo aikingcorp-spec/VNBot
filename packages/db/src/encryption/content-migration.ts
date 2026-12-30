@@ -30,6 +30,7 @@ interface TableSpec {
     | "memberMemoryRevision"
     | "memorySuggestion"
     | "customerAction"
+    | "shopOrder"
     | "thread"
     | "botEmailMessage"
     | "meetingSession"
@@ -289,6 +290,18 @@ const TABLES: TableSpec[] = [
       WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
     writePlaintext: (id, row) =>
       Prisma.sql`UPDATE memory_suggestions SET content = ${row.content as string} WHERE id = ${id}`,
+  },
+  {
+    model: "ShopOrder",
+    delegate: "shopOrder",
+    columns: ["details"],
+    json: true,
+    updatedAt: true,
+    scan: (cursor, limit) => Prisma.sql`
+      SELECT id, jsonb_build_array(details) AS values, "spaceId", "externalConversationId" AS owner
+      FROM shop_orders WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
+    writePlaintext: (id, row) =>
+      Prisma.sql`UPDATE shop_orders SET details = ${JSON.stringify(row.details)}::jsonb WHERE id = ${id}`,
   },
   {
     model: "CustomerAction",
@@ -646,6 +659,8 @@ export async function contentEncryptionStatus(
     SELECT 'member_memory_documents', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM member_memory_documents
     UNION ALL
     SELECT 'member_memory_revisions', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM member_memory_revisions
+    UNION ALL
+    SELECT 'shop_orders', count(*), count(*) FILTER (WHERE NOT jsonb_exists(details, '$sealed')) FROM shop_orders
     UNION ALL
     SELECT 'customer_actions', count(*), count(*) FILTER (WHERE summary NOT LIKE 'rkz1:%'
       OR text NOT LIKE 'rkz1:%') FROM customer_actions

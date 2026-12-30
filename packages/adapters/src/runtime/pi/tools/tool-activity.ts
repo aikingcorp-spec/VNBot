@@ -91,6 +91,7 @@ const BUILTIN_TOOL_ACTIVITY: Record<BuiltinToolName, ActivityFormatter> = {
   shop_products: "Looking up the shop's products",
   send_shop_file: "Sending a shop file",
   read_customer_file: "Reading the customer's file",
+  create_order: "Creating an order",
   ask_shop: "Asking the shop",
   make_customer_image: "Making a picture for the customer",
   note_customer: "Noting what the customer needs",
