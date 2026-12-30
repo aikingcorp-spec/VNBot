@@ -45,6 +45,7 @@ function personalMessage(event: Message) {
   }).data;
 }
 const RECOVER_MAX = 100;
+const BATCH_SIZE = 8;
 
 export class Personal {
   private api?: API;
@@ -68,7 +69,7 @@ export class Personal {
     if (this.lifetime.signal.aborted) return;
     if (this.waiting >= MAX_WAITING) return this.failed("unavailable");
     this.waiting++;
-    if (this.batchSize < 8) this.accept(api, event);
+    if (this.batchSize < BATCH_SIZE) this.accept(api, event);
     else this.queue.push(event);
   }
   private accept(api: API, event: Message) {
@@ -76,7 +77,7 @@ export class Personal {
       setImmediate(() => {
         this.batchSize = 0;
         if (!this.lifetime.signal.aborted)
-          for (const next of this.queue.splice(0, 8)) this.accept(api, next);
+          for (const next of this.queue.splice(0, BATCH_SIZE)) this.accept(api, next);
       });
     void this.receive(api, event)
       .catch(() => this.failed("unavailable"))

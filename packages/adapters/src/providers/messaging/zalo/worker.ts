@@ -14,7 +14,7 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { Placement } from "./personal-programs.js";
 import { PersonalPrograms, START_SPACING_MS } from "./personal-programs.js";
-import { startChannel } from "./process.js";
+import { startProgram } from "./process.js";
 import type { Event } from "./protocol.js";
 import { ChannelFailure, failure } from "./protocol.js";
 import { hasChannelUpdate, packaged, releases } from "./registry.js";
@@ -78,18 +78,19 @@ type Receiver = {
 export class ChannelWorker {
   private running = new Map<string, Receiver>();
   private room = new Room(places);
-  private personal = new PersonalPrograms();
+  private personal: PersonalPrograms;
   private stopping = false;
   private relay: ChannelRelay;
   constructor(
     private connections: ZaloConnections,
     private dataDir: string,
-    private launch?: typeof startChannel,
+    private launch = startProgram,
     private candidates: (
       dir: string,
     ) => AsyncIterable<{ source: string; version: string }> = releases,
   ) {
     this.relay = new ChannelRelay(connections.deps);
+    this.personal = new PersonalPrograms(launch);
   }
   async start() {
     this.stopping = false;
@@ -198,7 +199,7 @@ export class ChannelWorker {
     }
     if (!row || this.stopping) return;
     const listens = this.mustListen(row);
-    const placement = row.channelWay === "personal" && !this.launch ? {} : undefined;
+    const placement = row.channelWay === "personal" ? {} : undefined;
     if (listens && this.listening() + (placement ? PERSONAL_MB : PROGRAM_MB) > listeners())
       return this.crowded(row);
     const stop = new AbortController();
@@ -401,7 +402,7 @@ export class ChannelWorker {
         return;
       }
       const child = whenNeeded(
-        seat?.open ?? ((emit) => (this.launch ?? startChannel)(release.source, emit, lease.signal)),
+        seat?.open ?? ((emit) => this.launch(release.source).open(emit, lease.signal, false)),
         emit,
         start,
         lease.signal,
@@ -574,7 +575,7 @@ export class ChannelWorker {
           provider,
           way: row.channelWay,
           reason: stopped,
-          answer: detail,
+          answer: row.channelWay === "personal" ? undefined : detail,
         });
       if (stopped && terminal(stopped) && conclusive) {
         await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");

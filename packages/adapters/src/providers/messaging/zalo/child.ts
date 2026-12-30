@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { withAbort } from "@rakazo/core";
 import { Bot } from "./bot.js";
@@ -14,6 +15,10 @@ class Account {
   private stopping = false;
 
   constructor(private account?: number) {}
+
+  failed() {
+    if (this.provider instanceof Personal) this.provider.failed("unavailable");
+  }
 
   saved(id: string, saved: boolean) {
     this.pending.get(id)?.(saved);
@@ -97,6 +102,14 @@ class Account {
 
 const accounts = new Map<number | undefined, Account>();
 let latest = 0;
+// The SDK's async WebSocket callback can reject before it emits an error. Keep only the
+// handle in async context so callbacks cannot retain a stopped account's credentials.
+const listening = new AsyncLocalStorage<number>();
+process.on("unhandledRejection", () => {
+  const handle = listening.getStore();
+  if (!handle) process.exit(1);
+  accounts.get(handle)?.failed();
+});
 process.on("disconnect", () => process.exit(0));
 process.on("message", async (raw) => {
   const parsed = ToChild.safeParse(raw);
@@ -123,7 +136,10 @@ process.on("message", async (raw) => {
     accounts.set(account, owner);
   }
   const result: Result = owner
-    ? await owner.receive(frame.command).catch((error) => ({
+    ? await (account
+        ? listening.run(account, () => owner.receive(frame.command))
+        : owner.receive(frame.command)
+      ).catch((error) => ({
         error: failure(error),
         detail: failureDetail(error),
       }))

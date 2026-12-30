@@ -237,3 +237,25 @@ it("returns places after a failed spawn, a queued abort and an unexpected exit",
   last.stop();
   await last.exited;
 });
+
+it("keeps the shared program base charged when the first listener leaves and frees a bot place", async () => {
+  const room = new Room(() => 2);
+  const controller = new AbortController();
+  const group = {};
+  const leaveFirst = await room.enter(controller.signal, group);
+  const leaveSecond = await room.enter(controller.signal, group);
+  const awake = vi.fn();
+  const waking = room.enter(controller.signal).then((leave) => {
+    awake();
+    return leave;
+  });
+  await Promise.resolve();
+  expect(awake).not.toHaveBeenCalled();
+  leaveFirst();
+  const rest = await waking;
+  const another = room.enter(controller.signal);
+  controller.abort();
+  await expect(another).rejects.toThrow();
+  rest();
+  leaveSecond();
+});

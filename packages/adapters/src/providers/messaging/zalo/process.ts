@@ -97,10 +97,12 @@ export function startProgram(source: string) {
     const requests = new Map<string, (result: Result) => void>();
     let events = 0;
     let stopping = false;
+    let described = false;
     const end = () => {
       if (!accounts.delete(account)) return;
       signal.removeEventListener("abort", stop);
       if (!stopping) crashed?.();
+      stopping = true;
       for (const resolve of requests.values()) resolve({ error: "unavailable" });
       requests.clear();
       done.resolve();
@@ -109,6 +111,8 @@ export function startProgram(source: string) {
       if (stopping) return;
       stopping = true;
       if (accounts.size === 1 || !shared) return kill();
+      // An abort can land before the caller has had a turn to send the handshake.
+      if (!described) send({ v: 1, account, id: randomUUID(), command: { type: "describe" } });
       void request({ type: "stop" }, STOP_MS).then((result) => {
         if (result.error) kill();
         else {
@@ -130,16 +134,19 @@ export function startProgram(source: string) {
         if (!stopping && child.connected && accounts.has(account))
           send({ v: 1, account, id: frame.id, saved });
       };
-      void emit(frame.event).then(
-        () => ack(true),
-        () => ack(false),
-      );
+      void Promise.resolve()
+        .then(() => emit(frame.event))
+        .then(
+          () => ack(true),
+          () => ack(false),
+        );
     };
     async function request(command: Command, timeout: number, cancel?: AbortSignal) {
       const id = randomUUID();
       const answer = deferred<Result>();
       requests.set(id, answer.resolve);
       try {
+        if (command.type === "describe") described = true;
         send({ v: 1, account, id, command });
         return await withAbort(answer.promise, deadlineSignal(timeout, cancel));
       } finally {

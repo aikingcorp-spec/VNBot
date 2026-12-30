@@ -30,6 +30,7 @@ function split(members: Set<Placement>) {
 
 export class PersonalPrograms {
   private groups = new Set<Group>();
+  constructor(private launch = startProgram) {}
 
   async reserve(source: string, placement: Placement, signal: AbortSignal) {
     if (placement.delay) {
@@ -53,7 +54,7 @@ export class PersonalPrograms {
       group,
       open: (emit: Emit) => {
         signal.throwIfAborted();
-        group.program ??= startProgram(source);
+        group.program ??= this.launch(source);
         return group.program.open(emit, signal, true, crash);
       },
       leave: () => {

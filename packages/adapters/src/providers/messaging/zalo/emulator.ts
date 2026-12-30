@@ -1,5 +1,5 @@
 import { builtinChannel } from "./builtin.js";
-import { startChannel } from "./process.js";
+import { startProgram } from "./process.js";
 import { packaged } from "./registry.js";
 import type { ZaloConnections } from "./store.js";
 import { ChannelWorker } from "./worker.js";
@@ -18,7 +18,7 @@ export function emulatedChannel(connections: ZaloConnections) {
   const worker = new ChannelWorker(
     connections,
     ".",
-    (source, emit, signal) => {
+    (source) => {
       launches++;
       const emulator = `
       {
@@ -46,20 +46,26 @@ export function emulatedChannel(connections: ZaloConnections) {
         }
       }
     `;
-      const child = startChannel(emulator + source, emit, signal);
+      const program = startProgram(emulator + source);
       return {
-        ...child,
-        async call(command, timeout) {
-          if (command.type === "start" && command.credentials.way === "personal") {
-            const qr =
-              ++codes === 1
-                ? { state: "expired" as const }
-                : { state: "waiting" as const, image: "data:image/png;base64,eA==" };
-            await emit({ type: "credentials-changed", credentials: { way: "personal", qr } });
-            return {};
-          }
-          if (command.type === "send") sends++;
-          return child.call(command, timeout);
+        available: program.available,
+        open(emit, signal, personal, crashed) {
+          const child = program.open(emit, signal, personal, crashed);
+          return {
+            ...child,
+            async call(command, timeout) {
+              if (command.type === "start" && command.credentials.way === "personal") {
+                const qr =
+                  ++codes === 1
+                    ? { state: "expired" as const }
+                    : { state: "waiting" as const, image: "data:image/png;base64,eA==" };
+                await emit({ type: "credentials-changed", credentials: { way: "personal", qr } });
+                return {};
+              }
+              if (command.type === "send") sends++;
+              return child.call(command, timeout);
+            },
+          };
         },
       };
     },
