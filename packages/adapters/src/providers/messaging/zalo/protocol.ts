@@ -131,7 +131,11 @@ export const Event = z.discriminatedUnion("type", [
 ]);
 export type Event = z.infer<typeof Event>;
 export type Emit = (event: Event) => Promise<void>;
-const envelope = z.object({ v: z.literal(1), id: z.string().uuid() });
+// A handle belongs to just one lifetime in one child. Older releases use a dedicated, untagged pipe.
+export const MAX_WAITING = 256;
+// Bound the impact of a crash to 25 reconnects (five seconds at the worker start rate).
+export const PERSONAL_LIMIT = 25;
+const envelope = z.object({ v: z.literal(1), id: z.string().uuid(), account: z.number().int().positive().optional() });
 export const ToChild = envelope
   .extend({ command: Command })
   .or(envelope.extend({ saved: z.boolean() }));

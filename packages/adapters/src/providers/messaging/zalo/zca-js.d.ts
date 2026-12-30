@@ -46,7 +46,7 @@ declare module "zca-js" {
     }>;
   }
   export class Zalo {
-    constructor(options: { selfListen: boolean; checkUpdate: boolean; logging: boolean });
+    constructor(options: { selfListen: boolean; checkUpdate: boolean; logging: boolean; polyfill?: typeof fetch });
     login(credentials: Credentials): Promise<API>;
     loginQR(options: Record<string, never>, callback: (event: LoginEvent) => void): Promise<API>;
   }

@@ -5,86 +5,107 @@ import { deferred } from "./deferred.js";
 import { OfficialAccount } from "./oa.js";
 import { Personal } from "./personal.js";
 import type { Command, Emit, Result } from "./protocol.js";
-import { failure, failureDetail, ToChild } from "./protocol.js";
+import { failure, failureDetail, MAX_WAITING, PERSONAL_LIMIT, ToChild } from "./protocol.js";
 
-const pending = new Map<string, (ok: boolean) => void>();
-let readyAt: number | undefined;
-const emit: Emit = async (event) => {
-  if (event.type === "ready") readyAt = Date.now();
-  if (event.type === "inbound") event.message.readyAt = readyAt;
-  const id = randomUUID();
-  const ack = deferred<boolean>();
-  pending.set(id, ack.resolve);
-  try {
-    process.send!({ v: 1, id, event });
-    // Longer than the worker keeps trying to hand a message in.
-    if (!(await withAbort(ack.promise, AbortSignal.timeout(240_000))))
-      throw new Error("Event refused");
-  } finally {
-    pending.delete(id);
+class Account {
+  private pending = new Map<string, (ok: boolean) => void>();
+  private readyAt?: number;
+  private provider?: Bot | Personal | OfficialAccount;
+  private stopping = false;
+
+  constructor(private account?: number) {}
+
+  saved(id: string, saved: boolean) {
+    this.pending.get(id)?.(saved);
   }
-};
-let provider: Bot | Personal | OfficialAccount | undefined;
-
-async function receive(command: Command): Promise<Result> {
-  switch (command.type) {
-    case "describe":
-      return { ways: ["bot", "oa", "personal"] };
-    case "setup":
-      return { step: command.way === "personal" ? "qr" : command.way === "oa" ? "oauth" : "token" };
-    case "health":
-      return {};
-    case "stop":
-      if (provider instanceof Personal) provider.stop();
-      process.disconnect?.();
-      return {};
-    case "start": {
-      if (provider) return { error: "unavailable" };
-      const c = command.credentials;
-      if (c.way === "bot") {
-        const bot = new Bot(c, emit);
-        provider = bot;
-        if (await bot.start(command.webhook)) return { resting: true };
-        void (async () => {
-          while (process.connected) await bot.poll();
-        })().catch((error) =>
-          emit({ type: "status", error: failure(error), detail: failureDetail(error) }),
-        );
-      } else if (c.way === "oa") {
-        provider = new OfficialAccount(c, emit);
-        await provider.start();
-        return { resting: true };
-      } else {
-        provider = new Personal(emit, undefined, c.audience);
-        void provider
-          .start(c.session, undefined, command.since)
-          .catch((error) => emit({ type: "status", error: failure(error) }));
-      }
-      return {};
+  private emit: Emit = async (event) => {
+    if (this.stopping || (this.pending.size >= MAX_WAITING && event.type !== "status")) throw new Error("Event refused");
+    if (event.type === "ready") this.readyAt = Date.now();
+    if (event.type === "inbound") event.message.readyAt = this.readyAt;
+    const id = randomUUID();
+    const ack = deferred<boolean>();
+    this.pending.set(id, ack.resolve);
+    try {
+      process.send!({ v: 1, account: this.account, id, event });
+      // Longer than the worker keeps trying to hand a message in.
+      if (!(await withAbort(ack.promise, AbortSignal.timeout(240_000))))
+        throw new Error("Event refused");
+    } finally {
+      this.pending.delete(id);
     }
-    case "send":
-      return provider ? { handle: await provider.send(command) } : { error: "unavailable" };
-    case "webhook":
-      return {
-        rejected: !(
-          provider instanceof OfficialAccount &&
-          (await provider.webhook(command.raw, command.signature))
-        ),
-      };
+  };
+
+  async receive(command: Command): Promise<Result> {
+    if (this.stopping) return { error: "unavailable" };
+    switch (command.type) {
+      case "describe":
+        return { ways: ["bot", "oa", "personal"] };
+      case "setup":
+        return { step: command.way === "personal" ? "qr" : command.way === "oa" ? "oauth" : "token" };
+      case "health":
+        return {};
+      case "stop":
+        this.stopping = true;
+        for (const resolve of this.pending.values()) resolve(false);
+        if (this.provider instanceof Personal) await this.provider.stop();
+        accounts.delete(this.account);
+        if (!this.account) process.disconnect?.();
+        return {};
+      case "start": {
+        const c = command.credentials;
+        if (this.provider || (this.account && c.way !== "personal")) return { error: "unavailable" };
+        if (c.way === "bot") {
+          const bot = new Bot(c, this.emit);
+          this.provider = bot;
+          if (await bot.start(command.webhook)) return { resting: true };
+          void (async () => {
+            while (process.connected) await bot.poll();
+          })().catch((error) =>
+            this.emit({ type: "status", error: failure(error), detail: failureDetail(error) }),
+          );
+        } else if (c.way === "oa") {
+          this.provider = new OfficialAccount(c, this.emit);
+          await this.provider.start();
+          return { resting: true };
+        } else {
+          const personal = new Personal(this.emit, undefined, c.audience);
+          this.provider = personal;
+          void personal.start(c.session, undefined, command.since).catch((error) => personal.failed(failure(error)));
+        }
+        return {};
+      }
+      case "send":
+        return this.provider ? { handle: await this.provider.send(command) } : { error: "unavailable" };
+      case "webhook":
+        return { rejected: !(this.provider instanceof OfficialAccount && (await this.provider.webhook(command.raw, command.signature))) };
+    }
   }
 }
+
+const accounts = new Map<number | undefined, Account>();
+let latest = 0;
 process.on("disconnect", () => process.exit(0));
 process.on("message", async (raw) => {
   const parsed = ToChild.safeParse(raw);
-  if (!parsed.success) process.exit(1);
+  if (!parsed.success) return;
   const frame = parsed.data;
+  const { account, id } = frame;
+  let owner = accounts.get(account);
   if ("saved" in frame) {
-    pending.get(frame.id)?.(frame.saved);
+    owner?.saved(id, frame.saved);
     return;
   }
-  const result = await receive(frame.command).catch((error) => ({
+  // Only the initial handshake allocates a handle. A delayed start cannot resurrect a lease.
+  if (!owner && (account === undefined ? !latest :
+    frame.command.type === "describe" && account === latest + 1 &&
+    !accounts.has(undefined) && accounts.size < PERSONAL_LIMIT)) {
+    latest = account ?? 0;
+    owner = new Account(account);
+    accounts.set(account, owner);
+  }
+  const result: Result = owner ? await owner.receive(frame.command).catch((error) => ({
     error: failure(error),
     detail: failureDetail(error),
-  }));
-  if (process.connected) process.send!({ v: 1, id: frame.id, result });
+  })) : { error: "unavailable" };
+  if (process.connected) process.send!({ v: 1, account, id, result });
 });

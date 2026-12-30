@@ -1,10 +1,12 @@
+import type { ZaloError } from "@rakazo/contracts";
 import { ZALO_DEFAULT_AUDIENCE } from "@rakazo/contracts";
 import { abortableDelay, retry } from "@rakazo/core";
 import type { API, Credentials as Login, Message, Zalo } from "zca-js";
 import { imageHeaderDimensions } from "../../../media/image-dimensions.js";
+import { deferred } from "./deferred.js";
 import { fields, media, str, timestamp } from "./common.js";
 import type { Emit, Send } from "./protocol.js";
-import { ChannelFailure, Inbound, splitText } from "./protocol.js";
+import { ChannelFailure, Inbound, MAX_WAITING, splitText } from "./protocol.js";
 
 /** Zalo names the kind of a message, not of its file, which may come without an extension. */
 function personalFiles(kind: string, content: Record<string, unknown>) {
@@ -46,6 +48,37 @@ const RECOVER_MAX = 100;
 
 export class Personal {
   private api?: API;
+  private lifetime = new AbortController();
+  private closed = deferred<void>();
+  private listening = false;
+  private cancelScan?: () => void;
+  private waiting = 0;
+  private failedOnce = false;
+  private queue: Message[] = [];
+  private batchSize = 0;
+
+  failed(error: ZaloError) {
+    if (this.failedOnce || this.lifetime.signal.aborted) return;
+    this.failedOnce = true;
+    void this.emit({ type: "status", error }).catch(() => this.stop());
+  }
+
+  // Yield to other sockets and IPC between batches, even when a whole burst arrives in one frame.
+  private enqueue(api: API, event: Message) {
+    if (this.lifetime.signal.aborted) return;
+    if (this.waiting >= MAX_WAITING) return this.failed("unavailable");
+    this.waiting++;
+    if (this.batchSize < 8) this.accept(api, event);
+    else this.queue.push(event);
+  }
+  private accept(api: API, event: Message) {
+    if (!this.batchSize++) setImmediate(() => {
+      this.batchSize = 0;
+      if (!this.lifetime.signal.aborted)
+        for (const next of this.queue.splice(0, 8)) this.accept(api, next);
+    });
+    void this.receive(api, event).catch(() => this.failed("unavailable")).finally(() => this.waiting--);
+  }
   private sending: Promise<unknown> = Promise.resolve();
   constructor(
     private emit: Emit,
@@ -140,9 +173,10 @@ export class Personal {
     return message;
   }
   async start(session?: string, client?: Pick<Zalo, "login" | "loginQR">, since?: number) {
+    const { signal } = this.lifetime;
     const zalo =
       client ??
-      new (await import("zca-js")).Zalo({ selfListen: true, checkUpdate: false, logging: false });
+      new (await import("zca-js")).Zalo({ selfListen: true, checkUpdate: false, logging: false, polyfill: (url, init) => fetch(url, { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal }) });
     let login: Login | undefined;
     let pending = Promise.resolve();
     try {
@@ -153,6 +187,8 @@ export class Personal {
               login = event.data;
               return;
             }
+            this.cancelScan = event.actions.abort;
+            if (signal.aborted) return event.actions.abort();
             const qr =
               event.type === 0
                 ? { state: "waiting" as const, image: `data:image/png;base64,${event.data.image}` }
@@ -161,21 +197,25 @@ export class Personal {
                   : { state: "expired" as const };
             pending = pending.then(() =>
               this.emit({ type: "credentials-changed", credentials: { way: "personal", qr } }),
-            );
+            ).catch(() => this.failed("unavailable"));
             if (qr.state === "expired") event.actions.abort();
           });
+      this.cancelScan = undefined;
       await pending;
+      signal.throwIfAborted();
       const stored = login ? JSON.stringify(login) : session;
       if (!stored) throw new ChannelFailure("login_required");
       await this.emit({
         type: "credentials-changed",
         credentials: { way: "personal", session: stored },
       });
+      signal.throwIfAborted();
       this.api = api;
       await this.emit({ type: "ready", account: api.getOwnId() });
+      signal.throwIfAborted();
       const taking = (work: Promise<void>) =>
-        void work.catch(() => this.emit({ type: "status", error: "unavailable" }));
-      api.listener.on("message", (event) => taking(this.receive(api, event)));
+        void work.catch(() => this.failed("unavailable"));
+      api.listener.on("message", (event) => this.enqueue(api, event));
       if (since) {
         api.listener.on("old_messages", (events) => taking(this.recover(api, events, since)));
         // Only from then on can its answer be read.
@@ -185,9 +225,13 @@ export class Personal {
           taking(this.emit({ type: "recovering" }));
         });
       }
-      api.listener.on("closed", () => void this.emit({ type: "status", error: "login_required" }));
-      api.listener.on("error", () => void this.emit({ type: "status", error: "unavailable" }));
+      api.listener.on("closed", () => {
+        this.closed.resolve();
+        this.failed("login_required");
+      });
+      api.listener.on("error", () => this.failed("unavailable"));
       api.listener.start();
+      this.listening = true;
     } catch (error) {
       // A saved sign-in that Zalo did not turn down is kept for the next try: the network, or Zalo
       // itself, may be out for a moment, and scanning again would cost the owner for nothing.
@@ -199,7 +243,13 @@ export class Personal {
     }
   }
   stop() {
-    this.api?.listener.stop();
+    if (!this.lifetime.signal.aborted) {
+      this.lifetime.abort();
+      this.cancelScan?.();
+      this.api?.listener.stop();
+    }
+    // The SDK initiates the close synchronously but the socket may still be live.
+    if (this.listening) return this.closed.promise;
   }
   send(input: Send) {
     const result = this.sending.then(() => this.deliver(input));
@@ -221,6 +271,7 @@ export class Personal {
       const size = imageHeaderDimensions(data, mimeType);
       if (!name.includes(".")) throw new ChannelFailure("unsupported_attachment");
       await this.wait(1800);
+      this.lifetime.signal.throwIfAborted();
       const sent = await this.api.sendMessage(
         {
           msg: "",
@@ -240,6 +291,7 @@ export class Personal {
     }
     for (const text of splitText(input.text)) {
       await this.wait(1800);
+      this.lifetime.signal.throwIfAborted();
       handle = str((await this.api.sendMessage(text, input.chat, kind)).message?.msgId);
     }
     if (!handle) throw new ChannelFailure("unavailable");
