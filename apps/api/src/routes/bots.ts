@@ -63,6 +63,9 @@ import { deleteAgentSecret, listAgentSecrets, putAgentSecret } from "../bots/age
 import { enqueueBotIntroRun } from "../bots/bot-intro.js";
 import { validateBotModelUpdate } from "../bots/bot-model-update.js";
 import { loadBotForRemoval, memberComputersOnModeSwitch } from "../bots/bot-removal.js";
+import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
+import { botUpdateAccess } from "../bots/bot-update-access.js";
+import { botUpdateData, expectedModelFor, ownMuteWrite } from "../bots/bot-update-data.js";
 import {
   createBotShare,
   importBotFile,
@@ -72,10 +75,7 @@ import {
   previewBotShare,
   previewSharedBotFile,
   revokeBotShare,
-} from "../bots/bot-shares.js";
-import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
-import { botUpdateAccess } from "../bots/bot-update-access.js";
-import { botUpdateData, expectedModelFor, ownMuteWrite } from "../bots/bot-update-data.js";
+} from "../bots/enterprise/bot-shares.js";
 import { botEmailRoutes } from "../email/bot-email-address.js";
 import { restoreBotAndRoutines, resumeRoutinesAfterRestore } from "../routines/routine-resume.js";
 import { resolveShareWebOrigin } from "../share-web-origin.js";

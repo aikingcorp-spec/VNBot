@@ -42,7 +42,7 @@ import {
   OwnerChatMovedError,
 } from "../threads/linked-chat-thread.js";
 import { loadBotMessageContext } from "./bot-messages.js";
-import { gateCustomerReply } from "./customers/customer-gate.js";
+import { gateCustomerReply } from "./customers/enterprise/customer-gate.js";
 import { MessagingOutboundQueue } from "./messaging-outbound-queue.js";
 import { attributedReply, splitOutboundBody } from "./messaging-platforms.js";
 import type { OutboundLane, OutboundRow } from "./outbound-lane.js";

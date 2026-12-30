@@ -42,7 +42,9 @@ vi.mock("./lib/query/rpc", () => {
   };
   return { selectedSpaceId: () => null, rpc, createSpaceRpc: () => rpc, rpcForSpace: () => rpc };
 });
-vi.mock("./lib/remote-portal-capability", () => ({ useRemotePortal: () => state.portal }));
+vi.mock("./lib/enterprise/remote-portal-capability", () => ({
+  useRemotePortal: () => state.portal,
+}));
 vi.mock("./components/billing/SubscriptionGate", () => ({
   SubscriptionGate: ({
     children,
@@ -58,7 +60,7 @@ vi.mock("./components/billing/SubscriptionGate", () => ({
   ),
   useCloudOffer: (enabled: boolean) => (enabled ? state.offer : false),
 }));
-vi.mock("./components/RemotePortal", () => ({
+vi.mock("./components/enterprise/RemotePortal", () => ({
   RemotePortalPage: ({ cloud }: { cloud?: AppPlace["cloud"] }) => (
     <div>
       Portal

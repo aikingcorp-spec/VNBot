@@ -48,6 +48,7 @@ import type { McpServerSeed } from "../integrations/McpServerForm";
 import { AddMenu } from "./add-menu";
 import { ConnectorDetail } from "./connector-detail";
 import { DomainSearch, useDomainSearch } from "./domain-search";
+import { ZaloView } from "./enterprise/zalo-view";
 import { GithubImport } from "./github-import";
 import { IntegrationSearch } from "./integration-search";
 import { IntegrationsHome } from "./integrations-home";
@@ -59,7 +60,6 @@ import type { SourceKind } from "./source-form";
 import { SourceFormView, useSourceForm } from "./source-form";
 import { PLUGIN_PAGE_SIZE, useCatalogBrowse } from "./use-catalog-browse";
 import { usePluginConnections } from "./use-plugin-connections";
-import { ZaloView } from "./zalo-view";
 
 type OverlayView =
   | "browse"

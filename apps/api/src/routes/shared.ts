@@ -40,7 +40,7 @@ import {
   isVerifiedAdmin,
   serverAdminSetup,
 } from "../auth/admins.js";
-import { cloudOperationsMember } from "../auth/cloud-operations.js";
+import { cloudOperationsMember } from "../auth/enterprise/cloud-operations.js";
 import {
   effectiveSandboxProvider,
   teamComputerConfigured,

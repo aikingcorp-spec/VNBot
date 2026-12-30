@@ -104,7 +104,7 @@ function serverBundleOptions(outDir, inline) {
         name: "channel-bundle",
         setup(builder) {
           builder.onLoad(
-            { filter: /[\\/]messaging[\\/]zalo[\\/]builtin\.ts$/ },
+            { filter: /[\\/]messaging[\\/]zalo[\\/]enterprise[\\/]builtin\.ts$/ },
             async ({ path: file }) => {
               const { channelBuildOptions } = createRequire(
                 path.join(repoRoot, "apps/api/package.json"),

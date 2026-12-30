@@ -18,7 +18,8 @@ import {
   ConnectionSchema,
   IntegrationCatalogResultSchema,
 } from "./connections.js";
-import { customerChatsRpc } from "./customer-chats.js";
+import { customerChatsRpc } from "./enterprise/customer-chats.js";
+import { zaloRpc } from "./enterprise/zalo.js";
 import {
   IntegrationProviderConfigSchema,
   IntegrationSetupStateSchema,
@@ -57,7 +58,6 @@ import {
   PluginUpdateCheckSchema,
   SkillDirectoryEntrySchema,
 } from "./plugins.js";
-import { zaloRpc } from "./zalo.js";
 
 const OAuthCard = z.object({ botId: Id, threadId: Id, messageId: Id });
 const AppOAuthCard = OAuthCard.extend({ appProvider: z.string().min(1).max(100) });

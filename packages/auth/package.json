@@ -29,16 +29,16 @@
       "development": "./src/email-copy/email-copy.test-support.ts",
       "default": "./src/email-copy/email-copy.test-support.ts"
     },
-    "./plan-expiry-email": "./src/plan-expiry-email.tsx",
+    "./plan-expiry-email": "./src/enterprise/plan-expiry-email.tsx",
     "./identity-exchange-config": {
       "types": "./src/identity-exchange-config.ts",
       "development": "./src/identity-exchange-config.ts",
       "default": "./src/identity-exchange-config.ts"
     },
     "./remote-device-key": {
-      "types": "./src/remote-device-key.ts",
-      "development": "./src/remote-device-key.ts",
-      "default": "./src/remote-device-key.ts"
+      "types": "./src/enterprise/remote-device-key.ts",
+      "development": "./src/enterprise/remote-device-key.ts",
+      "default": "./src/enterprise/remote-device-key.ts"
     },
     "./test-software-authenticator": "./src/software-authenticator.test-support.ts"
   },

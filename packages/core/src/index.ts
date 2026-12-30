@@ -153,7 +153,7 @@ export * from "./messages/restock-notify.js";
 export * from "./messages/text-safety.js";
 export * from "./messages/time-separators.js";
 export * from "./messages/unread-divider.js";
-export * from "./messaging/customer-figures.js";
+export * from "./messaging/enterprise/customer-figures.js";
 export * from "./messaging/messaging.prompt.js";
 export * from "./messaging/messaging-commands.js";
 export * from "./messaging/messaging-link-guard.js";
@@ -208,7 +208,7 @@ export {
 export * from "./primitives/user-error.js";
 export * from "./primitives/utf8.js";
 export { VNBOT_HELP } from "./primitives/vnbot-help.js";
-export * from "./remote/remote-seat.js";
+export * from "./remote/enterprise/remote-seat.js";
 export * from "./routines/inbound-routine.js";
 export * from "./routines/routine-dispatch.js";
 export * from "./routines/routine-draft.js";

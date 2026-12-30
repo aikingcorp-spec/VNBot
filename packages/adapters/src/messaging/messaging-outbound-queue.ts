@@ -25,7 +25,7 @@ import {
 } from "../routines/routine-group.js";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
-import { sendStopped } from "./customers/customer-gate.js";
+import { sendStopped } from "./customers/enterprise/customer-gate.js";
 import { messageBotName } from "./message-bot-name.js";
 import {
   applyMessagingOutboundStatus,

@@ -27,7 +27,7 @@ import { computerUsageDetails, tierComputerDescription } from "@rakazo/i18n/comp
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, Share, StyleSheet } from "react-native";
-import { ContinuePrepaid } from "../../components/billing/continue-prepaid";
+import { ContinuePrepaid } from "../../components/billing/enterprise/continue-prepaid";
 import {
   SettingsGroup,
   SettingsRow,

@@ -26,7 +26,7 @@ import {
   catalogWithPaidComparison,
   paidComparisonTemplate,
   privateDemoContent,
-} from "./bot-catalog.test-support.js";
+} from "./enterprise/bot-catalog.test-support.js";
 
 type App = { request: (input: string, init?: RequestInit) => Response | Promise<Response> };
 type Created = { bot: Bot; created: boolean };

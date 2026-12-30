@@ -34,12 +34,12 @@ import {
   MESSAGE_CUSTOMER,
   SHOP_CUSTOMER,
   SHOP_REQUESTS,
-} from "../../messaging/customers/customer-tools.tool-definition.js";
+} from "../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import {
   prepareCustomerMessage,
   prepareShopCustomer,
-} from "../../messaging/customers/shop-customer.js";
-import { prepareShopSetup } from "../../messaging/customers/shop-setup.js";
+} from "../../messaging/customers/enterprise/shop-customer.js";
+import { prepareShopSetup } from "../../messaging/customers/enterprise/shop-setup.js";
 import { paidRequestEffect, restorePaidRequest } from "../../payments/paid-request.js";
 import type { PurchaseApproval, UncheckedPress } from "../../payments/purchase-gate.js";
 import {

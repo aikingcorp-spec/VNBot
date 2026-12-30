@@ -6,7 +6,7 @@ import type {
 import { accountRpc } from "../account/account-rpc.js";
 import { artifactsRpc } from "../artifacts/artifacts-rpc.js";
 import { billingRpc } from "../billing/billing-rpc.js";
-import { cloudOperationsRpc } from "../billing/cloud-operations-rpc.js";
+import { cloudOperationsRpc } from "../billing/enterprise/cloud-operations-rpc.js";
 import { botsRpc } from "../bots/bots-rpc.js";
 import { serverRpc } from "../clients/server-rpc.js";
 import { browserSyncRpc } from "../computers/browser-sync-rpc.js";

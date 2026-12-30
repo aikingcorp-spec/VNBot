@@ -4,7 +4,7 @@ import { native } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
 import { BotAvatar } from "./bot-avatar";
 
-import { BOT_TEMPLATES_SYMBOL } from "./bot-template-symbol";
+import { BOT_TEMPLATES_SYMBOL } from "./enterprise/bot-template-symbol";
 
 /** Use the installed bot’s portrait wherever a template has an identity. */
 export function BotTemplateIcon({ id, size = 32 }: { id?: string; size?: number }) {

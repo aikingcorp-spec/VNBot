@@ -18,8 +18,12 @@ import {
   HeldCreditAmountSchema,
   ModelCreditAmountSchema,
 } from "./billing.js";
-import { CommerceBenefitsSchema, DemoQuoteInputSchema, DemoQuoteSchema } from "./commerce.js";
-import { CompanyInvoiceRequestSchema } from "./invoice-details.js";
+import {
+  CommerceBenefitsSchema,
+  DemoQuoteInputSchema,
+  DemoQuoteSchema,
+} from "./enterprise/commerce.js";
+import { CompanyInvoiceRequestSchema } from "./enterprise/invoice-details.js";
 import {
   PaymentWalletStatusSchema,
   SpendingLimitSchema,

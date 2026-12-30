@@ -13,9 +13,12 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { sessionForAuthHook } from "./account-security.js";
 import { inviteUnavailable, notInvited, sessionNotInvited } from "./email-allowlist.js";
+import { remoteDevicePublicKey } from "./enterprise/remote-device-key.js";
+import {
+  consumeRemoteEnterTicket,
+  verifyRemoteEnterTicket,
+} from "./enterprise/remote-enter-ticket.js";
 import type { IdentityExchangeConfig } from "./identity-exchange-config.js";
-import { remoteDevicePublicKey } from "./remote-device-key.js";
-import { consumeRemoteEnterTicket, verifyRemoteEnterTicket } from "./remote-enter-ticket.js";
 
 export type { IdentityExchangeConfig } from "./identity-exchange-config.js";
 export { parseIdentityExchangeConfig } from "./identity-exchange-config.js";

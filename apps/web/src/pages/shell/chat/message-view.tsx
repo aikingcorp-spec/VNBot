@@ -66,7 +66,7 @@ import { useAppTheme, useOpenPage } from "../../../lib/pages/pages";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { replyRendered } from "../../../lib/platform/reply-timing";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
-import { ZaloConnectCard } from "../../plugins/zalo-connect-card";
+import { ZaloConnectCard } from "../../plugins/enterprise/zalo-connect-card";
 import { AvatarDownloadMenu } from "../bots/avatar-download-menu";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { ImportSetupCard } from "../bots/import-setup-card";

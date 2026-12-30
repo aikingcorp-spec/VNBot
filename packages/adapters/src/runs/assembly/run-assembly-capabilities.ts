@@ -43,7 +43,7 @@ import { resolveComputerRunModel } from "../../computers/computer-model-settings
 import { checkpointRunComputerWorkspace } from "../../computers/computer-workspace.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import type { RunMediaSources } from "../../media/media-sources.js";
-import { OWN_WORDS_TOOLS } from "../../messaging/customers/shop-setup.js";
+import { OWN_WORDS_TOOLS } from "../../messaging/customers/enterprise/shop-setup.js";
 import { teamChatRunCapabilities } from "../../messaging/team-chat/team-chat-tools.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../models/model-vision.js";

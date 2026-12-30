@@ -36,10 +36,10 @@ import { SubscriptionGate, useCloudOffer } from "./components/billing/Subscripti
 import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
 import { DesktopOnlyPage } from "./components/DesktopOnly";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { LocalRemotePresence } from "./components/LocalRemotePresence";
+import { LocalRemotePresence } from "./components/enterprise/LocalRemotePresence";
+import { RemoteFrameBridge } from "./components/enterprise/RemoteFrameBridge";
 import { MarkdownLinkPrompt } from "./components/messages/markdown-link-prompt";
 import { PageLoading, SignupLoading } from "./components/PageLoading";
-import { RemoteFrameBridge } from "./components/RemoteFrameBridge";
 import type { AppPlace } from "./lib/app-place";
 import { AppPlaceContext, CHOOSE_PLACE_PATH, useAppPlace } from "./lib/app-place";
 import { isAddingAccount } from "./lib/auth/account-switching";
@@ -66,6 +66,8 @@ import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
 import { syncCallIdentity } from "./lib/calls/call-session";
+import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/enterprise/remote-frame";
+import { useRemotePortal } from "./lib/enterprise/remote-portal-capability";
 import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
@@ -81,8 +83,6 @@ import {
 import { rpc } from "./lib/query/rpc";
 import { errorCode } from "./lib/query/user-error";
 import { readRememberedCloud, rememberCloud } from "./lib/remembered-computer";
-import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/remote-frame";
-import { useRemotePortal } from "./lib/remote-portal-capability";
 import { useWorkspaceApps } from "./lib/use-lab";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
 import {
@@ -104,7 +104,7 @@ const WelcomePage = lazyComponent(() =>
   import("./pages/Welcome").then((module) => module.WelcomePage),
 );
 const RemoteMachinePage = lazyComponent(() =>
-  import("./components/RemoteMachine").then((module) => module.RemoteMachinePage),
+  import("./components/enterprise/RemoteMachine").then((module) => module.RemoteMachinePage),
 );
 const DownloadsPage = lazyComponent(() =>
   import("./pages/Downloads").then((module) => module.DownloadsPage),
@@ -146,7 +146,7 @@ const PageReviewHost = lazyComponent(() =>
 );
 // Only portal sites list computers, so the app itself does not load the list.
 const RemotePortalPage = lazyComponent(() =>
-  import("./components/RemotePortal").then((module) => module.RemotePortalPage),
+  import("./components/enterprise/RemotePortal").then((module) => module.RemotePortalPage),
 );
 const AuthPage = lazyComponent(() => import("./pages/auth/Auth").then((module) => module.AuthPage));
 const McpConsentPage = lazyComponent(() =>
@@ -165,7 +165,7 @@ const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
 );
 const ShopPage = lazyComponent(() =>
-  import("./pages/space/Shop").then((module) => module.ShopPage),
+  import("./pages/space/enterprise/Shop").then((module) => module.ShopPage),
 );
 const DashboardPage = lazyComponent(() =>
   import("./pages/space/Dashboard").then((module) => module.DashboardPage),
@@ -183,7 +183,7 @@ const AdminDefaultsPage = lazyComponent(() =>
   import("./pages/auth/AdminDefaultsPage").then((module) => module.AdminDefaultsPage),
 );
 const CloudOperationsPage = lazyComponent(() =>
-  import("./pages/auth/cloud-operations/CloudOperationsPage").then(
+  import("./pages/auth/cloud-operations/enterprise/CloudOperationsPage").then(
     (module) => module.CloudOperationsPage,
   ),
 );
@@ -208,10 +208,12 @@ const RedeemPage = lazyComponent(() =>
   import("./pages/auth/Redeem").then((module) => module.RedeemPage),
 );
 const BotSharePage = lazyComponent(() =>
-  import("./pages/bot-share/BotSharePage").then((module) => module.BotSharePage),
+  import("./pages/bot-share/enterprise/BotSharePage").then((module) => module.BotSharePage),
 );
 const PrepaidPaymentPage = lazyComponent(() =>
-  import("./pages/billing/PrepaidPaymentPage").then((module) => module.PrepaidPaymentPage),
+  import("./pages/billing/enterprise/PrepaidPaymentPage").then(
+    (module) => module.PrepaidPaymentPage,
+  ),
 );
 
 function SsoCallbackPage() {

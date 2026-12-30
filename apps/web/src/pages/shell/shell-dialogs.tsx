@@ -37,7 +37,9 @@ export type { ShellDialogsState } from "./use-shell-dialogs";
 export { KeyboardShortcuts, useShellDialogs } from "./use-shell-dialogs";
 
 const BotShareDialog = lazyOverlay(() =>
-  import("../../components/bot-shares/bot-share-dialog").then((module) => module.BotShareDialog),
+  import("../../components/bot-shares/enterprise/bot-share-dialog").then(
+    (module) => module.BotShareDialog,
+  ),
 );
 
 /** The shell's confirmation dialogs and command palette. */

@@ -30,12 +30,12 @@ import { PluginRow, pluginSelection } from "../../components/integrations/plugin
 import { catalogDescription, isForeignProductName } from "../../lib/catalog-text";
 import { useSpaceQueries } from "../../lib/query/query";
 import { appPurpose } from "./app-purpose";
+import { ZaloIcon } from "./enterprise/zalo-view";
 import type { TileContext } from "./parts";
 import { AppRow, CatalogTile, ConnectorIcon } from "./parts";
 import { advancedPlugin, lockedPlugin } from "./plugin-availability";
 import type { CatalogBrowse } from "./use-catalog-browse";
 import type { PluginConnections } from "./use-plugin-connections";
-import { ZaloIcon } from "./zalo-view";
 
 const APPS_SHOWN = 24;
 const OWN_SHOWN = 3;

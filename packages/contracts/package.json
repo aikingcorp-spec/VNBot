@@ -153,8 +153,8 @@
       "development": "./src/account/signup-survey.ts",
       "default": "./src/account/signup-survey.ts"
     },
-    "./commerce": "./src/billing/commerce.ts",
-    "./commerce-config.server": "./src/billing/commerce-config.server.ts"
+    "./commerce": "./src/billing/enterprise/commerce.ts",
+    "./commerce-config.server": "./src/billing/enterprise/commerce-config.server.ts"
   },
   "scripts": {
     "check": "tsrs --noEmit -p tsconfig.json",

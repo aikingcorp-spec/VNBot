@@ -29,7 +29,7 @@ const accountMenuDisabled: Array<boolean> = vi.hoisted(() => []);
 
 const space = vi.hoisted(() => ({ selected: null as string | null }));
 const collect = vi.hoisted(() => vi.fn<() => Promise<string>>());
-vi.mock(import("../../lib/billing/trial-device"), async (importOriginal) => {
+vi.mock(import("../../lib/billing/enterprise/trial-device"), async (importOriginal) => {
   const { startTrialDeviceCheck } = await importOriginal();
   return {
     startTrialDeviceCheck: (client, options) =>

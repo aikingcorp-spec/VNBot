@@ -62,10 +62,10 @@ import {
   revokeAccessGrant,
 } from "../auth/access-grants.js";
 import { requireAdmin } from "../auth/admins.js";
-import { cloudOperationsSignals } from "../auth/cloud-operations-signals.js";
+import { cloudOperationsSignals } from "../auth/enterprise/cloud-operations-signals.js";
 import type { BillingService } from "../billing/billing.js";
-import { commerceBenefits } from "../billing/commerce.js";
-import { refreshTrialMark, trialBrowser } from "../billing/trial-start.js";
+import { commerceBenefits } from "../billing/enterprise/commerce.js";
+import { refreshTrialMark, trialBrowser } from "../billing/enterprise/trial-start.js";
 import { declineIncomingCall, incomingCallStream } from "../calls/incoming-call-stream.js";
 import { selectVoice } from "../calls/select-voice.js";
 import {

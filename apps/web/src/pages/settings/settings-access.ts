@@ -5,9 +5,9 @@ import {
   userDevicesQuery,
   useThisComputer,
 } from "../../components/computers/ComputerDeviceSettings";
+import { useRemoteEdition } from "../../lib/enterprise/remote-edition";
 import { useDesktopPhoneAccess } from "../../lib/platform/use-desktop-phone-access";
 import { useQueryUserId } from "../../lib/query/query";
-import { useRemoteEdition } from "../../lib/remote-edition";
 import { useOrganizations } from "../../lib/spaces/organizations";
 
 export function useSettingsAccess({

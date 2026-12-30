@@ -60,7 +60,7 @@ vi.mock("@rakazo/ui-web", async (original) => ({
   DialogDescription: ({ children }: { children?: ReactNode }) => <p>{children}</p>,
 }));
 
-vi.mock("./components/RemoteSettings", () => ({
+vi.mock("./components/enterprise/RemoteSettings", () => ({
   RemoteSettings: () => <div data-testid="remote-settings-panel">Kết nối từ xa</div>,
   RemoteHostControls: () => null,
   RemoteStateLabel: ({ state }: { state: string }) => <span>{state}</span>,
@@ -125,15 +125,15 @@ vi.mock("./lib/query/rpc", () => ({
 import { WEB_APP_NOT_INCLUDED } from "@rakazo/contracts";
 import { allowsRefusedWebUserRoute } from "./App";
 import { DesktopOnlyPage } from "./components/DesktopOnly";
-import { RemotePortalView } from "./components/RemotePortal";
+import { RemotePortalView } from "./components/enterprise/RemotePortal";
 import {
   holdUnreachableGate,
   sessionGate,
   sessionRetryDelayMs,
   showSessionUnavailable,
 } from "./lib/auth/session-gate";
+import { setRemoteEdition } from "./lib/enterprise/remote-edition";
 import { resolveUiLocale } from "./lib/locale/ui-locale";
-import { setRemoteEdition } from "./lib/remote-edition";
 import { noteWebAppAccess, webAppRefused } from "./lib/web-app-access";
 import { SettingsOverlay } from "./pages/settings/SettingsOverlay";
 

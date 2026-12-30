@@ -26,5 +26,5 @@
   "packages/db/src/database/database-outage.ts": 1,
   "packages/db/src/database/deferred-migrations.ts": 1,
   "packages/db/src/database/transaction-retry.ts": 1,
-  "packages/db/src/remote-hosts.ts": 2
+  "packages/db/src/enterprise/remote-hosts.ts": 2
 }

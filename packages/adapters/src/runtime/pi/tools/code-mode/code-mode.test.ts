@@ -11,7 +11,7 @@ import { deliverFinishedShells } from "../../../../computers/sandbox/shell-comma
 import {
   customerTools,
   NOTE_CUSTOMER,
-} from "../../../../messaging/customers/customer-tools.tool-definition.js";
+} from "../../../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import { routineTimerNonce } from "../../../../routines/routine-coalescing.js";
 import { prepareRoutineScript } from "../../../../routines/routine-script.js";
 import type { RunContext } from "../../../../runs/assembly/run-context.js";

@@ -29,7 +29,7 @@ import {
   customerTools,
   MAKE_CUSTOMER_IMAGE,
   shopOwnerTools,
-} from "../../messaging/customers/customer-tools.tool-definition.js";
+} from "../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import {
   BROADCAST_TEAM_CHAT_REPLY,
   DELETE_TEAM_CHAT_MESSAGE,

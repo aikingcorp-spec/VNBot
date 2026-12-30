@@ -9,7 +9,7 @@ import { meetingTranscriptTool } from "../meetings/meeting-chat.tool-definition.
 import {
   customerTools,
   shopOwnerTools,
-} from "../messaging/customers/customer-tools.tool-definition.js";
+} from "../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import { teamChatTools } from "../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { personalCalendarTools } from "../personal-calendar/personal-calendar.tool-definition.js";
 import { personalContactsTools } from "../personal-contacts/personal-contacts.tool-definition.js";

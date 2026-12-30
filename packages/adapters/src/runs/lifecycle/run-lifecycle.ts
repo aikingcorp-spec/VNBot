@@ -40,7 +40,7 @@ import {
   ComputerBusyError,
   releaseComputerExecutionLease,
 } from "../../computers/computer-lifecycle.js";
-import { recordTrialComputerInteraction } from "../../computers/idle-trial-computer.js";
+import { recordTrialComputerInteraction } from "../../computers/enterprise/idle-trial-computer.js";
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";

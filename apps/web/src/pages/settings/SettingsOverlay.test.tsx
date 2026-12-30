@@ -69,7 +69,7 @@ vi.mock("../../lib/spaces/organizations", () => ({
     activeOrganizationId: "org-1",
   }),
 }));
-vi.mock("../../components/RemoteSettings", () => ({
+vi.mock("../../components/enterprise/RemoteSettings", () => ({
   RemoteSettings: () => null,
   RemoteHostControls: () => null,
 }));
@@ -179,7 +179,7 @@ vi.mock("./MessagingSettingsPanel", () => ({
   MessagingSettingsPanel: () => <div data-testid="messaging-panel" />,
 }));
 
-import { setRemoteEdition } from "../../lib/remote-edition";
+import { setRemoteEdition } from "../../lib/enterprise/remote-edition";
 import { SettingsOverlay } from "./SettingsOverlay";
 import { useSettingsNavItems } from "./settings-nav";
 

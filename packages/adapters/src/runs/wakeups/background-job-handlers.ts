@@ -33,7 +33,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, enrichLogContext, getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
-import { queuePrepaidComputerChecks } from "../../billing/transfer-reconciliation.js";
+import { queuePrepaidComputerChecks } from "../../billing/enterprise/transfer-reconciliation.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
 import { settleCallRequest } from "../../calls/call-request.js";
 import type {
@@ -57,7 +57,7 @@ import {
 import {
   cleanUpIdleTrialComputer,
   scheduleIdleTrialComputer,
-} from "../../computers/idle-trial-computer.js";
+} from "../../computers/enterprise/idle-trial-computer.js";
 import { retryMachineCleanup } from "../../computers/machine-cleanup.js";
 import { deleteRetiredMemberComputer } from "../../computers/member-computers.js";
 import {
@@ -81,7 +81,7 @@ import {
   submitConversation,
 } from "../../memory/conversation-submission.js";
 import type { MemoryProviderResolver } from "../../memory/memory-provider-factory.js";
-import { customerActionDue } from "../../messaging/customers/customer-actions.js";
+import { customerActionDue } from "../../messaging/customers/enterprise/customer-actions.js";
 import { settleInboundMessage } from "../../messaging/intake/settle-inbound.js";
 import type { MessagingDelivery } from "../../messaging/messaging-delivery.js";
 import { outboundThreadSpace } from "../../messaging/outbound-space.js";

@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { CloudOperationsRoleSchema } from "../billing/cloud-operations-rpc.js";
+import { CloudOperationsRoleSchema } from "../billing/enterprise/cloud-operations-rpc.js";
 import { BotSectionSchema, ListedBotSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { NavLinkSchema } from "../clients/nav-links.js";

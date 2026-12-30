@@ -78,8 +78,8 @@ import * as z from "zod";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { parseCreditCodes } from "./billing/credit-codes.js";
 import { MAX_API_KEYS_PER_ACCOUNT } from "./bot-access/api-key-routes.js";
-import type { RemoteAccessEnv } from "./remote-access-env.js";
-import { localRemoteOrigin, parseRemoteAccessEnv } from "./remote-access-env.js";
+import type { RemoteAccessEnv } from "./enterprise/remote-access-env.js";
+import { localRemoteOrigin, parseRemoteAccessEnv } from "./enterprise/remote-access-env.js";
 import type { DeploymentVoice } from "./voice/deployment-config.js";
 import { deploymentVoiceFromEnv } from "./voice/deployment-config.js";
 

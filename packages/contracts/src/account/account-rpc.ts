@@ -3,15 +3,15 @@ import * as z from "zod";
 import { ApiKeyNameSchema, ApiKeySchema, CreatedApiKeySchema } from "../bot-access/bot-access.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { FEEDBACK_DESCRIPTION_MAX_LENGTH, FEEDBACK_KINDS } from "../bots/builtin-tools.js";
-import { Id } from "../ids.js";
-import { LabFeatureSchema } from "../labs.js";
 import {
   RemoteHostCommandSchema,
   RemoteHostDeviceInput,
   RemoteHostHeartbeatInput,
   RemoteHostSetInput,
   RemotePortalSchema,
-} from "../remote-host.js";
+} from "../enterprise/remote-host.js";
+import { Id } from "../ids.js";
+import { LabFeatureSchema } from "../labs.js";
 import { botId } from "../rpc/inputs.js";
 import { SettingsScopeSchema } from "../settings-scope.js";
 import { ExportManifestSchema } from "./account-export.js";

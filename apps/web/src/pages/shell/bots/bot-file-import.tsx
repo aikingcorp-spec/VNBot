@@ -5,7 +5,7 @@ import { BOT_FILE_MAX_BYTES, BotFileSchema } from "@rakazo/contracts";
 import { newClientId } from "@rakazo/core";
 import { BotAvatar, Button, SectionHeading } from "@rakazo/ui-web";
 import { useState } from "react";
-import { SnapshotContent } from "../../../components/bot-shares/snapshot-content";
+import { SnapshotContent } from "../../../components/bot-shares/enterprise/snapshot-content";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
 import { errorText } from "../../../lib/query/user-error";

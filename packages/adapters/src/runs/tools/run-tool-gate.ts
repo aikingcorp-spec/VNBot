@@ -47,7 +47,7 @@ import { resolveBotWorkspacePath } from "../../computers/screens/computer-suppor
 import { resumeDeviceInvocation } from "../../devices/execution/device-invocations.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
-import { SHOP_REQUESTS } from "../../messaging/customers/customer-tools.tool-definition.js";
+import { SHOP_REQUESTS } from "../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import {
   findConnectedModelCredential,
   hasHostedModelCredits,

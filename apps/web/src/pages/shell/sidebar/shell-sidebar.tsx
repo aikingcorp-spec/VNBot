@@ -40,13 +40,13 @@ import {
   switchAccount,
 } from "../../../lib/auth/account-switching";
 import { useSignOut } from "../../../lib/auth/sign-out";
+import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../../lib/enterprise/remote-frame";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import type { BotsSidebarDensity } from "../../../lib/preferences/bots-sidebar-density-pref";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { useQueryUserId } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
-import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../../lib/remote-frame";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
 import { isWideAppRail, SIDEBAR_TOOLTIP_DELAY_MS, useAppRail, useSidebarApps } from "../app-rail";

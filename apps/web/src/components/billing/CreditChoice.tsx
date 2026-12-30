@@ -32,7 +32,7 @@ import type { ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { useSignOut } from "../../lib/auth/sign-out";
-import { usePaymentPath } from "../../lib/billing/payment-link";
+import { usePaymentPath } from "../../lib/billing/enterprise/payment-link";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
@@ -41,16 +41,21 @@ import { VNBOT_CATALOG_URL, VNBOT_CONTACT_URL, VNBOT_DOWNLOAD_URL } from "../../
 import { AccountMenu } from "../account/AccountMenu";
 import { InfoTooltip } from "../InfoTooltip";
 import { VnbotWordmark } from "../VnbotWordmark";
-import { PlanGifts, useCommerceBenefits } from "./Benefits";
-import { ContinuePrepaid } from "./ContinuePrepaid";
-import { DemoCheckout } from "./DemoCheckout";
-import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
-import { PlanChoiceError } from "./PlanChoiceError";
+import { PlanGifts, useCommerceBenefits } from "./enterprise/Benefits";
+import { ContinuePrepaid } from "./enterprise/ContinuePrepaid";
+import { DemoCheckout } from "./enterprise/DemoCheckout";
+import { PhoneTrialDialog, PhoneTrialTerms } from "./enterprise/PhoneTrialDialog";
+import { PlanChoiceError } from "./enterprise/PlanChoiceError";
+import { PrepaidCloudTerms } from "./enterprise/PrepaidCloudTerms";
+import {
+  PricingBanner,
+  PricingExtras,
+  PricingPlans,
+  PricingSpecs,
+} from "./enterprise/PricingShowcase";
+import { planText } from "./enterprise/plan-text";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
-import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
-import { PricingBanner, PricingExtras, PricingPlans, PricingSpecs } from "./PricingShowcase";
-import { planText } from "./plan-text";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
 type PlanFeature = string | { text: string; info: { label: string; text: string } };

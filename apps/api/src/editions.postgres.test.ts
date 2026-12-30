@@ -2,7 +2,7 @@ import { addAllowlistEmail, lookupEdition, removeAllowlistEmail } from "@rakazo/
 import type { RemoteAccessProvider } from "@rakazo/core";
 import { createDb, listRemoteHosts, runAsSystem } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { actSignedRemoteHost } from "./remote-registry-server.js";
+import { actSignedRemoteHost } from "./enterprise/remote-registry-server.js";
 
 const databaseUrl = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : undefined;
 const describePostgres = databaseUrl ? describe : describe.skip;

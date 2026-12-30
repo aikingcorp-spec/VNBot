@@ -32,8 +32,8 @@ import {
   latestMonthlyAnniversary,
   monthlyAnniversary,
   monthsBetween,
-} from "./monthly-anniversary.js";
-import { prepaidTrialReferralCount } from "./prepaid.js";
+} from "./enterprise/monthly-anniversary.js";
+import { prepaidTrialReferralCount } from "./enterprise/prepaid.js";
 
 /**
  * The own-key tier an organization's computers get: a live own-key subscription's tier, whatever

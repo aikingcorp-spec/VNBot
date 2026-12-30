@@ -19,7 +19,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PrepaidPlans } from "../components/billing/prepaid-plans";
+import { PrepaidPlans } from "../components/billing/enterprise/prepaid-plans";
 import { BotAvatar } from "../components/bots/bot-avatar";
 import { useOrganizationMenuAction } from "../components/inbox/organization-menu";
 import { GlassIconButton } from "../components/native/glass-icon-button";

@@ -29,9 +29,9 @@ import {
 } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
 import { localSignupAdmitter } from "./computers/local-settings.js";
+import { actSignedRemoteHost } from "./enterprise/remote-registry-server.js";
+import { admitRemoteVisitor } from "./enterprise/remote-visitor.js";
 import { loadEnv } from "./env.js";
-import { actSignedRemoteHost } from "./remote-registry-server.js";
-import { admitRemoteVisitor } from "./remote-visitor.js";
 
 const databaseUrl = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : undefined;
 const migrationUrl = process.env.DATABASE_MIGRATION_URL;

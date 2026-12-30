@@ -8,7 +8,7 @@ import {
 import { isBotChatRouteId } from "@rakazo/core";
 import { CHOOSE_PLACE_PATH } from "../app-place";
 import { linkedPlanSearch } from "../billing/plan-selection";
-import { machineDestination } from "../remote-frame";
+import { machineDestination } from "../enterprise/remote-frame";
 
 export const MCP_OAUTH_CALLBACK_PATH = "/mcp/oauth/callback";
 export const SLACK_INSTALL_CALLBACK_PATH = "/messaging/slack/callback";

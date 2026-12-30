@@ -33,7 +33,7 @@ import {
   stillAnswering,
   takeDailyReply,
   tellDaySpent,
-} from "../customers/customer-day.js";
+} from "../customers/enterprise/customer-day.js";
 import { unavailableFileLine } from "../intake/settle-inbound.js";
 import { mirrorsLapseAt, teamChatMirrorLeaseKey } from "./mirror-lease.js";
 import { mentionEditFileKey, teamChatAttachmentNonce, transcriptFiles } from "./team-chat-files.js";

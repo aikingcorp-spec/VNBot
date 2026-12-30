@@ -20,8 +20,8 @@ import {
 import { CircleUserRound } from "lucide-react";
 import { useState } from "react";
 import { authClient } from "../../lib/auth/auth";
+import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../lib/enterprise/remote-frame";
 import { useQueryUserId } from "../../lib/query/query";
-import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../lib/remote-frame";
 import { switchOrganization, useOrganizations } from "../../lib/spaces/organizations";
 import {
   DeleteOrganizationDialog,
