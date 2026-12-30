@@ -242,6 +242,10 @@
   scroll-margin-top: 20px;
 }
 
+.pricing-grid[data-plans="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .pricing-grid .pricing-card {
   --plan-accent: var(--pricing-muted);
   --plan-chip-ink: var(--pricing-green-ink);
@@ -545,7 +549,8 @@
   .pricing-clock strong {
     font-size: clamp(23px, 8vw, 34px);
   }
-  .pricing-grid {
+  .pricing-grid,
+  .pricing-grid[data-plans="2"] {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 18px;
   }

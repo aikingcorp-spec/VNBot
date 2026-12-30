@@ -272,6 +272,15 @@ export function CreditChoice({
     }
   }
   const showcase = status.cloudPricing && !unavailable && tierChoice;
+  const continuation =
+    !unavailable && prepaidContinuationAvailable(status) ? (
+      <ContinuePrepaid
+        status={status}
+        onPlans={() =>
+          document.getElementById("prepaid-plan-options")?.scrollIntoView({ block: "start" })
+        }
+      />
+    ) : null;
   const accountMenu = dismissible ? null : (
     <AccountMenu
       disabled={pending}
@@ -290,14 +299,7 @@ export function CreditChoice({
       )}
     >
       {!showcase && accountMenu}
-      {!unavailable && prepaidContinuationAvailable(status) && (
-        <ContinuePrepaid
-          status={status}
-          onPlans={() =>
-            document.getElementById("prepaid-plan-options")?.scrollIntoView({ block: "start" })
-          }
-        />
-      )}
+      {!showcase && continuation}
       {unavailable ? (
         <p role="status" className="text-muted-foreground">
           <Trans>Billing is not available yet</Trans>
@@ -305,6 +307,7 @@ export function CreditChoice({
       ) : tierChoice ? (
         <TierChoice
           account={showcase && accountMenu}
+          continuation={showcase && continuation}
           client={client}
           status={status}
           interval={interval}
@@ -468,6 +471,7 @@ const RECOMMENDED_TIER: ByokTier = "pro";
  */
 function TierChoice({
   account,
+  continuation,
   client,
   status,
   interval,
@@ -478,6 +482,8 @@ function TierChoice({
   onStartPhoneTrial,
 }: {
   account: ReactNode;
+  /** What someone whose plan ended can do, under the page's title. */
+  continuation: ReactNode;
   status: BillingStatus;
   interval: ByokInterval;
   client: RpcClient;
@@ -582,6 +588,7 @@ function TierChoice({
           account={account}
         />
       )}
+      {continuation}
       <div
         className={cn(
           "flex flex-wrap items-end gap-3",

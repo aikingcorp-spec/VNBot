@@ -2251,10 +2251,6 @@ msgstr "詳細設定"
 msgid "Advanced..."
 msgstr "詳細設定..."
 
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "Adversarial review of a diff, PR or plan. Reviews only; never applies fixes."
-msgstr "差分、PR、計画の敵対的レビュー。レビューのみで修正は適用しません。"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "After (minutes)"
@@ -3194,6 +3190,10 @@ msgstr "ボットに依頼"
 msgid "Ask a Space owner to share this list outside the Space."
 msgstr "このリストをスペース外に共有するようスペースのオーナーに依頼してください。"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Ask about VNBot"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -3329,6 +3329,10 @@ msgstr ""
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "先にあなたに確認します"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Asks you one question at a time until your plan is clear."
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -11969,6 +11973,10 @@ msgstr "財務"
 msgid "Find a page"
 msgstr "ページを検索"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find a website address"
+msgstr ""
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Find and edit designs"
 msgstr "デザインを検索・編集"
@@ -11981,6 +11989,14 @@ msgstr "ファイルを検索・保存"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "チャット内を検索"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find more skills"
+msgstr ""
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find the weak spots"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
@@ -12321,6 +12337,10 @@ msgstr "ゲートウェイトークン"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Gateway URL"
 msgstr "ゲートウェイURL"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Gather what is said about a topic on Reddit, X, YouTube and other places."
+msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -12966,10 +12986,6 @@ msgstr "成功の確認方法"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "アップグレード方法"
-
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "How to use VNBot: sign-in, bots, apps, voice, routines, remote access"
-msgstr "VNBotの使い方：ログイン、ボット、アプリ、音声、ルーチン、リモートアクセス"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How will you use VNBot?"
@@ -14553,6 +14569,10 @@ msgstr "長押しでピン留め、移動、または通知をミュート"
 msgid "Look at your computer"
 msgstr "コンピュータを確認"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Look for a ready-made skill for your work, or write one of your own."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
 msgstr "お店の商品を検索"
@@ -14591,10 +14611,18 @@ msgstr "6人分の簡単な料理を検索中…"
 msgid "Looking up the shop's products"
 msgstr "店舗の商品を検索中"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks for what could go wrong in a plan or a piece of work. It only reports and changes nothing."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
 msgstr "キーが含まれているようです"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks up the VNBot guide and answers how to do something."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: packages/i18n/src/thinking-level.ts
@@ -21324,6 +21352,10 @@ msgstr "支払いページで正確な金額を確認してください。"
 msgid "See what your bot is doing on its computer."
 msgstr "ボットがパソコンで何をしているか確認できます。"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "See which addresses are free and compare what they cost."
+msgstr ""
+
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
 msgstr "お客様を確認し、自分で返信し、ボットができることを決められます"
@@ -24185,6 +24217,10 @@ msgstr "画面で選んだものは、1つのボットにしか送信できま�
 msgid "Things picked on screen can only be sent to your own chat with a bot."
 msgstr "画面で選んだものは、ボットとの自分のチャットにしか送信できません。"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Think a plan through"
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/chat-model.tsx
@@ -26725,6 +26761,10 @@ msgstr "必要なもの"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "What it remembers"
 msgstr "記憶している内容"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "What people said in the last 30 days"
+msgstr ""
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"

@@ -2251,10 +2251,6 @@ msgstr "高级"
 msgid "Advanced..."
 msgstr "高级…"
 
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "Adversarial review of a diff, PR or plan. Reviews only; never applies fixes."
-msgstr "对差异、PR 或方案进行对抗性评审。仅评审，不应用修改。"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "After (minutes)"
@@ -3194,6 +3190,10 @@ msgstr "询问 Bot"
 msgid "Ask a Space owner to share this list outside the Space."
 msgstr "请联系空间所有者将此列表共享至空间外部。"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Ask about VNBot"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -3329,6 +3329,10 @@ msgstr ""
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "先询问你"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Asks you one question at a time until your plan is clear."
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -11969,6 +11973,10 @@ msgstr "财务"
 msgid "Find a page"
 msgstr "查找页面"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find a website address"
+msgstr ""
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Find and edit designs"
 msgstr "查找并编辑设计"
@@ -11981,6 +11989,14 @@ msgstr "查找并保存文件"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "在聊天中查找"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find more skills"
+msgstr ""
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find the weak spots"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
@@ -12321,6 +12337,10 @@ msgstr "网关令牌"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Gateway URL"
 msgstr "网关 URL"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Gather what is said about a topic on Reddit, X, YouTube and other places."
+msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -12966,10 +12986,6 @@ msgstr "如何确认已成功"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "如何升级"
-
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "How to use VNBot: sign-in, bots, apps, voice, routines, remote access"
-msgstr "VNBot 使用指南：登录、Bot、应用、语音、例程、远程访问"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How will you use VNBot?"
@@ -14553,6 +14569,10 @@ msgstr "长按可置顶、移动或静音通知"
 msgid "Look at your computer"
 msgstr "查看你的电脑"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Look for a ready-made skill for your work, or write one of your own."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
 msgstr "查询店铺商品"
@@ -14591,10 +14611,18 @@ msgstr "正在查找六人份的简单菜谱…"
 msgid "Looking up the shop's products"
 msgstr "正在查找店铺商品"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks for what could go wrong in a plan or a piece of work. It only reports and changes nothing."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
 msgstr "似乎包含密钥"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks up the VNBot guide and answers how to do something."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: packages/i18n/src/thinking-level.ts
@@ -21324,6 +21352,10 @@ msgstr "请在付款页面查看准确金额。"
 msgid "See what your bot is doing on its computer."
 msgstr "查看机器人正在其电脑上执行的操作。"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "See which addresses are free and compare what they cost."
+msgstr ""
+
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
 msgstr "查看客户、亲自回复，并决定机器人可以做什么"
@@ -24185,6 +24217,10 @@ msgstr "屏幕上选取的内容只能发送给一个 Bot。"
 msgid "Things picked on screen can only be sent to your own chat with a bot."
 msgstr "屏幕上选取的内容只能发送到你自己与 Bot 的聊天中。"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Think a plan through"
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/chat-model.tsx
@@ -26725,6 +26761,10 @@ msgstr "所需内容"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "What it remembers"
 msgstr "它记住的内容"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "What people said in the last 30 days"
+msgstr ""
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"

@@ -431,7 +431,11 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
                     })
                   }
                 >
-                  <SubscribeLabel price={formatBillingAmount(checkoutCents, currency, locale)} />
+                  {runningPlan?.tier === checkoutTier && runningPlan.interval === "month" ? (
+                    <Trans>Gia hạn</Trans>
+                  ) : (
+                    <SubscribeLabel price={formatBillingAmount(checkoutCents, currency, locale)} />
+                  )}
                 </Button>
               ) : null}
             </>

@@ -2251,10 +2251,6 @@ msgstr "उन्नत"
 msgid "Advanced..."
 msgstr "उन्नत..."
 
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "Adversarial review of a diff, PR or plan. Reviews only; never applies fixes."
-msgstr "डिफ़, PR या प्लान की गहन समीक्षा। केवल समीक्षा करता है; बदलाव लागू नहीं करता।"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "After (minutes)"
@@ -3194,6 +3190,10 @@ msgstr "बॉट से पूछें"
 msgid "Ask a Space owner to share this list outside the Space."
 msgstr "इस सूची को कार्यस्थान से बाहर साझा करने के लिए कार्यस्थान के स्वामी से कहें।"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Ask about VNBot"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -3329,6 +3329,10 @@ msgstr ""
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "पहले आपसे पूछता है"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Asks you one question at a time until your plan is clear."
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -11969,6 +11973,10 @@ msgstr "वित्त"
 msgid "Find a page"
 msgstr "पेज खोजें"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find a website address"
+msgstr ""
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Find and edit designs"
 msgstr "डिज़ाइन खोजें और संपादित करें"
@@ -11981,6 +11989,14 @@ msgstr "फ़ाइलें खोजें और सहेजें"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "चैट में खोजें"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find more skills"
+msgstr ""
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find the weak spots"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
@@ -12321,6 +12337,10 @@ msgstr "गेटवे टोकन"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Gateway URL"
 msgstr "गेटवे URL"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Gather what is said about a topic on Reddit, X, YouTube and other places."
+msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -12966,10 +12986,6 @@ msgstr "कैसे पता करें कि यह काम कर ग�
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "अपग्रेड कैसे करें"
-
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "How to use VNBot: sign-in, bots, apps, voice, routines, remote access"
-msgstr "VNBot का उपयोग कैसे करें: साइन-इन, बॉट्स, ऐप्स, आवाज़, रूटीन्स, रिमोट एक्सेस"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How will you use VNBot?"
@@ -14553,6 +14569,10 @@ msgstr "पिन करने, ले जाने या सूचनाएँ
 msgid "Look at your computer"
 msgstr "अपना कंप्यूटर देखें"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Look for a ready-made skill for your work, or write one of your own."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
 msgstr "दुकान के उत्पाद खोजें"
@@ -14591,10 +14611,18 @@ msgstr "छह लोगों के लिए सरल व्यंजन ख
 msgid "Looking up the shop's products"
 msgstr "दुकान के उत्पाद देख रहा है"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks for what could go wrong in a plan or a piece of work. It only reports and changes nothing."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
 msgstr "लगता है कि इसमें कोई कुंजी है"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks up the VNBot guide and answers how to do something."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: packages/i18n/src/thinking-level.ts
@@ -21324,6 +21352,10 @@ msgstr "भुगतान पेज पर सटीक राशि देख�
 msgid "See what your bot is doing on its computer."
 msgstr "देखें कि आपका बॉट अपने कंप्यूटर पर क्या कर रहा है।"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "See which addresses are free and compare what they cost."
+msgstr ""
+
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
 msgstr "अपने ग्राहक देखें, खुद जवाब दें और तय करें कि आपके बॉट क्या कर सकते हैं"
@@ -24185,6 +24217,10 @@ msgstr "स्क्रीन पर चुनी गई चीज़ें क�
 msgid "Things picked on screen can only be sent to your own chat with a bot."
 msgstr "स्क्रीन पर चुनी गई चीज़ें केवल किसी बॉट के साथ आपकी अपनी चैट में भेजी जा सकती हैं।"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Think a plan through"
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/chat-model.tsx
@@ -26725,6 +26761,10 @@ msgstr "इसे क्या चाहिए"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "What it remembers"
 msgstr "यह क्या याद रखता है"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "What people said in the last 30 days"
+msgstr ""
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"

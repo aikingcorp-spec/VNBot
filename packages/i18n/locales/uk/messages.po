@@ -2246,10 +2246,6 @@ msgstr "Додатково"
 msgid "Advanced..."
 msgstr "Додатково..."
 
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "Adversarial review of a diff, PR or plan. Reviews only; never applies fixes."
-msgstr "Критичний огляд diff, PR або плану. Лише огляд — виправлення не застосовуються."
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "After (minutes)"
@@ -3189,6 +3185,10 @@ msgstr "Запитати бота"
 msgid "Ask a Space owner to share this list outside the Space."
 msgstr "Попросіть власника Простору поділитися цим списком поза Простором."
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Ask about VNBot"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -3324,6 +3324,10 @@ msgstr ""
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "Спочатку питає вас"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Asks you one question at a time until your plan is clear."
+msgstr ""
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -11964,6 +11968,10 @@ msgstr "Фінанси"
 msgid "Find a page"
 msgstr "Знайти сторінку"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find a website address"
+msgstr ""
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Find and edit designs"
 msgstr "Знаходити й редагувати дизайни"
@@ -11976,6 +11984,14 @@ msgstr "Знаходити й зберігати файли"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "Знайти в чаті"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find more skills"
+msgstr ""
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find the weak spots"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
@@ -12316,6 +12332,10 @@ msgstr "Токен шлюзу"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Gateway URL"
 msgstr "URL шлюзу"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Gather what is said about a topic on Reddit, X, YouTube and other places."
+msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -12961,10 +12981,6 @@ msgstr "Як зрозуміти, що все вийшло"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "Як оновити"
-
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "How to use VNBot: sign-in, bots, apps, voice, routines, remote access"
-msgstr "Як користуватися VNBot: вхід, боти, застосунки, голос, рутини, віддалений доступ"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How will you use VNBot?"
@@ -14548,6 +14564,10 @@ msgstr "Довге натискання, щоб закріпити, перемі
 msgid "Look at your computer"
 msgstr "Переглянути ваш комп'ютер"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Look for a ready-made skill for your work, or write one of your own."
+msgstr ""
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
 msgstr "Пошук товарів магазину"
@@ -14586,10 +14606,18 @@ msgstr "Пошук простих страв для шістьох…"
 msgid "Looking up the shop's products"
 msgstr "Шукає товари магазину"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks for what could go wrong in a plan or a piece of work. It only reports and changes nothing."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
 msgstr "Схоже, містить ключ"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks up the VNBot guide and answers how to do something."
+msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: packages/i18n/src/thinking-level.ts
@@ -21319,6 +21347,10 @@ msgstr "Точну суму дивіться на сторінці оплати.
 msgid "See what your bot is doing on its computer."
 msgstr "Дивіться, що робить бот на своєму комп'ютері."
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "See which addresses are free and compare what they cost."
+msgstr ""
+
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
 msgstr "Бачте своїх клієнтів, відповідайте самі та вирішуйте, що можуть ваші боти"
@@ -24180,6 +24212,10 @@ msgstr "Вибране на екрані можна надіслати лише 
 msgid "Things picked on screen can only be sent to your own chat with a bot."
 msgstr "Вибране на екрані можна надіслати лише у ваш приватний чат із ботом."
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Think a plan through"
+msgstr ""
+
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/chat-model.tsx
@@ -26720,6 +26756,10 @@ msgstr "Що йому потрібно"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "What it remembers"
 msgstr "Що він пам'ятає"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "What people said in the last 30 days"
+msgstr ""
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"

@@ -29,6 +29,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LayoutTemplate, Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { packDescription, packName } from "../../lib/builtin-skill-text";
 import { useSpaceQueries } from "../../lib/query/query";
 import { AgentSkills } from "../../pages/space/KnowledgeSection";
 import { OverlayDialog } from "../OverlayDialog";
@@ -316,8 +317,8 @@ export function SkillsDialog({
                 return (
                   <PluginRow
                     key={entry.id}
-                    name={entry.displayName}
-                    description={entry.description}
+                    name={packName(entry)}
+                    description={packDescription(entry)}
                     logo={entry.logo}
                     site={pack.site}
                     category={entry.category}

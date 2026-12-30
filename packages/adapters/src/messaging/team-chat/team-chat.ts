@@ -629,7 +629,7 @@ export class TeamChat {
     // team's own rooms; what customers may be told is in the channel's care.
     const rules =
       conversation.teamChatRules ||
-      (conversation.channelPaused === null ? policy.teamChatRules : "");
+      (conversation.channelPaused == null ? policy.teamChatRules : "");
     const ignored = observed.filter(
       (message) =>
         message.senderIsBot && (senderPolicies[message.senderId]?.mode ?? "ignore") === "ignore",

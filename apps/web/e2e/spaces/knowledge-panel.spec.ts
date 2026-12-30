@@ -200,7 +200,7 @@ test("memory and skills are readable and editable in the app", async ({ page }, 
     skillsDialog.getByRole("button", { name: "Close skills", exact: true }).click();
   await openSkills();
   const knowledge = skillsDialog.getByTestId("your-skills");
-  const builtinSkill = knowledge.getByRole("button", { name: /Grill Me/ });
+  const builtinSkill = knowledge.getByRole("button", { name: /Think a plan through/ });
   await expect(builtinSkill).toBeVisible();
   await expect(builtinSkill.getByText("Built-in", { exact: true })).toBeVisible();
   await skillsDialog.getByTestId("skills-add-menu").click();

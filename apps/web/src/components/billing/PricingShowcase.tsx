@@ -198,12 +198,15 @@ export function PricingPlans({
   const months = cloud.foundingMonths;
   const comparison = custom?.comparison;
   const cards = [
-    { tier: "trial" as const, name: t`Free trial`, action: () => trialAction },
+    // Nobody is shown a trial they cannot start.
+    ...(trialAction
+      ? [{ tier: "trial" as const, name: t`Free trial`, action: () => trialAction }]
+      : []),
     ...plans,
   ];
   return (
     <>
-      <div id="prepaid-plan-options" className="pricing-grid">
+      <div id="prepaid-plan-options" className="pricing-grid" data-plans={cards.length}>
         {cards.map(({ tier, name, action, ...plan }) => {
           const trial = tier === "trial";
           const price = "total" in plan ? beforeTax(plan.total) : 0;

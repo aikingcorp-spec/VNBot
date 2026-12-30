@@ -34,6 +34,7 @@ import {
   reachesOtherSpaces,
   useOwnSpaces,
 } from "../../components/integrations/space-availability";
+import { skillDescription, skillName } from "../../lib/builtin-skill-text";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { useOrganizations } from "../../lib/spaces/organizations";
@@ -504,7 +505,7 @@ export function AgentSkills({
             >
               <span className="flex w-full items-center justify-between gap-3">
                 <span className="min-w-0 truncate text-body font-normal text-foreground" dir="auto">
-                  {entry.name}
+                  {skillName(entry)}
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <AvailabilityLabel availability={entry.availability} />
@@ -516,7 +517,7 @@ export function AgentSkills({
                 </span>
               </span>
               <span className="mt-0.5 block truncate text-body-sm text-muted-foreground" dir="auto">
-                {entry.description}
+                {skillDescription(entry)}
               </span>
             </Button>
           ))
@@ -539,7 +540,7 @@ export function AgentSkills({
           {open ? (
             <div className="flex min-h-7 items-center gap-2">
               <div className="min-w-0 truncate text-body font-normal text-foreground" dir="auto">
-                {open.name}
+                {skillName(open)}
               </div>
               {open.organization ? (
                 <Trans>Organization</Trans>

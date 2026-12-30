@@ -2251,10 +2251,6 @@ msgstr "Nâng cao"
 msgid "Advanced..."
 msgstr "Nâng cao..."
 
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "Adversarial review of a diff, PR or plan. Reviews only; never applies fixes."
-msgstr "Rà soát phản biện một thay đổi, PR hoặc kế hoạch. Chỉ rà soát, không tự sửa."
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "After (minutes)"
@@ -3194,6 +3190,10 @@ msgstr "Hỏi bot"
 msgid "Ask a Space owner to share this list outside the Space."
 msgstr "Hãy nhờ chủ Không gian chia sẻ danh sách này ra ngoài Không gian."
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Ask about VNBot"
+msgstr "Hỏi cách dùng VNBot"
+
 #: apps/mobile/lib/pages/page-review-comments.tsx
 #: apps/web/src/components/pages/PageReviewComments.tsx
 msgid "Ask bot to revise"
@@ -3329,6 +3329,10 @@ msgstr "Hỏi bạn trước khi báo giá bạn chưa cho biết"
 #: apps/web/src/lib/tool-activity-label.ts
 msgid "Asks you first"
 msgstr "Hỏi bạn trước"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Asks you one question at a time until your plan is clear."
+msgstr "Hỏi bạn từng câu một cho tới khi kế hoạch rõ ràng."
 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computers/computer.ts
@@ -4731,7 +4735,7 @@ msgstr "Các thẻ bạn đã duyệt hoặc trả lời sẽ hiện ở đây."
 
 #: apps/web/src/pages/space/Shop.tsx
 msgid "Care"
-msgstr "Cách chăm khách"
+msgstr "Chăm khách"
 
 #: apps/web/src/pages/shell/chat/cart/chat-cart-sheet.tsx
 msgid "Cart"
@@ -11969,6 +11973,10 @@ msgstr "Tài chính"
 msgid "Find a page"
 msgstr "Tìm trang"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find a website address"
+msgstr "Tìm tên miền cho trang web"
+
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Find and edit designs"
 msgstr "Tìm và sửa thiết kế"
@@ -11981,6 +11989,14 @@ msgstr "Tìm và lưu tệp"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Find in chat"
 msgstr "Tìm trong cuộc trò chuyện"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find more skills"
+msgstr "Tìm thêm kỹ năng"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Find the weak spots"
+msgstr "Tìm chỗ yếu"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Finding a service: {detail}"
@@ -12321,6 +12337,10 @@ msgstr "Mã truy cập cổng kết nối"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Gateway URL"
 msgstr "Địa chỉ cổng kết nối"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Gather what is said about a topic on Reddit, X, YouTube and other places."
+msgstr "Gom những gì đang nói về một chủ đề trên Reddit, X, YouTube và nơi khác."
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -12966,10 +12986,6 @@ msgstr "Cách biết đã thành công"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "Cách nâng cấp"
-
-#: apps/web/src/lib/builtin-skill-text.ts
-msgid "How to use VNBot: sign-in, bots, apps, voice, routines, remote access"
-msgstr "Cách dùng VNBot: đăng nhập, bot, ứng dụng, giọng nói, quy trình, kết nối từ xa"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 msgid "How will you use VNBot?"
@@ -14553,6 +14569,10 @@ msgstr "Nhấn giữ để ghim, di chuyển hoặc tắt thông báo"
 msgid "Look at your computer"
 msgstr "Xem máy của bạn"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Look for a ready-made skill for your work, or write one of your own."
+msgstr "Tìm kỹ năng làm sẵn cho việc của bạn, hoặc tự viết một kỹ năng."
+
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Look up shop products"
 msgstr "Tra hàng của cửa hàng"
@@ -14591,10 +14611,18 @@ msgstr "Đang tìm món dễ nấu cho sáu người…"
 msgid "Looking up the shop's products"
 msgstr "Đang tra sản phẩm của cửa hàng"
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks for what could go wrong in a plan or a piece of work. It only reports and changes nothing."
+msgstr "Soi xem kế hoạch hay việc đang làm có thể hỏng ở đâu. Chỉ báo lại, không tự sửa gì."
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 #: packages/i18n/src/import-need.ts
 msgid "Looks like it contains a key"
 msgstr "Có vẻ chứa một khóa"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Looks up the VNBot guide and answers how to do something."
+msgstr "Tra hướng dẫn VNBot rồi chỉ bạn cách làm."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: packages/i18n/src/thinking-level.ts
@@ -21324,6 +21352,10 @@ msgstr "Số tiền cần chuyển sẽ hiển thị trên trang thanh toán."
 msgid "See what your bot is doing on its computer."
 msgstr "Xem bot đang làm gì trên máy của nó."
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "See which addresses are free and compare what they cost."
+msgstr "Xem tên miền nào còn trống và so giá."
+
 #: packages/i18n/src/workspace-apps.ts
 msgid "See your customers, answer them yourself and decide what your bots may do"
 msgstr "Xem khách, tự trả lời và chọn việc bot được làm"
@@ -24185,6 +24217,10 @@ msgstr "Bạn chỉ có thể gửi nội dung đã chọn trên màn hình cho 
 msgid "Things picked on screen can only be sent to your own chat with a bot."
 msgstr "Bạn chỉ có thể gửi nội dung đã chọn trên màn hình vào cuộc trò chuyện riêng với bot."
 
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "Think a plan through"
+msgstr "Hỏi cho ra kế hoạch"
+
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/chat-model.tsx
@@ -26725,6 +26761,10 @@ msgstr "Nó cần gì"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "What it remembers"
 msgstr "Những gì bot ghi nhớ"
+
+#: apps/web/src/lib/builtin-skill-text.ts
+msgid "What people said in the last 30 days"
+msgstr "30 ngày qua người ta nói gì"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "What result will you demonstrate?"

@@ -106,11 +106,15 @@ export function ShopPage() {
         </div>
         <Tabs
           // On a phone the tabs take a row of their own, under the title and the switch.
-          className="max-md:order-last"
+          className="max-md:order-last max-md:w-full"
           value={tab}
           onValueChange={(next) => setParams({ tab: next as Tab })}
         >
-          <TabsList aria-label={t`Shop`} data-testid="shop-tabs">
+          <TabsList
+            aria-label={t`Shop`}
+            data-testid="shop-tabs"
+            className="max-md:w-full max-md:[&_[role=tab]]:flex-auto max-md:[&_[role=tab]]:px-1 max-md:[&_[role=tab]]:text-body-sm"
+          >
             <TabsTrigger value="today">
               <Trans>Today</Trans>
               {waiting ? <Badge>{waiting}</Badge> : null}

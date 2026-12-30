@@ -1044,7 +1044,10 @@ test("prepaid pricing showcase at desktop and phone widths", async ({ page }, te
   await page.reload();
   await expect(page.getByRole("heading", { name: "Cách tiếp tục" })).toBeVisible();
   await page.getByRole("button", { name: "Đưa bot về máy của bạn" }).click();
+  await expect(paywall.getByText("Dùng thử miễn phí")).toHaveCount(0);
   await captureScreenshot(page, testInfo, "prepaid-continuation");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await captureScreenshot(page, testInfo, "prepaid-continuation-wide");
 });
 
 test("prepaid trial invites return after an extension ends", async ({ page }, testInfo) => {

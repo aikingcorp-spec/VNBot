@@ -174,12 +174,12 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     { actionId: "a1", send: true, text: "Dạ 2 cái em bớt còn 470.000 đ ạ.", remember: true },
   ]);
 
-  await view.getByRole("tab", { name: "Cách chăm khách" }).click();
+  await view.getByRole("tab", { name: "Chăm khách" }).click();
   await view.getByRole("textbox", { name: /biết gì về cửa hàng/ }).fill("Áo khoác 245.000 đ.");
   await view.getByRole("radio", { name: "Tất cả, nhưng tôi đọc trước từng câu" }).click();
   // Looking elsewhere and coming back keeps what was not saved yet.
   await view.getByRole("tab", { name: "Trang", exact: true }).click();
-  await view.getByRole("tab", { name: "Cách chăm khách" }).click();
+  await view.getByRole("tab", { name: "Chăm khách" }).click();
   await expect(view.getByRole("textbox", { name: /biết gì về cửa hàng/ })).toHaveValue(
     "Áo khoác 245.000 đ.",
   );
@@ -239,10 +239,15 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await page.emulateMedia({ colorScheme: "dark" });
   for (const [name, shot] of [
     ["Hôm nay", "shop-today"],
-    ["Cách chăm khách", "shop-care"],
+    ["Chăm khách", "shop-care"],
     ["Trang", "shop-pages"],
   ] as const) {
     await view.getByRole("tab", { name }).click();
     await captureScreenshot(page, testInfo, `${shot}-phone-dark`);
   }
+  // Every tab is in sight on a narrow phone too.
+  await page.setViewportSize({ width: 360, height: 780 });
+  const last = await view.getByRole("tab", { name: "Trang", exact: true }).boundingBox();
+  expect(last!.x + last!.width).toBeLessThanOrEqual(360);
+  await captureScreenshot(page, testInfo, "shop-tabs-narrow");
 });

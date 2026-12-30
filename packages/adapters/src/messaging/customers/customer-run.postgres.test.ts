@@ -19,13 +19,6 @@ import { executorDeps, fakeRuntime } from "../../runs/executor/executor.test-sup
 import { CUSTOMER_TOOLS } from "../../runs/tools/run-tool-selection.js";
 import { TeamChat } from "../team-chat/team-chat.js";
 
-vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) =>
-  (await import("../../runs/executor/executor.test-support.js")).fakeComputerLifecycle(
-    importOriginal,
-    { fenced: ["screen"] },
-  ),
-);
-
 const url = process.env.DATABASE_URL;
 
 /** Everything of the owner's that a stranger's run must be built without. */

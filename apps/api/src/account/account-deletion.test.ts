@@ -204,6 +204,7 @@ describe("deleteAccountContent private rows", () => {
     run: { updateMany: vi.fn(async () => ({ count: 1 })) },
     collection: model(),
     taughtSkill: model(),
+    externalConversation: model(),
   };
   const deps = {
     prisma,
@@ -233,5 +234,8 @@ describe("deleteAccountContent private rows", () => {
     });
     expect(prisma.collection.deleteMany).toHaveBeenCalledExactlyOnceWith({ where: privateRows });
     expect(prisma.taughtSkill.deleteMany).toHaveBeenCalledExactlyOnceWith({ where: privateRows });
+    expect(prisma.externalConversation.deleteMany).toHaveBeenCalledExactlyOnceWith({
+      where: { userId: "user-1", channelPaused: { not: null }, spaceId: { notIn: ["space-1"] } },
+    });
   });
 });

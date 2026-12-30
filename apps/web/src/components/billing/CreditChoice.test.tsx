@@ -759,6 +759,15 @@ it("shows trial, plan multipliers and real limits without showcase copy", async 
   container.remove();
 });
 
+it("offers no trial to someone who cannot start one", async () => {
+  const { container, root } = await renderChoice({ ...cloudStatus, trialAvailable: false });
+  expect(
+    [...container.querySelectorAll(".pricing-name h3")].map((heading) => heading.textContent),
+  ).toEqual(["Standard", "Pro"]);
+  act(() => root.unmount());
+  container.remove();
+});
+
 it("shows each plan's credits in place of the usage multiple", async () => {
   const { container, root } = await renderChoice({
     ...cloudStatus,

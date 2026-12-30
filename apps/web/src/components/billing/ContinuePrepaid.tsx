@@ -67,7 +67,7 @@ export function ContinuePrepaid({
     return status.friendInvites ? null : inviteOffer || null;
   const keptCredits = keptCreditsNotice(status);
   return (
-    <section className="space-y-2">
+    <section className="space-y-3 rounded-xl border border-border bg-background p-5 text-foreground">
       <h2 className="text-heading3">Cách tiếp tục</h2>
       {status.state === "active" && (
         <p className="text-body">
@@ -80,7 +80,7 @@ export function ContinuePrepaid({
       {status.retentionEndsAt && status.state === "canceled" && (
         <p>Hạn giữ dữ liệu: {new Date(status.retentionEndsAt).toLocaleDateString("vi-VN")}.</p>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {inviteOffer}
         <Button onClick={onPlans}>Tiếp tục với VNBot Cloud</Button>
         <Button
