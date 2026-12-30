@@ -42,6 +42,8 @@ function personalMessage(event: Message) {
     files,
   }).data;
 }
+const RECOVER_MAX = 100;
+
 export class Personal {
   private api?: API;
   private sending: Promise<unknown> = Promise.resolve();
@@ -84,7 +86,7 @@ export class Personal {
   }
   private order: Promise<unknown> = Promise.resolve();
   /** Hands messages on in the order they came, however long looking up each one's sender takes. */
-  private async receive(api: API, event: Message) {
+  private async receive(api: API, event: Message, recovered = false) {
     const before = this.order;
     const sending = this.sending;
     const read = this.read(api, event);
@@ -94,7 +96,18 @@ export class Personal {
     if (!message) return;
     // A self echo can arrive before sendMessage returns the provider handle.
     if (message.self) await sending;
+    if (recovered) message.recovered = true;
     await this.emit({ type: "inbound", message });
+  }
+  /** What was written while nobody listened: Zalo sends each message once, to who is there. */
+  private async recover(api: API, events: Message[], since: number) {
+    const missed = events
+      .map((event) => ({ event, time: timestamp(fields(event.data).ts) ?? 0 }))
+      .filter(({ time }) => time > since)
+      .sort((a, b) => a.time - b.time)
+      .slice(-RECOVER_MAX);
+    // One after another: a busy shop's backlog would otherwise count as a flood.
+    for (const { event } of missed) await this.receive(api, event, true);
   }
   private async read(api: API, event: Message) {
     const data = event.data;
@@ -122,7 +135,7 @@ export class Personal {
     if (message.group) message.groupName = (await this.groupName(api, message.chat)) || undefined;
     return message;
   }
-  async start(session?: string, client?: Pick<Zalo, "login" | "loginQR">) {
+  async start(session?: string, client?: Pick<Zalo, "login" | "loginQR">, since?: number) {
     const zalo =
       client ??
       new (await import("zca-js")).Zalo({ selfListen: true, checkUpdate: false, logging: false });
@@ -156,11 +169,17 @@ export class Personal {
       });
       this.api = api;
       await this.emit({ type: "ready", account: api.getOwnId() });
-      api.listener.on("message", (event) => {
-        void this.receive(api, event).catch(() =>
-          this.emit({ type: "status", error: "unavailable" }),
-        );
-      });
+      const taking = (work: Promise<void>) =>
+        void work.catch(() => this.emit({ type: "status", error: "unavailable" }));
+      api.listener.on("message", (event) => taking(this.receive(api, event)));
+      if (since) {
+        api.listener.on("old_messages", (events) => taking(this.recover(api, events, since)));
+        // Only from then on can its answer be read.
+        api.listener.on("cipher_key", () => {
+          api.listener.requestOldMessages(0);
+          if (this.audience.groups) api.listener.requestOldMessages(1);
+        });
+      }
       api.listener.on("closed", () => void this.emit({ type: "status", error: "login_required" }));
       api.listener.on("error", () => void this.emit({ type: "status", error: "unavailable" }));
       api.listener.start();

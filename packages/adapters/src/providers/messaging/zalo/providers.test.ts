@@ -257,7 +257,11 @@ it("shares a single-use refresh and waits for durable storage before sending", a
 it("keeps personal QR and session in memory, listens for self messages and spaces sends", async () => {
   const { events, emit } = sink();
   const sent: string[] = [];
-  const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
+  const listener = Object.assign(new EventEmitter(), {
+    start: vi.fn(),
+    stop: vi.fn(),
+    requestOldMessages: vi.fn(),
+  });
   const api: API = {
     listener,
     getOwnId: () => "shop",
@@ -329,7 +333,11 @@ it("keeps a saved sign-in when Zalo cannot be reached, and drops one Zalo refuse
 });
 
 it("hands messages on in the order they came, past a friend list that fails once", async () => {
-  const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
+  const listener = Object.assign(new EventEmitter(), {
+    start: vi.fn(),
+    stop: vi.fn(),
+    requestOldMessages: vi.fn(),
+  });
   const friends = vi
     .fn(async () => [{ userId: "friend" }])
     .mockRejectedValueOnce(new Error("busy"));
@@ -354,4 +362,43 @@ it("hands messages on in the order they came, past a friend list that fails once
     expect(events.flatMap(({ message }) => message?.text ?? [])).toEqual(["one", "two"]),
   );
   expect(events.some(({ type }) => type === "status")).toBe(false);
+});
+
+it("asks for what customers wrote while nobody listened, and leaves older chats alone", async () => {
+  const listener = Object.assign(new EventEmitter(), {
+    start: vi.fn(),
+    stop: vi.fn(),
+    requestOldMessages: vi.fn(),
+  });
+  const { events, emit } = sink();
+  const personal = new Personal(emit, async () => {});
+  const client = {
+    login: async () => ({
+      listener,
+      getOwnId: () => "shop",
+      getAllFriends: async () => [{ userId: "friend" }],
+    }),
+    loginQR: vi.fn(),
+  } as never;
+  await personal.start("{}", client, 5_000_000_000_000);
+  listener.emit("cipher_key");
+  expect(listener.requestOldMessages.mock.calls).toEqual([[0]]);
+  const written = (msgId: string, ts: number, uidFrom = "customer") => ({
+    threadId: uidFrom,
+    type: 0,
+    isSelf: false,
+    data: { uidFrom, msgId, content: msgId, ts: String(ts) },
+  });
+  listener.emit("old_messages", [
+    written("second", 5_000_000_000_002),
+    written("before", 4_999_999_999_999),
+    written("private", 5_000_000_000_003, "friend"),
+    written("first", 5_000_000_000_001),
+  ]);
+  const inbound = () => events.filter(({ type }) => type === "inbound");
+  await vi.waitFor(() => expect(inbound()).toHaveLength(2));
+  expect(inbound()).toMatchObject([
+    { message: { event: "first", recovered: true } },
+    { message: { event: "second", recovered: true } },
+  ]);
 });

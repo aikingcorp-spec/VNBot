@@ -12,6 +12,9 @@ import type { ChannelDeps, Row } from "./store.js";
 import { businessScope, provider, ZaloConnections } from "./store.js";
 import { ChannelWorker } from "./worker.js";
 
+/** A server that updates or restarts is away for less; its customers still want an answer. */
+const INTERRUPTION_MS = 10 * 60_000;
+
 function refused(code: string, permanent = true): never {
   throw new MessagingSendError(new Error(code), {
     permanent,
@@ -225,6 +228,21 @@ export class ZaloChannel extends ZaloConnections {
         }))
       )
         return {};
+      // A restart can cut a reply off before Zalo names it. Read again, it looks like the shop's
+      // own words, and would keep the bot quiet in that chat.
+      if (
+        m.self &&
+        m.recovered &&
+        (await this.deps.prisma.messagingOutbound.findFirst({
+          where: {
+            threadId: conversationId,
+            deliveryStatus: "unknown",
+            createdAt: { gt: new Date((m.time ?? Date.now()) - 60 * 60_000) },
+          },
+          select: { id: true },
+        }))
+      )
+        return {};
       const name = (m.name || m.sender).slice(0, 150);
       await deliver(
         row.botId,
@@ -257,7 +275,14 @@ export class ZaloChannel extends ZaloConnections {
           time: new Date(Math.min(m.time ?? Date.now(), Date.now())),
           // Allow a short interruption, but mirror an older backlog without waking the bot.
           history: Boolean(
-            m.unsupported || (m.time && m.time < (m.readyAt ?? row.updatedAt.getTime()) - 30_000),
+            m.unsupported ||
+              (m.time &&
+                m.time <
+                  Math.max(
+                    (m.readyAt ?? Date.now()) - INTERRUPTION_MS,
+                    // Nobody expects a bot to answer what came before it was connected.
+                    row.updatedAt.getTime() - 30_000,
+                  )),
           ),
           human: m.human === true,
         },

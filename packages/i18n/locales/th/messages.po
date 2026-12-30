@@ -24071,6 +24071,10 @@ msgstr "เซิร์ฟเวอร์เกิดปัญหา"
 msgid "The server had a problem. Try again in a moment."
 msgstr "เซิร์ฟเวอร์เกิดปัญหา ลองอีกครั้งในอีกสักครู่"
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "The server is full right now, so the bot cannot answer on this Zalo yet. It connects by itself as soon as there is room."
+msgstr ""
+
 #: packages/i18n/src/model-provider.ts
 msgid "The server returned an error. Check the model, thinking level and protocol or try again later."
 msgstr "เซิร์ฟเวอร์ส่งข้อผิดพลาด ตรวจสอบโมเดล ระดับการคิด และโปรโตคอล หรือลองใหม่ภายหลัง"

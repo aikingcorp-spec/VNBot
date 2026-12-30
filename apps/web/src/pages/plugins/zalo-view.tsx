@@ -183,6 +183,7 @@ function useZaloError(): (error: ZaloError) => string {
     plan_ended: t`Your plan has ended, so the bot no longer answers on Zalo. It goes on by itself when you renew.`,
     plan_limit: t`Your plan does not include another personal Zalo. Disconnect one, change your plan, or use Zalo Bot.`,
     idle: t`No customer wrote for a few days, so your trial's Zalo was signed out. Connect it again whenever you need it.`,
+    server_full: t`The server is full right now, so the bot cannot answer on this Zalo yet. It connects by itself as soon as there is room.`,
     unavailable: t`Zalo is not answering right now. The bot keeps trying.`,
   };
   return (error) => messages[error];
@@ -572,6 +573,7 @@ function Address({ label, url }: { label: string; url: string }) {
 
 function ScanQr({ connection }: { connection: ZaloConnection }) {
   const { t } = useLingui();
+  const explain = useZaloError();
   const queries = useSpaceQueries();
   const [finished, setFinished] = useState(false);
   const qr = useQuery({
@@ -624,6 +626,9 @@ function ScanQr({ connection }: { connection: ZaloConnection }) {
           <Trans>Open Zalo on the phone with this number, tap the code scanner and scan.</Trans>
         )}
       </p>
+      {connection.lastError === "server_full" ? (
+        <Notice tone="warning">{explain(connection.lastError)}</Notice>
+      ) : null}
       {qr.isError ? (
         <Notice tone="error">
           <Trans>Could not reach Zalo. Trying again.</Trans>

@@ -17,6 +17,7 @@ import type { Event } from "./protocol.js";
 import { ChannelFailure, failure } from "./protocol.js";
 import { hasChannelUpdate, packaged, releases } from "./registry.js";
 import { ChannelRelay } from "./relay.js";
+import { Room } from "./room.js";
 import type { Row, ZaloConnections } from "./store.js";
 import { businessScope, changedTopic, provider } from "./store.js";
 import { whenNeeded } from "./when-needed.js";
@@ -34,27 +35,51 @@ const INTAKE_DELAYS_MS = [1_000, 5_000, 15_000, 30_000];
 /** Trying starts no later than this; with one last hand-over it ends before the child gives up. */
 const INTAKE_MS = 150_000;
 /**
- * An account that has to listen runs a process of its own, about 40 MB measured before it signs
- * in. Half of what this worker may use goes to them; an account past that waits for another
- * worker process to take it.
+ * Every program is a process of its own, about 40 MB measured before it signs in. Half of what
+ * this worker may use goes to them.
  */
 const ACCOUNT_BYTES = 60 * 1024 * 1024;
-function accountsPerWorker() {
+function places() {
   const total = totalmem();
   // Without a limit this is 0 or more than the machine has.
   const allowed = process.constrainedMemory();
   const memory = allowed > 0 ? Math.min(allowed, total) : total;
   return Math.max(1, Math.floor(memory / 2 / ACCOUNT_BYTES));
 }
+/**
+ * An account that has to listen keeps its place. Some stay free for those that run only when there
+ * is a message; an account that finds no place waits until there is one, here or elsewhere.
+ */
+function listeners() {
+  const all = places();
+  return all > 1 ? all - Math.max(1, Math.floor(all / 8)) : all;
+}
 /** Spreads a restart, so a worker with many accounts does not start them all in one moment. */
 const START_SPACING_MS = 200;
 const RELEASE_UNUSED_MS = 60 * 60_000;
+/** How long work already taken on may still hold up a stop. */
+const SETTLE_MS = 20_000;
+/** Zalo could not reach the server when a bot was connected; it may by now. */
+const ASK_FOR_WEBHOOK_MS = 60 * 60_000;
+/** Asked again sooner, an answer that breaks the connection would keep on breaking it. */
+const RECOVER_EVERY_MS = 5 * 60_000;
+const RECOVER_MS = 24 * 60 * 60_000;
+
+type Receiver = {
+  session: string | null;
+  stop: AbortController;
+  done: Promise<void>;
+  /** Holds its place for as long as it is connected. */
+  listens: boolean;
+  recoveredAt: number;
+  /** Finishes what it has taken on, and takes on no more replies. */
+  settle?: () => Promise<void>;
+};
 
 export class ChannelWorker {
-  private running = new Map<
-    string,
-    { session: string | null; stop: AbortController; done: Promise<void>; resting?: boolean }
-  >();
+  private running = new Map<string, Receiver>();
+  private room = new Room(places);
+  private stopping = false;
   private relay: ChannelRelay;
   constructor(
     private connections: ZaloConnections,
@@ -67,6 +92,7 @@ export class ChannelWorker {
     this.relay = new ChannelRelay(connections.deps);
   }
   async start() {
+    this.stopping = false;
     const { prisma, realtime } = this.connections.deps;
     const reload = (id: string) =>
       bestEffort(
@@ -85,7 +111,7 @@ export class ChannelWorker {
           where: { provider, channelState: { in: ["scan", "starting", "connected"] } },
           select: { id: true },
           // Where there is room for some only, those that answer customers come first.
-          orderBy: { channelState: "asc" },
+          orderBy: [{ channelState: "asc" }, { createdAt: "asc" }],
         });
         await Promise.all([...this.running.keys()].map(reload));
         for (const { id } of rows) {
@@ -102,11 +128,56 @@ export class ChannelWorker {
     timer.unref();
     return async () => {
       clearInterval(timer);
+      this.stopping = true;
       await unsubscribe();
-      const tasks = [...this.running.values()];
-      for (const task of tasks) task.stop.abort();
-      await Promise.allSettled(tasks.map((t) => t.done));
+      await Promise.all(
+        [...this.running].map(async ([id, task]) => {
+          await Promise.race([task.settle?.(), abortableDelay(SETTLE_MS, task.stop.signal)]);
+          task.stop.abort();
+          await Promise.allSettled([task.done]);
+          // The worker that takes over need not wait for its next look around.
+          await bestEffort("hand channel over", realtime.publish(changedTopic, id));
+        }),
+      );
     };
+  }
+  /** Says on the connection that it waits for a place, unless another worker answers there. */
+  private async crowded(row: Row) {
+    if (row.channelError === "server_full") return;
+    const { prisma } = this.connections.deps;
+    try {
+      await withLease(prisma, `channel:${row.id}`, { ttlMs: 30000, awaitWork: true }, (lease) =>
+        prisma.$transaction(async (tx) => {
+          await assertLeaseHeld(tx, lease);
+          await tx.messagingInstallation.updateMany({
+            where: { id: row.id, provider, channelSession: row.channelSession },
+            data: {
+              channelError: "server_full",
+              channelState: row.channelState === "connected" ? "starting" : undefined,
+              updatedAt: row.updatedAt,
+            },
+          });
+        }),
+      );
+    } catch (error) {
+      if (error instanceof LeaseHeldError) return;
+      throw error;
+    }
+    getLogger().error("channel worker is full; a customer's account waits for room", undefined, {
+      places: places(),
+      listening: this.listening(),
+    });
+    // Another worker may have room for it.
+    await this.connections.changed(row, true);
+  }
+  private mustListen(row: Row) {
+    return (
+      row.channelWay === "personal" ||
+      (row.channelWay === "bot" && !this.connections.botAddress(row))
+    );
+  }
+  private listening() {
+    return [...this.running.values()].filter((entry) => entry.listens).length;
   }
   private async refresh(id: string) {
     const row = await this.connections.active(id);
@@ -117,17 +188,19 @@ export class ChannelWorker {
       await previous.done;
       if (this.running.has(id)) return;
     }
-    if (!row) return;
-    const listening = [...this.running.values()].filter((entry) => !entry.resting).length;
-    if (listening >= accountsPerWorker()) {
-      getLogger().warn("channel worker is full; another one has to take this account", {
-        accounts: listening,
-      });
-      return;
-    }
+    if (!row || this.stopping) return;
+    const listens = this.mustListen(row);
+    if (listens && this.listening() >= listeners()) return this.crowded(row);
     const stop = new AbortController();
     const { prisma } = this.connections.deps;
     const unhealthy = new Set<string>();
+    const entry: Receiver = {
+      stop,
+      session: row.channelSession,
+      listens,
+      recoveredAt: 0,
+      done: Promise.resolve(),
+    };
     const done = withLease(
       prisma,
       `channel:${id}`,
@@ -146,7 +219,7 @@ export class ChannelWorker {
           async () => {
             const active = await this.connections.active(id);
             if (!active || active.channelSession !== row.channelSession) return;
-            await this.run(active, lease, unhealthy);
+            await this.run(active, lease, unhealthy, entry);
           },
           {
             attempts: Infinity,
@@ -161,18 +234,21 @@ export class ChannelWorker {
           throw new ChannelFailure("unavailable");
       })
       .finally(() => this.running.delete(id));
-    this.running.set(id, { stop, session: row.channelSession, done });
+    entry.done = done;
+    this.running.set(id, entry);
     void bestEffort("channel receiver stopped", done);
   }
-  private async run(row: Row, lease: HeldLease, unhealthy: Set<string>) {
+  private async run(row: Row, lease: HeldLease, unhealthy: Set<string>, entry: Receiver) {
     const { prisma } = this.connections.deps;
     const where = { id: row.id, provider, channelSession: row.channelSession };
+    // The worker's own writes are no use of the account by anybody.
+    let connectedAt = row.updatedAt;
     const status = async (error: ZaloError | null, state?: string) => {
       await prisma.$transaction(async (tx) => {
         await assertLeaseHeld(tx, lease);
         await tx.messagingInstallation.updateMany({
           where,
-          data: { channelError: error, channelState: state },
+          data: { channelError: error, channelState: state, updatedAt: connectedAt },
         });
       });
       await this.connections.changed(row);
@@ -180,10 +256,14 @@ export class ChannelWorker {
     const dir = join(this.dataDir, "channels", provider);
     let newest: string | undefined;
     let scanning = row.channelState === "scan";
+    if (scanning && row.channelError === "server_full") await status(null);
+    entry.listens = this.mustListen(row);
     for await (const release of this.candidates(dir)) {
       newest ??= release.version;
       if (unhealthy.has(release.version)) continue;
       let updating = false;
+      let askingAgain = false;
+      let closing = false;
       lease.signal.throwIfAborted();
       let ready = false;
       /** Whether it got as far as answering customers before it stopped. */
@@ -248,12 +328,18 @@ export class ChannelWorker {
             break;
           case "ready": {
             const key = `${active.channelWay}:${event.account}`;
+            if (scanning) connectedAt = new Date();
             try {
               await prisma.$transaction(async (tx) => {
                 await assertLeaseHeld(tx, lease);
                 const updated = await tx.messagingInstallation.updateMany({
                   where: { ...where, workspaceId: { in: [key, `pending:${row.id}`] } },
-                  data: { workspaceId: key, channelState: "connected", channelError: null },
+                  data: {
+                    workspaceId: key,
+                    channelState: "connected",
+                    channelError: null,
+                    updatedAt: connectedAt,
+                  },
                 });
                 if (!updated.count) throw new ChannelFailure("account_in_use");
                 await inheritCustomerCare(tx, businessScope(row));
@@ -276,10 +362,19 @@ export class ChannelWorker {
       };
       const start = async () => {
         const active = await current();
+        const recovers =
+          active.channelWay === "personal" &&
+          !scanning &&
+          Date.now() - entry.recoveredAt >= RECOVER_EVERY_MS;
+        if (recovers) entry.recoveredAt = Date.now();
         return {
           type: "start" as const,
           credentials: await this.connections.read(active),
           webhook: this.connections.botAddress(active),
+          // Not from before its owner chose whom it answers.
+          since: recovers
+            ? Math.max(active.updatedAt.getTime(), Date.now() - RECOVER_MS)
+            : undefined,
         };
       };
       const child = whenNeeded(
@@ -287,7 +382,16 @@ export class ChannelWorker {
         emit,
         start,
         lease.signal,
+        this.room,
       );
+      entry.settle = async () => {
+        closing = true;
+        let last: unknown;
+        do {
+          last = sending;
+          await Promise.allSettled([...intake.values(), last]);
+        } while (intake.size || sending !== last);
+      };
       let unsubscribe: (() => Promise<void>) | undefined;
       try {
         const description = await child.call({ type: "describe" }, 5000);
@@ -299,6 +403,8 @@ export class ChannelWorker {
         unsubscribe = await this.relay.listen(row.id, async (active, payload) => {
           if (payload.type === "inbound" || !ready || active.channelSession !== row.channelSession)
             return { error: "unavailable" };
+          // Not marked as handed over, so the worker that comes next sends it.
+          if (closing) return { error: "unavailable" };
           await current();
           if (payload.type === "webhook") return child.call(payload, 55000);
           const deliver = async () => {
@@ -314,28 +420,35 @@ export class ChannelWorker {
             };
             // Zalo has no idempotency key. A crash after this write must never replay the send.
             // Holding the chat's row orders it with a takeover: one of the two sees the other.
-            const chat = await prisma.$transaction(async (tx) => {
-              const [open] = await tx.externalConversation.updateManyAndReturn({
-                where: {
-                  ...businessScope(active),
-                  botId: active.botId,
-                  externalKey: `${payload.group ? "group" : "user"}:${payload.chat}`,
-                  channelPaused: payload.byPerson ? { not: null } : false,
-                },
-                data: { botId: active.botId },
-                select: { channelInboundAt: true },
+            const reserve = () =>
+              prisma.$transaction(async (tx) => {
+                const [open] = await tx.externalConversation.updateManyAndReturn({
+                  where: {
+                    ...businessScope(active),
+                    botId: active.botId,
+                    externalKey: `${payload.group ? "group" : "user"}:${payload.chat}`,
+                    channelPaused: payload.byPerson ? { not: null } : false,
+                  },
+                  data: { botId: active.botId },
+                  select: { channelInboundAt: true },
+                });
+                if (!open) return undefined;
+                const reserved = await tx.messagingOutbound.updateMany({
+                  where: { ...outbox, deliveryStatus: null },
+                  data: { deliveryStatus: "unknown", updatedAt: claim },
+                });
+                return reserved.count ? open : undefined;
               });
-              if (!open) return undefined;
-              const reserved = await tx.messagingOutbound.updateMany({
-                where: { ...outbox, deliveryStatus: null },
-                data: { deliveryStatus: "unknown", updatedAt: claim },
-              });
-              return reserved.count ? open : undefined;
+            let reserved = false;
+            const result = await child.use(async (program) => {
+              const chat = await reserve();
+              if (!chat) return { rejected: true };
+              reserved = true;
+              return program
+                .call({ ...command, lastInbound: chat.channelInboundAt?.getTime() }, 45000)
+                .catch(() => ({ error: "unavailable" as const }));
             });
-            if (!chat) return { rejected: true };
-            const result = await child
-              .call({ ...command, lastInbound: chat.channelInboundAt?.getTime() }, 45000)
-              .catch(() => ({ error: "unavailable" as const, handle: undefined }));
+            if (result.rejected) return result;
             if (result.handle) {
               await prisma.messagingOutbound.updateMany({
                 where: { id: outboundId, deliveryStatus: "unknown", providerHandle: null },
@@ -349,7 +462,7 @@ export class ChannelWorker {
               });
               echoes.add(result.handle);
               if (echoes.size > 512) echoes.delete(echoes.values().next().value!);
-            } else if (result.error && result.error !== "unavailable") {
+            } else if (reserved && result.error && result.error !== "unavailable") {
               await prisma.messagingOutbound.updateMany({
                 where: { ...outbox, deliveryStatus: "unknown" },
                 data: { deliveryStatus: null, updatedAt: claim },
@@ -360,7 +473,9 @@ export class ChannelWorker {
               stopped = result.error;
               child.stop();
             } else await status(result.error ?? null);
-            return result.error === "unavailable" ? { ...result, rejected: true } : result;
+            return reserved && result.error === "unavailable"
+              ? { ...result, rejected: true }
+              : result;
           };
           // A personal account sends one message at a time, slowly. One that waits its turn here
           // is not marked as handed over, and is not cut off with the time of those before it.
@@ -369,12 +484,14 @@ export class ChannelWorker {
           return sent;
         });
         const started = await child.call(command);
-        const entry = this.running.get(row.id);
-        if (entry) entry.resting = started.resting;
+        entry.listens = !started.error && !started.resting;
         if (started.error) {
           stopped ??= started.error;
           detail ??= started.detail;
+        } else if (entry.listens && this.listening() > listeners()) {
+          stopped = "server_full";
         } else {
+          let askedAt: number | undefined;
           const monitor = new AbortController();
           void child.exited.then(() => monitor.abort());
           let checkedAt = Date.now();
@@ -382,6 +499,16 @@ export class ChannelWorker {
             await abortableDelay(30000, monitor.signal);
             if (!monitor.signal.aborted && (await child.call({ type: "health" }, 5000)).error)
               break;
+            entry.listens = !child.rests();
+            if (command.webhook && entry.listens) {
+              if (askedAt === undefined)
+                getLogger().warn("Zalo Bot is polled: Zalo cannot reach this server's address");
+              askedAt ??= Date.now();
+              if (Date.now() - askedAt >= ASK_FOR_WEBHOOK_MS) {
+                askingAgain = true;
+                break;
+              }
+            }
             if (ready && Date.now() - checkedAt >= 6 * 3600000) {
               checkedAt = Date.now();
               if (await hasChannelUpdate(dir, newest)) {
@@ -402,6 +529,8 @@ export class ChannelWorker {
         await child.exited;
       }
       lease.signal.throwIfAborted();
+      // Still connected: the next start only offers Zalo the address once more.
+      if (askingAgain) throw new ChannelFailure("unavailable");
       // A downloaded release that never got going may be the one at fault; the packaged one decides.
       const conclusive = answered || scanning || release.version === packaged;
       if (stopped)
@@ -414,6 +543,10 @@ export class ChannelWorker {
       if (stopped && terminal(stopped) && conclusive) {
         await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");
         return;
+      }
+      if (stopped === "server_full") {
+        await status(stopped, "starting");
+        throw new ChannelFailure(stopped);
       }
       if (updating) {
         // Nothing is wrong: the next start takes the newer release.

@@ -162,6 +162,7 @@ export class ZaloConnections {
   private async idle(row: Row, days: number | undefined, now: Date) {
     if (days === undefined) return false;
     const since = new Date(+now - days * 86_400_000);
+    // When its owner last connected or changed it; the worker's own writes leave this alone.
     if (row.updatedAt > since) return false;
     const recent = await this.deps.prisma.externalConversation.findFirst({
       where: { ...businessScope(row), channelInboundAt: { gt: since } },
@@ -248,6 +249,8 @@ export class ZaloConnections {
           },
           data: {
             ciphertext,
+            // What the account's program saves of its own is no use of it by anybody.
+            ...(lease && !state ? { updatedAt: row.updatedAt } : {}),
             ...(state
               ? { channelState: state, channelError: error, channelSession: randomUUID() }
               : {}),

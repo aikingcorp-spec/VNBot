@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { deferred } from "./deferred.js";
 import type { Emit, Result } from "./protocol.js";
+import { Room } from "./room.js";
 import { whenNeeded } from "./when-needed.js";
 
 function programs(answer: (count: number) => Result) {
@@ -40,7 +41,7 @@ it("stops a program with nothing to listen to, and starts it again for the next 
     const { opened, open } = programs(() => ({ resting: true }));
     const emit = vi.fn(async () => {});
     const stop = new AbortController();
-    const channel = whenNeeded(open, emit, async () => start, stop.signal, 1000);
+    const channel = whenNeeded(open, emit, async () => start, stop.signal, new Room(() => 9), 1000);
     await channel.call(start);
     await vi.advanceTimersByTimeAsync(1000);
     expect(opened.map((program) => program.stopped)).toEqual([true]);
@@ -71,6 +72,7 @@ it("keeps one that listens running, and ends with it", async () => {
       async () => {},
       async () => start,
       new AbortController().signal,
+      new Room(() => 9),
       1000,
     );
     await channel.call(start);
@@ -94,6 +96,7 @@ it("says why it could not start again, and tries anew for the next message", asy
       async () => {},
       async () => start,
       new AbortController().signal,
+      new Room(() => 9),
       1000,
     );
     await channel.call(start);
@@ -101,6 +104,70 @@ it("says why it could not start again, and tries anew for the next message", asy
     expect(await channel.call(send)).toEqual({ error: "login_required" });
     expect(opened[1]!.stopped).toBe(true);
     expect(await channel.call(send)).toEqual({ handle: "sent-3" });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("never runs more programs than there are places, and one at rest makes way", async () => {
+  let live = 0;
+  let peak = 0;
+  const open = () => {
+    const exited = deferred<void>();
+    peak = Math.max(peak, ++live);
+    let stopped = false;
+    return {
+      exited: exited.promise,
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        live--;
+        exited.resolve();
+      },
+      call: async (command: { type: string }): Promise<Result> =>
+        command.type === "start" ? { resting: true } : { handle: "sent" },
+    };
+  };
+  const room = new Room(() => 2);
+  const stop = new AbortController();
+  const accounts = Array.from({ length: 6 }, () =>
+    whenNeeded(
+      open,
+      async () => {},
+      async () => start,
+      stop.signal,
+      room,
+    ),
+  );
+  await Promise.all(accounts.map((account) => account.call(start)));
+  expect(await Promise.all(accounts.map((account) => account.call(send)))).toEqual(
+    accounts.map(() => ({ handle: "sent" })),
+  );
+  expect(peak).toBe(2);
+  stop.abort();
+  for (const account of accounts) account.stop();
+  await Promise.all(accounts.map((account) => account.exited));
+  expect(live).toBe(0);
+});
+
+it("keeps one that has to listen after all once it was started again", async () => {
+  vi.useFakeTimers();
+  try {
+    const { opened, open } = programs((count) => ({ resting: count === 1 }));
+    const channel = whenNeeded(
+      open,
+      async () => {},
+      async () => start,
+      new AbortController().signal,
+      new Room(() => 1),
+      1000,
+    );
+    await channel.call(start);
+    await vi.advanceTimersByTimeAsync(1000);
+    await channel.call(send);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(opened.map((program) => program.stopped)).toEqual([true, false]);
+    expect(channel.rests()).toBe(false);
   } finally {
     vi.useRealTimers();
   }

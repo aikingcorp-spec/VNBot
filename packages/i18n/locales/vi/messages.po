@@ -24077,6 +24077,10 @@ msgstr "Máy chủ gặp sự cố"
 msgid "The server had a problem. Try again in a moment."
 msgstr "Máy chủ gặp sự cố. Hãy thử lại sau giây lát."
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "The server is full right now, so the bot cannot answer on this Zalo yet. It connects by itself as soon as there is room."
+msgstr "Máy chủ đang đầy nên bot chưa trả lời được trên Zalo này. Có chỗ trống là nó tự nối lại, bạn không cần làm gì."
+
 #: packages/i18n/src/model-provider.ts
 msgid "The server returned an error. Check the model, thinking level and protocol or try again later."
 msgstr "Máy chủ báo lỗi. Hãy kiểm tra mô hình, mức suy luận và giao thức, hoặc thử lại sau."

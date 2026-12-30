@@ -57,7 +57,7 @@ async function receive(command: Command): Promise<Result> {
       } else {
         provider = new Personal(emit, undefined, c.audience);
         void provider
-          .start(c.session)
+          .start(c.session, undefined, command.since)
           .catch((error) => emit({ type: "status", error: failure(error) }));
       }
       return {};

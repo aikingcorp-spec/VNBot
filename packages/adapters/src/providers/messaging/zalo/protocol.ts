@@ -28,6 +28,8 @@ export const Inbound = z.object({
   /** What the group is called; absent when Zalo does not say. */
   groupName: text.optional(),
   readyAt: z.number().int().positive().optional(),
+  /** Asked for after a time without a connection; it may have been handed in before. */
+  recovered: z.boolean().optional(),
   audienceChecked: z.boolean().optional(),
   human: z.boolean().optional(),
   unsupported: z.boolean().optional(),
@@ -97,6 +99,8 @@ export const Command = z.discriminatedUnion("type", [
     credentials: Credentials,
     /** Where Zalo can hand messages in; absent when the internet does not reach this server. */
     webhook: z.string().max(2048).url().optional(),
+    /** Asks a personal account for what was written since then, while nobody listened. */
+    since: z.number().int().positive().optional(),
   }),
   Send,
   Webhook,

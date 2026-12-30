@@ -112,3 +112,36 @@ it("keeps the previous signed release available after a failed launch or damaged
     await rm(dir, { recursive: true, force: true });
   }
 }, 30000);
+
+it("keeps a sibling responsive through a hung listener and an unacknowledged burst", async () => {
+  const source = await builtinChannel();
+  const signal = new AbortController().signal;
+  const healthy = startChannel(source, async () => {}, signal);
+  const hung = startChannel('process.on("message",()=>{});', async () => {}, signal);
+  let count = 0;
+  const busy = startChannel(
+    `
+    import {randomUUID} from 'node:crypto';
+    process.once("message",()=>{
+      for(let i=0;i<257;i++)process.send({v:1,id:randomUUID(),event:{type:"inbound",message:{
+        chat:"chat",sender:"user",name:"shop",event:String(i),text:"question",self:false}}});
+    });`,
+    async () => {
+      count++;
+      await new Promise(() => {});
+    },
+    signal,
+  );
+  try {
+    expect(await healthy.call({ type: "health" })).toEqual({});
+    await expect(hung.call({ type: "health" }, 100)).rejects.toThrow();
+    await hung.exited;
+    expect(await busy.call({ type: "health" }, 5000)).toEqual({ error: "unavailable" });
+    await busy.exited;
+    expect(count).toBe(256);
+    expect(await healthy.call({ type: "health" })).toEqual({});
+  } finally {
+    for (const child of [busy, hung, healthy]) child.stop();
+    await Promise.all([busy.exited, hung.exited, healthy.exited]);
+  }
+}, 15000);

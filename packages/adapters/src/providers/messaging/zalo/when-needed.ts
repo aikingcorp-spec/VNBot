@@ -2,6 +2,7 @@ import { deferred } from "./deferred.js";
 import type { startChannel } from "./process.js";
 import type { Command, Emit, Result } from "./protocol.js";
 import { ChannelFailure } from "./protocol.js";
+import type { Room } from "./room.js";
 
 type Channel = ReturnType<typeof startChannel>;
 type Start = Extract<Command, { type: "start" }>;
@@ -11,15 +12,17 @@ const REST_MS = 60_000;
 
 /**
  * One account's program as a single one that never goes away. One that said it has nothing to
- * listen to is stopped a while after its last work, and started again for the next.
+ * listen to is stopped a while after its last work, or as soon as another account needs its place,
+ * and started again for the next.
  */
 export function whenNeeded(
   open: (emit: Emit) => Channel,
   emit: Emit,
   start: () => Promise<Start>,
   signal: AbortSignal,
+  room: Room,
   restMs = REST_MS,
-): Channel {
+) {
   const done = deferred<void>();
   let ended = false;
   let resting = false;
@@ -28,9 +31,13 @@ export function whenNeeded(
   let live: Channel | undefined;
   let waking: Promise<Result> | undefined;
 
+  const busy = () => {
+    clearTimeout(timer);
+    room.works(rest);
+  };
   const end = () => {
     ended = true;
-    clearTimeout(timer);
+    busy();
     signal.removeEventListener("abort", aborted);
     done.resolve();
   };
@@ -40,51 +47,83 @@ export function whenNeeded(
   };
   const work = async <T>(run: () => Promise<T>) => {
     working++;
-    clearTimeout(timer);
+    busy();
     try {
       return await run();
     } finally {
-      if (!--working && resting && !ended) {
+      if (!--working && resting && live && !ended) {
         timer = setTimeout(rest, restMs);
         timer.unref();
+        room.idles(rest);
       }
     }
   };
   const rest = () => {
+    busy();
     const child = live;
     live = undefined;
     child?.stop();
   };
-  const launch = (awake: boolean) => {
-    const child = open((event) =>
-      // The account is known to be connected already.
-      awake && event.type === "ready" ? Promise.resolve() : work(() => emit(event)),
-    );
-    live = child;
-    void child.exited.then(() => {
-      if (live === child) end();
-    });
-    return child;
+  const launch = async (awake: boolean) => {
+    const leave = await room.enter(signal);
+    try {
+      if (ended) throw new ChannelFailure("unavailable");
+      const child = open((event) =>
+        // The account is known to be connected already.
+        awake && event.type === "ready" ? Promise.resolve() : work(() => emit(event)),
+      );
+      live = child;
+      void child.exited.then(() => {
+        leave();
+        if (live === child) end();
+      });
+      return child;
+    } catch (error) {
+      leave();
+      throw error;
+    }
   };
   const wake = async () => {
-    const command = await start();
-    if (ended) throw new ChannelFailure("unavailable");
-    const result = await launch(true).call(command);
+    const child = await launch(true);
+    const result = await child.call(await start());
     if (result.error) rest();
+    else resting = result.resting === true;
     return result;
+  };
+  /** Runs `task` with the program, started first if it rests; it is not run when that fails. */
+  const use = (task: (program: Channel) => Promise<Result>) => {
+    if (ended) return Promise.reject(new ChannelFailure("unavailable"));
+    return work(async () => {
+      await opened;
+      if (ended) throw new ChannelFailure("unavailable");
+      if (!live || waking) {
+        waking ??= wake().finally(() => {
+          waking = undefined;
+        });
+        const woken = await waking;
+        if (woken.error || !live) return { error: woken.error ?? "unavailable" };
+      }
+      return task(live);
+    });
   };
 
   signal.addEventListener("abort", aborted, { once: true });
-  launch(false);
+  const opened = launch(false);
+  opened.catch(() => {
+    if (!live) end();
+  });
   return {
     exited: done.promise,
+    /** Whether it may be stopped between its work. */
+    rests: () => resting,
     stop() {
       if (live) live.stop();
       else end();
     },
-    async call(command, timeout) {
-      if (ended) throw new ChannelFailure("unavailable");
+    use,
+    async call(command: Command, timeout?: number): Promise<Result> {
       if (command.type === "health") {
+        if (ended) throw new ChannelFailure("unavailable");
         const child = live;
         if (!child || waking) return {};
         const result = await child.call(command, timeout).catch((error: unknown) => {
@@ -93,15 +132,8 @@ export function whenNeeded(
         });
         return live === child ? result : {};
       }
-      return work(async () => {
-        if (!live || waking) {
-          waking ??= wake().finally(() => {
-            waking = undefined;
-          });
-          const woken = await waking;
-          if (woken.error || !live) return { error: woken.error ?? "unavailable" };
-        }
-        const result = await live.call(command, timeout);
+      return use(async (child) => {
+        const result = await child.call(command, timeout);
         if (command.type === "start") resting = result.resting === true;
         return result;
       });

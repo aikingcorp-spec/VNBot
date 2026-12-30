@@ -24072,6 +24072,10 @@ msgstr "Із сервером виникла проблема"
 msgid "The server had a problem. Try again in a moment."
 msgstr "Із сервером виникла проблема. Спробуйте за мить."
 
+#: apps/web/src/pages/plugins/zalo-view.tsx
+msgid "The server is full right now, so the bot cannot answer on this Zalo yet. It connects by itself as soon as there is room."
+msgstr ""
+
 #: packages/i18n/src/model-provider.ts
 msgid "The server returned an error. Check the model, thinking level and protocol or try again later."
 msgstr "Сервер повернув помилку. Перевірте модель, рівень міркування та протокол або спробуйте пізніше."

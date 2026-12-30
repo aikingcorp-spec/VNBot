@@ -29,7 +29,10 @@ declare module "zca-js" {
     getGroupInfo(groupId: string): Promise<{ gridInfoMap: Record<string, { name: string }> }>;
     listener: {
       on(name: "message", callback: (event: Message) => void): void;
-      on(name: "closed" | "error", callback: () => void): void;
+      on(name: "old_messages", callback: (events: Message[]) => void): void;
+      on(name: "cipher_key" | "closed" | "error", callback: () => void): void;
+      /** Zalo's newest messages of every chat of one kind, answered with "old_messages". */
+      requestOldMessages(type: 0 | 1): void;
       start(): void;
       stop(): void;
     };

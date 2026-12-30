@@ -19,6 +19,7 @@ export const ZaloErrorSchema = z.enum([
   "plan_ended",
   "plan_limit",
   "idle",
+  "server_full",
   "unavailable",
 ]);
 export type ZaloError = z.infer<typeof ZaloErrorSchema>;
