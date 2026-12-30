@@ -617,7 +617,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openChatSettings,
     openSpaceChat,
   });
-  const guidePanel = { setPanel, setModelFocusRequest };
   const guide = useOnboardingGuide({
     botId,
     target: (!inGroup && active ? active : bots[0])?.id,
@@ -626,14 +625,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: {
-      navigate,
-      overlay,
-      setOverlay,
-      setMobileSidebarOpen,
-      rightPanel: guidePanel,
-      dialogs,
-    },
+    routing: { navigate, overlay, setOverlay, rightPanel, dialogs, setMobileSidebarOpen },
     shell: { isMobileSidebar, mobileSidebarOpen, messagingSurfaceEnabled, active, bots },
     computerOpen,
     running: composerRunning,

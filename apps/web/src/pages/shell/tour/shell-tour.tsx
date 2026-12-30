@@ -47,7 +47,7 @@ const at = (selector: string) => document.querySelector<HTMLElement>(selector);
 const COMPOSER = '[data-testid="composer-bar"]';
 
 /** How the person's first piece of work is going. */
-export type FirstTask = { sent: boolean; settled: boolean };
+type FirstTask = { sent: boolean; settled: boolean };
 
 /** What each button is for, and one thing it could do for the person. */
 function useWords(): Record<string, Pick<TourStep, "title" | "about" | "example">> {
