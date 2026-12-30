@@ -20,6 +20,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     id,
     provider: "zalo~sample",
     name,
+    accountOwner: id === "c2" ? { id: "staff", name: "Hà" } : { id: "owner", name: "An" },
     botId: bot!.id,
     botName: bot!.name,
     preview,
@@ -60,6 +61,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     way: "personal",
     connected: true,
     chats: 2,
+    canEditCare: true,
     care: DEFAULT_CUSTOMER_CARE,
   };
   const other: CustomerChannel = { ...channel, id: "zalo/bot", way: "bot", chats: 1 };
@@ -218,6 +220,14 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await captureScreenshot(page, testInfo, "shop-pages");
   await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
   await expect(view.getByTestId("customer-row")).toHaveCount(3);
+  const person = view.getByRole("combobox", { name: "Người phụ trách" });
+  await person.click();
+  await page.getByRole("option", { name: "Hà", exact: true }).click();
+  await expect(view.getByTestId("customer-row")).toHaveCount(1);
+  await expect(view.getByTestId("customer-row")).toContainText("Minh Quân");
+  await expect(view.getByTestId("customer-row")).toContainText("Hà");
+  await person.click();
+  await page.getByRole("option", { name: "Mọi người", exact: true }).click();
   await view.getByRole("button", { name: /Lan Anh/ }).click();
   await view.getByRole("button", { name: "Thêm", exact: true }).click();
   await view.getByRole("textbox", { name: "Về khách này" }).fill("Khách sỉ, áo khoác 180.000 đ.");
@@ -266,4 +276,15 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   const last = await view.getByRole("tab", { name: "Trang", exact: true }).boundingBox();
   expect(last!.x + last!.width).toBeLessThanOrEqual(360);
   await captureScreenshot(page, testInfo, "shop-tabs-narrow");
+
+  channel.canEditCare = false;
+  other.canEditCare = false;
+  messages.push({ ...line(5, "shop", "Chị nhận hàng lúc nào ạ?"), sender: "Hà" });
+  await page.goto("/app/customers?tab=care");
+  await expect(view.getByTestId("shop-journal").first()).toBeVisible();
+  await expect(view.getByRole("tab", { name: "Chăm khách" })).toHaveCount(0);
+  await expect(view.getByTestId("shop-answering")).toHaveCount(0);
+  await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
+  await view.getByRole("button", { name: /Lan Anh/ }).click();
+  await expect(view.locator('[data-from="shop"]').last()).toContainText("Hà");
 });

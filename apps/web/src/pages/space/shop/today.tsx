@@ -60,7 +60,8 @@ export function ShopToday({
   const recent = actions.filter(({ status }) => status !== "pending");
   const offline = channels.find(({ connected }) => !connected);
   const untold = channels.find(
-    ({ connected, care }) => connected && !care.guide.trim() && care.answers.length === 0,
+    ({ connected, care, canEditCare }) =>
+      canEditCare && connected && !care.guide.trim() && care.answers.length === 0,
   );
   return (
     <div className="space-y-8">
@@ -104,6 +105,9 @@ export function ShopToday({
               />
             ) : (
               <WaitingCard
+                canEditCare={channels.some(
+                  (channel) => channel.id === action.channelId && channel.canEditCare,
+                )}
                 key={action.id}
                 action={action}
                 account={accountOf(action)}
@@ -254,12 +258,14 @@ function NewCustomerCard({
 function WaitingCard({
   action,
   account,
+  canEditCare,
   answer: { text, remember },
   onAnswer,
   onOpenChat,
 }: {
   action: CustomerAction;
   account: string;
+  canEditCare: boolean;
   answer: Answer;
   onAnswer: (answer: Answer) => void;
   onOpenChat: (id: string) => void;
@@ -275,14 +281,14 @@ function WaitingCard({
         actionId: action.id,
         send,
         ...(send && text.trim() && { text: text.trim() }),
-        ...(send && remember && { remember }),
+        ...(send && canEditCare && remember && { remember }),
       }),
     stale: [queries.messaging.customers.key()],
     failed: t`Could not send. Try again.`,
   });
   const [question, ...details] = action.summary.split("\n");
   const wordless = action.kind === "file" || action.kind === "image";
-  const teaches = !wordless && action.kind !== "follow_up";
+  const teaches = canEditCare && !wordless && action.kind !== "follow_up";
   const asked = action.dueAt ? new Date(action.dueAt) : null;
   // A time that has passed while it waited means now.
   const due = asked && asked.getTime() > Date.now() ? asked : null;

@@ -20,10 +20,12 @@ const tabButton = (id: string) =>
 /** The shop, explained by the bot that answers its customers. */
 export function ShopTour({
   guide,
+  canEditCare,
   onTab,
   onClose,
 }: {
   guide: Bot | undefined;
+  canEditCare: boolean;
   onTab: (tab: "today" | "chats" | "care" | "pages") => void;
   onClose: () => void;
 }) {
@@ -68,7 +70,9 @@ export function ShopTour({
   ];
   return (
     <Tour
-      steps={steps}
+      steps={
+        canEditCare ? steps : steps.filter((step) => step.id !== "care" && step.id !== "switch")
+      }
       guide={guide}
       onClose={onClose}
       end={{
