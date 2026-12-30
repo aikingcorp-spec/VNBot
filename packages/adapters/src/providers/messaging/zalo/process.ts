@@ -43,6 +43,7 @@ export function startProgram(source: string) {
   >();
   let latest = 0;
   let shared: boolean | undefined;
+  const known = deferred<void>();
   let ending = false;
   const kill = () => {
     ending = true;
@@ -50,6 +51,7 @@ export function startProgram(source: string) {
   };
   const exited = () => {
     ending = true;
+    known.resolve();
     for (const owner of accounts.values()) owner.end();
   };
   child.once("error", () => {
@@ -124,7 +126,10 @@ export function startProgram(source: string) {
     const receive = (frame: FromChild) => {
       if ("result" in frame) {
         const resolve = requests.get(frame.id);
-        if (resolve && personal && shared === undefined) shared = frame.account === account;
+        if (resolve && personal && shared === undefined) {
+          shared = frame.account === account;
+          known.resolve();
+        }
         resolve?.(frame.result);
         return;
       }
@@ -173,7 +178,8 @@ export function startProgram(source: string) {
   function available() {
     return !ending && shared === true && accounts.size < PERSONAL_LIMIT;
   }
-  return { open, available };
+  /** `known` settles once it answered whether it takes several accounts, or ended before. */
+  return { open, available, known: known.promise };
 }
 
 export function startChannel(source: string, emit: Emit, signal: AbortSignal): Channel {

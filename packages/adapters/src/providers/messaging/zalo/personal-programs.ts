@@ -1,4 +1,5 @@
-import { abortableDelay } from "@rakazo/core";
+import { abortableDelay, withAbort } from "@rakazo/core";
+import { deferred } from "./deferred.js";
 import { startProgram } from "./process.js";
 import type { Emit } from "./protocol.js";
 import { PERSONAL_LIMIT } from "./protocol.js";
@@ -14,7 +15,10 @@ type Group = {
   source: string;
   cohort?: object;
   members: Set<Placement>;
+  settled: boolean;
   program?: ReturnType<typeof startProgram>;
+  /** Settles once the first account's program said what it takes, or that account gave up. */
+  begun: ReturnType<typeof deferred<void>>;
 };
 
 /** When the process dies there is no reliable way to name the culprit. Split its accounts
@@ -37,14 +41,31 @@ export class PersonalPrograms {
       await abortableDelay(placement.delay, signal);
       placement.delay = 0;
     }
-    signal.throwIfAborted();
-    const group: Group = [...this.groups].find(
-      (candidate) =>
-        candidate.source === source &&
-        candidate.cohort === placement.cohort &&
-        candidate.members.size < PERSONAL_LIMIT &&
-        candidate.program?.available(),
-    ) ?? { source, cohort: placement.cohort, members: new Set() };
+    let found: Group | undefined;
+    for (;;) {
+      signal.throwIfAborted();
+      const alike = [...this.groups].filter(
+        (group) => group.source === source && group.cohort === placement.cohort,
+      );
+      found = alike.find(
+        ({ members, program }) => members.size < PERSONAL_LIMIT && program?.available(),
+      );
+      const beginning = alike.find(({ settled }) => !settled);
+      if (found || !beginning) break;
+      // At a restart they all come at once; waiting for the first keeps them in one program.
+      await withAbort(beginning.begun.promise, signal);
+    }
+    const group: Group = found ?? {
+      source,
+      cohort: placement.cohort,
+      members: new Set(),
+      settled: false,
+      begun: deferred<void>(),
+    };
+    const settle = () => {
+      group.settled = true;
+      group.begun.resolve();
+    };
     group.members.add(placement);
     this.groups.add(group);
     const crash = () => {
@@ -54,12 +75,17 @@ export class PersonalPrograms {
       group,
       open: (emit: Emit) => {
         signal.throwIfAborted();
-        group.program ??= this.launch(source);
+        if (!group.program) {
+          group.program = this.launch(source);
+          void group.program.known.then(settle);
+        }
         return group.program.open(emit, signal, true, crash);
       },
       leave: () => {
         group.members.delete(placement);
-        if (!group.members.size) this.groups.delete(group);
+        if (group.members.size) return;
+        this.groups.delete(group);
+        settle();
       },
     };
   }

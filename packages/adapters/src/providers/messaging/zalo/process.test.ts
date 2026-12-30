@@ -388,6 +388,24 @@ it("staggers reconnects for a crashed group in smaller groups until the repeat o
   }
 }, 15000);
 
+it("puts accounts that all start at once into one program", async () => {
+  const pool = new PersonalPrograms();
+  const controller = new AbortController();
+  try {
+    const handles = await Promise.all(
+      Array.from({ length: 5 }, async () => {
+        const seat = await pool.reserve(tagged, {}, controller.signal);
+        const account = seat.open(async () => {});
+        void account.exited.then(seat.leave);
+        return (await account.call({ type: "describe" })).handle;
+      }),
+    );
+    expect(new Set(handles).size).toBe(1);
+  } finally {
+    controller.abort();
+  }
+}, 15000);
+
 it("the bundled child refuses commands for unknown and retired handles, including a repeated handshake", async () => {
   // Inject the bad destination after the parent has validated its own handle. Forward the
   // resulting refusal on the caller's pipe so the test can observe the child's decision.

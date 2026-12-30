@@ -48,6 +48,8 @@ export function useFollow(
   const arrive = useEffectEvent(onArrive);
   const lose = useEffectEvent(onLost);
   const target = useEffectEvent(() => {
+    // A press on the way out of a dialog would be lost on it.
+    if (document.querySelector("[data-ending-style]")) return null;
     const there = visible(find());
     if (there) return { el: there, arrived: true };
     const next = way().findLast((el) => visible(el));

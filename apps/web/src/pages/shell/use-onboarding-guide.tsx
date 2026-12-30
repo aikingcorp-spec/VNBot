@@ -95,6 +95,12 @@ export function awaitingAnswer(messages: ThreadSnapshot["messages"]) {
   );
 }
 
+/** Someone new who has not begun the first walk, or was cut short in it. */
+function walkDue(userId: string | undefined, fresh: boolean) {
+  const walk = firstWalk(userId);
+  return walk === null ? fresh : walk !== "1";
+}
+
 export function useOnboardingGuide({
   botId,
   target,
@@ -196,14 +202,12 @@ export function useOnboardingGuide({
   );
   const mine = messages.some(({ role, author }) => role === "user" && author?.id === userId);
   const firstDayDone = status?.firstDay ? auto && followedFirstDayHere : !mine;
-  const walk = firstWalk(userId);
   const newcomer =
     ready &&
     !overlay &&
     Boolean(snapshot && status && me && !me.needsModel) &&
     status?.botId === botId &&
-    walk !== "1" &&
-    (walk !== null || firstDayDone);
+    walkDue(userId, firstDayDone);
   if (newcomer && walking === undefined) {
     setWalking(true);
     setTour("basic");

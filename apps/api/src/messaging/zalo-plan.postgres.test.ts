@@ -132,6 +132,7 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
         hooks.launch?.();
         return {
           available: () => true,
+          known: Promise.resolve(),
           open(emit, signal) {
             const done = deferred<void>();
             hooks.live?.(++live);

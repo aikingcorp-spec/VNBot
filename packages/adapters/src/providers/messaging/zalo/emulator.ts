@@ -49,6 +49,7 @@ export function emulatedChannel(connections: ZaloConnections) {
       const program = startProgram(emulator + source);
       return {
         available: program.available,
+        known: program.known,
         open(emit, signal, personal, crashed) {
           const child = program.open(emit, signal, personal, crashed);
           return {
