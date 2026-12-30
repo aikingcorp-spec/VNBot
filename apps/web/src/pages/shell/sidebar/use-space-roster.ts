@@ -293,14 +293,13 @@ export function useSpaceRoster({
       pendingRouteDecisionRef.current = null;
       const decideRoute = (route: ChatRoute) => {
         if (
-          includeArchived &&
           !skipsOnboarding(bootstrapMeRef.current, navigation.spaces) &&
           list.length === 0 &&
-          archived?.length === 0 &&
           groupList.length === 0 &&
-          archivedGroupList?.length === 0 &&
           !navigation.spaces.some((space) => space.hasContent) &&
-          navigation.firstBotDue !== false
+          // The server counts archived chats too. A re-read that skips them can be the only one
+          // still current, and must not leave a new account in an empty app.
+          (navigation.firstBotDue ?? (archived?.length === 0 && archivedGroupList?.length === 0))
         ) {
           // Only the very first bot everywhere needs onboarding, which the server
           // says: an empty space beside used ones, or in a new organization of

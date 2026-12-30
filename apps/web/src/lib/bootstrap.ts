@@ -51,8 +51,11 @@ if (initialTarget) {
   const promise = requestBootstrap(botId, undefined, groupId);
   // Authentication can redirect before Shell consumes this speculative request.
   // Register a rejection handler immediately while preserving rejection for a consumer.
-  void promise.catch(() => undefined);
   primedBootstrap = { botId, groupId, promise };
+  void promise.catch((error) => {
+    // Refused before signing in, it says nothing about the account that signs in next.
+    if (isUnauthorizedError(error) && primedBootstrap?.promise === promise) primedBootstrap = null;
+  });
 }
 
 /** The speculative first-load bootstrap, left in place for the shell to take. */
