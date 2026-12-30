@@ -24,6 +24,8 @@ export function modelRetryLabel(
 /** Static descriptors keep shared run-error messages in Lingui extraction. */
 export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
+    case "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group.":
+      return t`Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group.`;
     case "Review AI data sharing in Account settings before continuing.":
       return t`Review AI data sharing in Account settings before continuing.`;
     case "No computer hours left.":

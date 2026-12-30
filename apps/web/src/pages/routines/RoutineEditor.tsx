@@ -124,8 +124,9 @@ export function RoutineEditor({
     editing && routineNeedsOneShotArm(editing, editing.crons) ? draft.runAtLocal : "";
   const [opened, setOpened] = useState(() => ({ editing, runAtLocal: openedRunAt() }));
   if (opened.editing !== editing) setOpened({ editing, runAtLocal: openedRunAt() });
-  const leave = (exit: () => void) =>
-    routineDraftDirty(draft, editing, opened.runAtLocal) ? setLeaving(() => exit) : exit();
+  const dirty = routineDraftDirty(draft, editing, opened.runAtLocal);
+  const leave = (exit: () => void) => (dirty ? setLeaving(() => exit) : exit());
+  const group = editing?.postToGroup;
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   // Closing the confirmation is a choice, and other failures show as the editor's error.
   const revealWebhook = () => void withIdentityConfirmation(onRevealWebhook).catch(() => undefined);
@@ -287,6 +288,26 @@ export function RoutineEditor({
             rows={4}
           />
         </Field>
+
+        {group ? (
+          <Field className="mt-4">
+            <Field orientation="horizontal">
+              <Switch
+                id={`${fieldId}-group`}
+                checked={!draft.removeGroup}
+                onCheckedChange={(on) => onChange({ ...draft, removeGroup: !on })}
+              />
+              <FieldLabel htmlFor={`${fieldId}-group`} className="min-w-0 break-words font-normal">
+                <Trans>Automatically post to the group {group}</Trans>
+              </FieldLabel>
+            </Field>
+            {dirty && !draft.removeGroup ? (
+              <p className="text-label text-muted-foreground">
+                <Trans>Saving changes stops group posts. Ask the bot to set them up again.</Trans>
+              </p>
+            ) : null}
+          </Field>
+        ) : null}
 
         <div className="mt-5 text-body text-muted-foreground">
           <div className="flex items-center gap-2">

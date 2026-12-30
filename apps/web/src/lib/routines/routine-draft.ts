@@ -80,6 +80,7 @@ export type RoutineDraftState = RoutineDraft & {
   inChat: boolean;
   /** Its runs may use the owner's own computer; see Routine.useComputer. */
   useComputer: boolean;
+  removeGroup?: boolean;
   /** Null unless the routine starts when something changes. */
   watch: RoutineWatchDraft | null;
 };
@@ -417,6 +418,7 @@ export function draftStateFromRoutine(routine: Routine): RoutineDraftState {
     thinkingLevel: routine.thinkingLevel ?? "",
     inChat: routine.inChat,
     useComputer: routine.useComputer ?? false,
+    ...(routine.postToGroup && { removeGroup: false }),
     watch: watchDraftFromRoutine(routine.watch),
   };
 }

@@ -27833,3 +27833,27 @@ msgstr "Không lưu giữ dữ liệu"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Mã bưu chính"
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Automatically post to the group {group}"
+msgstr "Tự động gửi vào nhóm {group}"
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Saving changes stops group posts. Ask the bot to set them up again."
+msgstr "Khi bạn lưu thay đổi, bot sẽ ngừng gửi vào nhóm. Muốn gửi tiếp, hãy nhờ bot đặt lịch lại."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Post to {group} on this schedule without asking again?"
+msgstr "Tự gửi vào nhóm {group} theo lịch này mà không hỏi lại?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your group?"
+msgstr "Gửi tin nhắn này vào nhóm?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Report from your data"
+msgstr "Báo cáo từ dữ liệu của bạn"
+
+#: packages/i18n/src/run-error.ts
+msgid "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group."
+msgstr "Chưa xác nhận được tin nhắn đã gửi vào nhóm. Hãy kiểm tra tài khoản còn đăng nhập, đã bật trò chuyện nhóm và bot vẫn ở trong nhóm."

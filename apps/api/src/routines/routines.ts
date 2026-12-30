@@ -40,6 +40,8 @@ import {
   assertBotChatOpen,
   IsolationError,
   isPrivateBot,
+  RoutineGroupPost,
+  readJsonColumn,
   routineActorVisibleWhere,
 } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
@@ -193,6 +195,7 @@ type RoutineRow = Parameters<typeof mapRoutine>[0] & {
   userId: string;
   threadId: string | null;
   computerPromptHash: string | null;
+  groupPost?: unknown;
 };
 
 type RoutineViewDeps = Pick<RouterDeps, "prisma" | "userDevices">;
@@ -305,6 +308,15 @@ export async function routineViews(
     return {
       ...mapRoutine(row),
       editable: row.userId === actor.userId,
+      ...(row.userId === actor.userId &&
+        row.groupPost != null && {
+          postToGroup: readJsonColumn(
+            RoutineGroupPost.nullable(),
+            row.groupPost,
+            { table: "routines", column: "groupPost", id: row.id },
+            { fallback: null },
+          )?.name,
+        }),
       ...(botOwner !== undefined ? { canUseInboundTriggers: botOwner === actor.userId } : {}),
       runsAs:
         name === undefined
