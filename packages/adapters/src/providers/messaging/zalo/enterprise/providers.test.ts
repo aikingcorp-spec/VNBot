@@ -318,6 +318,7 @@ it("keeps personal QR and session in memory, listens for self messages and space
       data: { uidFrom: "customer", msgId: "m", content: "hello" },
     });
   await personal.send(input);
+  await vi.waitFor(() => expect(events.at(-1)).toMatchObject({ message: { self: true } }));
   expect(sent).toEqual([input.text]);
   expect(wait).toHaveBeenCalledWith(1800);
   expect(events.slice(-2)).toMatchObject([
