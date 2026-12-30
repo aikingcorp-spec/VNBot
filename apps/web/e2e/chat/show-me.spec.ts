@@ -80,7 +80,9 @@ for (const width of [390, 1280]) {
         if (await next.isVisible()) return next;
         await captureScreenshot(page, testInfo, `${width}-tour-${id}-press-${press}`);
         const said = await tour.textContent();
-        const box = (await ringed.boundingBox())!;
+        // What it rings may be opening just now; then the next look finds it.
+        const box = await ringed.boundingBox();
+        if (!box) continue;
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await expect.poll(() => tour.textContent()).not.toBe(said);
       }

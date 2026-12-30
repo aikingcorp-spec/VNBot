@@ -35,11 +35,11 @@ const RECENT_ACTIONS = 60;
 
 const channelId = ({ provider, workspaceId }: ChannelKey) => `${provider}/${workspaceId}`;
 
-// Rows written before "ask" was removed still carry it; default them to "off" until saved again.
+// Rows written before "ask" was removed still carry it: their owner had switched pictures on.
 const StoredCustomerCareSchema = CustomerCareSchema.extend({
   images: z
     .enum(["off", "ask", "auto"])
-    .transform((value): CustomerCare["images"] => (value === "auto" ? "auto" : "off")),
+    .transform((value): CustomerCare["images"] => (value === "off" ? "off" : "auto")),
 }).partial();
 
 export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise<CustomerCare> {

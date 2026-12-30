@@ -21,7 +21,7 @@ describe("customerCare", () => {
     const care = await customerCare(db, { provider: "zalo", workspaceId: "biz:1" });
 
     expect(care.guide).toBe("Be brief.");
-    expect(care.images).toBe("off");
+    expect(care.images).toBe("auto");
     expect(care.replies).toBe("auto");
     expect(care.whenStuck).toBe("");
   });
