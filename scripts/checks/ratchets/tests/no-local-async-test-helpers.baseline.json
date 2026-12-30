@@ -1,6 +1,6 @@
 {
-  "apps/api/src/messaging/messaging-receipts.test.ts": 1,
   "apps/api/src/enterprise/remote-connector.test.ts": 2,
+  "apps/api/src/messaging/messaging-receipts.test.ts": 1,
   "apps/desktop/src/main/auth/user-device.test.ts": 1,
   "apps/desktop/src/main/native-runtime.test.ts": 1,
   "apps/mobile/lib/api/api-server.test.ts": 2,
@@ -10,9 +10,9 @@
   "apps/mobile/lib/thread/send/unsent-send-warning.test.ts": 1,
   "apps/mobile/lib/vault/vault-settings.test.tsx": 3,
   "apps/web/src/components/PlanUsage.test.tsx": 1,
+  "apps/web/src/components/computers/ComputerProviderSettings.test.tsx": 1,
   "apps/web/src/components/enterprise/RemoteMachine.test.tsx": 1,
   "apps/web/src/components/enterprise/RemotePortal.test.tsx": 2,
-  "apps/web/src/components/computers/ComputerProviderSettings.test.tsx": 1,
   "apps/web/src/components/integrations/personal-composio.test.tsx": 1,
   "apps/web/src/lib/auth/session-change.test.tsx": 1,
   "apps/web/src/lib/native-voice.test.ts": 1,
