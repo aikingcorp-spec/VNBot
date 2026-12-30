@@ -11,7 +11,6 @@ import {
 import type { Prisma, RoutineGroupPost, Run } from "@rakazo/db";
 import {
   appendEventInTransaction,
-  CUSTOMER_REPLY_KEY,
   createThreadMessageInTransaction,
   customerChatWhere,
   isSpaceOwner,
@@ -24,9 +23,9 @@ import {
   scheduleCreateFields,
   userTimeZone,
 } from "../tools/schedule-tools.js";
+import { GROUP_POST_KEY } from "./group-post-outbox.js";
 import { routineTimerScheduledFor } from "./routine-coalescing.js";
 
-export const GROUP_POST_KEY = `${CUSTOMER_REPLY_KEY}routine:`;
 export const GROUP_POST_INTERVAL = 15 * 60_000;
 
 const copy = {
@@ -272,28 +271,6 @@ export async function groupPostStillAllowed(
     if (error instanceof ClientError) return false;
     throw error;
   }
-}
-
-/** A routine's last post may still wait for its provider after the run that wrote it is done. */
-export async function groupPostWaiting(db: Prisma.TransactionClient, routineId: string) {
-  const runs = await db.run.findMany({
-    where: { routineId, trigger: "routine" },
-    orderBy: { createdAt: "desc" },
-    take: 10,
-    select: { id: true },
-  });
-  return Boolean(
-    await db.messagingOutbound.findFirst({
-      where: {
-        idempotencyKey: { in: runs.map(({ id }) => `${GROUP_POST_KEY}${id}:0`) },
-        OR: [
-          { status: { in: ["pending", "retry"] } },
-          { status: "sent", providerHandle: null, claimedAt: { not: null } },
-        ],
-      },
-      select: { id: true },
-    }),
-  );
 }
 
 /** Delivery may fail after the run has finished. Tell the owner in the originating chat. */

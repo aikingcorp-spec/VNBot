@@ -238,13 +238,13 @@ export const NON_OWNER_CHAT_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
 
 /**
  * A customer of the owner's shop is a stranger: nothing here starts helpers, reads what is the
- * owner's or acts anywhere but in that customer's own chat. The public web is anyone's.
+ * owner's or acts anywhere but in that customer's own chat. Searching the web is fine; opening an
+ * address is not: it needs the owner's yes, and an address can carry what the chat holds elsewhere.
  */
 export const CUSTOMER_TOOLS: ReadonlySet<string> = new Set([
   "search_history",
   "read_history",
   "web_search",
-  "web_fetch",
   ...customerTools.map((tool) => tool.name),
 ]);
 const SHOP_OWNER_TOOLS: ReadonlySet<string> = new Set(shopOwnerTools.map((tool) => tool.name));

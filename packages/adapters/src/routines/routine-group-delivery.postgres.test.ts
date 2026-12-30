@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { Actor } from "@rakazo/contracts";
 import {
   asSystem,
   createDb,
@@ -19,15 +18,15 @@ it.runIf(process.env.VERIFY_DATABASE === "1").each(["final queued post", "consec
   async (scenario) => {
     const db = createDb(process.env.DATABASE_URL!, { encryptContent: true });
     const prisma = asSystem(db.prisma);
-    const address = randomUUID() + "@example.test";
+    const address = `${randomUUID()}@example.test`;
     const { spaceId, userId, botId, threadId } = await runAsSystem("scheduled group fixture", () =>
       provisionMessagingIdentity(db.prisma, { provider: "telegram", address }),
     );
     const owner = { spaceId, userId, botId };
     try {
       const installationId = randomUUID();
-      const workspaceId = "biz:" + installationId;
-      const conversationId = "telegram:" + workspaceId + ":group:1";
+      const workspaceId = `biz:${installationId}`;
+      const conversationId = `telegram:${workspaceId}:group:1`;
       await prisma.messagingInstallation.create({
         data: {
           ...owner,
@@ -104,14 +103,18 @@ it.runIf(process.env.VERIFY_DATABASE === "1").each(["final queued post", "consec
         },
       });
       const send = (current = timer) =>
-        writeToCustomer({ prisma, delivery }, owner as Actor, {
-          chatId,
-          text: prompt,
-          artifactIds: [],
-          by: "bot",
-          nonce: randomUUID(),
-          timer: current,
-        });
+        writeToCustomer(
+          { prisma, delivery },
+          { ...owner, email: address, isDeploymentOwner: false },
+          {
+            chatId,
+            text: prompt,
+            artifactIds: [],
+            by: "bot",
+            nonce: randomUUID(),
+            timer: current,
+          },
+        );
       if (!offline) {
         await send();
         await prisma.run.update({ where: { id: timer.id }, data: { status: "failed" } });

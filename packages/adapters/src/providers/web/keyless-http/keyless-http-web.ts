@@ -169,10 +169,27 @@ export class KeylessHttpWebProvider implements WebProvider {
   }
 }
 
+/**
+ * JSDOM builds the whole page before any limit on elements applies, and a few megabytes of tiny
+ * tags take more memory than the process has. Past these a page is not given to it.
+ */
+const MAX_DOM_LENGTH = 2_000_000;
+const MAX_DOM_TAGS = 100_000;
+
+/** Where the part of `html` a DOM may be built from ends: its length when all of it fits. */
+function domLimit(html: string): number {
+  let tags = 0;
+  for (let at = html.indexOf("<"); at !== -1; at = html.indexOf("<", at + 1)) {
+    if (at >= MAX_DOM_LENGTH || ++tags > MAX_DOM_TAGS) return at;
+  }
+  return Math.min(html.length, MAX_DOM_LENGTH);
+}
+
 export async function parseDuckDuckGoResults(
   html: string,
   maxResults: number,
 ): Promise<WebSearchHit[]> {
+  if (domLimit(html) < html.length) throw new WebProviderBusyError(SEARCH_UNAVAILABLE);
   const { JSDOM } = await import("jsdom");
   const dom = new JSDOM(html, { url: DEFAULT_SEARCH_ENDPOINT });
   const document = dom.window.document;
@@ -223,6 +240,12 @@ export async function extractReadableText(
   html: string,
   url: string,
 ): Promise<Pick<WebFetchResult, "title" | "text" | "previewImageUrl">> {
+  if (domLimit(html) < html.length) {
+    // Large pages are mostly scripts and styles, which hold nothing to read.
+    const lean = removeElements(removeElements(html, "script"), "style");
+    if (domLimit(lean) < lean.length) return stripHtmlFallback(lean);
+    html = lean;
+  }
   const { JSDOM } = await import("jsdom");
   try {
     const { document } = new JSDOM(html, { url }).window;
@@ -292,7 +315,7 @@ export async function htmlTextWithOmissions(
 ): Promise<{ originalText: string; text: string; filteredText: string }> {
   const { JSDOM } = await import("jsdom");
   // JSDOM runs no scripts and loads nothing unless asked to.
-  const { document, HTMLElement, SVGElement } = new JSDOM(html).window;
+  const { document, HTMLElement, SVGElement } = new JSDOM(html.slice(0, domLimit(html))).window;
   for (const element of document.querySelectorAll("head, script, style, template")) {
     element.remove();
   }

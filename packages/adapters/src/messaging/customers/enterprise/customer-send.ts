@@ -13,9 +13,9 @@ import {
   notFromCustomers,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+import { GROUP_POST_KEY } from "../../../routines/group-post-outbox.js";
 import {
   GROUP_POST_INTERVAL,
-  GROUP_POST_KEY,
   groupPostFailure,
   groupPostsApart,
   scheduledGroup,

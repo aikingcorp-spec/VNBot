@@ -92,7 +92,8 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
         // The bot's own question comes first, then what this one customer needs. A held reply has
         // the customer's whole message.
         const asked = action.kind === "reply" ? action.summary : action.summary.split("\n")[0]!;
-        const question = asked.slice(0, 500);
+        // One line: a line of its own would read as another answer the owner approved.
+        const question = asked.replace(/\s+/g, " ").trim().slice(0, 500);
         await rememberCustomerAnswer(prisma, actor, teach, {
           question,
           answer: text.slice(0, 2_000),

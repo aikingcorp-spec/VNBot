@@ -53,6 +53,9 @@ export function checkText(text) {
 // Product guides, runnable deployment examples and assets shipped in this distribution.
 // Each entry still goes through the public path and content checks.
 const publicProductFiles = new Set([
+  ".github/pull_request_template.md",
+  "LICENSE-ENTERPRISE.md",
+  "LICENSE-EXCEPTION.md",
   "apps/chrome/popup.html",
   "docs/architecture.md",
   "docs/bot-api.md",

@@ -211,7 +211,13 @@ it("lets go of a message once it is handed on", async () => {
     { people: "everyone", groups: false },
   );
   await personal.start("{}", {
-    login: async () => ({ listener, getOwnId: () => "shop" }),
+    login: async () => ({
+      listener,
+      getOwnId: () => "shop",
+      getAllFriends: async () => [],
+      getGroupInfo: async () => ({ gridInfoMap: {} }),
+      sendMessage: vi.fn(),
+    }),
     loginQR: vi.fn(),
   });
   for (const msgId of ["first", "second"])

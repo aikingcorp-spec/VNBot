@@ -18,6 +18,7 @@ import { webFetchFromTool, webSearchFromTool } from "../../../web/web-tools.js";
 import { FakeWebProvider } from "../fake/fake-web.js";
 import {
   extractReadableText,
+  htmlTextWithOmissions,
   KeylessHttpWebProvider,
   parseDuckDuckGoResults,
 } from "./keyless-http-web.js";
@@ -461,6 +462,22 @@ describe("keyless HTTP web provider", () => {
     expect(page.title).toBe("Big");
     expect(page.text).toContain("Menu");
     expect(page.text).toContain("Closing paragraph");
+  });
+
+  it("reads megabytes of tiny tags without building them", async () => {
+    const html = `<title>Big</title>${"<b></b>".repeat(740_000)}<p>Closing paragraph</p>`;
+    expect(await extractReadableText(html, "https://example.test/")).toEqual({
+      title: "Big",
+      text: expect.stringContaining("Closing paragraph"),
+    });
+    await expect(parseDuckDuckGoResults(html, 3)).rejects.toThrow("unavailable");
+    expect((await htmlTextWithOmissions(`<p>Hello</p>${html}`, "x")).text).toBe("Hello\nBig");
+  });
+
+  it("still reads the article of a page that is large for its scripts", async () => {
+    const html = `<html><body><script>${"a<b;".repeat(600_000)}</script><article><h1>Guide</h1><p>${"Useful words here. ".repeat(60)}<a href="/more">More</a></p></article></body></html>`;
+    const { text } = await extractReadableText(html, "https://example.test/");
+    expect(text).toContain("More (https://example.test/more)");
   });
 
   it("decodes entities in the HTML strip fallback after removing tags", async () => {
