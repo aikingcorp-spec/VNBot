@@ -156,6 +156,8 @@ function useAsk(): (action: CustomerAction) => string {
   return (action) => {
     if (action.reason === "bot_failed")
       return t`The bot ran into a problem and could not answer. Write to them yourself`;
+    if (action.reason === "says_paid")
+      return t`Says they have paid. Check your account, then mark the order in their chat`;
     if (action.reason === "review_replies") return t`The bot wrote this reply for you to send`;
     switch (action.kind) {
       case "discount":
@@ -339,11 +341,12 @@ function WaitingCard({
         <Input
           aria-label={t`Transfer amount`}
           inputMode="numeric"
-          maxLength={9}
+          maxLength={12}
           placeholder={t`Send a QR instead (amount in VND)`}
           value={amount}
           disabled={decide.pending}
-          onChange={(e) => setAmount(e.target.value)}
+          // People write 500.000 as readily as 500000.
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
         />
       ) : null}
       {wordless || qr ? null : (

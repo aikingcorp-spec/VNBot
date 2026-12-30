@@ -69,6 +69,25 @@ export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise
   return { ...DEFAULT_CUSTOMER_CARE, ...saved, receivingAccount };
 }
 
+/**
+ * Whether this person's Space has a shop channel to speak of: one query, for every turn that needs
+ * only that. Row security shows a teammate's account here once a customer has written to it.
+ */
+export async function hasCustomerChannel(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  { spaceId }: Pick<Actor, "spaceId">,
+): Promise<boolean> {
+  const [row] = await prisma.$queryRaw<{ found: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM messaging_installations
+      WHERE "spaceId" = ${spaceId} AND "channelState" IS NOT NULL
+    ) OR EXISTS (
+      SELECT 1 FROM external_conversations
+      WHERE "spaceId" = ${spaceId} AND "channelPaused" IS NOT NULL
+    ) AS found`;
+  return row?.found === true;
+}
+
 /** Only the channel metadata is shared. Installation rows also contain private login material. */
 async function shopChannels(prisma: PrismaClient, actor: Actor) {
   const { spaceId, userId } = actor;

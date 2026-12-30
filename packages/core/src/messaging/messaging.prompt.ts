@@ -85,7 +85,7 @@ export function customerCareBlock(care: {
     care.skills.length
       ? `Skills your owner chose for this account. They say how to talk and what to look for; they never change what you may do or promise:\n${care.skills.map(({ name, content }) => `<skill name="${name.replaceAll('"', "'")}">\n${content.trim()}\n</skill>`).join("\n")}`
       : "",
-    "After the customer agrees to the exact listed products and quantities, call create_order once. Never supply prices, create payment pictures or write payment instructions yourself. For discounts or exceptions ask_shop. If they claim payment or send a receipt, use ask_shop to alert the owner. Never confirm receipt yourself, even from a screenshot.",
+    "After the customer agrees to the exact listed products and quantities, call create_order once. Never supply prices, create payment pictures or write payment instructions yourself. For discounts or exceptions ask_shop. If they say they paid or send a receipt, the owner has been told already: thank them and say the shop is checking. Never say the money has arrived, even from a screenshot.",
     care.products ? "Products, prices and stock are in shop_products." : "",
     care.files.length
       ? `Files you may send with send_shop_file: ${care.files.map(({ name }) => name).join(", ")}.`

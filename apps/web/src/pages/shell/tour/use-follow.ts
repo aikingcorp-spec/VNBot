@@ -28,6 +28,8 @@ function standIn(target: HTMLElement | null): HTMLElement {
 
 /** Long enough for a place to open; after that the button is not coming by itself. */
 const LOST_MS = 3_000;
+/** A pressed button may leave before its place has loaded; an earlier one is not next until then. */
+const LOADING_MS = 1_500;
 
 /**
  * Where step `at` is on screen: what it is about once that is open, else the next button on the
@@ -47,18 +49,23 @@ export function useFollow(
   const start = useEffectEvent(begin);
   const arrive = useEffectEvent(onArrive);
   const lose = useEffectEvent(onLost);
+  const known = useRef<HTMLElement | null>(null);
+  const missing = useRef(0);
+  const reached = useRef(-1);
   const target = useEffectEvent(() => {
     // A press on the way out of a dialog would be lost on it.
     if (document.querySelector("[data-ending-style]")) return null;
     const there = visible(find());
-    if (there) return { el: there, arrived: true };
-    const next = way().findLast((el) => visible(el));
-    return next ? { el: next, arrived: false } : null;
+    if (there) return { el: there, arrived: true, step: Number.POSITIVE_INFINITY };
+    const buttons = way();
+    const step = buttons.findLastIndex((el) => visible(el));
+    if (step < 0 || (step < reached.current && Date.now() - missing.current < LOADING_MS))
+      return null;
+    return { el: buttons[step]!, arrived: false, step };
   });
-  const known = useRef<HTMLElement | null>(null);
-  const missing = useRef(0);
   useEffect(() => {
     known.current = null;
+    reached.current = -1;
     missing.current = Date.now();
     start();
   }, [at]);
@@ -69,8 +76,10 @@ export function useFollow(
       next.el.scrollIntoView?.({ block: "center", inline: "nearest" });
       if (next.arrived) arrive();
     }
-    if (next) missing.current = Date.now();
-    else if (Date.now() - missing.current > LOST_MS) {
+    if (next) {
+      missing.current = Date.now();
+      reached.current = next.step;
+    } else if (Date.now() - missing.current > LOST_MS) {
       missing.current = Number.POSITIVE_INFINITY;
       lose();
     }

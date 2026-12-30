@@ -550,6 +550,7 @@ function CustomerThread({
   );
 }
 
+/** The latest order: a person, never the bot, says its money has come. */
 function ChatOrder({
   chatId,
   order,
@@ -567,8 +568,9 @@ function ChatOrder({
   });
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-body-sm">
-      <span>
-        {order.code} · {order.total.toLocaleString("vi-VN")} đ
+      <span className="flex min-w-0 gap-2">
+        <span>{order.total.toLocaleString("vi-VN")} đ</span>
+        <span className="truncate text-muted-foreground">{order.code}</span>
       </span>
       <OptionSelect
         size="sm"
@@ -587,6 +589,7 @@ function ChatOrder({
   );
 }
 
+/** What the bot should know about this one customer, in the owner's words. */
 function About({ chat }: { chat: CustomerChat }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();

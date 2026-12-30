@@ -21,6 +21,7 @@ import {
   saveCollectionRecord,
   saveCustomerCare,
   setAboutCustomer,
+  setOrderState,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { TeamChatBridge } from "./team-chat-bridge.js";
@@ -139,7 +140,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)("shop transfers", (
           { args: input, finish: async (value: unknown) => value } as never,
         );
       const result = await call(args);
-      const deliver = async () => {
+      const deliver = async (text = "Chuyển 1 đ vào 1111111111") => {
         const { nextMessageSeq: seq } = await prisma.thread.update({
           where: { id: thread.id },
           data: { nextMessageSeq: { increment: 1 } },
@@ -151,7 +152,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)("shop transfers", (
             runId: run.id,
             role: "bot",
             seq: seq - 1,
-            blocks: [{ kind: "text", text: "Chuyển 1 đ vào 1111111111" }],
+            blocks: [{ kind: "text", text }],
           },
         });
         await prisma.event.create({
@@ -160,7 +161,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)("shop transfers", (
             botId,
             threadId: thread.id,
             runId: run.id,
-            seq,
+            // Clear of the thread's own count, which this row does not take part in.
+            seq: 10_000 + seq,
             type: "run.completed",
             payload: { explicitSilence: false },
           },
@@ -341,20 +343,40 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)("shop transfers", (
       providerId: "telegram",
       botId: chat.botId,
     });
-    await bridge.receive(
-      {
-        workspaceId: chat.workspaceId,
-        kind: "ambient",
-        eventId: randomUUID(),
-        conversationKey: chat.externalKey,
-        conversationId: chat.conversationId,
-        replyThreadId: null,
-        senderId: "sample",
-        senderName: "Sample",
-        content: "Đã chuyển khoản rồi",
-      },
-      { customer: { self: false, time: new Date() } },
-    );
+    const receive = (content: string) =>
+      bridge.receive(
+        {
+          workspaceId: chat.workspaceId,
+          kind: "ambient",
+          eventId: randomUUID(),
+          conversationKey: chat.externalKey,
+          conversationId: chat.conversationId,
+          replyThreadId: null,
+          senderId: "sample",
+          senderName: "Sample",
+          content,
+        },
+        { customer: { self: false, time: new Date() } },
+      );
+    await receive("Mai chị tiện đến shop, mới chuyển nhà nên hỏi chút");
+    expect(
+      (await listCustomerActions(prisma, actor)).filter((a) => a.reason === "says_paid"),
+    ).toEqual([]);
+    await receive("Đã chuyển khoản rồi");
+    await receive("Em ck rồi nha shop");
+    // Asked once, and the bot still answers both.
+    expect(
+      (await listCustomerActions(prisma, actor)).filter((a) => a.reason === "says_paid"),
+    ).toHaveLength(1);
+    expect(
+      await prisma.externalMessage.count({
+        where: {
+          externalConversationId: chat.id,
+          content: { not: "" },
+          status: { in: ["received", "observed"] },
+        },
+      }),
+    ).toBeGreaterThanOrEqual(3);
     expect((await listCustomerActions(prisma, actor))[0]).toMatchObject({
       status: "pending",
       summary: expect.stringContaining(pending!.orderCode!),
@@ -364,5 +386,26 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)("shop transfers", (
         state: "waiting",
       },
     );
+    await setOrderState(prisma, actor, {
+      chatId: chat.id,
+      code: pending!.orderCode!,
+      state: "paid",
+    });
+    expect(
+      (await listCustomerActions(prisma, actor)).filter(
+        (a) => a.reason === "says_paid" && a.status === "pending",
+      ),
+    ).toEqual([]);
+  });
+
+  it("lets ordinary words out by themselves and holds only a claim that the money came", async () => {
+    const { turn, sent } = await fixture();
+    await (await turn()).deliver();
+    expect(sent).toHaveLength(2);
+    const say = async (body: string) => (await turn("Hỏi chút", {})).deliver(body);
+    await say("Dạ mai chị tiện đến shop thì 2 cái là 450.000 đ ạ.");
+    expect(sent.at(-1)).toContain("450.000");
+    await say("Dạ shop đã nhận được tiền rồi ạ.");
+    expect(sent).toHaveLength(3);
   });
 });

@@ -1,9 +1,7 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { customerActionJob } from "@rakazo/adapter-kit";
-import { unlistedContacts, unlistedFigures } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
-  aboutCustomer,
   CUSTOMER_REPLY_KEY,
   createCustomerAction,
   createThreadMessageInTransaction,
@@ -12,8 +10,10 @@ import {
 } from "@rakazo/db";
 import type { OutboundRow } from "../outbound-lane.js";
 import { transferRows } from "./order-delivery.js";
-import { shopProducts } from "./shop-facts.js";
 import { transferText } from "./vietqr.js";
+
+const SAYS_PAID =
+  /đã nhận (?:được |đủ )?(?:tiền|chuyển khoản|thanh toán|ck)|tiền (?:đã|vừa) (?:về|vào)|(?:chuyển khoản|thanh toán|giao dịch) thành công|(?:payment|transfer|money) (?:has been |was |is )?(?:received|confirmed|successful)|received (?:the |your )?(?:payment|transfer|money)/iu;
 
 type FileRef = { messageId: string; artifactId: string };
 type Words = { rows?: OutboundRow[]; body: string; sourceMessageId: string | null };
@@ -125,28 +125,14 @@ export async function gateCustomerReply(
       },
     };
   }
-  const payment =
-    /nhan (?:duoc )?(?:tien|chuyen khoan|thanh toan|du|roi)|da nhan (?:duoc|ck)|tien (?:da )?(?:ve|vao|den)|da (?:thanh toan|chuyen khoan)|giao dich thanh cong|paid|payment (?:received|confirmed|successful)|received (?:the |your )?(?:money|payment|transfer)|so tai khoan|\bstk\b|vietqr/iu.test(
-      body.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/giu, "d"),
-    );
-  let review = care.replies === "review" || payment;
-  if (
-    care.receivingAccount &&
-    !review &&
-    (unlistedFigures(body, []).length || unlistedContacts(body, []).length)
-  ) {
-    const known = [
-      care.guide,
-      ...care.answers.map((a) => a.answer),
-      (await aboutCustomer(prisma, chat.id)) ?? "",
-    ];
-    const values = care.products
-      ? (await shopProducts(prisma, chat)).flatMap((row) => Object.values(row).map(String))
-      : [];
-    review =
-      unlistedContacts(body, known).length > 0 ||
-      unlistedFigures(body, [...known, ...values]).length > 0;
-  }
+  // The bot cannot see the shop's bank account: with a transfer open, a person says it arrived.
+  const review =
+    care.replies === "review" ||
+    (SAYS_PAID.test(body.normalize("NFC")) &&
+      (await prisma.shopOrder.findFirst({
+        where: { externalConversationId: chat.id, state: "waiting" },
+        select: { id: true },
+      })) !== null);
   if (!failed && !body && !(review && allowed.length)) return { files: allowed };
   if (!failed && !review) return { files: allowed };
   const { thread, provider: _, workspaceId: __, channelPaused: ___, ...owner } = chat;

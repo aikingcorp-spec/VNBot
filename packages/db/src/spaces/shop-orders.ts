@@ -53,6 +53,9 @@ export async function openShopOrder(
   );
 }
 
+/** Marks the one entry that asks the owner to look for an order's money. */
+export const paymentClaimKey = (code: string) => `paid:${code}`;
+
 export async function setOrderState(
   db: PrismaClient | Prisma.TransactionClient,
   actor: Actor,
@@ -65,5 +68,16 @@ export async function setOrderState(
   };
   const changed = await db.shopOrder.updateMany({ where, data: { state: input.state } });
   if (!changed.count) throw new ClientError("NOT_FOUND", "Order not found");
+  // Whoever settles the order has answered the question whether its money came.
+  if (input.state !== "waiting")
+    await db.customerAction.updateMany({
+      where: {
+        externalConversation: where.externalConversation,
+        externalConversationId: input.chatId,
+        runId: paymentClaimKey(input.code),
+        status: "pending",
+      },
+      data: { status: "skipped", decidedAt: new Date() },
+    });
   return true;
 }

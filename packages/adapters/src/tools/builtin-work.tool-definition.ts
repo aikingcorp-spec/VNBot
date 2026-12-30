@@ -165,10 +165,13 @@ function scheduleCreateBranch(
 /** Another bot in this space whose routines the call reaches; needs bot management. */
 const otherBotRoutineProperties = { bot_id: { type: "string" }, bot_name: { type: "string" } };
 
-export function scheduleTimingBranches(target: Record<string, unknown> = {}) {
+export function scheduleTimingBranches(
+  target: Record<string, unknown> = {},
+  repeating: Record<string, unknown> = {},
+) {
   return [
-    scheduleCreateBranch(["cron"], target),
-    scheduleCreateBranch(["every", "unit"], target),
+    scheduleCreateBranch(["cron"], { ...target, ...repeating }),
+    scheduleCreateBranch(["every", "unit"], { ...target, ...repeating }),
     scheduleCreateBranch(["runAt"], target),
     scheduleCreateBranch(["delayMinutes"], target),
     scheduleCreateBranch(["delaySeconds"], target),
@@ -177,18 +180,11 @@ export function scheduleTimingBranches(target: Record<string, unknown> = {}) {
 
 const scheduleCreateInputSchema = {
   oneOf: [
-    ...scheduleTimingBranches({
-      postToGroup: {
-        type: "string",
-        description:
-          "Only for recurring text posts requested by the owner. Exact work group name, or its id after disambiguation. Set inChat false. Put the exact reminder text in prompt, or use groupReport for a changing report.",
-      },
-      groupReport: {
-        type: "boolean",
-        description:
-          "True only for a report. In prompt, specify the owner’s data sources and what to summarize.",
-      },
-    }),
+    ...scheduleTimingBranches(
+      {},
+      // Said in full by message_customer, which only a bot with a connected account is offered.
+      { postToGroup: { type: "string" }, groupReport: { type: "boolean" } },
+    ),
     scheduleCreateBranch(["watch"]),
   ],
 };
@@ -202,7 +198,7 @@ function scheduleCreateTool(teammates: boolean): ConnectorTool {
     : "";
   return {
     name: "schedule_create",
-    description: `Create a reminder or recurring job for this bot${routing}. For recurring work group messages use postToGroup on this bot. ${SCHEDULE_CREATE_USE}`,
+    description: `Create a reminder or recurring job for this bot${routing}. ${SCHEDULE_CREATE_USE}`,
     inputSchema: scheduleCreateInputSchema,
   };
 }

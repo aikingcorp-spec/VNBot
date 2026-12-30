@@ -23,6 +23,23 @@ export const SHOP_BANKS = {
   TPBank: "970423",
   VIB: "970441",
   Vietcombank: "970436",
+  MSB: "970426",
+  SHB: "970443",
+  OCB: "970448",
+  SeABank: "970440",
+  Eximbank: "970431",
+  LPBank: "970449",
+  NamABank: "970428",
+  ABBANK: "970425",
+  VietABank: "970427",
+  PVcomBank: "970412",
+  BacABank: "970409",
+  VietBank: "970433",
+  KienLongBank: "970452",
+  NCB: "970419",
+  BVBank: "970454",
+  Cake: "546034",
+  Ubank: "546035",
   VietinBank: "970415",
   VPBank: "970432",
 } as const;
@@ -137,6 +154,7 @@ export const CustomerActionReasonSchema = z.enum([
   "taken_over",
   "daily_limit",
   "bot_failed",
+  "says_paid",
 ]);
 
 const CustomerActionSchema = z.object({

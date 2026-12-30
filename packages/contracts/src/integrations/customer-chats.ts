@@ -33,8 +33,9 @@ const CustomerChatSchema = z.object({
     .nullable(),
   /** Wrote for the first time and waits for the owner to say who answers. */
   isNew: z.boolean(),
-  /** What the owner told the bot about this customer alone. */
+  /** Their latest order, whose money a person says has come. */
   order: OrderSummary.optional(),
+  /** What the owner told the bot about this customer alone. */
   about: z.string().nullable(),
   /** When they wrote what nobody has answered yet; null once someone has. */
   waitingSince: z.string().nullable(),

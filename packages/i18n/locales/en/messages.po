@@ -27863,3 +27863,9 @@ msgstr "Send a QR instead (amount in VND)"
 
 msgid "Create order"
 msgstr "Create order"
+
+msgid "Says they have paid. Check your account, then mark the order in their chat"
+msgstr "Says they have paid. Check your account, then mark the order in their chat"
+
+msgid "Creating an order"
+msgstr "Creating an order"

@@ -347,7 +347,9 @@ function TransferAccount({
         value={value?.bank ?? ""}
         options={[
           { value: "", label: t`No transfer QR` },
-          ...Object.keys(SHOP_BANKS).map((bank) => ({ value: bank, label: bank })),
+          ...Object.keys(SHOP_BANKS)
+            .sort()
+            .map((bank) => ({ value: bank, label: bank })),
         ]}
         onValueChange={(bank) =>
           onChange(
@@ -370,7 +372,7 @@ function TransferAccount({
               required
               maxLength={19}
               value={value.number}
-              onChange={(e) => onChange({ ...value, number: e.target.value })}
+              onChange={(e) => onChange({ ...value, number: e.target.value.replace(/\s/g, "") })}
             />
           </Field>
           <Field>

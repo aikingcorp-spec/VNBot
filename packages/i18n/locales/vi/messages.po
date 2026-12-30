@@ -27891,3 +27891,9 @@ msgstr "Gửi mã QR thay lời nhắn (số tiền bằng đồng)"
 
 msgid "Create order"
 msgstr "Tạo đơn hàng"
+
+msgid "Says they have paid. Check your account, then mark the order in their chat"
+msgstr "Khách báo đã chuyển khoản. Bạn xem tiền đã vào chưa, rồi đánh dấu đơn trong khung chat của họ"
+
+msgid "Creating an order"
+msgstr "Đang tạo đơn hàng"
