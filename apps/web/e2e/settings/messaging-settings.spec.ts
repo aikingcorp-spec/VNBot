@@ -73,10 +73,10 @@ test("the owner can save, replace, and remove a messaging credential", async ({
     data: { name: "Người thử" },
   });
   expect(named.ok()).toBe(true);
-  // Not this server's owner and no bot yet: the app offers one instead of an empty screen.
+  // Not this server's owner, but new here all the same: the welcome comes before the app.
   await page.goto("/app");
-  await expect(page.locator("main").getByRole("button", { name: "Bot mới" })).toBeVisible();
-  await captureScreenshot(page, testInfo, "app-without-bot-offers-one");
+  await expect(page.getByTestId("signup-interview")).toBeVisible();
+  await captureScreenshot(page, testInfo, "welcome-on-anothers-server");
   // The rows for apps this server has not set up are for its owner.
   await useMachineOwner(page);
   await page.goto("/onboarding");
