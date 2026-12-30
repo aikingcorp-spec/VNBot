@@ -183,6 +183,19 @@ it("treats edits to a saved routine as unsaved until they match it again", async
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+it("can remove the scheduled group and warns before discarding that change", async () => {
+  await render({ ...routine, postToGroup: "Sales" });
+  const toggle = host.querySelector<HTMLElement>('[id$="-group"]')!;
+  await act(async () => toggle.click());
+  expect(latestDraft.removeGroup).toBe(true);
+  await act(async () => button("Close").click());
+  expect(onClose).not.toHaveBeenCalled();
+  await act(async () => button("Cancel").click());
+  await act(async () => toggle.click());
+  await act(async () => button("Close").click());
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 it("counts an edited run time of a one-time routine as unsaved", async () => {
   const oneShot = {
     ...routine,

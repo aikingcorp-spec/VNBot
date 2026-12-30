@@ -81,6 +81,9 @@ it("checks friendship and explicit account mentions before reading any personal 
       await expect(
         personal.send({ type: "send", chat: "friend", group: false, text: "hello" }),
       ).rejects.toMatchObject({ code: "unavailable" });
+      await expect(
+        personal.send({ type: "send", chat: "group", group: true, text: "hello" }),
+      ).rejects.toMatchObject({ code: "unavailable" });
       expect(api.sendMessage).not.toHaveBeenCalled();
     }
     return (msgId: string, uidFrom: string, mention?: string, isBot = false) =>

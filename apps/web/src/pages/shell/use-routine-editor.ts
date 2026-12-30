@@ -365,6 +365,7 @@ export function useRoutineEditor({
                   : {}),
                 watch,
                 ...routinePreferenceUpdate(routineDraft, targetRoutine),
+                ...(routineDraft.removeGroup && { removeGroup: true }),
                 ...(routineDraft.inChat !== targetRoutine.inChat
                   ? { inChat: routineDraft.inChat }
                   : {}),

@@ -6,6 +6,7 @@ import {
   isInternalTermination,
   isTerminatingReplyResult,
 } from "../../approvals/approval-effect.js";
+import { appendOutsideText } from "../../approvals/review-target-sources.js";
 import { isOwnUsageChat, readUsage, readUsageRefusal } from "../../billing/read-usage.js";
 import {
   READ_USAGE,
@@ -22,6 +23,7 @@ import {
   READ_MEETING_TRANSCRIPT,
 } from "../../meetings/meeting-chat.tool-definition.js";
 import { customerToolHandlers } from "../../messaging/customers/customer-tools.js";
+import { SHOP_OVERVIEW } from "../../messaging/customers/customer-tools.tool-definition.js";
 import { OWN_WORDS_TOOLS } from "../../messaging/customers/shop-setup.js";
 import { teamChatTools } from "../../messaging/team-chat/team-chat-tools.js";
 import { BROADCAST_TEAM_CHAT_REPLY } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
@@ -476,11 +478,27 @@ async function dispatchTimedTool(
   noteComputerTaskStep(ctx.state.reply, request.name);
   advance("gate");
   const gate = await gateToolCall(ctx, request, observer);
+  const recordRead = (name: string, result: unknown) => {
+    recordOutsideText(ctx, result);
+    if (OWN_WORDS_TOOLS.has(name)) return;
+    ctx.state.readOthers = true;
+    if (
+      ctx.run.trigger !== "routine" ||
+      ctx.state.groupReportData === false ||
+      request.reportRead === "discovery"
+    )
+      return;
+    const records =
+      name === "collections" || name === SHOP_OVERVIEW || request.reportRead === "records";
+    ctx.state.groupReportData =
+      records && !isToolError(result)
+        ? appendOutsideText(ctx.state.groupReportData ?? "", result)
+        : false;
+  };
   if ("result" in gate) {
     advance("short_circuit");
     if (gate.replayed) {
-      recordOutsideText(ctx, gate.result);
-      if (!OWN_WORDS_TOOLS.has(request.name)) ctx.state.readOthers = true;
+      recordRead(request.name, gate.result);
     }
     // A replayed broadcast already answered in the channel, as a fresh one does.
     if (
@@ -502,8 +520,7 @@ async function dispatchTimedTool(
       result = await toolHandler(gate.call.name)(ctx, gate.call);
       return result;
     } finally {
-      recordOutsideText(ctx, result);
-      if (!OWN_WORDS_TOOLS.has(gate.call.name)) ctx.state.readOthers = true;
+      recordRead(gate.call.name, result);
     }
   };
   if (!gate.call.applied) return runHandler();

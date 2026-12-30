@@ -199,6 +199,7 @@ export const RoutineSchema = z.object({
    * on or off, run it, copy it or delete it. Absent from servers where any member could change it.
    */
   editable: z.boolean().optional(),
+  postToGroup: z.string().optional(),
   /**
    * Whether the viewer created the routine's bot and may enable its creator-only inbound triggers
    * (webhook, GitHub, email) when copying or editing routines. Absent from older servers.

@@ -1,6 +1,6 @@
 import type { Actor } from "@rakazo/contracts";
 import { ClientError, messageBlockForArtifact } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, Run } from "@rakazo/db";
 import {
   CUSTOMER_REPLY_KEY,
   createCustomerAction,
@@ -12,7 +12,14 @@ import {
   notFromCustomers,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+import {
+  GROUP_POST_INTERVAL,
+  GROUP_POST_KEY,
+  groupPostFailure,
+  scheduledGroup,
+} from "../../routines/routine-group.js";
 import type { MessagingDelivery } from "../messaging-delivery.js";
+import { lockLane } from "../messaging-outbound-queue.js";
 
 type CustomerWords = {
   chatId: string;
@@ -20,6 +27,7 @@ type CustomerWords = {
   artifactIds: readonly string[];
   /** The same one again sends nothing more. */
   nonce: string;
+  timer?: Run;
   /**
    * "person": the owner typed it, and answers this customer from here on. "bot": the owner had
    * their bot send it, which leaves who answers as it is.
@@ -31,8 +39,8 @@ type CustomerWords = {
 export async function writeToCustomer(
   { prisma, delivery }: { prisma: PrismaClient; delivery: MessagingDelivery },
   actor: Actor,
-  { chatId, text, artifactIds, nonce, by }: CustomerWords,
-): Promise<void> {
+  { chatId, text, artifactIds, nonce, by, timer }: CustomerWords,
+): Promise<undefined | "queued"> {
   const chat = await prisma.externalConversation.findFirst({
     where: { ...(await customerChatWhere(prisma, actor)), id: chatId },
     select: {
@@ -72,8 +80,41 @@ export async function writeToCustomer(
     throw new ClientError("BAD_REQUEST", "Write something or add a file.");
   const lane = { identityId: null, threadId: chat.conversationId };
   const person = by === "person";
+  const timerKey = timer && `${GROUP_POST_KEY}${timer.retryOfRunId ?? timer.id}`;
+  if (timer && (files.length || parts.length !== 1 || person))
+    throw new ClientError("BAD_REQUEST", "A scheduled group post needs one short text message.");
   try {
     await prisma.$transaction(async (tx) => {
+      if (timer && timerKey) {
+        const [{ now }] = await lockLane(tx, lane);
+        const post = await scheduledGroup(tx, timer);
+        if (
+          post?.chatId !== chatId ||
+          post.conversationId !== chat.conversationId ||
+          (!post.report && post.prompt !== text)
+        )
+          throw new ClientError("CONFLICT", groupPostFailure());
+        if (
+          await tx.messagingOutbound.findUnique({
+            where: { idempotencyKey: `${timerKey}:0` },
+            select: { id: true },
+          })
+        )
+          return;
+        const recent = await tx.messagingOutbound.findFirst({
+          where: {
+            threadId: lane.threadId,
+            idempotencyKey: { startsWith: GROUP_POST_KEY },
+            createdAt: { gt: new Date(now.getTime() - GROUP_POST_INTERVAL) },
+          },
+          select: { id: true },
+        });
+        if (recent)
+          throw new ClientError(
+            "TOO_MANY_REQUESTS",
+            "A routine posted to this group recently. Wait 15 minutes.",
+          );
+      }
       if (person) await handCustomerChat(tx, actor, chat.id, true);
       const message = await createThreadMessageInTransaction(tx, {
         threadId,
@@ -82,14 +123,15 @@ export async function writeToCustomer(
         markUnread: false,
         botId: chat.botId,
         authorUserId: actor.userId,
-        clientNonce: `${CUSTOMER_REPLY_KEY}${person ? actor.userId : "action"}:${nonce}`,
+        clientNonce:
+          timerKey ?? `${CUSTOMER_REPLY_KEY}${person ? actor.userId : "action"}:${nonce}`,
         blocks: [
           ...(text ? [{ kind: "text" as const, text }] : []),
           ...files.map((file) => messageBlockForArtifact(file)),
         ],
       });
       const row = { kind: "team", threadId: chat.conversationId, sourceMessageId: message.id };
-      const key = `${CUSTOMER_REPLY_KEY}${message.id}`;
+      const key = timerKey ?? `${CUSTOMER_REPLY_KEY}${message.id}`;
       await delivery.recordIn(tx, lane, [
         ...parts.map((body, index) => ({ ...row, idempotencyKey: `${key}:${index}`, body })),
         ...files.map(({ id }) => ({ ...row, idempotencyKey: `${key}:file:${id}`, body: "" })),
@@ -109,4 +151,14 @@ export async function writeToCustomer(
     if (!isUniqueViolation(error)) throw error;
   }
   await delivery.send([lane]);
+  if (timerKey) {
+    const out = await prisma.messagingOutbound.findUnique({
+      where: { idempotencyKey: `${timerKey}:0` },
+      select: { status: true, deliveryStatus: true, providerHandle: true },
+    });
+    if (!out || out.status === "failed" || out.deliveryStatus === "failed")
+      throw new ClientError("CONFLICT", groupPostFailure());
+    if (out.providerHandle === null) return "queued";
+  }
+  return undefined;
 }

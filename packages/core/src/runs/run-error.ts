@@ -43,6 +43,8 @@ export {
 } from "./model-rejection.js";
 
 export { displayedRunErrorDetails };
+export const GROUP_POST_FAILURE_ERROR =
+  "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group.";
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =
   "The tools finished, but the model did not write a final answer. Rephrase the request and try again.";
 
@@ -475,6 +477,7 @@ function classifyRunError(
   providerMessage?: string;
 } {
   const trimmed = details.trim();
+  if (trimmed === GROUP_POST_FAILURE_ERROR) return { summary: translate(trimmed), details };
   // This prefix is emitted by the computer provisioner, before any model request.
   if (trimmed.startsWith("sandbox provision failed:")) {
     return {

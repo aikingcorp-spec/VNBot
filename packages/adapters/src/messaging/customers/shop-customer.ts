@@ -1,7 +1,13 @@
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
 import type { Actor, CustomerCare, CustomerChat } from "@rakazo/contracts";
 import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
-import { messagingProviderName, redactSecrets, sanitizeMessagingLabel } from "@rakazo/core";
+import {
+  messagingProviderName,
+  redactSecrets,
+  sanitizeMessagingLabel,
+  unlistedContacts,
+  unlistedFigures,
+} from "@rakazo/core";
 import {
   handCustomerChat,
   listCustomerChannels,
@@ -10,9 +16,10 @@ import {
 } from "@rakazo/db";
 import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
+import { scheduledGroup } from "../../routines/routine-group.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { messageCustomerArgs, shopCustomerArgs } from "./customer-tools.tool-definition.js";
-import { filesHere, notOwnersWords, ownerWords, plainName } from "./owner-words.js";
+import { filesHere, notOwnersWords, ownerWords, plainName, repeatsOthers } from "./owner-words.js";
 
 export const PreparedShopCustomer = z.object({
   chatId: z.string(),
@@ -134,6 +141,7 @@ export const PreparedCustomerMessage = z.object({
   name: z.string(),
   text: z.string(),
   artifactIds: z.array(z.string()),
+  scheduled: z.literal(true).optional(),
 });
 
 /** Whom a message goes to and what it carries, from files the owner has in hand and no others. */
@@ -155,7 +163,34 @@ export async function prepareCustomerMessage(
   const wanted = input.data.files ?? [];
   const text = redactSecrets(input.data.text ?? "", ctx.secrets);
   if (!text && wanted.length === 0) return { error: "Give text or files." };
-  const chat = await findCustomer(ctx, input.data.customer);
+  const routine = ctx.run.trigger === "routine";
+  if (routine && (ctx.source.nonOwnerMessagingRun || ctx.source.customerRun || ctx.thread.groupId))
+    return { error: "Group posts are only available on the owner's own timer." };
+  const post = routine && !wanted.length ? await scheduledGroup(ctx.deps.prisma, ctx.run) : null;
+  const recipient = input.data.customer;
+  if (post && recipient === post.chatId) {
+    const data = ctx.state.groupReportData;
+    const allowed = post.report
+      ? Boolean(
+          data &&
+            !unlistedFigures(text, [post.prompt, data, ...(data.match(/\d{3,}/g) ?? [])]).length,
+        ) &&
+        !unlistedContacts(text, [post.prompt]).length &&
+        !repeatsOthers(text, [post.prompt], ctx.state.outsideText)
+      : text === post.prompt;
+    return {
+      args: {
+        chatId: post.chatId,
+        name: post.name,
+        text,
+        artifactIds: [],
+        ...(allowed && { scheduled: true as const }),
+      },
+      summary: { title: "Send this to your group?", lines: [post.name, text] },
+      held: !allowed,
+    };
+  }
+  const chat = await findCustomer(ctx, recipient);
   if ("error" in chat) return chat;
   const care = await chatCare(ctx, chat.channelId);
   const found = wanted.length
@@ -187,6 +222,7 @@ export async function prepareCustomerMessage(
       ],
     },
     held:
+      routine ||
       ctx.state.readOthers === true ||
       notOwnersWords(ctx, text, own) ||
       // The owner named it, had it made here, or already lets customers have it.

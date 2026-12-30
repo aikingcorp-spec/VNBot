@@ -57,6 +57,11 @@ const APPROVAL_CARD_TITLES: readonly Line[] = [
     /^Change how your bot treats this customer\?$/u,
     () => t`Change how your bot treats this customer?`,
   ],
+  [
+    /^Post to (.+) on this schedule without asking again\?$/u,
+    (group) => t`Post to ${group} on this schedule without asking again?`,
+  ],
+  [/^Send this to your group\?$/u, () => t`Send this to your group?`],
   [/^Send this to your customer\?$/u, () => t`Send this to your customer?`],
   [/^Schedule “(.+)” for (.+)\?$/su, (name, bot) => t`Schedule “${name}” for ${bot}?`],
   [/^Replace the instructions of (.+)\?$/su, (name) => t`Replace the instructions of ${name}?`],
@@ -131,6 +136,8 @@ function argumentName(name: string): string | undefined {
       return t({ message: "Subject", context: "approval card field" });
     case "Query":
       return t({ message: "Search for", context: "approval card field" });
+    case "Report from your data":
+      return t`Report from your data`;
     case "Customer":
       return t`Customer`;
     case "Channel":

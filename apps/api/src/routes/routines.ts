@@ -773,6 +773,7 @@ export function routinesRoutes(ctx: RouterContext) {
               notify: input.notify,
               inChat,
               sendToMessagingApp: input.sendToMessagingApp,
+              ...(input.removeGroup && { groupPost: Prisma.DbNull }),
               rememberItems: input.rememberItems,
               // Changing the prompt without this clears it (see the routines table's trigger).
               ...(computerPromptHash === undefined ? {} : { computerPromptHash }),

@@ -12,6 +12,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, CustomerCare } from "@rakazo/contracts";
 import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
+import { isOwnerStartedRun } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   asSystem,
@@ -248,11 +249,11 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
           | typeof prepareShopCustomer
           | typeof prepareCustomerMessage,
       ) =>
-      (args: object, state = {}, source = {}) =>
+      (args: object, state = {}, source = {}, trigger = "user") =>
         prepare(
           {
             deps: { prisma },
-            run: owner.actor,
+            run: { ...owner.actor, trigger },
             bot: { id: owner.botId },
             thread,
             secrets: [],
@@ -562,6 +563,25 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       expect.anything(),
       expect.objectContaining({ name: "customer.action" }),
     );
+  });
+
+  it("an owner can reach a group directly but a routine needs consent even for a simple reminder", async () => {
+    const { chat, tell, use } = await shop();
+    await prisma.externalConversation.update({
+      where: { id: chat.id },
+      data: { externalKey: "group:77", displayName: "Sales" },
+    });
+    const source = { ownerStartedRun: isOwnerStartedRun("routine", false) };
+    const reminder = { customer: "Sales", text: "Nhớ gửi báo giá nhé" };
+    const prepared = await tell(reminder);
+    expect(prepared).toMatchObject({ held: false, args: { chatId: chat.id } });
+    if ("args" in prepared) await use("message_customer", prepared.args, false);
+    expect(sent).toEqual([{ body: reminder.text }]);
+    expect(await tell(reminder, {}, source, "routine")).toMatchObject({ held: true });
+    expect(await tell(reminder, { readOthers: true })).toMatchObject({ held: true });
+    expect(await tell({ ...reminder, text: "Doanh số 250.000 đ" })).toMatchObject({
+      held: true,
+    });
   });
 
   it("sends a customer what the owner asks their bot to send, and what the owner attaches", async () => {

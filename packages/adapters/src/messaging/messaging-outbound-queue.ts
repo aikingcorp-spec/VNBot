@@ -18,6 +18,11 @@ import {
   spacePaused,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import {
+  groupPostFailed,
+  groupPostRunId,
+  groupPostStillAllowed,
+} from "../routines/routine-group.js";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
 import { sendStopped } from "./customers/customer-gate.js";
@@ -528,7 +533,8 @@ export class MessagingOutboundQueue {
       | { kind: "failed" },
     attachmentName: string | null = null,
   ): Promise<boolean> {
-    return this.deps.prisma.$transaction(async (tx) => {
+    let notice: { threadId: string; seq: number } | undefined;
+    const finished = await this.deps.prisma.$transaction(async (tx) => {
       let data: Prisma.MessagingOutboundUpdateManyMutationInput;
       let consumedReceiptId: string | null = null;
       if (outcome.kind === "sent") {
@@ -576,6 +582,8 @@ export class MessagingOutboundQueue {
         await tx.messagingDeliveryReceipt.delete({ where: { id: consumedReceiptId } });
       }
       await this.deps.jobs.cancelIn(tx, messagingSendJobKey(row.id));
+      const runId = groupPostRunId(row.idempotencyKey);
+      if (runId && outcome.kind === "failed") notice = await groupPostFailed(tx, runId);
       if (
         outcome.kind === "failed" &&
         // A shop's customer hears nothing of it; its owner sees it on their shop.
@@ -609,6 +617,8 @@ export class MessagingOutboundQueue {
       }
       return true;
     });
+    if (notice) await this.deps.events.notify(notice.threadId, notice.seq);
+    return finished;
   }
 
   /**
@@ -783,6 +793,9 @@ export class MessagingOutboundQueue {
     attach: ReturnType<typeof attachmentLoader>,
   ): Promise<SendOutcome> {
     if (!row.threadId || (await sendStopped(this.deps.prisma, row))) return { kind: "failed" };
+    const runId = groupPostRunId(row.idempotencyKey);
+    if (runId && !(await groupPostStillAllowed(this.deps.prisma, runId, row.threadId)))
+      return { kind: "failed" };
     const provider = providerOfThreadId(row.threadId);
     const file = fileArtifactId(row.idempotencyKey) !== null;
     const group = row.kind === "group" || row.kind === "intro";
