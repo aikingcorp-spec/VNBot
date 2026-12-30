@@ -418,7 +418,6 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
   async function sharedLists(seller: Person) {
     const sources = {
       customers: { collection: "shop-customers" },
-      orders: { collection: "shop-orders" },
       journal: { collection: "shop-actions" },
     };
     const source = `/* page-sources\n${JSON.stringify(sources)}\n*/\nexport default function App(){return null}`;
@@ -494,19 +493,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
       });
       const { id: actionId } = action;
       const sellerApi = api(seller).customers;
-      const receivingAccount = { bank: "ACB", number: "0000000000", holder: "SHOP MAU" } as const;
-      await sellerApi.saveCare({ channelId, care: { guide: "Only shirts", receivingAccount } });
-      const code = randomUUID();
-      await system.shopOrder.create({
-        data: {
-          id: code,
-          externalConversationId: chatId,
-          userId: seller.userId,
-          spaceId,
-          details: { items: [], note: "Sample" },
-          total: 12345,
-        },
-      });
+      await sellerApi.saveCare({ channelId, care: { guide: "Only shirts" } });
       await system.bot.update({
         where: { id: botId },
         data: {
@@ -534,20 +521,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
           db.prisma.messagingInstallation.count({ where: { id: connectionId } }),
         ),
       ).toBe(0);
-      expect(
-        await runAsTenant(viewer, () => db.prisma.shopOrder.count({ where: { id: code } })),
-      ).toBe(allowed ? 1 : 0);
-      const mark = () => customers.setOrderState({ chatId, code, state: "paid" });
-      if (!allowed) await expect(mark()).rejects.toThrow();
-      else {
-        await mark();
-        expect((await read(viewer, "orders")).records[0]?.values).toMatchObject({
-          code,
-          state: "paid",
-          total: 12345,
-        });
-      }
-      const setup = { channelIds: [channelId], care: { guide: "By chat", receivingAccount: null } };
+      const setup = { channelIds: [channelId], care: { guide: "By chat" } };
       const message = { chatId, name: "Mai", text: "Thanks", artifactIds: [] };
       if (!edits) await expect(useTool(viewer, "shop_setup", setup)).rejects.toThrow();
       if (!allowed) {
@@ -572,7 +546,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
         await expect(
           customers.saveCare({ channelId, care: { guide: "Change" } }),
         ).rejects.toThrow();
-        for (const source of ["customers", "journal", "orders"]) {
+        for (const source of ["customers", "journal"]) {
           if (viewer.spaceId === spaceId)
             expect(await read(viewer, source)).toMatchObject({ records: [], can: [] });
           else await expect(read(viewer, source)).rejects.toThrow();
@@ -594,10 +568,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
           id: channelId,
           canEditCare: edits,
           chats: 1,
-          care: {
-            guide: edits ? "Only shirts" : "",
-            receivingAccount: edits ? receivingAccount : null,
-          },
+          care: { guide: edits ? "Only shirts" : "" },
         },
       ]);
       expect(await read(viewer, "customers")).toMatchObject({
@@ -618,10 +589,10 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
       if (edits) {
         expect(await useTool(viewer, "shop_setup", setup)).toMatchObject({ ok: true });
         expect(await sellerApi.channels()).toMatchObject([{ care: { guide: "By chat" } }]);
-        await customers.saveCare({ channelId, care: { guide: "Updated", receivingAccount } });
+        await customers.saveCare({ channelId, care: { guide: "Updated" } });
       } else {
         await expect(
-          customers.saveCare({ channelId, care: { guide: "Updated", receivingAccount: null } }),
+          customers.saveCare({ channelId, care: { guide: "Updated" } }),
         ).rejects.toThrow();
         await expect(customers.decide({ actionId, send: true, remember: true })).rejects.toThrow();
       }

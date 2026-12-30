@@ -1,6 +1,6 @@
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
 import type { Actor, CustomerCare, CustomerChat } from "@rakazo/contracts";
-import { DEFAULT_CUSTOMER_CARE, OrderAmount, OrderState } from "@rakazo/contracts";
+import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
 import {
   messagingProviderName,
   redactSecrets,
@@ -13,26 +13,17 @@ import {
   listCustomerChannels,
   listCustomerChats,
   setAboutCustomer,
-  setOrderState,
 } from "@rakazo/db";
 import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { scheduledGroup } from "../../routines/routine-group.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { messageCustomerArgs, shopCustomerArgs } from "./customer-tools.tool-definition.js";
-import {
-  filesHere,
-  notOwnersWords,
-  ownerTurn,
-  ownerWords,
-  plainName,
-  repeatsOthers,
-} from "./owner-words.js";
+import { filesHere, notOwnersWords, ownerWords, plainName, repeatsOthers } from "./owner-words.js";
 
 export const PreparedShopCustomer = z.object({
   chatId: z.string(),
   name: z.string(),
-  order: z.object({ code: z.string(), state: OrderState }).optional(),
   botAnswers: z.boolean().optional(),
   about: z.string().optional(),
 });
@@ -92,7 +83,7 @@ export async function prepareShopCustomer(
     return { error: "Only the shop's owner can change this, from their own chat." };
   const input = shopCustomerArgs.safeParse(given);
   if (!input.success) return { error: z.prettifyError(input.error) };
-  const { order, customer, bot_answers: botAnswers, about } = input.data;
+  const { customer, bot_answers: botAnswers, about } = input.data;
   const chat = await findCustomer(ctx, customer);
   if ("error" in chat) return chat;
   const note = about === undefined ? undefined : redactSecrets(about, ctx.secrets);
@@ -103,7 +94,6 @@ export async function prepareShopCustomer(
     args: {
       chatId: chat.id,
       name: chat.name,
-      ...(order && { order }),
       ...(botAnswers !== undefined && { botAnswers }),
       ...(note !== undefined && { about: note }),
     },
@@ -111,18 +101,12 @@ export async function prepareShopCustomer(
       title: "Change how your bot treats this customer?",
       lines: [
         `Customer: ${chat.name} (${messagingProviderName(chat.provider)})`,
-        ...(order
-          ? [
-              `Order: ${order.code} · ${order.state === "paid" ? "Đã nhận tiền" : order.state === "waiting" ? "Chờ chuyển khoản" : "Đã huỷ"}`,
-            ]
-          : []),
         ...(botAnswers === undefined ? [] : [`The bot answers: ${yes(botAnswers)}`]),
         ...(note === undefined ? [] : [`About this customer: ${note || "-"}`]),
       ],
     },
     // Making the bot stop is always safe; anything else may be somebody else's idea.
     held:
-      Boolean(order) ||
       ((botAnswers === true || Boolean(note)) && ctx.state.readOthers === true) ||
       (Boolean(note) && notOwnersWords(ctx, note!, known)),
   };
@@ -132,7 +116,6 @@ export async function applyShopCustomer(ctx: RunContext, change: PreparedShopCus
   const { prisma, jobs } = ctx.deps;
   const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
   await prisma.$transaction(async (tx) => {
-    if (change.order) await setOrderState(tx, actor, { chatId: change.chatId, ...change.order });
     if (change.about !== undefined) await setAboutCustomer(tx, actor, change.chatId, change.about);
     if (change.botAnswers === undefined) return;
     if (await handCustomerChat(tx, actor, change.chatId, !change.botAnswers))
@@ -158,7 +141,6 @@ export const PreparedCustomerMessage = z.object({
   name: z.string(),
   text: z.string(),
   artifactIds: z.array(z.string()),
-  transferVnd: OrderAmount.optional(),
   scheduled: z.literal(true).optional(),
 });
 
@@ -180,10 +162,7 @@ export async function prepareCustomerMessage(
   if (!input.success) return { error: z.prettifyError(input.error) };
   const wanted = input.data.files ?? [];
   const text = redactSecrets(input.data.text ?? "", ctx.secrets);
-  const transferVnd = input.data.transfer_vnd;
-  if (transferVnd && (wanted.length || text || ctx.run.trigger === "routine"))
-    return { error: "Send the QR separately from your own chat." };
-  if (!transferVnd && !text && wanted.length === 0) return { error: "Give text or files." };
+  if (!text && wanted.length === 0) return { error: "Give text or files." };
   const routine = ctx.run.trigger === "routine";
   if (routine && (ctx.source.nonOwnerMessagingRun || ctx.source.customerRun || ctx.thread.groupId))
     return { error: "Group posts are only available on the owner's own timer." };
@@ -213,28 +192,6 @@ export async function prepareCustomerMessage(
   }
   const chat = await findCustomer(ctx, recipient);
   if ("error" in chat) return chat;
-  if (transferVnd) {
-    if (chat.group) return { error: "Only in a private customer chat." };
-    const own = await ownerTurn(ctx);
-    const amount = `${transferVnd} đ`;
-    const said = own.some(
-      (text) =>
-        !notOwnersWords(ctx, amount, [text]) ||
-        new RegExp(`(?<![\\d.,])${transferVnd}(?![\\d.,]|\\s*(?:k|tr|nghìn|ngàn|%))`, "iu").test(
-          text,
-        ),
-    );
-    if (!said)
-      return { error: "Ask the owner to state the exact amount in VND in their own message." };
-    return {
-      args: { chatId: chat.id, name: chat.name, text: "", artifactIds: [], transferVnd },
-      summary: {
-        title: "Send this to your customer?",
-        lines: [`Customer: ${chat.name}`, `Transfer amount: ${amount}`],
-      },
-      held: true,
-    };
-  }
   const care = await chatCare(ctx, chat.channelId);
   const found = wanted.length
     ? [

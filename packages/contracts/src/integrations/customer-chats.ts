@@ -2,7 +2,7 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id } from "../ids.js";
 import { MessageBlock } from "../threads/message-blocks.js";
-import { customerCareRpc, OrderSummary } from "./customer-care.js";
+import { customerCareRpc } from "./customer-care.js";
 
 /** A customer's own chat with the shop, answered by a bot until a person takes over. */
 const CustomerChatSchema = z.object({
@@ -33,8 +33,6 @@ const CustomerChatSchema = z.object({
     .nullable(),
   /** Wrote for the first time and waits for the owner to say who answers. */
   isNew: z.boolean(),
-  /** Their latest order, whose money a person says has come. */
-  order: OrderSummary.optional(),
   /** What the owner told the bot about this customer alone. */
   about: z.string().nullable(),
   /** When they wrote what nobody has answered yet; null once someone has. */

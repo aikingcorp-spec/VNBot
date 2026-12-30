@@ -12,7 +12,7 @@ import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import { listAgentSkillRecords } from "../../tools/skill-tools.js";
 import { SHOP_CARE, SHOP_REQUESTS, shopSetupArgs } from "./customer-tools.tool-definition.js";
-import { filesHere, notOwnersWords, ownerTurn, ownerWords, plainName } from "./owner-words.js";
+import { filesHere, notOwnersWords, ownerWords, plainName } from "./owner-words.js";
 
 export const NO_CHANNEL =
   "No customer channel yet. Show the card to connect Zalo with connect_app (app: zalo).";
@@ -135,9 +135,7 @@ export async function prepareShopSetup(
       error:
         "You are switched off for customers here. Give answer_customers true too if the owner wants you to answer them again, or leave read_every_reply out.",
     };
-  const account = wanted.receiving_account;
   const change: Partial<CustomerCare> = {
-    ...(account !== undefined && { receivingAccount: account }),
     ...(wanted.guide !== undefined && { guide: redactSecrets(wanted.guide, ctx.secrets) }),
     ...(wanted.files && { files: files.map(({ id, name }) => ({ artifactId: id, name })) }),
     ...(wanted.product_list !== undefined && {
@@ -202,18 +200,7 @@ export async function prepareShopSetup(
     now.products?.collectionId === care.products?.collectionId
       ? (now.products?.fieldIds ?? [])
       : [];
-  const holdsAccount =
-    account !== undefined &&
-    (!account ||
-      !(await ownerTurn(ctx)).some(
-        (text) =>
-          new RegExp(`(?<!\\d)${account.number}(?!\\d)`).test(text) &&
-          plainName(text).includes(plainName(account.holder)) &&
-          plainName(text).includes(plainName(account.bank)) &&
-          !notOwnersWords(ctx, account.number, [text]),
-      ));
   const held =
-    holdsAccount ||
     ctx.state.readOthers === true ||
     notOwnersWords(ctx, `${care.guide}\n${care.whenStuck}`, [now.guide, now.whenStuck, ...words]) ||
     newFiles.some(({ name }) => !words.some((text) => plainName(text).includes(plainName(name)))) ||
@@ -249,11 +236,6 @@ function changes(
     JSON.stringify(now[key]) !== JSON.stringify(next[key]);
   const yes = (value: boolean) => (value ? "Yes" : "No");
   return [
-    ...(differs("receivingAccount")
-      ? [
-          `Receiving account: ${next.receivingAccount ? [next.receivingAccount.bank, next.receivingAccount.number, next.receivingAccount.holder].join(" · ") : "-"}`,
-        ]
-      : []),
     ...(differs("files")
       ? [`Files for customers: ${next.files.map(({ name }) => name).join(", ") || "-"}`]
       : []),

@@ -63,7 +63,6 @@ export default function Shop() {
     channelId: id === "c2" ? "zalo/bot" : "zalo/sample",
     isNew: id === "c3",
     about: null,
-    ...(id === "c1" && { order: { code: "DHDEMO", total: 12345, state: "waiting" as const } }),
     waitingSince: null,
     createdAt: new Date(now - minutes * 60_000).toISOString(),
     updatedAt: new Date(now - minutes * 60_000).toISOString(),
@@ -150,7 +149,6 @@ export default function Shop() {
       row!.isNew = false;
       actions = actions.filter((entry) => entry.id !== "a4" || input.chatId !== "c3");
     }
-    if (name === "setOrderState") row!.order!.state = input.state;
     if (name === "setAbout") row!.about = input.about;
     if (name === "reply") messages.push({ ...line(4, "shop", input.text), delivery: "failed" });
     if (name === "setAnswering")
@@ -164,7 +162,6 @@ export default function Shop() {
       );
     }
     const others: Record<string, unknown> = {
-      setOrderState: true,
       channels: [channel, other],
       setAnswering: [channel, other],
       saveCare: channel,
@@ -251,30 +248,14 @@ export default function Shop() {
   await expect(view.getByText("nên cũng xem và trả lời được các cuộc chat này")).toBeVisible();
   await captureScreenshot(page, testInfo, "shop-care");
   await view.getByRole("button", { name: "Cài đặt thêm" }).click();
-  await view.getByRole("combobox", { name: "Ngân hàng" }).click();
-  await page.getByRole("option", { name: "Vietcombank" }).click();
-  await view.getByRole("textbox", { name: "Số tài khoản" }).fill("0000000000");
-  await view.getByRole("textbox", { name: "Chủ tài khoản" }).fill("SHOP MAU");
   await captureScreenshot(page, testInfo, "shop-care-more");
   await view.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect
     .poll(() => channel.care)
     .toMatchObject({
-      receivingAccount: { bank: "Vietcombank", number: "0000000000", holder: "SHOP MAU" },
       guide: "Áo khoác 245.000 đ.",
       replies: "review",
     });
-  const desktop = page.viewportSize()!;
-  const accountNumber = view.getByRole("textbox", { name: "Số tài khoản" });
-  await expect(accountNumber).toHaveValue("0000000000");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await captureScreenshot(page, testInfo, "shop-transfer-dark");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await accountNumber.scrollIntoViewIfNeeded();
-  await captureScreenshot(page, testInfo, "shop-transfer-phone-dark");
-  await page.emulateMedia({ colorScheme: "light" });
-  await captureScreenshot(page, testInfo, "shop-transfer-phone");
-  await page.setViewportSize(desktop);
   // Two accounts never read the same, and one switch stops the bot on both.
   await view.getByRole("combobox", { name: "Kênh" }).click();
   await expect(page.getByRole("option")).toHaveText([/^Zalo cá nhân/, /^Zalo Bot/]);
@@ -318,15 +299,7 @@ export default function Shop() {
   await expect(view.getByTestId("customer-messages")).toContainText("245.000 đ");
   const answering = view.getByTestId("customer-answering");
   await expect(answering.getByRole("status")).toContainText("đang trả lời");
-  const order = view.getByRole("combobox", { name: "Tình trạng đơn" });
-  await expect(order).toContainText("Chờ chuyển khoản");
-  await order.click();
-  await page.getByRole("option", { name: "Đã nhận tiền" }).click();
-  await expect(order).toContainText("Đã nhận tiền");
   await captureScreenshot(page, testInfo, "customers");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await captureScreenshot(page, testInfo, "customers-dark");
-  await page.emulateMedia({ colorScheme: "light" });
   const who = view.getByTestId("customer-answers");
   await expect(who.getByRole("button", { name: "Bot nhắn" })).toHaveAttribute(
     "aria-pressed",
@@ -349,8 +322,6 @@ export default function Shop() {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(page, testInfo, "customers-phone-chat");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await captureScreenshot(page, testInfo, "customers-phone-dark");
   await view.getByRole("button", { name: "Quay lại danh sách khách", exact: true }).click();
   await expect(view.getByTestId("customer-row").first()).toBeVisible();
   await captureScreenshot(page, testInfo, "customers-phone-list");

@@ -27864,36 +27864,3 @@ msgstr "Chưa xác nhận được tin nhắn đã gửi vào nhóm. Hãy kiểm
 
 msgid "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
 msgstr "Mọi người trong Không gian này đều dùng được {botName}, nên cũng xem và trả lời được các cuộc chat này. Muốn đổi, mở cài đặt của bot rồi chọn Ai được dùng bot."
-
-msgid "Receiving account"
-msgstr "Tài khoản nhận tiền"
-
-msgid "No transfer QR"
-msgstr "Không gửi mã QR"
-
-msgid "Order"
-msgstr "Đơn hàng"
-
-msgid "Order status"
-msgstr "Tình trạng đơn"
-
-msgid "Waiting for transfer"
-msgstr "Chờ chuyển khoản"
-
-msgid "Payment received"
-msgstr "Đã nhận tiền"
-
-msgid "Transfer amount"
-msgstr "Số tiền chuyển khoản"
-
-msgid "Send a QR instead (amount in VND)"
-msgstr "Gửi mã QR thay lời nhắn (số tiền bằng đồng)"
-
-msgid "Create order"
-msgstr "Tạo đơn hàng"
-
-msgid "Says they have paid. Check your account, then mark the order in their chat"
-msgstr "Khách báo đã chuyển khoản. Bạn xem tiền đã vào chưa, rồi đánh dấu đơn trong khung chat của họ"
-
-msgid "Creating an order"
-msgstr "Đang tạo đơn hàng"

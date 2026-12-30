@@ -4,30 +4,6 @@ import type { RunContext } from "../../runs/assembly/run-context.js";
 
 const OWNER_MESSAGES = 40;
 
-/** Financial instructions can only come from this turn, with no file names or history. */
-export async function ownerTurn(ctx: RunContext) {
-  if (
-    !ctx.run.sourceMessageId ||
-    ctx.thread.groupId ||
-    ctx.source.messagingChannelRun ||
-    !ctx.source.ownerStartedRun ||
-    ctx.source.customerRun
-  )
-    return [];
-  const row = await ctx.deps.prisma.message.findFirst({
-    where: {
-      id: ctx.run.sourceMessageId,
-      threadId: ctx.thread.id,
-      role: "user",
-      authorUserId: ctx.run.userId,
-    },
-    select: { id: true, blocks: true },
-  });
-  return row
-    ? storedMessageBlocks(row).flatMap((block) => (block.kind === "text" ? [block.text] : []))
-    : [];
-}
-
 /** What the owner wrote in this chat lately, and the files they sent, by name. */
 export async function ownerWords(ctx: RunContext): Promise<string[]> {
   const said = await ctx.deps.prisma.message.findMany({

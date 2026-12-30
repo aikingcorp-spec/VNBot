@@ -1,5 +1,5 @@
 import { customerActionJob } from "@rakazo/adapter-kit";
-import { sendApprovedTransfer, sendCustomerAction } from "@rakazo/adapters";
+import { sendCustomerAction } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import {
@@ -10,7 +10,6 @@ import {
   listShopPages,
   rememberCustomerAnswer,
   saveCustomerCare,
-  setOrderState,
   setShopAnswering,
 } from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
@@ -32,11 +31,6 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
       await changed(context.actor);
       return saved;
     }),
-    setOrderState: customers.setOrderState.handler(async ({ context, input }) => {
-      await setOrderState(prisma, context.actor, input);
-      await changed(context.actor);
-      return true;
-    }),
     setAnswering: customers.setAnswering.handler(async ({ context, input }) => {
       const channels = await setShopAnswering(prisma, context.actor, input.on);
       await changed(context.actor);
@@ -50,9 +44,8 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
       // Who answers a new customer is chosen on the chat; there is nothing here to send.
       if (action.status !== "pending" || action.kind === "new_customer") throw gone();
       const text = input.text ?? action.text ?? undefined;
-      const transfer = Boolean(action.orderCode || input.transferVnd);
       const teach =
-        !transfer && input.send && input.remember && text
+        input.send && input.remember && text
           ? await editableCustomerChannel(prisma, actor, action.channelId)
           : null;
       const replyAuthorUserId = input.text && input.text !== action.text ? actor.userId : undefined;
@@ -67,14 +60,6 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
           data: { status: "declined", decidedAt: new Date() },
         });
         if (declined.count !== 1) throw gone();
-      } else if (transfer) {
-        const delivery = deps.messagingDelivery;
-        if (!delivery) throw new ClientError("SERVICE_UNAVAILABLE", "Connection unavailable");
-        await sendApprovedTransfer({ prisma, delivery }, actor, {
-          chatId: action.chatId,
-          actionId: action.id,
-          amount: input.transferVnd,
-        });
       } else if (action.kind === "follow_up" && action.dueAt) {
         const dueAt = new Date(action.dueAt);
         if (!text) throw new ClientError("BAD_REQUEST", "Write what to send.");

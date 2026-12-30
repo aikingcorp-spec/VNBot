@@ -6,13 +6,12 @@ import {
   Checkbox,
   Field,
   FieldLabel,
-  Input,
   SectionHeading,
   Spinner,
   Textarea,
 } from "@rakazo/ui-web";
 import { CircleCheck, CircleSlash, CircleX, Clock } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Link } from "react-router-dom";
 import { Notice } from "../../../components/Notice";
 import { formatRelativeTime } from "../../../lib/locale/relative-time";
@@ -106,9 +105,6 @@ export function ShopToday({
               />
             ) : (
               <WaitingCard
-                canTransfer={channels.some(
-                  (c) => c.id === action.channelId && Boolean(c.care.receivingAccount),
-                )}
                 canEditCare={channels.some(
                   (channel) => channel.id === action.channelId && channel.canEditCare,
                 )}
@@ -156,8 +152,6 @@ function useAsk(): (action: CustomerAction) => string {
   return (action) => {
     if (action.reason === "bot_failed")
       return t`The bot ran into a problem and could not answer. Write to them yourself`;
-    if (action.reason === "says_paid")
-      return t`Says they have paid. Check your account, then mark the order in their chat`;
     if (action.reason === "review_replies") return t`The bot wrote this reply for you to send`;
     switch (action.kind) {
       case "discount":
@@ -265,7 +259,6 @@ function WaitingCard({
   action,
   account,
   canEditCare,
-  canTransfer,
   answer: { text, remember },
   onAnswer,
   onOpenChat,
@@ -273,7 +266,6 @@ function WaitingCard({
   action: CustomerAction;
   account: string;
   canEditCare: boolean;
-  canTransfer: boolean;
   answer: Answer;
   onAnswer: (answer: Answer) => void;
   onOpenChat: (id: string) => void;
@@ -283,16 +275,13 @@ function WaitingCard({
   const id = useId();
   const customer = useCustomer()(action);
   const ask = useAsk()(action);
-  const [amount, setAmount] = useState("");
-  const qr = canTransfer && Boolean(amount);
   const decide = useSave({
     save: (send: boolean, client) =>
       client.messaging.customers.decide({
         actionId: action.id,
         send,
-        ...(send && qr && { transferVnd: Number(amount) }),
-        ...(send && !qr && !action.orderCode && text.trim() && { text: text.trim() }),
-        ...(send && !qr && canEditCare && remember && { remember }),
+        ...(send && text.trim() && { text: text.trim() }),
+        ...(send && canEditCare && remember && { remember }),
       }),
     stale: [queries.messaging.customers.key()],
     failed: t`Could not send. Try again.`,
@@ -336,20 +325,7 @@ function WaitingCard({
           </p>
         ) : null}
       </div>
-      {action.orderCode ? <p className="whitespace-pre-wrap text-body">{action.text}</p> : null}
-      {canTransfer && ["question", "discount", "delivery", "other"].includes(action.kind) ? (
-        <Input
-          aria-label={t`Transfer amount`}
-          inputMode="numeric"
-          maxLength={12}
-          placeholder={t`Send a QR instead (amount in VND)`}
-          value={amount}
-          disabled={decide.pending}
-          // People write 500.000 as readily as 500000.
-          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
-        />
-      ) : null}
-      {wordless || qr ? null : (
+      {wordless ? null : (
         <Textarea
           aria-label={t`What ${customer} gets`}
           placeholder={t`Write your answer to ${customer}`}
@@ -360,7 +336,7 @@ function WaitingCard({
           onChange={(event) => onAnswer({ text: event.target.value, remember })}
         />
       )}
-      {teaches && !qr ? (
+      {teaches ? (
         <Field orientation="horizontal" className="w-fit gap-2">
           <Checkbox
             id={id}
@@ -386,9 +362,7 @@ function WaitingCard({
           <Trans>Don't send</Trans>
         </Button>
         <Button
-          disabled={
-            decide.pending || (qr ? !/^[1-9]\d{0,8}$/.test(amount) : !wordless && !text.trim())
-          }
+          disabled={decide.pending || (!wordless && !text.trim())}
           onClick={() => decide.run(true)}
         >
           {due ? <Trans>Schedule it</Trans> : <Trans>Send to customer</Trans>}

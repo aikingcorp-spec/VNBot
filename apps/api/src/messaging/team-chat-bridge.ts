@@ -41,7 +41,6 @@ import {
   VOICE_TRANSCRIBE_BUDGET_MS,
 } from "./inbound-attachments.js";
 import type { MessagingReceipts } from "./messaging-receipts.js";
-import { tellOfPayment } from "./payment-claim.js";
 
 function messageFields(externalConversationId: string, message: TeamChatInboundMessage) {
   return {
@@ -522,8 +521,6 @@ export class TeamChatBridge {
               quiet = true;
             }
           }
-          if (!customer.history && !customer.self)
-            await tellOfPayment(tx, this.deps.jobs, conversation, message);
           quiet ||= paused;
           await tx.externalConversation.update({
             where: { id: conversation.id },

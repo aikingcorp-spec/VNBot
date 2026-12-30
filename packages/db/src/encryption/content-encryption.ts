@@ -183,12 +183,6 @@ export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
     space: { column: "spaceId" },
     ownerRelation: "bot",
   },
-  ShopOrder: {
-    table: "shop_orders",
-    fields: { details: { plainKeys: NO_PLAINTEXT_KEYS } },
-    space: { column: "spaceId" },
-    ownerRelation: "externalConversation",
-  },
   /** A customer's request and the words a bot wants to send them. */
   CustomerAction: {
     table: "customer_actions",

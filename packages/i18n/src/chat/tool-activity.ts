@@ -149,7 +149,6 @@ const LINES: readonly Line[] = [
   [/^Sending a shop file$/u, () => t`Sending a shop file`],
   [/^Reading the customer's file$/u, () => t`Reading the customer's file`],
   [/^Asking the shop$/u, () => t`Asking the shop`],
-  [/^Creating an order$/u, () => t`Creating an order`],
   [/^Making a picture for the customer$/u, () => t`Making a picture for the customer`],
   [/^Noting what the customer needs$/u, () => t`Noting what the customer needs`],
   [/^Checking the shop$/u, () => t`Checking the shop`],

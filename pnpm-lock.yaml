@@ -1249,9 +1249,6 @@ importers:
       smol-toml:
         specifier: 1.9.1
         version: 1.9.1
-      toqr:
-        specifier: 0.1.1
-        version: 0.1.1
       typebox:
         specifier: 1.4.9
         version: 1.4.9

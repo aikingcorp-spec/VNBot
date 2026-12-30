@@ -27827,36 +27827,3 @@ msgstr "מיקוד"
 
 msgid "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
 msgstr ""
-
-msgid "Receiving account"
-msgstr ""
-
-msgid "No transfer QR"
-msgstr ""
-
-msgid "Order"
-msgstr ""
-
-msgid "Order status"
-msgstr ""
-
-msgid "Waiting for transfer"
-msgstr ""
-
-msgid "Payment received"
-msgstr ""
-
-msgid "Transfer amount"
-msgstr ""
-
-msgid "Send a QR instead (amount in VND)"
-msgstr ""
-
-msgid "Create order"
-msgstr ""
-
-msgid "Says they have paid. Check your account, then mark the order in their chat"
-msgstr ""
-
-msgid "Creating an order"
-msgstr ""

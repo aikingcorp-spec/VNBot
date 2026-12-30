@@ -26,7 +26,6 @@ import {
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
 import { sendStopped } from "./customers/customer-gate.js";
-import { transferAttachment } from "./customers/order-delivery.js";
 import { messageBotName } from "./message-bot-name.js";
 import {
   applyMessagingOutboundStatus,
@@ -809,13 +808,7 @@ export class MessagingOutboundQueue {
       return { kind: "failed" };
     const platform = file || !group ? await this.resolvePlatform(provider) : undefined;
     const markdown = platform?.outbound?.markdown;
-    const attachment = /^(?:shop-order|customer-reply):[^:]+:vietqr:(?:png|text)$/.test(
-      row.idempotencyKey,
-    )
-      ? await transferAttachment(this.deps.prisma, row)
-      : file
-        ? source && (await attach(source.thread.spaceId, markdown))
-        : undefined;
+    const attachment = file ? source && (await attach(source.thread.spaceId, markdown)) : undefined;
     if (attachment === null) return { kind: "failed" };
     const sent = await this.deps.messaging.sendToThread(
       {

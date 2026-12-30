@@ -1,5 +1,4 @@
 import type { Actor, CustomerAction, CustomerChat } from "@rakazo/contracts";
-import { OrderSummary } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { safeIsSpaceOwner, visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
@@ -148,11 +147,6 @@ export async function listCustomerChats(
       externalKey: true,
       workspaceId: true,
       participantNames: true,
-      shopOrders: {
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: 1,
-        select: { id: true, total: true, state: true },
-      },
       channelPaused: true,
       createdAt: true,
       updatedAt: true,
@@ -250,9 +244,6 @@ export async function listCustomerChats(
           ),
           channelId: `${row.provider}/${row.workspaceId}`,
           isNew: aside(row.id, NEW_CUSTOMER) !== undefined,
-          ...(row.shopOrders[0] && {
-            order: OrderSummary.parse({ ...row.shopOrders[0], code: row.shopOrders[0].id }),
-          }),
           about: aside(row.id, CUSTOMER_ABOUT)?.summary ?? null,
           waitingSince: waitingSince(row),
           createdAt: row.createdAt.toISOString(),

@@ -615,6 +615,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
     const ambient = message.kind === "ambient";
     const { provider } = message.externalConversation;
     const attached = await this.teamChatFiles(reply, provider);
+    // A run that already broadcast its answer may end without more to say in the thread.
     const answeredByBroadcast =
       !reply?.silent &&
       run.status === "completed" &&
@@ -630,6 +631,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         },
         take: 1,
       })) > 0;
+    // A reply that only sends a file needs no placeholder text.
     const quiet = ambient || attached.length > 0;
     const isBusinessChat = isTelegramBusinessConversation(
       message.externalConversation.conversationId,
@@ -668,7 +670,6 @@ export class MessagingDelivery extends MessagingOutboundQueue {
           sourceMessageId: text.sourceMessageId,
         })),
         ...teamChatFileRows(files, baseKey, lane.threadId),
-        ...("rows" in text ? (text.rows ?? []) : []),
       ]);
       return true;
     });
