@@ -12,12 +12,14 @@ import {
   withLease,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { startChannel } from "./process.js";
+import type { Placement } from "./personal-programs.js";
+import { PersonalPrograms, START_SPACING_MS } from "./personal-programs.js";
+import { startProgram } from "./process.js";
 import type { Event } from "./protocol.js";
 import { ChannelFailure, failure } from "./protocol.js";
 import { hasChannelUpdate, packaged, releases } from "./registry.js";
 import { ChannelRelay } from "./relay.js";
-import { Room } from "./room.js";
+import { cost, PERSONAL_MB, PROGRAM_MB, Room } from "./room.js";
 import type { Row, ZaloConnections } from "./store.js";
 import { businessScope, changedTopic, provider } from "./store.js";
 import { whenNeeded } from "./when-needed.js";
@@ -34,11 +36,8 @@ const terminal = (code: ZaloError) =>
 const INTAKE_DELAYS_MS = [1_000, 5_000, 15_000, 30_000];
 /** Trying starts no later than this; with one last hand-over it ends before the child gives up. */
 const INTAKE_MS = 150_000;
-/**
- * Every program is a process of its own, about 40 MB measured before it signs in. Half of what
- * this worker may use goes to them.
- */
-const ACCOUNT_BYTES = 60 * 1024 * 1024;
+// Half the available memory is for channel programs, counted in 60 MiB places.
+const ACCOUNT_BYTES = PROGRAM_MB * 1024 * 1024;
 function places() {
   const total = totalmem();
   // Without a limit this is 0 or more than the machine has.
@@ -52,10 +51,8 @@ function places() {
  */
 function listeners() {
   const all = places();
-  return all > 1 ? all - Math.max(1, Math.floor(all / 8)) : all;
+  return PROGRAM_MB * (all > 1 ? all - Math.max(1, Math.floor(all / 8)) : all);
 }
-/** Spreads a restart, so a worker with many accounts does not start them all in one moment. */
-const START_SPACING_MS = 200;
 const RELEASE_UNUSED_MS = 60 * 60_000;
 /** How long work already taken on may still hold up a stop. */
 const SETTLE_MS = 20_000;
@@ -71,6 +68,8 @@ type Receiver = {
   done: Promise<void>;
   /** Holds its place for as long as it is connected. */
   listens: boolean;
+  placement?: Placement;
+  group?: object;
   recoveredAt: number;
   /** Finishes what it has taken on, and takes on no more replies. */
   settle?: () => Promise<void>;
@@ -79,17 +78,19 @@ type Receiver = {
 export class ChannelWorker {
   private running = new Map<string, Receiver>();
   private room = new Room(places);
+  private personal: PersonalPrograms;
   private stopping = false;
   private relay: ChannelRelay;
   constructor(
     private connections: ZaloConnections,
     private dataDir: string,
-    private launch = startChannel,
+    private launch = startProgram,
     private candidates: (
       dir: string,
     ) => AsyncIterable<{ source: string; version: string }> = releases,
   ) {
     this.relay = new ChannelRelay(connections.deps);
+    this.personal = new PersonalPrograms(launch);
   }
   async start() {
     this.stopping = false;
@@ -165,7 +166,7 @@ export class ChannelWorker {
     }
     getLogger().error("channel worker is full; a customer's account waits for room", undefined, {
       places: places(),
-      listening: this.listening(),
+      listeningMiB: this.listening(),
     });
     // Another worker may have room for it.
     await this.connections.changed(row, true);
@@ -177,7 +178,15 @@ export class ChannelWorker {
     );
   }
   private listening() {
-    return [...this.running.values()].filter((entry) => entry.listens).length;
+    const groups = new Set<object>();
+    let total = 0;
+    for (const { listens, group, placement } of this.running.values()) {
+      if (!listens) continue;
+      if (placement && !group) continue;
+      total += cost(!!group && groups.has(group));
+      if (group) groups.add(group);
+    }
+    return total;
   }
   private async refresh(id: string) {
     const row = await this.connections.active(id);
@@ -190,7 +199,9 @@ export class ChannelWorker {
     }
     if (!row || this.stopping) return;
     const listens = this.mustListen(row);
-    if (listens && this.listening() >= listeners()) return this.crowded(row);
+    const placement = row.channelWay === "personal" ? {} : undefined;
+    if (listens && this.listening() + (placement ? PERSONAL_MB : PROGRAM_MB) > listeners())
+      return this.crowded(row);
     const stop = new AbortController();
     const { prisma } = this.connections.deps;
     const unhealthy = new Set<string>();
@@ -198,6 +209,7 @@ export class ChannelWorker {
       stop,
       session: row.channelSession,
       listens,
+      placement,
       recoveredAt: 0,
       done: Promise.resolve(),
     };
@@ -379,8 +391,18 @@ export class ChannelWorker {
             : undefined,
         };
       };
+      const seat = entry.placement
+        ? await this.personal.reserve(release.source, entry.placement, lease.signal)
+        : undefined;
+      entry.group = seat?.group;
+      if (seat && this.listening() > listeners()) {
+        seat.leave();
+        entry.group = undefined;
+        await status("server_full", scanning ? "scan" : "starting");
+        return;
+      }
       const child = whenNeeded(
-        (emit) => this.launch(release.source, emit, lease.signal),
+        seat?.open ?? ((emit) => this.launch(release.source).open(emit, lease.signal, false)),
         emit,
         start,
         lease.signal,
@@ -392,6 +414,7 @@ export class ChannelWorker {
           stopped ??= "server_full";
           return false;
         },
+        entry.group,
       );
       entry.settle = async () => {
         closing = true;
@@ -533,9 +556,14 @@ export class ChannelWorker {
         // What arrives from here on waits for the next connection instead of failing in this one.
         answered = ready;
         ready = false;
-        await unsubscribe?.();
-        child.stop();
-        await child.exited;
+        try {
+          await unsubscribe?.();
+        } finally {
+          child.stop();
+          await child.exited;
+          seat?.leave();
+          entry.group = undefined;
+        }
       }
       lease.signal.throwIfAborted();
       // Still connected: the next start only offers Zalo the address once more.
@@ -547,7 +575,7 @@ export class ChannelWorker {
           provider,
           way: row.channelWay,
           reason: stopped,
-          answer: detail,
+          answer: row.channelWay === "personal" ? undefined : detail,
         });
       if (stopped && terminal(stopped) && conclusive) {
         await status(stopped, scanning && stopped === "login_required" ? "expired" : "error");

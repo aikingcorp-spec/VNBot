@@ -24,6 +24,7 @@ export function whenNeeded(
   restMs = REST_MS,
   /** Whether one that has to listen after all, once woken, may keep its place for that. */
   mayListen: () => boolean = () => true,
+  group?: object,
 ) {
   const done = deferred<void>();
   let ended = false;
@@ -69,7 +70,7 @@ export function whenNeeded(
     child?.stop();
   };
   const launch = async (awake: boolean) => {
-    const leave = await room.enter(signal);
+    const leave = await room.enter(signal, group);
     try {
       if (ended) throw new ChannelFailure("unavailable");
       const child = open((event) =>

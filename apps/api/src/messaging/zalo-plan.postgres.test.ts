@@ -117,6 +117,7 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
   function offlineWorker(hooks: {
     connections?: ZaloChannel;
     pollingOnWake?: string;
+    launch?: () => void;
     failFirst?: boolean;
     starts?: (number | undefined)[];
     live?: (count: number) => void;
@@ -127,38 +128,45 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
     return new ChannelWorker(
       hooks.connections ?? channel,
       ".",
-      (_, emit, signal) => {
-        const done = deferred<void>();
-        hooks.live?.(++live);
-        let stopped = false;
-        const end = () => {
-          if (stopped) return;
-          stopped = true;
-          hooks.live?.(--live);
-          done.resolve();
-        };
-        signal.addEventListener("abort", end, { once: true });
+      () => {
+        hooks.launch?.();
         return {
-          stop: end,
-          exited: done.promise,
-          async call(command) {
-            if (command.type === "describe") return { ways: ["personal" as const, "bot" as const] };
-            if (command.type === "send") return { handle: randomUUID() };
-            if (command.type !== "start") return {};
-            const c = command.credentials;
-            const id = c.way === "personal" ? c.session : c.way === "bot" ? c.token : undefined;
-            if (!id) throw new Error("Expected the synthetic receiver's account ID");
-            hooks.starts?.push(command.since);
-            if (hooks.failFirst) {
-              hooks.failFirst = false;
-              await emit({ type: "status", error: "unavailable" });
-              return {};
-            }
-            await emit({ type: "ready", account: id });
-            hooks.ready?.(id, emit);
-            const polling = id === hooks.pollingOnWake && started.has(id);
-            started.add(id);
-            return { resting: c.way === "bot" && !polling };
+          available: () => true,
+          open(emit, signal) {
+            const done = deferred<void>();
+            hooks.live?.(++live);
+            let stopped = false;
+            const end = () => {
+              if (stopped) return;
+              stopped = true;
+              hooks.live?.(--live);
+              done.resolve();
+            };
+            signal.addEventListener("abort", end, { once: true });
+            return {
+              stop: end,
+              exited: done.promise,
+              async call(command) {
+                if (command.type === "describe")
+                  return { ways: ["personal" as const, "bot" as const] };
+                if (command.type === "send") return { handle: randomUUID() };
+                if (command.type !== "start") return {};
+                const c = command.credentials;
+                const id = c.way === "personal" ? c.session : c.way === "bot" ? c.token : undefined;
+                if (!id) throw new Error("Expected the synthetic receiver's account ID");
+                hooks.starts?.push(command.since);
+                if (hooks.failFirst) {
+                  hooks.failFirst = false;
+                  await emit({ type: "status", error: "unavailable" });
+                  return {};
+                }
+                await emit({ type: "ready", account: id });
+                hooks.ready?.(id, emit);
+                const polling = id === hooks.pollingOnWake && started.has(id);
+                started.add(id);
+                return { resting: c.way === "bot" && !polling };
+              },
+            };
           },
         };
       },
@@ -187,6 +195,42 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
     const stop = await worker.start();
     try {
       expect(peak).toBeLessThanOrEqual(1);
+    } finally {
+      ram.mockRestore();
+      await stop();
+      await prisma.messagingInstallation.deleteMany({ where: { id: { in: ids } } });
+    }
+  });
+
+  it("shares memory across shops and replaces just the changed lease while a bot place stays free", async () => {
+    const ids: string[] = [];
+    for (const s of await Promise.all([shop(), shop(), shop()])) {
+      await s.plan({ status: "active", byokTier: "standard", endsAt: later() });
+      const { id } = await s.begin("personal");
+      ids.push(id);
+      const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+      await channel.replace(row, { way: "personal", session: id }, "connected");
+    }
+    const starts: string[] = [];
+    const counts: number[] = [];
+    let programs = 0;
+    const worker = offlineWorker({
+      launch: () => programs++,
+      live: (count) => counts.push(count),
+      ready: (id) => starts.push(id),
+    });
+    // Of three places, only two can be held by listeners.
+    const ram = vi.spyOn(process, "constrainedMemory").mockReturnValue(360 * 1024 * 1024);
+    const stop = await worker.start();
+    try {
+      await vi.waitFor(() => expect(starts).toEqual(ids));
+      const first = await prisma.messagingInstallation.findUniqueOrThrow({
+        where: { id: ids[0]! },
+      });
+      await channel.replace(first, { way: "personal", session: first.id }, "connected");
+      await vi.waitFor(() => expect(starts).toEqual([...ids, first.id]));
+      expect(counts).toEqual([1, 2, 3, 2, 3]);
+      expect(programs).toBe(1);
     } finally {
       ram.mockRestore();
       await stop();
