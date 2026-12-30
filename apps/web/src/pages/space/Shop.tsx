@@ -204,6 +204,10 @@ export function ShopPage() {
           drafts={drafts}
           onDraft={(id, update) => setDrafts((now) => ({ ...now, [id]: update(now[id]) }))}
         />
+      ) : tab === "pages" ? (
+        <main className="min-h-0 flex-1">
+          <ShopPages channels={channels.data} />
+        </main>
       ) : (
         <main className="rk-scroll min-h-0 flex-1 overflow-y-auto px-4 py-6">
           <div className="mx-auto max-w-2xl">
@@ -218,7 +222,7 @@ export function ShopPage() {
                 answers={answers}
                 onAnswer={(id, answer) => setAnswers((now) => ({ ...now, [id]: answer }))}
               />
-            ) : tab === "care" ? (
+            ) : (
               <ShopCare
                 channels={channels.data}
                 chosen={params.get("channel")}
@@ -228,8 +232,6 @@ export function ShopPage() {
                   setEdits((now) => ({ ...now, [id]: update(now[id] ?? {}) }))
                 }
               />
-            ) : (
-              <ShopPages channels={channels.data} />
             )}
           </div>
         </main>

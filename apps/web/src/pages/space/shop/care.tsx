@@ -154,14 +154,6 @@ Ask me one question at a time about anything missing.`}
       >
         <Products value={care.products} onChange={(products) => change({ products })} />
         <Skills chosen={care.skills} onChange={(skills) => change({ skills })} />
-        {care.replies === "auto" ? (
-          <Toggle
-            label={t`Ask me about new customers first`}
-            about={t`The bot answers someone who writes for the first time once you let it.`}
-            checked={care.newCustomers === "wait"}
-            onChange={(wait) => change({ newCustomers: wait ? "wait" : "answer" })}
-          />
-        ) : null}
         <Toggle
           label={t`AI pictures for customers`}
           about={t`Such as your sofa in the customer's room. To limit how many, tell the bot in its chat.`}
@@ -493,8 +485,18 @@ function Answering({
           </Radio>
         )}
       </RadioGroup>
+      {replies === "auto" ? (
+        <Toggle
+          label={t`Ask me about new people first`}
+          about={t`Off: the bot answers anyone who writes. On: it waits until you choose who answers them.`}
+          checked={care.newCustomers === "wait"}
+          onChange={(wait) => onChange({ newCustomers: wait ? "wait" : "answer" })}
+        />
+      ) : null}
       <p className="text-body-sm text-muted-foreground">
-        <Trans>You can take over a single customer or group in Customers.</Trans>
+        <Trans>
+          For one person or group, open them in Customers and choose Bot replies or I reply.
+        </Trans>
       </p>
     </section>
   );

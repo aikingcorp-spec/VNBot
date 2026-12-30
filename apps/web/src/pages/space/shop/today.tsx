@@ -167,7 +167,7 @@ function useAsk(): (action: CustomerAction) => string {
 }
 
 /** Who answers someone who wrote for the first time. */
-export function WhoAnswers({
+function WhoAnswers({
   chatId,
   botName,
   off,

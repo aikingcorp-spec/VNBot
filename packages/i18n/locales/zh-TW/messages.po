@@ -558,6 +558,10 @@ msgstr "{botCount, plural, one {要刪除 {name} 及其 # 個機器人嗎？} ot
 msgid "{botName} is answering."
 msgstr "{botName} 正在回覆。"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "{botName} is switched off for this account. You answer."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} 正在使用"
@@ -2324,6 +2328,7 @@ msgstr "AIKING 生態系"
 #: apps/web/src/components/audit/AuditFilters.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "All"
 msgstr "全部"
 
@@ -2375,6 +2380,10 @@ msgstr "所有模型"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "All organizations"
 msgstr "所有組織"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "All pages"
+msgstr ""
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "All plugins"
@@ -3202,7 +3211,7 @@ msgid "Ask first"
 msgstr "先詢問"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me about new customers first"
+msgid "Ask me about new people first"
 msgstr ""
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
@@ -3929,14 +3938,6 @@ msgstr "機器人操作"
 msgid "Bot answers customers"
 msgstr ""
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers in this group"
-msgstr "機器人在此群組中回覆"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers this customer"
-msgstr "機器人回覆此客戶"
-
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -4014,6 +4015,15 @@ msgstr "機器人訊息"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Bot models"
 msgstr "機器人模型"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies"
+msgstr ""
+
+#. placeholder {0}: picked.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies ({0})"
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Bot screen"
@@ -7048,10 +7058,6 @@ msgstr "無法核准此伺服器"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "無法封存機器人"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Could not ask {botName}"
-msgstr "無法向{botName}請求"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -12121,6 +12127,10 @@ msgstr ""
 msgid "For example sending mail, spending money or deleting files."
 msgstr ""
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "For one person or group, open them in Customers and choose Bot replies or I reply."
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "強制重新啟動"
@@ -13023,6 +13033,10 @@ msgstr "我有，立即連線"
 msgid "I need a VAT invoice"
 msgstr "我需要加值稅發票"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "I reply"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I use another AI"
 msgstr "我使用其他 AI"
@@ -13565,10 +13579,6 @@ msgstr "無法開啟。請從側邊欄重試。"
 #: apps/web/src/pages/PageAppPage.tsx
 msgid "It may have been deleted, or it belongs to someone else."
 msgstr "它可能已被刪除，或屬於其他人。"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr "即時顯示您的商店動態。準備好後會顯示在這裡，方便您釘選到商店。即使分享頁面，即時客戶列表也僅您可見。"
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "It takes a moment. You can wait for it here, or go on and come back to it."
@@ -14670,10 +14680,6 @@ msgstr "主要記憶"
 msgid "Main model"
 msgstr "主模型"
 
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a \"Today at the shop\" page"
-msgstr "製作「今日小店」頁面"
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
 msgstr "在 Zalo 上建立專屬機器人，最簡單。"
@@ -14692,8 +14698,12 @@ msgid "Make a new code"
 msgstr "產生新代碼"
 
 #: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr "根據我的即時商店列表產生一個「商店今日動態」頁面：等待中的客戶、各自需求、已傳送內容以及需要我處理的事項。"
+msgid "Make a page about my customers from my live lists:\n"
+"- How many wrote today, how many nobody has answered, how many are new\n"
+"- Who has waited longest\n"
+"- A table of everyone: name, status, who answers, what they need, last message\n"
+"Change this to what you want to follow."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
@@ -15835,6 +15845,11 @@ msgstr "從未使用"
 msgid "New"
 msgstr "新增"
 
+#. placeholder {0}: fresh.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New ({0})"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New API key"
 msgstr "新增 API 金鑰"
@@ -15869,7 +15884,6 @@ msgstr "新增卡片"
 msgid "New contact"
 msgstr "新增聯絡人"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
 msgstr "新客戶。由誰回覆？"
@@ -15953,6 +15967,10 @@ msgstr "新增組織"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "New password"
 msgstr "新密碼"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New person. {botName} waits until you choose who answers."
+msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/spaces.tsx
@@ -16593,6 +16611,10 @@ msgstr "所選範圍內沒有用量。"
 msgid "No website and password columns found."
 msgstr "找不到網站欄和密碼欄。"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Nobody here right now."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody on this account. I answer myself"
 msgstr ""
@@ -16929,6 +16951,10 @@ msgstr "關閉"
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr ""
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: the bot answers anyone who writes. On: it waits until you choose who answers them."
+msgstr ""
+
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
 msgstr "辦公"
@@ -17137,6 +17163,11 @@ msgstr "僅你可以使用此連線。如需與空間成員分享，請先中斷
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Open"
 msgstr "開啟"
+
+#. placeholder {0}: open.title
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Open {0} in a new tab"
+msgstr ""
 
 #. placeholder {0}: new URL(server).host
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -17702,6 +17733,7 @@ msgstr "頁面標題"
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/Shop.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pages"
 msgstr "頁面"
 
@@ -18177,6 +18209,11 @@ msgstr "第 {0} 張照片，共 {1} 張"
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Photo library"
 msgstr "相簿"
+
+#. placeholder {0}: chat.name || chat.preview
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Pick {0}"
+msgstr ""
 
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Pick {GROUP_MEMBER_MIN}–{GROUP_MEMBER_MAX}"
@@ -22163,6 +22200,7 @@ msgstr "結帳前，請縮短草稿或移除一項商品。"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Show"
 msgstr "顯示"
 
@@ -23805,10 +23843,6 @@ msgstr "機器人回覆"
 msgid "The bot answers everything"
 msgstr ""
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot answers someone who writes for the first time once you let it."
-msgstr ""
-
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -23846,6 +23880,10 @@ msgstr ""
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"
 msgstr "機器人為他們產生了這張圖片"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
@@ -26971,8 +27009,17 @@ msgstr "你的機器人使用哪些 LLM。"
 msgid "Which one?"
 msgstr "哪一個？"
 
+#. placeholder {0}: nameOf(chat)
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers {0}"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Who answers customers?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers the people you picked?"
 msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -27148,6 +27195,10 @@ msgstr "寫入檔案"
 msgid "Write manually"
 msgstr "手動撰寫"
 
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Write the request with me"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
 msgstr "傳給{name}"
@@ -27292,10 +27343,6 @@ msgstr "可以關閉此視窗。"
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "你最多可同時登入 {MAX_SIGNED_IN_ACCOUNTS} 個帳號。新增其他帳號時，會登出最久未使用的帳號。"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "You can take over a single customer or group in Customers."
-msgstr "你可以在客戶中接管單一客戶或群組。"
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

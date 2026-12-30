@@ -557,6 +557,10 @@ msgstr "{botCount, plural, one {Supprimer {name} et son # bot ?} other {Supprime
 msgid "{botName} is answering."
 msgstr "{botName} répond."
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "{botName} is switched off for this account. You answer."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} l'utilise"
@@ -2323,6 +2327,7 @@ msgstr "Écosystème AIKING"
 #: apps/web/src/components/audit/AuditFilters.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "All"
 msgstr "Tout"
 
@@ -2374,6 +2379,10 @@ msgstr "Tous les modèles"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "All organizations"
 msgstr "Toutes les organisations"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "All pages"
+msgstr ""
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "All plugins"
@@ -3201,7 +3210,7 @@ msgid "Ask first"
 msgstr "Demander d’abord"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me about new customers first"
+msgid "Ask me about new people first"
 msgstr ""
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
@@ -3928,14 +3937,6 @@ msgstr "Actions du bot"
 msgid "Bot answers customers"
 msgstr ""
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers in this group"
-msgstr "Le bot répond dans ce groupe"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers this customer"
-msgstr "Le bot répond à ce client"
-
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -4013,6 +4014,15 @@ msgstr "Message du bot"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Bot models"
 msgstr "Modèles des bots"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies"
+msgstr ""
+
+#. placeholder {0}: picked.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies ({0})"
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Bot screen"
@@ -7047,10 +7057,6 @@ msgstr "Impossible d'approuver ce serveur"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "Impossible d'archiver le bot"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Could not ask {botName}"
-msgstr "Impossible de demander à {botName}"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -12120,6 +12126,10 @@ msgstr ""
 msgid "For example sending mail, spending money or deleting files."
 msgstr ""
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "For one person or group, open them in Customers and choose Bot replies or I reply."
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "Forcer le redémarrage"
@@ -13022,6 +13032,10 @@ msgstr "Je l’ai, connecter"
 msgid "I need a VAT invoice"
 msgstr "J’ai besoin d’une facture TVA"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "I reply"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I use another AI"
 msgstr "J’utilise une autre IA"
@@ -13564,10 +13578,6 @@ msgstr "Impossible de l'ouvrir. Réessayez depuis la barre latérale."
 #: apps/web/src/pages/PageAppPage.tsx
 msgid "It may have been deleted, or it belongs to someone else."
 msgstr "Elle a peut-être été supprimée, ou elle appartient à quelqu'un d'autre."
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr "Elle affiche votre boutique en direct. Une fois prête, retrouvez-la ici pour l'épingler. Les listes clients en direct ne sont visibles que par vous, même si vous partagez la page."
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "It takes a moment. You can wait for it here, or go on and come back to it."
@@ -14669,10 +14679,6 @@ msgstr "Mémoire principale"
 msgid "Main model"
 msgstr "Modèle principal"
 
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a \"Today at the shop\" page"
-msgstr "Créer une page « Aujourd'hui à la boutique »"
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
 msgstr "Créez son propre bot sur Zalo. Le plus simple."
@@ -14691,8 +14697,12 @@ msgid "Make a new code"
 msgstr "Créer un nouveau code"
 
 #: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr "Créez une page \"Aujourd'hui à la boutique\" à partir de mes listes en direct : clients en attente, besoin de chacun, ce que vous avez envoyé et ce qui m'attend."
+msgid "Make a page about my customers from my live lists:\n"
+"- How many wrote today, how many nobody has answered, how many are new\n"
+"- Who has waited longest\n"
+"- A table of everyone: name, status, who answers, what they need, last message\n"
+"Change this to what you want to follow."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
@@ -15834,6 +15844,11 @@ msgstr "Jamais utilisée"
 msgid "New"
 msgstr "Nouveau"
 
+#. placeholder {0}: fresh.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New ({0})"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New API key"
 msgstr "Nouvelle clé d'API"
@@ -15868,7 +15883,6 @@ msgstr "Nouvelle carte"
 msgid "New contact"
 msgstr "Nouveau contact"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
 msgstr "Nouveau client. Qui répond ?"
@@ -15952,6 +15966,10 @@ msgstr "Nouvelle organisation"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "New password"
 msgstr "Nouveau mot de passe"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New person. {botName} waits until you choose who answers."
+msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/spaces.tsx
@@ -16592,6 +16610,10 @@ msgstr "Aucune utilisation pour cette sélection."
 msgid "No website and password columns found."
 msgstr "Aucune colonne de site web et de mot de passe trouvée."
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Nobody here right now."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody on this account. I answer myself"
 msgstr ""
@@ -16928,6 +16950,10 @@ msgstr "Désactivé"
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr ""
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: the bot answers anyone who writes. On: it waits until you choose who answers them."
+msgstr ""
+
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
 msgstr "Travail de bureau"
@@ -17136,6 +17162,11 @@ msgstr "Vous seul pouvez utiliser cette connexion. Pour la partager avec les mem
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Open"
 msgstr "Ouvrir"
+
+#. placeholder {0}: open.title
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Open {0} in a new tab"
+msgstr ""
 
 #. placeholder {0}: new URL(server).host
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -17701,6 +17732,7 @@ msgstr "Titre de la page"
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/Shop.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pages"
 msgstr "Pages"
 
@@ -18176,6 +18208,11 @@ msgstr "Photo {0} sur {1}"
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Photo library"
 msgstr "Photothèque"
+
+#. placeholder {0}: chat.name || chat.preview
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Pick {0}"
+msgstr ""
 
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Pick {GROUP_MEMBER_MIN}–{GROUP_MEMBER_MAX}"
@@ -22162,6 +22199,7 @@ msgstr "Raccourcissez le brouillon ou retirez un article avant de passer la comm
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Show"
 msgstr "Afficher"
 
@@ -23804,10 +23842,6 @@ msgstr "Le bot répond"
 msgid "The bot answers everything"
 msgstr ""
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot answers someone who writes for the first time once you let it."
-msgstr ""
-
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -23845,6 +23879,10 @@ msgstr ""
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"
 msgstr "Le bot a créé cette image pour eux"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
@@ -26970,8 +27008,17 @@ msgstr "Les LLM utilisés par vos bots."
 msgid "Which one?"
 msgstr "Lequel ?"
 
+#. placeholder {0}: nameOf(chat)
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers {0}"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Who answers customers?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers the people you picked?"
 msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -27147,6 +27194,10 @@ msgstr "Écrire le fichier"
 msgid "Write manually"
 msgstr "Écrire manuellement"
 
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Write the request with me"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
 msgstr "Écrire à {name}"
@@ -27291,10 +27342,6 @@ msgstr "Vous pouvez fermer cette fenêtre."
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "Vous pouvez rester connecté à {MAX_SIGNED_IN_ACCOUNTS} comptes au maximum. En ajouter un autre déconnecte celui que vous avez utilisé il y a le plus longtemps."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "You can take over a single customer or group in Customers."
-msgstr "Vous pouvez reprendre la main sur un client ou un groupe dans Clients."
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

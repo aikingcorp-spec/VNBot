@@ -551,6 +551,10 @@ msgstr "{botCount, plural, other {Hapus {name} dan # bot miliknya?}}"
 msgid "{botName} is answering."
 msgstr "{botName} sedang menjawab."
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "{botName} is switched off for this account. You answer."
+msgstr ""
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} sedang menggunakannya"
@@ -2317,6 +2321,7 @@ msgstr "Ekosistem AIKING"
 #: apps/web/src/components/audit/AuditFilters.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "All"
 msgstr "Semua"
 
@@ -2368,6 +2373,10 @@ msgstr "Semua model"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "All organizations"
 msgstr "Semua organisasi"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "All pages"
+msgstr ""
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "All plugins"
@@ -3195,7 +3204,7 @@ msgid "Ask first"
 msgstr "Tanya dulu"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me about new customers first"
+msgid "Ask me about new people first"
 msgstr ""
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
@@ -3922,14 +3931,6 @@ msgstr "Tindakan bot"
 msgid "Bot answers customers"
 msgstr ""
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers in this group"
-msgstr "Bot menjawab di grup ini"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers this customer"
-msgstr "Bot menjawab pelanggan ini"
-
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -4007,6 +4008,15 @@ msgstr "Pesan bot"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Bot models"
 msgstr "Model bot"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies"
+msgstr ""
+
+#. placeholder {0}: picked.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies ({0})"
+msgstr ""
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Bot screen"
@@ -7041,10 +7051,6 @@ msgstr "Tidak dapat menyetujui server ini"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "Tidak dapat mengarsipkan bot"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Could not ask {botName}"
-msgstr "Tidak dapat meminta {botName}"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -12114,6 +12120,10 @@ msgstr ""
 msgid "For example sending mail, spending money or deleting files."
 msgstr ""
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "For one person or group, open them in Customers and choose Bot replies or I reply."
+msgstr ""
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "Paksa mulai ulang"
@@ -13016,6 +13026,10 @@ msgstr "Saya punya, hubungkan"
 msgid "I need a VAT invoice"
 msgstr "Saya memerlukan faktur PPN"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "I reply"
+msgstr ""
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I use another AI"
 msgstr "Saya menggunakan AI lain"
@@ -13558,10 +13572,6 @@ msgstr "Tidak dapat dibuka. Coba lagi dari bilah samping."
 #: apps/web/src/pages/PageAppPage.tsx
 msgid "It may have been deleted, or it belongs to someone else."
 msgstr "Mungkin sudah dihapus, atau milik orang lain."
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr "Menampilkan toko Anda secara langsung. Setelah siap, halaman muncul di sini untuk disematkan di toko. Daftar pelanggan langsung hanya terlihat oleh Anda meski halaman dibagikan."
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "It takes a moment. You can wait for it here, or go on and come back to it."
@@ -14663,10 +14673,6 @@ msgstr "Memori utama"
 msgid "Main model"
 msgstr "Model utama"
 
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a \"Today at the shop\" page"
-msgstr "Buat halaman \"Hari ini di toko\""
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
 msgstr "Buat bot tersendiri di Zalo. Paling mudah."
@@ -14685,8 +14691,12 @@ msgid "Make a new code"
 msgstr "Buat kode baru"
 
 #: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr "Buat halaman \"Hari ini di toko\" dari daftar toko langsung saya: pelanggan yang menunggu, kebutuhan masing-masing, yang sudah dikirim, dan yang memerlukan saya."
+msgid "Make a page about my customers from my live lists:\n"
+"- How many wrote today, how many nobody has answered, how many are new\n"
+"- Who has waited longest\n"
+"- A table of everyone: name, status, who answers, what they need, last message\n"
+"Change this to what you want to follow."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
@@ -15828,6 +15838,11 @@ msgstr "Belum pernah digunakan"
 msgid "New"
 msgstr "Baru"
 
+#. placeholder {0}: fresh.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New ({0})"
+msgstr ""
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New API key"
 msgstr "Kunci API baru"
@@ -15862,7 +15877,6 @@ msgstr "Kartu baru"
 msgid "New contact"
 msgstr "Kontak baru"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
 msgstr "Pelanggan baru. Siapa yang menjawab?"
@@ -15946,6 +15960,10 @@ msgstr "Organisasi baru"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "New password"
 msgstr "Kata sandi baru"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New person. {botName} waits until you choose who answers."
+msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/spaces.tsx
@@ -16586,6 +16604,10 @@ msgstr "Tidak ada penggunaan untuk pilihan ini."
 msgid "No website and password columns found."
 msgstr "Kolom situs web dan kata sandi tidak ditemukan."
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Nobody here right now."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody on this account. I answer myself"
 msgstr ""
@@ -16922,6 +16944,10 @@ msgstr "Nonaktif"
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr ""
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: the bot answers anyone who writes. On: it waits until you choose who answers them."
+msgstr ""
+
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
 msgstr "Pekerjaan kantor"
@@ -17130,6 +17156,11 @@ msgstr "Hanya Anda yang dapat menggunakan koneksi ini. Untuk membagikannya denga
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Open"
 msgstr "Buka"
+
+#. placeholder {0}: open.title
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Open {0} in a new tab"
+msgstr ""
 
 #. placeholder {0}: new URL(server).host
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -17695,6 +17726,7 @@ msgstr "Judul halaman"
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/Shop.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pages"
 msgstr "Halaman"
 
@@ -18170,6 +18202,11 @@ msgstr "Foto {0} dari {1}"
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Photo library"
 msgstr "Galeri foto"
+
+#. placeholder {0}: chat.name || chat.preview
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Pick {0}"
+msgstr ""
 
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Pick {GROUP_MEMBER_MIN}–{GROUP_MEMBER_MAX}"
@@ -22156,6 +22193,7 @@ msgstr "Persingkat draf atau hapus satu item sebelum checkout."
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Show"
 msgstr "Tampilkan"
 
@@ -23798,10 +23836,6 @@ msgstr "Bot menjawab"
 msgid "The bot answers everything"
 msgstr ""
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot answers someone who writes for the first time once you let it."
-msgstr ""
-
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -23839,6 +23873,10 @@ msgstr ""
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"
 msgstr "Bot membuat gambar ini untuk mereka"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
+msgstr ""
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
@@ -26964,8 +27002,17 @@ msgstr "LLM mana yang digunakan bot Anda."
 msgid "Which one?"
 msgstr "Yang mana?"
 
+#. placeholder {0}: nameOf(chat)
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers {0}"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Who answers customers?"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers the people you picked?"
 msgstr ""
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -27141,6 +27188,10 @@ msgstr "Tulis file"
 msgid "Write manually"
 msgstr "Tulis manual"
 
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Write the request with me"
+msgstr ""
+
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
 msgstr "Tulis ke {name}"
@@ -27285,10 +27336,6 @@ msgstr "Anda dapat menutup jendela ini."
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "Anda dapat tetap masuk ke hingga {MAX_SIGNED_IN_ACCOUNTS} akun. Menambahkan akun lain akan mengeluarkan Anda dari akun yang paling lama tidak digunakan."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "You can take over a single customer or group in Customers."
-msgstr "Anda dapat mengambil alih satu pelanggan atau grup di Pelanggan."
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

@@ -79,6 +79,7 @@ export async function listCustomerChats(
       workspaceId: true,
       participantNames: true,
       channelPaused: true,
+      createdAt: true,
       updatedAt: true,
       conversationId: true,
       botId: true,
@@ -122,6 +123,24 @@ export async function listCustomerChats(
       : message.role === "bot" || message.clientNonce?.startsWith(TRANSCRIPT_KEY);
   const aside = (id: string, kind: string) =>
     asides.find((row) => row.externalConversationId === id && row.kind === kind);
+  const last = new Map(threads.map((row) => [row.id, row.thread?.messages.find(said)]));
+  // The shop's own words, written in its own app, are mirrored just like the customer's.
+  const writers = await prisma.externalMessage.findMany({
+    where: {
+      externalConversationId: { in: ids },
+      threadMessageId: { in: [...last.values()].flatMap((message) => message?.id ?? []) },
+    },
+    select: { threadMessageId: true, senderId: true },
+  });
+  const waitingSince = (row: (typeof rows)[number]) => {
+    const message = last.get(row.id);
+    const writer = writers.find(({ threadMessageId }) => threadMessageId === message?.id);
+    if (!message || !writer) return null;
+    const [customer, kind] = row.externalKey.split(":").toReversed();
+    return kind === "group" || writer.senderId === customer
+      ? message.createdAt.toISOString()
+      : null;
+  };
   return threads.flatMap((row) =>
     row.thread
       ? {
@@ -131,7 +150,7 @@ export async function listCustomerChats(
           group: row.externalKey.startsWith("group:"),
           botId: row.botId,
           botName: row.bot.name,
-          preview: previewFromBlocks(row.thread.messages.find(said)?.blocks),
+          preview: previewFromBlocks(last.get(row.id)?.blocks),
           unread: unreadFor(row.thread),
           paused: Boolean(row.channelPaused),
           note: notes.get(row.id) ?? null,
@@ -142,6 +161,8 @@ export async function listCustomerChats(
           channelId: `${row.provider}/${row.workspaceId}`,
           isNew: aside(row.id, NEW_CUSTOMER) !== undefined,
           about: aside(row.id, CUSTOMER_ABOUT)?.summary ?? null,
+          waitingSince: waitingSince(row),
+          createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
         }
       : [],

@@ -34,6 +34,10 @@ const CustomerChatSchema = z.object({
   isNew: z.boolean(),
   /** What the owner told the bot about this customer alone. */
   about: z.string().nullable(),
+  /** When they wrote what nobody has answered yet; null once someone has. */
+  waitingSince: z.string().nullable(),
+  /** When they first wrote. */
+  createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type CustomerChat = z.infer<typeof CustomerChatSchema>;

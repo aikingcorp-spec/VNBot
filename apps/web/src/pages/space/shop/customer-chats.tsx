@@ -16,24 +16,24 @@ import {
   Badge,
   BotAvatar,
   Button,
+  Checkbox,
   cn,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  Field,
-  FieldLabel,
   OptionSelect,
   SectionHeading,
   Spinner,
-  Switch,
   Textarea,
+  ToggleGroup,
+  ToggleGroupItem,
   toast,
 } from "@rakazo/ui-web";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../components/Notice";
 import { getMaxUploadSizeBytes } from "../../../lib/bootstrap";
@@ -44,7 +44,6 @@ import { selectedSpaceId } from "../../../lib/query/rpc";
 import { ZaloIcon } from "../../plugins/zalo-view";
 import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
-import { WhoAnswers } from "./today";
 
 /** What the owner is writing to one customer; the same nonce never sends twice. */
 export type ReplyDraft = { text: string; files: { id: string; name: string }[]; nonce: string };
@@ -80,7 +79,24 @@ export function CustomerChats({
   // Every account's customers in one list; only a shop with several needs to tell them apart.
   const accounts = new Map((chats.data ?? []).map((chat) => [chat.channelId, accountOf(chat)]));
   const [only, setOnly] = useState("");
-  const shown = (chats.data ?? []).filter(({ channelId }) => !only || channelId === only);
+  const ofAccount = (chats.data ?? []).filter(({ channelId }) => !only || channelId === only);
+  const fresh = ofAccount.filter(({ isNew }) => isNew);
+  const [view, setView] = useState<View>("all");
+  // The last new person decided about leaves nothing to look at there.
+  const shownView = view === "new" && fresh.length === 0 ? "all" : view;
+  const shown = ofAccount.filter((chat) => inView(chat, shownView));
+  // Everyone new is meant until the person takes someone out.
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const picked = fresh.filter(({ id, shopOff }) => !left.has(id) && !shopOff);
+  const decide = useSave({
+    save: async (paused: boolean, client) => {
+      for (const { id } of picked)
+        await client.messaging.customers.setPaused({ chatId: id, paused });
+    },
+    stale: [queries.messaging.customers.key()],
+    onSaved: () => setLeft(new Set()),
+    failed: t`Could not change who answers`,
+  });
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_minmax(0,1fr)]">
       <section
@@ -136,9 +152,82 @@ export function CustomerChats({
                 />
               </div>
             ) : null}
+            <ToggleGroup
+              size="sm"
+              spacing={1}
+              className="mb-2 flex-wrap px-1"
+              aria-label={t`Show`}
+              value={[shownView]}
+              onValueChange={([next]) => {
+                if (next) setView(next as View);
+              }}
+            >
+              <ToggleGroupItem value="all">
+                <Trans>All</Trans>
+              </ToggleGroupItem>
+              {fresh.length ? (
+                <ToggleGroupItem value="new">
+                  <Trans>New ({fresh.length})</Trans>
+                </ToggleGroupItem>
+              ) : null}
+              <ToggleGroupItem value="bot">
+                <Trans>Bot replies</Trans>
+              </ToggleGroupItem>
+              <ToggleGroupItem value="me">
+                <Trans>I reply</Trans>
+              </ToggleGroupItem>
+            </ToggleGroup>
+            {shownView === "new" ? (
+              <div
+                data-testid="customers-decide"
+                className="mb-2 space-y-2 rounded-xl border border-border bg-card p-3"
+              >
+                <p className="text-body-sm">
+                  <Trans>Who answers the people you picked?</Trans>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    disabled={!picked.length || decide.pending}
+                    onClick={() => decide.run(false)}
+                  >
+                    <Trans>Bot replies ({picked.length})</Trans>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!picked.length || decide.pending}
+                    onClick={() => decide.run(true)}
+                  >
+                    <Trans>I reply</Trans>
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+            {shown.length ? null : (
+              <p className="p-3 text-body-sm text-muted-foreground">
+                <Trans>Nobody here right now.</Trans>
+              </p>
+            )}
             <ul className="flex flex-col gap-0.5" aria-label={t`Customers`}>
               {shown.map((chat) => (
-                <li key={chat.id}>
+                <li key={chat.id} className="flex items-center gap-1">
+                  {shownView === "new" ? (
+                    <Checkbox
+                      className="ms-1.5"
+                      aria-label={t`Pick ${chat.name || chat.preview}`}
+                      checked={!left.has(chat.id) && !chat.shopOff}
+                      disabled={chat.shopOff || decide.pending}
+                      onCheckedChange={(on) =>
+                        setLeft((now) => {
+                          const next = new Set(now);
+                          if (on === true) next.delete(chat.id);
+                          else next.add(chat.id);
+                          return next;
+                        })
+                      }
+                    />
+                  ) : null}
                   <CustomerRow
                     chat={chat}
                     account={accounts.size > 1 ? accountOf(chat) : null}
@@ -169,6 +258,13 @@ export function CustomerChats({
       </section>
     </div>
   );
+}
+
+type View = "all" | "new" | "bot" | "me";
+function inView(chat: CustomerChat, view: View) {
+  if (view === "all") return true;
+  if (view === "new" || chat.isNew) return view === "new" && chat.isNew;
+  return (view === "me") === (chat.paused || chat.shopOff);
 }
 
 const isZalo = (chat: CustomerChat) => chat.provider.startsWith("zalo");
@@ -262,7 +358,6 @@ function CustomerThread({
   const queries = useSpaceQueries();
   const nameOf = useCustomerName();
   const { botName } = chat;
-  const switchId = useId();
   const bot = useQuery(queries.bots.list.queryOptions()).data?.find(({ id }) => id === chat.botId);
   const pages = useInfiniteQuery(
     queries.messaging.customers.messages.infiniteOptions({
@@ -323,6 +418,26 @@ function CustomerThread({
             </p>
           ) : null}
         </div>
+        <ToggleGroup
+          variant="segmented"
+          size="sm"
+          spacing={1}
+          className="shrink-0"
+          aria-label={t`Who answers ${nameOf(chat)}`}
+          data-testid="customer-answers"
+          value={chat.isNew ? [] : [chat.paused || chat.shopOff ? "me" : "bot"]}
+          disabled={pause.pending || chat.shopOff}
+          onValueChange={([next]) => {
+            if (next) pause.run(next === "me");
+          }}
+        >
+          <ToggleGroupItem value="bot">
+            <Trans>Bot replies</Trans>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="me">
+            <Trans>I reply</Trans>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </header>
       <About chat={chat} />
       {chat.note ? (
@@ -388,33 +503,16 @@ function CustomerThread({
           />
         )}
         <p role="status" className="min-w-0 flex-1 text-body">
-          {chat.isNew ? (
-            <Trans>New customer. Who answers?</Trans>
-          ) : chat.paused || chat.shopOff ? (
+          {chat.shopOff ? (
+            <Trans>{botName} is switched off for this account. You answer.</Trans>
+          ) : chat.isNew ? (
+            <Trans>New person. {botName} waits until you choose who answers.</Trans>
+          ) : chat.paused ? (
             <Trans>You are answering. {botName} is resting.</Trans>
           ) : (
             <Trans>{botName} is answering.</Trans>
           )}
         </p>
-        {chat.isNew ? (
-          <WhoAnswers chatId={chat.id} botName={botName} off={chat.shopOff} />
-        ) : (
-          <Field orientation="horizontal" className="w-fit gap-2">
-            <FieldLabel htmlFor={switchId} className="font-normal">
-              {chat.group ? (
-                <Trans>Bot answers in this group</Trans>
-              ) : (
-                <Trans>Bot answers this customer</Trans>
-              )}
-            </FieldLabel>
-            <Switch
-              id={switchId}
-              checked={!chat.paused && !chat.shopOff}
-              disabled={pause.pending || chat.shopOff}
-              onCheckedChange={(answers) => pause.run(!answers)}
-            />
-          </Field>
-        )}
       </footer>
     </>
   );

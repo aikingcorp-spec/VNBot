@@ -557,6 +557,10 @@ msgstr "{botCount, plural, one {Xóa {name} cùng # bot trong đó?} other {Xóa
 msgid "{botName} is answering."
 msgstr "{botName} đang trả lời."
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "{botName} is switched off for this account. You answer."
+msgstr "{botName} đang tắt ở tài khoản này. Bạn trả lời."
+
 #: apps/web/src/pages/shell/computers/use-computer-controls.tsx
 msgid "{busyBotName} is using it"
 msgstr "{busyBotName} đang dùng nó"
@@ -2323,6 +2327,7 @@ msgstr "Hệ sinh thái AIKING"
 #: apps/web/src/components/audit/AuditFilters.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/plugins/integrations-home.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "All"
 msgstr "Tất cả"
 
@@ -2374,6 +2379,10 @@ msgstr "Tất cả mô hình"
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "All organizations"
 msgstr "Tất cả tổ chức"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "All pages"
+msgstr "Tất cả trang"
 
 #: apps/web/src/pages/plugins/integrations-home.tsx
 msgid "All plugins"
@@ -3201,8 +3210,8 @@ msgid "Ask first"
 msgstr "Hỏi trước"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me about new customers first"
-msgstr "Khách mới thì hỏi tôi trước"
+msgid "Ask me about new people first"
+msgstr "Người mới thì chờ tôi duyệt"
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
@@ -3928,14 +3937,6 @@ msgstr "Thao tác bot"
 msgid "Bot answers customers"
 msgstr "Bot trả lời khách"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers in this group"
-msgstr "Bot trả lời trong nhóm này"
-
-#: apps/web/src/pages/space/shop/customer-chats.tsx
-msgid "Bot answers this customer"
-msgstr "Bot trả lời khách này"
-
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -4013,6 +4014,15 @@ msgstr "Tin nhắn của bot"
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 msgid "Bot models"
 msgstr "Mô hình của bot"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies"
+msgstr "Bot nhắn"
+
+#. placeholder {0}: picked.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Bot replies ({0})"
+msgstr "Bot nhắn ({0})"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Bot screen"
@@ -7047,10 +7057,6 @@ msgstr "Không thể phê duyệt máy chủ này"
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 msgid "Could not archive bot"
 msgstr "Không thể lưu trữ bot"
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Could not ask {botName}"
-msgstr "Không nhờ được {botName}"
 
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Could not attach files"
@@ -12120,6 +12126,10 @@ msgstr "Ví dụ đọc Gmail, thêm lịch, trả lời khách trên Zalo."
 msgid "For example sending mail, spending money or deleting files."
 msgstr "Ví dụ gửi thư, tiêu tiền hoặc xóa tệp."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "For one person or group, open them in Customers and choose Bot replies or I reply."
+msgstr "Muốn chọn riêng cho một người hay một nhóm, mở họ trong mục Khách hàng rồi bấm Bot nhắn hoặc Tôi nhắn."
+
 #: apps/web/src/components/computers/ComputerRestartButton.tsx
 msgid "Force restart"
 msgstr "Buộc khởi động lại"
@@ -13022,6 +13032,10 @@ msgstr "Có rồi, kết nối"
 msgid "I need a VAT invoice"
 msgstr "Tôi cần hóa đơn VAT"
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "I reply"
+msgstr "Tôi nhắn"
+
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "I use another AI"
 msgstr "Mình dùng AI khác"
@@ -13564,10 +13578,6 @@ msgstr "Không thể mở. Hãy thử lại từ thanh bên."
 #: apps/web/src/pages/PageAppPage.tsx
 msgid "It may have been deleted, or it belongs to someone else."
 msgstr "Có thể đã bị xóa hoặc thuộc về người khác."
-
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
-msgstr "Trang luôn theo số liệu mới nhất của cửa hàng. Làm xong, trang nằm ở đây để bạn ghim. Danh sách khách chỉ mình bạn thấy, kể cả khi bạn chia sẻ trang."
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "It takes a moment. You can wait for it here, or go on and come back to it."
@@ -14669,10 +14679,6 @@ msgstr "Bộ nhớ chính"
 msgid "Main model"
 msgstr "Mô hình chính"
 
-#: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a \"Today at the shop\" page"
-msgstr "Làm trang \"Cửa hàng hôm nay\""
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Make a bot of its own on Zalo. Easiest."
 msgstr "Tạo một con bot riêng trên Zalo. Dễ nhất."
@@ -14691,8 +14697,16 @@ msgid "Make a new code"
 msgstr "Tạo mã mới"
 
 #: apps/web/src/pages/space/shop/pages.tsx
-msgid "Make a page \"Today at the shop\" from my live shop lists: customers waiting, what each needs, what you sent and what needs me."
-msgstr "Làm trang \"Cửa hàng hôm nay\" từ số liệu mới nhất của cửa hàng: khách đang chờ, mỗi người cần gì, bot đã gửi gì và việc nào cần tôi."
+msgid "Make a page about my customers from my live lists:\n"
+"- How many wrote today, how many nobody has answered, how many are new\n"
+"- Who has waited longest\n"
+"- A table of everyone: name, status, who answers, what they need, last message\n"
+"Change this to what you want to follow."
+msgstr "Làm giúp tôi một trang về khách, lấy từ danh sách khách trực tiếp của tôi:\n"
+"- Hôm nay bao nhiêu người nhắn, bao nhiêu người chưa ai trả lời, bao nhiêu người mới\n"
+"- Ai đang chờ lâu nhất\n"
+"- Bảng tất cả mọi người: tên, tình trạng, ai đang nhắn, cần gì, lần cuối nhắn\n"
+"Sửa lại theo những gì tôi muốn theo dõi."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Make a picture for a customer"
@@ -15834,6 +15848,11 @@ msgstr "Chưa dùng"
 msgid "New"
 msgstr "Mới"
 
+#. placeholder {0}: fresh.length
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New ({0})"
+msgstr "Mới ({0})"
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "New API key"
 msgstr "Khóa API mới"
@@ -15868,7 +15887,6 @@ msgstr "Thẻ mới"
 msgid "New contact"
 msgstr "Liên hệ mới"
 
-#: apps/web/src/pages/space/shop/customer-chats.tsx
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "New customer. Who answers?"
 msgstr "Khách mới. Ai trả lời?"
@@ -15952,6 +15970,10 @@ msgstr "Tổ chức mới"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "New password"
 msgstr "Mật khẩu mới"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "New person. {botName} waits until you choose who answers."
+msgstr "Người mới. {botName} đang chờ bạn chọn ai nhắn."
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/spaces.tsx
@@ -16592,6 +16614,10 @@ msgstr "Không có dữ liệu sử dụng cho lựa chọn này."
 msgid "No website and password columns found."
 msgstr "Không tìm thấy cột trang web và mật khẩu."
 
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Nobody here right now."
+msgstr "Chưa có ai ở đây."
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Nobody on this account. I answer myself"
 msgstr "Tắt riêng tài khoản này, tôi tự trả lời"
@@ -16928,6 +16954,10 @@ msgstr "Tắt"
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr "Tắt thì mình không trả lời ai ở mọi tài khoản. Bật lại thì từng tài khoản về như cũ."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Off: the bot answers anyone who writes. On: it waits until you choose who answers them."
+msgstr "Tắt: ai nhắn tới bot cũng trả lời. Bật: bot chờ bạn chọn ai nhắn với họ."
+
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
 msgstr "Việc văn phòng"
@@ -17136,6 +17166,11 @@ msgstr "Chỉ bạn có thể dùng kết nối này. Để chia sẻ với các
 #: apps/web/src/pages/space/collection-dialogs.tsx
 msgid "Open"
 msgstr "Mở"
+
+#. placeholder {0}: open.title
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Open {0} in a new tab"
+msgstr "Mở {0} trong tab mới"
 
 #. placeholder {0}: new URL(server).host
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -17701,6 +17736,7 @@ msgstr "Tên trang"
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 #: apps/web/src/pages/space/Shop.tsx
+#: apps/web/src/pages/space/shop/pages.tsx
 msgid "Pages"
 msgstr "Trang"
 
@@ -18176,6 +18212,11 @@ msgstr "Ảnh {0}/{1}"
 #: apps/mobile/lib/thread/send/thread-attachments.ts
 msgid "Photo library"
 msgstr "Thư viện ảnh"
+
+#. placeholder {0}: chat.name || chat.preview
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Pick {0}"
+msgstr "Chọn {0}"
 
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Pick {GROUP_MEMBER_MIN}–{GROUP_MEMBER_MAX}"
@@ -22167,6 +22208,7 @@ msgstr "Hãy rút ngắn bản nháp hoặc gỡ bớt một mục trước khi 
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Show"
 msgstr "Hiện"
 
@@ -23809,10 +23851,6 @@ msgstr "Bot trả lời"
 msgid "The bot answers everything"
 msgstr "Bot tự trả lời hết"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot answers someone who writes for the first time once you let it."
-msgstr "Người nhắn lần đầu thì bot chờ bạn cho phép rồi mới trả lời."
-
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "The bot can use the file but won't see the picture."
@@ -23850,6 +23888,10 @@ msgstr "Bot chỉ đang tắt ở: {0}."
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot made this picture for them"
 msgstr "Bot làm ảnh này cho khách"
+
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
+msgstr "Bot làm trang một lần. Sau đó trang tự đếm khách và tự cập nhật, không tốn AI. Danh sách khách chỉ hiện với bạn, kể cả khi bạn chia sẻ trang."
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
@@ -26975,9 +27017,18 @@ msgstr "Mô hình AI bot sử dụng."
 msgid "Which one?"
 msgstr "Bạn muốn mở mục nào?"
 
+#. placeholder {0}: nameOf(chat)
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers {0}"
+msgstr "Ai nhắn với {0}"
+
 #: apps/web/src/pages/space/shop/care.tsx
 msgid "Who answers customers?"
 msgstr "Ai trả lời khách?"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Who answers the people you picked?"
+msgstr "Ai nhắn với những người đã chọn?"
 
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
@@ -27152,6 +27203,10 @@ msgstr "Ghi tệp"
 msgid "Write manually"
 msgstr "Viết thủ công"
 
+#: apps/web/src/pages/space/shop/pages.tsx
+msgid "Write the request with me"
+msgstr "Soạn sẵn lời nhờ bot"
+
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Write to {name}"
 msgstr "Nhắn cho {name}"
@@ -27296,10 +27351,6 @@ msgstr "Bạn có thể đóng cửa sổ này."
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
 msgid "You can stay signed in to up to {MAX_SIGNED_IN_ACCOUNTS} accounts. Adding another signs out of the one you used longest ago."
 msgstr "Bạn có thể đăng nhập cùng lúc tối đa {MAX_SIGNED_IN_ACCOUNTS} tài khoản. Thêm tài khoản khác sẽ đăng xuất tài khoản bạn lâu nhất chưa dùng."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "You can take over a single customer or group in Customers."
-msgstr "Muốn tự trả lời riêng một khách hay một nhóm, vào mục Khách hàng."
 
 #: apps/mobile/app/paywall.tsx
 msgid "You can try VNBot with your credits. When they run out, connect your own AI or buy more credits."

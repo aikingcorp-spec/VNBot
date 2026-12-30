@@ -31,6 +31,8 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     channelId: id === "c2" ? "zalo/bot" : "zalo/sample",
     isNew: id === "c3",
     about: null,
+    waitingSince: null,
+    createdAt: new Date(now - minutes * 60_000).toISOString(),
     updatedAt: new Date(now - minutes * 60_000).toISOString(),
   });
   const chats = [
@@ -225,7 +227,12 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   const answering = view.getByTestId("customer-answering");
   await expect(answering.getByRole("status")).toContainText("đang trả lời");
   await captureScreenshot(page, testInfo, "customers");
-  await answering.getByRole("switch", { name: "Bot trả lời khách này" }).click();
+  const who = view.getByTestId("customer-answers");
+  await expect(who.getByRole("button", { name: "Bot nhắn" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await who.getByRole("button", { name: "Tôi nhắn" }).click();
   await expect(answering.getByRole("status")).toContainText("Bạn đang trả lời");
   await expect(view.getByTestId("customer-row").first()).toContainText("Bạn trả lời");
   await answering.getByRole("textbox").fill("Dạ còn 2 cái size M, em giữ cho chị nha");
@@ -234,8 +241,11 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await expect(answering.getByRole("textbox")).toHaveValue("");
   await expect(view.getByRole("button", { name: "Gửi lại", exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "customers-taken-over");
-  await answering.getByRole("switch", { name: "Bot trả lời khách này" }).click();
-  await expect(answering.getByRole("switch", { name: "Bot trả lời khách này" })).toBeChecked();
+  await who.getByRole("button", { name: "Bot nhắn" }).click();
+  await expect(who.getByRole("button", { name: "Bot nhắn" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await page.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(page, testInfo, "customers-phone-chat");
