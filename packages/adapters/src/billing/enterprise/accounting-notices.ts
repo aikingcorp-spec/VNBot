@@ -13,7 +13,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
-import { emailNeverSent } from "../email/email-provider.js";
+import { emailNeverSent } from "../../email/email-provider.js";
 
 const SEND_TIMEOUT_MS = 12_000;
 const BACKUP_DELAY_MS = 20_000;
