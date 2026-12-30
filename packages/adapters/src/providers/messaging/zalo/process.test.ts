@@ -165,8 +165,14 @@ async function personalSource() {
         import { Zalo } from "zca-js";
         import "./child.ts";
         globalThis.fetch = () => { throw new Error("offline"); };
+        const flags = ["--permission", "--max-old-space-size=384", "--max-semi-space-size=1", "--optimize-for-size"];
+        if (!flags.every(flag=>process.execArgv.includes(flag)) ||
+          process.permission.has("fs.read") || process.permission.has("child") ||
+          process.env.DATABASE_URL || process.env.NODE_OPTIONS) throw new Error("unsafe channel");
         const listeners = [];
         Zalo.prototype.login = async function({cookie}) {
+          if ([...process.execArgv, ...process.argv, ...Object.values(process.env)].some(
+            value=>value.includes(JSON.stringify(cookie)))) throw new Error("exposed credentials");
           const jar = this.parseCookies(cookie);
           const id = jar.getCookiesSync("https://example.test")[0].value;
           if (id === "failure") throw new Error("synthetic-private-error");
@@ -296,6 +302,7 @@ const tagged = `
     if(command.type==="send")process.exit(1);
     if(command.type==="stop" && account===3) return;
     if(command.type==="setup" && account===1) {
+      process.send({v:1,account:2,id:randomUUID(),event:{type:"recovering"}});
       for(let i=0;i<257;i++)process.send({v:1,account,id:randomUUID(),event:{type:"recovering"}});
       return;
     }
@@ -320,6 +327,7 @@ it("limits outstanding events per account, rejects stale frames and forces out a
   const healthyEvents: Event[] = [];
   const healthy = program.open(async (e) => {
     healthyEvents.push(e);
+    await blocked.promise;
   }, controller.signal);
   await healthy.call({ type: "describe" });
   try {
@@ -327,7 +335,7 @@ it("limits outstanding events per account, rejects stale frames and forces out a
     await busy.exited;
     expect(seen).toBe(256);
     expect(await healthy.call({ type: "health" })).toEqual({ handle });
-    expect(healthyEvents).toEqual([]);
+    expect(healthyEvents).toEqual([{ type: "recovering" }]);
     const stuck = new AbortController();
     const unresponsive = program.open(async () => {}, stuck.signal);
     await unresponsive.call({ type: "describe" });
