@@ -7,14 +7,45 @@ import type {
   CustomerMessage,
 } from "@rakazo/contracts";
 import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
-import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
+import {
+  activeBotId,
+  captureScreenshot,
+  completeOnboarding,
+  rpc,
+  signup,
+} from "../helpers/helpers";
 
 test("the owner reads a customer's chat, takes it over and gives it back", async ({
   page,
 }, testInfo) => {
+  test.slow();
   await signup(page, `customers-${Date.now()}@rakazo.test`, "password12", "Shop Owner");
   await completeOnboarding(page);
   const [bot] = await rpc<Bot[]>(page, "bots/list", undefined);
+  // A page the bot made earlier, from the shop's live lists.
+  const source = `/* page-sources
+{"customers":{"collection":"shop-customers"}}
+*/
+export default function Shop() {
+  const customers = useCollection("customers");
+  const count = String(customers.records.length);
+  return (
+    <Page title="Hôm nay" lang="vi">
+      <Metrics variant="card" metrics={[{ value: count, label: "Khách", icon: "users" }]} />
+      <Section heading="Mọi người"><RecordTable list={customers} add={false} /></Section>
+    </Page>
+  );
+}`;
+  await page
+    .getByTestId("composer-bar")
+    .locator("textarea")
+    .fill(`call save_page with ${JSON.stringify({ title: "Hôm nay", source })}\nthen say Done.`);
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("page-card")).toHaveCount(1, { timeout: 30_000 });
+  const { items } = await rpc<{ items: { id: string }[] }>(page, "pages/list", {
+    botId: activeBotId(page),
+  });
+  const [made] = items;
   const now = Date.now();
   const chat = (id: string, name: string, preview: string, minutes: number): CustomerChat => ({
     id,
@@ -134,7 +165,16 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
       saveCare: channel,
       actions,
       decide: actions[0],
-      pages: [],
+      pages: [
+        {
+          id: made!.id,
+          title: "Hôm nay",
+          icon: null,
+          iconColor: null,
+          pinned: true,
+          updatedAt: new Date(now).toISOString(),
+        },
+      ],
     };
     const answer = others[name]
       ? others[name]
@@ -170,6 +210,13 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await expect(waiting).toContainText("Bot đã soạn câu này, chờ bạn gửi");
   await expect(view.getByTestId("shop-journal")).toHaveCount(2);
   await captureScreenshot(page, testInfo, "shop-today");
+  // New people can be decided about together, from the list.
+  await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
+  await view.getByRole("button", { name: "Mới (1)", exact: true }).click();
+  await expect(view.getByTestId("customer-row")).toHaveCount(1);
+  await expect(view.getByTestId("customers-decide")).toContainText("Bot nhắn (1)");
+  await captureScreenshot(page, testInfo, "customers-new");
+  await view.getByRole("tab", { name: "Hôm nay" }).click();
   const fresh = view.getByTestId("shop-new-customer");
   await expect(fresh).toContainText("Shop có bán sỉ không ạ?");
   await fresh.getByRole("button", { name: /^Cho .+ trả lời$/ }).click();
@@ -215,7 +262,17 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await expect(all).toBeChecked();
   await expect(view.getByRole("button", { name: "Bật lại", exact: true })).toHaveCount(0);
   await view.getByRole("tab", { name: "Trang", exact: true }).click();
+  // It opens inside the shop, not in another tab.
+  const drawn = view
+    .getByTestId("shop-page")
+    .locator("iframe")
+    .contentFrame()
+    .locator("iframe#preview")
+    .contentFrame();
+  await expect(drawn.getByText("Khách", { exact: true })).toBeVisible({ timeout: 20_000 });
   await captureScreenshot(page, testInfo, "shop-pages");
+  await view.getByRole("button", { name: "Tất cả trang" }).click();
+  await captureScreenshot(page, testInfo, "shop-pages-all");
   await view.getByRole("tab", { name: "Khách hàng", exact: true }).click();
   await expect(view.getByTestId("customer-row")).toHaveCount(3);
   await view.getByRole("button", { name: /Lan Anh/ }).click();
