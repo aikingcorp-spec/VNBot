@@ -77,9 +77,10 @@ for (const width of [390, 1280]) {
       for (let press = 0; press < 8; press++) {
         await expect(ringed).toBeVisible();
         await arrived();
+        // Read first: a place that opens from here on counts as the change waited for below.
+        const said = await tour.textContent();
         if (await next.isVisible()) return next;
         await captureScreenshot(page, testInfo, `${width}-tour-${id}-press-${press}`);
-        const said = await tour.textContent();
         // What it rings may be opening just now; then the next look finds it.
         const box = await ringed.boundingBox();
         if (!box) continue;
