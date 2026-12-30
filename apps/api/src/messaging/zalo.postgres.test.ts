@@ -364,6 +364,42 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
         }),
       );
       expect(JSON.stringify(messages)).not.toContain("Too late");
+      // A staff reply must pass both the outbox and the channel worker during takeover.
+      const staff = await createShop("staff");
+      const { organizationId } = await prisma.space.findUniqueOrThrow({
+        where: { id: shop.spaceId },
+      });
+      const member = {
+        organizationId,
+        userId: staff.userId,
+        role: "member",
+        createdAt: new Date(),
+      };
+      await prisma.member.create({ data: { id: randomUUID(), ...member } });
+      await prisma.spaceMember.upsert({
+        where: { spaceId_userId: { spaceId: shop.spaceId, userId: staff.userId } },
+        create: { id: randomUUID(), spaceId: shop.spaceId, ...member },
+        update: { role: "member" },
+      });
+      await prisma.bot.update({
+        where: { id: shop.botId },
+        data: { access: "space", spaceRole: "user", conversationMode: "shared" },
+      });
+      const teammate = api({ ...staff, spaceId: shop.spaceId }).customers;
+      await teammate.reply({ ...own, nonce: "staff-reply" });
+      await vi.waitFor(() => expect(worker.sends()).toBe(sends + 2), { timeout: 5000 });
+      const staffReply = await prisma.message.findFirstOrThrow({
+        where: { threadId, authorUserId: staff.userId, role: "bot" },
+        select: { id: true },
+      });
+      expect(
+        (await teammate.messages({ chatId })).messages.find(
+          (message) => message.id === staffReply.id,
+        ),
+      ).toMatchObject({
+        from: "shop",
+        delivery: "sent",
+      });
       // Zalo gives no message id here, so it may or may not have arrived.
       await customers.reply({ chatId, text: "Refused", nonce: "reply-2" });
       expect((await customers.messages({ chatId })).messages).toContainEqual(
