@@ -155,15 +155,13 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)(
       await db?.pool.end();
     });
 
-    it("opens no page for a customer, and finishes its answer instead of waiting for the owner", async () => {
+    it("opens no page for a customer, and finishes its answer without a word to the owner", async () => {
       const { runId, results } = await ask("When does the museum open?", [
         "https://museum.example.com/hours",
       ]);
       const run = await system.run.findUniqueOrThrow({ where: { id: runId } });
       expect(run.status).toBe("completed");
-      expect(
-        notify.mock.calls.filter(([sent]) => (sent as { kind: string }).kind !== "completion"),
-      ).toEqual([]);
+      expect(notify).not.toHaveBeenCalled();
       expect(results).toEqual([{ error: expect.any(String) }]);
       expect(requested).toEqual([]);
     });
