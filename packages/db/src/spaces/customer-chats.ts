@@ -2,8 +2,9 @@ import type { Actor, CustomerAction, CustomerChat } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { safeIsSpaceOwner, visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
-import { runAsTenant } from "../database/row-security.js";
+import { runAsSystem, runAsTenant } from "../database/row-security.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
+import { storedMessageBlocks } from "../threads/message-blocks.js";
 import { loadMessageAuthors } from "../threads/messages.js";
 import type { SidebarPreviewMessage } from "../threads/preview-messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
@@ -39,6 +40,58 @@ export async function shopAccess(db: Pick<PrismaClient, "spaceMember">, actor: A
 
 export async function customerChatWhere(db: Pick<PrismaClient, "spaceMember">, actor: Actor) {
   return (await shopAccess(db, actor)).chat;
+}
+
+/** A customer attachment stays private everywhere except its authorized transcript. */
+export async function customerAttachment(
+  prisma: PrismaClient,
+  actor: Actor,
+  botId: string,
+  artifactId: string,
+) {
+  const row = await runAsSystem(
+    "Identify a private customer file for transcript authorization",
+    () =>
+      prisma.artifact.findFirst({
+        where: {
+          id: artifactId,
+          spaceId: actor.spaceId,
+          groupId: null,
+          clientNonce: { startsWith: "teamchat-attachment:" },
+        },
+        select: { userId: true, clientNonce: true },
+      }),
+  );
+  const messageId = row?.clientNonce?.split(":")[1];
+  if (!row || !messageId) return null;
+  // A client can supply a nonce. Only the recorded transcript proves the file was sent there.
+  const transcript = await prisma.message.findFirst({
+    where: {
+      externalTranscriptFor: {
+        id: messageId,
+        externalConversation: {
+          ...(await customerChatWhere(prisma, actor)),
+          botId,
+          userId: row.userId,
+        },
+      },
+    },
+    select: { id: true, blocks: true },
+  });
+  if (
+    !transcript ||
+    !storedMessageBlocks(transcript).some(
+      (block) =>
+        (block.kind === "file" || block.kind === "image") && block.artifactId === artifactId,
+    )
+  )
+    return null;
+  const file = await runAsTenant({ spaceId: actor.spaceId, userId: row.userId }, () =>
+    prisma.artifact.findFirst({
+      where: { id: artifactId, spaceId: actor.spaceId, groupId: null, ...row },
+    }),
+  );
+  return file && { ...file, botId };
 }
 
 type Delivery = NonNullable<CustomerAction["delivery"]>;

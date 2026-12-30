@@ -1,7 +1,13 @@
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
 import type { Actor, CustomerCare, CustomerChat } from "@rakazo/contracts";
+import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";
 import { messagingProviderName, redactSecrets, sanitizeMessagingLabel } from "@rakazo/core";
-import { customerCare, handCustomerChat, listCustomerChats, setAboutCustomer } from "@rakazo/db";
+import {
+  handCustomerChat,
+  listCustomerChannels,
+  listCustomerChats,
+  setAboutCustomer,
+} from "@rakazo/db";
 import { z } from "zod";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import type { RunContext } from "../../runs/assembly/run-context.js";
@@ -74,7 +80,7 @@ export async function prepareShopCustomer(
   const chat = await findCustomer(ctx, customer);
   if ("error" in chat) return chat;
   const note = about === undefined ? undefined : redactSecrets(about, ctx.secrets);
-  const [care, words] = await Promise.all([chatCare(ctx, chat.id), ownerWords(ctx)]);
+  const [care, words] = await Promise.all([chatCare(ctx, chat.channelId), ownerWords(ctx)]);
   const known = [chat.about ?? "", ...taught(care), ...words];
   const yes = (value: boolean) => (value ? "Yes" : "No");
   return {
@@ -112,12 +118,9 @@ export async function applyShopCustomer(ctx: RunContext, change: PreparedShopCus
 
 /** What the shop already gives customers on that chat's channel. */
 async function chatCare(ctx: RunContext, id: string) {
-  const { prisma } = ctx.deps;
-  const channel = await prisma.externalConversation.findUniqueOrThrow({
-    where: { id },
-    select: { provider: true, workspaceId: true },
-  });
-  return customerCare(prisma, channel);
+  const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
+  const channels = await listCustomerChannels(ctx.deps.prisma, actor);
+  return channels.find((channel) => channel.id === id)?.care ?? DEFAULT_CUSTOMER_CARE;
 }
 
 /** What the owner already lets every customer there hear. */
@@ -154,7 +157,7 @@ export async function prepareCustomerMessage(
   if (!text && wanted.length === 0) return { error: "Give text or files." };
   const chat = await findCustomer(ctx, input.data.customer);
   if ("error" in chat) return chat;
-  const care = await chatCare(ctx, chat.id);
+  const care = await chatCare(ctx, chat.channelId);
   const found = wanted.length
     ? [
         ...(await filesHere(ctx)),

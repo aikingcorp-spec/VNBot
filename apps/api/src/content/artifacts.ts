@@ -34,6 +34,7 @@ import {
   assertEditableBotInSpace,
   ChatMovedError,
   checkArtifactCapacity,
+  customerAttachment,
   HIDDEN_ARTIFACT_MIME_TYPES,
   IsolationError,
   isRecordNotFound,
@@ -453,7 +454,7 @@ export async function findClientArtifact(
   actor: Actor,
   input: { artifactId: string; botId?: string; groupId?: string },
 ) {
-  const row = await prisma.artifact.findFirst({
+  let row = await prisma.artifact.findFirst({
     where: {
       id: input.artifactId,
       spaceId: actor.spaceId,
@@ -465,6 +466,8 @@ export async function findClientArtifact(
       AND: await artifactVisibilityFilters(prisma, actor),
     },
   });
+  if (!row && input.botId && !input.groupId)
+    row = await customerAttachment(prisma, actor, input.botId, input.artifactId);
   if (!row || isStepScreenshotMimeType(row.mimeType)) throw new IsolationError();
   return row;
 }

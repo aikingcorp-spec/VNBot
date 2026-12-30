@@ -16,7 +16,7 @@ import {
 import { ClientError } from "@rakazo/core";
 import { z } from "zod";
 import { requireVisibleCollection } from "../artifacts/collections.js";
-import { canEditBotRecord } from "../bots/bot-access.js";
+import { assertEditableBotInSpace, canEditBotRecord } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { readJsonColumn } from "../database/json-column.js";
 import { runAsSystem, runAsTenant } from "../database/row-security.js";
@@ -219,30 +219,31 @@ export async function lockCustomerChannel(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shop:${provider}/${workspaceId}`}, 0))`;
 }
 
-/** Saves what the owner allows, once every file and list in it is the owner's to give. */
-export async function saveCustomerCare(
+type EditableChannel = Awaited<ReturnType<typeof editableCustomerChannel>>;
+
+/** The actor authorizes a change, but the saved settings always belong to the account. */
+async function updateCare(
   prisma: PrismaClient,
   actor: Actor,
-  id: string,
-  change: Partial<CustomerCare>,
-): Promise<CustomerChannel> {
-  const { channel, provider, workspaceId, userId } = await editableCustomerChannel(
-    prisma,
-    actor,
-    id,
-  );
-  await requireOwnedCare(prisma, actor, change, channel.care);
+  { channel, userId, provider, workspaceId }: EditableChannel,
+  change: (now: CustomerCare) => CustomerCare,
+) {
   const { spaceId } = actor;
+  const key = { provider, workspaceId };
   const care = await runAsTenant({ spaceId, userId }, () =>
     prisma.$transaction(async (tx) => {
-      const key = { provider, workspaceId };
       await lockCustomerChannel(tx, key);
-      const now = await customerCare(tx, key);
-      const next = {
-        ...now,
-        ...(change.replies === "off" && now.replies !== "off" && { repliesWhenOn: now.replies }),
-        ...change,
-      };
+      await assertEditableBotInSpace(tx, actor, channel.botId);
+      // A slow save must not change the care of a replacement bot.
+      if (
+        channel.way &&
+        !(await tx.messagingInstallation.findFirst({
+          where: { id: workspaceId.slice(4), provider, spaceId, userId, botId: channel.botId },
+          select: { id: true },
+        }))
+      )
+        throw new ClientError("NOT_FOUND", "Channel not found");
+      const next = change(await customerCare(tx, key));
       await tx.customerChannel.upsert({
         where: { provider_workspaceId: key },
         create: { ...key, spaceId, userId, account: await channelAccount(tx, key), care: next },
@@ -252,6 +253,21 @@ export async function saveCustomerCare(
     }),
   );
   return { ...channel, care };
+}
+
+export async function saveCustomerCare(
+  prisma: PrismaClient,
+  actor: Actor,
+  id: string,
+  change: Partial<CustomerCare>,
+): Promise<CustomerChannel> {
+  const found = await editableCustomerChannel(prisma, actor, id);
+  await requireOwnedCare(prisma, actor, change, found.channel.care);
+  return updateCare(prisma, actor, found, (now) => ({
+    ...now,
+    ...(change.replies === "off" && now.replies !== "off" && { repliesWhenOn: now.replies }),
+    ...change,
+  }));
 }
 
 /** Switches the bot off for customers, or back to how it answered, on `ids` or everywhere. */
@@ -370,30 +386,17 @@ export async function requireOwnedCare(
 
 /** Adds an approved answer to what the bot knows on this channel; the oldest gives way. */
 export async function rememberCustomerAnswer(
-  tx: Prisma.TransactionClient,
-  channel: ChannelKey & { spaceId: string; userId: string },
+  prisma: PrismaClient,
+  actor: Actor,
+  channel: EditableChannel,
   entry: CustomerCare["answers"][number],
 ) {
-  const { provider, workspaceId, spaceId, userId } = channel;
-  await lockCustomerChannel(tx, channel);
-  const care = await customerCare(tx, channel);
-  const answers = [
-    ...care.answers.filter(({ question }) => question !== entry.question),
-    entry,
-  ].slice(-200);
-  const next = { ...care, answers };
-  await tx.customerChannel.upsert({
-    where: { provider_workspaceId: { provider, workspaceId } },
-    create: {
-      provider,
-      workspaceId,
-      spaceId,
-      userId,
-      account: await channelAccount(tx, channel),
-      care: next,
-    },
-    update: { care: next },
-  });
+  await updateCare(prisma, actor, channel, (care) => ({
+    ...care,
+    answers: [...care.answers.filter(({ question }) => question !== entry.question), entry].slice(
+      -200,
+    ),
+  }));
 }
 
 const ACTION = {
@@ -407,7 +410,6 @@ const ACTION = {
   messageId: true,
   dueAt: true,
   createdAt: true,
-  botId: true,
   externalConversationId: true,
   externalConversation: {
     select: {
@@ -416,9 +418,10 @@ const ACTION = {
       displayName: true,
       participantNames: true,
       conversationId: true,
+      botId: true,
+      bot: { select: { name: true } },
     },
   },
-  bot: { select: { name: true } },
 } satisfies Prisma.CustomerActionSelect;
 
 /** When the shop's day began, Vietnam time. */
@@ -478,8 +481,8 @@ export async function listCustomerActions(
       row.externalConversation.displayName ?? row.externalConversation.participantNames[0] ?? "",
     provider: row.externalConversation.provider,
     channelId: channelId(row.externalConversation),
-    botId: row.botId,
-    botName: row.bot.name,
+    botId: row.externalConversation.botId,
+    botName: row.externalConversation.bot.name,
     kind: CustomerActionKindSchema.catch("other").parse(row.kind),
     status: row.status as CustomerAction["status"],
     reason: CustomerActionReasonSchema.nullable().catch(null).parse(row.reason),

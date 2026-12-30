@@ -9,7 +9,6 @@ import {
   listCustomerChannels,
   listShopPages,
   rememberCustomerAnswer,
-  runAsTenant,
   saveCustomerCare,
   setShopAnswering,
 } from "@rakazo/db";
@@ -89,16 +88,14 @@ export function customerCareRoutes({ deps, authed }: Pick<RouterContext, "deps" 
           throw gone();
       }
       if (teach && text) {
-        const chat = { ...teach, spaceId: actor.spaceId };
         // The bot's own question comes first, then what this one customer needs. A held reply has
         // the customer's whole message.
         const asked = action.kind === "reply" ? action.summary : action.summary.split("\n")[0]!;
         const question = asked.slice(0, 500);
-        await runAsTenant(chat, () =>
-          prisma.$transaction((tx) =>
-            rememberCustomerAnswer(tx, chat, { question, answer: text.slice(0, 2_000) }),
-          ),
-        );
+        await rememberCustomerAnswer(prisma, actor, teach, {
+          question,
+          answer: text.slice(0, 2_000),
+        });
       }
       await changed(actor);
       return (await listCustomerActions(prisma, actor, action.id))[0]!;

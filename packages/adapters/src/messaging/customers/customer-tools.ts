@@ -9,6 +9,7 @@ import {
   listCustomerChats,
   lockCustomerChannel,
   noteCustomer,
+  notFromCustomers,
   saveCustomerCare,
   setShopAnswering,
 } from "@rakazo/db";
@@ -140,7 +141,7 @@ export const customerToolHandlers: ToolHandlers = {
     const artifact =
       file &&
       (await prisma.artifact.findFirst({
-        where: { id: file.artifactId, spaceId: chat.spaceId, userId: chat.userId },
+        where: { id: file.artifactId, spaceId: chat.spaceId, ...notFromCustomers },
         select: { id: true, name: true, mimeType: true, size: true },
       }));
     const summary = redactSecrets(input.data.file, ctx.secrets);

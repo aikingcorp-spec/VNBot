@@ -4,6 +4,7 @@ import {
   CUSTOMER_REPLY_KEY,
   createThreadMessageInTransaction,
   customerCare,
+  notFromCustomers,
   runAsTenant,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
@@ -59,13 +60,17 @@ export async function sendCustomerAction(
   const writer = replyAuthorUserId ?? action.replyAuthorUserId;
   const body = text ?? action.text ?? "";
   const { artifactId } = action;
+  const care = await runAsTenant(action, () => customerCare(prisma, chat));
   const artifact =
     artifactId &&
     (await prisma.artifact.findFirst({
-      where: { id: artifactId, spaceId: action.spaceId, userId: action.userId },
+      where: {
+        id: artifactId,
+        spaceId: action.spaceId,
+        ...(action.kind === "image" ? { userId: action.userId } : notFromCustomers),
+      },
       select: { id: true, name: true, mimeType: true, size: true },
     }));
-  const care = await runAsTenant(action, () => customerCare(prisma, chat));
   if (artifactId && !artifact && from === "pending" && action.status === from)
     throw new ClientError("NOT_FOUND", "This file was deleted.");
   if (!body && !artifact) return false;
@@ -108,7 +113,7 @@ export async function sendCustomerAction(
       botId: action.botId,
       // The owner agreed to it, so it goes out even while they answer this customer themselves.
       authorUserId: writer ?? action.userId,
-      clientNonce: `${CUSTOMER_REPLY_KEY}${writer ?? "action"}:${id}`,
+      clientNonce: `${CUSTOMER_REPLY_KEY}${writer ? `${writer}:` : ""}action:${id}`,
       markUnread: false,
       blocks: [
         ...(body ? [{ kind: "text" as const, text: body }] : []),
