@@ -97,6 +97,15 @@ export const CustomerActionKindSchema = z.enum([
 ]);
 export type CustomerActionKind = z.infer<typeof CustomerActionKindSchema>;
 
+export const CustomerActionReasonSchema = z.enum([
+  "review_replies",
+  "not_allowed",
+  "customer_wrote",
+  "taken_over",
+  "daily_limit",
+  "bot_failed",
+]);
+
 const CustomerActionSchema = z.object({
   id: Id,
   chatId: Id,
@@ -110,16 +119,7 @@ const CustomerActionSchema = z.object({
   /** pending waits for the owner; refused was stopped by the server; skipped lapsed. */
   status: z.enum(["pending", "scheduled", "sent", "declined", "skipped", "refused"]),
   /** Why the server held or stopped it. */
-  reason: z
-    .enum([
-      "review_replies",
-      "not_allowed",
-      "customer_wrote",
-      "taken_over",
-      "daily_limit",
-      "bot_failed",
-    ])
-    .nullable(),
+  reason: CustomerActionReasonSchema.nullable(),
   summary: z.string(),
   /** The words waiting to go out, or those that did. */
   text: z.string().nullable(),

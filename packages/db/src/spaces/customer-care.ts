@@ -8,11 +8,13 @@ import type {
 } from "@rakazo/contracts";
 import {
   CustomerActionKindSchema,
+  CustomerActionReasonSchema,
   CustomerCareSchema,
   DEFAULT_CUSTOMER_CARE,
   ZaloWaySchema,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { z } from "zod";
 import { requireVisibleCollection } from "../artifacts/collections.js";
 import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
@@ -33,6 +35,13 @@ const RECENT_ACTIONS = 60;
 
 const channelId = ({ provider, workspaceId }: ChannelKey) => `${provider}/${workspaceId}`;
 
+// Rows written before "ask" was removed still carry it; default them to "off" until saved again.
+const StoredCustomerCareSchema = CustomerCareSchema.extend({
+  images: z
+    .enum(["off", "ask", "auto"])
+    .transform((value): CustomerCare["images"] => (value === "auto" ? "auto" : "off")),
+}).partial();
+
 export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise<CustomerCare> {
   const { provider, workspaceId } = channel;
   const row = await prisma.customerChannel.findUnique({
@@ -42,7 +51,7 @@ export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise
   if (!row) return DEFAULT_CUSTOMER_CARE;
   // A row saved before a setting existed takes that setting's default.
   const saved = readJsonColumn(
-    CustomerCareSchema.partial(),
+    StoredCustomerCareSchema,
     row.care,
     { table: "customer_channels", column: "care", id: row.id },
     "reject",
@@ -419,7 +428,7 @@ export async function listCustomerActions(
     botName: row.bot.name,
     kind: CustomerActionKindSchema.catch("other").parse(row.kind),
     status: row.status as CustomerAction["status"],
-    reason: row.reason as CustomerAction["reason"],
+    reason: CustomerActionReasonSchema.nullable().catch(null).parse(row.reason),
     summary: row.summary,
     text: row.text,
     fileName:
