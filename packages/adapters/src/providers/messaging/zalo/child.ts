@@ -19,7 +19,8 @@ class Account {
     this.pending.get(id)?.(saved);
   }
   private emit: Emit = async (event) => {
-    if (this.stopping || (this.pending.size >= MAX_WAITING && event.type !== "status")) throw new Error("Event refused");
+    if (this.stopping || (this.pending.size >= MAX_WAITING && event.type !== "status"))
+      throw new Error("Event refused");
     if (event.type === "ready") this.readyAt = Date.now();
     if (event.type === "inbound") event.message.readyAt = this.readyAt;
     const id = randomUUID();
@@ -41,7 +42,9 @@ class Account {
       case "describe":
         return { ways: ["bot", "oa", "personal"] };
       case "setup":
-        return { step: command.way === "personal" ? "qr" : command.way === "oa" ? "oauth" : "token" };
+        return {
+          step: command.way === "personal" ? "qr" : command.way === "oa" ? "oauth" : "token",
+        };
       case "health":
         return {};
       case "stop":
@@ -53,7 +56,8 @@ class Account {
         return {};
       case "start": {
         const c = command.credentials;
-        if (this.provider || (this.account && c.way !== "personal")) return { error: "unavailable" };
+        if (this.provider || (this.account && c.way !== "personal"))
+          return { error: "unavailable" };
         if (c.way === "bot") {
           const bot = new Bot(c, this.emit);
           this.provider = bot;
@@ -70,14 +74,23 @@ class Account {
         } else {
           const personal = new Personal(this.emit, undefined, c.audience);
           this.provider = personal;
-          void personal.start(c.session, undefined, command.since).catch((error) => personal.failed(failure(error)));
+          void personal
+            .start(c.session, undefined, command.since)
+            .catch((error) => personal.failed(failure(error)));
         }
         return {};
       }
       case "send":
-        return this.provider ? { handle: await this.provider.send(command) } : { error: "unavailable" };
+        return this.provider
+          ? { handle: await this.provider.send(command) }
+          : { error: "unavailable" };
       case "webhook":
-        return { rejected: !(this.provider instanceof OfficialAccount && (await this.provider.webhook(command.raw, command.signature))) };
+        return {
+          rejected: !(
+            this.provider instanceof OfficialAccount &&
+            (await this.provider.webhook(command.raw, command.signature))
+          ),
+        };
     }
   }
 }
@@ -96,16 +109,24 @@ process.on("message", async (raw) => {
     return;
   }
   // Only the initial handshake allocates a handle. A delayed start cannot resurrect a lease.
-  if (!owner && (account === undefined ? !latest :
-    frame.command.type === "describe" && account === latest + 1 &&
-    !accounts.has(undefined) && accounts.size < PERSONAL_LIMIT)) {
+  if (
+    !owner &&
+    (account === undefined
+      ? !latest
+      : frame.command.type === "describe" &&
+        account === latest + 1 &&
+        !accounts.has(undefined) &&
+        accounts.size < PERSONAL_LIMIT)
+  ) {
     latest = account ?? 0;
     owner = new Account(account);
     accounts.set(account, owner);
   }
-  const result: Result = owner ? await owner.receive(frame.command).catch((error) => ({
-    error: failure(error),
-    detail: failureDetail(error),
-  })) : { error: "unavailable" };
+  const result: Result = owner
+    ? await owner.receive(frame.command).catch((error) => ({
+        error: failure(error),
+        detail: failureDetail(error),
+      }))
+    : { error: "unavailable" };
   if (process.connected) process.send!({ v: 1, account, id, result });
 });

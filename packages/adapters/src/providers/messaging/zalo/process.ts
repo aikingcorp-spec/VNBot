@@ -3,18 +3,25 @@ import { randomUUID } from "node:crypto";
 import { deadlineSignal, withAbort } from "@rakazo/core";
 import { deferred } from "./deferred.js";
 import type { Command, Emit, Result } from "./protocol.js";
-import { ChannelFailure, FromChild } from "./protocol.js";
+import { ChannelFailure, FromChild, MAX_WAITING, PERSONAL_LIMIT } from "./protocol.js";
+
+export type Channel = {
+  call(command: Command, timeout?: number): Promise<Result>;
+  stop(): void;
+  exited: Promise<void>;
+};
+
+// A failed renewal aborts six seconds before expiry. Leave time to kill a hung child and observe exit.
+const STOP_MS = 3000;
 
 /** Feed the bytes that were verified directly to Node. The child needs no filesystem permissions. */
-export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
-  signal.throwIfAborted();
+export function startProgram(source: string) {
   const child = spawn(
     process.execPath,
     [
       "--permission",
       ...(process.allowedNodeEnvironmentFlags.has("--allow-net") ? ["--allow-net"] : []),
       "--max-old-space-size=384",
-      // One of these runs per account and mostly waits, so it trades speed for memory.
       "--max-semi-space-size=1",
       "--optimize-for-size",
       "--input-type=module",
@@ -26,60 +33,143 @@ export function startChannel(source: string, emit: Emit, signal: AbortSignal) {
       windowsHide: true,
     },
   );
-  const done = deferred<void>();
-  const requests = new Map<string, (result: Result) => void>();
-  const stop = () => {
+  const accounts = new Map<
+    number | undefined,
+    {
+      receive(frame: FromChild): void;
+      stop(): void;
+      end(): void;
+    }
+  >();
+  let latest = 0;
+  let shared: boolean | undefined;
+  let ending = false;
+  const kill = () => {
+    ending = true;
     child.kill("SIGKILL");
   };
   const exited = () => {
-    signal.removeEventListener("abort", stop);
-    for (const resolve of requests.values()) resolve({ error: "unavailable" });
-    requests.clear();
-    done.resolve();
+    ending = true;
+    for (const owner of accounts.values()) owner.end();
   };
-  child.once("error", exited);
+  child.once("error", () => {
+    if (child.pid === undefined) exited();
+    else kill();
+  });
   child.once("exit", exited);
-  signal.addEventListener("abort", stop, { once: true });
-  child.stdin!.on("error", stop).end(source);
-  let events = 0;
+  child.stdin!.on("error", kill).end(source);
+  const send = (frame: object) => {
+    if (child.connected)
+      child.send(frame, (error) => {
+        if (error) kill();
+      });
+    else kill();
+  };
+
   child.on("message", (raw) => {
     const parsed = FromChild.safeParse(raw);
-    if (!parsed.success) return stop();
-    const frame = parsed.data;
-    if ("result" in frame) {
-      requests.get(frame.id)?.(frame.result);
+    if (!parsed.success) {
+      if (!latest) return kill();
+      const account = raw && typeof raw === "object" && "account" in raw ? raw.account : undefined;
+      if (typeof account === "number") accounts.get(account)?.stop();
       return;
     }
-    // Messages wait here while the server is away for a moment; more than this is a fault.
-    if (++events > 256) return stop();
-    const ack = (saved: boolean) => {
-      events--;
-      if (child.connected)
-        child.send({ v: 1, id: frame.id, saved }, (error) => {
-          if (error) stop();
-        });
-    };
-    void emit(frame.event).then(
-      () => ack(true),
-      () => ack(false),
-    );
+    const frame = parsed.data;
+    const owner = accounts.get(shared === false && frame.account === undefined ? 1 : frame.account);
+    if (owner) owner.receive(frame);
+    else if (
+      latest === 1 &&
+      shared === undefined &&
+      frame.account === undefined &&
+      "result" in frame
+    ) {
+      // A signed release predating account handles may run only on a pipe of its own.
+      accounts.get(1)?.receive(frame);
+    } else if ("event" in frame) send({ v: 1, account: frame.account, id: frame.id, saved: false });
   });
-  async function call(command: Command, timeout = 25000) {
-    if (!child.connected || signal.aborted) throw new ChannelFailure("unavailable");
-    const id = randomUUID();
-    const answer = deferred<Result>();
-    requests.set(id, answer.resolve);
-    try {
-      child.send({ v: 1, id, command }, (error) => {
-        if (error) stop();
-      });
-      return await withAbort(answer.promise, deadlineSignal(timeout, signal));
-    } catch {
-      stop();
+
+  function open(emit: Emit, signal: AbortSignal, personal = true, crashed?: () => void): Channel {
+    signal.throwIfAborted();
+    if (ending || (accounts.size && (!personal || !available())))
       throw new ChannelFailure("unavailable");
-    } finally {
-      requests.delete(id);
+    const account = personal ? ++latest : undefined;
+    const done = deferred<void>();
+    const requests = new Map<string, (result: Result) => void>();
+    let events = 0;
+    let stopping = false;
+    const end = () => {
+      if (!accounts.delete(account)) return;
+      signal.removeEventListener("abort", stop);
+      if (!stopping) crashed?.();
+      for (const resolve of requests.values()) resolve({ error: "unavailable" });
+      requests.clear();
+      done.resolve();
+    };
+    const stop = () => {
+      if (stopping) return;
+      stopping = true;
+      if (accounts.size === 1 || !shared) return kill();
+      void request({ type: "stop" }, STOP_MS).then((result) => {
+        if (result.error) kill();
+        else {
+          end();
+          if (!accounts.size) kill();
+        }
+      }, kill);
+    };
+    const receive = (frame: FromChild) => {
+      if ("result" in frame) {
+        const resolve = requests.get(frame.id);
+        if (resolve && personal && shared === undefined) shared = frame.account === account;
+        resolve?.(frame.result);
+        return;
+      }
+      if (stopping || ++events > MAX_WAITING) return stop();
+      const ack = (saved: boolean) => {
+        events--;
+        if (!stopping && child.connected && accounts.has(account))
+          send({ v: 1, account, id: frame.id, saved });
+      };
+      void emit(frame.event).then(
+        () => ack(true),
+        () => ack(false),
+      );
+    };
+    async function request(command: Command, timeout: number, cancel?: AbortSignal) {
+      const id = randomUUID();
+      const answer = deferred<Result>();
+      requests.set(id, answer.resolve);
+      try {
+        send({ v: 1, account, id, command });
+        return await withAbort(answer.promise, deadlineSignal(timeout, cancel));
+      } finally {
+        requests.delete(id);
+      }
     }
+    accounts.set(account, { receive, stop, end });
+    signal.addEventListener("abort", stop, { once: true });
+    return {
+      exited: done.promise,
+      stop,
+      async call(command, timeout = 25000) {
+        if (ending || stopping || !child.connected || signal.aborted)
+          throw new ChannelFailure("unavailable");
+        try {
+          return await request(command, timeout, signal);
+        } catch {
+          stop();
+          throw new ChannelFailure("unavailable");
+        }
+      },
+    };
   }
-  return { call, stop, exited: done.promise };
+  function available() {
+    return !ending && shared === true && accounts.size < PERSONAL_LIMIT;
+  }
+  return { open, available };
+}
+
+export function startChannel(source: string, emit: Emit, signal: AbortSignal): Channel {
+  signal.throwIfAborted();
+  return startProgram(source).open(emit, signal, false);
 }

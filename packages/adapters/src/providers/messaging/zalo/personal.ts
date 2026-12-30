@@ -3,8 +3,8 @@ import { ZALO_DEFAULT_AUDIENCE } from "@rakazo/contracts";
 import { abortableDelay, retry } from "@rakazo/core";
 import type { API, Credentials as Login, Message, Zalo } from "zca-js";
 import { imageHeaderDimensions } from "../../../media/image-dimensions.js";
-import { deferred } from "./deferred.js";
 import { fields, media, str, timestamp } from "./common.js";
+import { deferred } from "./deferred.js";
 import type { Emit, Send } from "./protocol.js";
 import { ChannelFailure, Inbound, MAX_WAITING, splitText } from "./protocol.js";
 
@@ -72,12 +72,15 @@ export class Personal {
     else this.queue.push(event);
   }
   private accept(api: API, event: Message) {
-    if (!this.batchSize++) setImmediate(() => {
-      this.batchSize = 0;
-      if (!this.lifetime.signal.aborted)
-        for (const next of this.queue.splice(0, 8)) this.accept(api, next);
-    });
-    void this.receive(api, event).catch(() => this.failed("unavailable")).finally(() => this.waiting--);
+    if (!this.batchSize++)
+      setImmediate(() => {
+        this.batchSize = 0;
+        if (!this.lifetime.signal.aborted)
+          for (const next of this.queue.splice(0, 8)) this.accept(api, next);
+      });
+    void this.receive(api, event)
+      .catch(() => this.failed("unavailable"))
+      .finally(() => this.waiting--);
   }
   private sending: Promise<unknown> = Promise.resolve();
   constructor(
@@ -176,7 +179,16 @@ export class Personal {
     const { signal } = this.lifetime;
     const zalo =
       client ??
-      new (await import("zca-js")).Zalo({ selfListen: true, checkUpdate: false, logging: false, polyfill: (url, init) => fetch(url, { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal }) });
+      new (await import("zca-js")).Zalo({
+        selfListen: true,
+        checkUpdate: false,
+        logging: false,
+        polyfill: (url, init) =>
+          fetch(url, {
+            ...init,
+            signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal,
+          }),
+      });
     let login: Login | undefined;
     let pending = Promise.resolve();
     try {
@@ -195,9 +207,11 @@ export class Personal {
                 : event.type === 2
                   ? { state: "scanned" as const }
                   : { state: "expired" as const };
-            pending = pending.then(() =>
-              this.emit({ type: "credentials-changed", credentials: { way: "personal", qr } }),
-            ).catch(() => this.failed("unavailable"));
+            pending = pending
+              .then(() =>
+                this.emit({ type: "credentials-changed", credentials: { way: "personal", qr } }),
+              )
+              .catch(() => this.failed("unavailable"));
             if (qr.state === "expired") event.actions.abort();
           });
       this.cancelScan = undefined;
@@ -213,8 +227,7 @@ export class Personal {
       this.api = api;
       await this.emit({ type: "ready", account: api.getOwnId() });
       signal.throwIfAborted();
-      const taking = (work: Promise<void>) =>
-        void work.catch(() => this.failed("unavailable"));
+      const taking = (work: Promise<void>) => void work.catch(() => this.failed("unavailable"));
       api.listener.on("message", (event) => this.enqueue(api, event));
       if (since) {
         api.listener.on("old_messages", (events) => taking(this.recover(api, events, since)));

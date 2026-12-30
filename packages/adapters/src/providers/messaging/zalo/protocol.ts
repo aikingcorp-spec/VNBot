@@ -135,11 +135,16 @@ export type Emit = (event: Event) => Promise<void>;
 export const MAX_WAITING = 256;
 // Bound the impact of a crash to 25 reconnects (five seconds at the worker start rate).
 export const PERSONAL_LIMIT = 25;
-const envelope = z.object({ v: z.literal(1), id: z.string().uuid(), account: z.number().int().positive().optional() });
+const envelope = z.object({
+  v: z.literal(1),
+  id: z.string().uuid(),
+  account: z.number().int().positive().optional(),
+});
 export const ToChild = envelope
   .extend({ command: Command })
   .or(envelope.extend({ saved: z.boolean() }));
 export const FromChild = envelope.extend({ event: Event }).or(envelope.extend({ result: Result }));
+export type FromChild = z.infer<typeof FromChild>;
 export class ChannelFailure extends Error {
   constructor(
     readonly code: ZaloError,

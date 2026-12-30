@@ -1,46 +1,66 @@
-/**
- * The places where accounts' programs run. Each takes memory from the one process that works for
- * every shop, so there are never more of them than fit, however many want to start at once.
- */
+// MiB. Keep the previous allowance for a single account. A simulated 25-account child used
+// 34 MiB privately while idle. Allow 55 for Node and the SDK, plus 5 each for real traffic.
+export const PROGRAM_MB = 60;
+export const PERSONAL_MB = 5;
+export function cost(shared: boolean) {
+  return shared ? PERSONAL_MB : PROGRAM_MB;
+}
+
+/** Physical memory is returned only after a listener has stopped or its process has died. */
 export class Room {
   private taken = 0;
-  private waiting = new Set<() => void>();
+  private groups = new Map<object, number>();
+  private waiting = new Set<() => boolean>();
   private idle = new Set<() => void>();
   constructor(private places: () => number) {}
 
-  /** Waits for a place; the answer gives it back. One with nothing to do right now makes way. */
-  async enter(signal: AbortSignal): Promise<() => void> {
-    signal.throwIfAborted();
-    if (this.taken >= this.places() || this.waiting.size) {
-      const [rest] = this.idle;
-      if (rest) {
-        this.idle.delete(rest);
-        rest();
+  private admit() {
+    for (const turn of this.waiting) {
+      if (!turn()) {
+        const [rest] = this.idle;
+        if (rest) {
+          this.idle.delete(rest);
+          rest();
+        }
+        break;
       }
-      await new Promise<void>((resolve, reject) => {
-        const turn = () => {
-          signal.removeEventListener("abort", gone);
-          this.taken++;
-          resolve();
-        };
-        const gone = () => {
-          this.waiting.delete(turn);
-          reject(signal.reason);
-        };
-        this.waiting.add(turn);
-        signal.addEventListener("abort", gone, { once: true });
-      });
-    } else this.taken++;
+      this.waiting.delete(turn);
+    }
+  }
+
+  async enter(signal: AbortSignal, group?: object): Promise<() => void> {
+    signal.throwIfAborted();
+    await new Promise<void>((resolve, reject) => {
+      const turn = () => {
+        const count = group ? (this.groups.get(group) ?? 0) : 0;
+        const extra = cost(count > 0);
+        if (this.taken + extra > this.places() * PROGRAM_MB) return false;
+        signal.removeEventListener("abort", gone);
+        this.taken += extra;
+        if (group) this.groups.set(group, count + 1);
+        resolve();
+        return true;
+      };
+      const gone = () => {
+        this.waiting.delete(turn);
+        reject(signal.reason);
+        this.admit();
+      };
+      this.waiting.add(turn);
+      signal.addEventListener("abort", gone, { once: true });
+      this.admit();
+    });
     let left = false;
     return () => {
       if (left) return;
       left = true;
-      this.taken--;
-      for (const turn of this.waiting) {
-        if (this.taken >= this.places()) break;
-        this.waiting.delete(turn);
-        turn();
+      const count = group ? (this.groups.get(group) ?? 0) : 0;
+      if (group) {
+        if (count > 1) this.groups.set(group, count - 1);
+        else this.groups.delete(group);
       }
+      this.taken -= cost(count > 1);
+      this.admit();
     };
   }
   /** `rest` stops a program that waits for its next work: at once when another needs the place. */
