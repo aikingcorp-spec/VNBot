@@ -199,6 +199,7 @@ export function useOnboardingGuide({
   const walk = firstWalk(userId);
   const newcomer =
     ready &&
+    !overlay &&
     Boolean(snapshot && status && me && !me.needsModel) &&
     status?.botId === botId &&
     walk !== "1" &&

@@ -81,6 +81,8 @@ export async function useExistingOnboarding(page: Page) {
 
 export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   await page.waitForURL(/\/(onboarding|app)/, { timeout: 20_000 });
+  const session = await page.request.get("/api/auth/get-session").catch(() => null);
+  if (session?.ok()) await skipFirstWalk(page, (await session.json().catch(() => ({}))) ?? {});
   const integrations = page.getByRole("heading", { name: "Server integrations", exact: true });
   const firstChat = page.getByTestId("bot-settings-trigger");
   const interview = page.getByTestId("signup-interview");
@@ -118,10 +120,18 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
 
 /** The walk a new account begins with blocks the page; a test about it takes this back. */
 async function skipFirstWalk(page: Page, created: { user?: { id?: string } }) {
-  await page.addInitScript((id) => {
+  const id = created.user?.id;
+  if (!id) return;
+  await page.addInitScript((userId) => {
     if (sessionStorage.getItem("first-walk") !== "wanted")
-      localStorage.setItem(`rakazo:tour-offered:${id}`, "1");
-  }, created.user?.id);
+      localStorage.setItem(`rakazo:tour-offered:${userId}`, "1");
+  }, id);
+  await page
+    .evaluate((userId) => {
+      if (sessionStorage.getItem("first-walk") !== "wanted")
+        localStorage.setItem(`rakazo:tour-offered:${userId}`, "1");
+    }, id)
+    .catch(() => {});
 }
 
 /**
