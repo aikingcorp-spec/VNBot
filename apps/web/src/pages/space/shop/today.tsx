@@ -146,11 +146,9 @@ function useCustomer() {
 function useAsk(): (action: CustomerAction) => string {
   const { t } = useLingui();
   return (action) => {
-    if (action.reason === "unlisted_price")
-      return t`The bot wanted to name a price or offer you have not listed`;
     if (action.reason === "bot_failed")
       return t`The bot ran into a problem and could not answer. Write to them yourself`;
-    if (action.reason === "review_replies") return t`You read replies before they go out`;
+    if (action.reason === "review_replies") return t`The bot wrote this reply for you to send`;
     switch (action.kind) {
       case "discount":
         return t`Asks for a discount`;

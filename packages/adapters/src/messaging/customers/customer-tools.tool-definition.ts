@@ -1,4 +1,5 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { CUSTOMER_STUCK_MAX } from "@rakazo/contracts";
 import { z } from "zod";
 
 export const SHOP_PRODUCTS = "shop_products";
@@ -52,11 +53,10 @@ export const shopSetupArgs = z.object({
   skills: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
   answer_customers: z.boolean().optional(),
   read_every_reply: z.boolean().optional(),
-  ask_before_new_prices: z.boolean().optional(),
+  when_stuck: z.string().trim().max(CUSTOMER_STUCK_MAX).optional(),
   new_customers: z.enum(["answer", "wait"]).optional(),
   suggest_follow_ups: z.boolean().optional(),
-  ask_before_files: z.boolean().optional(),
-  pictures: z.enum(["off", "ask", "auto"]).optional(),
+  pictures: z.boolean().optional(),
   pictures_a_day: z.number().int().min(1).max(2_000).optional(),
   pictures_per_customer: z.number().int().min(1).max(2_000).optional(),
   replies_a_day: z.number().int().min(1).max(2_000).optional(),
@@ -87,7 +87,7 @@ const offered: ConnectorTool[] = [
   {
     name: SEND_SHOP_FILE,
     description:
-      "Send the customer one of the shop's own files, by its name in your instructions. It goes out with your reply, or waits for the shop; the result says which.",
+      "Send the customer one of the shop's own files, by its name in your instructions. It goes out with your reply.",
     inputSchema: schema(sendShopFileArgs),
   },
   {
@@ -100,13 +100,13 @@ const offered: ConnectorTool[] = [
   {
     name: ASK_SHOP,
     description:
-      "Hand something to the shop's owner: a question you cannot answer, a discount, a delivery promise, a complaint, or writing to this customer later (follow_up, with send_at). need: what the customer wants so far. question: what the owner must decide. draft: the exact words to send the customer once they agree; a follow_up needs it. send_at: with the time zone, such as 2027-01-05T09:00:00+07:00. Then tell the customer only that you are checking.",
+      "Hand the shop's owner what only they can settle, after you have looked everywhere yourself: a fact about the shop you were never told, a discount, a delivery promise, a serious complaint, or writing to this customer later (follow_up, with send_at). need: what the customer wants so far. question: what the owner must decide. draft: the exact words to send the customer once they agree; a follow_up needs it. send_at: with the time zone, such as 2027-01-05T09:00:00+07:00.",
     inputSchema: schema(askShopArgs),
   },
   {
     name: MAKE_CUSTOMER_IMAGE,
     description:
-      "Make one picture for this customer, such as the shop's product in their room or on them. use_their_photos: start from the photos they sent here. shop_photos: names of the shop's own photos to use. It goes out with your reply, or waits for the shop; the result says which.",
+      "Make one picture for this customer, such as the shop's product in their room or on them. use_their_photos: start from the photos they sent here. shop_photos: names of the shop's own photos to use. It goes out with your reply.",
     inputSchema: schema(makeCustomerImageArgs),
   },
   {
@@ -141,19 +141,18 @@ const ownerTools: ConnectorTool[] = [
     description: [
       "Change how you look after customers when the owner asks you to: it is in use right away, or once they tap a card. Read shop_care first. Leave out what stays as it is, but guide, files, skills and product_list each replace all that is there, so repeat what still holds.",
       "channel: its id from shop_care, needed when there are several.",
-      "guide: everything a customer may hear, in the owner's facts only.",
+      "guide: who you are to the people who write there, what you help with, how you talk, and every fact they may hear, in the owner's facts only. It can be a shop, a class, support, a community or anything else.",
       "files: names of files customers may get, sent in this chat or listed already.",
       "skills: names of the skills you use with customers.",
       "product_list: a list and the field ids customers may hear, never costs; null stops using it.",
       "forget_answers: questions whose approved answer no longer holds.",
       "answer_customers: false switches you off for every customer there until it is true again.",
-      "read_every_reply: true holds each reply until the owner agrees; false sends them by yourself again.",
-      "ask_before_new_prices: whether a price or offer the owner never gave waits for them.",
+      "read_every_reply: true when the owner wants to answer themselves: you write each reply, they are notified and send it; false has you answer everything by yourself, files and pictures included.",
+      "when_stuck: the one line a customer reads if you break down before you can answer. Write it yourself in the voice you use with customers, promising no time, whenever you set the shop up. Empty sends nothing; the owner is told either way.",
       "new_customers: wait leaves everyone who writes for the first time to the owner until they let you answer; answer replies to them right away.",
-      "ask_before_files: whether each file waits for the owner.",
       "suggest_follow_ups: whether you may propose writing to a customer later.",
       "replies_a_day: how many you send in a day on the whole channel.",
-      "pictures: AI pictures you make for customers: off, ask (the owner sees each one first) or auto. pictures_a_day and pictures_per_customer only limit them, for the whole channel and for one customer.",
+      "pictures: whether you make AI pictures for customers. pictures_a_day and pictures_per_customer only limit them, for the whole channel and for one customer.",
     ].join("\n"),
     inputSchema: schema(shopSetupArgs),
   },

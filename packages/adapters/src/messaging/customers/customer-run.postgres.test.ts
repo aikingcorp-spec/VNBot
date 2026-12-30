@@ -319,7 +319,6 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)(
         const names = [
           "shell",
           "read_file",
-          "web_fetch",
           "recall_memory",
           "collections",
           "save_page",

@@ -297,19 +297,22 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     };
   }
 
-  it("holds a price the shop never gave until the owner words it, then knows it", async () => {
-    const { owner, answer } = await shop({ guide: "Áo khoác 245.000 đ." });
-    await answer("Áo bao nhiêu?", "Dạ áo 245k ạ.");
-    expect(sent.map(({ body }) => body)).toEqual(["Dạ áo 245k ạ."]);
+  it("sends what the bot wrote as it wrote it, unless the owner sends every reply", async () => {
+    const { owner, save, answer } = await shop({ guide: "Áo khoác 245.000 đ." });
+    await answer("Đẹp thía", "Tấm này đúng vibe Y2K, tóc nhuộm hết 500k luôn 😄");
+    expect(sent.map(({ body }) => body)).toEqual([
+      "Tấm này đúng vibe Y2K, tóc nhuộm hết 500k luôn 😄",
+    ]);
+    expect(await owner.customers.actions()).toEqual([]);
 
+    await save({ replies: "review" });
     await answer("Bớt đi em", "Dạ em để chị 150k nha.");
-    expect(sent).toHaveLength(2);
-    expect(sent[1]!.body).not.toContain("150");
+    expect(sent).toHaveLength(1);
     const [held] = await owner.customers.actions();
     expect(held).toMatchObject({
       kind: "reply",
       status: "pending",
-      reason: "unlisted_price",
+      reason: "review_replies",
       summary: "Bớt đi em",
       customer: "Lan",
     });
@@ -324,9 +327,6 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     await expect(owner.customers.decide({ actionId: held!.id, send: true })).rejects.toThrow(
       "already decided",
     );
-
-    await answer("Vậy giá sao?", "Dạ 230k ạ.");
-    expect(sent.at(-1)!.body).toBe("Dạ 230k ạ.");
   });
 
   it("sends a customer only the files on the shop's list", async () => {
@@ -405,8 +405,9 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
   });
 
   it("stops for the day at the owner's limit and lets go of what the owner has answered", async () => {
-    const { owner, chat, save, answer } = await shop({ guide: "Áo 245.000 đ.", dailyReplies: 1 });
+    const { owner, chat, save, answer } = await shop({ dailyReplies: 1, replies: "review" });
     await answer("Bớt không?", "Dạ em để 200k ạ.");
+    await save({ dailyReplies: 1 });
     const bridge = new TeamChatBridge({
       prisma,
       jobs: jobs as never,
@@ -536,13 +537,27 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     await save({ images: "off" });
   });
 
-  it("tells the owner when the bot could not answer, and the customer that someone will", async () => {
-    const { owner, answer } = await shop({ guide: "Áo 245.000 đ." });
+  it("tells the owner when the bot could not answer, and the customer in the bot's own words", async () => {
+    const { owner, save, answer } = await shop();
+    await answer("Alo?", "", [], "failed");
+    expect(sent).toEqual([]);
+    await owner.customers.decide({
+      actionId: (await owner.customers.actions())[0]!.id,
+      send: false,
+    });
+    const whenStuck = "Ơ mình bị lag xíu, bạn đợi mình nha";
+    await save({ whenStuck });
     await answer("Còn áo không?", "", [], "failed");
-    expect(sent.map(({ body }) => body)).toEqual([expect.stringContaining("kiểm tra lại")]);
-    expect(await owner.customers.actions()).toMatchObject([
-      { status: "pending", reason: "bot_failed", summary: "Còn áo không?", text: null },
-    ]);
+    await answer("Sao rồi?", "", [], "failed");
+    expect(sent.map(({ body }) => body)).toEqual([whenStuck]);
+    expect(await owner.customers.actions()).toContainEqual(
+      expect.objectContaining({
+        status: "pending",
+        reason: "bot_failed",
+        summary: "Còn áo không?",
+        text: null,
+      }),
+    );
     expect(jobs.enqueueIn).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ name: "customer.action" }),
@@ -632,7 +647,7 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
   });
 
   it("looks products up through the fields the owner shares, and only for a customer", async () => {
-    const { owner, save, use, answer } = await shop();
+    const { owner, save, use } = await shop();
     const list = await createCollection(prisma, owner.actor, {
       name: "Hàng",
       fields: [
@@ -650,15 +665,10 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       products: [{ Tên: "Áo", Giá: 199000 }],
     });
     expect(await use("shop_products", {}, false)).toHaveProperty("error");
-    await answer("Giá?", "Dạ 199.000 đ ạ.");
-    expect(sent.at(-1)!.body).toBe("Dạ 199.000 đ ạ.");
-    // What the shop paid is not a price it gave.
-    await answer("Rẻ nhất?", "Dạ 90.000 đ ạ.");
-    expect(sent.at(-1)!.body).not.toContain("90.000");
   });
 
-  it("finds the right thing in a long list, and knows the price of every one", async () => {
-    const { owner, save, use, answer } = await shop();
+  it("finds the right thing in a long list", async () => {
+    const { owner, save, use } = await shop();
     const list = await createCollection(prisma, owner.actor, {
       name: "Hàng",
       fields: [
@@ -692,11 +702,6 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     expect((await names("áo khoác xanh size M"))[0]).toBe("Áo khoác màu xanh");
     // A field customers do not hear of gives nothing away, not even that it matches.
     expect(await names("Bảy")).toEqual([]);
-    // It stands after more than two hundred others, and its price is still the shop's own.
-    await answer("Áo khoác xanh bao nhiêu?", "Dạ 245k ạ.");
-    expect(sent.at(-1)!.body).toBe("Dạ 245k ạ.");
-    await answer("Bớt đi em", "Dạ 244k ạ.");
-    expect(sent.at(-1)!.body).not.toContain("244");
   });
 
   it("keeps a follow-up for the owner and drops it once the customer writes", async () => {
@@ -808,8 +813,8 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       { question: "Đổi trả?", answer: "Trong 7 ngày" },
     ];
     const { save, setup, tell } = await shop({ guide: "Áo 245.000 đ.", answers });
-    expect(await setup({ forget_answers: ["Ship?"], ask_before_new_prices: false })).toMatchObject({
-      args: { care: { answers: [answers[1]], guardPrices: false } },
+    expect(await setup({ forget_answers: ["Ship?"], pictures: true })).toMatchObject({
+      args: { care: { answers: [answers[1]], images: "auto" } },
     });
     // What the shop tells everyone can be told to one customer without asking again.
     const outsideText = "Dạ áo 245.000 đ, đổi trả trong vòng bảy ngày kể từ ngày nhận";
@@ -964,15 +969,6 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     const [asked] = waiting.filter(({ kind }) => kind === "file");
     await owner.customers.decide({ actionId: asked!.id, send: true });
     expect(sent.map(({ file: name }) => name)).toEqual(["Bang gia.pdf"]);
-  });
-
-  it("holds an account number or address the shop never gave", async () => {
-    const { owner, answer } = await shop({ guide: "Gọi 0901 234 567." });
-    await answer("Số chị là 0987 654 321", "Dạ em gọi 0987654321, shop là 0901.234.567 ạ.");
-    expect(sent).toHaveLength(1);
-    await answer("Chuyển khoản đâu?", "Dạ chị chuyển vào 19034567890123 ạ.");
-    expect(sent.at(-1)!.body).not.toContain("1903");
-    expect((await owner.customers.actions())[0]).toMatchObject({ reason: "unlisted_price" });
   });
 
   it("sends nothing the owner agreed to for later once the bot is switched off", async () => {

@@ -27,6 +27,7 @@ describe("unlistedFigures", () => {
     "Hotline 18001000 ạ",
     "1. 245.000đ cho áo khoác xanh ạ",
     "Size 38 245k còn hàng ạ",
+    "Tấm này đúng vibe hip-hop Y2K anh dặn luôn",
     "Áo 245 000 đ, tổng 1.500.000,00 đ ạ",
   ])("lets what the shop said through: %s", (reply) => {
     expect(unlistedFigures(reply, shop)).toEqual([]);

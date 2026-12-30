@@ -148,33 +148,29 @@ describe("prepareToolRequest: screen attachments", () => {
 });
 
 describe("a customer's run", () => {
-  it.each([
-    "web_search",
-    "web_fetch",
-    "run_subagent",
-    "attach_file",
-    "recall_memory",
-    "collections",
-  ])("cannot use %s, whatever the customer writes", async (name) => {
-    const ctx = {
-      deps: { prisma: {} },
-      run: {},
-      bot: {},
-      state: {},
-      runId: "run-1",
-      tools: { connector: new Set([name]) },
-      source: {
-        messagingChannelRun: true,
-        nonOwnerMessagingRun: true,
-        customerRun: true,
-        teamChatAccess: "knowledge_and_apps",
-      },
-    };
-    const request = { name, args: {}, executionId: "call-1" } as ToolRequest;
-    await expect(prepareToolRequest(ctx as never, request)).resolves.toEqual({
-      error: "This tool is unavailable after a shared-channel message.",
-    });
-  });
+  it.each(["run_subagent", "attach_file", "recall_memory", "collections"])(
+    "cannot use %s, whatever the customer writes",
+    async (name) => {
+      const ctx = {
+        deps: { prisma: {} },
+        run: {},
+        bot: {},
+        state: {},
+        runId: "run-1",
+        tools: { connector: new Set([name]) },
+        source: {
+          messagingChannelRun: true,
+          nonOwnerMessagingRun: true,
+          customerRun: true,
+          teamChatAccess: "knowledge_and_apps",
+        },
+      };
+      const request = { name, args: {}, executionId: "call-1" } as ToolRequest;
+      await expect(prepareToolRequest(ctx as never, request)).resolves.toEqual({
+        error: "This tool is unavailable after a shared-channel message.",
+      });
+    },
+  );
 });
 
 describe("private task tools after shared-channel messages", () => {

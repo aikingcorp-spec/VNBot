@@ -145,8 +145,8 @@ export async function prepareShopSetup(
     ...(wanted.forget_answers && {
       answers: now.answers.filter(({ question }) => !wanted.forget_answers!.includes(question)),
     }),
-    ...(wanted.ask_before_new_prices !== undefined && {
-      guardPrices: wanted.ask_before_new_prices,
+    ...(wanted.when_stuck !== undefined && {
+      whenStuck: redactSecrets(wanted.when_stuck, ctx.secrets),
     }),
     ...(wanted.skills && {
       skills: skills.filter(({ name }) => wanted.skills!.includes(name)).map(({ id }) => id),
@@ -162,10 +162,9 @@ export async function prepareShopSetup(
       newCustomers: wanted.new_customers === "wait" ? ("wait" as const) : ("answer" as const),
     }),
     ...(wanted.suggest_follow_ups !== undefined && { followUps: wanted.suggest_follow_ups }),
-    ...(wanted.ask_before_files !== undefined && {
-      sendFiles: wanted.ask_before_files ? ("ask" as const) : ("auto" as const),
+    ...(wanted.pictures !== undefined && {
+      images: wanted.pictures ? ("auto" as const) : ("off" as const),
     }),
-    ...(wanted.pictures && { images: wanted.pictures }),
     ...(wanted.pictures_a_day && { imagesADay: wanted.pictures_a_day }),
     ...(wanted.pictures_per_customer && { imagesPerCustomer: wanted.pictures_per_customer }),
     ...(wanted.replies_a_day && { dailyReplies: wanted.replies_a_day }),
@@ -201,7 +200,7 @@ export async function prepareShopSetup(
       : [];
   const held =
     ctx.state.readOthers === true ||
-    notOwnersWords(ctx, care.guide, [now.guide, ...words]) ||
+    notOwnersWords(ctx, `${care.guide}\n${care.whenStuck}`, [now.guide, now.whenStuck, ...words]) ||
     newFiles.some(({ name }) => !words.some((text) => plainName(text).includes(plainName(name)))) ||
     // A list may also hold what the shop paid, so a field customers have not seen is always asked.
     shown.some(({ id }) => !shownBefore.includes(id));
@@ -250,9 +249,7 @@ function changes(
             : []),
         ]
       : []),
-    ...(differs("guardPrices")
-      ? [`Asks you before a price you have not given: ${yes(next.guardPrices)}`]
-      : []),
+    ...(differs("whenStuck") ? [`If the bot breaks down: ${next.whenStuck || "-"}`] : []),
     ...(differs("answers")
       ? [
           `Forgets the answer to: ${now.answers
@@ -265,14 +262,7 @@ function changes(
       ? [`New customers wait for you: ${yes(next.newCustomers === "wait")}`]
       : []),
     ...(differs("followUps") ? [`Suggests writing first: ${yes(next.followUps)}`] : []),
-    ...(differs("sendFiles")
-      ? [`Asks before sending a file: ${yes(next.sendFiles === "ask")}`]
-      : []),
-    ...(differs("images")
-      ? [
-          `AI pictures for customers: ${{ off: "No", ask: "Asks you first", auto: "Yes" }[next.images]}`,
-        ]
-      : []),
+    ...(differs("images") ? [`AI pictures for customers: ${yes(next.images !== "off")}`] : []),
     ...(differs("imagesPerCustomer")
       ? [`Pictures a day for one customer: ${next.imagesPerCustomer}`]
       : []),

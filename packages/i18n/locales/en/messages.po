@@ -3205,8 +3205,8 @@ msgid "Ask first"
 msgstr "Ask first"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me before sending a file"
-msgstr "Ask me before sending a file"
+msgid "Ask me about new customers first"
+msgstr "Ask me about new customers first"
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
@@ -3303,11 +3303,6 @@ msgstr "Asking you to take over"
 msgid "Asks about delivery"
 msgstr "Asks about delivery"
 
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks before sending a file"
-msgstr "Asks before sending a file"
-
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
@@ -3320,15 +3315,6 @@ msgstr "Asks for a discount"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "Asks something the bot does not know"
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks you before a price you have not given"
-msgstr "Asks you before a price you have not given"
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgid "Asks you first"
-msgstr "Asks you first"
 
 #: apps/web/src/lib/builtin-skill-text.ts
 msgid "Asks you one question at a time until your plan is clear."
@@ -11609,17 +11595,9 @@ msgstr "Everyone in this bot's space can read the chats it gets from {app}."
 msgid "Everyone in this Space"
 msgstr "Everyone in this Space"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone who writes"
-msgstr "Everyone who writes"
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "Everyone who writes to this number"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone, but I read each reply first"
-msgstr "Everyone, but I read each reply first"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11637,10 +11615,6 @@ msgstr "exact-model-id"
 msgid "Example"
 msgstr "Example"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
 msgstr "Example: getting ready for Sunday"
@@ -11648,6 +11622,10 @@ msgstr "Example: getting ready for Sunday"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
 msgstr "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Example: You are the assistant of my English class. Answer students’ questions, explain with short examples and be encouraging. Classes are on Tuesday and Thursday, 7 pm."
+msgstr "Example: You are the assistant of my English class. Answer students’ questions, explain with short examples and be encouraging. Classes are on Tuesday and Thursday, 7 pm."
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
@@ -12900,10 +12878,6 @@ msgstr "Hide webhook key"
 msgid "High"
 msgstr "High"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Hold prices and offers I have not listed"
-msgstr "Hold prices and offers I have not listed"
-
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
 msgstr "Hold to add to your draft"
@@ -13030,6 +13004,10 @@ msgstr "Hướng dẫn cài Docker"
 msgid "Hủy"
 msgstr "Hủy"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "I answer"
+msgstr "I answer"
+
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "I couldn't find that in VNBot."
 msgstr "I couldn't find that in VNBot."
@@ -13076,6 +13054,11 @@ msgstr "Icon set"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
 msgstr "If something goes wrong"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "If the bot breaks down, it says"
+msgstr "If the bot breaks down, it says"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
@@ -13592,6 +13575,10 @@ msgstr "It may have been deleted, or it belongs to someone else."
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
 msgstr "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "It talks, looks things up and sends your files by itself. It asks you only what you alone can decide."
+msgstr "It talks, looks things up and sends your files by itself. It asks you only what you alone can decide."
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Item"
@@ -13627,6 +13614,10 @@ msgstr "Its link stops working. This cannot be undone."
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Its logins stop filling. Also run your provider's unpair command."
 msgstr "Its logins stop filling. Also run your provider's unpair command."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Its role, how it talks and what it should know. It can sell, teach, support your students or just keep people company. People may hear any of this, so leave out anything private."
+msgstr "Its role, how it talks and what it should know. It can sell, teach, support your students or just keep people company. People may hear any of this, so leave out anything private."
 
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Its shared link stops working and its cards in chat show it as deleted. This can't be undone."
@@ -15882,10 +15873,6 @@ msgstr "New contact"
 msgid "New customer. Who answers?"
 msgstr "New customer. Who answers?"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "New customers once I let it"
-msgstr "New customers once I let it"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "New customers wait for you"
@@ -16940,10 +16927,6 @@ msgstr "Off"
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr "Off, and I answer nobody on any account. On, and each goes back to how it was."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: it sends a file from the list when a customer asks, and tells you."
-msgstr "Off: it sends a file from the list when a customer asks, and tells you."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -23294,8 +23277,8 @@ msgid "Success"
 msgstr "Success"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
-msgstr "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
+msgid "Such as your sofa in the customer's room. To limit how many, tell the bot in its chat."
+msgstr "Such as your sofa in the customer's room. To limit how many, tell the bot in its chat."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23798,8 +23781,12 @@ msgid "The bot answers"
 msgstr "The bot answers"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot asks you before it tells a customer one."
-msgstr "The bot asks you before it tells a customer one."
+msgid "The bot answers everything"
+msgstr "The bot answers everything"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot answers someone who writes for the first time once you let it."
+msgstr "The bot answers someone who writes for the first time once you let it."
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23843,17 +23830,17 @@ msgstr "The bot made this picture for them"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "The bot ran into a problem and could not answer. Write to them yourself"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
-msgstr "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "The bot suggests writing to them later"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
+msgstr "The bot writes each reply and notifies you. Nothing goes out until you send it."
+
 #: apps/web/src/pages/space/shop/today.tsx
-msgid "The bot wanted to name a price or offer you have not listed"
-msgstr "The bot wanted to name a price or offer you have not listed"
+msgid "The bot wrote this reply for you to send"
+msgstr "The bot wrote this reply for you to send"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -26703,11 +26690,6 @@ msgstr "Welcome to VNBot"
 msgid "What {0} can do"
 msgstr "What {0} can do"
 
-#. placeholder {0}: channel.botName
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What {0} knows about your shop"
-msgstr "What {0} knows about your shop"
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
 msgstr "What {customer} gets"
@@ -26770,6 +26752,11 @@ msgstr "What people said in the last 30 days"
 msgid "What result will you demonstrate?"
 msgstr "What result will you demonstrate?"
 
+#. placeholder {0}: channel.botName
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What should {0} do here?"
+msgstr "What should {0} do here?"
+
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "What should change?"
@@ -26813,10 +26800,6 @@ msgstr "What waits for you"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "What you get back"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "What you told me to remember is here. Read it, correct it or make me forget it."
@@ -26955,6 +26938,10 @@ msgstr "Which LLMs your bots use."
 msgid "Which one?"
 msgstr "Which one?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who answers customers?"
+msgstr "Who answers customers?"
+
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
 msgstr "Who can fix it: the AI provider."
@@ -26984,10 +26971,6 @@ msgstr "Who can use"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Who can view"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Who does the bot answer?"
-msgstr "Who does the bot answer?"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
@@ -27314,10 +27297,6 @@ msgstr "You need an active Space in this organization to view integrations."
 msgctxt "approval card field"
 msgid "You read every reply first"
 msgstr "You read every reply first"
-
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "You read replies before they go out"
-msgstr "You read replies before they go out"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"

@@ -81,7 +81,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
     ...patch,
   });
   let actions = [
-    action("a1", { reason: "unlisted_price", text: "Dạ 2 cái em để chị 450.000 đ nha." }),
+    action("a1", { reason: "review_replies", text: "Dạ 2 cái em để chị 450.000 đ nha." }),
     action("a4", {
       chatId: "c3",
       customer: "Hải Yến",
@@ -159,7 +159,7 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   await page.reload();
   const waiting = view.getByTestId("shop-waiting");
   await expect(waiting).toHaveCount(1);
-  await expect(waiting).toContainText("Bot định báo giá hoặc ưu đãi bạn chưa cho");
+  await expect(waiting).toContainText("Bot đã soạn câu này, chờ bạn gửi");
   await expect(view.getByTestId("shop-journal")).toHaveCount(2);
   await captureScreenshot(page, testInfo, "shop-today");
   const fresh = view.getByTestId("shop-new-customer");
@@ -175,12 +175,12 @@ test("the owner reads a customer's chat, takes it over and gives it back", async
   ]);
 
   await view.getByRole("tab", { name: "Chăm khách" }).click();
-  await view.getByRole("textbox", { name: /biết gì về cửa hàng/ }).fill("Áo khoác 245.000 đ.");
-  await view.getByRole("radio", { name: "Tất cả, nhưng tôi đọc trước từng câu" }).click();
+  await view.getByRole("textbox", { name: /làm gì ở đây/ }).fill("Áo khoác 245.000 đ.");
+  await view.getByRole("radio", { name: "Tôi trả lời" }).click();
   // Looking elsewhere and coming back keeps what was not saved yet.
   await view.getByRole("tab", { name: "Trang", exact: true }).click();
   await view.getByRole("tab", { name: "Chăm khách" }).click();
-  await expect(view.getByRole("textbox", { name: /biết gì về cửa hàng/ })).toHaveValue(
+  await expect(view.getByRole("textbox", { name: /làm gì ở đây/ })).toHaveValue(
     "Áo khoác 245.000 đ.",
   );
   await captureScreenshot(page, testInfo, "shop-care");

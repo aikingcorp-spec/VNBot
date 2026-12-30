@@ -1,4 +1,3 @@
-import { customerActionJob } from "@rakazo/adapter-kit";
 import { redactSecrets } from "@rakazo/core";
 import {
   createCustomerAction,
@@ -10,7 +9,6 @@ import {
 import type { RunContext } from "../../runs/assembly/run-context.js";
 import type { ToolCall } from "../../runs/tools/run-tool-gate.js";
 import { callMediaTool } from "../../runs/tools/run-tools-files.js";
-import { tooManyWaiting } from "./customer-day.js";
 import type { makeCustomerImageArgs } from "./customer-tools.tool-definition.js";
 
 const CUSTOMER_PHOTOS = 2;
@@ -27,14 +25,14 @@ type Chat = {
 /**
  * Makes a picture for the customer this run answers, from the shop's listed photos and the ones
  * they sent here, and nothing else the owner has. The bot names no file: the server picks them.
- * `ask`: it waits for the owner, else it goes out with the reply.
+ * It goes out with the reply.
  */
 export async function makeCustomerImage(
   ctx: RunContext,
   call: ToolCall,
   chat: Chat,
   wanted: ReturnType<(typeof makeCustomerImageArgs)["parse"]>,
-): Promise<{ error: string } | { ask: boolean }> {
+): Promise<{ error: string } | { ok: true }> {
   const { prisma } = ctx.deps;
   const care = await customerCare(prisma, chat);
   if (care.images === "off") return { error: "The shop does not make pictures for customers." };
@@ -46,7 +44,6 @@ export async function makeCustomerImage(
   const photos = wanted.use_their_photos ? await customerPhotos(ctx) : [];
   if (wanted.use_their_photos && photos.length === 0)
     return { error: "The customer sent no photo here. Ask them for one." };
-  const ask = care.images === "ask";
   // Taken before the picture is paid for, so customers asking at once cannot pass the limit.
   const taken = await prisma.$transaction(async (tx) => {
     await lockCustomerChannel(tx, chat);
@@ -60,8 +57,6 @@ export async function makeCustomerImage(
     ]);
     if (forThem >= care.imagesPerCustomer || forAll >= care.imagesADay)
       return { error: "No more pictures today. Offer to make one tomorrow." };
-    if (ask && (await tooManyWaiting(tx, chat.id)))
-      return { error: "The shop already has several questions from this chat to answer first." };
     return createCustomerAction(tx, owner, {
       runId: ctx.runId,
       kind: "image",
@@ -100,14 +95,14 @@ export async function makeCustomerImage(
   );
   return prisma.$transaction(async (tx) => {
     await lockCustomerChannel(tx, chat);
-    // The same call run again after a restart gets the same picture: it is asked about once.
+    // The same call run again after a restart gets the same picture: it is kept once.
     const before = await tx.customerAction.findFirst({
       where: { runId: ctx.runId, externalConversationId: chat.id, kind: "image", artifactId },
-      select: { status: true },
+      select: { id: true },
     });
     if (before) {
       await tx.customerAction.delete({ where: { id: taken.id } });
-      return { ask: before.status === "pending" };
+      return { ok: true };
     }
     // Making it takes a while, and the owner may have changed their mind meanwhile.
     const [now, { channelPaused }] = await Promise.all([
@@ -118,20 +113,17 @@ export async function makeCustomerImage(
       }),
     ]);
     const dropped = channelPaused || now.images === "off";
-    const asks = now.images === "ask";
     await tx.customerAction.update({
       where: { id: taken.id },
       data: {
         artifactId,
         ...(dropped
           ? { status: "skipped", reason: "taken_over" }
-          : { status: asks ? "pending" : "sent" }),
-        ...(!dropped && !asks && message && { messageId: message.id }),
+          : { status: "sent", ...(message && { messageId: message.id }) }),
       },
     });
     if (dropped) return { error: "The shop answers this customer itself now. Stop here." };
-    if (asks) await ctx.deps.jobs.enqueueIn(tx, customerActionJob(taken.id));
-    return { ask: asks };
+    return { ok: true };
   });
 }
 

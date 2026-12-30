@@ -135,11 +135,8 @@ function argumentName(name: string): string | undefined {
       return t`Customer`;
     case "Channel":
       return t({ message: "Channel", context: "approval card field" });
-    case "Asks you before a price you have not given":
-      return t({
-        message: "Asks you before a price you have not given",
-        context: "approval card field",
-      });
+    case "If the bot breaks down":
+      return t({ message: "If the bot breaks down, it says", context: "approval card field" });
     case "Forgets the answer to":
       return t({ message: "Forgets the answer to", context: "approval card field" });
     case "The bot answers":
@@ -152,8 +149,6 @@ function argumentName(name: string): string | undefined {
       return t({ message: "AI pictures for customers", context: "approval card field" });
     case "Pictures a day for one customer":
       return t({ message: "Pictures a day for one customer", context: "approval card field" });
-    case "Asks before sending a file":
-      return t({ message: "Asks before sending a file", context: "approval card field" });
     case "Pictures a day":
       return t({ message: "Pictures a day", context: "approval card field" });
     case "Tells customers":
@@ -181,7 +176,6 @@ function argumentName(name: string): string | undefined {
 function argumentValue(name: string, value: string): string {
   if (value === "Yes") return t`Yes`;
   if (value === "No") return t`No`;
-  if (value === "Asks you first") return t`Asks you first`;
   if (name === "Cron" && /^\S+( \S+){4}$/.test(value.trim()))
     return formatCron(value.trim(), cronLabels(i18n.locale || "en"));
   if (name === "Unit" && (value === "minutes" || value === "hours" || value === "days"))

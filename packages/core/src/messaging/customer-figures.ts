@@ -2,9 +2,10 @@
  * The prices, percentages and offers a text commits to, in a comparable form. The server uses them
  * to hold a reply that tells a customer a figure its shop never gave, whatever talked the bot into it.
  */
-// A space only joins digits that end in 000: "Size 38 250k" is a size and a price.
+// A space only joins digits that end in 000: "Size 38 250k" is a size and a price. Digits inside a
+// word are none: Y2K is a style.
 const AMOUNT =
-  /(?<![\d.,])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{1,3}(?: \d{3})* 000|\d+(?:[.,]\d+)?)\s*(%|phần trăm|percent|đồng|vnđ|vnd|đ(?![\p{L}])|₫|k(?![\p{L}])|nghìn|ngàn|triệu|tr(?![\p{L}])|củ(?![\p{L}])|usd|\$)/giu;
+  /(?<![\p{L}\d.,])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{1,3}(?: \d{3})* 000|\d+(?:[.,]\d+)?)\s*(%|phần trăm|percent|đồng|vnđ|vnd|đ(?![\p{L}])|₫|k(?![\p{L}])|nghìn|ngàn|triệu|tr(?![\p{L}])|củ(?![\p{L}])|usd|\$)/giu;
 /** "1 triệu 50 nghìn" and "1 triệu 50.000" are one price. */
 const MILLION_AND_THOUSANDS =
   /(?<![\d.,])(\d+)\s*(?:tr|triệu|củ)\s*(\d{1,3})(?:\s*(?:k(?![\p{L}])|nghìn|ngàn)|[.,]000(?!\d))/giu;

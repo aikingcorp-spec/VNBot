@@ -3205,8 +3205,8 @@ msgid "Ask first"
 msgstr "事前に確認"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me before sending a file"
-msgstr "ファイルを送る前に確認する"
+msgid "Ask me about new customers first"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
@@ -3303,11 +3303,6 @@ msgstr "操作を引き継ぐよう依頼中"
 msgid "Asks about delivery"
 msgstr "配送について質問"
 
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks before sending a file"
-msgstr "ファイルを送る前に確認します"
-
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
@@ -3320,15 +3315,6 @@ msgstr "割引を依頼"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "ボットが知らない質問"
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks you before a price you have not given"
-msgstr ""
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgid "Asks you first"
-msgstr "先にあなたに確認します"
 
 #: apps/web/src/lib/builtin-skill-text.ts
 msgid "Asks you one question at a time until your plan is clear."
@@ -11609,17 +11595,9 @@ msgstr "このボットのスペースにいる全員が、{app} から届くチ
 msgid "Everyone in this Space"
 msgstr "このスペースの全員"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone who writes"
-msgstr "メッセージを送ってきた全員"
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "この番号に連絡してきた全員"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone, but I read each reply first"
-msgstr "全員（ただし返信は先に私が確認）"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11637,10 +11615,6 @@ msgstr "exact-model-id"
 msgid "Example"
 msgstr "例"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr "例：青いジャケット 245,000 đ、サイズS〜L。市内配送 30,000 đ、1〜2日。7日以内交換可。"
-
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
 msgstr "例: 日曜日の準備"
@@ -11648,6 +11622,10 @@ msgstr "例: 日曜日の準備"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
 msgstr "例：卸売顧客、青いジャケット 180.000 đ。呼び方は chị Lan。"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Example: You are the assistant of my English class. Answer students’ questions, explain with short examples and be encouraging. Classes are on Tuesday and Thursday, 7 pm."
+msgstr ""
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
@@ -12900,10 +12878,6 @@ msgstr "Webhookキーを非表示"
 msgid "High"
 msgstr "高"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Hold prices and offers I have not listed"
-msgstr "リストにない価格や割引を保留する"
-
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
 msgstr "長押しで下書きに追加"
@@ -13030,6 +13004,10 @@ msgstr "Dockerインストールガイド"
 msgid "Hủy"
 msgstr "キャンセル"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "I answer"
+msgstr ""
+
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "I couldn't find that in VNBot."
 msgstr "VNBot内で見つかりませんでした。"
@@ -13076,6 +13054,11 @@ msgstr "アイコンセット"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
 msgstr "問題が起きた場合"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "If the bot breaks down, it says"
+msgstr ""
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
@@ -13592,6 +13575,10 @@ msgstr "削除されたか、別のユーザーのページの可能性があり
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
 msgstr "お店の最新状況を表示します。準備ができるとここに表示され、お店にピン留めできます。共有しても顧客リストはあなたにだけ表示されます。"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "It talks, looks things up and sends your files by itself. It asks you only what you alone can decide."
+msgstr ""
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Item"
@@ -13627,6 +13614,10 @@ msgstr "リンクは使えなくなります。この操作は元に戻せませ
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Its logins stop filling. Also run your provider's unpair command."
 msgstr "このプロバイダーのログインは自動入力されなくなります。プロバイダーのペアリング解除コマンドも実行してください。"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Its role, how it talks and what it should know. It can sell, teach, support your students or just keep people company. People may hear any of this, so leave out anything private."
+msgstr ""
 
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Its shared link stops working and its cards in chat show it as deleted. This can't be undone."
@@ -15882,10 +15873,6 @@ msgstr "新しい連絡先"
 msgid "New customer. Who answers?"
 msgstr "新規顧客です。誰が返信しますか？"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "New customers once I let it"
-msgstr "許可した後の新規顧客"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "New customers wait for you"
@@ -16940,10 +16927,6 @@ msgstr "オフ"
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr ""
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: it sends a file from the list when a customer asks, and tells you."
-msgstr "オフ：顧客が求めたときにリストからファイルを送信し、あなたに通知します。"
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -23294,8 +23277,8 @@ msgid "Success"
 msgstr "成功"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
-msgstr "顧客の部屋に置いたソファのイメージなど。最初はすべてあなたが確認します。自動送信や枚数制限をするには、ボットのチャットで伝えてください。"
+msgid "Such as your sofa in the customer's room. To limit how many, tell the bot in its chat."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23798,8 +23781,12 @@ msgid "The bot answers"
 msgstr "ボットが返信します"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot asks you before it tells a customer one."
-msgstr "ボットはお客様に伝える前にあなたに確認します。"
+msgid "The bot answers everything"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot answers someone who writes for the first time once you let it."
+msgstr ""
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23843,17 +23830,17 @@ msgstr "ボットがこの画像を作成しました"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "ボットで問題が発生し、返信できませんでした。ご自身で連絡してください"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
-msgstr ""
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "ボットが後で連絡することを提案します"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
-msgid "The bot wanted to name a price or offer you have not listed"
-msgstr "ボットがリストにない価格や割引を提示しようとしました"
+msgid "The bot wrote this reply for you to send"
+msgstr ""
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -26703,11 +26690,6 @@ msgstr "VNBotへようこそ"
 msgid "What {0} can do"
 msgstr "{0}ができること"
 
-#. placeholder {0}: channel.botName
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What {0} knows about your shop"
-msgstr "{0}がお店について知っていること"
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
 msgstr "{customer}が受け取るもの"
@@ -26770,6 +26752,11 @@ msgstr ""
 msgid "What result will you demonstrate?"
 msgstr "どんな結果を実演しますか？"
 
+#. placeholder {0}: channel.botName
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What should {0} do here?"
+msgstr ""
+
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "What should change?"
@@ -26813,10 +26800,6 @@ msgstr ""
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "得られる結果"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr "販売商品、価格、配送、返品、営業時間など。ボットはお客様にこの内容だけを伝えるため、非公開情報は省いてください。"
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "What you told me to remember is here. Read it, correct it or make me forget it."
@@ -26955,6 +26938,10 @@ msgstr "ボットが使用するLLM。"
 msgid "Which one?"
 msgstr "どちらですか？"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who answers customers?"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
 msgstr "解決できる人：AIプロバイダー。"
@@ -26984,10 +26971,6 @@ msgstr "使用できるユーザー"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "閲覧できるユーザー"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Who does the bot answer?"
-msgstr "ボットは誰に返信しますか？"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
@@ -27314,10 +27297,6 @@ msgstr "連携を表示するには、この組織に有効なスペースが必
 msgctxt "approval card field"
 msgid "You read every reply first"
 msgstr "すべての返信を送信前に確認します"
-
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "You read replies before they go out"
-msgstr "送信前に返信を確認します"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"

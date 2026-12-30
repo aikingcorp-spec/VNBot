@@ -7,19 +7,15 @@ import {
   createThreadMessageInTransaction,
   customerCare,
 } from "@rakazo/db";
-import { heldFigures } from "./shop-facts.js";
 
 type FileRef = { messageId: string; artifactId: string };
 type Words = { body: string; sourceMessageId: string | null };
 
-/** What a customer hears while the owner looks at an answer the bot had no right to give. */
-const HOLDING = "Dạ để em kiểm tra lại cho chắc rồi báo mình ngay nha.";
-
 /**
  * What of a run's answer may reach a customer by itself. Its files are cut to the ones the owner
- * listed for customers, whatever the run attached. The text waits for the owner when they read
- * every reply first, or when it names a price, discount or offer the shop never gave: `hold` then
- * records it for them and returns what goes out instead.
+ * listed for customers, whatever the run attached. The text goes out as the bot wrote it, unless
+ * the owner sends every reply themselves or the bot broke down: `hold` then records it for them
+ * and returns what goes out instead.
  */
 export async function gateCustomerReply(
   { prisma, jobs }: { prisma: PrismaClient; jobs: Pick<JobPublisher, "enqueueIn"> },
@@ -70,13 +66,11 @@ export async function gateCustomerReply(
   const failed = run.status !== "completed" && !chat.channelPaused;
   const review = care.replies === "review";
   if (!failed && !body && !(review && allowed.length)) return { files: allowed };
-  const unlisted =
-    !failed && care.guardPrices && (await heldFigures(prisma, chat, body)).length > 0;
-  if (!failed && !review && !unlisted) return { files: allowed };
+  if (!failed && !review) return { files: allowed };
   const { thread, provider: _, workspaceId: __, channelPaused: ___, ...owner } = chat;
   return {
-    // Someone who reads every reply first sees its files first too.
-    files: failed || review ? [] : allowed,
+    // Someone who sends every reply themselves sees its files first too.
+    files: [],
     hold: async (tx) => {
       if (review && !failed)
         for (const { artifactId } of allowed) {
@@ -111,21 +105,22 @@ export async function gateCustomerReply(
         runId: run.id,
         kind: "reply",
         status: "pending",
-        reason: failed ? "bot_failed" : review ? "review_replies" : "unlisted_price",
+        reason: failed ? "bot_failed" : "review_replies",
         summary: asked?.content.slice(0, 600) || body.slice(0, 200),
         ...(!failed && { text: body }),
       });
       await jobs.enqueueIn(tx, customerActionJob(id));
-      // One such line is polite; a second before the owner has answered is not.
-      if (review || waiting > 0 || !thread) return { body: "", sourceMessageId: null };
+      // Only the bot's own line, once: a second before the owner has answered says nothing.
+      if (review || !care.whenStuck || waiting > 0 || !thread)
+        return { body: "", sourceMessageId: null };
       const said = await createThreadMessageInTransaction(tx, {
         threadId: thread.id,
         role: "bot",
         botId: chat.botId,
         markUnread: false,
-        blocks: [{ kind: "text", text: HOLDING }],
+        blocks: [{ kind: "text", text: care.whenStuck }],
       });
-      return { body: HOLDING, sourceMessageId: said.id };
+      return { body: care.whenStuck, sourceMessageId: said.id };
     },
   };
 }

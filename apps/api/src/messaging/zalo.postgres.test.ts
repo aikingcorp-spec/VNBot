@@ -164,7 +164,7 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       expect(runs).toHaveLength(1);
       const run = runs[0]!;
       const asked = await prisma.message.findMany({ where: { threadId, role: "user" } });
-      expect(JSON.stringify(asked)).toContain("A customer wrote to the shop on Zalo.");
+      expect(JSON.stringify(asked)).toContain("Someone wrote to you on Zalo.");
       expect(
         await createMessagingContextLoader(prisma).customerChannels(
           { id: shop.botId, spaceId: shop.spaceId },

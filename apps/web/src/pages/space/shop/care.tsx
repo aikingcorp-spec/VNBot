@@ -150,9 +150,9 @@ function CareForm({
           <Trans>Set it up by chatting</Trans>
         </Button>
       </div>
+      <Answering care={care} alone={alone} onChange={change} />
       <Guide channel={channel} guide={care.guide} onChange={(guide) => change({ guide })} />
       <Files channel={channel} care={care} onChange={change} />
-      <Answering care={care} alone={alone} onChange={change} />
       <Disclosure
         summary={<Trans>More settings</Trans>}
         summaryClassName="text-body text-muted-foreground"
@@ -160,29 +160,19 @@ function CareForm({
       >
         <Products value={care.products} onChange={(products) => change({ products })} />
         <Skills chosen={care.skills} onChange={(skills) => change({ skills })} />
-        <Toggle
-          label={t`Hold prices and offers I have not listed`}
-          about={t`The bot asks you before it tells a customer one.`}
-          checked={care.guardPrices}
-          onChange={(guardPrices) => change({ guardPrices })}
-        />
-        {care.files.length ? (
+        {care.replies === "auto" ? (
           <Toggle
-            label={t`Ask me before sending a file`}
-            about={t`Off: it sends a file from the list when a customer asks, and tells you.`}
-            checked={care.sendFiles === "ask"}
-            onChange={(asks) => change({ sendFiles: asks ? "ask" : "auto" })}
+            label={t`Ask me about new customers first`}
+            about={t`The bot answers someone who writes for the first time once you let it.`}
+            checked={care.newCustomers === "wait"}
+            onChange={(wait) => change({ newCustomers: wait ? "wait" : "answer" })}
           />
         ) : null}
         <Toggle
           label={t`AI pictures for customers`}
-          about={
-            care.images === "auto"
-              ? t`The bot sends them itself, as you told it. To see each one first, tell it in its chat.`
-              : t`Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat.`
-          }
+          about={t`Such as your sofa in the customer's room. To limit how many, tell the bot in its chat.`}
           checked={care.images !== "off"}
-          onChange={(on) => change({ images: on ? "ask" : "off" })}
+          onChange={(on) => change({ images: on ? "auto" : "off" })}
         />
         <Toggle
           label={t`Suggest writing to customers later`}
@@ -237,19 +227,20 @@ function Guide({
     <section className="space-y-3">
       <Field>
         <FieldLabel htmlFor={id}>
-          <Trans>What {channel.botName} knows about your shop</Trans>
+          <Trans>What should {channel.botName} do here?</Trans>
         </FieldLabel>
         <FieldDescription>
           <Trans>
-            What you sell, prices, delivery, returns, opening hours. The bot tells customers only
-            this, so leave out anything private.
+            Its role, how it talks and what it should know. It can sell, teach, support your
+            students or just keep people company. People may hear any of this, so leave out anything
+            private.
           </Trans>
         </FieldDescription>
         <Textarea
           id={id}
           className="min-h-44"
           maxLength={CUSTOMER_GUIDE_MAX}
-          placeholder={t`Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days.`}
+          placeholder={t`Example: You are the assistant of my English class. Answer students’ questions, explain with short examples and be encouraging. Classes are on Tuesday and Thursday, 7 pm.`}
           value={guide}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -465,7 +456,7 @@ function Files({
   );
 }
 
-/** The one question about answering: everyone, people the owner lets in, or nobody unread. */
+/** The one question about answering: the bot by itself, the owner with its help, or neither. */
 function Answering({
   care,
   alone,
@@ -478,33 +469,29 @@ function Answering({
   const { t } = useLingui();
   const off = care.replies === "off";
   const replies = off && alone ? care.repliesWhenOn : care.replies;
-  const now = replies === "auto" ? care.newCustomers : replies;
   return (
     <section className="space-y-3">
       <SectionHeading as="h2">
-        <Trans>Who does the bot answer?</Trans>
+        <Trans>Who answers customers?</Trans>
       </SectionHeading>
       <RadioGroup
-        aria-label={t`Who does the bot answer?`}
-        value={now}
+        aria-label={t`Who answers customers?`}
+        value={replies}
         disabled={off && alone}
-        onValueChange={(next) =>
-          onChange(
-            next === "review" || next === "off"
-              ? { replies: next }
-              : { replies: "auto", newCustomers: next === "wait" ? "wait" : "answer" },
-          )
-        }
-        className="gap-2"
+        onValueChange={(next) => onChange({ replies: next as CustomerCare["replies"] })}
+        className="gap-3"
       >
-        <Radio value="answer">
-          <Trans>Everyone who writes</Trans>
+        <Radio
+          value="auto"
+          about={t`It talks, looks things up and sends your files by itself. It asks you only what you alone can decide.`}
+        >
+          <Trans>The bot answers everything</Trans>
         </Radio>
-        <Radio value="wait">
-          <Trans>New customers once I let it</Trans>
-        </Radio>
-        <Radio value="review">
-          <Trans>Everyone, but I read each reply first</Trans>
+        <Radio
+          value="review"
+          about={t`The bot writes each reply and notifies you. Nothing goes out until you send it.`}
+        >
+          <Trans>I answer</Trans>
         </Radio>
         {alone ? null : (
           <Radio value="off">
@@ -611,14 +598,17 @@ function Tick({
   );
 }
 
-function Radio({ value, children }: { value: string; children: ReactNode }) {
+function Radio({ value, about, children }: { value: string; about?: string; children: ReactNode }) {
   const id = useId();
   return (
-    <Field orientation="horizontal" className="w-fit gap-2">
-      <RadioGroupItem id={id} value={value} />
-      <FieldLabel htmlFor={id} className="font-normal">
-        {children}
-      </FieldLabel>
+    <Field orientation="horizontal" className="w-fit items-start gap-2">
+      <RadioGroupItem id={id} value={value} className="mt-0.5" />
+      <div>
+        <FieldLabel htmlFor={id} className="font-normal">
+          {children}
+        </FieldLabel>
+        {about ? <FieldDescription>{about}</FieldDescription> : null}
+      </div>
     </Field>
   );
 }

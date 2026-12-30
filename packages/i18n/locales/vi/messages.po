@@ -3205,8 +3205,8 @@ msgid "Ask first"
 msgstr "Hỏi trước"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me before sending a file"
-msgstr "Hỏi tôi trước khi gửi tệp"
+msgid "Ask me about new customers first"
+msgstr "Khách mới thì hỏi tôi trước"
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
@@ -3303,11 +3303,6 @@ msgstr "Đang nhờ bạn thao tác tiếp"
 msgid "Asks about delivery"
 msgstr "Hỏi về giao hàng"
 
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks before sending a file"
-msgstr "Hỏi trước khi gửi tệp"
-
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
@@ -3320,15 +3315,6 @@ msgstr "Xin giảm giá"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "Hỏi điều bot chưa biết"
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks you before a price you have not given"
-msgstr "Hỏi bạn trước khi báo giá bạn chưa cho biết"
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgid "Asks you first"
-msgstr "Hỏi bạn trước"
 
 #: apps/web/src/lib/builtin-skill-text.ts
 msgid "Asks you one question at a time until your plan is clear."
@@ -11609,17 +11595,9 @@ msgstr "Mọi thành viên trong không gian của bot này đều đọc đư�
 msgid "Everyone in this Space"
 msgstr "Mọi người trong không gian này"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone who writes"
-msgstr "Tất cả mọi người"
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "Tất cả ai nhắn tới số này"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone, but I read each reply first"
-msgstr "Tất cả, nhưng tôi đọc trước từng câu"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11637,10 +11615,6 @@ msgstr "mã-mô-hình-chính-xác"
 msgid "Example"
 msgstr "Ví dụ"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr "Ví dụ: Áo khoác xanh 245.000 đ, size S đến L. Giao nội thành 30.000 đ, 1 đến 2 ngày. Đổi trong 7 ngày."
-
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
 msgstr "Ví dụ: chuẩn bị cho Chủ nhật"
@@ -11648,6 +11622,10 @@ msgstr "Ví dụ: chuẩn bị cho Chủ nhật"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
 msgstr "Ví dụ: khách sỉ, áo xanh 180.000 đ. Gọi là chị Lan."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Example: You are the assistant of my English class. Answer students’ questions, explain with short examples and be encouraging. Classes are on Tuesday and Thursday, 7 pm."
+msgstr "Ví dụ: Bạn là trợ giảng lớp tiếng Anh của tôi. Trả lời câu hỏi của học viên, giải thích bằng ví dụ ngắn, hay động viên. Lớp học tối thứ Ba và thứ Năm, 7 giờ."
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
@@ -12900,10 +12878,6 @@ msgstr "Ẩn khóa webhook"
 msgid "High"
 msgstr "Cao"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Hold prices and offers I have not listed"
-msgstr "Hỏi tôi trước khi báo giá hoặc ưu đãi tôi chưa ghi"
-
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
 msgstr "Giữ để thêm vào bản nháp"
@@ -13030,6 +13004,10 @@ msgstr "Hướng dẫn cài Docker"
 msgid "Hủy"
 msgstr "Hủy"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "I answer"
+msgstr "Tôi trả lời"
+
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "I couldn't find that in VNBot."
 msgstr "Mình chưa tìm thấy mục này trong VNBot."
@@ -13076,6 +13054,11 @@ msgstr "Bộ biểu tượng"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
 msgstr "Nếu có sự cố"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "If the bot breaks down, it says"
+msgstr "Khi bot gặp lỗi thì nói"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
@@ -13592,6 +13575,10 @@ msgstr "Có thể đã bị xóa hoặc thuộc về người khác."
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
 msgstr "Trang luôn theo số liệu mới nhất của cửa hàng. Làm xong, trang nằm ở đây để bạn ghim. Danh sách khách chỉ mình bạn thấy, kể cả khi bạn chia sẻ trang."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "It talks, looks things up and sends your files by itself. It asks you only what you alone can decide."
+msgstr "Bot tự nói chuyện, tự tìm hiểu và tự gửi tệp của bạn. Chỉ hỏi bạn việc mà riêng bạn mới quyết được."
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Item"
@@ -13627,6 +13614,10 @@ msgstr "Liên kết sẽ ngừng hoạt động. Không thể hoàn tác thao t�
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Its logins stop filling. Also run your provider's unpair command."
 msgstr "Thông tin đăng nhập của nó sẽ ngừng được điền. Hãy chạy cả lệnh huỷ ghép nối của nhà cung cấp."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Its role, how it talks and what it should know. It can sell, teach, support your students or just keep people company. People may hear any of this, so leave out anything private."
+msgstr "Vai của bot, cách nói chuyện và những điều bot cần biết. Bot có thể bán hàng, dạy học, hỗ trợ học viên hay chỉ trò chuyện. Người nhắn có thể nghe được những điều này, nên đừng ghi chuyện riêng."
 
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Its shared link stops working and its cards in chat show it as deleted. This can't be undone."
@@ -15882,10 +15873,6 @@ msgstr "Liên hệ mới"
 msgid "New customer. Who answers?"
 msgstr "Khách mới. Ai trả lời?"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "New customers once I let it"
-msgstr "Khách mới thì chờ tôi cho phép"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "New customers wait for you"
@@ -16940,10 +16927,6 @@ msgstr "Tắt"
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr "Tắt thì mình không trả lời ai ở mọi tài khoản. Bật lại thì từng tài khoản về như cũ."
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: it sends a file from the list when a customer asks, and tells you."
-msgstr "Tắt thì khách xin tệp nào có trong danh sách, bot gửi luôn rồi báo bạn."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -23294,8 +23277,8 @@ msgid "Success"
 msgstr "Thành công"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
-msgstr "Ví dụ ghép ghế của bạn vào ảnh phòng của khách. Bạn xem từng ảnh trước khi gửi. Muốn bot tự gửi hay giới hạn số ảnh, cứ nhắn bot."
+msgid "Such as your sofa in the customer's room. To limit how many, tell the bot in its chat."
+msgstr "Ví dụ ghép ghế của bạn vào ảnh phòng của khách. Muốn giới hạn số ảnh, cứ nhắn bot."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23798,8 +23781,12 @@ msgid "The bot answers"
 msgstr "Bot trả lời"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot asks you before it tells a customer one."
-msgstr "Bot hỏi bạn trước rồi mới nói với khách."
+msgid "The bot answers everything"
+msgstr "Bot tự trả lời hết"
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot answers someone who writes for the first time once you let it."
+msgstr "Người nhắn lần đầu thì bot chờ bạn cho phép rồi mới trả lời."
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23843,17 +23830,17 @@ msgstr "Bot làm ảnh này cho khách"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "Bot gặp lỗi nên chưa trả lời được. Bạn trả lời khách giúp nhé"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
-msgstr "Bot tự gửi như bạn đã dặn. Muốn xem trước từng ảnh thì nhắn bot."
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Bot muốn nhắn lại khách sau"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
+msgstr "Bot soạn sẵn từng câu và báo bạn. Bạn bấm gửi thì khách mới nhận được."
+
 #: apps/web/src/pages/space/shop/today.tsx
-msgid "The bot wanted to name a price or offer you have not listed"
-msgstr "Bot định báo giá hoặc ưu đãi bạn chưa cho"
+msgid "The bot wrote this reply for you to send"
+msgstr "Bot đã soạn câu này, chờ bạn gửi"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -26703,11 +26690,6 @@ msgstr "Chào mừng đến với VNBot"
 msgid "What {0} can do"
 msgstr "{0} có thể làm gì"
 
-#. placeholder {0}: channel.botName
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What {0} knows about your shop"
-msgstr "{0} biết gì về cửa hàng"
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
 msgstr "Tin {customer} nhận được"
@@ -26770,6 +26752,11 @@ msgstr "30 ngày qua người ta nói gì"
 msgid "What result will you demonstrate?"
 msgstr "Bạn sẽ minh họa kết quả gì?"
 
+#. placeholder {0}: channel.botName
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What should {0} do here?"
+msgstr "{0} làm gì ở đây?"
+
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "What should change?"
@@ -26813,10 +26800,6 @@ msgstr "Việc đang chờ bạn"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "Bạn nhận lại được gì"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr "Hàng bạn bán, giá, giao hàng, đổi trả, giờ mở cửa. Bot chỉ nói với khách những điều này, nên đừng ghi chuyện riêng."
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "What you told me to remember is here. Read it, correct it or make me forget it."
@@ -26955,6 +26938,10 @@ msgstr "Mô hình AI bot sử dụng."
 msgid "Which one?"
 msgstr "Bạn muốn mở mục nào?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who answers customers?"
+msgstr "Ai trả lời khách?"
+
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
 msgstr "Người xử lý: Nhà cung cấp AI."
@@ -26984,10 +26971,6 @@ msgstr "Ai được dùng bot"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Ai có thể xem"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Who does the bot answer?"
-msgstr "Bot trả lời ai?"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
@@ -27314,10 +27297,6 @@ msgstr "Bạn cần một Không gian đang hoạt động trong tổ chức nà
 msgctxt "approval card field"
 msgid "You read every reply first"
 msgstr "Bạn đọc trước mọi câu trả lời"
-
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "You read replies before they go out"
-msgstr "Bạn đọc trước rồi mới gửi"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"

@@ -3205,8 +3205,8 @@ msgid "Ask first"
 msgstr "먼저 묻기"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Ask me before sending a file"
-msgstr "파일을 보내기 전에 물어보기"
+msgid "Ask me about new customers first"
+msgstr ""
 
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Ask me for a page that keeps itself up to date, such as who is waiting today."
@@ -3303,11 +3303,6 @@ msgstr "제어 인계 요청 중"
 msgid "Asks about delivery"
 msgstr "배송 문의"
 
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks before sending a file"
-msgstr "파일을 보내기 전에 물어봄"
-
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Asks before sending, spending or changing anything in your apps."
@@ -3320,15 +3315,6 @@ msgstr "할인 요청"
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "Asks something the bot does not know"
 msgstr "봇이 모르는 질문"
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgctxt "approval card field"
-msgid "Asks you before a price you have not given"
-msgstr ""
-
-#: apps/web/src/lib/tool-activity-label.ts
-msgid "Asks you first"
-msgstr "먼저 사용자에게 물어봄"
 
 #: apps/web/src/lib/builtin-skill-text.ts
 msgid "Asks you one question at a time until your plan is clear."
@@ -11609,17 +11595,9 @@ msgstr "이 봇의 스페이스에 있는 모든 사람이 {app}에서 받은 �
 msgid "Everyone in this Space"
 msgstr "이 스페이스의 모든 사용자"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone who writes"
-msgstr "메시지를 보낸 모든 사람"
-
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Everyone who writes to this number"
 msgstr "이 번호로 연락하는 모든 사람"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Everyone, but I read each reply first"
-msgstr "모든 사람(단, 답변은 내가 먼저 확인)"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Everyone's computers run on"
@@ -11637,10 +11615,6 @@ msgstr "exact-model-id"
 msgid "Example"
 msgstr "예시"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Example: Blue jacket 245.000 đ, sizes S to L. Delivery in the city 30.000 đ, 1 to 2 days. Exchange within 7 days."
-msgstr "예: 파란색 재킷 245,000 đ, 사이즈 S~L. 시내 배송 30,000 đ, 1~2일. 7일 이내 교환 가능."
-
 #: apps/web/src/pages/onboarding/wake-your-bot.tsx
 msgid "Example: getting ready for Sunday"
 msgstr "예시: 일요일 준비하기"
@@ -11648,6 +11622,10 @@ msgstr "예시: 일요일 준비하기"
 #: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Example: wholesale customer, blue jacket 180.000 đ. Call her chị Lan."
 msgstr "예: 도매 고객, 파란 재킷 180.000 đ. 호칭은 chị Lan."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Example: You are the assistant of my English class. Answer students’ questions, explain with short examples and be encouraging. Classes are on Tuesday and Thursday, 7 pm."
+msgstr ""
 
 #: apps/web/src/components/billing/PricingShowcase.tsx
 #: packages/i18n/src/import-need.ts
@@ -12900,10 +12878,6 @@ msgstr "웹훅 키 숨기기"
 msgid "High"
 msgstr "높음"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Hold prices and offers I have not listed"
-msgstr "목록에 없는 가격과 할인 보류"
-
 #: apps/web/src/pages/shell/composer/hold-to-talk.tsx
 msgid "Hold to add to your draft"
 msgstr "길게 눌러 초안에 추가"
@@ -13030,6 +13004,10 @@ msgstr "Docker 설치 가이드"
 msgid "Hủy"
 msgstr "취소"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "I answer"
+msgstr ""
+
 #: apps/web/src/pages/shell/place-buttons.tsx
 msgid "I couldn't find that in VNBot."
 msgstr "VNBot에서 찾을 수 없습니다."
@@ -13076,6 +13054,11 @@ msgstr "아이콘 세트"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
 msgstr "문제가 생기면"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgctxt "approval card field"
+msgid "If the bot breaks down, it says"
+msgstr ""
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "If the browser cannot reach localhost after sign-in, copy the full localhost URL from the address bar and paste it below."
@@ -13592,6 +13575,10 @@ msgstr "삭제되었거나 다른 사람의 페이지일 수 있습니다."
 msgid "It shows your shop live. When it is ready you find it here, to pin on your shop. The live customer lists show only to you, even if you share the page."
 msgstr "가게의 실시간 현황을 보여줍니다. 준비되면 여기에 표시되어 가게에 고정할 수 있습니다. 페이지를 공유해도 실시간 고객 목록은 본인에게만 보입니다."
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "It talks, looks things up and sends your files by itself. It asks you only what you alone can decide."
+msgstr ""
+
 #: apps/mobile/components/vault/credential-provider-sheets.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 msgid "Item"
@@ -13627,6 +13614,10 @@ msgstr "링크가 더 이상 작동하지 않습니다. 되돌릴 수 없습니�
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 msgid "Its logins stop filling. Also run your provider's unpair command."
 msgstr "이 서비스의 로그인 정보가 더 이상 자동 입력되지 않습니다. 서비스의 페어링 해제 명령도 실행하세요."
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Its role, how it talks and what it should know. It can sell, teach, support your students or just keep people company. People may hear any of this, so leave out anything private."
+msgstr ""
 
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Its shared link stops working and its cards in chat show it as deleted. This can't be undone."
@@ -15882,10 +15873,6 @@ msgstr "새 연락처"
 msgid "New customer. Who answers?"
 msgstr "신규 고객입니다. 누가 답변할까요?"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "New customers once I let it"
-msgstr "허용한 이후의 신규 고객"
-
 #: apps/web/src/lib/tool-activity-label.ts
 msgctxt "approval card field"
 msgid "New customers wait for you"
@@ -16940,10 +16927,6 @@ msgstr "꺼짐"
 #: apps/web/src/pages/space/shop/shop-tour.tsx
 msgid "Off, and I answer nobody on any account. On, and each goes back to how it was."
 msgstr ""
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Off: it sends a file from the list when a customer asks, and tells you."
-msgstr "끄기: 고객이 요청하면 목록의 파일을 보내고 알려줍니다."
 
 #: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Office work"
@@ -23294,8 +23277,8 @@ msgid "Success"
 msgstr "성공"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "Such as your sofa in the customer's room. You see each one first. To let the bot send them itself, or to limit how many, tell it in its chat."
-msgstr "고객의 방에 놓인 소파 이미지 등. 처음에는 모든 이미지를 먼저 확인합니다. 봇이 직접 보내게 하거나 개수를 제한하려면 채팅에서 말해 주세요."
+msgid "Such as your sofa in the customer's room. To limit how many, tell the bot in its chat."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Suggest approval rule"
@@ -23798,8 +23781,12 @@ msgid "The bot answers"
 msgstr "봇이 답변함"
 
 #: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot asks you before it tells a customer one."
-msgstr "봇이 고객에게 말하기 전에 먼저 물어봅니다."
+msgid "The bot answers everything"
+msgstr ""
+
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot answers someone who writes for the first time once you let it."
+msgstr ""
 
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/web/src/pages/shell/composer/composer-error.tsx
@@ -23843,17 +23830,17 @@ msgstr "봇이 고객을 위해 이 이미지를 만들었습니다"
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "봇에 문제가 생겨 응답하지 못했습니다. 직접 연락해 주세요"
 
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "The bot sends them itself, as you told it. To see each one first, tell it in its chat."
-msgstr ""
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "봇이 나중에 연락할 것을 제안합니다"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
+msgstr ""
+
 #: apps/web/src/pages/space/shop/today.tsx
-msgid "The bot wanted to name a price or offer you have not listed"
-msgstr "봇이 목록에 없는 가격이나 할인을 제시하려 했습니다"
+msgid "The bot wrote this reply for you to send"
+msgstr ""
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
@@ -26703,11 +26690,6 @@ msgstr "VNBot에 오신 것을 환영합니다"
 msgid "What {0} can do"
 msgstr "{0}에게 허용되는 작업"
 
-#. placeholder {0}: channel.botName
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What {0} knows about your shop"
-msgstr "{0}이(가) 가게에 대해 아는 것"
-
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "What {customer} gets"
 msgstr "{customer}에게 전달되는 내용"
@@ -26770,6 +26752,11 @@ msgstr ""
 msgid "What result will you demonstrate?"
 msgstr "어떤 작업을 직접 보여줄까요?"
 
+#. placeholder {0}: channel.botName
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "What should {0} do here?"
+msgstr ""
+
 #: apps/mobile/components/media/image-markup.tsx
 #: apps/web/src/pages/shell/chat/image-markup.tsx
 msgid "What should change?"
@@ -26813,10 +26800,6 @@ msgstr ""
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "What you get back"
 msgstr "결과물"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "What you sell, prices, delivery, returns, opening hours. The bot tells customers only this, so leave out anything private."
-msgstr "판매 상품, 가격, 배송, 반품, 영업시간. 봇은 고객에게 이 내용만 안내하므로 비공개 정보는 제외하세요."
 
 #: apps/web/src/pages/shell/tour/shell-tour.tsx
 msgid "What you told me to remember is here. Read it, correct it or make me forget it."
@@ -26955,6 +26938,10 @@ msgstr "봇이 사용하는 LLM."
 msgid "Which one?"
 msgstr "어느 쪽인가요?"
 
+#: apps/web/src/pages/space/shop/care.tsx
+msgid "Who answers customers?"
+msgstr ""
+
 #: apps/web/src/pages/shell/composer/composer-error.tsx
 msgid "Who can fix it: the AI provider."
 msgstr "해결할 수 있는 사람: AI 제공업체."
@@ -26984,10 +26971,6 @@ msgstr "사용할 수 있는 사람"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "보기 권한"
-
-#: apps/web/src/pages/space/shop/care.tsx
-msgid "Who does the bot answer?"
-msgstr "봇이 누구에게 답변하나요?"
 
 #: apps/web/src/pages/plugins/zalo-view.tsx
 msgid "Whom should it answer?"
@@ -27314,10 +27297,6 @@ msgstr "연동을 보려면 이 조직에 활성 스페이스가 있어야 합�
 msgctxt "approval card field"
 msgid "You read every reply first"
 msgstr "모든 답변을 먼저 확인합니다"
-
-#: apps/web/src/pages/space/shop/today.tsx
-msgid "You read replies before they go out"
-msgstr "전송 전에 답변을 확인합니다"
 
 #: apps/web/src/pages/space/shop/today.tsx
 msgid "You said no to {customer}: {thing}"

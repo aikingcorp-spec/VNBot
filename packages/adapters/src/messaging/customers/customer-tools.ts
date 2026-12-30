@@ -51,7 +51,7 @@ import { NO_CHANNEL, PreparedShopSetup } from "./shop-setup.js";
 
 const OWNER_DECIDES = {
   status: "waiting",
-  note: "The shop's owner decides. Do not say it is agreed.",
+  note: "The owner has been told and will answer. Do not say it is agreed. Tell the customer in your own words what you are asking the shop about, promise no time, and help with the rest now.",
 };
 const PRODUCTS_SHOWN = 40;
 /** Long descriptions fill an answer sooner; the best matches come first. */
@@ -159,14 +159,6 @@ export const customerToolHandlers: ToolHandlers = {
         files: care.files.map(({ name }) => name),
       });
     }
-    if (care.sendFiles === "ask") {
-      const waiting = await askOwner(ctx, chat, {
-        kind: "file",
-        summary: artifact.name,
-        artifactId: artifact.id,
-      });
-      return call.finish(waiting);
-    }
     const message = await publishMessage(ctx.deps, ctx.run, "bot", [
       {
         kind: "file",
@@ -241,7 +233,7 @@ export const customerToolHandlers: ToolHandlers = {
     const made = await makeCustomerImage(ctx, call, chat, input.data);
     if ("error" in made) return call.finish(made);
     await changed(ctx);
-    return call.finish(made.ask ? OWNER_DECIDES : { ok: true, sends: "with your reply" });
+    return call.finish({ ok: true, sends: "with your reply" });
   },
 
   [NOTE_CUSTOMER]: async (ctx, call) => {
@@ -279,7 +271,6 @@ export const customerToolHandlers: ToolHandlers = {
         guide: care.guide,
         answers: care.answers,
         files: care.files.map(({ name }) => name),
-        asksBeforeFiles: care.sendFiles === "ask",
         productList: care.products,
         skills: skills
           .filter(({ id: skill }) => care.skills.includes(skill))
@@ -287,7 +278,7 @@ export const customerToolHandlers: ToolHandlers = {
         answersCustomers: care.replies !== "off",
         ownerReadsReplies: care.replies === "review",
         newCustomers: care.newCustomers,
-        heldPrices: care.guardPrices,
+        whenStuck: care.whenStuck,
         suggestsFollowUps: care.followUps,
         pictures: care.images,
         picturesADay: care.imagesADay,

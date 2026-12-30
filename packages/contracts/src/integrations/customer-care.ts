@@ -7,6 +7,7 @@ import { ZaloWaySchema } from "./zalo.js";
 export const CUSTOMER_GUIDE_MAX = 8_000;
 export const CUSTOMER_FILES_MAX = 20;
 export const CUSTOMER_SKILLS_MAX = 6;
+export const CUSTOMER_STUCK_MAX = 300;
 const CUSTOMER_ANSWERS_MAX = 200;
 export const CUSTOMER_TEXT_MAX = 4_000;
 
@@ -23,9 +24,12 @@ export const CustomerCareSchema = z.object({
    * business, not VNBot's. They shape what it says and never widen what it may do.
    */
   skills: z.array(Id).max(CUSTOMER_SKILLS_MAX),
-  /** Whether a price or offer the shop never gave waits for the owner. */
-  guardPrices: z.boolean(),
-  /** "review": every reply waits for the owner. "off": the bot answers nobody on this channel. */
+  /** What a customer reads when the bot breaks down, in its own words; empty says nothing. */
+  whenStuck: z.string().max(CUSTOMER_STUCK_MAX),
+  /**
+   * "auto": the bot answers by itself, files and pictures included. "review": it writes, and the
+   * owner sends. "off": it answers nobody on this channel.
+   */
   replies: z.enum(["auto", "review", "off"]),
   /** What `replies` goes back to when the bot is switched on again. */
   repliesWhenOn: z.enum(["auto", "review"]),
@@ -37,9 +41,8 @@ export const CustomerCareSchema = z.object({
     .nullable(),
   /** The only files a customer can be sent. */
   files: z.array(z.object({ artifactId: Id, name: z.string().max(255) })).max(CUSTOMER_FILES_MAX),
-  sendFiles: z.enum(["auto", "ask"]),
-  /** AI pictures the bot makes for a customer: never, after the owner sees each, or by itself. */
-  images: z.enum(["off", "ask", "auto"]),
+  /** Whether the bot makes AI pictures for customers. */
+  images: z.enum(["off", "auto"]),
   /** They cost the owner, who sets how many a day the channel makes, and for one customer. */
   imagesADay: z.number().int().min(1).max(2_000),
   imagesPerCustomer: z.number().int().min(1).max(2_000),
@@ -54,13 +57,12 @@ export const DEFAULT_CUSTOMER_CARE: CustomerCare = {
   guide: "",
   answers: [],
   skills: [],
-  guardPrices: true,
+  whenStuck: "",
   replies: "auto",
   repliesWhenOn: "auto",
   newCustomers: "answer",
   products: null,
   files: [],
-  sendFiles: "auto",
   images: "off",
   imagesADay: 20,
   imagesPerCustomer: 3,
@@ -110,7 +112,6 @@ const CustomerActionSchema = z.object({
   /** Why the server held or stopped it. */
   reason: z
     .enum([
-      "unlisted_price",
       "review_replies",
       "not_allowed",
       "customer_wrote",
