@@ -2,6 +2,7 @@ import type { Actor, CustomerAction, CustomerChat } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { visibleBotWhere } from "../bots/bot-access.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import type { SidebarPreviewMessage } from "../threads/preview-messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
@@ -153,6 +154,34 @@ export const CUSTOMER_NOTE = "note";
 export const CUSTOMER_ABOUT = "about";
 /** Someone who wrote for the first time, waiting for the owner to say who answers. */
 const NEW_CUSTOMER = "new_customer";
+/**
+ * What still waits, and what is kept about the customers, goes over to the bot that answers there
+ * now. Its words are sealed for one bot, so they are opened and sealed again for the other.
+ */
+export async function moveCustomerActions(
+  prisma: PrismaClient,
+  tx: Prisma.TransactionClient,
+  channel: { provider: string; workspaceId: string },
+  botId: string,
+): Promise<void> {
+  const rows = await tx.customerAction.findMany({
+    where: {
+      externalConversation: channel,
+      botId: { not: botId },
+      status: { notIn: ["sent", "declined", "skipped", "refused"] },
+    },
+    select: { id: true, spaceId: true, summary: true, text: true },
+  });
+  for (const row of rows) {
+    const moved = { ...row, botId };
+    const { summary, text } =
+      (await contentEncryptionOf(prisma)?.sealRow("CustomerAction", moved)) ?? moved;
+    await tx.$executeRaw`
+      UPDATE customer_actions SET "botId" = ${botId}, summary = ${summary}, text = ${text}, "updatedAt" = now()
+      WHERE id = ${row.id}`;
+  }
+}
+
 export type CustomerActionChat = { id: string; spaceId: string; userId: string; botId: string };
 
 /** Where a customer stands, one note a chat: `need` and `nextStep` are the bot's own words. */

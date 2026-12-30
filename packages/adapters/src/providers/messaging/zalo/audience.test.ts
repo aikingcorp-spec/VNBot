@@ -7,7 +7,11 @@ import { Personal } from "./personal.js";
 import type { Event } from "./protocol.js";
 
 it("reads a shared link as words and a short clip as a file", async () => {
-  const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
+  const listener = Object.assign(new EventEmitter(), {
+    start: vi.fn(),
+    stop: vi.fn(),
+    requestOldMessages: vi.fn(),
+  });
   const got: { text: string; files?: { name: string; mimeType: string }[] }[] = [];
   const personal = new Personal(
     async (event) => {
@@ -56,7 +60,11 @@ it("checks friendship and explicit account mentions before reading any personal 
     expect(event.message.groupName).toBe(event.message.group ? "Nhóm sỉ" : undefined);
   };
   const connect = async (audience?: { people: "everyone" | "strangers"; groups: boolean }) => {
-    const listener = Object.assign(new EventEmitter(), { start: vi.fn(), stop: vi.fn() });
+    const listener = Object.assign(new EventEmitter(), {
+      start: vi.fn(),
+      stop: vi.fn(),
+      requestOldMessages: vi.fn(),
+    });
     const api: API = {
       listener,
       getOwnId: () => "shop",

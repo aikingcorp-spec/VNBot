@@ -625,8 +625,11 @@ export class TeamChat {
     observed: AmbientMessage[],
     now: Date,
   ): Promise<void> {
-    // Blank room instructions follow the bot, as the settings screens show them.
-    const rules = conversation.teamChatRules || policy.teamChatRules;
+    // Blank room instructions follow the bot, as the settings screens show them. Those are for the
+    // team's own rooms; what customers may be told is in the channel's care.
+    const rules =
+      conversation.teamChatRules ||
+      (conversation.channelPaused === null ? policy.teamChatRules : "");
     const ignored = observed.filter(
       (message) =>
         message.senderIsBot && (senderPolicies[message.senderId]?.mode ?? "ignore") === "ignore",
@@ -822,12 +825,13 @@ export class TeamChat {
     if (!ordered.some((row) => voiceTranscriptsOf(row).length > 0)) return batch.prompt;
     const rules =
       conversation.teamChatRules ||
-      (
-        await this.deps.prisma.bot.findFirst({
-          where: { id: conversation.botId },
-          select: { teamChatRules: true },
-        })
-      )?.teamChatRules ||
+      (conversation.channelPaused == null &&
+        (
+          await this.deps.prisma.bot.findFirst({
+            where: { id: conversation.botId },
+            select: { teamChatRules: true },
+          })
+        )?.teamChatRules) ||
       "";
     return batchPromptFor(conversation, {
       provider: conversation.provider,

@@ -24,6 +24,7 @@ import {
   accountDeactivated,
   assertLeaseHeld,
   isSpaceOwner,
+  moveCustomerActions,
   publishSpaceChange,
   requireSpaceOwner,
   runAsSystem,
@@ -453,14 +454,8 @@ export class ZaloConnections {
         data: { botId },
       });
       await tx.externalConversation.updateMany({ where: businessScope(row), data: { botId } });
-      // What waits for the owner goes out under the bot that answers there now.
-      await tx.customerAction.updateMany({
-        where: {
-          status: { in: ["pending", "scheduled"] },
-          externalConversation: { provider, workspaceId: businessScope(row).workspaceId },
-        },
-        data: { botId },
-      });
+      const { workspaceId } = businessScope(row);
+      await moveCustomerActions(this.deps.prisma, tx, { provider, workspaceId }, botId);
     });
     await this.changed(row);
     return this.dto(await this.owned(actor, id));

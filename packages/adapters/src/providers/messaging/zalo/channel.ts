@@ -6,6 +6,8 @@ import { CUSTOMER_FILE_MAX_BYTES } from "../../../messaging/customers/customer-f
 import { InstalledMessagingSurface } from "../../../messaging/installed-messaging-surface.js";
 import { fetchSafeWebBytes } from "../../../web/web-ssrf.js";
 import { botMessage, fromZalo } from "./bot.js";
+import { verifyWebhook } from "./oa.js";
+import type { Inbound } from "./protocol.js";
 import { splitText } from "./protocol.js";
 import { ChannelRelay } from "./relay.js";
 import type { ChannelDeps, Row } from "./store.js";
@@ -176,10 +178,16 @@ export class ZaloChannel extends ZaloConnections {
         return new Response(null, { status: 401 });
       if (row.channelState !== "connected" || !(await this.active(id)))
         return new Response(null, { status: 503 });
-      const bytes = await body(request);
+      const bytes = Buffer.from(await body(request));
+      const account = await this.read(row);
+      const message = account.way === "oa" ? verifyWebhook(bytes, signature, account) : undefined;
+      if (message === undefined) return new Response(null, { status: 401 });
+      if (message === null) return new Response(null, { status: 200 });
+      if (!message.self) return await this.handIn(row, message);
+      // The shop's own words may be the bot's; only its program knows what it is just sending.
       const result = await this.relay.send(row, {
         type: "webhook",
-        raw: Buffer.from(bytes).toString("base64"),
+        raw: bytes.toString("base64"),
         signature,
       });
       return new Response(null, { status: result.rejected ? 401 : result.error ? 503 : 200 });
@@ -201,6 +209,9 @@ export class ZaloChannel extends ZaloConnections {
     if (!message) return new Response(null, { status: 200 });
     if (row.channelState !== "connected" || !(await this.active(row.id)))
       return new Response(null, { status: 503 });
+    return this.handIn(row, message);
+  }
+  private async handIn(row: Row, message: Inbound) {
     const result = await this.relay.send(row, { type: "inbound", message });
     return new Response(null, { status: result.error ? 503 : 200 });
   }
