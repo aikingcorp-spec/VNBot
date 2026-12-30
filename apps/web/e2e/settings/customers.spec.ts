@@ -189,6 +189,11 @@ export default function Shop() {
             : { messages, olderCursor: null };
     await route.fulfill({ json: { json: answer } });
   });
+  await page.route("**/rpc/bots/getAccess", async (route) => {
+    const { json } = await (await route.fetch()).json();
+    const spaceMembers = [{ userId: "staff", name: "Hà", email: "staff@rakazo.test", image: null }];
+    await route.fulfill({ json: { json: { ...json, access: "space", spaceMembers } } });
+  });
   await page.evaluate(() => localStorage.setItem("rakazo.uiLocale", "vi"));
   await page.goto("/app/customers");
   const view = page.getByTestId("customers-page");
@@ -240,6 +245,7 @@ export default function Shop() {
   await expect(view.getByRole("textbox", { name: /làm gì ở đây/ })).toHaveValue(
     "Áo khoác 245.000 đ.",
   );
+  await expect(view.getByText("nên cũng xem và trả lời được các cuộc chat này")).toBeVisible();
   await captureScreenshot(page, testInfo, "shop-care");
   await view.getByRole("button", { name: "Cài đặt thêm" }).click();
   await captureScreenshot(page, testInfo, "shop-care-more");

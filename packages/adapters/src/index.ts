@@ -220,6 +220,7 @@ export * from "./messaging/messaging-delivery-status.js";
 export * from "./messaging/messaging-installations.js";
 export * from "./messaging/messaging-outbound-queue.js";
 export * from "./messaging/messaging-platforms.js";
+export type { OutboundLane, OutboundRow } from "./messaging/outbound-lane.js";
 export * from "./messaging/personal-linq-installations.js";
 export * from "./messaging/team-chat/messaging-team-chat-emulator.js";
 export * from "./messaging/team-chat/team-chat.js";

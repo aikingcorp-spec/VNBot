@@ -19,7 +19,7 @@ import {
   scheduledGroup,
 } from "../../routines/routine-group.js";
 import type { MessagingDelivery } from "../messaging-delivery.js";
-import { lockLane } from "../messaging-outbound-queue.js";
+import { lockLane } from "../outbound-lane.js";
 
 type CustomerWords = {
   chatId: string;

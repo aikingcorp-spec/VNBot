@@ -43,9 +43,10 @@ import {
 } from "../threads/linked-chat-thread.js";
 import { loadBotMessageContext } from "./bot-messages.js";
 import { gateCustomerReply } from "./customers/customer-gate.js";
-import type { OutboundLane, OutboundRow } from "./messaging-outbound-queue.js";
-import { lockLane, MessagingOutboundQueue } from "./messaging-outbound-queue.js";
+import { MessagingOutboundQueue } from "./messaging-outbound-queue.js";
 import { attributedReply, splitOutboundBody } from "./messaging-platforms.js";
+import type { OutboundLane, OutboundRow } from "./outbound-lane.js";
+import { lockLane } from "./outbound-lane.js";
 import type { TeamChatReply } from "./team-chat/team-chat-delivery.js";
 import { loadTeamChatReply } from "./team-chat/team-chat-delivery.js";
 import { resolveMessagingThreadId } from "./team-chat/team-chat-messaging.js";

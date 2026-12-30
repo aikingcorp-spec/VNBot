@@ -27833,3 +27833,6 @@ msgstr "Zero data retention"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
+
+msgid "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
+msgstr "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."

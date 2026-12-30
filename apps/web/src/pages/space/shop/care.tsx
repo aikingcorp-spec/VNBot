@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText, ShieldCheck, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useRef } from "react";
+import { Notice } from "../../../components/Notice";
 import { AskBotButton } from "../../../components/spaces/AskBotButton";
 import { getMaxUploadSizeBytes } from "../../../lib/bootstrap";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
@@ -145,6 +146,7 @@ Ask me one question at a time about anything missing.`}
         ) : null}
       </div>
       <Answering care={care} alone={alone} onChange={change} />
+      <WhoSeesChats botId={botId} botName={botName} />
       <Guide channel={channel} guide={care.guide} onChange={(guide) => change({ guide })} />
       <Files channel={channel} care={care} onChange={change} />
       <Disclosure
@@ -191,6 +193,21 @@ Ask me one question at a time about anything missing.`}
         </div>
       ) : null}
     </form>
+  );
+}
+
+/** A new bot is the whole Space's, and its customers' chats go with it: say so where it is set up. */
+function WhoSeesChats({ botId, botName }: { botId: string; botName: string }) {
+  const queries = useSpaceQueries();
+  const { data } = useQuery(queries.bots.getAccess.queryOptions({ input: { botId } }));
+  if (data?.access !== "space" || !data.spaceMembers.length) return null;
+  return (
+    <Notice tone="warning">
+      <Trans>
+        Everyone in this Space can use {botName}, so they can read and answer these chats too. To
+        change that, open the bot's settings and choose Who can use.
+      </Trans>
+    </Notice>
   );
 }
 

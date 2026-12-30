@@ -27861,3 +27861,6 @@ msgstr "Báo cáo từ dữ liệu của bạn"
 #: packages/i18n/src/run-error.ts
 msgid "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group."
 msgstr "Chưa xác nhận được tin nhắn đã gửi vào nhóm. Hãy kiểm tra tài khoản còn đăng nhập, đã bật trò chuyện nhóm và bot vẫn ở trong nhóm."
+
+msgid "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
+msgstr "Mọi người trong Không gian này đều dùng được {botName}, nên cũng xem và trả lời được các cuộc chat này. Muốn đổi, mở cài đặt của bot rồi chọn Ai được dùng bot."
