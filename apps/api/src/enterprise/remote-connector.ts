@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
 

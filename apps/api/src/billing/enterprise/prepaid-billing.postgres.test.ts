@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

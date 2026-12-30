@@ -45,6 +45,14 @@
       "to": "licenses/LICENSE"
     },
     {
+      "from": "../../LICENSE-EXCEPTION.md",
+      "to": "licenses/LICENSE-EXCEPTION.md"
+    },
+    {
+      "from": "../../LICENSE-ENTERPRISE.md",
+      "to": "licenses/LICENSE-ENTERPRISE.md"
+    },
+    {
       "from": "../../LICENSE-APACHE",
       "to": "licenses/LICENSE-APACHE"
     },

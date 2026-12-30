@@ -1,8 +1,9 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { JobPublisher, MeetingProvider } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystemInTransaction, withLease } from "@rakazo/db";
-import { keepDeletedBotMeetingsCounted } from "./meeting-allowance.js";
+import { keepDeletedBotMeetingsCounted } from "../meeting-allowance.js";
 import type { MeetingConnections } from "./meeting-connections.js";
 import type { Job, Work } from "./meeting-jobs.js";
 import { BACKUP_AFTER, SESSION_ACTIONS, workJob, workKey } from "./meeting-jobs.js";

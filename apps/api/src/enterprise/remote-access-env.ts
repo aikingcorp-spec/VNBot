@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { remoteConnectorHostname } from "@rakazo/adapters";
 import { remoteLogicalHost } from "@rakazo/db";
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Actor, CustomerAction, CustomerChat } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { safeIsSpaceOwner, visibleBotWhere } from "../../bots/bot-access.js";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { act, StrictMode } from "react";

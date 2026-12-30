@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 /** The remote entry host. Other hosts keep the local app. */
 export const REMOTE_PORTAL_HOST = "app.vnbot.run";
 

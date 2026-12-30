@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useLingui } from "@lingui/react/macro";
 import type { CustomerChannel } from "@rakazo/contracts";
 import { messagingProviderName, shopChannelName } from "@rakazo/core";

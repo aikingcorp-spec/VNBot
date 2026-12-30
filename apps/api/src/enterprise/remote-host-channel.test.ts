@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createRemoteDeviceKey, remoteDeviceSignature } from "@rakazo/auth";
 import { expect, it } from "vitest";
 import { handleRemoteHostRequest, remoteHostChannelResult } from "./remote-host-channel.js";

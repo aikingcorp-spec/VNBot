@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { customerActionJob } from "@rakazo/adapter-kit";
 import { sendCustomerAction } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";

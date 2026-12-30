@@ -1,4 +1,4 @@
-export type { BillingProvider } from "./billing/enterprise/provider.js";
+export type { BillingProvider } from "./billing/provider.js";
 
 import type { ComputerBootProgress, ComputerSize } from "@rakazo/contracts";
 import type {

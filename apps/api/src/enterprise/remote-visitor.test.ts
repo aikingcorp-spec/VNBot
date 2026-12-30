@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { PrismaClient } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
 import { admitRemoteVisitor } from "./remote-visitor.js";

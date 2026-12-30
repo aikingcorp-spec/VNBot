@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { DemoQuoteInput } from "@rakazo/contracts";
 import { demoPlanStartLabel } from "@rakazo/i18n/billing";
 import { Badge, Button, Input } from "@rakazo/ui-web";

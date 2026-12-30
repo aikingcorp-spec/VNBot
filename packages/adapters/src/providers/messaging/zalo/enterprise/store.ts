@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { JobPublisher, RealtimeFanout, SecretStore } from "@rakazo/adapter-kit";
 import type {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 // zca-js 2.4.0 re-exports a directory that NodeNext cannot resolve.
 declare module "zca-js" {
   export interface Credentials {

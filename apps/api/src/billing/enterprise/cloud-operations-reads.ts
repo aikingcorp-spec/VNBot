@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { SandboxProvider } from "@rakazo/adapter-kit";
 import { sandboxAllowance, sandboxHourlyCostMicros } from "@rakazo/adapters";
 import {

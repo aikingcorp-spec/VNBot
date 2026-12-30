@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CustomerCare, CustomerChannel } from "@rakazo/contracts";
 import { CUSTOMER_FILES_MAX, CUSTOMER_GUIDE_MAX, CUSTOMER_SKILLS_MAX } from "@rakazo/contracts";

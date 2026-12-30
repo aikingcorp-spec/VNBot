@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import { abortableDelay } from "@rakazo/core";

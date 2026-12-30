@@ -74,6 +74,8 @@ import { bestEffort, getLogger, runWithLogContext } from "@rakazo/logging";
 import { applyAccessGrants, grantCreditCode } from "../auth/access-grants.js";
 import type { ScheduleLifecycleEmail } from "../email/lifecycle-email.js";
 import { activateByokPlan } from "./activate-byok-plan.js";
+import { createBillingAnalytics } from "./billing-analytics.js";
+import { createBillingLookups } from "./billing-lookups.js";
 import type { BillingService } from "./billing-service.js";
 import { createByokPlanChanger } from "./byok-plan-changes.js";
 import {
@@ -89,8 +91,6 @@ import {
 import type { UnderLease } from "./checkout-lease.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createComputerSizes, readComputerUsage } from "./computer-usage.js";
-import { createBillingAnalytics } from "./enterprise/billing-analytics.js";
-import { createBillingLookups } from "./enterprise/billing-lookups.js";
 import { demoPioneer } from "./enterprise/demo-launch.js";
 import type { PhoneTrialDeps } from "./enterprise/prepaid-billing.js";
 import { createPrepaidBilling } from "./enterprise/prepaid-billing.js";

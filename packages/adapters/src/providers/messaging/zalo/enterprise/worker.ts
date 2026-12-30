@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { totalmem } from "node:os";
 import { join } from "node:path";
 import type { ZaloError } from "@rakazo/contracts";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { BackgroundJob, BackgroundJobPayloads } from "@rakazo/adapter-kit";
 
 export const WORK_TIMEOUT = 25_000;

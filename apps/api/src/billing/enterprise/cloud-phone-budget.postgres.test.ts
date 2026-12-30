@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { BillingProvider, PhoneVerificationSender } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import {

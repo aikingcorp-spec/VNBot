@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { redactSecrets } from "@rakazo/core";
 import {
   createCustomerAction,

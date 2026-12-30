@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Edition } from "@rakazo/auth";
 import type { RemotePortal } from "@rakazo/contracts";
 import type { RemoteAccessProvider, RemoteSeatPolicy } from "@rakazo/core";

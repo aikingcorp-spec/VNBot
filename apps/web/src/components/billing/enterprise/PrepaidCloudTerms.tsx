@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useLingui } from "@lingui/react/macro";
 
 export function PrepaidCloudTerms() {

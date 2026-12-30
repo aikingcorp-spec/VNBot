@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { bestEffort } from "@rakazo/logging";
 import type { RouterDeps } from "../../router.js";
 import { adminRecipients } from "../admins.js";

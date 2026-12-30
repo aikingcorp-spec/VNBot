@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { customerActionJob } from "@rakazo/adapter-kit";
 import type { Prisma, PrismaClient } from "@rakazo/db";

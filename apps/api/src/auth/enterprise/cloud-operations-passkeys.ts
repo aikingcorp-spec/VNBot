@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import type { passkeyRelyingParty } from "@rakazo/auth";
 import type { RpcInput } from "@rakazo/contracts";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { deadlineSignal, withAbort } from "@rakazo/core";
 import type { RpcClient } from "../../query/rpc";
 

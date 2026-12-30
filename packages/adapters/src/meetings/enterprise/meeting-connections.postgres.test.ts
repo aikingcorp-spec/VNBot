@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import type { Actor } from "@rakazo/contracts";
 import { createDb, createThreadEvents, runAsSystem, runAsTenant } from "@rakazo/db";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { RemoteAccessProvider } from "@rakazo/core";
 import { remoteSeatPolicy } from "@rakazo/core";
 import { afterAll, describe, expect, it } from "vitest";

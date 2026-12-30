@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it } from "vitest";
 import { isRemotePortalHost } from "./remote-portal-host.js";
 

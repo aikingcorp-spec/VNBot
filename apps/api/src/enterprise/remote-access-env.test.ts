@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it } from "vitest";
 import { loadEnv } from "../env.js";
 import { localRemoteOrigin, parseRemoteAccessEnv } from "./remote-access-env.js";

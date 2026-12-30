@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, BotShareStatus, BotShareSummary } from "@rakazo/contracts";
 import { BOT_SHARE_MAX_RECIPIENTS_LIMIT } from "@rakazo/contracts";

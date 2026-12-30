@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { ATTACHMENT_AUDIO_MIME_TYPES, ATTACHMENT_IMAGE_MIME_TYPES } from "@rakazo/contracts";
 import { officeText } from "@rakazo/core/agent-import";
 import type { PrismaClient } from "@rakazo/db";

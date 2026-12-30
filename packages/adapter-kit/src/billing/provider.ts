@@ -13,8 +13,8 @@ import type {
   BillingPrice,
   BillingSubscriptionSnapshot,
   BillingSyntheticPrepaidWebhookInput,
-} from "../../billing.js";
-import type { AdapterDescriptor } from "../../types.js";
+} from "../billing.js";
+import type { AdapterDescriptor } from "../types.js";
 
 /**
  * Seat-based subscription and prepaid own-key billing. Product code owns access rules and

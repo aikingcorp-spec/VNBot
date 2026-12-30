@@ -28,12 +28,12 @@ import {
   FREE_BYOK_ACCOUNT_SELECT,
   hasBillingAccess,
 } from "./billing.js";
+import { prepaidTrialReferralCount } from "./enterprise/prepaid.js";
 import {
   latestMonthlyAnniversary,
   monthlyAnniversary,
   monthsBetween,
-} from "./enterprise/monthly-anniversary.js";
-import { prepaidTrialReferralCount } from "./enterprise/prepaid.js";
+} from "./monthly-anniversary.js";
 
 /**
  * The own-key tier an organization's computers get: a live own-key subscription's tier, whatever

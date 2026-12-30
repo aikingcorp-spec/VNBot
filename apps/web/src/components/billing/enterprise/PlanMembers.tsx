@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Dialog, DialogContent } from "@rakazo/ui-web";
 import { Suspense, useState } from "react";

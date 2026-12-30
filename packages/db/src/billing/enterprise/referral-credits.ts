@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { computerCreditMicros } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { getLogger } from "@rakazo/logging";

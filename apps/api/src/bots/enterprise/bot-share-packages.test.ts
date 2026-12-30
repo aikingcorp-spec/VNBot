@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Actor, BotShareSnapshot } from "@rakazo/contracts";

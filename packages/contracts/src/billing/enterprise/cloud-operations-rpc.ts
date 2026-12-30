@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { hasNoNulByte, IsoDate } from "../../ids.js";

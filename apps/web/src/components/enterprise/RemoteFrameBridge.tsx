@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";

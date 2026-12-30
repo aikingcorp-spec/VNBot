@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { userInfo } from "node:os";
 import { prepaidPeriodJob } from "@rakazo/adapter-kit";
 import {

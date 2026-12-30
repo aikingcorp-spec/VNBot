@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 /**
  * The prices, percentages and offers a text commits to, in a comparable form. The server uses them
  * to hold a reply that tells a customer a figure its shop never gave, whatever talked the bot into it.

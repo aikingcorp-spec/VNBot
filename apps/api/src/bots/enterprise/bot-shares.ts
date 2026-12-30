@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHash, randomBytes } from "node:crypto";
 import type {
   Actor,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { clearTrialLimitCase, exemptTrialStarts } from "@rakazo/db";
 import { trialNetwork } from "../../../billing/enterprise/trial-start.js";
 import type { AdminCommand } from "../admin-command.js";

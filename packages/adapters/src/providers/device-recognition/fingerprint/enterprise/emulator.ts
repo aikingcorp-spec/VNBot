@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { withAbort } from "@rakazo/core";
 import { createDeviceRecognizer } from "./recognizer.js";
 import type { DeviceRecognitionSettings } from "./settings.js";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { CatalogTemplate } from "@rakazo/contracts";
 import { OfficialPackageSchema } from "@rakazo/contracts";
 import { effectiveBillingStatus } from "../../billing/billing.js";

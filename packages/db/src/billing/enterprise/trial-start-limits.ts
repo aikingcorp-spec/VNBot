@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomBytes, randomUUID } from "node:crypto";
 import type { TrialStartLimits } from "@rakazo/contracts/commerce";
 import { getLogger } from "@rakazo/logging";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { CustomerCare } from "@rakazo/contracts";

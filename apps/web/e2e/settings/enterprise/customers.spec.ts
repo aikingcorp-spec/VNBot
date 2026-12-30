@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, test } from "@playwright/test";
 import type {
   Bot,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Bot, ZaloConnection, ZaloQr, ZaloStatus } from "@rakazo/contracts";

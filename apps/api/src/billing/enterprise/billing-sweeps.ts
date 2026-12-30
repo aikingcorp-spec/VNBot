@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import type { PrismaClient } from "@rakazo/db";
 import {

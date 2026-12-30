@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { PrismaClient } from "@rakazo/db";
 import {
   acceptOrganizationInvitation,

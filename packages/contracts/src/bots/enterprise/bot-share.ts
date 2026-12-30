@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import * as z from "zod";
 import { Id } from "../../ids.js";
 import {

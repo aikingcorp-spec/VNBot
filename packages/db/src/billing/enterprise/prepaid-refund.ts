@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { ClientError } from "@rakazo/core";
 import type { BillingOrder, Prisma } from "../../database/client.js";
 import { orderMoneyKept } from "./credit-wallet.js";

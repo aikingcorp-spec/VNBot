@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Actor } from "@rakazo/contracts";
 import { ClientError, messageBlockForArtifact } from "@rakazo/core";
 import type { PrismaClient, Run } from "@rakazo/db";

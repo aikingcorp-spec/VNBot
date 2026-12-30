@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { RemoteAccessProvider } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { listRemoteHosts, noteRemoteHeartbeat, registerRemoteHost } from "@rakazo/db";

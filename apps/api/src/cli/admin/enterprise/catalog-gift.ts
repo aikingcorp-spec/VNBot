@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { readTemplateCatalog } from "../../../bots/enterprise/template-catalog.js";
 import type { AdminCommand } from "../admin-command.js";
 import { AdminCommandError } from "../admin-command.js";

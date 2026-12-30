@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { ClientError } from "@rakazo/core";
 import { pluginEnvironment } from "../../env.js";
 import type { RouterContext } from "../../routes/context.js";

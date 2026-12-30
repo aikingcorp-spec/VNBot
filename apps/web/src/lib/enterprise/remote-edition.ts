@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useSyncExternalStore } from "react";
 
 export type RemoteEdition = "free" | "team";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { deadlineSignal, withAbort } from "@rakazo/core";

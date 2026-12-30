@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { deviceRecognitionContentSecurity } from "@rakazo/adapters/device-recognition-settings";
 import { APP_CONTENT_SECURITY_POLICY } from "@rakazo/contracts/content-security-policy";
 import { getLogger } from "@rakazo/logging";

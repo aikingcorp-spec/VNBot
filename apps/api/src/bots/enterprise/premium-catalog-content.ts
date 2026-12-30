@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { readFile } from "node:fs/promises";
 import {
   PrivateTemplateContentSchema,

@@ -17,11 +17,6 @@ import { ClientError, deadlineSignal } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import { LeaseHeldError, runAsSystem, runAsSystemInTransaction, withLease } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
-import {
-  countSpaceMeetingsForDay,
-  countSpaceMeetingsInPastDay,
-  MEETING_DAILY_LIMIT,
-} from "./enterprise/meeting-allowance.js";
 import type { MeetingConnections } from "./enterprise/meeting-connections.js";
 import { isMeetingKeyInvalid } from "./enterprise/meeting-connections.js";
 import {
@@ -34,13 +29,18 @@ import {
 } from "./enterprise/meeting-customer-deadline.js";
 import type { Job, JobAction, SessionScope, Work } from "./enterprise/meeting-jobs.js";
 import { BACKUP_AFTER, WORK_TIMEOUT, workJob, workKey } from "./enterprise/meeting-jobs.js";
-import { meetingErrors, nextObservation } from "./enterprise/meeting-observation.js";
 import {
   recordAccountMeetingRetirements,
   recordBotMeetingRetirements,
   retireDeletedMeeting,
 } from "./enterprise/meeting-retirements.js";
+import {
+  countSpaceMeetingsForDay,
+  countSpaceMeetingsInPastDay,
+  MEETING_DAILY_LIMIT,
+} from "./meeting-allowance.js";
 import { parseMeetingUrl } from "./meeting-link.js";
+import { meetingErrors, nextObservation } from "./meeting-observation.js";
 import {
   meetingTranscriptArtifact,
   readMeetingAttendance,

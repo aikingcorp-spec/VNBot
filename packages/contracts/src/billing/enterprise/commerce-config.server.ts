@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { CommerceConfigSchema } from "@rakazo/contracts/commerce";

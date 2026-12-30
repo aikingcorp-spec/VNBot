@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { deferred } from "@rakazo/core/test-async";

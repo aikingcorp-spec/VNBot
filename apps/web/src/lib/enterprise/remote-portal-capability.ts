@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useEffect, useState } from "react";
 import { loadRemoteEntry } from "./load-remote-entry";
 import { isRemotePortalHost } from "./remote-portal-host";

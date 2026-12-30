@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { PhoneVerificationMessage, PhoneVerificationSender } from "@rakazo/adapter-kit";
 import { getLogger } from "@rakazo/logging";
 

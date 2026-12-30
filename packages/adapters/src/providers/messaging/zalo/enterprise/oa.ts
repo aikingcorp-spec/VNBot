@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHash, timingSafeEqual } from "node:crypto";
 import { retry } from "@rakazo/core";
 import { fields, media, responseFields, str, timestamp, upload } from "./common.js";

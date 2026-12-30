@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHash } from "node:crypto";
 import type { Actor, BotShareSnapshot, OfficialPackageRef } from "@rakazo/contracts";
 import { BotTemplateSchema, parseTemplateCatalog } from "@rakazo/contracts";

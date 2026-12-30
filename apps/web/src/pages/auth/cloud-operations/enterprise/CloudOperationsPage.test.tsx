@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 // @vitest-environment jsdom
 import type { CloudOperationsRole } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";

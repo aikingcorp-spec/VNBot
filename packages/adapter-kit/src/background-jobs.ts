@@ -1,4 +1,4 @@
-export { lifecycleEmailJob, prepaidPeriodJob } from "./billing/enterprise/jobs.js";
+export { lifecycleEmailJob, prepaidPeriodJob } from "./billing/jobs.js";
 
 import { LifecycleEmailKind } from "@rakazo/contracts";
 import { z } from "zod";

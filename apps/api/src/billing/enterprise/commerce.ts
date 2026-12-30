@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { BillingStatus, CommerceBenefits } from "@rakazo/contracts";
 import { spendableCredits } from "@rakazo/contracts";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";

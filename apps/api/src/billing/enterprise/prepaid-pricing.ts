@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { BillingByokCatalog } from "@rakazo/adapter-kit";
 import { sandboxAllowance } from "@rakazo/adapters";
 import { BYOK_TIERS, creditBalances, wholeCredits } from "@rakazo/contracts";

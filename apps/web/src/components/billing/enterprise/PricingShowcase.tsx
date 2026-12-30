@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BillingStatus, ByokInterval } from "@rakazo/contracts";
 import { COMPUTER_SIZE_SPECS, vatBreakdown } from "@rakazo/contracts";

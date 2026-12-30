@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import {
   APP_CONTENT_SECURITY_POLICY,
   withPortalFrameAncestor,

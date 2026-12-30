@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {

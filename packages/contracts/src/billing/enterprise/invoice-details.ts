@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import * as z from "zod";
 
 const INVOICE_TAX_ID_MESSAGE =

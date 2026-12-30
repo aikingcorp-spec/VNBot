@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { describe, expect, it } from "vitest";
 import { BotShareSnapshotSchema } from "../../bots/enterprise/bot-share.js";
 import type { BillingStatus } from "../billing.js";

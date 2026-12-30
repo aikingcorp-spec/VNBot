@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { DeviceRecognizer } from "@rakazo/adapter-kit";
 import { DeviceRecognitionError } from "@rakazo/adapter-kit";
 import { z } from "zod";

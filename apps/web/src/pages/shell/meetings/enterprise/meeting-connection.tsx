@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MeetingConnection as Connection } from "@rakazo/contracts";
 import { meetingConnectionPrompt } from "@rakazo/i18n/meeting";

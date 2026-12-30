@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useLingui } from "@lingui/react/macro";
 import type { BillingOrder, InvoiceDetails } from "@rakazo/contracts";
 import { InvoiceDetailsSchema } from "@rakazo/contracts";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { EventEmitter } from "node:events";
 import { flush } from "@rakazo/core/test-async";
 import { expect, it, vi } from "vitest";

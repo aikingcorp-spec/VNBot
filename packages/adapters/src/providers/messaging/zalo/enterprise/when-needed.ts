@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { deferred } from "./deferred.js";
 import type { startChannel } from "./process.js";
 import type { Command, Emit, Result } from "./protocol.js";

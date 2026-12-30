@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 // MiB. Keep the previous allowance for a single account. A simulated 25-account child used
 // 34 MiB privately while idle. Allow 55 for Node and the SDK, plus 5 each for real traffic.
 export const PROGRAM_MB = 60;

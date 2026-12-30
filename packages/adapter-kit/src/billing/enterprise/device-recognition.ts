@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 /** What the service says about one event a browser produced. */
 interface DeviceRecognitionEvent {
   /** The service's name for the physical device; absent when it recognized none. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 export const DEFAULT_ACCOUNT_REMOTE_SEATS = 1;
 export const REMOTE_OFFLINE_AFTER_MS = 15 * 60 * 1000;
 

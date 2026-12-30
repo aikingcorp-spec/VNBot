@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Badge, buttonVariants } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";

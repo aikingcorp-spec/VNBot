@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { fetchAuthCapabilities } from "../auth/auth-capabilities";
 
 /** Older remote servers predate the capability flag and still publish their entry. */

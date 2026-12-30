@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Actor, CollectionField, CustomerChat } from "@rakazo/contracts";
 import type { PrismaClient } from "../../database/client.js";
 import { listCustomerActions } from "./customer-care.js";

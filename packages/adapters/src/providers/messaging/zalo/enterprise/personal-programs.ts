@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { abortableDelay, withAbort } from "@rakazo/core";
 import { deferred } from "./deferred.js";
 import { startProgram } from "./process.js";

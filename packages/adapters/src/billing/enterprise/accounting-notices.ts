@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { BackgroundJob, JobPublisher, TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import { prepaidTierTerms, vatBreakdown } from "@rakazo/contracts";

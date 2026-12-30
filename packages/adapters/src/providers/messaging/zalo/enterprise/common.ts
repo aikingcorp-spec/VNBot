@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import * as z from "zod";
 import type { Send } from "./protocol.js";
 import { ChannelFailure } from "./protocol.js";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 // @vitest-environment jsdom
 
 import type { Messages } from "@lingui/core";

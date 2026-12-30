@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import type { PhoneVerificationMessage, PhoneVerificationSender } from "@rakazo/adapter-kit";
 import { ClientError, deadlineSignal } from "@rakazo/core";

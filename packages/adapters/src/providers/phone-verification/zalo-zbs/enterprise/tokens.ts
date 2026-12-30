@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { deadlineSignal, retry } from "@rakazo/core";
 import type { HeldLease, PrismaClient } from "@rakazo/db";
 import {

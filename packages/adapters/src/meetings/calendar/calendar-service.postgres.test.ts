@@ -19,10 +19,7 @@ import { describe, expect, it, vi } from "vitest";
 import { releaseCalendarAutoJoin } from "../../bots/bot-lifecycle.js";
 import { MeetingEmulator } from "../../providers/meeting/emulator/meeting-emulator.js";
 import { RecallCalendarEmulator } from "../../providers/meeting/recall/calendar-emulator.js";
-import {
-  countSpaceMeetingsForDay,
-  countSpaceMeetingsInPastDay,
-} from "../enterprise/meeting-allowance.js";
+import { countSpaceMeetingsForDay, countSpaceMeetingsInPastDay } from "../meeting-allowance.js";
 import { MeetingService } from "../meeting-service.js";
 import {
   verifyAutoJoinRaces,

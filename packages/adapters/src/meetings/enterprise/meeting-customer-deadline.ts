@@ -1,11 +1,12 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import { meetingErrors } from "../meeting-observation.js";
 import type { MeetingConnections } from "./meeting-connections.js";
 import { isMeetingKeyInvalid } from "./meeting-connections.js";
 import { SESSION_ACTIONS, workKey } from "./meeting-jobs.js";
-import { meetingErrors } from "./meeting-observation.js";
 
 const MINUTE = 60_000;
 /** How long after a meeting's limit VNBot first asks the bot to leave for good. */

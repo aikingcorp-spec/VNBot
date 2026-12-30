@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHash, randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { runAsSystem } from "@rakazo/db";
 import { adminSelect, isVerifiedAdmin } from "../../../auth/admins.js";
 import {

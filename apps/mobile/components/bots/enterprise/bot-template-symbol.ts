@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type Ionicons from "@react-native-vector-icons/ionicons";
 import type { ComponentProps } from "react";
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { CUSTOMER_STUCK_MAX } from "@rakazo/contracts";
 import { z } from "zod";

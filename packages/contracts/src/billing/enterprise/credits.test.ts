@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it } from "vitest";
 import { creditBalance, creditsFromMicros, wholeCredits } from "../billing.js";
 import { CommerceConfigSchema, prepaidComputerSizes } from "./commerce.js";

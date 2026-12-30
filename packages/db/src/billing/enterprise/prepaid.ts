@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomInt } from "node:crypto";
 import type { BillingPrepaidPaymentInstruction, BillingPrepaidTransfer } from "@rakazo/adapter-kit";
 import type { ByokInterval, ByokTier, PrepaidPlan } from "@rakazo/contracts";

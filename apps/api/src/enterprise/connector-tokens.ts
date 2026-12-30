@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 /** Process memory only. A restart asks the control plane for the token again. */
 export function createConnectorTokenHold() {
   const tokens = new Map<string, string>();

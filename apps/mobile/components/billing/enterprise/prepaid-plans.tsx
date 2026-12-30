@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useLingui } from "@lingui/react/macro";
 import type { BillingStatus, DemoQuoteInput } from "@rakazo/contracts";
 import { prepaidContinuationAvailable } from "@rakazo/contracts";

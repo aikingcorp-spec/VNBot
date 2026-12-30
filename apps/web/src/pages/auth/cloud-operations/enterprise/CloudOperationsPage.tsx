@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { CloudOperationsGrantRole, CloudOperationsRole, RpcOutput } from "@rakazo/contracts";
 import { vatBreakdown } from "@rakazo/contracts";

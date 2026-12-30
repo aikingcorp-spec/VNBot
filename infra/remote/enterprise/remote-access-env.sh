@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 # Builds the central process environment from the separate staging secret.
 # The secret file is never printed. A token that can see vnbot.run is refused.
 set -eu

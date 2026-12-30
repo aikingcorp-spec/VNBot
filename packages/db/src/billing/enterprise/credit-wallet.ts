@@ -1,8 +1,9 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { Prisma } from "../../database/client.js";
 import { runAsSystem } from "../../database/row-security.js";
-import { monthlyAnniversary } from "./monthly-anniversary.js";
+import { monthlyAnniversary } from "../monthly-anniversary.js";
 
 /** One period a plan paid for: its own allowance, when it began and when the plan ends. */
 type PlanPeriod = {

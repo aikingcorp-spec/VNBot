@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it } from "vitest";
 import { RecallMeetingEmulator } from "../recall-meeting-emulator.test-support.js";
 import { recallCustomerConnection } from "./customer-connection.js";

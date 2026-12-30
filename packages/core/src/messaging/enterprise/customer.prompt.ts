@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { sanitizeMessagingLabel } from "../messaging.prompt.js";
 
 /** One of the owner's shop channels; `answeredBy` names another bot of theirs, null this one. */

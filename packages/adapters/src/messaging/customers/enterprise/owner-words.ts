@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { unlistedContacts, unlistedFigures } from "@rakazo/core";
 import { notFromCustomers, storedMessageBlocks } from "@rakazo/db";
 import type { RunContext } from "../../../runs/assembly/run-context.js";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it, vi } from "vitest";
 import { deferred } from "./deferred.js";
 import type { Emit, Result } from "./protocol.js";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { teamChatAmbientJob } from "@rakazo/adapter-kit";
 import type { Actor, CustomerCare, CustomerChat } from "@rakazo/contracts";
 import { DEFAULT_CUSTOMER_CARE } from "@rakazo/contracts";

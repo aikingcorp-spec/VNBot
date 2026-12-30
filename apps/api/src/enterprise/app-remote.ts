@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import path from "node:path";
 import { createRemoteAccessProvider } from "@rakazo/adapters";
 import type { Edition } from "@rakazo/auth";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { vatBreakdown } from "@rakazo/contracts";
 import type { BillingAccountingRecord } from "@rakazo/db";
 import { orderFullyRefunded, Prisma, runAsSystem } from "@rakazo/db";

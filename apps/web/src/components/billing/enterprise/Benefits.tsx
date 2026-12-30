@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useLingui } from "@lingui/react/macro";
 import type { BenefitItem, CommerceBenefits } from "@rakazo/contracts";
 import { Badge, SectionHeading, Skeleton } from "@rakazo/ui-web";

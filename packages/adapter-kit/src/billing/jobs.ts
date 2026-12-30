@@ -1,4 +1,4 @@
-import type { BackgroundJob, BackgroundJobPayloads } from "../../background-jobs.js";
+import type { BackgroundJob, BackgroundJobPayloads } from "../background-jobs.js";
 
 /** A few tries ride out a database or queue blip; a send that was claimed is never repeated. */
 const LIFECYCLE_EMAIL_MAX_ATTEMPTS = 5;

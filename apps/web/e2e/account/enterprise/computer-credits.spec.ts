@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Page, Route, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { BillingOrder, BillingStatus, ComputerSizeSetting } from "@rakazo/contracts";

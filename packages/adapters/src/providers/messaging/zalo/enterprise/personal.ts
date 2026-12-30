@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { ZaloError } from "@rakazo/contracts";
 import { ZALO_DEFAULT_AUDIENCE } from "@rakazo/contracts";
 import { abortableDelay, retry } from "@rakazo/core";

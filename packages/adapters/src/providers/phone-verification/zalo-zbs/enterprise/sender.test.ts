@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it, vi } from "vitest";
 import { ZbsSender } from "./sender.js";
 

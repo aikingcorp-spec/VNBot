@@ -16,7 +16,7 @@ import {
   countSpaceMeetingsForDay,
   MEETING_DAILY_LIMIT,
   meetingUtcDayStart,
-} from "../enterprise/meeting-allowance.js";
+} from "../meeting-allowance.js";
 import type { MeetingService } from "../meeting-service.js";
 import { MEETING_SESSION_DURATION } from "../meeting-service.js";
 import type { MeetingCalendarAccountVault } from "./calendar-accounts.js";

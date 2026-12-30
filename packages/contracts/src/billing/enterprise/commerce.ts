@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import * as z from "zod";
 import type { ComputerSize } from "../../computers/computer.js";
 import { ComputerSizeSchema } from "../../computers/computer.js";

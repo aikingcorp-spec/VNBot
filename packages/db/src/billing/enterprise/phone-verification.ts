@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import {
   readRateLimit,

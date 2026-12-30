@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { REMOTE_OFFLINE_AFTER_MS } from "@rakazo/core";
 import { useEffect } from "react";
 import { getRemoteEdition, setRemoteEdition } from "../../lib/enterprise/remote-edition";

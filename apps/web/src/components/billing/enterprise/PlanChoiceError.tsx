@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { useEffect, useRef } from "react";
 import { Notice } from "../../Notice";
 import { PlanMembers } from "./PlanMembers";

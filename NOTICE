@@ -1,13 +1,28 @@
 VNBot
-Copyright (C) 2026 The VNBot Authors
+Copyright 2026 AIKING Technology and Marketing Joint Stock Company
+and VNBot contributors
 
-VNBot is free software: you can redistribute it and/or modify it under the
-terms of the GNU Affero General Public License, version 3 only
-(AGPL-3.0-only), as published by the Free Software Foundation. See LICENSE.
+Except as noted below, VNBot is free software: you can redistribute it and/or
+modify it under the terms of the GNU Affero General Public License, version 3
+only (AGPL-3.0-only), as published by the Free Software Foundation, with the
+additional permission in LICENSE-EXCEPTION.md. See LICENSE.
+
+Files inside any directory named "enterprise", and files marked
+"SPDX-License-Identifier: LicenseRef-VNBot-Enterprise", are licensed under the
+VNBot Enterprise License. See LICENSE-ENTERPRISE.md. They are not licensed
+under AGPL-3.0. Third-party code in them stays under its own license.
+
+VNBot code released earlier under AGPL-3.0-only remains available under that
+license.
 
 VNBot is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
-A PARTICULAR PURPOSE. See the GNU Affero General Public License for details.
+A PARTICULAR PURPOSE. See the licenses for details.
+
+The names, logos and mascots of VNBot and AIKING are not licensed under
+AGPL-3.0 or the VNBot Enterprise License.
+
+To use VNBot on other terms, write to info@aikingx.com.
 
 -------------------------------------------------------------------------------
 Rakazo
@@ -19,8 +34,7 @@ Version 2.0. The full text of that license is in LICENSE-APACHE.
 
 VNBot has modified Rakazo's files and added its own. The code as it appears in
 Rakazo remains available under Apache-2.0 from that project. VNBot's
-additions and modifications, and VNBot as a whole, are licensed under
-AGPL-3.0-only.
+additions and modifications are licensed as described above.
 
 The notices Rakazo carries for third-party code follow, unchanged.
 

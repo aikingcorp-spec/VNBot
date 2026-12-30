@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { RemotePortal } from "@rakazo/contracts";
 import { Button, Switch } from "@rakazo/ui-web";

@@ -1,7 +1,7 @@
 {
   "name": "@rakazo/mobile",
   "version": "0.1.0",
-  "license": "AGPL-3.0-only",
+  "license": "(AGPL-3.0-only AND LicenseRef-VNBot-Enterprise)",
   "main": "index.ts",
   "expo": {
     "install": {

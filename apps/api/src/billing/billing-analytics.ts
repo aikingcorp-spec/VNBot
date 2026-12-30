@@ -5,8 +5,8 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { BillingAccount, PrismaClient } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
-import { planTerms, subscriptionStarted } from "../byok-terms.js";
-import { trialOutcome } from "../trial-outcome.js";
+import { planTerms, subscriptionStarted } from "./byok-terms.js";
+import { trialOutcome } from "./trial-outcome.js";
 
 export function createBillingAnalytics(deps: {
   prisma: PrismaClient;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { builtinChannel } from "./builtin.js";
 import { startProgram } from "./process.js";
 import { packaged } from "./registry.js";

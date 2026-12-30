@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Actor, CustomerCare } from "@rakazo/contracts";
 import { CustomerCareSchema } from "@rakazo/contracts";
 import { ClientError, redactSecrets, shopChannelName } from "@rakazo/core";

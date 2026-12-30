@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { vatBreakdown } from "@rakazo/contracts";
 
 function vnd(amount: number) {

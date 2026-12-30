@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 

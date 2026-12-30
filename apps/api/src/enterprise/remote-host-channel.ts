@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { remoteDeviceSignatureMatches } from "@rakazo/auth";
 
 const SKEW_MS = 60_000;

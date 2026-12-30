@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { MeetingConnectionProvider } from "@rakazo/adapter-kit";
 import { ClientError, cancelResponseBody } from "@rakazo/core";
 import { RecallMeetingProvider, recallMeetingDescriptor } from "../recall-meeting.js";

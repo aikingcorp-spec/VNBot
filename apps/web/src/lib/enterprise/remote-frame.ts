@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { loadRemoteEntry } from "./load-remote-entry";
 
 const DEVICE = /^[A-Za-z0-9_-]{1,256}$/;

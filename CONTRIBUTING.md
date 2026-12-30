@@ -127,7 +127,16 @@ capability config, fixtures, logs, or snapshots; use the encrypted secret store 
 - Target the `main` branch.
 - Title and describe it as [AGENTS.md](AGENTS.md) says: a plain-sentence title, then What, Why, Changes and Tested (the PR template has the headings).
 - Link related issues when applicable.
-- By contributing, you agree that your contribution is licensed under the [GNU AGPL-3.0](LICENSE), the license of this repository.
+
+## License of contributions
+
+You keep the copyright in what you write.
+
+- Contributions outside `enterprise` directories are released under the [GNU AGPL-3.0](LICENSE) with the
+  [VNBot combination exception](LICENSE-EXCEPTION.md). You also allow AIKING to license them on other terms. A version released under AGPL-3.0 stays available under AGPL-3.0.
+- Contributions inside `enterprise` directories follow section 5 of [LICENSE-ENTERPRISE.md](LICENSE-ENTERPRISE.md).
+
+Tick the license box in the pull request template to agree. We cannot merge an outside contribution without it.
 
 ## Contact
 

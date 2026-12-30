@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { CommerceConfigSchema, DemoQuoteSchema } from "@rakazo/contracts/commerce";
 import { readCommerceConfig } from "@rakazo/contracts/commerce-config.server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

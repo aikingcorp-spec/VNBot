@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { BotTemplateListing, CatalogTemplate, OfficialPackage } from "@rakazo/contracts";
 import {
   LegacyTemplateCatalogSchema,

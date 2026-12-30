@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { describe, expect, it, vi } from "vitest";
 import { LogPhoneVerificationSender } from "./log-phone-verification.js";
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createRemoteDeviceKey } from "@rakazo/auth";
 import { expect, it } from "vitest";
 import { createRemoteRegistryClient } from "./remote-registry-client.js";

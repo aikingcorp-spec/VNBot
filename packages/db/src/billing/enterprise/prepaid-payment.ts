@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { BillingPrepaidTransfer } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
 import type { BillingOrder, Prisma } from "../../database/client.js";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHmac, randomUUID } from "node:crypto";
 import { resolveAuthSecret } from "@rakazo/core/node/secrets-guard";
 import type { Prisma, PrismaClient } from "../../database/client.js";

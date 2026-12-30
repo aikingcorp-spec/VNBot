@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createRetentionPruner } from "../../account/security-events.js";
 import { runAsSystem } from "../../database/row-security.js";
 import type { PrismaClient } from "../../generated/prisma/client.js";

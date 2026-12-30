@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { SepayBillingProvider } from "@rakazo/adapters";
 import { expect, it } from "vitest";
 import { byokTierOffers } from "../byok-terms.js";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import type { MeetingConnectionProvider, MeetingProvider } from "@rakazo/adapter-kit";
 import { MeetingJoinRejected, RetryJobLaterError } from "@rakazo/adapter-kit";

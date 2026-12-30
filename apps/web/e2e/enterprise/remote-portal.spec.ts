@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { portalFramePolicy } from "../../src/enterprise/remote-frame-policy";

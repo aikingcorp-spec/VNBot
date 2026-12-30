@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 // The web server loads this file on its own, so it has no runtime imports.
 
 const API_ORIGINS = {

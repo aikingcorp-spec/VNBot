@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import { getLogger } from "@rakazo/logging";
 import { ZbsSender } from "./sender.js";

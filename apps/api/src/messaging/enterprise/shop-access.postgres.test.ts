@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import type { MessagingSurface } from "@rakazo/adapter-kit";

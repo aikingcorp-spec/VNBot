@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { botShareDestination } from "../../auth/sign-in-next";
 import { selectedSpaceId } from "../../query/rpc";
 import { useBoundSpaceId } from "../../query/space-rpc";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 // @vitest-environment jsdom
 
 import { REMOTE_OFFLINE_AFTER_MS } from "@rakazo/core";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import * as z from "zod";
 
 export const RemotePresenceStateSchema = z.enum(["off", "connecting", "ready", "offline", "error"]);

@@ -6,7 +6,7 @@
 
 **AI teammates that do real work: their own computer, a memory, and jobs that run on a schedule.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![License: AGPL-3.0 + Enterprise](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20Enterprise-blue.svg)](#origin-and-license)
 [![CI](https://github.com/aikingcorp-spec/VNBot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aikingcorp-spec/VNBot/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/release/aikingcorp-spec/VNBot?label=version&color=brightgreen)](https://github.com/aikingcorp-spec/VNBot/releases/latest)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
@@ -19,7 +19,7 @@
 
 VNBot gives shop owners, small businesses and solo workers bots that do real work: answer customers, read email, build reports, message on Telegram, and use a computer for you. The interface is Vietnamese first, with English and other languages in **Settings → General → Language**.
 
-VNBot is open source under the GNU AGPL-3.0. Use the ready-made app, run it on your own server with Docker, or change it and contribute.
+The VNBot core is open source under the GNU AGPL-3.0. The `enterprise` directories are source-available under a separate license. Use the ready-made app, run it on your own server with Docker, or change it and contribute.
 
 ## Features
 
@@ -140,6 +140,13 @@ Please do **not** report security problems in a public issue. Follow [SECURITY.m
 
 VNBot is built on [Rakazo](https://github.com/elie222/rakazo), an open-source project under the Apache License 2.0. Our thanks to its authors. VNBot adds a Vietnamese interface, a bot library, a ready-to-install desktop app and features for people in Vietnam.
 
-VNBot is released under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). In short: you may use, change and share it; if you distribute a changed version, or let others use one over a network, you must publish its source under the same license.
+VNBot has two parts:
+
+- **The core** is open source under the [GNU AGPL-3.0](LICENSE), with [permission to combine it with the Enterprise part](LICENSE-EXCEPTION.md). You may use, change and share it; if you distribute a changed version, or let others use one over a network, you must publish the source of its core under the same license.
+- **Directories named `enterprise`** are under the [VNBot Enterprise License](LICENSE-ENTERPRISE.md): source-available, free for your own work, not for a business that competes with VNBot unless we agree first.
+
+Official installers and Docker images contain both parts. Versions released under AGPL-3.0 remain under AGPL-3.0.
+
+Need VNBot on other terms? Write to info@aikingx.com for a commercial license.
 
 Code taken from Rakazo stays available under Apache 2.0 ([LICENSE-APACHE](LICENSE-APACHE)). Credits are in [NOTICE](NOTICE).

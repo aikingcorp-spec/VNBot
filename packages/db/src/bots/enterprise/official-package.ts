@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { OfficialPackageSchema } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "../../database/client.js";
 import { readJsonColumn } from "../../database/json-column.js";

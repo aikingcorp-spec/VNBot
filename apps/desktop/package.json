@@ -5,7 +5,7 @@
   "author": {
     "name": "VNBot"
   },
-  "license": "AGPL-3.0-only",
+  "license": "(AGPL-3.0-only AND LicenseRef-VNBot-Enterprise)",
   "type": "module",
   "main": "dist/launch.js",
   "scripts": {
@@ -93,6 +93,14 @@
       {
         "from": "../../LICENSE",
         "to": "licenses/LICENSE"
+      },
+      {
+        "from": "../../LICENSE-EXCEPTION.md",
+        "to": "licenses/LICENSE-EXCEPTION.md"
+      },
+      {
+        "from": "../../LICENSE-ENTERPRISE.md",
+        "to": "licenses/LICENSE-ENTERPRISE.md"
       },
       {
         "from": "../../LICENSE-APACHE",

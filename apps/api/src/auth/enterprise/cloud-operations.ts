@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { passkeyRelyingParty } from "@rakazo/auth";
 import type { CloudOperationsRole } from "@rakazo/contracts";
 import { CloudOperationsGrantRoleSchema } from "@rakazo/contracts";

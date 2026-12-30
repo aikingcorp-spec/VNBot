@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomBytes } from "node:crypto";
 import { remoteDeviceSignature } from "@rakazo/auth";
 import type { RemoteHostCommand, RemotePortal } from "@rakazo/contracts";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { DeviceRecognitionError } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { emulatedDeviceRecognition } from "../../providers/device-recognition/fingerprint/enterprise/emulator.js";

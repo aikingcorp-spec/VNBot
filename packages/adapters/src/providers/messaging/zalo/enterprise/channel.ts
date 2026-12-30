@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { MessagingSurface, TeamChatInboundMessage } from "@rakazo/adapter-kit";
 import { readResponseWithin } from "@rakazo/core";
 import { CUSTOMER_REPLY_KEY, runAsSystem } from "@rakazo/db";

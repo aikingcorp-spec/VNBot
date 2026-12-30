@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { Trans } from "@lingui/react/macro";
 import { Button, Spinner } from "@rakazo/ui-web";
 import { useEffect, useRef, useState } from "react";

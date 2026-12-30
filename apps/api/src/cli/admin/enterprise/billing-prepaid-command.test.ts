@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { SepayBillingProvider } from "@rakazo/adapters";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminContext } from "../admin-command.js";

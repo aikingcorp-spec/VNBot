@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { randomBytes } from "node:crypto";
 import type { IdentityExchangeConfig } from "../identity-exchange-config.js";
 

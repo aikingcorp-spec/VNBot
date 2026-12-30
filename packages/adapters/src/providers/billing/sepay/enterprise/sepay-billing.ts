@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type {
   BillingByokCatalog,

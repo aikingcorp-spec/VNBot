@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { describe, expect, it } from "vitest";
 import { unlistedContacts, unlistedFigures } from "./customer-figures.js";
 
