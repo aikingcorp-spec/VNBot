@@ -153,6 +153,7 @@ export * from "./messages/restock-notify.js";
 export * from "./messages/text-safety.js";
 export * from "./messages/time-separators.js";
 export * from "./messages/unread-divider.js";
+export * from "./messaging/enterprise/customer.prompt.js";
 export * from "./messaging/enterprise/customer-figures.js";
 export * from "./messaging/messaging.prompt.js";
 export * from "./messaging/messaging-commands.js";

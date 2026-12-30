@@ -30,7 +30,7 @@ import { PluginRow, pluginSelection } from "../../components/integrations/plugin
 import { catalogDescription, isForeignProductName } from "../../lib/catalog-text";
 import { useSpaceQueries } from "../../lib/query/query";
 import { appPurpose } from "./app-purpose";
-import { ZaloIcon } from "./enterprise/zalo-view";
+import { ZaloRow } from "./enterprise/zalo-view";
 import type { TileContext } from "./parts";
 import { AppRow, CatalogTile, ConnectorIcon } from "./parts";
 import { advancedPlugin, lockedPlugin } from "./plugin-availability";
@@ -344,25 +344,6 @@ export function IntegrationsHome({
         </div>
       ) : null}
     </div>
-  );
-}
-
-export function ZaloRow({ onOpen }: { onOpen: () => void }) {
-  const name = "Zalo";
-  const { t } = useLingui();
-  const queries = useSpaceQueries();
-  const added = useQuery(queries.messaging.zalo.list.queryOptions()).data?.connections.some(
-    ({ status }) => status !== "setup",
-  );
-  return (
-    <AppRow
-      icon={<ZaloIcon />}
-      name={name}
-      description={t`Answer customers right in Zalo`}
-      label={added ? t`Added: ${name}` : t`Add ${name}`}
-      added={added}
-      onOpen={onOpen}
-    />
   );
 }
 

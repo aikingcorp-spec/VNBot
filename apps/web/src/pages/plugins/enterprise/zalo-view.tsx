@@ -28,6 +28,7 @@ import { useEffect, useId, useState } from "react";
 import { CopyButton } from "../../../components/CopyButton";
 import { Notice } from "../../../components/Notice";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
+import { AppRow } from "../parts";
 
 const CHECK_MS = 2_000;
 
@@ -132,6 +133,25 @@ export function ZaloView({
         </>
       )}
     </div>
+  );
+}
+
+export function ZaloRow({ onOpen }: { onOpen: () => void }) {
+  const name = "Zalo";
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const added = useQuery(queries.messaging.zalo.list.queryOptions()).data?.connections.some(
+    ({ status }) => status !== "setup",
+  );
+  return (
+    <AppRow
+      icon={<ZaloIcon />}
+      name={name}
+      description={t`Answer customers right in Zalo`}
+      label={added ? t`Added: ${name}` : t`Add ${name}`}
+      added={added}
+      onOpen={onOpen}
+    />
   );
 }
 

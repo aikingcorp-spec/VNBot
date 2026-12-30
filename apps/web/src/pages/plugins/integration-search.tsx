@@ -21,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
 import { useSpaceQueries } from "../../lib/query/query";
-import { ZaloRow } from "./integrations-home";
+import { ZaloRow } from "./enterprise/zalo-view";
 import type { TileContext } from "./parts";
 import { CatalogTile } from "./parts";
 import { lockedPlugin, UnavailablePlugin } from "./plugin-availability";
