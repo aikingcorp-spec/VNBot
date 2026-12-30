@@ -4,6 +4,8 @@ import {
   CUSTOMER_REPLY_KEY,
   createThreadMessageInTransaction,
   customerCare,
+  notFromCustomers,
+  runAsTenant,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import type { ExecutorDeps } from "../../runs/executor/executor-deps.js";
@@ -20,6 +22,7 @@ const ACTION = {
   artifactId: true,
   dueAt: true,
   decidedAt: true,
+  replyAuthorUserId: true,
   spaceId: true,
   userId: true,
   botId: true,
@@ -49,19 +52,25 @@ export async function sendCustomerAction(
   id: string,
   from: "pending" | "scheduled",
   text?: string,
+  replyAuthorUserId?: string,
 ): Promise<boolean> {
   const action = await load(prisma, id);
   const chat = action?.externalConversation;
   if (!action || !chat?.thread) return false;
+  const writer = replyAuthorUserId ?? action.replyAuthorUserId;
   const body = text ?? action.text ?? "";
   const { artifactId } = action;
+  const care = await runAsTenant(action, () => customerCare(prisma, chat));
   const artifact =
     artifactId &&
     (await prisma.artifact.findFirst({
-      where: { id: artifactId, spaceId: action.spaceId, userId: action.userId },
+      where: {
+        id: artifactId,
+        spaceId: action.spaceId,
+        ...(action.kind === "image" ? { userId: action.userId } : notFromCustomers),
+      },
       select: { id: true, name: true, mimeType: true, size: true },
     }));
-  const care = await customerCare(prisma, chat);
   if (artifactId && !artifact && from === "pending" && action.status === from)
     throw new ClientError("NOT_FOUND", "This file was deleted.");
   if (!body && !artifact) return false;
@@ -103,8 +112,8 @@ export async function sendCustomerAction(
       role: "bot",
       botId: action.botId,
       // The owner agreed to it, so it goes out even while they answer this customer themselves.
-      authorUserId: action.userId,
-      clientNonce: `${CUSTOMER_REPLY_KEY}action:${id}`,
+      authorUserId: writer ?? action.userId,
+      clientNonce: `${CUSTOMER_REPLY_KEY}${writer ? `${writer}:` : ""}action:${id}`,
       markUnread: false,
       blocks: [
         ...(body ? [{ kind: "text" as const, text: body }] : []),

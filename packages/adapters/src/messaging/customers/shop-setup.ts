@@ -61,7 +61,9 @@ export async function prepareShopSetup(
   const { prisma } = ctx.deps;
   const wanted = input.data;
   const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
-  const channels = await listCustomerChannels(prisma, actor);
+  const channels = (await listCustomerChannels(prisma, actor)).filter(
+    (channel) => channel.canEditCare,
+  );
   if (channels.length === 0) return { error: NO_CHANNEL };
   // Two shops must never get each other's words, so only the one they can mean will do.
   const own = channels.filter(({ botId }) => botId === ctx.bot.id);
@@ -172,7 +174,7 @@ export async function prepareShopSetup(
   const care = { ...now, ...change };
   let shown: { id: string; name: string }[] = [];
   try {
-    await requireOwnedCare(prisma, actor, care);
+    await requireOwnedCare(prisma, actor, change, now);
     if (care.products) {
       const { collectionId, fieldIds } = care.products;
       const list = await requireVisibleCollection(prisma, actor, collectionId);

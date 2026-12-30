@@ -20,10 +20,7 @@ function customerStatus(chat: CustomerChat): string {
   return chat.paused || chat.shopOff ? "Người đang lo" : "Bot đang lo";
 }
 
-/**
- * The owner's shop as lists a page can read live. They have no rows of their own and nobody but
- * the shop's owner reads them, whoever the page is shared with.
- */
+/** Live, read-only lists scoped to the person reading the page. */
 const SHOP_LISTS = {
   "shop-customers": {
     name: "Khách hàng",
@@ -39,8 +36,8 @@ const SHOP_LISTS = {
       text("next_step", "Bước tiếp"),
       time("last_at", "Lần cuối"),
     ],
-    rows: async (prisma: PrismaClient, owner: Actor): Promise<Row[]> =>
-      (await listCustomerChats(prisma, owner)).map((chat) => ({
+    rows: async (prisma: PrismaClient, reader: Actor): Promise<Row[]> =>
+      (await listCustomerChats(prisma, reader)).map((chat) => ({
         id: chat.id,
         values: {
           name: chat.name,
@@ -68,8 +65,8 @@ const SHOP_LISTS = {
       text("reply", "Tin gửi khách"),
       time("at", "Lúc"),
     ],
-    rows: async (prisma: PrismaClient, owner: Actor): Promise<Row[]> =>
-      (await listCustomerActions(prisma, owner)).map((action) => ({
+    rows: async (prisma: PrismaClient, reader: Actor): Promise<Row[]> =>
+      (await listCustomerActions(prisma, reader)).map((action) => ({
         id: action.id,
         values: {
           customer: action.customer,

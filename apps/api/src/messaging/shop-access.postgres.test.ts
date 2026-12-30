@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import type { MessagingSurface } from "@rakazo/adapter-kit";
 import {
+  customerToolHandlers,
   EncryptedSecretStore,
   InMemoryRealtimeFanout,
   MessagingDelivery,
+  sendCustomerAction,
   TeamChat,
   ZaloChannel,
 } from "@rakazo/adapters";
@@ -25,7 +27,7 @@ import {
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { deleteAccountContent } from "../account/account-deletion.js";
-import { storeInboundAttachment } from "../content/artifacts.js";
+import { findClientArtifact, storeInboundAttachment } from "../content/artifacts.js";
 import { pageCollections } from "../content/page-collections.js";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -47,6 +49,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
   let router: ReturnType<typeof createRouter>;
   let channel: ZaloChannel;
   let teamChat: TeamChat;
+  let delivery: MessagingDelivery;
   let shop: Person;
   let stranger: Person;
   let colleague: Person;
@@ -62,28 +65,24 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     );
     return { spaceId, userId, botId };
   };
+  const actorOf = ({ spaceId, userId }: Person): Actor => ({
+    spaceId,
+    userId,
+    email: "shop@example.test",
+    isDeploymentOwner: false,
+  });
   /** The API as this person's requests reach it: every query under their own policies. */
-  const api = ({ spaceId, userId }: Person) =>
-    createRouterClient(router, {
-      context: {
-        actor: {
-          spaceId,
-          userId,
-          email: "shop@example.test",
-          isDeploymentOwner: false,
-        } as Actor,
-      },
-    }).messaging;
+  const api = (who: Person) =>
+    createRouterClient(router, { context: { actor: actorOf(who) } }).messaging;
 
-  /** Someone else who co-owns the shop's Space. */
-  async function coOwner(space: Person): Promise<Person> {
+  async function teammate(space: Person, role = "member"): Promise<Person> {
     const { userId } = await person();
     const { organizationId } = await system.space.findUniqueOrThrow({
       where: { id: space.spaceId },
     });
     const createdAt = new Date();
     await system.member.create({
-      data: { id: randomUUID(), organizationId, userId, role: "owner", createdAt },
+      data: { id: randomUUID(), organizationId, userId, role, createdAt },
     });
     await system.spaceMember.upsert({
       where: { spaceId_userId: { spaceId: space.spaceId, userId } },
@@ -92,10 +91,10 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
         spaceId: space.spaceId,
         organizationId,
         userId,
-        role: "owner",
+        role,
         createdAt,
       },
-      update: { role: "owner" },
+      update: { role },
     });
     const bot = await system.bot.create({
       data: { spaceId: space.spaceId, userId, name: "Colleague", color: "#000000" },
@@ -213,18 +212,19 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
       ],
       sendToThread: vi.fn(async () => ({ handle: randomUUID() })),
     } as unknown as MessagingSurface;
+    delivery = new MessagingDelivery({
+      prisma: db.prisma,
+      messaging,
+      events,
+      jobs,
+      artifacts,
+    } as never);
     router = createRouter({
       prisma: db.prisma,
       events,
       jobs,
       zalo: channel,
-      messagingDelivery: new MessagingDelivery({
-        prisma: db.prisma,
-        messaging,
-        events,
-        jobs,
-        artifacts,
-      } as never),
+      messagingDelivery: delivery,
       artifacts,
       env: {},
       memory: new MarkdownMemoryStore(db.prisma),
@@ -232,7 +232,8 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     } as unknown as RouterDeps);
     shop = await person();
     stranger = await person();
-    colleague = await coOwner(shop);
+    colleague = await teammate(shop);
+    await system.bot.update({ where: { id: shop.botId }, data: { access: "selected" } });
   });
   afterAll(async () => {
     for (const handle of [db, owner]) {
@@ -241,7 +242,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     }
   });
 
-  it("gives the shop's owner their shop through their own policies, and nobody else any of it", async () => {
+  it("keeps the shop of a selected-only bot away from strangers and unrelated members", async () => {
     const zalo = await connected(shop);
     const chat = await wrote(shop, zalo, "c1", "Do you have a blue one?");
     const page = await system.page.create({
@@ -397,10 +398,24 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     });
   });
 
-  it("shows a shared page's reader none of the customers on it", async () => {
-    const seller = await person();
-    const reader = await coOwner(seller);
-    const chat = await wrote(seller, await connected(seller), "c6", "Hi", "Mai");
+  function useTool(run: Person, name: string, args: object = {}) {
+    return runAsSystem("run a shop tool", () =>
+      customerToolHandlers[name]!(
+        {
+          run,
+          source: {},
+          deps: {
+            prisma: db.prisma,
+            events: createThreadEvents(db.prisma),
+            messagingDelivery: delivery,
+          },
+        } as never,
+        { args, effectKey: randomUUID(), finish: async (result: unknown) => result } as never,
+      ),
+    );
+  }
+
+  async function sharedLists(seller: Person) {
     const sources = {
       customers: { collection: "shop-customers" },
       journal: { collection: "shop-actions" },
@@ -418,19 +433,277 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
       },
     });
     const lists = pageCollections({ prisma: db.prisma, events: createThreadEvents(db.prisma) });
-    const read = (viewer: Person, sourceId: string) => {
-      const { spaceId, userId } = viewer;
-      return runAsTenant(viewer, () =>
-        lists.read({ spaceId, userId }, { pageId: page.id, sourceId }),
-      );
-    };
-    expect(await read(seller, "customers")).toMatchObject({
-      records: [{ id: chat.id, values: { name: "Mai" } }],
-      can: [],
+    return (viewer: Person, sourceId: string) =>
+      runAsTenant(viewer, () => lists.read(viewer, { pageId: page.id, sourceId }));
+  }
+
+  it.each([
+    ["Space owner", "selected", "owner", true, true],
+    ["selected editor", "selected", "editor", true, true],
+    ["selected user", "selected", "user", true, false],
+    ["unrelated member", "selected", "member", false, false],
+    ["private bot", "private", "member", false, false],
+    ["Space-wide user", "space", "user", true, false],
+    ["Space-wide editor", "space", "editor", true, true],
+    ["other Space", "space", "outside", false, false],
+    ["other organization", "space", "stranger", false, false],
+  ] as const)(
+    "applies the answering bot's access for %s",
+    async (_label, access, role, allowed, edits) => {
+      const seller = await person();
+      const { spaceId, botId } = seller;
+      const viewer =
+        role === "stranger"
+          ? stranger
+          : await teammate(seller, role === "owner" ? "owner" : "member");
+      if (role === "outside") {
+        const { organizationId } = await system.space.findUniqueOrThrow({ where: { id: spaceId } });
+        const other = await system.space.create({
+          data: { id: randomUUID(), organizationId, name: "Other" },
+        });
+        await system.spaceMember.create({
+          data: {
+            id: randomUUID(),
+            organizationId,
+            spaceId: other.id,
+            userId: viewer.userId,
+            role: "owner",
+            createdAt: new Date(),
+          },
+        });
+        viewer.spaceId = other.id;
+      }
+      const zalo = await connected(seller);
+      const { channelId } = zalo;
+      const file = `${randomUUID()}.txt`;
+      const chat = await wrote(seller, zalo, "customer", "A blue shirt", "Mai", file);
+      const { id: artifactId } = await system.artifact.findFirstOrThrow({
+        where: { spaceId, name: file },
+      });
+      const openFile = (id: string) =>
+        runAsTenant(viewer, () =>
+          findClientArtifact(db.prisma, actorOf(viewer), { artifactId, botId: id }),
+        );
+      const chatId = chat.id;
+      const action = await createCustomerAction(system, chat, {
+        kind: "reply",
+        status: "pending",
+        summary: "A blue shirt?",
+        text: "Yes",
+      });
+      const { id: actionId } = action;
+      const sellerApi = api(seller).customers;
+      await sellerApi.saveCare({ channelId, care: { guide: "Only shirts" } });
+      await system.bot.update({
+        where: { id: botId },
+        data: {
+          access: access === "selected" ? "selected" : "space",
+          conversationMode: access === "private" ? "private" : "shared",
+          spaceRole: role === "user" ? "user" : "editor",
+        },
+      });
+      if (access === "selected" && (role === "editor" || role === "user"))
+        await system.botMember.create({ data: { spaceId, botId, userId: viewer.userId, role } });
+      const read = await sharedLists(seller);
+      const { customers, zalo: connections } = api(viewer);
+      const connectionId = zalo.id;
+      expect((await connections.list()).connections).toEqual([]);
+      await expect(connections.changeBot({ connectionId, botId: viewer.botId })).rejects.toThrow();
+      await expect(connections.pollQr({ connectionId })).rejects.toThrow();
+      await expect(connections.disconnect({ connectionId })).rejects.toThrow();
+      expect(
+        await runAsTenant(viewer, () =>
+          db.prisma.customerAction.count({ where: { id: actionId } }),
+        ),
+      ).toBe(allowed ? 1 : 0);
+      expect(
+        await runAsTenant(viewer, () =>
+          db.prisma.messagingInstallation.count({ where: { id: connectionId } }),
+        ),
+      ).toBe(0);
+      const setup = { channelIds: [channelId], care: { guide: "By chat" } };
+      const message = { chatId, name: "Mai", text: "Thanks", artifactIds: [] };
+      if (!edits) await expect(useTool(viewer, "shop_setup", setup)).rejects.toThrow();
+      if (!allowed) {
+        await expect(openFile(botId)).rejects.toThrow();
+        expect(await useTool(viewer, "shop_overview")).toMatchObject({
+          channels: [],
+          customers: [],
+          waiting: [],
+          recent: [],
+        });
+        await expect(useTool(viewer, "message_customer", message)).rejects.toThrow();
+        expect(await customers.list()).toEqual([]);
+        expect(await customers.actions()).toEqual([]);
+        expect(await customers.channels()).toEqual([]);
+        await expect(customers.messages({ chatId })).rejects.toThrow();
+        await expect(customers.setPaused({ chatId, paused: true })).rejects.toThrow();
+        await expect(customers.setAbout({ chatId, about: "Private" })).rejects.toThrow();
+        await expect(
+          customers.reply({ chatId, text: "Hello", nonce: randomUUID() }),
+        ).rejects.toThrow();
+        await expect(customers.decide({ actionId, send: true })).rejects.toThrow();
+        await expect(
+          customers.saveCare({ channelId, care: { guide: "Change" } }),
+        ).rejects.toThrow();
+        for (const source of ["customers", "journal"]) {
+          if (viewer.spaceId === spaceId)
+            expect(await read(viewer, source)).toMatchObject({ records: [], can: [] });
+          else await expect(read(viewer, source)).rejects.toThrow();
+        }
+        expect(await sellerApi.list()).toMatchObject([{ paused: false, about: null }]);
+        expect(await sellerApi.actions()).toMatchObject([{ status: "pending" }]);
+        return;
+      }
+      expect(await openFile(botId)).toMatchObject({ id: artifactId, name: file });
+      await expect(openFile(viewer.botId)).rejects.toThrow();
+      expect(await customers.list()).toMatchObject([
+        { id: chatId, name: "Mai", accountOwner: { id: seller.userId } },
+      ]);
+      expect(await customers.actions()).toMatchObject([
+        { id: actionId, summary: "A blue shirt?", text: "Yes" },
+      ]);
+      expect(await customers.channels()).toMatchObject([
+        {
+          id: channelId,
+          canEditCare: edits,
+          chats: 1,
+          care: { guide: edits ? "Only shirts" : "" },
+        },
+      ]);
+      expect(await read(viewer, "customers")).toMatchObject({
+        records: [{ id: chatId, values: { name: "Mai" } }],
+        can: [],
+      });
+      expect(await read(viewer, "journal")).toMatchObject({
+        records: [{ id: actionId, values: { summary: "A blue shirt?" } }],
+        can: [],
+      });
+      expect(await useTool(viewer, "shop_overview")).toMatchObject({
+        channels: [{ customers: 1 }],
+        customers: [{ id: chatId, name: "Mai" }],
+        waiting: [{ summary: "A blue shirt?" }],
+      });
+      expect(JSON.stringify(await customers.messages({ chatId }))).toContain("A blue shirt");
+      await system.user.update({ where: { id: viewer.userId }, data: { name: "Hà" } });
+      if (edits) {
+        expect(await useTool(viewer, "shop_setup", setup)).toMatchObject({ ok: true });
+        expect(await sellerApi.channels()).toMatchObject([{ care: { guide: "By chat" } }]);
+        await customers.saveCare({ channelId, care: { guide: "Updated" } });
+      } else {
+        await expect(
+          customers.saveCare({ channelId, care: { guide: "Updated" } }),
+        ).rejects.toThrow();
+        await expect(customers.decide({ actionId, send: true, remember: true })).rejects.toThrow();
+      }
+      await customers.setAnswering({ on: false });
+      expect(await sellerApi.channels()).toMatchObject([
+        { care: { guide: edits ? "Updated" : "Only shirts", replies: edits ? "off" : "auto" } },
+      ]);
+      expect(await customers.list()).toMatchObject([{ shopOff: edits }]);
+      await customers.setAnswering({ on: true });
+      expect(
+        await customers.decide({ actionId, send: true, text: "In stock", remember: edits }),
+      ).toMatchObject({ status: "sent" });
+      expect(await customers.setAbout({ chatId, about: "Regular" })).toMatchObject({
+        about: "Regular",
+      });
+      expect(await customers.setPaused({ chatId, paused: true })).toMatchObject({ paused: true });
+      expect(await customers.setPaused({ chatId, paused: false })).toMatchObject({ paused: false });
+      expect(await customers.reply({ chatId, text: "Hello", nonce: randomUUID() })).toMatchObject({
+        paused: true,
+      });
+      const messages = (await sellerApi.messages({ chatId })).messages;
+      expect(messages.slice(-2)).toMatchObject([
+        { sender: "Hà", from: "shop" },
+        { sender: "Hà", from: "shop" },
+      ]);
+      expect((await customers.messages({ chatId })).messages.at(-1)?.sender).toBeUndefined();
+      expect(
+        await system.message.findUniqueOrThrow({ where: { id: messages.at(-1)!.id } }),
+      ).toMatchObject({ authorUserId: viewer.userId });
+      expect(await useTool(viewer, "message_customer", message)).toMatchObject({ ok: true });
+      expect(
+        await system.customerAction.count({
+          where: { externalConversationId: chatId, userId: { not: seller.userId } },
+        }),
+      ).toBe(0);
+      expect(
+        await system.customerChannel.findFirstOrThrow({ where: { workspaceId: zalo.workspaceId } }),
+      ).toMatchObject({ userId: seller.userId });
+    },
+  );
+
+  it("keeps the account holder on an editor's first save and the writer on a scheduled answer", async () => {
+    const seller = await person();
+    const editor = await teammate(seller);
+    const { botId, spaceId } = seller;
+    const { userId } = editor;
+    const zalo = await connected(seller);
+    const { channelId } = zalo;
+    await system.bot.update({
+      where: { id: botId },
+      data: { access: "space", spaceRole: "editor", conversationMode: "shared" },
     });
-    for (const viewer of [reader, stranger])
-      for (const sourceId of Object.keys(sources))
-        await expect(read(viewer, sourceId)).rejects.toThrow();
+    const staff = api(editor).customers;
+    expect(await staff.channels()).toMatchObject([{ chats: 0, canEditCare: true }]);
+    const file = await system.artifact.create({
+      data: {
+        spaceId,
+        userId,
+        botId,
+        name: "Menu.pdf",
+        mimeType: "application/pdf",
+        size: 1,
+        storageKey: randomUUID(),
+        hash: "0",
+      },
+    });
+    const care = { files: [{ artifactId: file.id, name: file.name }], followUps: true };
+    await expect(api(seller).customers.saveCare({ channelId, care })).rejects.toThrow();
+    await staff.saveCare({ channelId, care });
+    await api(seller).customers.saveCare({ channelId, care: { guide: "Our menu" } });
+    expect(
+      await system.customerChannel.findFirstOrThrow({ where: { workspaceId: zalo.workspaceId } }),
+    ).toMatchObject({ userId: seller.userId, care });
+    const chat = await wrote(seller, zalo, "guest", "Menu please");
+    const pending = await createCustomerAction(system, chat, {
+      kind: "file",
+      status: "pending",
+      summary: file.name,
+      artifactId: file.id,
+    });
+    expect(await api(seller).customers.decide({ actionId: pending.id, send: true })).toMatchObject({
+      status: "sent",
+    });
+    await system.bot.update({ where: { id: botId }, data: { spaceRole: "user" } });
+    const follow = await createCustomerAction(system, chat, {
+      kind: "follow_up",
+      status: "pending",
+      summary: "Check in",
+      dueAt: new Date(),
+    });
+    expect(
+      await staff.decide({ actionId: follow.id, send: true, text: "Any questions?" }),
+    ).toMatchObject({ status: "scheduled" });
+    expect(
+      await runAsSystem("send scheduled answer", () =>
+        sendCustomerAction({ prisma: db.prisma, delivery }, follow.id, "scheduled"),
+      ),
+    ).toBe(true);
+    const sent = await system.customerAction.findUniqueOrThrow({ where: { id: follow.id } });
+    expect(sent.userId).toBe(seller.userId);
+    expect(
+      await system.message.findUniqueOrThrow({ where: { id: sent.messageId! } }),
+    ).toMatchObject({ authorUserId: userId });
+    const decline = await createCustomerAction(system, chat, {
+      kind: "question",
+      status: "pending",
+      summary: "Extra?",
+    });
+    expect(await staff.decide({ actionId: decline.id, send: false })).toMatchObject({
+      status: "declined",
+    });
   });
 
   it("cannot join an app to a bot of another Space", async () => {
@@ -482,6 +755,21 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
       summary: words.question,
       text: words.reply,
     });
+    const agent = await teammate(seller);
+    await system.bot.update({
+      where: { id: seller.botId },
+      data: {
+        access: "selected",
+        conversationMode: "shared",
+        members: { create: { userId: agent.userId, role: "user" } },
+      },
+    });
+    const staff = api(agent).customers;
+    expect(await staff.list()).toMatchObject([
+      { about: words.about, note: { need: words.need, nextStep: words.next } },
+    ]);
+    expect(await staff.actions()).toMatchObject([{ summary: words.question, text: words.reply }]);
+    expect(JSON.stringify(await staff.messages({ chatId: chat.id }))).toContain(words.message);
     const stored: Record<string, string[]> = {};
     for (const [what, said] of Object.entries(words)) stored[what] = await readable(said);
     expect(stored).toEqual({
@@ -504,10 +792,25 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
       summary: "10% off?",
       text: "Yes, 10% off",
     });
+    const previous = await teammate(seller);
+    await system.bot.update({
+      where: { id: seller.botId },
+      data: { access: "space", conversationMode: "shared" },
+    });
+    expect(await api(previous).customers.actions()).toMatchObject([{ id }]);
     const next = await system.bot.create({
-      data: { spaceId: seller.spaceId, userId: seller.userId, name: "Second", color: "#000000" },
+      data: {
+        spaceId: seller.spaceId,
+        userId: seller.userId,
+        name: "Second",
+        color: "#000000",
+        access: "selected",
+      },
     });
     await api(seller).zalo.changeBot({ connectionId: zalo.id, botId: next.id });
+    expect(await api(previous).customers.actions()).toEqual([]);
+    expect(await api(previous).customers.list()).toEqual([]);
+    await expect(api(previous).customers.decide({ actionId: id, send: true })).rejects.toThrow();
     const { customers } = api(seller);
     expect(await customers.list()).toHaveLength(1);
     expect(await customers.actions()).toMatchObject([
@@ -554,7 +857,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
   it("keeps one consistent bot and readable notes, files and messages through competing changes", async () => {
     const seller = await person();
     const zalo = await connected(seller);
-    const file = randomUUID() + ".txt";
+    const file = `${randomUUID()}.txt`;
     const chat = await wrote(seller, zalo, "buyer", "Order form", "Lan", file);
     const original = await system.externalMessage.findFirstOrThrow({
       where: { externalConversationId: chat.id },
@@ -606,10 +909,10 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
   it.each(["owner", "member"])(
     "takes a deleted %s's shop with it, and no one else's",
     async (role) => {
-      const leaver = await coOwner(shop);
+      const leaver = await teammate(shop, "owner");
       const kept = await connected(shop);
-      const keptFile = randomUUID() + ".txt";
-      const goneFile = randomUUID() + ".txt";
+      const keptFile = `${randomUUID()}.txt`;
+      const goneFile = `${randomUUID()}.txt`;
       const keptChat = await wrote(shop, kept, "kept", "Staying", "Mai", keptFile);
       const zalo = await connected(leaver);
       const chat = await wrote(leaver, zalo, "gone", "Leaving", "Customer of the leaver", goneFile);

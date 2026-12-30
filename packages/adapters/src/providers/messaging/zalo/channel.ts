@@ -1,6 +1,6 @@
 import type { MessagingSurface, TeamChatInboundMessage } from "@rakazo/adapter-kit";
 import { readResponseWithin } from "@rakazo/core";
-import { runAsSystem } from "@rakazo/db";
+import { CUSTOMER_REPLY_KEY, runAsSystem } from "@rakazo/db";
 import { MessagingSendError } from "../../../messaging/chat-sdk-surface.js";
 import { CUSTOMER_FILE_MAX_BYTES } from "../../../messaging/customers/customer-files.js";
 import { InstalledMessagingSurface } from "../../../messaging/installed-messaging-surface.js";
@@ -119,11 +119,16 @@ export class ZaloChannel extends ZaloConnections {
             },
             select: {
               authorUserId: true,
+              clientNonce: true,
               thread: { select: { externalConversation: { select: { channelPaused: true } } } },
             },
           });
-          // While a person answers, only that person's own words go out.
-          const byPerson = origin?.authorUserId === row.userId;
+          // Only a recorded shop reply may bypass a takeover, whoever on staff wrote it.
+          const byPerson = Boolean(
+            origin?.authorUserId &&
+              origin.clientNonce?.startsWith(CUSTOMER_REPLY_KEY) &&
+              request.idempotencyKey.startsWith(`${CUSTOMER_REPLY_KEY}${out.sourceMessageId}:`),
+          );
           if (!origin || (origin.thread.externalConversation?.channelPaused !== false && !byPerson))
             return refused("unavailable");
           if (out.providerHandle) return { handle: out.providerHandle };

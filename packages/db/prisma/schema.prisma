@@ -4615,7 +4615,7 @@ model CustomerAction {
   id                     String               @id @default(cuid())
   spaceId                String
   space                  Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  /// The person whose shop it is; nobody else sees or decides it.
+  /// The account holder receives notifications even when a teammate answers.
   userId                 String
   user                   User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   botId                  String
@@ -4634,6 +4634,8 @@ model CustomerAction {
   messageId              String?
   dueAt                  DateTime?
   decidedAt              DateTime?
+  /// A person who wrote the follow-up, kept until the scheduled message is created.
+  replyAuthorUserId      String?
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
 

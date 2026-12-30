@@ -8,6 +8,7 @@ import {
   customerChatWhere,
   handCustomerChat,
   isUniqueViolation,
+  listCustomerChannels,
   notFromCustomers,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
@@ -33,13 +34,14 @@ export async function writeToCustomer(
   { chatId, text, artifactIds, nonce, by }: CustomerWords,
 ): Promise<void> {
   const chat = await prisma.externalConversation.findFirst({
-    where: { ...customerChatWhere(actor), id: chatId },
+    where: { ...(await customerChatWhere(prisma, actor)), id: chatId },
     select: {
       id: true,
       spaceId: true,
       userId: true,
       botId: true,
       provider: true,
+      workspaceId: true,
       conversationId: true,
       thread: { select: { id: true } },
     },
@@ -47,12 +49,20 @@ export async function writeToCustomer(
   if (!chat?.thread) throw new ClientError("NOT_FOUND", "Chat not found");
   const threadId = chat.thread.id;
   const ids = [...new Set(artifactIds)];
+  const listed =
+    by === "bot" && ids.length
+      ? ((await listCustomerChannels(prisma, actor)).find(
+          (channel) => channel.id === `${chat.provider}/${chat.workspaceId}`,
+        )?.care.files ?? [])
+      : [];
   const found = await prisma.artifact.findMany({
     where: {
       id: { in: ids },
       spaceId: actor.spaceId,
-      userId: actor.userId,
-      ...notFromCustomers,
+      AND: [
+        notFromCustomers,
+        { OR: [{ userId: actor.userId }, { id: { in: listed.map((file) => file.artifactId) } }] },
+      ],
     },
   });
   const files = ids.flatMap((id) => found.find((file) => file.id === id) ?? []);

@@ -60,8 +60,9 @@ export function ShopPage() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>({});
   const nameOf = useChannelNames(channels.data ?? []);
-  const silent = channels.data?.filter(({ care }) => care.replies === "off") ?? [];
-  const answering = Boolean(channels.data && silent.length < channels.data.length);
+  const editable = channels.data?.filter((channel) => channel.canEditCare) ?? [];
+  const silent = editable.filter(({ care }) => care.replies === "off");
+  const answering = silent.length < editable.length;
   const answer = useSave({
     save: (on: boolean, client) => client.messaging.customers.setAnswering({ on }),
     write: (saved, _, set) => set(queries.messaging.customers.channels.queryKey(), () => saved),
@@ -75,7 +76,9 @@ export function ShopPage() {
   });
   const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
   const chatId = params.get("chat");
-  const asked = TABS.find((name) => name === params.get("tab"));
+  const asked = TABS.find(
+    (name) => name === params.get("tab") && (name !== "care" || editable.length > 0),
+  );
   const tab: Tab = chatId ? "chats" : (asked ?? "today");
   const openChat = (id?: string) =>
     setParams(id ? { tab: "chats", chat: id } : { tab: "chats" }, { replace: !id });
@@ -122,15 +125,17 @@ export function ShopPage() {
             <TabsTrigger value="chats" data-tab="chats">
               <Trans>Customers</Trans>
             </TabsTrigger>
-            <TabsTrigger value="care" data-tab="care">
-              <Trans>Care</Trans>
-            </TabsTrigger>
+            {editable.length ? (
+              <TabsTrigger value="care" data-tab="care">
+                <Trans>Care</Trans>
+              </TabsTrigger>
+            ) : null}
             <TabsTrigger value="pages" data-tab="pages">
               <Trans>Pages</Trans>
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        {channels.data?.length ? (
+        {editable.length ? (
           <Field
             orientation="horizontal"
             className="ms-auto w-fit gap-2"
@@ -224,7 +229,7 @@ export function ShopPage() {
               />
             ) : (
               <ShopCare
-                channels={channels.data}
+                channels={editable}
                 chosen={params.get("channel")}
                 onChoose={(channel) => setParams({ tab: "care", channel }, { replace: true })}
                 edits={edits}
@@ -238,6 +243,7 @@ export function ShopPage() {
       )}
       {channels.data?.length && !chatId && !toured ? (
         <ShopTour
+          canEditCare={editable.length > 0}
           guide={bots.data?.find(({ id }) => id === channels.data[0]?.botId)}
           onTab={(next) => setParams({ tab: next }, { replace: true })}
           onClose={() => {

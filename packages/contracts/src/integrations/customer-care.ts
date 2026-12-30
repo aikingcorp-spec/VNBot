@@ -79,6 +79,7 @@ const CustomerChannelSchema = z.object({
   botId: Id,
   botName: z.string(),
   connected: z.boolean(),
+  canEditCare: z.boolean(),
   chats: z.number().int().nonnegative(),
   care: CustomerCareSchema,
 });

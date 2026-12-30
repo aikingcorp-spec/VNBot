@@ -9,6 +9,7 @@ import {
   listCustomerChats,
   lockCustomerChannel,
   noteCustomer,
+  notFromCustomers,
   saveCustomerCare,
   setShopAnswering,
 } from "@rakazo/db";
@@ -140,7 +141,7 @@ export const customerToolHandlers: ToolHandlers = {
     const artifact =
       file &&
       (await prisma.artifact.findFirst({
-        where: { id: file.artifactId, spaceId: chat.spaceId, userId: chat.userId },
+        where: { id: file.artifactId, spaceId: chat.spaceId, ...notFromCustomers },
         select: { id: true, name: true, mimeType: true, size: true },
       }));
     const summary = redactSecrets(input.data.file, ctx.secrets);
@@ -257,7 +258,9 @@ export const customerToolHandlers: ToolHandlers = {
     if (ctx.source.messagingChannelRun)
       return call.finish({ error: "Only the shop's owner can see this." });
     const actor = { spaceId: ctx.run.spaceId, userId: ctx.run.userId } as Actor;
-    const channels = await listCustomerChannels(ctx.deps.prisma, actor);
+    const channels = (await listCustomerChannels(ctx.deps.prisma, actor)).filter(
+      (channel) => channel.canEditCare,
+    );
     if (channels.length === 0) return call.finish({ channels, note: NO_CHANNEL });
     const skills = channels.some(({ care }) => care.skills.length)
       ? await listAgentSkillRecords(ctx.deps.prisma, actor)

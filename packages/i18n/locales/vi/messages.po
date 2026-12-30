@@ -11507,6 +11507,10 @@ msgid "Every {n} hours at :{minute}"
 msgstr "Mỗi {n} giờ, vào phút {minute}"
 
 #: apps/web/src/pages/space/shop/customer-chats.tsx
+msgid "Person in charge"
+msgstr "Người phụ trách"
+
+#: apps/web/src/pages/space/shop/customer-chats.tsx
 msgid "Every account"
 msgstr "Mọi tài khoản"
 

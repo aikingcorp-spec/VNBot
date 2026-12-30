@@ -1019,19 +1019,21 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     expect(await status()).toBe("running");
   });
 
-  it("belongs to the shop's owner alone", async () => {
+  it("keeps a selected bot's customers from unrelated members and opens them to Space owners", async () => {
     const { owner, channelId, use } = await shop();
     await use("ask_shop", { kind: "question", need: "Ship tỉnh", question: "Có ship không?" });
     const [action] = await owner.customers.actions();
     const member = await person();
     const { spaceId } = owner.actor;
     const { organizationId } = await prisma.space.findUniqueOrThrow({ where: { id: spaceId } });
-    const joined = { userId: member.actor.userId, role: "owner", createdAt: new Date() };
+    await prisma.bot.update({ where: { id: owner.botId }, data: { access: "selected" } });
+    const joined = { userId: member.actor.userId, role: "member", createdAt: new Date() };
     await prisma.member.create({ data: { id: randomUUID(), organizationId, ...joined } });
-    // Joining the organization joins its Space.
-    await prisma.spaceMember.updateMany({
-      where: { spaceId, userId: member.actor.userId },
-      data: { role: "owner" },
+    const where = { spaceId_userId: { spaceId, userId: joined.userId } };
+    await prisma.spaceMember.upsert({
+      where,
+      create: { id: randomUUID(), spaceId, organizationId, ...joined },
+      update: { role: joined.role },
     });
     const inside = createRouterClient(router, {
       context: { actor: { ...member.actor, spaceId: owner.actor.spaceId } },
@@ -1040,6 +1042,9 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     expect(await inside.channels()).toEqual([]);
     await expect(inside.decide({ actionId: action!.id, send: false })).rejects.toThrow();
     await expect(inside.saveCare({ channelId, care: DEFAULT_CUSTOMER_CARE })).rejects.toThrow();
+    await prisma.spaceMember.update({ where, data: { role: "owner" } });
+    expect(await inside.actions()).toMatchObject([{ id: action!.id }]);
+    expect(await inside.channels()).toMatchObject([{ id: channelId, canEditCare: true }]);
     await expect(owner.customers.decide({ actionId: action!.id, send: true })).rejects.toThrow(
       "Write what to send",
     );

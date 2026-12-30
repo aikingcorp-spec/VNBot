@@ -33,6 +33,7 @@ import {
 } from "@rakazo/ui-web";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../components/Notice";
@@ -75,11 +76,25 @@ export function CustomerChats({
   });
   const open = chats.data?.find(({ id }) => id === openId);
   const nameOf = useChannelNames(channels);
-  const accountOf = (chat: CustomerChat) => nameOf({ id: chat.channelId, provider: chat.provider });
-  // Every account's customers in one list; only a shop with several needs to tell them apart.
-  const accounts = new Map((chats.data ?? []).map((chat) => [chat.channelId, accountOf(chat)]));
+  const all = chats.data ?? [];
+  const people = new Map(
+    all.map(({ accountOwner }) => [accountOwner.id, accountOwner.name || t`Shop`]),
+  );
+  const [person, setPerson] = useState("");
   const [only, setOnly] = useState("");
-  const ofAccount = (chats.data ?? []).filter(({ channelId }) => !only || channelId === only);
+  const accountOf = (chat: CustomerChat) => nameOf({ id: chat.channelId, provider: chat.provider });
+  const accountLabel = (chat: CustomerChat) =>
+    people.size > 1 ? (
+      <span className="flex min-w-0 gap-2">
+        <span className="truncate font-medium">{people.get(chat.accountOwner.id)}</span>
+        <span className="truncate">{accountOf(chat)}</span>
+      </span>
+    ) : (
+      accountOf(chat)
+    );
+  const scoped = people.has(person) ? all.filter((chat) => chat.accountOwner.id === person) : all;
+  const accounts = new Map(scoped.map((chat) => [chat.channelId, accountOf(chat)]));
+  const ofAccount = accounts.has(only) ? scoped.filter((chat) => chat.channelId === only) : scoped;
   const fresh = ofAccount.filter(({ isNew }) => isNew);
   const [view, setView] = useState<View>("all");
   // The last new person decided about leaves nothing to look at there.
@@ -139,11 +154,27 @@ export function CustomerChats({
           </Empty>
         ) : (
           <>
+            {people.size > 1 ? (
+              <div className="mb-2 px-1">
+                <OptionSelect
+                  aria-label={t`Person in charge`}
+                  value={people.has(person) ? person : ""}
+                  options={[
+                    { value: "", label: t`Everyone` },
+                    ...[...people].map(([value, label]) => ({ value, label })),
+                  ]}
+                  onValueChange={(value) => {
+                    setPerson(value);
+                    setOnly("");
+                  }}
+                />
+              </div>
+            ) : null}
             {accounts.size > 1 ? (
               <div className="mb-2 px-1">
                 <OptionSelect
                   aria-label={t`Account`}
-                  value={only}
+                  value={accounts.has(only) ? only : ""}
                   options={[
                     { value: "", label: t`Every account` },
                     ...[...accounts].map(([value, label]) => ({ value, label })),
@@ -230,7 +261,7 @@ export function CustomerChats({
                   ) : null}
                   <CustomerRow
                     chat={chat}
-                    account={accounts.size > 1 ? accountOf(chat) : null}
+                    account={people.size > 1 || accounts.size > 1 ? accountLabel(chat) : null}
                     active={chat.id === open?.id}
                     onOpen={() => onOpen(chat.id)}
                   />
@@ -245,7 +276,7 @@ export function CustomerChats({
           <CustomerThread
             key={open.id}
             chat={open}
-            account={accountOf(open)}
+            account={accountLabel(open)}
             onBack={() => onOpen()}
             draft={drafts[open.id]}
             onDraft={(update) => onDraft(open.id, update)}
@@ -281,7 +312,7 @@ function CustomerRow({
   onOpen,
 }: {
   chat: CustomerChat;
-  account: string | null;
+  account: ReactNode;
   active: boolean;
   onOpen: () => void;
 }) {
@@ -353,7 +384,7 @@ function CustomerThread({
   onBack,
   draft,
   onDraft,
-}: ReplyDraftProps & { chat: CustomerChat; account: string; onBack: () => void }) {
+}: ReplyDraftProps & { chat: CustomerChat; account: ReactNode; onBack: () => void }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const nameOf = useCustomerName();
@@ -758,7 +789,11 @@ function MessageBubble({ message, chat }: { message: CustomerMessage; chat: Cust
     >
       {message.from === "shop" || message.sender ? (
         <span className="px-1 text-label text-muted-foreground">
-          {message.from === "shop" ? <Trans>You</Trans> : message.sender}
+          {message.sender === undefined ? (
+            <Trans>You</Trans>
+          ) : (
+            message.sender || <Trans>Shop</Trans>
+          )}
         </span>
       ) : null}
       {text || other ? (
