@@ -128,7 +128,8 @@ export class Personal {
     const before = this.order;
     const sending = this.sending;
     const read = this.read(api, event);
-    this.order = Promise.allSettled([before, read]);
+    // Keep no result: each message would otherwise stay reachable from the next one.
+    this.order = Promise.allSettled([before, read]).then(() => undefined);
     await before;
     const message = await read;
     if (!message) return;

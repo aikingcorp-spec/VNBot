@@ -190,6 +190,34 @@ export async function prepareGroupSchedule(ctx: RunContext, args: Record<string,
 type Timer = Owner &
   Pick<Run, "id" | "routineId" | "trigger" | "clientNonce" | "retryOfRunId" | "threadId">;
 
+/**
+ * Whether the times these posts were due leave the interval free around this one. A post that went
+ * out late must not cost the next one, which is on time.
+ */
+export async function groupPostsApart(
+  db: Prisma.TransactionClient,
+  timer: Timer,
+  recent: { idempotencyKey: string }[],
+) {
+  const current = timer.retryOfRunId ?? timer.id;
+  const ids = [...new Set(recent.map((row) => groupPostRunId(row.idempotencyKey) ?? ""))];
+  const runs = await db.run.findMany({
+    where: { id: { in: [current, ...ids] } },
+    select: { id: true, routineId: true, clientNonce: true },
+  });
+  const due = (id: string) => {
+    const run = runs.find((row) => row.id === id);
+    return run?.routineId
+      ? routineTimerScheduledFor(run.routineId, run.clientNonce)?.getTime()
+      : undefined;
+  };
+  const at = due(current);
+  return ids.every((id) => {
+    const other = due(id);
+    return at !== undefined && other !== undefined && Math.abs(at - other) >= GROUP_POST_INTERVAL;
+  });
+}
+
 /** Manual tests, incoming events and other people's runs have no timer provenance. */
 export async function scheduledGroup(db: Prisma.TransactionClient, run: Timer) {
   if (run.trigger !== "routine" || !run.routineId) return null;
@@ -244,6 +272,28 @@ export async function groupPostStillAllowed(
     if (error instanceof ClientError) return false;
     throw error;
   }
+}
+
+/** A routine's last post may still wait for its provider after the run that wrote it is done. */
+export async function groupPostWaiting(db: Prisma.TransactionClient, routineId: string) {
+  const runs = await db.run.findMany({
+    where: { routineId, trigger: "routine" },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: { id: true },
+  });
+  return Boolean(
+    await db.messagingOutbound.findFirst({
+      where: {
+        idempotencyKey: { in: runs.map(({ id }) => `${GROUP_POST_KEY}${id}:0`) },
+        OR: [
+          { status: { in: ["pending", "retry"] } },
+          { status: "sent", providerHandle: null, claimedAt: { not: null } },
+        ],
+      },
+      select: { id: true },
+    }),
+  );
 }
 
 /** Delivery may fail after the run has finished. Tell the owner in the originating chat. */

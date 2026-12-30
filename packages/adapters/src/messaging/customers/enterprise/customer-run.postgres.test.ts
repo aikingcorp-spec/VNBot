@@ -468,7 +468,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1" || !url)(
       expect(result.result).toMatchObject({ ok: true });
       await send();
       expect(sent).toEqual([report.text]);
-      ctx.run = await tick("2026-01-02T17:00:00Z");
+      ctx.run = await tick("2026-01-01T17:05:00Z");
       await expect(send()).rejects.toMatchObject({ kind: "TOO_MANY_REQUESTS" });
       await system.messagingOutbound.updateMany({
         where: { threadId: `telegram:${workspaceId}:group:1` },

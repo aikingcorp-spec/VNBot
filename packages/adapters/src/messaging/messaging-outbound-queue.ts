@@ -17,7 +17,8 @@ import {
   runAsSystem,
   spacePaused,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
+import { deleteEndedRoutine } from "../routines/routine-end.js";
 import {
   groupPostFailed,
   groupPostRunId,
@@ -122,7 +123,7 @@ const LANE_ROW = {
 export interface MessagingDeliveryDeps {
   prisma: PrismaClient;
   messaging: MessagingSurface;
-  events: Pick<ThreadEvents, "sendUserMessage" | "notify">;
+  events: Pick<ThreadEvents, "sendUserMessage" | "notify" | "publishSpaceChange">;
   jobs: Pick<JobPublisher, "enqueue" | "enqueueIn" | "cancel" | "cancelIn">;
   artifacts: Pick<ArtifactStore, "get">;
   /** The process's database outage streak; defaults to the shared one. */
@@ -615,6 +616,14 @@ export class MessagingOutboundQueue {
       return true;
     });
     if (notice) await this.deps.events.notify(notice.threadId, notice.seq);
+    const postRunId = finished && groupPostRunId(row.idempotencyKey);
+    if (postRunId) {
+      const run = await bestEffort(
+        "read a settled group post's run",
+        this.deps.prisma.run.findUnique({ where: { id: postRunId } }),
+      );
+      if (run) await deleteEndedRoutine(this.deps, run);
+    }
     return finished;
   }
 

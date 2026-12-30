@@ -8,6 +8,7 @@ import {
 } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { groupPostWaiting } from "./routine-group.js";
 import { postRoutineNotice, routineNoticeTarget } from "./routine-notice.js";
 
 type RoutineTiming = { crons: string[]; watch: unknown };
@@ -129,6 +130,8 @@ async function deleteIfSpent(
     routine.subscriptions.length === 0;
   const ended = routineEnded(routine);
   if (!oneShot && !ended) return false;
+  // Its last post is only allowed while the routine exists. Settling that post deletes the routine.
+  if (routine.groupPost && (await groupPostWaiting(deps.prisma, routine.id))) return false;
   const deleted = await deps.prisma.routine.deleteMany({
     where: {
       id: input.routineId,

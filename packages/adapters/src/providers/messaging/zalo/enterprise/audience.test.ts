@@ -195,3 +195,33 @@ it("does not read excluded content to sort personal catch-up events", async () =
   await vi.waitFor(() => expect(delivered).toEqual(["buyer"]));
   expect(read).not.toHaveBeenCalled();
 });
+
+it("lets go of a message once it is handed on", async () => {
+  const listener = Object.assign(new EventEmitter(), {
+    start: vi.fn(),
+    stop: vi.fn(),
+    requestOldMessages: vi.fn(),
+  });
+  let delivered = 0;
+  const personal = new Personal(
+    async (event) => {
+      if (event.type === "inbound") delivered++;
+    },
+    undefined,
+    { people: "everyone", groups: false },
+  );
+  await personal.start("{}", {
+    login: async () => ({ listener, getOwnId: () => "shop" }),
+    loginQR: vi.fn(),
+  });
+  for (const msgId of ["first", "second"])
+    listener.emit("message", {
+      type: 0,
+      threadId: "buyer",
+      isSelf: false,
+      data: { uidFrom: "buyer", msgId, content: "hello" },
+    });
+  await vi.waitFor(() => expect(delivered).toBe(2));
+  // What the queue resolves to is reachable from every later message.
+  expect(await Reflect.get(personal, "order")).toBeUndefined();
+});

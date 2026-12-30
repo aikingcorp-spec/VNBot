@@ -17,6 +17,7 @@ import {
   GROUP_POST_INTERVAL,
   GROUP_POST_KEY,
   groupPostFailure,
+  groupPostsApart,
   scheduledGroup,
 } from "../../../routines/routine-group.js";
 import type { MessagingDelivery } from "../../messaging-delivery.js";
@@ -102,15 +103,15 @@ export async function writeToCustomer(
           })
         )
           return;
-        const recent = await tx.messagingOutbound.findFirst({
+        const recent = await tx.messagingOutbound.findMany({
           where: {
             threadId: lane.threadId,
             idempotencyKey: { startsWith: GROUP_POST_KEY },
             createdAt: { gt: new Date(now.getTime() - GROUP_POST_INTERVAL) },
           },
-          select: { id: true },
+          select: { idempotencyKey: true },
         });
-        if (recent)
+        if (recent.length && !(await groupPostsApart(tx, timer, recent)))
           throw new ClientError(
             "TOO_MANY_REQUESTS",
             "A routine posted to this group recently. Wait 15 minutes.",
