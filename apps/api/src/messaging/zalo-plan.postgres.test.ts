@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import {
   ZaloChannel,
 } from "@rakazo/adapters";
 import type { Emit } from "@rakazo/adapters/channel-test-support";
-import { ChannelWorker, deferred } from "@rakazo/adapters/channel-test-support";
+import { ChannelRelay, ChannelWorker, deferred } from "@rakazo/adapters/channel-test-support";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, provisionMessagingIdentity, runAsSystem } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,12 +115,17 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
   const later = () => new Date(Date.now() + DAY);
 
   function offlineWorker(hooks: {
+    connections?: ZaloChannel;
+    pollingOnWake?: string;
+    failFirst?: boolean;
+    starts?: (number | undefined)[];
     live?: (count: number) => void;
     ready?: (id: string, emit: Emit) => void;
   }) {
     let live = 0;
+    const started = new Set<string>();
     return new ChannelWorker(
-      channel,
+      hooks.connections ?? channel,
       ".",
       (_, emit, signal) => {
         const done = deferred<void>();
@@ -138,13 +143,22 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
           exited: done.promise,
           async call(command) {
             if (command.type === "describe") return { ways: ["personal" as const, "bot" as const] };
+            if (command.type === "send") return { handle: randomUUID() };
             if (command.type !== "start") return {};
             const c = command.credentials;
             const id = c.way === "personal" ? c.session : c.way === "bot" ? c.token : undefined;
             if (!id) throw new Error("Expected the synthetic receiver's account ID");
+            hooks.starts?.push(command.since);
+            if (hooks.failFirst) {
+              hooks.failFirst = false;
+              await emit({ type: "status", error: "unavailable" });
+              return {};
+            }
             await emit({ type: "ready", account: id });
             hooks.ready?.(id, emit);
-            return { resting: c.way === "bot" };
+            const polling = id === hooks.pollingOnWake && started.has(id);
+            started.add(id);
+            return { resting: c.way === "bot" && !polling };
           },
         };
       },
@@ -297,6 +311,299 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
       await prisma.messagingInstallation.deleteMany({ where: { id } });
     }
   });
+  it("hands a stuck receiver to the other worker inside one lease without overlap", async () => {
+    const s = await shop();
+    await s.plan({ status: "active", byokTier: "standard", endsAt: later() });
+    const { id } = await s.begin("personal");
+    const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+    await channel.replace(row, { way: "personal", session: id }, "connected");
+    const blocked = deferred<void>();
+    const unfreeze = deferred<void>();
+    const unsubscribe = await channel.listen(async () => {
+      blocked.resolve();
+      await unfreeze.promise;
+    });
+    const first = deferred<Emit>();
+    const next = deferred<void>();
+    const live = [0, 0];
+    let peak = 0;
+    const track = (n: number) => (count: number) => {
+      live[n] = count;
+      peak = Math.max(peak, live[0]! + live[1]!);
+    };
+    const stopFirst = await offlineWorker({
+      ready: (_, emit) => first.resolve(emit),
+      live: track(0),
+    }).start();
+    const stopNext = await offlineWorker({ ready: () => next.resolve(), live: track(1) }).start();
+    try {
+      const emit = await first.promise;
+      const pending = Promise.allSettled([
+        emit({
+          type: "inbound",
+          message: {
+            chat: "buyer",
+            sender: "buyer",
+            name: "Buyer",
+            event: randomUUID(),
+            text: "Question",
+            self: false,
+            audienceChecked: true,
+          },
+        }),
+      ]);
+      await blocked.promise;
+      await stopFirst();
+      await next.promise;
+      expect(peak).toBe(1);
+      unfreeze.resolve();
+      await pending;
+    } finally {
+      unfreeze.resolve();
+      await stopNext();
+      await stopFirst();
+      await unsubscribe();
+      await prisma.messagingInstallation.deleteMany({ where: { id } });
+    }
+  }, 40000);
+
+  it("preserves a place for webhook replies when a waking bot falls back to polling", async () => {
+    const s = await shop();
+    await s.plan({ status: "active", byokTier: "standard", endsAt: later() });
+    const connections = new ZaloChannel({ ...channel.deps, origin: "https://shop.example.com" });
+    const relay = new ChannelRelay(connections.deps);
+    const setup = async (way: "personal" | "bot") => {
+      const { id } = await s.begin(way);
+      const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+      await channel.replace(
+        row,
+        way === "personal" ? { way, session: id } : { way, token: id },
+        "connected",
+      );
+      return id;
+    };
+    const personal = await setup("personal");
+    const first = await setup("bot");
+    const second = await setup("bot");
+    const ids = [personal, first, second];
+    const starts: string[] = [];
+    const ram = vi.spyOn(process, "constrainedMemory").mockReturnValue(240 * 1024 * 1024);
+    const worker = offlineWorker({
+      connections,
+      pollingOnWake: first,
+      ready: (id) => starts.push(id),
+    });
+    const stop = await worker.start();
+    const keys: string[] = [];
+    const send = async (id: string) => {
+      const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+      const threadId = "zalo~" + id + ":biz:user:buyer";
+      await prisma.externalConversation.create({
+        data: {
+          spaceId: s.owner.spaceId,
+          userId: s.owner.userId,
+          botId: s.owner.botId,
+          provider: "zalo",
+          workspaceId: "biz:" + id,
+          externalKey: "user:buyer",
+          conversationId: threadId,
+          channelPaused: false,
+          channelInboundAt: new Date(),
+        },
+      });
+      const claimedAt = new Date();
+      const key = randomUUID();
+      keys.push(key);
+      const out = await prisma.messagingOutbound.create({
+        data: {
+          kind: "team",
+          threadId,
+          body: "Reply",
+          status: "sent",
+          claimedAt,
+          idempotencyKey: key,
+        },
+      });
+      return relay.send(row, {
+        type: "send",
+        chat: "buyer",
+        text: "Reply",
+        group: false,
+        byPerson: false,
+        outboundId: out.id,
+        claimedAt: claimedAt.getTime(),
+      });
+    };
+    try {
+      await vi.waitFor(() => expect(starts).toEqual(ids));
+      await send(first);
+      expect(starts.at(-1)).toBe(first);
+      await expect(send(second)).resolves.toMatchObject({ handle: expect.any(String) });
+    } finally {
+      ram.mockRestore();
+      await stop();
+      await prisma.messagingOutbound.deleteMany({ where: { idempotencyKey: { in: keys } } });
+      await prisma.messagingInstallation.deleteMany({ where: { id: { in: ids } } });
+    }
+  }, 65000);
+
+  it("keeps a distinct staff reply despite an unconfirmed send", async () => {
+    const s = await shop();
+    await s.plan({ status: "active", byokTier: "standard", endsAt: later() });
+    const { id } = await s.begin("personal");
+    const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+    await channel.replace(row, { way: "personal", session: id }, "connected");
+    await prisma.messagingInstallation.update({
+      where: { id },
+      data: { updatedAt: new Date(Date.now() - DAY) },
+    });
+    const taken: { text: string; self: boolean; history: boolean }[] = [];
+    const unsubscribe = await channel.listen(async (_, message, { self, history }) => {
+      taken.push({ text: message.content, self, history });
+    });
+    const ready = deferred<Emit>();
+    const worker = offlineWorker({ ready: (_, emit) => ready.resolve(emit) });
+    const stop = await worker.start();
+    const cutOff = randomUUID();
+    try {
+      const emit = await ready.promise;
+      const recovered = (text: string, minutesAgo: number, self = false) =>
+        emit({
+          type: "inbound",
+          message: {
+            chat: "buyer",
+            sender: self ? id : "buyer",
+            name: "Buyer",
+            event: randomUUID(),
+            text,
+            self,
+            audienceChecked: true,
+            recovered: true,
+            readyAt: Date.now(),
+            time: Date.now() - minutesAgo * 60_000,
+          },
+        });
+      await prisma.messagingOutbound.create({
+        data: {
+          kind: "team",
+          threadId: `zalo~${id}:biz:user:buyer`,
+          body: "Reply",
+          createdAt: new Date(Date.now() - 120000),
+          status: "sent",
+          deliveryStatus: "unknown",
+          idempotencyKey: cutOff,
+        },
+      });
+      await recovered("the shop itself", 1, true);
+      expect(taken).toEqual([{ text: "the shop itself", self: true, history: false }]);
+    } finally {
+      await prisma.messagingOutbound.deleteMany({ where: { idempotencyKey: cutOff } });
+      await stop();
+      await unsubscribe();
+      await prisma.messagingInstallation.deleteMany({ where: { id } });
+    }
+  });
+  it("asks for missed messages on the first successful login after a transient outage", async () => {
+    const s = await shop();
+    await s.plan({ status: "active", byokTier: "standard", endsAt: later() });
+    const { id } = await s.begin("personal");
+    const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+    await channel.replace(row, { way: "personal", session: id }, "connected");
+    const starts: (number | undefined)[] = [];
+    const ready = deferred<void>();
+    const worker = offlineWorker({ failFirst: true, starts, ready: () => ready.resolve() });
+    const stop = await worker.start();
+    try {
+      await ready.promise;
+      expect(starts[0]).toBeTypeOf("number");
+      expect(starts.at(-1)).toEqual(starts[0]);
+    } finally {
+      await stop();
+      await prisma.messagingInstallation.deleteMany({ where: { id } });
+    }
+  }, 12000);
+
+  it("still signs out an idle trial waiting for worker capacity", async () => {
+    const s = await shop();
+    await s.plan({ status: "trialing", endsAt: later() });
+    const { id } = await s.begin("personal");
+    const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+    await channel.replace(row, { way: "personal", session: id }, "connected");
+    try {
+      await prisma.messagingInstallation.update({
+        where: { id },
+        data: {
+          channelState: "starting",
+          channelError: "server_full",
+          updatedAt: new Date(Date.now() - 4 * DAY),
+        },
+      });
+      await runAsSystem("release idle trial", () => channel.releaseUnused());
+      expect(await s.connections()).toMatchObject([{ status: "error", lastError: "idle" }]);
+    } finally {
+      await prisma.messagingInstallation.deleteMany({ where: { id } });
+    }
+  });
+
+  it("verifies raw OA bytes in the API and accepts a customer message without a child", async () => {
+    const s = await shop();
+    await s.plan({ status: "active", byokTier: "standard", endsAt: later() });
+    const oa = new ZaloChannel({ ...channel.deps, origin: "https://shop.example.com" });
+    const { id } = await oa.begin(s.actor, { way: "oa", botId: s.owner.botId });
+    const row = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+    await oa.replace(
+      row,
+      { way: "oa", appId: "12", oaSecret: "test", account: "shop" },
+      "connected",
+    );
+    const seen: string[] = [];
+    const unsubscribe = await oa.listen(async (_, message) => {
+      seen.push(message.content);
+    });
+    const timestamp = Date.now();
+    const raw =
+      JSON.stringify(
+        {
+          app_id: "12",
+          timestamp,
+          event_name: "user_send_text",
+          sender: { id: "buyer" },
+          recipient: { id: "shop" },
+          message: { msg_id: "one", text: "Xin chào" },
+        },
+        null,
+        2,
+      ) + "\n";
+    const signature =
+      "mac=" +
+      createHash("sha256")
+        .update("12" + raw + timestamp + "test")
+        .digest("hex");
+    const post = async (body: string, header?: string) =>
+      (
+        await oa.surface().handleInstallationWebhook(
+          "zalo",
+          id,
+          new Request("https://shop.example.com", {
+            method: "POST",
+            headers: header ? { "x-zevent-signature": header } : {},
+            body,
+          }),
+        )
+      )?.status;
+    try {
+      expect(await post(raw)).toBe(401);
+      expect(await post(raw, "0".repeat(64))).toBe(401);
+      expect(await post(raw.trim(), signature)).toBe(401);
+      expect(seen).toEqual([]);
+      expect(await post(raw, signature)).toBe(200);
+      expect(seen).toEqual(["Xin chào"]);
+    } finally {
+      await unsubscribe();
+      await prisma.messagingInstallation.deleteMany({ where: { id } });
+    }
+  });
+
   it("a restart before the idle cutoff does not count as a customer", async () => {
     const s = await shop();
     await s.plan({ status: "trialing", endsAt: new Date(Date.now() + 6 * DAY) });

@@ -25,6 +25,7 @@ import {
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { deleteAccountContent } from "../account/account-deletion.js";
+import { storeInboundAttachment } from "../content/artifacts.js";
 import { pageCollections } from "../content/page-collections.js";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
@@ -119,11 +120,20 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     customer: string,
     content: string,
     name = "Lan",
+    file?: string,
+    event = randomUUID(),
+    history = false,
   ) {
     const bridge = new TeamChatBridge({
       prisma: system,
       teamChat,
       jobs,
+      storeAttachment: ({ spaceId, userId, ...input }) =>
+        storeInboundAttachment(
+          { prisma: system, artifacts: artifacts as never },
+          { spaceId, userId },
+          input,
+        ),
       providerId: "zalo",
       botId,
       workspaceId,
@@ -138,10 +148,19 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
         conversationName: name,
         senderName: name,
         senderId: customer,
-        eventId: `${id}:user:${customer}:${randomUUID()}`,
+        eventId: `${id}:user:${customer}:${event}`,
         content,
+        attachments: file
+          ? [
+              {
+                name: file,
+                mimeType: "text/plain",
+                fetch: async () => new TextEncoder().encode("order"),
+              },
+            ]
+          : [],
       },
-      { customer: { self: false, time: new Date() } },
+      { customer: { self: false, history, time: new Date(Date.now() - (history ? 3600000 : 0)) } },
     );
     return system.externalConversation.findFirstOrThrow({
       where: { provider: "zalo", workspaceId, externalKey: `user:${customer}` },
@@ -166,6 +185,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
   }
 
   beforeAll(async () => {
+    artifacts.put.mockImplementation(async () => ({ id: randomUUID() }));
     owner = createDb(migrationUrl!);
     db = createDb(runtimeUrl!, { encryptContent: true });
     system = asSystem(db.prisma);
@@ -496,14 +516,106 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     expect(await customers.decide({ actionId: id, send: true })).toMatchObject({ status: "sent" });
   });
 
+  it("keeps an hour-old recovery out of the answer when a new customer is approved", async () => {
+    const seller = await person();
+    const zalo = await connected(seller);
+    const { customers } = api(seller);
+    await customers.saveCare({ channelId: zalo.channelId, care: { newCustomers: "wait" } });
+    const chat = await wrote(seller, zalo, "buyer", "Current order");
+    await wrote(seller, zalo, "buyer", "Old order", "Lan", undefined, randomUUID(), true);
+    expect(await customers.list()).toMatchObject([{ isNew: true, paused: true }]);
+    await customers.setPaused({ chatId: chat.id, paused: false });
+    await teamChat.ambientJob(chat.id);
+    const trigger = await system.externalMessage.findFirstOrThrow({
+      where: { externalConversationId: chat.id, batchContext: { not: null } },
+    });
+    expect(trigger.content).toBe("Current order");
+  });
+
+  it("records a live event replayed during catch-up once", async () => {
+    const seller = await person();
+    const zalo = await connected(seller);
+    const event = randomUUID();
+    const deliver = () => wrote(seller, zalo, "buyer", "Order", "Lan", undefined, event);
+    const chat = await deliver();
+    await teamChat.ambientJob(chat.id);
+    await deliver();
+    await teamChat.ambientJob(chat.id);
+    const messages = await system.externalMessage.findMany({
+      where: { externalConversationId: chat.id },
+    });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.runId).toBeTruthy();
+    expect(await system.run.count({ where: { thread: { externalConversationId: chat.id } } })).toBe(
+      1,
+    );
+  });
+
+  it("keeps one consistent bot and readable notes, files and messages through competing changes", async () => {
+    const seller = await person();
+    const zalo = await connected(seller);
+    const file = randomUUID() + ".txt";
+    const chat = await wrote(seller, zalo, "buyer", "Order form", "Lan", file);
+    const original = await system.externalMessage.findFirstOrThrow({
+      where: { externalConversationId: chat.id },
+      include: { externalConversation: true },
+    });
+    expect((await teamChat.storedFiles(original)).artifacts).toMatchObject([{ name: file }]);
+    const note = { label: "Hot", need: "Two", nextStep: "Call" };
+    await runAsSystem("note", () => db.prisma.$transaction((tx) => noteCustomer(tx, chat, note)));
+    const { customers, zalo: account } = api(seller);
+    await customers.setAbout({ chatId: chat.id, about: "Regular" });
+    await createCustomerAction(system, chat, {
+      kind: "question",
+      status: "pending",
+      summary: "Two?",
+      text: "Yes",
+    });
+    const next = await Promise.all(
+      ["Second", "Third"].map((name) =>
+        system.bot.create({
+          data: { spaceId: seller.spaceId, userId: seller.userId, name, color: "#000000" },
+        }),
+      ),
+    );
+    const result = await Promise.allSettled(
+      next.map((bot) => account.changeBot({ connectionId: zalo.id, botId: bot.id })),
+    );
+    expect(result.some((r) => r.status === "fulfilled")).toBe(true);
+    const { botId } = await system.messagingInstallation.findUniqueOrThrow({
+      where: { id: zalo.id },
+    });
+    expect(next.map((b) => b.id)).toContain(botId);
+    expect(await customers.list()).toMatchObject([{ botId, note, about: "Regular" }]);
+    expect(await customers.actions()).toMatchObject([{ botId, summary: "Two?", text: "Yes" }]);
+    const actions = await system.customerAction.findMany({
+      where: { externalConversationId: chat.id },
+    });
+    expect(actions.map((a) => a.botId)).toEqual([botId, botId, botId]);
+    const messages = await customers.messages({ chatId: chat.id });
+    expect(JSON.stringify(messages)).toContain("Order form");
+    expect(JSON.stringify(messages)).toContain(file);
+    const message = await system.externalMessage.findFirstOrThrow({
+      where: { externalConversationId: chat.id },
+      include: { externalConversation: true },
+    });
+    expect(message.content).toBe("Order form");
+    expect((await teamChat.storedFiles(message)).artifacts).toMatchObject([{ name: file }]);
+  });
+
   it.each(["owner", "member"])(
     "takes a deleted %s's shop with it, and no one else's",
     async (role) => {
       const leaver = await coOwner(shop);
       const kept = await connected(shop);
-      const keptChat = await wrote(shop, kept, "kept", "Staying");
+      const keptFile = randomUUID() + ".txt";
+      const goneFile = randomUUID() + ".txt";
+      const keptChat = await wrote(shop, kept, "kept", "Staying", "Mai", keptFile);
       const zalo = await connected(leaver);
-      const chat = await wrote(leaver, zalo, "gone", "Leaving", "Customer of the leaver");
+      const chat = await wrote(leaver, zalo, "gone", "Leaving", "Customer of the leaver", goneFile);
+      const keep = await system.artifact.findFirstOrThrow({ where: { name: keptFile } });
+      const gone = await system.artifact.findFirstOrThrow({ where: { name: goneFile } });
+      const remove = vi.fn();
       await api(leaver).customers.setAbout({ chatId: chat.id, about: "Private" });
       await api(leaver).customers.saveCare({ channelId: zalo.channelId, care: { guide: "g" } });
       await system.spaceMember.updateMany({
@@ -518,7 +630,7 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
             sandbox: { describe: () => ({ capabilities: {} }), destroy: vi.fn() },
             home: { remove: vi.fn(), removePaths: vi.fn(), exportHome: async function* () {} },
             jobs: { ...jobs, enqueueManyIn: vi.fn() },
-            artifacts: { remove: vi.fn() },
+            artifacts: { remove },
             billing: { cancelForDeletedUser: vi.fn() },
             events: createThreadEvents(db.prisma),
           } as never,
@@ -526,6 +638,10 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
         ),
       );
       await system.user.delete({ where: { id: leaver.userId } });
+      expect(remove.mock.calls.map(([key]) => key)).toContain(gone.storageKey);
+      expect(remove.mock.calls.map(([key]) => key)).not.toContain(keep.storageKey);
+      expect(await system.artifact.count({ where: { id: keep.id } })).toBe(1);
+      expect(await system.artifact.count({ where: { id: gone.id } })).toBe(0);
       expect(await system.externalConversation.count({ where: { id: keptChat.id } })).toBe(1);
       expect(await system.messagingInstallation.count({ where: { id: kept.id } })).toBe(1);
       expect(await system.messagingInstallation.count({ where: { id: zalo.id } })).toBe(0);

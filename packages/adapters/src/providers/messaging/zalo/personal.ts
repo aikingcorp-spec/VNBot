@@ -102,7 +102,11 @@ export class Personal {
   /** What was written while nobody listened: Zalo sends each message once, to who is there. */
   private async recover(api: API, events: Message[], since: number) {
     const missed = events
-      .map((event) => ({ event, time: timestamp(fields(event.data).ts) ?? 0 }))
+      // Only the time: what is written is read once its sender is known to be a customer.
+      .map((event) => ({
+        event,
+        time: timestamp((event.data as { ts?: unknown } | null)?.ts) ?? 0,
+      }))
       .filter(({ time }) => time > since)
       .sort((a, b) => a.time - b.time)
       .slice(-RECOVER_MAX);
@@ -178,6 +182,7 @@ export class Personal {
         api.listener.on("cipher_key", () => {
           api.listener.requestOldMessages(0);
           if (this.audience.groups) api.listener.requestOldMessages(1);
+          taking(this.emit({ type: "recovering" }));
         });
       }
       api.listener.on("closed", () => void this.emit({ type: "status", error: "login_required" }));

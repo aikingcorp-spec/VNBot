@@ -6,6 +6,7 @@ import { ChannelWorker } from "./worker.js";
 
 export { deferred } from "./deferred.js";
 export type { Emit } from "./protocol.js";
+export { ChannelRelay } from "./relay.js";
 export { ChannelWorker } from "./worker.js";
 
 /** Runs the real bundled listener with offline Bot and OA APIs inside its process. */

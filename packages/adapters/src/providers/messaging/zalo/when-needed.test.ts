@@ -172,3 +172,68 @@ it("keeps one that has to listen after all once it was started again", async () 
     vi.useRealTimers();
   }
 });
+
+it("retries startup after credentials cannot be read during a wake", async () => {
+  vi.useFakeTimers();
+  try {
+    const { opened, open } = programs(() => ({ resting: true }));
+    const credentials = vi.fn(async () => start).mockRejectedValueOnce(new Error("offline"));
+    const channel = whenNeeded(
+      open,
+      async () => {},
+      credentials,
+      new AbortController().signal,
+      new Room(() => 2),
+      1000,
+    );
+    try {
+      await channel.call(start);
+      await vi.advanceTimersByTimeAsync(1000);
+      await expect(channel.call(send)).rejects.toThrow("offline");
+      const next = await channel.call(send);
+      expect({
+        attempts: credentials.mock.calls.length,
+        stopped: opened[1]?.stopped,
+        next,
+      }).toEqual({ attempts: 2, stopped: true, next: { handle: "sent-3" } });
+    } finally {
+      channel.stop();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("returns places after a failed spawn, a queued abort and an unexpected exit", async () => {
+  const room = new Room(() => 1);
+  const { opened, open } = programs(() => ({}));
+  const account = (signal: AbortSignal, spawn = open) =>
+    whenNeeded(
+      spawn,
+      async () => {},
+      async () => start,
+      signal,
+      room,
+    );
+  const signal = new AbortController().signal;
+  const failed = account(signal, () => {
+    throw new Error("spawn failed");
+  });
+  await expect(failed.call(start)).rejects.toThrow("spawn failed");
+  await failed.exited;
+  const first = account(signal);
+  await first.call(start);
+  const stop = new AbortController();
+  const queued = account(stop.signal);
+  const last = account(signal);
+  const abandoned = queued.call(start);
+  stop.abort();
+  await expect(abandoned).rejects.toThrow();
+  await queued.exited;
+  opened[0]!.crash();
+  await first.exited;
+  await last.call(start);
+  expect(opened).toHaveLength(2);
+  last.stop();
+  await last.exited;
+});

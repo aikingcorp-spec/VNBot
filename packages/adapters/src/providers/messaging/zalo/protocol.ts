@@ -125,6 +125,8 @@ export const Event = z.discriminatedUnion("type", [
     detail: z.string().max(80).optional(),
   }),
   z.object({ type: z.literal("ready"), account: id }),
+  /** A personal account has asked for what was written while nobody listened. */
+  z.object({ type: z.literal("recovering") }),
   z.object({ type: z.literal("credentials-changed"), credentials: Credentials }),
 ]);
 export type Event = z.infer<typeof Event>;

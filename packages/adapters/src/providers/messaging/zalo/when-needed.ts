@@ -22,10 +22,13 @@ export function whenNeeded(
   signal: AbortSignal,
   room: Room,
   restMs = REST_MS,
+  /** Whether one that has to listen after all, once woken, may keep its place for that. */
+  mayListen: () => boolean = () => true,
 ) {
   const done = deferred<void>();
   let ended = false;
   let resting = false;
+  let unwanted = false;
   let working = 0;
   let timer: NodeJS.Timeout | undefined;
   let live: Channel | undefined;
@@ -51,7 +54,8 @@ export function whenNeeded(
     try {
       return await run();
     } finally {
-      if (!--working && resting && live && !ended) {
+      if (!--working && unwanted) live?.stop();
+      else if (!working && resting && live && !ended) {
         timer = setTimeout(rest, restMs);
         timer.unref();
         room.idles(rest);
@@ -85,10 +89,19 @@ export function whenNeeded(
   };
   const wake = async () => {
     const child = await launch(true);
-    const result = await child.call(await start());
-    if (result.error) rest();
-    else resting = result.resting === true;
-    return result;
+    try {
+      const result = await child.call(await start());
+      if (result.error) rest();
+      else {
+        resting = result.resting === true;
+        unwanted = !resting && !mayListen();
+      }
+      return result;
+    } catch (error) {
+      // It knows no account yet, so the next message must not find it running.
+      if (live === child) rest();
+      throw error;
+    }
   };
   /** Runs `task` with the program, started first if it rests; it is not run when that fails. */
   const use = (task: (program: Channel) => Promise<Result>) => {

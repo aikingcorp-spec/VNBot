@@ -14,6 +14,7 @@ import { downloadArtifactBytes } from "../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { VNBOT_COMMUNITY_URL } from "../../lib/vnbot-links";
 import { InviteDialog } from "../../pages/shell/organization-dialogs";
+import { SettingsCard } from "../settings/SettingsRows";
 
 export function ContinuePrepaid({
   status,
@@ -67,7 +68,7 @@ export function ContinuePrepaid({
     return status.friendInvites ? null : inviteOffer || null;
   const keptCredits = keptCreditsNotice(status);
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-background p-5 text-foreground">
+    <SettingsCard className="space-y-3 bg-background p-5 text-foreground">
       <h2 className="text-heading3">Cách tiếp tục</h2>
       {status.state === "active" && (
         <p className="text-body">
@@ -130,6 +131,6 @@ export function ContinuePrepaid({
           {save.error && <p role="alert">Không xuất được file bot.</p>}
         </div>
       )}
-    </section>
+    </SettingsCard>
   );
 }

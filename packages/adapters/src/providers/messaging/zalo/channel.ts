@@ -215,6 +215,25 @@ export class ZaloChannel extends ZaloConnections {
     const result = await this.relay.send(row, { type: "inbound", message });
     return new Response(null, { status: result.error ? 503 : 200 });
   }
+  /** Whether these are the words of a reply that went out without Zalo naming it. */
+  private async cutOff(threadId: string, message: Inbound) {
+    const time = message.time ?? Date.now();
+    const unnamed = await this.deps.prisma.messagingOutbound.findMany({
+      where: {
+        threadId,
+        deliveryStatus: "unknown",
+        createdAt: { gt: new Date(time - 60 * 60_000), lt: new Date(time + 2 * 60_000) },
+      },
+      select: { body: true },
+    });
+    const text = message.text.trim();
+    // A file goes out on its own, without words.
+    return unnamed.some(({ body }) =>
+      message.files?.length || !text
+        ? !body.trim()
+        : splitText(body).some((part) => part.trim() === text),
+    );
+  }
   listen(
     deliver: (
       botId: string,
@@ -241,19 +260,7 @@ export class ZaloChannel extends ZaloConnections {
         return {};
       // A restart can cut a reply off before Zalo names it. Read again, it looks like the shop's
       // own words, and would keep the bot quiet in that chat.
-      if (
-        m.self &&
-        m.recovered &&
-        (await this.deps.prisma.messagingOutbound.findFirst({
-          where: {
-            threadId: conversationId,
-            deliveryStatus: "unknown",
-            createdAt: { gt: new Date((m.time ?? Date.now()) - 60 * 60_000) },
-          },
-          select: { id: true },
-        }))
-      )
-        return {};
+      if (m.self && m.recovered && (await this.cutOff(conversationId, m))) return {};
       const name = (m.name || m.sender).slice(0, 150);
       await deliver(
         row.botId,

@@ -142,7 +142,7 @@ export class ZaloConnections {
   /** Signs out personal accounts a trial does not use, and those of plans that ended long ago. */
   async releaseUnused(now = new Date()) {
     const rows = await this.deps.prisma.messagingInstallation.findMany({
-      where: { provider, channelWay: "personal", channelState: "connected" },
+      where: { provider, channelWay: "personal", channelState: { in: ["starting", "connected"] } },
     });
     for (const row of rows) {
       const plan = await spaceChannelPlan(this.deps.prisma, row.spaceId, now);

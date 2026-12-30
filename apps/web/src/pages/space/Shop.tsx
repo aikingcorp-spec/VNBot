@@ -113,7 +113,7 @@ export function ShopPage() {
           <TabsList
             aria-label={t`Shop`}
             data-testid="shop-tabs"
-            className="max-md:w-full max-md:[&_[role=tab]]:flex-auto max-md:[&_[role=tab]]:px-1 max-md:[&_[role=tab]]:text-body-sm"
+            className="max-md:w-full max-md:group-data-horizontal/tabs:h-auto max-md:[&_[role=tab]]:flex-auto max-md:[&_[role=tab]]:px-1 max-md:[&_[role=tab]]:text-body-sm"
           >
             <TabsTrigger value="today">
               <Trans>Today</Trans>

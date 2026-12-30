@@ -137,3 +137,57 @@ it("keeps standalone voice and link events, flags unsupported content and skips 
   expect(parse("unsupported", {})).toMatchObject({ unsupported: true, text: expect.any(String) });
   expect(parse("text", { text: "hello", from: { id: "peer", is_bot: true } })).toBeUndefined();
 });
+
+it("does not read excluded content to sort personal catch-up events", async () => {
+  const listener = Object.assign(new EventEmitter(), {
+    start: vi.fn(),
+    stop: vi.fn(),
+    requestOldMessages: vi.fn(),
+  });
+  const api: API = {
+    listener,
+    getOwnId: () => "shop",
+    getAllFriends: async () => [{ userId: "friend" }],
+    getGroupInfo: vi.fn(),
+    sendMessage: vi.fn(),
+  };
+  const delivered: string[] = [];
+  const personal = new Personal(
+    async (event) => {
+      if (event.type === "inbound") delivered.push(event.message.event);
+    },
+    async () => {},
+  );
+  const now = Date.now();
+  await personal.start("{}", { login: async () => api, loginQR: vi.fn() }, now - 60000);
+  const read = vi.fn(() => "private");
+  listener.emit("cipher_key");
+  listener.emit("old_messages", [
+    {
+      threadId: "friend",
+      type: 0,
+      isSelf: false,
+      data: {
+        uidFrom: "friend",
+        msgId: "friend",
+        ts: String(now - 2000),
+        get content() {
+          return read();
+        },
+      },
+    },
+    {
+      threadId: "buyer",
+      type: 0,
+      isSelf: false,
+      data: {
+        uidFrom: "buyer",
+        msgId: "buyer",
+        ts: String(now - 1000),
+        content: "hello",
+      },
+    },
+  ]);
+  await vi.waitFor(() => expect(delivered).toEqual(["buyer"]));
+  expect(read).not.toHaveBeenCalled();
+});

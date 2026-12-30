@@ -91,10 +91,12 @@ vi.mock("@rakazo/ui-web", async () => {
       <button type="button" {...props} />
     );
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  const { SectionHeading, cn } =
+    await vi.importActual<typeof import("@rakazo/ui-web")>("@rakazo/ui-web");
   return {
     toast: { error: vi.fn() },
-    SectionHeading: (await vi.importActual<typeof import("@rakazo/ui-web")>("@rakazo/ui-web"))
-      .SectionHeading,
+    SectionHeading,
+    cn,
     Button,
     Badge: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
     Input: (props: ComponentProps<"input">) => <input {...props} />,

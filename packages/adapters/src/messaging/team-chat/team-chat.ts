@@ -281,7 +281,7 @@ export class TeamChat {
     message: WithVoiceTranscripts & {
       kind: string;
       engagementReason?: string | null;
-      externalConversation: Pick<Conversation, "spaceId" | "userId" | "botId">;
+      externalConversation: Pick<Conversation, "spaceId" | "userId" | "botId" | "channelPaused">;
     },
     attachments: ReadonlyArray<{ name: string }> = [],
   ): Promise<TranscriptFiles> {
@@ -294,7 +294,8 @@ export class TeamChat {
       where: {
         spaceId: conversation.spaceId,
         userId: conversation.userId,
-        botId: conversation.botId,
+        // Another bot may have taken a customer over since; elsewhere the files stay with theirs.
+        ...(conversation.channelPaused == null ? { botId: conversation.botId } : {}),
         groupId: null,
         clientNonce: { in: nonces },
       },

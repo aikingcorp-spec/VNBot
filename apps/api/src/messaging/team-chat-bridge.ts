@@ -570,7 +570,11 @@ export class TeamChatBridge {
               data: {
                 ...messageFields(conversation.id, message),
                 status: quiet ? "ignored" : status,
-                engagementReason: takeover ? "customer_takeover" : null,
+                engagementReason: takeover
+                  ? "customer_takeover"
+                  : customer?.history
+                    ? "customer_history"
+                    : null,
               },
             });
         if (!quiet) await this.scheduleIn(tx, recorded.id, conversation.id, status, message);

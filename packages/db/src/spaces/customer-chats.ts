@@ -275,7 +275,14 @@ export async function handCustomerChat(
   }
   if (isNew.count === 0) return false;
   const waiting = await tx.externalMessage.updateMany({
-    where: { externalConversationId: id, status: "ignored", kind: "ambient", runId: null },
+    where: {
+      externalConversationId: id,
+      status: "ignored",
+      kind: "ambient",
+      runId: null,
+      // One with a reason was not kept back for this: it is the shop's own, or from long before.
+      engagementReason: null,
+    },
     data: { status: "observed", judgedAt: null },
   });
   return waiting.count > 0;

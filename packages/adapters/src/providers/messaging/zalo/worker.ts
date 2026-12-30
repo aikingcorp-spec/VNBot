@@ -354,6 +354,9 @@ export class ChannelWorker {
             }
             break;
           }
+          case "recovering":
+            entry.recoveredAt = Date.now();
+            break;
           case "status":
             stopped = event.error;
             detail = event.detail;
@@ -366,7 +369,6 @@ export class ChannelWorker {
           active.channelWay === "personal" &&
           !scanning &&
           Date.now() - entry.recoveredAt >= RECOVER_EVERY_MS;
-        if (recovers) entry.recoveredAt = Date.now();
         return {
           type: "start" as const,
           credentials: await this.connections.read(active),
@@ -383,6 +385,13 @@ export class ChannelWorker {
         start,
         lease.signal,
         this.room,
+        undefined,
+        () => {
+          entry.listens = true;
+          if (this.listening() <= listeners()) return true;
+          stopped ??= "server_full";
+          return false;
+        },
       );
       entry.settle = async () => {
         closing = true;
@@ -472,7 +481,7 @@ export class ChannelWorker {
               // Only signing in again helps, so the owner has to see it on the connection.
               stopped = result.error;
               child.stop();
-            } else await status(result.error ?? null);
+            } else if (!stopped) await status(result.error ?? null);
             return reserved && result.error === "unavailable"
               ? { ...result, rejected: true }
               : result;
