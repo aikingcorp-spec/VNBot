@@ -208,13 +208,32 @@ export function offersAgentConnectionTools(options: {
 }
 
 /** Tools that would carry a private chat's words into a place other members read. */
-export const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
+const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "message_group",
   "browser_run",
   "emit_event",
   "spawn_bot",
   ...FLEET_WRITE_TOOL_NAMES,
 ]);
+
+/** Chief chats privately with the person it works for, who may have it create and manage bots. */
+const OWN_ASSISTANT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
+  "message_group",
+  "browser_run",
+  "emit_event",
+]);
+
+export function privateChatHiddenTools(ownAssistant: boolean): ReadonlySet<string> {
+  return ownAssistant ? OWN_ASSISTANT_HIDDEN_TOOLS : PRIVATE_CHAT_HIDDEN_TOOLS;
+}
+
+/** Whether a private chat is the member's own with the bot they made their assistant. */
+export function isOwnAssistantChat(
+  bot: { primaryForUserId?: string | null },
+  privateMemberUserId: string | null | undefined,
+): boolean {
+  return Boolean(privateMemberUserId) && bot.primaryForUserId === privateMemberUserId;
+}
 
 /**
  * Built-in tools a run started by someone other than the bot's owner (a shared channel or team
@@ -345,6 +364,8 @@ export function selectBuiltinToolsForRun(options: {
   hasGroups?: boolean;
   /** A member's private chat, which shares nothing with a group or another group member. */
   privateChat?: boolean;
+  /** That private chat is the member's own with their assistant (see isOwnAssistantChat). */
+  ownAssistant?: boolean;
   /** A follow-up run whose source message the user wrote. */
   followUpFromUser?: boolean;
   /** The person who started this run has their desktop connected (see userComputerOwner). */
@@ -458,7 +479,8 @@ export function selectBuiltinToolsForRun(options: {
         options.hasGroups === true ||
         fleetToolsOffered ||
         tool.name !== "message_group") &&
-      (!options.privateChat || !PRIVATE_CHAT_HIDDEN_TOOLS.has(tool.name)) &&
+      (!options.privateChat ||
+        !privateChatHiddenTools(options.ownAssistant === true).has(tool.name)) &&
       (options.privateChat || tool.name !== "suggest_team_learning") &&
       (options.calendarEnabled || tool.name !== "workspace_calendar") &&
       (!isBackgroundRunTrigger(options.trigger) || !BACKGROUND_DROPPED_TOOL_NAMES.has(tool.name)) &&
