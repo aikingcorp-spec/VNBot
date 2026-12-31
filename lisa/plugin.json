@@ -1,0 +1,74 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "vnbot-lisa",
+  "version": "3.0.0-rc.7",
+  "description": "Bản thử. Lisa tập cho bot bán hàng theo 5 chặng: tìm hiểu khách, tư vấn đúng sản phẩm, giữ đúng giá bạn đã duyệt và chăm lại khách.",
+  "author": {
+    "name": "AIKING Group"
+  },
+  "license": "MIT",
+  "keywords": [
+    "sales",
+    "crm",
+    "vnbot"
+  ],
+  "extensions": {
+    "vnbot": {
+      "examples": [
+        "Cài cho chị từ đầu và chỉ diễn thử, chưa thay đổi gì nhé.",
+        "Tiếp tục sau bước 5, kiểm tra Chỉ dẫn và Mục đích rồi cho chị xem các lựa chọn.",
+        "Rà lại bảng giá, ảnh và những câu khách hay hỏi. Chỉ đề xuất, chưa lưu."
+      ],
+      "workflow": {
+        "skill": "nang-cao",
+        "inputs": [],
+        "steps": [
+          {
+            "kind": "guide",
+            "id": "eligibility",
+            "needs": [],
+            "output": "ready",
+            "accept": "Khi làm thật, chỉ mời sau khi chủ thử đạt bước 5 và xác minh cả Chỉ dẫn và Mục đích đúng bot. Khi diễn thử, chỉ dùng xác nhận giả của chủ cho cả hai mốc. Chưa đủ thì trở về bước còn thiếu. Cho phép dừng riêng."
+          },
+          {
+            "kind": "guide",
+            "id": "choose",
+            "needs": [
+              "ready"
+            ],
+            "output": "selection",
+            "accept": "Chỉ mời một lần. Nhận các nhóm đã chọn. Để sau thì kết thúc. Chế độ diễn thử chỉ trình bày bằng dữ liệu giả và dừng, không mở công cụ."
+          },
+          {
+            "kind": "guide",
+            "id": "preview",
+            "needs": [
+              "selection"
+            ],
+            "output": "changes",
+            "accept": "Đúng shop, đúng kênh, đúng quyền. Trình riêng phần giữ, phần đổi, giới hạn, chi phí có thể phát sinh và phương án gỡ. Chỉ xem thì dừng."
+          },
+          {
+            "kind": "approval",
+            "id": "consent",
+            "needs": [
+              "changes"
+            ],
+            "output": "approved",
+            "accept": "Chờ chủ duyệt rõ từng phạm vi. Không gộp duyệt cài đặt với đặt lịch hay gửi tin. Không tự duyệt thẻ. Từ chối hoặc chưa rõ thì dừng."
+          },
+          {
+            "kind": "guide",
+            "id": "verify",
+            "needs": [
+              "approved"
+            ],
+            "output": "result",
+            "accept": "So lại bản hiện tại trước khi áp dụng đúng thay đổi được duyệt theo lệnh. Đọc lại từng phần, dừng khi lỗi, không nhân đôi. Phân biệt đã lưu, chờ chủ và chưa thử thật."
+          }
+        ]
+      }
+    }
+  },
+  "repository": "https://github.com/aikingcorp-spec/vnbot-ai-sales-crm-pro"
+}

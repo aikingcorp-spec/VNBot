@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Lisa">
+  <style>
+    .life, .eye, .leaf, .talk, .dot { transform-box: fill-box; }
+    .life { transform-origin: 50% 100%; animation: breathe 4.8s ease-in-out infinite; }
+    .eye { transform-origin: 50% 50%; animation: blink 6s linear infinite; }
+    .leaf { transform-origin: 0% 100%; animation: sway 4.8s ease-in-out infinite; }
+    .talk { transform-origin: 0% 100%; animation: talk 6s ease-in-out infinite; }
+    .dot { animation: dot 1.5s ease-in-out infinite; }
+    .dot:nth-of-type(2) { animation-delay: .18s; }
+    .dot:nth-of-type(3) { animation-delay: .36s; }
+    @keyframes breathe { 50% { transform: scale(1.012, .985); } }
+    @keyframes blink { 0%, 46%, 49%, 88%, 91%, 100% { transform: scaleY(1); } 47.5%, 89.5% { transform: scaleY(.08); } }
+    @keyframes sway { 50% { transform: rotate(-9deg); } }
+    @keyframes talk { 0%, 62%, 100% { transform: scale(1); } 70% { transform: scale(1.1); } 78% { transform: scale(1); } }
+    @keyframes dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+    @media (prefers-reduced-motion: reduce) { .life, .eye, .leaf, .talk, .dot { animation: none; } }
+  </style>
+  <rect width="256" height="256" rx="58" fill="#FFD3C2"/>
+  <ellipse cx="122" cy="224" rx="70" ry="7" fill="#7A2B2B" fill-opacity=".14"/>
+  <g class="life">
+    <!-- the bob, behind -->
+    <path d="M122 34C66 34 40 78 40 128C40 152 36 168 30 180C46 190 68 188 78 178H166C176 188 198 190 214 180C208 168 204 152 204 128C204 78 178 34 122 34Z" fill="#3A1C33"/>
+    <!-- feet and body -->
+    <g fill="#D95F55"><rect x="78" y="204" width="30" height="20" rx="10"/><rect x="136" y="204" width="30" height="20" rx="10"/></g>
+    <path d="M122 62C166 62 188 112 192 162C195 204 172 214 122 214C72 214 49 204 52 162C56 112 78 62 122 62Z" fill="#F47C6C"/>
+    <!-- fringe, one sweep -->
+    <path d="M122 46C78 46 56 84 54 134C78 128 106 112 122 86C136 112 164 128 190 134C188 84 166 46 122 46Z" fill="#3A1C33"/>
+    <path d="M78 82C86 68 98 60 112 57" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="7" stroke-linecap="round"/>
+    <!-- cheeks and eyes -->
+    <g fill="#fff" fill-opacity=".26"><ellipse cx="80" cy="168" rx="11" ry="7"/><ellipse cx="164" cy="168" rx="11" ry="7"/></g>
+    <rect class="eye" x="93" y="136" width="13" height="25" rx="6.5" fill="#1E0F1B"/>
+    <rect class="eye" x="138" y="136" width="13" height="25" rx="6.5" fill="#1E0F1B"/>
+    <!-- VNBot's leaf, worn as a hair pin -->
+    <path class="leaf" d="M166 62C166 40 182 26 208 26C208 50 192 64 166 62Z" fill="#93A85C"/>
+    <!-- headset, and the reply being typed -->
+    <circle cx="50" cy="150" r="15" fill="#F6B93B"/><circle cx="50" cy="150" r="6" fill="#3A1C33"/>
+    <circle cx="194" cy="150" r="15" fill="#F6B93B"/><circle cx="194" cy="150" r="6" fill="#3A1C33"/>
+    <path d="M50 164C50 184 66 191 92 190" fill="none" stroke="#F6B93B" stroke-width="7" stroke-linecap="round"/>
+    <rect x="88" y="182" width="24" height="16" rx="8" fill="#F6B93B"/>
+    <g class="talk">
+      <path d="M176 178H222Q240 178 240 195T222 212H190L172 222L176 210Q160 208 160 195T176 178Z" fill="#fff" stroke="#FFD3C2" stroke-width="5" stroke-linejoin="round"/>
+      <g fill="#F47C6C"><circle class="dot" cx="184" cy="195" r="5"/><circle class="dot" cx="201" cy="195" r="5"/><circle class="dot" cx="218" cy="195" r="5"/></g>
+    </g>
+  </g>
+</svg>

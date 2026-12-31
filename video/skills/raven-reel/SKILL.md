@@ -1,6 +1,6 @@
 ---
 name: raven-reel
-description: Turn a talking-head clip or a voice into a finished vertical reel with word captions, a hook, zooms, cutaways, numbered points, music and effects, in one of six looks that cut the speaker out of the room. Also adds a voice from any text to speech tool. Use for reels, TikTok, Shorts, UGC style ads and AI presenter videos, with footage from the user or from HeyGen, Higgsfield or Dreamina.
+description: Turn a talking-head clip or a voice into a finished vertical reel with word captions, a hook, zooms, cutaways, numbered points, music and effects, directed phrase by phrase around the speaker or in one of six looks. Also adds a voice from any text to speech tool. Use for reels, TikTok, Shorts, UGC style ads and AI presenter videos, with footage from the user or from HeyGen, Higgsfield or Dreamina.
 ---
 
 # Make a talking-head reel
@@ -17,7 +17,7 @@ If `film` is missing, install it with the block at the end.
 2. Get the clip. The user's own footage is best. For an AI presenter or cutaways read `references/providers.md`. Ask before anything costs money. Never clone a real person's face or voice without their consent, and never invent reviews or results.
 3. Get the words with times. For Vietnamese run `film words clip.mp4 words.json`: it listens on this computer (94 MB are downloaded once), returns lower case words without punctuation. Correct names, numbers and sentences in `text.txt`, then `film words clip.mp4 final.json text.txt` puts your spelling on the times. Read the text against the clip; a wrong word in a caption is worse than none. Other sources: a transcript JSON (`[{ "word", "start", "end" }]`, Whisper, ElevenLabs), character times from a voice maker, or an SRT. An SRT and a plain script in `.txt` work too, but single words are then placed by estimate. If you have none of them and no tool for it, ask the user for the script.
 4. `raven review clip.mp4 look` and look at the clip. Raven finds the face; set `face` (`[across, down]` from 0 to 1) only when it picks wrong.
-5. Choose a look (below). When the user has no wish, make the first 6 seconds in two looks that fit (`to` limits the clip) and let them pick.
+5. Choose how it is told. When the clip explains, sells or tells something, direct it phrase by phrase: read `references/story.md` and use the template `story`. It takes the most thought and gives by far the best reel. For a quick edit take a look (below) or none. When the user has no wish, make the first 6 seconds in two looks that fit (`to` limits the clip) and let them pick.
 6. Write `reel.json`, run it, then `raven review reel.mp4 check` and look at every sheet. Fix wrong words, covered faces and cutaways that do not show what is said.
 7. Send the file. If it is too large to send, run it again with `--max-mb N`.
 
@@ -50,6 +50,7 @@ A 20 second reel takes about a minute on two CPUs, with a look 2 to 4 minutes. S
 | `host`   | One person, full frame, cutaways cover them. Advice, stories, opinions.                                           |
 | `split`  | Picture above, person below. Demos, reactions, before and after.                                                  |
 | `list`   | Points fill up while the person counts. Add `points: [{ "text": "Giá", "at": "spoken phrase" }]`, 3 to 5 of them. |
+| `story`  | Every phrase makes something happen around the speaker. Read `references/story.md`.                               |
 | `voice`  | No person. Needs `voice` (any file with sound) and `broll` for the whole length.                                  |
 
 ## Looks
@@ -102,7 +103,7 @@ Use the voice tool the user has: ElevenLabs, HeyGen, or any other with the langu
 Linux, about 200 MB, no root. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.3.0/install.sh &&
-  echo "1c41b1e555efb69b08abb282ff7d88390764e48876eea8939a4752ee8ba9a021  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.4.0/install.sh &&
+  echo "958d1367175e765559c31174e98c6ff1966e2497634db69578b35ba837c37cb5  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh film
 ```
