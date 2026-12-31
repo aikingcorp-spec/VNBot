@@ -500,11 +500,17 @@ export function mcpRoutes(ctx: RouterContext) {
     throw new ORPCError("CONFLICT", { message: "MCP credentials changed; retry" });
   }
 
-  /** Starts a sign-in on the registered web callback; `botId` gets the server once it finishes. */
+  /** Starts a sign-in on a callback this deployment owns; `botId` gets the server once it finishes. */
   async function beginMcpOAuth(actor: Actor, input: RpcInput<"mcp/oauth/begin">) {
-    const expectedRedirect = mcpOAuthCallbackUri(deps.env.webOrigin);
-    // Native clients omit the redirect; the registered web callback is always used.
-    if (input.redirectUri && new URL(input.redirectUri).toString() !== expectedRedirect) {
+    const webRedirect = mcpOAuthCallbackUri(deps.env.webOrigin);
+    // Native clients omit the redirect; the registered web callback is used for them.
+    const redirectUri = input.redirectUri ? new URL(input.redirectUri).toString() : webRedirect;
+    const remoteOrigin = deps.env.localRemoteOrigin;
+    // A computer opened through remote access serves the same callback page at its public name.
+    if (
+      redirectUri !== webRedirect &&
+      !(remoteOrigin && redirectUri === mcpOAuthCallbackUri(remoteOrigin))
+    ) {
       throw new ClientError(
         "BAD_REQUEST",
         "The sign-in address does not match this server's configuration.",
@@ -535,7 +541,7 @@ export function mcpRoutes(ctx: RouterContext) {
     try {
       return await mcpOAuth.begin({
         ...input,
-        redirectUri: expectedRedirect,
+        redirectUri,
         spaceId: actor.spaceId,
         userId: actor.userId,
       });

@@ -8,6 +8,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Sửa lỗi
 
+- **Kết nối ứng dụng khi mở máy từ xa:** mở VNBot của một máy khác qua app.vnbot.run thì bấm **Kết nối OAuth** đăng nhập được. Trước đây bị từ chối với dòng "The sign-in address does not match".
 - **Chief tạo được bot:** với tài khoản mới, nhờ Chief tạo bot, lập nhóm hay chỉnh bot khác thì Chief làm được. Trước đó Chief không có công cụ này nên chỉ trả lời suông.
 - **Ứng dụng máy tính:** bấm **Đổi máy chủ** rồi đổi ý thì có nút **Quay lại** (hoặc phím Esc) để về máy chủ đang dùng. Trước đây chỗ đó chỉ có nút Thoát, bấm là tắt cả VNBot.
 - **Ứng dụng máy tính:** màn Đổi máy chủ có thêm **VNBot Cloud**, chọn là vào, không phải gõ địa chỉ. Nút chuyển sang VNBot Cloud ở chỗ khác cũng mở đúng cloud.vnbot.run.

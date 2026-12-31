@@ -866,6 +866,44 @@ describe("MCP server health", () => {
       expect(begin).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ["https://computer.example.test/mcp/oauth/callback", true],
+      ["https://other.example.test/mcp/oauth/callback", false],
+      ["http://computer.example.test/mcp/oauth/callback", false],
+      ["https://computer.example.test/other-callback", false],
+    ])(
+      "returns a sign-in only to this computer's own remote address: %s",
+      async (redirectUri, allowed) => {
+        const h = harness({
+          row: baseRow({ transport: "streamable_http", endpoint: "https://mcp.example.test/mcp" }),
+        });
+        const begin = vi.fn(async () => ({ status: "already_connected" as const }));
+        Object.assign(h.deps, {
+          env: { ...h.deps.env, localRemoteOrigin: "https://computer.example.test" },
+          mcpOAuth: { ...(h.deps.mcpOAuth as object), begin },
+        });
+        const client = createRouterClient(createRouter(h.deps), {
+          context: {
+            actor: {
+              spaceId: "workspace-1",
+              userId: "owner-1",
+              email: "owner@rakazo.test",
+              isDeploymentOwner: true,
+            },
+          } as never,
+        });
+
+        const started = client.mcp.oauth.begin({ serverId: "server-1", redirectUri });
+        if (allowed) {
+          await expect(started).resolves.toEqual({ status: "already_connected" });
+          expect(begin).toHaveBeenCalledWith(expect.objectContaining({ redirectUri }));
+        } else {
+          await expect(started).rejects.toMatchObject({ code: "MCP_OAUTH_REDIRECT_MISMATCH" });
+          expect(begin).not.toHaveBeenCalled();
+        }
+      },
+    );
+
     it("uses the registered web callback when a native client omits the redirect", async () => {
       const h = harness({
         row: baseRow({ transport: "streamable_http", endpoint: "https://mcp.example.test/mcp" }),
