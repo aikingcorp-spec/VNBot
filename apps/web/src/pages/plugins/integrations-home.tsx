@@ -365,7 +365,10 @@ function OwnPlugin({
       onClick={onOpen}
       className="flex min-w-0 flex-col gap-1 rounded-2xl border border-border bg-background p-3.5 text-start outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <span className="text-body-lg font-medium text-foreground">{entry.displayName}</span>
+      <span className="flex items-center gap-2.5 text-body-lg font-medium text-foreground">
+        {entry.logo ? <ConnectorIcon name={entry.displayName} logo={entry.logo} /> : null}
+        {entry.displayName}
+      </span>
       <span className="line-clamp-2 flex-1 text-body-sm text-muted-foreground">
         {catalogDescription(entry.description)}
       </span>
