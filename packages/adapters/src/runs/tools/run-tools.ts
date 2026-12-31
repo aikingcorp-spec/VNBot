@@ -57,8 +57,9 @@ import { prepareToolRequest, resolveToolRequest } from "./run-tool-request.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   COMPUTER_TOOL_NAMES,
+  isOwnAssistantChat,
   PAGE_BROWSER_TOOL_NAMES,
-  PRIVATE_CHAT_HIDDEN_TOOLS,
+  privateChatHiddenTools,
   SUBAGENT_HIDDEN_TOOLS,
 } from "./run-tool-selection.js";
 import { computerUnavailableToolReason } from "./run-tool-selection.prompt.js";
@@ -404,7 +405,10 @@ async function dispatchTimedTool(
     );
   }
   // Offered nowhere in a private chat. A catalog call cannot reach these local handlers either.
-  if (ctx.privateMemberUserId && PRIVATE_CHAT_HIDDEN_TOOLS.has(name)) {
+  if (
+    ctx.privateMemberUserId &&
+    privateChatHiddenTools(isOwnAssistantChat(ctx.bot, ctx.privateMemberUserId)).has(name)
+  ) {
     return refuse(
       refusal("private_chat_tool_unavailable", `${name} is not available in a private chat.`),
     );

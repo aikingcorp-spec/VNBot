@@ -82,6 +82,7 @@ import {
   CUSTOMER_TOOLS,
   dispatchToolName,
   FLEET_WRITE_TOOL_NAMES_SET,
+  isOwnAssistantChat,
   NON_OWNER_CHAT_ALLOWED_TOOLS,
   NON_OWNER_CHAT_KNOWLEDGE_TOOLS,
 } from "./run-tool-selection.js";
@@ -554,6 +555,7 @@ export async function prepareToolRequest(
   const managedRoutines = reachesManagedRoutines(name, args);
   if (
     ctx.privateMemberUserId &&
+    !isOwnAssistantChat(bot, ctx.privateMemberUserId) &&
     (managedRoutines || (name === "update_bot" && argumentGiven(args.bot_id)))
   )
     return refusal("private_chat_other_bot", "A private chat reaches only this bot.");

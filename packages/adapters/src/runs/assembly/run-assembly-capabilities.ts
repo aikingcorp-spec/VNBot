@@ -77,8 +77,9 @@ import {
   BUILTIN_AGENT_TOOL_NAMES,
   devSandboxAvailability,
   dispatchToolName,
+  isOwnAssistantChat,
   offersAgentConnectionTools,
-  PRIVATE_CHAT_HIDDEN_TOOLS,
+  privateChatHiddenTools,
   selectBuiltinToolsForRun,
   unavailableBuiltinToolReasons,
 } from "../tools/run-tool-selection.js";
@@ -548,7 +549,8 @@ export async function resolveRunCapabilities(
       ((await deps.sandbox.offersPageBrowser?.(parts.computer.storedComputer.homeKey)) ?? true));
   const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
   if (parts.records.privateMemberUserId) {
-    for (const name of PRIVATE_CHAT_HIDDEN_TOOLS) disabledBuiltinTools.add(name);
+    const ownAssistant = isOwnAssistantChat(bot, parts.records.privateMemberUserId);
+    for (const name of privateChatHiddenTools(ownAssistant)) disabledBuiltinTools.add(name);
   }
   const replyMode = parts.records.task.firstDay
     ? "chat"
@@ -754,6 +756,7 @@ export async function selectRunTools(
       peerIntent: parts.records.peerMessage?.intent,
       hasGroups: otherGroups.length > 0,
       privateChat: Boolean(privateMemberUserId),
+      ownAssistant: isOwnAssistantChat(bot, privateMemberUserId),
       followUpFromUser: sourceMessage?.role === "user",
       userComputer: userComputerShell,
       userComputerScreen,
