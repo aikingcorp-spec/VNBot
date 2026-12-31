@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "vnbot-video",
   "version": "0.3.0",
-  "description": "Turn talking-head clips into vertical reels with word captions, make product films from a short script and edit video on the bot's own computer: cuts, titles, captions, transitions, music and sound.",
+  "description": "Gửi clip hoặc ý tưởng, bot dựng thành video ngay trên máy của bot: reel có phụ đề, video giới thiệu quán, cắt ghép, thêm chữ và nhạc.",
   "repository": "https://github.com/tonynak04-source/Raven",
   "license": "Apache-2.0",
   "keywords": [
