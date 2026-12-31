@@ -455,6 +455,8 @@ export interface DesktopSetupState {
   /** Hosted Rakazo origin, saved as an `existing` server when chosen. */
   cloudUrl: string;
   saved: DesktopSetup | null;
+  /** True when setup was opened over a server window that is still there to go back to. */
+  canGoBack?: boolean;
   /** Present when a saved or newly selected server could not be reopened. */
   error?: string;
   /** The first-run window asks for an email code before the computer choice. */
@@ -532,6 +534,8 @@ export interface RakazoSetup {
     stage: (email: string, code: string) => Promise<{ ok: boolean; error?: string }>;
   };
   quit: () => Promise<void>;
+  /** Closes setup without saving and shows the server window it was opened from. */
+  back: () => Promise<void>;
   /** Opens the Docker download in the system browser; the person runs the installer. */
   openLink: (link: DesktopSetupLink) => Promise<void>;
   /** The Docker Compose stack this app installs and runs for mode `new`. */

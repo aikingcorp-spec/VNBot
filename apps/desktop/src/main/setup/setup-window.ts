@@ -206,18 +206,19 @@ export function showSetupWindow(error: string | null = null, cloud = false) {
   dismissSplash();
   return win;
 }
+/** The server window behind setup, which closing setup without saving brings back. */
+function windowBehindSetup() {
+  const win = desktop.mainWindow;
+  return win === null || win.isDestroyed() || desktop.currentTargetUrl === null ? null : win;
+}
 function restoreAppWindowAfterSetup() {
   if (desktop.quitting) return;
   if (desktop.setupWindow !== null && !desktop.setupWindow.isDestroyed()) return;
-  if (
-    desktop.mainWindow === null ||
-    desktop.mainWindow.isDestroyed() ||
-    desktop.currentTargetUrl === null
-  )
-    return;
+  const win = windowBehindSetup();
+  if (win === null) return;
   clearTimeout(desktop.warmWindowTimer);
-  desktop.mainWindow.show();
-  desktop.mainWindow.focus();
+  win.show();
+  win.focus();
   if (!setupSaveInProgress) onAppReadyCallback?.();
 }
 /** Watch for a renderer crash until setup is persisted (or the switch is abandoned). */
@@ -363,6 +364,7 @@ export function registerSetupIpc({
         desktop.currentSetup === null &&
         desktop.currentTargetUrl === null &&
         !existsSync(path.join(userDataDir, SETUP_FILE_NAME)),
+      canGoBack: windowBehindSetup() !== null,
       error: desktop.setupError ?? undefined,
       ...(emailGate ? { emailGate: true } : {}),
     };
@@ -633,6 +635,10 @@ export function registerSetupIpc({
 
   handleIpc("desktop.setup.quit", () => {
     app.quit();
+  });
+  // Without a window to return to, closing setup would leave the app running with nothing open.
+  handleIpc("desktop.setup.back", () => {
+    if (windowBehindSetup() !== null) desktop.setupWindow?.close();
   });
   handleIpc("desktop.setup.openLink", async (_event, link) => {
     if (!isDesktopSetupLink(link)) return;

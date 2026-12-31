@@ -99,6 +99,8 @@
 
   let defaultLocalUrl = "";
   let firstRun = false;
+  /** Setup was opened over a server window, so leaving it returns there instead of quitting. */
+  let canGoBack = false;
   let cloudDestination = null;
   /** Bumped on user edits, mode switches, and new async runs; a run left behind is stale. */
   let requestGeneration = 0;
@@ -250,6 +252,7 @@
     }
     serverUrl.disabled = locked;
     serverHeaders.disabled = locked;
+    if (canGoBack) quitButton.disabled = locked;
   }
 
   function syncPanels() {
@@ -617,7 +620,10 @@
       window.close();
       return;
     }
-    void bridge.quit();
+    void (canGoBack ? bridge.back() : bridge.quit());
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && canGoBack && !event.isComposing) quitButton.click();
   });
 
   function showEmailCode() {
@@ -725,6 +731,11 @@
       cloudDestination =
         state.selectCloud && state.saved?.mode === "existing" ? state.saved.serverUrl : null;
       firstRun = state.firstRun === true;
+      canGoBack = state.canGoBack === true;
+      if (canGoBack) {
+        quitButton.textContent = t("Back");
+        quitButton.removeAttribute("title");
+      }
       if (firstRun) {
         choices.hidden = true;
         document.querySelector(".heading").textContent = t("Welcome to VNBot");

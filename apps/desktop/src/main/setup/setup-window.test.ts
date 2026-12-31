@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { deferred } from "@rakazo/core/test-async";
 import { BrowserWindow, clipboard, net } from "electron";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { appWindowTargets, desktop } from "../desktop-state.js";
 import type { IpcCaller } from "../ipc/ipc.js";
 import type { DesktopThemeTarget } from "../system/appearance.js";
@@ -274,6 +274,28 @@ it("checks the selected stack before saving a local connection", async () => {
   } finally {
     desktop.localStack = previousStack;
   }
+});
+
+it("goes back only to a server window that is still open", async () => {
+  const close = vi.fn();
+  Object.assign(page, { close });
+  const previousStack = desktop.localStack;
+  desktop.localStack = { webUrl: () => "http://127.0.0.1:6130" } as typeof desktop.localStack;
+  onTestFinished(() => {
+    desktop.localStack = previousStack;
+  });
+  const state = () => mocks.invoke.get("desktop.setup.state")?.(page.event);
+  const back = () => mocks.invoke.get("desktop.setup.back")?.(page.event);
+
+  expect(await state()).toMatchObject({ canGoBack: false });
+  await back();
+  expect(close).not.toHaveBeenCalled();
+
+  desktop.mainWindow = fakeWindow() as unknown as BrowserWindow;
+  desktop.currentTargetUrl = SERVER;
+  expect(await state()).toMatchObject({ canGoBack: true });
+  await back();
+  expect(close).toHaveBeenCalledOnce();
 });
 
 describe("showSetupWindow", () => {
