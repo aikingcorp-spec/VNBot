@@ -217,6 +217,8 @@ export const VI_MESSAGES: Record<string, string> = {
   Help: "Trợ giúp",
   "Keyboard Shortcuts": "Phím tắt",
   "Your data stays on this computer.": "Dữ liệu được lưu trên máy của bạn.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Bot chạy trên máy chủ của VNBot, tắt máy này bot vẫn làm việc.",
   "Connect to a server you or your team already run.":
     "Kết nối với máy chủ mà bạn hoặc nhóm đang chạy.",
   "VNBot needs Docker Desktop to run on this computer.":

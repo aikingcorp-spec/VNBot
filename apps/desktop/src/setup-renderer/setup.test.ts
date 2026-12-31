@@ -46,7 +46,7 @@ async function flush(ticks = 30): Promise<void> {
   for (let i = 0; i < ticks; i += 1) await Promise.resolve();
 }
 
-function selectMode(mode: "new" | "existing"): void {
+function selectMode(mode: "new" | "cloud" | "existing"): void {
   const input = document.querySelector<HTMLInputElement>(`input[name="mode"][value="${mode}"]`);
   if (input === null) throw new Error(`setup.html is missing the ${mode} mode input`);
   input.checked = true;
@@ -82,6 +82,8 @@ interface Harness {
   resolveSave: (result: DesktopSetupResult) => void;
   sentEmails: string[];
   stagedCodes: string[];
+  quit: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  back: ReturnType<typeof vi.fn<() => Promise<void>>>;
 }
 
 function mount(
@@ -91,6 +93,7 @@ function mount(
   firstRun = false,
   platform = "linux",
   selectCloud = false,
+  canGoBack = false,
 ): Harness {
   document.body.innerHTML = setupBody ?? "";
   const checkCalls: Array<Deferred<DesktopReachability>> = [];
@@ -106,6 +109,8 @@ function mount(
   let starts = 0;
 
   const diagnostics = vi.fn<(copy: boolean) => Promise<unknown>>();
+  const quit = vi.fn(async () => undefined);
+  const back = vi.fn(async () => undefined);
   const bridge: RakazoSetup & { diagnostics: typeof diagnostics } = {
     diagnostics,
     platform,
@@ -141,7 +146,8 @@ function mount(
           : { ok: false, error: "Enter the 6-digit code." };
       },
     },
-    quit: () => Promise.resolve(),
+    quit,
+    back,
     openLink: (link) => {
       links.push(link);
       return Promise.resolve();
@@ -172,6 +178,7 @@ function mount(
     saved,
     firstRun,
     selectCloud,
+    canGoBack,
     ...(emailGate ? { emailGate: true } : {}),
   });
   return {
@@ -198,6 +205,8 @@ function mount(
     resolveSave: (result) => saveCalls.shift()?.resolve(result),
     sentEmails,
     stagedCodes,
+    quit,
+    back,
   };
 }
 
@@ -348,11 +357,21 @@ describe("setup", () => {
     expect(ui.saves).toEqual([]);
   });
 
-  it("keeps the local option in connection settings without an unavailable Cloud choice", async () => {
+  it("connects to VNBot Cloud without asking for an address", async () => {
     const ui = await boot(null);
     expect(element<HTMLInputElement>("mode-new").checked).toBe(true);
-    expect(document.querySelector("#mode-cloud")).toBeNull();
-    expect(ui.saves).toEqual([]);
+    selectMode("cloud");
+    expect(element("panel-new").hidden).toBe(true);
+    expect(element("panel-existing").hidden).toBe(true);
+    submitForm();
+    await flush();
+    expect(ui.saves).toEqual([{ mode: "existing", serverUrl: CLOUD_URL }]);
+  });
+
+  it("shows VNBot Cloud as the current server", async () => {
+    await boot({ mode: "existing", serverUrl: CLOUD_URL });
+    expect(element<HTMLInputElement>("mode-cloud").checked).toBe(true);
+    expect(element("panel-existing").hidden).toBe(true);
   });
 
   it.each([
@@ -786,6 +805,46 @@ describe("setup", () => {
     });
   }
 
+  it("goes back to the open server instead of quitting, even before the email code", async () => {
+    const saved = { mode: "existing" as const, serverUrl: "https://shop.example" };
+    const locale = { lang: "vi", dir: "ltr" as const, messages: VI_MESSAGES };
+    const ui = mount(saved, locale, true, false, "win32", false, true);
+    await flush();
+    expect(element("panel-email").hidden).toBe(false);
+    expect(element("quit").textContent).toBe("Quay lại");
+
+    element("quit").click();
+    expect(ui.back).toHaveBeenCalledOnce();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(ui.back).toHaveBeenCalledTimes(2);
+    expect(ui.quit).not.toHaveBeenCalled();
+  });
+
+  it("holds the way back while a server is being opened", async () => {
+    const saved = { mode: "existing" as const, serverUrl: "https://shop.example" };
+    const ui = mount(saved, ENGLISH, false, false, "win32", false, true);
+    await flush();
+    submitForm();
+    await flush();
+    element("quit").click();
+    expect(ui.back).not.toHaveBeenCalled();
+
+    ui.resolveSave({ ok: false, error: "Not ready" });
+    await flush();
+    element("quit").click();
+    expect(ui.back).toHaveBeenCalledOnce();
+  });
+
+  it("quits from setup when no server is open", async () => {
+    const ui = await boot(null);
+    expect(element("quit").textContent).toBe("Quit");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(ui.quit).not.toHaveBeenCalled();
+    element("quit").click();
+    expect(ui.quit).toHaveBeenCalledOnce();
+    expect(ui.back).not.toHaveBeenCalled();
+  });
+
   it("lays a right-to-left language out right to left", async () => {
     await boot(null, { lang: "he", dir: "rtl", messages: HE_MESSAGES });
     expect(document.documentElement.lang).toBe("he");
@@ -804,7 +863,6 @@ describe("setup", () => {
     expect(document.querySelector('label[for="mode-new"] .choice-description')?.textContent).toBe(
       "Tus datos se quedan en esta computadora.",
     );
-    expect(document.querySelector("#mode-cloud")).toBeNull();
     expect(element("quit").textContent).toBe("Salir");
     expect(element("quit").title).toBe("Salir de VNBot");
     expect(element("stack-details").getAttribute("aria-label")).toBe("Detalles técnicos");

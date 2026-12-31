@@ -212,6 +212,7 @@ export const ipcChannels = {
   "desktop.offline.retry": offlinePage<OfflineRecoveryBridge["retry"]>(undefined),
   "desktop.offline.changeServer": offlinePage<OfflineRecoveryBridge["changeServer"]>(undefined),
   "desktop.setup.locale": setupPageSync<() => RakazoSetup["locale"]>(),
+  "desktop.setup.back": setupPage<RakazoSetup["back"]>(undefined),
   "desktop.setup.openLink": setupPage<RakazoSetup["openLink"]>(undefined),
   "desktop.setup.quit": setupPage<RakazoSetup["quit"]>(undefined),
   "desktop.setup.save": setupPage<RakazoSetup["save"]>(SETUP_NOT_ACTIVE),

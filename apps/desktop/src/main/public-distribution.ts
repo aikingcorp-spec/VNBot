@@ -4,6 +4,9 @@ import { parseNativeIssuerPin } from "@rakazo/auth/identity-exchange-config";
 /** Hosted portal used when a build is not given a public origin. */
 export const PRODUCTION_PORTAL_ORIGIN = "https://app.vnbot.run";
 
+/** VNBot Cloud, where customers' bots run. The portal above only signs people in to their own servers. */
+export const VNBOT_CLOUD_ORIGIN = "https://cloud.vnbot.run";
+
 /** Hosts a staging installer must not call for account, remote, or update traffic. */
 export const PRODUCTION_DISTRIBUTION_HOSTS = ["app.vnbot.run", "dl.vnbot.run"] as const;
 

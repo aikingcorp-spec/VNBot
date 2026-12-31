@@ -17,7 +17,7 @@ import type { FirstRunCode, FirstRunResult } from "../first-run-email.js";
 import { parseFirstRunCode, parseFirstRunEmail } from "../first-run-email.js";
 import { desktopDirection, desktopLocale, desktopMessages, t } from "../i18n.js";
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
-import { PRODUCTION_PORTAL_ORIGIN } from "../public-distribution.js";
+import { VNBOT_CLOUD_ORIGIN } from "../public-distribution.js";
 import { dismissSplash } from "../splash.js";
 import { setSetupAppearance } from "../system/appearance.js";
 import { dockerDownloadUrl, isDesktopSetupLink } from "../this-computer/docker-cli.js";
@@ -37,7 +37,6 @@ import {
   isLoopbackAliasOfManagedStack,
   managedLocalOpenUrl,
   parseSetupInput,
-  RAKAZO_CLOUD_URL,
   SETUP_FILE_NAME,
   serversAfterSwitch,
 } from "./setup-config.js";
@@ -206,18 +205,19 @@ export function showSetupWindow(error: string | null = null, cloud = false) {
   dismissSplash();
   return win;
 }
+/** The server window behind setup, which closing setup without saving brings back. */
+function windowBehindSetup() {
+  const win = desktop.mainWindow;
+  return win === null || win.isDestroyed() || desktop.currentTargetUrl === null ? null : win;
+}
 function restoreAppWindowAfterSetup() {
   if (desktop.quitting) return;
   if (desktop.setupWindow !== null && !desktop.setupWindow.isDestroyed()) return;
-  if (
-    desktop.mainWindow === null ||
-    desktop.mainWindow.isDestroyed() ||
-    desktop.currentTargetUrl === null
-  )
-    return;
+  const win = windowBehindSetup();
+  if (win === null) return;
   clearTimeout(desktop.warmWindowTimer);
-  desktop.mainWindow.show();
-  desktop.mainWindow.focus();
+  win.show();
+  win.focus();
   if (!setupSaveInProgress) onAppReadyCallback?.();
 }
 /** Watch for a renderer crash until setup is persisted (or the switch is abandoned). */
@@ -351,9 +351,9 @@ export function registerSetupIpc({
     const resuming = context?.owner && localStarts.has(context.owner);
     return {
       defaultLocalUrl: desktop.localStack.webUrl(),
-      cloudUrl: RAKAZO_CLOUD_URL,
+      cloudUrl: VNBOT_CLOUD_ORIGIN,
       saved: selectCloud
-        ? { mode: "existing" as const, serverUrl: PRODUCTION_PORTAL_ORIGIN }
+        ? { mode: "existing" as const, serverUrl: VNBOT_CLOUD_ORIGIN }
         : resuming
           ? null
           : (context?.saved ?? desktop.currentSetup),
@@ -363,6 +363,7 @@ export function registerSetupIpc({
         desktop.currentSetup === null &&
         desktop.currentTargetUrl === null &&
         !existsSync(path.join(userDataDir, SETUP_FILE_NAME)),
+      canGoBack: windowBehindSetup() !== null,
       error: desktop.setupError ?? undefined,
       ...(emailGate ? { emailGate: true } : {}),
     };
@@ -633,6 +634,10 @@ export function registerSetupIpc({
 
   handleIpc("desktop.setup.quit", () => {
     app.quit();
+  });
+  // Without a window to return to, closing setup would leave the app running with nothing open.
+  handleIpc("desktop.setup.back", () => {
+    if (windowBehindSetup() !== null) desktop.setupWindow?.close();
   });
   handleIpc("desktop.setup.openLink", async (_event, link) => {
     if (!isDesktopSetupLink(link)) return;

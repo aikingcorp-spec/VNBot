@@ -231,6 +231,8 @@ export const ES_MESSAGES: Record<string, string> = {
   Help: "Ayuda",
   "Keyboard Shortcuts": "Atajos de teclado",
   "Your data stays on this computer.": "Tus datos se quedan en esta computadora.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Tus bots se ejecutan en los servidores de VNBot, incluso con esta computadora apagada.",
   "Connect to a server you or your team already run.":
     "Conéctate a un servidor que tú o tu equipo ya ejecutan.",
   "VNBot needs Docker Desktop to run on this computer.":

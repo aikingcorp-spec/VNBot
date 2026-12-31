@@ -379,6 +379,7 @@ describe("setup preload bridge", () => {
     expect(globalName).toBe("rakazoSetup");
     expect(bridge.platform).toBe("linux");
     expect(Object.keys(bridge).sort()).toEqual([
+      "back",
       "diagnostics",
       "email",
       "locale",
@@ -397,6 +398,7 @@ describe("setup preload bridge", () => {
     await bridge.test("http://127.0.0.1:5173");
     await bridge.save({ mode: "new", serverUrl: "http://127.0.0.1:5173" });
     await bridge.quit();
+    await bridge.back();
     await bridge.openLink("docker-download");
     await bridge.stack.state();
     await bridge.stack.start();
@@ -405,6 +407,7 @@ describe("setup preload bridge", () => {
       "desktop.setup.test",
       "desktop.setup.save",
       "desktop.setup.quit",
+      "desktop.setup.back",
       "desktop.setup.openLink",
       "desktop.setup.stack.state",
       "desktop.setup.stack.start",

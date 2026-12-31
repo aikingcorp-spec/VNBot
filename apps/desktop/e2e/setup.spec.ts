@@ -137,7 +137,7 @@ test("a first launch prepares this computer without a server picker", async () =
   }
   await expect(setup.getByText("Choose which server this app should use.")).toBeHidden();
   await expect(setup.locator("#instance-choices")).toBeHidden();
-  await expect(setup.locator("#mode-cloud")).toHaveCount(0);
+  await expect(setup.locator("#mode-cloud")).toHaveCount(1);
   await expect(setup.locator(".card")).toHaveCount(0);
   await setup.screenshot({
     path: path.join(import.meta.dirname, "screenshots", "00-setup-first-run.png"),
@@ -243,7 +243,7 @@ async function completePickerEmail(instance: ElectronApplication, setup: Page) {
 test("a saved hosted address restores Existing instance without an unavailable Cloud option", async () => {
   app = await launch();
   const setup = await shownWindow(app);
-  await expect(setup.locator("#mode-cloud")).toHaveCount(0);
+  await expect(setup.locator("#mode-cloud")).toHaveCount(1);
   await completePickerEmail(app, setup);
   await expect(setup.getByRole("radio", { name: /This computer/ })).toBeChecked();
 
@@ -255,7 +255,7 @@ test("a saved hosted address restores Existing instance without an unavailable C
   expect(cloudUrl).toMatch(/^https:\/\//);
   expect(await readFile(path.join(userData, "setup.json"), "utf8").catch(() => null)).toBeNull();
 
-  // A previously saved hosted address is restored into Existing instance.
+  // A saved VNBot Cloud address is restored as that choice, with no address to edit.
   await app.evaluate(({ ipcMain }, url) => {
     ipcMain.removeHandler("desktop.setup.state");
     ipcMain.handle("desktop.setup.state", () => ({
@@ -265,8 +265,8 @@ test("a saved hosted address restores Existing instance without an unavailable C
     }));
   }, cloudUrl);
   await setup.reload();
-  await expect(setup.getByRole("radio", { name: /Existing instance/ })).toBeChecked();
-  await expect(setup.locator("#server-url")).toHaveValue(cloudUrl);
+  await expect(setup.getByRole("radio", { name: /VNBot Cloud/ })).toBeChecked();
+  await expect(setup.locator("#server-url")).toBeHidden();
 });
 
 test("connecting to an existing instance verifies, saves, and opens it", async () => {

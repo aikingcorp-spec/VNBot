@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld("rakazoSetup", {
     stage: (email, code) => ipcRenderer.invoke("desktop.setup.email.stage", email, code),
   },
   quit: () => ipcRenderer.invoke("desktop.setup.quit"),
+  back: () => ipcRenderer.invoke("desktop.setup.back"),
   openLink: (link) => ipcRenderer.invoke("desktop.setup.openLink", link),
   stack: {
     state: () => ipcRenderer.invoke("desktop.setup.stack.state"),

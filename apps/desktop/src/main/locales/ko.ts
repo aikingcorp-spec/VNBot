@@ -250,6 +250,8 @@ export const KO_MESSAGES: Record<string, string> = {
   Help: "도움말",
   "Keyboard Shortcuts": "키보드 단축키",
   "Your data stays on this computer.": "데이터가 이 컴퓨터에 보관됩니다.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "이 컴퓨터가 꺼져 있어도 봇은 VNBot 서버에서 실행됩니다.",
   "Connect to a server you or your team already run.":
     "나 또는 팀이 이미 운영 중인 서버에 연결합니다.",
   "VNBot needs Docker Desktop to run on this computer.":
