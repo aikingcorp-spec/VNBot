@@ -181,15 +181,15 @@ also pull the same app tags once `RAKAZO_IMAGE_TAG` is set to a published value.
 If you deploy from your own fork, set `RAKAZO_IMAGE` and `RAKAZO_UPDATER_IMAGE` to your namespace —
 your CI cannot publish into someone else's.
 
-| Tag                   | Published on                                   | Moves?                                        |
-| --------------------- | ---------------------------------------------- | --------------------------------------------- |
-| `local`               | nothing — built locally by `up --build`        | rebuilt in place                              |
-| `local-<full-commit>` | nothing — built on the server by a fork update | never                                         |
-| `vX.Y.Z`, `vX.Y`      | release tags                                   | conventionally no / on patch releases         |
-| `latest`              | stable `vX.Y.Z` tags only (not prereleases)    | yes, to the newest stable release             |
-| `sha-<full-commit>`   | every main commit, release tag and manual run  | source-addressed; used by the updater sidecar |
-| `edge`                | pushes to main                                 | yes, to the newest main build                 |
-| `unchecked`           | each Depot build, before its checks; do not use  | yes, to the newest Depot build                |
+| Tag                   | Published on                                    | Moves?                                        |
+| --------------------- | ----------------------------------------------- | --------------------------------------------- |
+| `local`               | nothing — built locally by `up --build`         | rebuilt in place                              |
+| `local-<full-commit>` | nothing — built on the server by a fork update  | never                                         |
+| `vX.Y.Z`, `vX.Y`      | release tags                                    | conventionally no / on patch releases         |
+| `latest`              | stable `vX.Y.Z` tags only (not prereleases)     | yes, to the newest stable release             |
+| `sha-<full-commit>`   | every main commit, release tag and manual run   | source-addressed; used by the updater sidecar |
+| `edge`                | pushes to main                                  | yes, to the newest main build                 |
+| `unchecked`           | each Depot build, before its checks; do not use | yes, to the newest Depot build                |
 
 Every publish, including `edge` from main merges, is multi-arch (`amd64` + `arm64`): each
 architecture builds natively, on Depot when the `DEPOT_PROJECT_ID` repository variable names a

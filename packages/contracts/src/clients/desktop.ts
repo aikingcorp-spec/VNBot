@@ -452,7 +452,7 @@ export interface DesktopSetupState {
   defaultLocalUrl: string;
   /** A clean installation prepares its local instance without asking for a server choice. */
   firstRun?: boolean;
-  /** Hosted Rakazo origin, saved as an `existing` server when chosen. */
+  /** VNBot Cloud's origin, saved as an `existing` server when chosen. */
   cloudUrl: string;
   saved: DesktopSetup | null;
   /** True when setup was opened over a server window that is still there to go back to. */

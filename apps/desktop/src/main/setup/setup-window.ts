@@ -17,7 +17,7 @@ import type { FirstRunCode, FirstRunResult } from "../first-run-email.js";
 import { parseFirstRunCode, parseFirstRunEmail } from "../first-run-email.js";
 import { desktopDirection, desktopLocale, desktopMessages, t } from "../i18n.js";
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
-import { PRODUCTION_PORTAL_ORIGIN } from "../public-distribution.js";
+import { VNBOT_CLOUD_ORIGIN } from "../public-distribution.js";
 import { dismissSplash } from "../splash.js";
 import { setSetupAppearance } from "../system/appearance.js";
 import { dockerDownloadUrl, isDesktopSetupLink } from "../this-computer/docker-cli.js";
@@ -37,7 +37,6 @@ import {
   isLoopbackAliasOfManagedStack,
   managedLocalOpenUrl,
   parseSetupInput,
-  RAKAZO_CLOUD_URL,
   SETUP_FILE_NAME,
   serversAfterSwitch,
 } from "./setup-config.js";
@@ -352,9 +351,9 @@ export function registerSetupIpc({
     const resuming = context?.owner && localStarts.has(context.owner);
     return {
       defaultLocalUrl: desktop.localStack.webUrl(),
-      cloudUrl: RAKAZO_CLOUD_URL,
+      cloudUrl: VNBOT_CLOUD_ORIGIN,
       saved: selectCloud
-        ? { mode: "existing" as const, serverUrl: PRODUCTION_PORTAL_ORIGIN }
+        ? { mode: "existing" as const, serverUrl: VNBOT_CLOUD_ORIGIN }
         : resuming
           ? null
           : (context?.saved ?? desktop.currentSetup),

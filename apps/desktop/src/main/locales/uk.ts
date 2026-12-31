@@ -254,6 +254,8 @@ export const UK_MESSAGES: Record<string, string> = {
   Help: "Довідка",
   "Keyboard Shortcuts": "Клавіатурні скорочення",
   "Your data stays on this computer.": "Ваші дані залишаються на цьому комп'ютері.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Ваші боти працюють на серверах VNBot, навіть коли цей комп'ютер вимкнено.",
   "Connect to a server you or your team already run.":
     "Під'єднайтеся до сервера, який ви або ваша команда вже запускаєте.",
   "VNBot needs Docker Desktop to run on this computer.":

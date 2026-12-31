@@ -9,6 +9,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 ### Sửa lỗi
 
 - **Ứng dụng máy tính:** bấm **Đổi máy chủ** rồi đổi ý thì có nút **Quay lại** (hoặc phím Esc) để về máy chủ đang dùng. Trước đây chỗ đó chỉ có nút Thoát, bấm là tắt cả VNBot.
+- **Ứng dụng máy tính:** màn Đổi máy chủ có thêm **VNBot Cloud**, chọn là vào, không phải gõ địa chỉ. Nút chuyển sang VNBot Cloud ở chỗ khác cũng mở đúng cloud.vnbot.run.
 
 ## [0.8.0] - 2026-12-30
 

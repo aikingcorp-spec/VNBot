@@ -215,6 +215,8 @@ export const AR_MESSAGES: Record<string, string> = {
   Help: "مساعدة",
   "Keyboard Shortcuts": "اختصارات لوحة المفاتيح",
   "Your data stays on this computer.": "تبقى بياناتك على هذا الحاسوب.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "تعمل روبوتاتك على خوادم VNBot حتى عندما يكون هذا الحاسوب مطفأً.",
   "Connect to a server you or your team already run.": "اتصل بخادم تشغّله أنت أو فريقك بالفعل.",
   "VNBot needs Docker Desktop to run on this computer.":
     "يحتاج VNBot إلى Docker Desktop للعمل على هذا الحاسوب.",

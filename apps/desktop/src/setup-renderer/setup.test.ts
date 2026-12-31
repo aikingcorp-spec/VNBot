@@ -46,7 +46,7 @@ async function flush(ticks = 30): Promise<void> {
   for (let i = 0; i < ticks; i += 1) await Promise.resolve();
 }
 
-function selectMode(mode: "new" | "existing"): void {
+function selectMode(mode: "new" | "cloud" | "existing"): void {
   const input = document.querySelector<HTMLInputElement>(`input[name="mode"][value="${mode}"]`);
   if (input === null) throw new Error(`setup.html is missing the ${mode} mode input`);
   input.checked = true;
@@ -357,11 +357,21 @@ describe("setup", () => {
     expect(ui.saves).toEqual([]);
   });
 
-  it("keeps the local option in connection settings without an unavailable Cloud choice", async () => {
+  it("connects to VNBot Cloud without asking for an address", async () => {
     const ui = await boot(null);
     expect(element<HTMLInputElement>("mode-new").checked).toBe(true);
-    expect(document.querySelector("#mode-cloud")).toBeNull();
-    expect(ui.saves).toEqual([]);
+    selectMode("cloud");
+    expect(element("panel-new").hidden).toBe(true);
+    expect(element("panel-existing").hidden).toBe(true);
+    submitForm();
+    await flush();
+    expect(ui.saves).toEqual([{ mode: "existing", serverUrl: CLOUD_URL }]);
+  });
+
+  it("shows VNBot Cloud as the current server", async () => {
+    await boot({ mode: "existing", serverUrl: CLOUD_URL });
+    expect(element<HTMLInputElement>("mode-cloud").checked).toBe(true);
+    expect(element("panel-existing").hidden).toBe(true);
   });
 
   it.each([
@@ -853,7 +863,6 @@ describe("setup", () => {
     expect(document.querySelector('label[for="mode-new"] .choice-description')?.textContent).toBe(
       "Tus datos se quedan en esta computadora.",
     );
-    expect(document.querySelector("#mode-cloud")).toBeNull();
     expect(element("quit").textContent).toBe("Salir");
     expect(element("quit").title).toBe("Salir de VNBot");
     expect(element("stack-details").getAttribute("aria-label")).toBe("Detalles técnicos");

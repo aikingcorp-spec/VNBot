@@ -236,6 +236,8 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   Help: "帮助",
   "Keyboard Shortcuts": "键盘快捷键",
   "Your data stays on this computer.": "你的数据保留在这台电脑上。",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "你的机器人在 VNBot 的服务器上运行，关闭这台电脑也不受影响。",
   "Connect to a server you or your team already run.": "连接到你或你的团队已在运行的服务器。",
   "VNBot needs Docker Desktop to run on this computer.":
     "VNBot 需要 Docker Desktop 才能在这台电脑上运行。",

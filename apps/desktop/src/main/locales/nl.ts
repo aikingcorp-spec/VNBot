@@ -257,6 +257,8 @@ export const NL_MESSAGES: Record<string, string> = {
   Help: "Help",
   "Keyboard Shortcuts": "Sneltoetsen",
   "Your data stays on this computer.": "Je gegevens blijven op deze computer.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Je bots draaien op de servers van VNBot, ook als deze computer uit staat.",
   "Connect to a server you or your team already run.":
     "Maak verbinding met een server die jij of je team al draait.",
   "VNBot needs Docker Desktop to run on this computer.":

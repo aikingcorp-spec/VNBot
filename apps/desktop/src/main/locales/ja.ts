@@ -259,6 +259,8 @@ export const JA_MESSAGES: Record<string, string> = {
   Help: "ヘルプ",
   "Keyboard Shortcuts": "キーボードショートカット",
   "Your data stays on this computer.": "データはこのコンピュータに保存されます。",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "このコンピュータの電源が切れていても、ボットは VNBot のサーバーで動き続けます。",
   "Connect to a server you or your team already run.":
     "あなたやチームがすでに運用しているサーバーに接続します。",
   "VNBot needs Docker Desktop to run on this computer.":

@@ -248,6 +248,8 @@ export const HI_MESSAGES: Record<string, string> = {
   Help: "सहायता",
   "Keyboard Shortcuts": "कीबोर्ड शॉर्टकट",
   "Your data stays on this computer.": "आपका डेटा इसी कंप्यूटर पर रहता है।",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "आपके बॉट VNBot के सर्वर पर चलते हैं, भले ही यह कंप्यूटर बंद हो।",
   "Connect to a server you or your team already run.":
     "उस सर्वर से कनेक्ट करें जिसे आप या आपकी टीम पहले से चलाते हैं।",
   "VNBot needs Docker Desktop to run on this computer.":
