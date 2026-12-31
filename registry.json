@@ -1,0 +1,28 @@
+{
+  "plugins": [
+    {
+      "name": "vnbot-video",
+      "displayName": "Dựng video",
+      "description": "Gửi clip hoặc ý tưởng, bot dựng thành video ngay trên máy của bot: reel có phụ đề, video giới thiệu quán, cắt ghép, thêm chữ và nhạc.",
+      "source": "https://github.com/aikingcorp-spec/VNBot#video",
+      "sha": "399901b4bb6ff5c449279aa877cc0f4141d11558",
+      "version": "0.3.0",
+      "category": "design",
+      "keywords": [
+        "video",
+        "reel",
+        "tiktok",
+        "phụ đề",
+        "dựng phim",
+        "raven"
+      ],
+      "examples": [
+        "Làm video 30 giây giới thiệu quán cà phê của mình",
+        "Biến clip mình nói thành reels có phụ đề chạy chữ",
+        "Cắt video này còn 20 giây và thêm nhạc nền"
+      ],
+      "official": true,
+      "skillCount": 3
+    }
+  ]
+}
