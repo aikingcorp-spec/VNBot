@@ -152,9 +152,9 @@ async function recipientAllowed(deps: ExecutorDeps, actor: Actor, recipientKey?:
     version: AI_DISCLOSURE_VERSION,
     recipientKey,
   };
-  const [consent, decline] = await Promise.all([
-    deps.prisma.aiDataConsent.findFirst({ where, select: { recipientKey: true } }),
-    deps.prisma.aiDataDecline.findFirst({ where, select: { recipientKey: true } }),
-  ]);
-  return consent !== null && decline === null;
+  const choice = await deps.prisma.aiDataDecision.findFirst({
+    where,
+    select: { decision: true },
+  });
+  return choice?.decision === "ALLOWED";
 }

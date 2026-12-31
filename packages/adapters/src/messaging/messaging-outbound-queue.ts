@@ -17,9 +17,16 @@ import {
   runAsSystem,
   spacePaused,
 } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
+import { deleteEndedRoutine } from "../routines/routine-end.js";
+import {
+  groupPostFailed,
+  groupPostRunId,
+  groupPostStillAllowed,
+} from "../routines/routine-group.js";
 import { isLinkedChat } from "../threads/linked-chat-thread.js";
 import { MessagingSendError, providerOfThreadId } from "./chat-sdk-surface.js";
+import { sendStopped } from "./customers/enterprise/customer-gate.js";
 import { messageBotName } from "./message-bot-name.js";
 import {
   applyMessagingOutboundStatus,
@@ -28,6 +35,9 @@ import {
   pruneStaleDeliveryReceipts,
 } from "./messaging-delivery-status.js";
 import { attachmentLoader, fileArtifactId } from "./outbound-files.js";
+import type { OutboundLane, OutboundRow } from "./outbound-lane.js";
+import { laneKey, laneOf, laneWhere, lockLane } from "./outbound-lane.js";
+import { handleKept, outboundThreadSpace } from "./outbound-space.js";
 
 /**
  * Margin under vendor consecutive-outbound caps (sendblue enforces one hard):
@@ -82,11 +92,6 @@ const SEND_ORDER: Prisma.MessagingOutboundOrderByWithRelationInput[] = [
   { id: "asc" },
 ];
 
-/** One conversation's queue: a person's direct messages, or one provider thread. */
-export type OutboundLane = { identityId: string } | { identityId: null; threadId: string };
-
-export type OutboundRow = Omit<Prisma.MessagingOutboundCreateManyInput, "createdAt">;
-
 type LaneRow = {
   id: string;
   idempotencyKey: string;
@@ -118,7 +123,7 @@ const LANE_ROW = {
 export interface MessagingDeliveryDeps {
   prisma: PrismaClient;
   messaging: MessagingSurface;
-  events: Pick<ThreadEvents, "sendUserMessage" | "notify">;
+  events: Pick<ThreadEvents, "sendUserMessage" | "notify" | "publishSpaceChange">;
   jobs: Pick<JobPublisher, "enqueue" | "enqueueIn" | "cancel" | "cancelIn">;
   artifacts: Pick<ArtifactStore, "get">;
   /** The process's database outage streak; defaults to the shared one. */
@@ -248,10 +253,7 @@ export class MessagingOutboundQueue {
   private async lanePaused(lane: OutboundLane): Promise<boolean> {
     const owner =
       lane.identityId === null
-        ? await this.deps.prisma.thread.findUnique({
-            where: { id: lane.threadId },
-            select: { spaceId: true },
-          })
+        ? await outboundThreadSpace(this.deps.prisma, lane.threadId)
         : await this.deps.prisma.messagingIdentity.findUnique({
             where: { id: lane.identityId },
             select: { spaceId: true },
@@ -529,7 +531,8 @@ export class MessagingOutboundQueue {
       | { kind: "failed" },
     attachmentName: string | null = null,
   ): Promise<boolean> {
-    return this.deps.prisma.$transaction(async (tx) => {
+    let notice: { threadId: string; seq: number } | undefined;
+    const finished = await this.deps.prisma.$transaction(async (tx) => {
       let data: Prisma.MessagingOutboundUpdateManyMutationInput;
       let consumedReceiptId: string | null = null;
       if (outcome.kind === "sent") {
@@ -570,18 +573,22 @@ export class MessagingOutboundQueue {
         where: { id: row.id, ...IN_FLIGHT, updatedAt: claimedAt },
         data,
       });
-      if (settled.count !== 1) return false;
+      // Zalo's worker records the handle itself, so that a crash right after cannot send twice.
+      const kept = async () => outcome.kind === "sent" && handleKept(tx, row.id, outcome.handle);
+      if (settled.count !== 1 && !(await kept())) return false;
       if (consumedReceiptId) {
         await tx.messagingDeliveryReceipt.delete({ where: { id: consumedReceiptId } });
       }
       await this.deps.jobs.cancelIn(tx, messagingSendJobKey(row.id));
+      const runId = groupPostRunId(row.idempotencyKey);
+      if (runId && outcome.kind === "failed") notice = await groupPostFailed(tx, runId);
       if (
         outcome.kind === "failed" &&
+        // A shop's customer hears nothing of it; its owner sees it on their shop.
+        !row.threadId?.includes(":biz:") &&
         (attachmentName || (row.kind === "team" && fileArtifactId(row.idempotencyKey)))
       ) {
-        // The reply's text went out on its own rows; say the file did not follow instead of
-        // dropping it silently. Keyed so it is recorded once, and given the file's place so the
-        // rows queued behind the file still wait for it.
+        // Say the file did not follow its text. Recorded once by its key, in the file's place.
         const notice = await tx.messagingOutbound.createManyAndReturn({
           data: [
             {
@@ -608,6 +615,16 @@ export class MessagingOutboundQueue {
       }
       return true;
     });
+    if (notice) await this.deps.events.notify(notice.threadId, notice.seq);
+    const postRunId = finished && groupPostRunId(row.idempotencyKey);
+    if (postRunId) {
+      const run = await bestEffort(
+        "read a settled group post's run",
+        this.deps.prisma.run.findUnique({ where: { id: postRunId } }),
+      );
+      if (run) await deleteEndedRoutine(this.deps, run);
+    }
+    return finished;
   }
 
   /**
@@ -781,7 +798,10 @@ export class MessagingOutboundQueue {
     context: AdapterContext,
     attach: ReturnType<typeof attachmentLoader>,
   ): Promise<SendOutcome> {
-    if (!row.threadId) return { kind: "failed" };
+    if (!row.threadId || (await sendStopped(this.deps.prisma, row))) return { kind: "failed" };
+    const runId = groupPostRunId(row.idempotencyKey);
+    if (runId && !(await groupPostStillAllowed(this.deps.prisma, runId, row.threadId)))
+      return { kind: "failed" };
     const provider = providerOfThreadId(row.threadId);
     const file = fileArtifactId(row.idempotencyKey) !== null;
     const group = row.kind === "group" || row.kind === "intro";
@@ -915,37 +935,6 @@ export class MessagingOutboundQueue {
     });
     return threadId;
   }
-}
-
-/**
- * Every writer and sender of one conversation serializes here: on the person's messaging
- * identity or the group's channel row, which the previous release locks too, and on an advisory
- * lock for threads with no such row (team chat). Always in that order.
- */
-export async function lockLane(tx: Prisma.TransactionClient, lane: OutboundLane) {
-  if (lane.identityId === null)
-    await tx.$queryRaw`SELECT id FROM messaging_channels WHERE "threadId" = ${lane.threadId} FOR UPDATE`;
-  else
-    await tx.$queryRaw`SELECT id FROM messaging_identities WHERE id = ${lane.identityId} FOR UPDATE`;
-  // Stop receipts must use the same clock as inbound arrivals, even across different hosts.
-  return tx.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS "now"
-    FROM pg_advisory_xact_lock(hashtextextended(${`messaging_outbound:${laneKey(lane)}`}, 0))`;
-}
-
-function laneKey(lane: OutboundLane): string {
-  return lane.identityId === null ? `thread:${lane.threadId}` : `dm:${lane.identityId}`;
-}
-
-function laneWhere(lane: OutboundLane): Prisma.MessagingOutboundWhereInput {
-  return lane.identityId === null
-    ? { identityId: null, threadId: lane.threadId }
-    : { identityId: lane.identityId };
-}
-
-function laneOf(row: { identityId: string | null; threadId: string | null }): OutboundLane | null {
-  if (row.identityId) return { identityId: row.identityId };
-  if (row.threadId) return { identityId: null, threadId: row.threadId };
-  return null;
 }
 
 /**

@@ -129,6 +129,7 @@ export function toVoiceStatus(
   const status: VoiceStatus = {
     configured: Boolean(active),
     ready: Boolean(active?.voiceId),
+    ...(entry?.realtimeOnly ? { synthesize: false } : {}),
     transcribe: Boolean(entry?.transcribe) && cred?.transcriptionEnabled !== false,
     realtime: Boolean(entry?.realtime),
     ...(entry?.realtimeOnly ? { speech: false as const } : {}),

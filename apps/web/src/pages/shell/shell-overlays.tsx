@@ -5,6 +5,7 @@ import type { connectedAppMarks } from "@rakazo/core";
 import { chatThreadKey } from "@rakazo/core";
 import type { ComponentProps, RefObject } from "react";
 import { Suspense } from "react";
+import { useNavigate } from "react-router-dom";
 import { useBilling } from "../../components/billing/SubscriptionGate";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import { setLabs } from "../../lib/bootstrap";
@@ -81,6 +82,7 @@ export function AppOverlays({
 }) {
   const { t } = useLingui();
   const billing = useBilling();
+  const navigate = useNavigate();
   const openTemplates = () => setOverlay({ kind: "templates" });
   const activeDraftKey = activeGroupId
     ? `group:${activeGroupId}`
@@ -91,9 +93,14 @@ export function AppOverlays({
     <>
       {overlay?.kind === "integrations" ? (
         <PluginsOverlay
+          startOn={overlay.app}
           onConnectedAppsChange={onConnectedAppsChange}
           activeBotId={activeBotId}
           onClose={() => setOverlay(null)}
+          onOpenCustomers={() => void navigate("/app/customers")}
+          onOpenRemote={() =>
+            setOverlay({ kind: "settings", section: "connection", spaceId: null })
+          }
           onOpenMcp={() => setOverlay({ kind: "mcp" })}
           renderMcpForm={(draft, onBack) => (
             <McpServersOverlay
@@ -259,6 +266,7 @@ export function SettingsOverlays({
           computerSettingsEnabled={bootstrapMe?.computerSettingsEnabled === true}
           canConfigureComputers={bootstrapMe?.isAdmin === true}
           isMachineOwner={bootstrapMe?.isMachineOwner === true}
+          isHostedService={bootstrapMe?.isHostedService === true}
           canCreateSpace={bootstrapMe?.canCreateSpace !== false}
           onSandboxProviderChange={(sandboxProvider) =>
             setBootstrapMe((prev) => (prev ? { ...prev, sandboxProvider } : prev))

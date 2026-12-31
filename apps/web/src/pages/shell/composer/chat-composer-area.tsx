@@ -244,6 +244,7 @@ export function ChatComposerArea({
       onOpenBilling={() => openSettings("billing")}
       runError={composer.displayedRunError}
       runErrorId={composer.displayedRunErrorId}
+      runFailedAt={activeSnapshot?.run?.completedAt}
       modelSignIn={modelSignIn}
       modelFallback={modelFallback}
       onSwitchModel={openComposerModelPicker}

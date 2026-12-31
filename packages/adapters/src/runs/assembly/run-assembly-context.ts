@@ -22,12 +22,14 @@ import { FIRST_ROUTINE_OFFER_NOTE } from "../../routines/first-routine-offer.pro
 import { routineItemsPrompt } from "../../routines/items/routine-items.prompt.js";
 import { ROUTINE_ITEMS_TOOL } from "../../routines/items/routine-items.tool-definition.js";
 import { routineEnded } from "../../routines/routine-end.js";
+import { scheduledGroup } from "../../routines/routine-group.js";
 import { lateRoutineRunInstruction } from "../../routines/routine-lateness.prompt.js";
-import { routineRunInstruction } from "../../routines/routine-run.prompt.js";
+import { groupPostInstruction, routineRunInstruction } from "../../routines/routine-run.prompt.js";
 import {
   formatCompactedSummary,
   formatRecalledMemory,
 } from "../../runtime/context/history-compaction.prompt.js";
+import { codeModeRuntime } from "../../runtime/pi/tools/code-mode/code-mode.js";
 import { inferScript } from "../../runtime/scripted-runtime.js";
 import { backgroundHelpersAllowed } from "../../tasks/background-helpers.js";
 import { runningHelpersPrompt } from "../../tasks/background-helpers.prompt.js";
@@ -117,6 +119,7 @@ export async function createRunContext(
     channelId,
     nonOwnerMessagingRun,
     nonOwnerChatRun,
+    teamChatAccess,
     peerMessage,
     privateMemberUserId,
     task,
@@ -159,6 +162,7 @@ export async function createRunContext(
     connectorTools,
     myChatsAllowed,
     initialOutsideText,
+    readOthers,
     strategicBuiltins,
     tools,
     trustLoaders,
@@ -189,6 +193,7 @@ export async function createRunContext(
     overLimitActionCalls: 0,
     toolResults: new Map(),
     outsideText: initialOutsideText,
+    readOthers: readOthers || Boolean(parts.thread.speakers),
     // A resumed turn replaces this with the baseline its saved prompt was built from.
     ownInstructionsBaseline: bot.instructions ?? "",
     walletHosts: new Set(),
@@ -242,6 +247,8 @@ export async function createRunContext(
       meetingChat: parts.meetingChat,
       messagingChannelRun: nonOwnerChatRun,
       nonOwnerMessagingRun,
+      customerRun: parts.records.customerRun,
+      teamChatAccess,
       senderUnverified: parts.records.unverifiedSenderRun,
       channelId,
       historySearchBeforeSeq,
@@ -383,8 +390,15 @@ export async function buildTurnPrompt(
   const { takeoverResume } = hold.takeover;
   const { checkpointModelResolver, savedComputerMode } = parts.saved;
   let { turnCheckpoint } = parts.saved;
-  const { agentSkills, nonOwnerChatRun, savedSkills, task, thread, conversationThread } =
-    parts.records;
+  const {
+    agentSkills,
+    nonOwnerChatRun,
+    savedSkills,
+    task,
+    teamChatAccess,
+    thread,
+    conversationThread,
+  } = parts.records;
   const { connectedPlugins } = parts.connected;
   const { compactedHistory, people, speakers } = parts.thread;
   const {
@@ -407,9 +421,14 @@ export async function buildTurnPrompt(
   } = parts.capabilities;
   const { approvedEffects, tools } = parts.tools;
   const { ctx } = parts;
-  const pluginLine = connectedPluginsInstruction(connectedPlugins);
-  const runSavedSkills = nonOwnerChatRun ? [] : savedSkills;
-  const runAgentSkills = nonOwnerChatRun ? builtinAgentSkillRecords() : agentSkills;
+  const pluginLine = connectedPluginsInstruction(
+    connectedPlugins,
+    // Only its owner's own chat needs to hear which apps this bot was not given.
+    nonOwnerChatRun ? [] : parts.connected.context.restrictedApps,
+  );
+  const skillsHidden = nonOwnerChatRun && teamChatAccess === "channel";
+  const runSavedSkills = skillsHidden ? [] : savedSkills;
+  const runAgentSkills = skillsHidden ? builtinAgentSkillRecords() : agentSkills;
   const taughtSkillIndex = runSavedSkills.slice(0, 20);
   const taughtSkillsLine = taughtSkillsInstruction(
     taughtSkillIndex.map((skill) => ({
@@ -536,7 +555,7 @@ export async function buildTurnPrompt(
     parts.promptHistory && Boolean(turnCheckpoint) === Boolean(parts.saved.turnCheckpoint)
       ? parts.promptHistory
       : loadPromptHistory(hold, { ...parts, saved: { ...parts.saved, turnCheckpoint } }),
-    conversationThread.groupId || !parts.tools.hasOtherGroups
+    conversationThread.groupId || !parts.tools.hasOtherGroups || parts.records.customerRun
       ? undefined
       : timing.measure("prompt_directory", () => loadBotGroupDirectory(deps.prisma, run)),
     timing.measure("prompt_metadata", () =>
@@ -556,6 +575,7 @@ export async function buildTurnPrompt(
                 where: { id: run.routineId },
                 select: {
                   name: true,
+                  groupPost: true,
                   timezone: true,
                   crons: true,
                   watch: true,
@@ -566,7 +586,7 @@ export async function buildTurnPrompt(
               }),
             )
           : Promise.resolve(undefined),
-        people || parts.records.privateMemberUserId
+        (people || parts.records.privateMemberUserId) && !parts.records.customerRun
           ? loadSharedSpaceNote(
               deps.prisma,
               run.spaceId,
@@ -609,7 +629,12 @@ export async function buildTurnPrompt(
       routine?.name,
       parts.records.historyReach === "recent",
       routine ? routineEnded(routine) : false,
+      Boolean(codeModeRuntime(run.botId)),
     );
+    if (routine?.groupPost) {
+      const post = await scheduledGroup(deps.prisma, run);
+      if (post) routineNote += `\n${groupPostInstruction(post)}`;
+    }
     if (routine && lateSince)
       lateRoutineNote = lateRoutineRunInstruction(lateSince, executionStartedAt, routine.timezone);
   }
@@ -693,7 +718,13 @@ export async function buildTurnPrompt(
     : [];
   const runtimeHistory = [...historicalContext, ...historyWithImages, ...recalledContext];
   const botDirectory =
-    [renderBotDirectory(parts.tools.teammates, parts.tools.strategicBuiltins), groupDirectory]
+    [
+      // A customer has no business knowing who else works here.
+      parts.records.customerRun
+        ? undefined
+        : renderBotDirectory(parts.tools.teammates, parts.tools.strategicBuiltins),
+      groupDirectory,
+    ]
       .filter(Boolean)
       .join("\n\n") || undefined;
   return {

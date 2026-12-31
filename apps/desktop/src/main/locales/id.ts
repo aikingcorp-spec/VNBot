@@ -1,4 +1,6 @@
 export const ID_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "Tutup aplikasi VNBot yang lain sebelum menjalankan server ini.",
   "Can’t reach VNBot Cloud": "Tidak dapat menjangkau VNBot Cloud",
   "Can’t reach {host}": "Tidak dapat menjangkau {host}",
   "Reconnecting…": "Menyambungkan kembali…",
@@ -222,6 +224,8 @@ export const ID_MESSAGES: Record<string, string> = {
   Help: "Bantuan",
   "Keyboard Shortcuts": "Pintasan Keyboard",
   "Your data stays on this computer.": "Data Anda tetap berada di komputer ini.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Bot Anda berjalan di server VNBot, bahkan saat komputer ini mati.",
   "Connect to a server you or your team already run.":
     "Hubungkan ke server yang sudah dijalankan oleh Anda atau tim Anda.",
   "VNBot needs Docker Desktop to run on this computer.":

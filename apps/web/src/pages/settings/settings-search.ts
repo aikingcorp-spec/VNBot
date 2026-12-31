@@ -187,6 +187,7 @@ export function useSettingsResults(
             {
               mail: "mail|thư",
               calendar: "calendar|lịch",
+              dashboard: "dashboard|approvals|waiting|bảng tổng hợp|chờ duyệt",
             }[feature],
             labs.includes(feature),
             copy[feature].description,

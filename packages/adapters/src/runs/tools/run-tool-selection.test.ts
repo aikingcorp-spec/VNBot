@@ -4,7 +4,9 @@ import {
   BUILTIN_AGENT_TOOL_NAMES,
   COMPUTER_TOOL_NAMES,
   devSandboxAvailability,
+  isOwnAssistantChat,
   NON_OWNER_CHAT_ALLOWED_TOOLS,
+  NON_OWNER_CHAT_KNOWLEDGE_TOOLS,
   selectBuiltinToolsForRun,
   unavailableBuiltinToolReasons,
 } from "./run-tool-selection.js";
@@ -305,6 +307,25 @@ describe("selectBuiltinToolsForRun", () => {
     ]) {
       expect(offered).not.toContain(blocked);
     }
+
+    const withKnowledge = selectBuiltinToolsForRun({
+      computerAvailable: true,
+      graphicalToolsAllowed: true,
+      pageBrowserAllowed: true,
+      historyRetrievalEnabled: true,
+      nativeMemoryEnabled: true,
+      semanticMemoryEnabled: true,
+      semanticMemoryReflects: true,
+      groupId: null,
+      trigger: "messaging",
+      messagingChannelRun: true,
+      teamChatAccess: "knowledge",
+    }).map((tool) => tool.name);
+
+    for (const allowed of NON_OWNER_CHAT_KNOWLEDGE_TOOLS) expect(withKnowledge).toContain(allowed);
+    for (const stillBlocked of ["read_file", "shell", "update_bot", "list_secrets", "remember"]) {
+      expect(withKnowledge).not.toContain(stillBlocked);
+    }
   });
 
   it("omits browser_run when shell is disabled", () => {
@@ -347,6 +368,35 @@ it("keeps tools that reach the shared bot out of a private chat", () => {
   expect(offered(true)).not.toContain("emit_event");
   expect(offered(false)).toContain("browser_run");
   expect(offered(true)).not.toContain("browser_run");
+});
+
+it("lets Chief create and manage bots in its person's own chat", () => {
+  const offered = (ownAssistant: boolean) =>
+    selectBuiltinToolsForRun({
+      computerAvailable: true,
+      graphicalToolsAllowed: true,
+      groupId: null,
+      trigger: "user",
+      semanticMemoryEnabled: false,
+      messagingChannelRun: false,
+      fleetManagement: true,
+      privateChat: true,
+      ownAssistant,
+    }).map((tool) => tool.name);
+
+  for (const name of ["spawn_bot", "create_group", "set_child_instructions"]) {
+    expect(offered(true)).toContain(name);
+    expect(offered(false)).not.toContain(name);
+  }
+  for (const name of ["emit_event", "message_group", "browser_run"])
+    expect(offered(true)).not.toContain(name);
+});
+
+it("recognizes only the member's own assistant", () => {
+  expect(isOwnAssistantChat({ primaryForUserId: "ann" }, "ann")).toBe(true);
+  expect(isOwnAssistantChat({ primaryForUserId: "ann" }, "ben")).toBe(false);
+  expect(isOwnAssistantChat({ primaryForUserId: null }, null)).toBe(false);
+  expect(isOwnAssistantChat({}, "ann")).toBe(false);
 });
 
 it("keeps credential and wallet tools without directing a computerless run to the desktop", () => {

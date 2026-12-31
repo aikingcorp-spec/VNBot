@@ -27,8 +27,17 @@ import {
   shippedBotAvatarShapePath,
   vnbotBodyTone,
 } from "@rakazo/core";
+import { proactiveStar } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
-import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
 import { useAvatarGaze } from "./hooks/use-avatar-gaze.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
@@ -95,6 +104,7 @@ export function defaultVnbotAvatarValue(rawColor: string): string {
 }
 
 export interface BotAvatarProps {
+  isPrimary?: boolean;
   color: string;
   avatarSet?: BotAvatarSet;
   /** Omit it to follow the live activity feed. A passed value wins and does not subscribe. */
@@ -105,7 +115,34 @@ export interface BotAvatarProps {
   className?: string;
 }
 
-export const BotAvatar = memo(function BotAvatar({
+export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
+  if (!props.isPrimary) return <AvatarFace {...props} />;
+  const size = proactiveStar.size(props.size ?? 36);
+  // The other corner belongs to the badge that asks for the person.
+  const badged = props.activity === "waiting" || props.activity === "error";
+  return (
+    <div className="relative shrink-0 w-fit">
+      <AvatarFace {...props} />
+      <svg
+        aria-hidden="true"
+        className={`pointer-events-none absolute -bottom-px ${badged ? "-start-px" : "-end-px"}`}
+        width={size}
+        height={size}
+        viewBox={proactiveStar.viewBox}
+      >
+        <path
+          d={proactiveStar.path}
+          fill={proactiveStar.fill}
+          stroke={proactiveStar.stroke}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+});
+
+function AvatarFace({
   color,
   avatarSet,
   activity,
@@ -153,6 +190,8 @@ export const BotAvatar = memo(function BotAvatar({
     return (
       <VnbotActivityFrame
         activity={activity}
+        identity={effectiveId}
+        status={status}
         portrait={portrait}
         size={size}
         className={className}
@@ -161,7 +200,7 @@ export const BotAvatar = memo(function BotAvatar({
   }
 
   return null;
-});
+}
 
 export const ClassicAvatar = memo(function ClassicAvatar({
   color,
@@ -213,7 +252,7 @@ function LiveVnbotAvatar({
   className?: string;
 }) {
   const activity = useBotAvatarActivity(identity, status);
-  return <VnbotActivityFrame activity={activity} {...frame} />;
+  return <VnbotActivityFrame activity={activity} identity={identity} status={status} {...frame} />;
 }
 
 /** A bot's uploaded photo in a glowing rim of the photo's own color. */
@@ -276,18 +315,84 @@ function PhotoBotAvatar({
   );
 }
 
+function VnbotActivityBadge({ kind, size }: { kind: "waiting" | "error"; size: number }) {
+  const badgeSize = size >= 56 ? 20 : size >= 34 ? 16 : 13;
+  return (
+    <span
+      data-avatar-badge={kind}
+      aria-hidden="true"
+      className="pointer-events-none absolute -end-0.5 -bottom-0.5 flex items-center justify-center"
+      style={{ width: badgeSize, height: badgeSize }}
+    >
+      {kind === "waiting" ? (
+        <svg viewBox="0 0 18 18" className="h-full w-full" aria-hidden="true">
+          <circle
+            cx="9"
+            cy="9"
+            r="8"
+            className="fill-warning stroke-background"
+            strokeWidth="1.8"
+          />
+          <path
+            d="M6.9 7.1a2.1 2.1 0 1 1 3.3 1.7c-.7.5-1.2.9-1.2 1.7"
+            fill="none"
+            className="stroke-background"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <circle cx="9" cy="13" r="1" className="fill-background" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 18 18" className="h-full w-full" aria-hidden="true">
+          <path
+            d="M9 1.8 16.5 15.2a1 1 0 0 1-.87 1.5H2.37a1 1 0 0 1-.87-1.5L9 1.8Z"
+            className="fill-destructive stroke-background"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M9 6.6v4.1"
+            fill="none"
+            className="stroke-destructive-foreground"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+          <circle cx="9" cy="13.2" r="1.05" className="fill-destructive-foreground" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 function VnbotActivityFrame({
   activity,
+  identity,
+  status,
   portrait,
   size,
   className,
 }: {
   activity: LogoAvatarActivity;
+  identity: string;
+  status?: string;
   portrait: VnbotPortrait;
   size: number;
   className?: string;
 }) {
   const working = activity !== "idle" && activity !== "error";
+  const previousActivity = useRef<LogoAvatarActivity>(activity);
+  const [finished, setFinished] = useState(false);
+  useEffect(() => {
+    const prev = previousActivity.current;
+    previousActivity.current = activity;
+    if (activity === "idle" && prev !== "idle" && prev !== "error") {
+      setFinished(true);
+    } else if (activity !== "idle") {
+      setFinished(false);
+    }
+  }, [activity]);
+  const done = activity === "idle" && (status === "completed" || finished);
+  const phaseMs = useMemo(() => avatarPhaseMs(avatarIdentitySeed(identity)), [identity]);
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility<HTMLDivElement>(size >= 24);
   useAvatarGaze(
     ref,
@@ -303,7 +408,11 @@ function VnbotActivityFrame({
       data-activity={activity}
       data-working={working}
       data-paused={!visible}
-      style={{ width: size, height: size }}
+      data-done={done ? "true" : undefined}
+      onAnimationEnd={(event) => {
+        if (event.animationName === "vnbot-done-head") setFinished(false);
+      }}
+      style={{ width: size, height: size, "--vnbot-phase": `${-phaseMs}ms` } as CSSProperties}
     >
       <VnbotAvatar
         shape={portrait.shape}
@@ -329,6 +438,9 @@ function VnbotActivityFrame({
             strokeDasharray="45 80"
           />
         </svg>
+      ) : null}
+      {size >= 22 && (activity === "waiting" || activity === "error") ? (
+        <VnbotActivityBadge kind={activity} size={size} />
       ) : null}
     </div>
   );

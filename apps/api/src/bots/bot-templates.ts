@@ -44,9 +44,9 @@ import type { AgentImportServices, Built } from "./agent-import.js";
 import { savedTimeZone, writeImportedBot } from "./agent-import.js";
 import { requestDigest } from "./agent-import-digest.js";
 import { approvedBotTemplates, findApprovedBotTemplate } from "./bot-template-shares.js";
-import { readPremiumCatalogContent } from "./premium-catalog-content.js";
-import type { ServerCatalogTemplate } from "./template-catalog.js";
-import { readTemplateCatalog } from "./template-catalog.js";
+import { readPremiumCatalogContent } from "./enterprise/premium-catalog-content.js";
+import type { ServerCatalogTemplate } from "./enterprise/template-catalog.js";
+import { readTemplateCatalog } from "./enterprise/template-catalog.js";
 
 export const templatePermissions = (prisma: PrismaClient, actor: Actor, billingEnabled: boolean) =>
   catalogPermissions(prisma, actor.spaceId, billingEnabled);

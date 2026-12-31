@@ -104,6 +104,15 @@ export {
   runEmailAllowlist,
 } from "./email-allowlist.js";
 export { emailCopyAvailable } from "./email-copy/deployment-copy.js";
+export type { PlanExpiryEmailOptions } from "./enterprise/plan-expiry-email.js";
+export { planExpiryEmail, planExpiryRenewUrl } from "./enterprise/plan-expiry-email.js";
+export {
+  createRemoteDeviceKey,
+  remoteDevicePublicKey,
+  remoteDeviceSignature,
+  remoteDeviceSignatureMatches,
+} from "./enterprise/remote-device-key.js";
+export { issueRemoteEnterTicket } from "./enterprise/remote-enter-ticket.js";
 export type { HomeDeletionReason } from "./home-deletion-email.js";
 export { homeDeletionEmail } from "./home-deletion-email.js";
 export type { IdentityExchangeConfig } from "./identity-exchange.js";
@@ -118,8 +127,6 @@ export {
   spaceInvitationEmail,
 } from "./organization-invitation-email.js";
 export { passkeyRelyingParty } from "./passkey.js";
-export type { PlanExpiryEmailOptions } from "./plan-expiry-email.js";
-export { planExpiryEmail, planExpiryRenewUrl } from "./plan-expiry-email.js";
 export {
   integrationClaimConfirmEmail,
   pluginSubmissionAdminEmail,
@@ -127,13 +134,6 @@ export {
   pluginSubmissionReviewedEmail,
 } from "./plugin-submission-email.js";
 export { referralEmail } from "./referral-email.js";
-export {
-  createRemoteDeviceKey,
-  remoteDevicePublicKey,
-  remoteDeviceSignature,
-  remoteDeviceSignatureMatches,
-} from "./remote-device-key.js";
-export { issueRemoteEnterTicket } from "./remote-enter-ticket.js";
 export type { SocialAuthConfig } from "./social.js";
 export { publicSignInProviders, socialAuthFromFields } from "./social.js";
 export { unprovenAddressRecord } from "./unproven-address.js";

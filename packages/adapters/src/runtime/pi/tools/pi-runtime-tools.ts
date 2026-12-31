@@ -21,6 +21,7 @@ import {
 import type { FinishedShellCommand } from "../../../computers/sandbox/shell-command-stream.js";
 import { liftMcpResultImages } from "../../../mcp/mcp-result-images.js";
 import { isVerbatimMcpResult } from "../../../mcp/verbatim-mcp-result.js";
+import { NOTE_CUSTOMER } from "../../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import { WRAP_UP_SKIPPED_TOOL_RESULT } from "../../../runs/assembly/continuation.prompt.js";
 import { NO_RESPONSE } from "../../../runs/assembly/silent-reply.js";
 import { providerToolCallId } from "../../../runs/turn/tool-call-ids.js";
@@ -215,9 +216,10 @@ export function namedAgentTools(
   ordered.unshift(codeModeTool);
   const names = normalizeAgentToolNames(ordered);
   const named = ordered.map((tool, index) => ({ tool, name: names[index]! }));
-  // Live control asks the person about single steps, so a script never takes them together.
-  const scripts = toolDefs.some((tool) => tool.name !== "screen") && codeModeRuntime(botId);
-  return scripts ? named : named.slice(1);
+  // Live control asks about single steps, and a customer's words never get to write a script.
+  const alone = toolDefs.every(({ name }) => name === "screen");
+  if (alone || toolDefs.some(({ name }) => name === NOTE_CUSTOMER)) return named.slice(1);
+  return codeModeRuntime(botId) ? named : named.slice(1);
 }
 
 /**

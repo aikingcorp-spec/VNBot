@@ -52,6 +52,8 @@ export type InboundAttachmentStore = (input: {
   attempts?: number;
   /** The member the file is private to. */
   memberUserId?: string;
+  /** Kept as a file of its own, never as the next version of one with the same name. */
+  standalone?: boolean;
 }) => Promise<
   InboundArtifact & {
     /** Downloaded content; absent when a replayed delivery returned a stored row. */

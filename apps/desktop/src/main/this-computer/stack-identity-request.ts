@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
+import type { Agent } from "node:http";
 import { get as getHttp } from "node:http";
 import { get as getHttps } from "node:https";
+import type { Socket } from "node:net";
 import { connect } from "node:net";
 import { withAbort } from "@rakazo/core";
 import {
@@ -66,17 +68,9 @@ export function stackAddressVerifier(
       const competing = await Promise.all(
         [...alternatives].map((address) => address === null || hasListener(address, port, signal)),
       );
-      return (
-        !competing.some(Boolean) &&
-        (await ask(
-          target,
-          pinned,
-          port,
-          token,
-          signal,
-          typeof source === "string" ? undefined : "native",
-        ))
-      );
+      if (competing.some(Boolean)) return false;
+      const proof = await ask(target, pinned, port, token, signal);
+      return proof !== null && (typeof source === "string" || proof.imageTag === "native");
     } catch (error) {
       if (signal.aborted) return false;
       throw error;
@@ -101,19 +95,22 @@ function hasListener(address: string, port: number, signal: AbortSignal): Promis
   });
 }
 
-/** The native stack binds a literal loopback address owned by this process. */
-export function verifyNativeStackOrigin(origin: string, token: string): Promise<boolean> {
+/** A native listener must prove both its identity and its image. */
+export async function verifyNativeStackOrigin(origin: string, token: string): Promise<boolean> {
+  return (await proveNativeStack(origin, token, AbortSignal.timeout(2_000)))?.imageTag === "native";
+}
+
+/** Only the numeric loopback listener chosen by NativeStackController may receive local auth. */
+export function proveNativeStack(
+  origin: string,
+  token: string,
+  signal: AbortSignal,
+  agent?: Agent,
+) {
   const target = new URL(origin);
-  const pinned = loopbackIpAddress(target.hostname);
-  if (!pinned || target.protocol !== "http:") return Promise.resolve(false);
-  return ask(
-    target,
-    pinned,
-    Number(target.port || 80),
-    token,
-    AbortSignal.timeout(2_000),
-    "native",
-  );
+  const port = Number(target.port);
+  if (origin !== `http://127.0.0.1:${port}` || port < 1024) return Promise.resolve(null);
+  return ask(target, "127.0.0.1", port, token, signal, agent);
 }
 
 function ask(
@@ -122,8 +119,8 @@ function ask(
   port: number,
   token: string,
   signal: AbortSignal,
-  expectedImage?: string,
-): Promise<boolean> {
+  agent?: Agent,
+): Promise<{ imageTag: string; socket: Socket } | null> {
   const challenge = randomBytes(32).toString("hex");
   const get = target.protocol === "https:" ? getHttps : getHttp;
   return new Promise((resolve) => {
@@ -134,37 +131,40 @@ function ask(
         path: PROBE_PATH,
         // HTTPS derives the TLS servername from Host while the connection uses the pinned IP.
         headers: { host: target.host, [DESKTOP_STACK_CHALLENGE_HEADER]: challenge },
-        agent: false,
+        agent: agent ?? false,
         signal,
       },
       async (response) => {
         try {
-          if (response.statusCode !== 200) return resolve(false);
+          const socket = response.socket;
+          if (response.statusCode !== 200 || (agent && !request.shouldKeepAlive))
+            return resolve(null);
           const chunks: Buffer[] = [];
           let size = 0;
           for await (const chunk of response) {
             size += chunk.length;
-            if (size > PROBE_RESPONSE_LIMIT_BYTES) return resolve(false);
+            if (size > PROBE_RESPONSE_LIMIT_BYTES) return resolve(null);
             chunks.push(chunk);
           }
           const imageTag = desktopStackImageTag(JSON.parse(Buffer.concat(chunks).toString("utf8")));
           resolve(
             imageTag !== null &&
-              (expectedImage === undefined || imageTag === expectedImage) &&
               provesStackIdentity(response.headers[DESKTOP_STACK_PROOF_HEADER], token, {
                 challenge,
                 imageTag,
                 host: target.host,
-              }),
+              })
+              ? { imageTag, socket }
+              : null,
           );
         } catch {
-          resolve(false);
+          resolve(null);
         } finally {
-          response.destroy();
+          if (!response.complete) response.destroy();
         }
       },
     );
     // An unreachable listener or failed TLS handshake cannot prove the stack's identity.
-    request.on("error", () => resolve(false));
+    request.on("error", () => resolve(null));
   });
 }

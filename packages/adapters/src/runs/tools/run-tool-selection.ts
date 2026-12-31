@@ -1,5 +1,5 @@
 import type { ConnectorRoute, ConnectorTool, DevSandboxProviderMethods } from "@rakazo/adapter-kit";
-import type { BotMessageIntent } from "@rakazo/contracts";
+import type { BotMessageIntent, TeamChatAccess } from "@rakazo/contracts";
 import {
   disabledBuiltinToolSet,
   FLEET_TOOL_NAMES,
@@ -25,6 +25,11 @@ import {
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
 import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-definition.js";
 import { selectMemoryTools } from "../../memory/memory-tools.js";
+import {
+  customerTools,
+  MAKE_CUSTOMER_IMAGE,
+  shopOwnerTools,
+} from "../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import {
   BROADCAST_TEAM_CHAT_REPLY,
   DELETE_TEAM_CHAT_MESSAGE,
@@ -203,13 +208,32 @@ export function offersAgentConnectionTools(options: {
 }
 
 /** Tools that would carry a private chat's words into a place other members read. */
-export const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
+const PRIVATE_CHAT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "message_group",
   "browser_run",
   "emit_event",
   "spawn_bot",
   ...FLEET_WRITE_TOOL_NAMES,
 ]);
+
+/** Chief chats privately with the person it works for, who may have it create and manage bots. */
+const OWN_ASSISTANT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
+  "message_group",
+  "browser_run",
+  "emit_event",
+]);
+
+export function privateChatHiddenTools(ownAssistant: boolean): ReadonlySet<string> {
+  return ownAssistant ? OWN_ASSISTANT_HIDDEN_TOOLS : PRIVATE_CHAT_HIDDEN_TOOLS;
+}
+
+/** Whether a private chat is the member's own with the bot they made their assistant. */
+export function isOwnAssistantChat(
+  bot: { primaryForUserId?: string | null },
+  privateMemberUserId: string | null | undefined,
+): boolean {
+  return Boolean(privateMemberUserId) && bot.primaryForUserId === privateMemberUserId;
+}
 
 /**
  * Built-in tools a run started by someone other than the bot's owner (a shared channel or team
@@ -231,6 +255,20 @@ export const NON_OWNER_CHAT_ALLOWED_TOOLS: ReadonlySet<string> = new Set([
   DELETE_TEAM_CHAT_MESSAGE,
 ]);
 
+/**
+ * A customer of the owner's shop is a stranger: nothing here starts helpers, reads what is the
+ * owner's or acts anywhere but in that customer's own chat. Searching the web is fine; opening an
+ * address is not: it needs the owner's yes, and an address can carry what the chat holds elsewhere.
+ */
+export const CUSTOMER_TOOLS: ReadonlySet<string> = new Set([
+  "search_history",
+  "read_history",
+  "web_search",
+  ...customerTools.map((tool) => tool.name),
+]);
+const SHOP_OWNER_TOOLS: ReadonlySet<string> = new Set(shopOwnerTools.map((tool) => tool.name));
+const CUSTOMER_ONLY_TOOLS: ReadonlySet<string> = new Set(customerTools.map((tool) => tool.name));
+
 /** Looking only, on the computer the person can watch. A call that would ask for approval is refused. */
 const FIRST_DAY_TOOL_NAMES = new Set([
   "browser_navigate",
@@ -242,7 +280,25 @@ const FIRST_DAY_TOOL_NAMES = new Set([
   FIRST_DAY_PROPOSALS_TOOL,
 ]);
 
+/**
+ * Additional read-only knowledge tools offered in a team-chat room whose owner opted into
+ * sharing the bot's knowledge (memory, notes, skills, collections, and pages) with others.
+ */
+export const NON_OWNER_CHAT_KNOWLEDGE_TOOLS: ReadonlySet<string> = new Set([
+  "recall_memory",
+  "reflect_memory",
+  "scratchpad_list",
+  "skill_read",
+  "collections",
+  "save_page",
+]);
+
 export function selectBuiltinToolsForRun(options: {
+  /** The run answers a customer of the owner's shop. */
+  customerRun?: boolean;
+  /** This bot answers the owner's customers on some channel. */
+  /** The owner's own chat; without a channel yet its tools are found by search, not listed. */
+  shop?: { connected: boolean };
   calendarEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   /** place_call: the owner's own chat, with telephony and a realtime voice connection. */
@@ -283,12 +339,16 @@ export function selectBuiltinToolsForRun(options: {
   /** The run's user connected a payment wallet. */
   paymentWalletEnabled?: boolean;
   mediaImagesEnabled?: boolean;
+  /** The shop's owner lets the bot make pictures for customers. */
+  customerImages?: boolean;
   mediaVideoEnabled?: boolean;
   /** The deployment configured paid data services. */
   paidServicesEnabled?: boolean;
   /** The name of the deployment's credential proxy, when it has one. */
   credentialProxy?: string;
   messagingChannelRun: boolean;
+  /** Non-owner access granted by the room's policy ("channel" by default). */
+  teamChatAccess?: TeamChatAccess;
   /** Hanging up is only offered to a turn the caller spoke on a live call. */
   voiceCall?: boolean;
   /** Built-in names this bot turned off. Unknown names are ignored. */
@@ -304,6 +364,8 @@ export function selectBuiltinToolsForRun(options: {
   hasGroups?: boolean;
   /** A member's private chat, which shares nothing with a group or another group member. */
   privateChat?: boolean;
+  /** That private chat is the member's own with their assistant (see isOwnAssistantChat). */
+  ownAssistant?: boolean;
   /** A follow-up run whose source message the user wrote. */
   followUpFromUser?: boolean;
   /** The person who started this run has their desktop connected (see userComputerOwner). */
@@ -399,7 +461,9 @@ export function selectBuiltinToolsForRun(options: {
         tool.name !== "suggest_approval_rule") &&
       (options.createBotsAllowed !== false || tool.name !== "spawn_bot") &&
       (options.paymentWalletEnabled || !PURCHASE_TOOL_NAMES.has(tool.name)) &&
-      (options.mediaImagesEnabled || tool.name !== "generate_image") &&
+      (options.mediaImagesEnabled ||
+        (tool.name !== "generate_image" && tool.name !== MAKE_CUSTOMER_IMAGE)) &&
+      (options.customerImages || tool.name !== MAKE_CUSTOMER_IMAGE) &&
       (options.mediaVideoEnabled || tool.name !== "generate_video") &&
       (options.paidServicesEnabled || tool.name !== "service_call") &&
       // Whoever approves the sign-up picks where this bot's calls go, so only the owner sees its
@@ -415,7 +479,8 @@ export function selectBuiltinToolsForRun(options: {
         options.hasGroups === true ||
         fleetToolsOffered ||
         tool.name !== "message_group") &&
-      (!options.privateChat || !PRIVATE_CHAT_HIDDEN_TOOLS.has(tool.name)) &&
+      (!options.privateChat ||
+        !privateChatHiddenTools(options.ownAssistant === true).has(tool.name)) &&
       (options.privateChat || tool.name !== "suggest_team_learning") &&
       (options.calendarEnabled || tool.name !== "workspace_calendar") &&
       (!isBackgroundRunTrigger(options.trigger) || !BACKGROUND_DROPPED_TOOL_NAMES.has(tool.name)) &&
@@ -446,7 +511,13 @@ export function selectBuiltinToolsForRun(options: {
       (options.teamChatCapabilities?.broadcastReply || tool.name !== BROADCAST_TEAM_CHAT_REPLY) &&
       (options.teamChatCapabilities?.messageLinks || tool.name !== GET_TEAM_CHAT_MESSAGE_LINK) &&
       (options.teamChatCapabilities?.deleteOwnMessage || tool.name !== DELETE_TEAM_CHAT_MESSAGE) &&
-      (!options.messagingChannelRun || NON_OWNER_CHAT_ALLOWED_TOOLS.has(tool.name)),
+      (options.customerRun ? CUSTOMER_TOOLS.has(tool.name) : !CUSTOMER_ONLY_TOOLS.has(tool.name)) &&
+      (options.shop || !SHOP_OWNER_TOOLS.has(tool.name)) &&
+      (!options.messagingChannelRun ||
+        CUSTOMER_TOOLS.has(tool.name) ||
+        NON_OWNER_CHAT_ALLOWED_TOOLS.has(tool.name) ||
+        (Boolean(options.teamChatAccess && options.teamChatAccess !== "channel") &&
+          NON_OWNER_CHAT_KNOWLEDGE_TOOLS.has(tool.name))),
   );
   const routed =
     options.hasTeammates !== false && offered.some((tool) => tool.name === "create_child_routine")
@@ -454,7 +525,11 @@ export function selectBuiltinToolsForRun(options: {
           tool.name === "schedule_create" ? scheduleCreateWithTeammates : tool,
         )
       : offered;
-  return withShellScreenTool(routed);
+  return withShellScreenTool(
+    options.shop?.connected === false
+      ? routed.map((tool) => (SHOP_OWNER_TOOLS.has(tool.name) ? { ...tool, deferred: true } : tool))
+      : routed,
+  );
 }
 
 /** Tools that open this bot's own screen, in the order the shell names them. */

@@ -6,8 +6,10 @@ import {
   hasRoutineTriggers,
   ROUTINE_EVENT_TRIGGERS,
   RoutineEmailSendersSchema,
+  RoutineEventFilterSchema,
   RoutineEventFiltersSchema,
   RoutineSubscriptionsSchema,
+  StoredRoutineSubscriptionsSchema,
 } from "./routine-subscriptions.js";
 import { RoutineWatchSchema, RoutineWatchStateSchema } from "./routine-watch.js";
 
@@ -135,6 +137,16 @@ export function routineEventFiltersIssue(
   return undefined;
 }
 
+/** A watch owns its filter. Older clients still exchange eventFilters.watch. */
+export const RoutineWatchSettingsSchema = RoutineWatchSchema.and(
+  z.object({
+    filter: RoutineEventFilterSchema.nullable().optional(),
+  }),
+).refine((watch) => !watch.filter || routineWatchNarrowable(watch), {
+  message: ROUTINE_EVENT_FILTER_NEEDS_TRACK,
+  path: ["filter"],
+});
+
 export const RoutineSchema = z.object({
   id: Id,
   botId: Id,
@@ -163,7 +175,7 @@ export const RoutineSchema = z.object({
   /** Which events of each trigger start this routine. Absent on older servers. */
   eventFilters: RoutineEventFiltersSchema.default({}),
   /** Canonical event subscriptions for this routine. Absent on older servers. */
-  subscriptions: RoutineSubscriptionsSchema.optional(),
+  subscriptions: StoredRoutineSubscriptionsSchema.optional(),
   /** Saved app sources without a working watch. Only visible to the owner. */
   unavailableAppTriggers: z.array(z.string()).optional(),
   appTriggerReviews: z
@@ -174,7 +186,7 @@ export const RoutineSchema = z.object({
   modelId: z.string().nullable(),
   thinkingLevel: ThinkingLevelSchema.nullable(),
   /** Null unless the routine starts when something changes. */
-  watch: RoutineWatchSchema.nullable(),
+  watch: RoutineWatchSettingsSchema.nullable(),
   watchState: RoutineWatchStateSchema.nullable(),
   lastRunAt: z.string().nullable(),
   nextRunAt: z.string().nullable(),
@@ -187,6 +199,7 @@ export const RoutineSchema = z.object({
    * on or off, run it, copy it or delete it. Absent from servers where any member could change it.
    */
   editable: z.boolean().optional(),
+  postToGroup: z.string().optional(),
   /**
    * Whether the viewer created the routine's bot and may enable its creator-only inbound triggers
    * (webhook, GitHub, email) when copying or editing routines. Absent from older servers.
@@ -235,7 +248,7 @@ export const CreateRoutineInput = z
     modelProvider: z.string().trim().min(1).max(80).nullable().default(null),
     modelId: z.string().trim().min(1).max(200).nullable().default(null),
     thinkingLevel: ThinkingLevelSchema.nullable().default(null),
-    watch: RoutineWatchSchema.nullable().default(null),
+    watch: RoutineWatchSettingsSchema.nullable().default(null),
     endsAt: IsoDate.nullable().default(null),
   })
   .superRefine((value, ctx) => {

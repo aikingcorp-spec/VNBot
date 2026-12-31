@@ -21,14 +21,24 @@ type CachedSurface = {
   retired: boolean;
 };
 const MAX_CACHED_SURFACES = 128;
+type InstalledProvider = Pick<MessagingInstallProvider, "provider" | "capabilities" | "outbound"> &
+  Partial<Pick<MessagingInstallProvider, "parseWebhook" | "surface">> & {
+    sendInstalled?: (
+      id: string,
+      request: MessagingSendRequest,
+      context: AdapterContext,
+    ) => ReturnType<MessagingSurface["sendToThread"]>;
+    receiveInstalled?: (id: string, request: Request) => Promise<Response>;
+  };
 
 /** Independent Chat SDK instances isolate workspace tokens, caches and dedupe state. */
 export class InstalledMessagingSurface implements MessagingSurface {
   private readonly surfaces = new Map<string, CachedSurface>();
   private sink: ((event: MessagingInboundEvent) => Promise<void>) | undefined;
   constructor(
-    private readonly store: MessagingInstallationStore,
-    private readonly provider: MessagingInstallProvider,
+    private readonly store: Pick<MessagingInstallationStore, "getById"> &
+      Partial<MessagingInstallationStore>,
+    private readonly provider: InstalledProvider,
     private readonly fallback?: MessagingSurface,
   ) {}
 
@@ -65,7 +75,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
     return base.find((p) => p.provider === provider);
   }
   canSendDirect(provider: string, target: { address: string; lastInboundAt: Date | null }) {
-    if (provider === this.provider.provider) return true;
+    if (provider === this.provider.provider) return this.provider.capabilities.direct;
     return this.fallback?.canSendDirect?.(provider, target) ?? true;
   }
   async resolveAddresses(signal?: AbortSignal): Promise<Record<string, string>> {
@@ -104,10 +114,14 @@ export class InstalledMessagingSurface implements MessagingSurface {
     installationId: string,
     request: Request,
   ): Promise<Response> | null {
+    if (provider === this.provider.provider && this.provider.receiveInstalled)
+      return this.provider.receiveInstalled(installationId, request);
     return this.fallback?.handleInstallationWebhook?.(provider, installationId, request) ?? null;
   }
 
   private async webhook(request: Request): Promise<Response> {
+    if (!this.provider.parseWebhook || !this.store.get || !this.store.removeWorkspace)
+      return new Response(null, { status: 404 });
     let verified: Awaited<ReturnType<MessagingInstallProvider["parseWebhook"]>>;
     try {
       verified = await this.provider.parseWebhook(request);
@@ -141,6 +155,12 @@ export class InstalledMessagingSurface implements MessagingSurface {
       if (!this.fallback) throw new Error("Messaging provider unavailable");
       return this.fallback.sendToThread(request, context);
     }
+    if (this.provider.sendInstalled)
+      return this.provider.sendInstalled(
+        scoped.installation.id,
+        { ...request, threadId: scoped.threadId },
+        context,
+      );
     return this.withSurface(scoped.installation, (surface) =>
       surface.sendToThread({ ...request, threadId: scoped.threadId }, context),
     );
@@ -153,7 +173,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
     }
     const separator = address.indexOf(":");
     if (separator < 1) throw new Error("Workspace-scoped messaging address required");
-    const installation = await this.store.get(provider, address.slice(0, separator));
+    const installation = (await this.store.get?.(provider, address.slice(0, separator))) ?? null;
     this.authorize(installation, context);
     return this.withSurface(installation!, async (surface) =>
       scopeThread(
@@ -166,6 +186,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
   async acknowledge(threadId: string, handle: string, context: AdapterContext) {
     const scoped = await this.resolve(threadId, context);
     if (!scoped) return this.fallback?.acknowledge(threadId, handle, context);
+    if (!this.provider.surface) return;
     return this.withSurface(scoped.installation, (surface) =>
       surface.acknowledge(scoped.threadId, unScopeHandle(scoped.installation, handle), context),
     );
@@ -179,6 +200,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
     const scoped = await this.resolve(threadId, context);
     if (!scoped)
       return (await this.fallback?.fetchThreadHistory?.(threadId, options, context)) ?? [];
+    if (!this.provider.surface) return [];
     return this.withSurface(scoped.installation, async (surface) =>
       (
         (await surface.fetchThreadHistory?.(
@@ -193,6 +215,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
   async getMessageLink(threadId: string, handle: string, context: AdapterContext) {
     const scoped = await this.resolve(threadId, context);
     if (!scoped) return (await this.fallback?.getMessageLink?.(threadId, handle, context)) ?? null;
+    if (!this.provider.surface) return null;
     return this.withSurface(
       scoped.installation,
       async (surface) =>
@@ -207,6 +230,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
   async deleteMessage(threadId: string, handle: string, context: AdapterContext) {
     const scoped = await this.resolve(threadId, context);
     if (!scoped) return (await this.fallback?.deleteMessage?.(threadId, handle, context)) ?? false;
+    if (!this.provider.surface) return false;
     return this.withSurface(
       scoped.installation,
       async (surface) =>
@@ -263,6 +287,7 @@ export class InstalledMessagingSurface implements MessagingSurface {
       entry = undefined;
     }
     if (!entry) {
+      if (!this.provider.surface) throw new Error("Messaging capability unavailable");
       const surface = this.provider.surface(installation.credential);
       const created: CachedSurface = {
         installation,

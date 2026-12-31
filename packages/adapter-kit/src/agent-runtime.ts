@@ -296,9 +296,10 @@ export interface AgentRunRequest {
     modelId: string,
     connectionId?: string,
   ) => Promise<AgentRunModel>;
-  /** Persist the selected backup against the active run lease before requesting it. */
-  /** `computerMode` is set when the switch enters computer mode rather than changing the run's model. */
+  /** Persist the selected model against the active run lease before requesting it. */
   onModelChange?: (provider: string, modelId: string, computerMode?: boolean) => Promise<void>;
+  /** A fallback may change only the serving account, leaving provider and model unchanged. */
+  onBackupSwitch?: (reason?: string) => Promise<void>;
   /** Resolve an explicitly requested helper model within the active user and space scope. */
   resolveModel?: (provider: string, modelId: string) => Promise<AgentRunModel>;
   resumeFromCheckpoint?: string;
@@ -331,6 +332,8 @@ export interface AgentRunRequest {
   allowSilentEmpty?: boolean;
   /** Contextual fallback when a non-silent run produces no written response. */
   emptyResponseText?: string;
+  /** A run whose words go to a stranger fails when it has none, so no notice of ours is sent. */
+  emptyFails?: boolean;
   executeTool?: (
     name: string,
     args: Record<string, unknown>,

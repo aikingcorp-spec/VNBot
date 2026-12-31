@@ -5,7 +5,7 @@ import {
   pageWebAppManifestUrl,
 } from "@rakazo/contracts";
 import { followStream, readWhenSpaceAvailable, signalSpaceAvailabilityChange } from "@rakazo/core";
-import { Button, SectionHeading } from "@rakazo/ui-web";
+import { Button, cn, SectionHeading } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -52,14 +52,17 @@ export default function PageAppPage({ printOnly = false }: { printOnly?: boolean
   );
 }
 
-function PageApp({
+export function PageApp({
   pageId,
   spaceId,
-  printOnly,
+  printOnly = false,
+  embedded = false,
 }: {
   pageId: string;
   spaceId: string | null;
-  printOnly: boolean;
+  printOnly?: boolean;
+  /** Inside another screen, which keeps the window's name and size its own. */
+  embedded?: boolean;
 }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
@@ -115,11 +118,11 @@ function PageApp({
   const drawing = usePageDrawing(data ? viewer.document : null);
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
   useEventListener(window, "beforeinstallprompt", (event) => {
-    if (printOnly) return;
+    if (printOnly || embedded) return;
     event.preventDefault();
     setInstallPrompt(event);
   });
-  usePageAppHead(pageId, spaceId, data?.title, !printOnly);
+  usePageAppHead(pageId, spaceId, embedded ? undefined : data?.title, !printOnly && !embedded);
 
   // Busy or unreachable keeps the page being read; deleted or no longer theirs does not.
   const failed = page.isError && data === undefined;
@@ -157,8 +160,9 @@ function PageApp({
         </div>
       </main>
     );
+  const Root = embedded ? "div" : "main";
   return (
-    <main className="relative h-dvh bg-card text-foreground">
+    <Root className={cn("relative bg-card text-foreground", embedded ? "h-full" : "h-dvh")}>
       {notice ?? (
         <PageDrawing
           drawing={drawing}
@@ -194,7 +198,7 @@ function PageApp({
           <Trans>Install</Trans>
         </Button>
       ) : null}
-    </main>
+    </Root>
   );
 }
 

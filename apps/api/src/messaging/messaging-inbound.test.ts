@@ -51,7 +51,13 @@ function createDeps(
     invitedMember?: unknown;
     approvedMember?: unknown;
     sendResult?: { messageId: string; runId: string | null; seq: number };
-    routines?: Array<{ id: string; name: string; prompt: string; eventFilters?: unknown }>;
+    routines?: Array<{
+      provider?: string;
+      id: string;
+      name: string;
+      prompt: string;
+      eventFilters?: unknown;
+    }>;
     storeAttachment?: MessagingInboundDeps["storeAttachment"];
     transcribe?: MessagingInboundDeps["transcribe"];
     /** Spaces an operator has paused. */
@@ -269,7 +275,16 @@ function createDeps(
     },
     routine: {
       findMany: vi.fn(async () =>
-        (overrides.routines ?? []).map((routine) => ({ eventFilters: {}, ...routine })),
+        (overrides.routines ?? []).map((routine) => ({
+          ...routine,
+          subscriptions: [
+            {
+              kind: "chat",
+              provider: routine.provider ?? identity?.provider ?? "sendblue",
+              ...(routine.eventFilters as { chat?: object })?.chat,
+            },
+          ],
+        })),
       ),
     },
     thread: { findFirst: vi.fn(async () => ({ id: "thread-1" })) },
@@ -2052,7 +2067,10 @@ describe("createMessagingInboundHandler DM routing", () => {
         spaceId: "ws-1",
         botId: "bot-1",
       },
-      routines,
+      routines: [
+        ...routines,
+        { id: "other", name: "Other provider", prompt: "Skip", provider: "sendblue" },
+      ],
     });
     const handle = createMessagingInboundHandler(deps);
     await handle({
@@ -2070,7 +2088,7 @@ describe("createMessagingInboundHandler DM routing", () => {
           botId: "bot-1",
           userId: "user-1",
           active: true,
-          messageProvider: "slack",
+          subscriptions: { array_contains: [{ kind: "chat" }] },
         }),
       }),
     );
@@ -2087,6 +2105,7 @@ describe("createMessagingInboundHandler DM routing", () => {
       expect.objectContaining({ trigger: "messaging" }),
     );
     const routinePrompt = deps.sendUserMessage.mock.calls[0]?.[0]?.prompt as string;
+    expect(routinePrompt).not.toContain("Other provider");
     expect(routinePrompt).toContain('Run routine "Triage Slack 6":\nReview update 6');
     expect(routinePrompt).toContain("<untrusted_delivery_payload>");
     expect(routinePrompt).toContain("&lt;/untrusted_delivery_payload&gt;");
@@ -2156,6 +2175,7 @@ describe("createMessagingInboundHandler DM routing", () => {
         {
           id: "routine-1",
           name: "From Ann",
+          provider: "slack",
           prompt: "File it",
           eventFilters: { chat: { where: { from: ["ann"] } } },
         },
@@ -2176,7 +2196,14 @@ describe("createMessagingInboundHandler DM routing", () => {
 
   it("aligns TeamChat wake nonces to deliveryProvider when inbound provider differs", async () => {
     const deps = createDeps({
-      routines: [{ id: "routine-1", name: "Emulator triage", prompt: "Review" }],
+      routines: [
+        {
+          id: "routine-1",
+          name: "Emulator triage",
+          provider: "teamchat-emulator",
+          prompt: "Review",
+        },
+      ],
     });
     const event = {
       ...dmEvent,
@@ -2212,7 +2239,7 @@ describe("createMessagingInboundHandler DM routing", () => {
 
   it("claims the deferred TeamChat message in the transaction that starts the routine run", async () => {
     const deps = createDeps({
-      routines: [{ id: "routine-1", name: "Triage", prompt: "Review" }],
+      routines: [{ id: "routine-1", name: "Triage", provider: "slack", prompt: "Review" }],
     });
     const tx = { externalMessage: { updateMany: vi.fn(async () => ({ count: 1 })) } };
     claimingSend(deps, tx);
@@ -2238,7 +2265,7 @@ describe("createMessagingInboundHandler DM routing", () => {
 
   it("delivers a routine wake once more to the chat a mode switch moved it to", async () => {
     const deps = createDeps({
-      routines: [{ id: "routine-1", name: "Triage", prompt: "Review" }],
+      routines: [{ id: "routine-1", name: "Triage", provider: "slack", prompt: "Review" }],
     });
     deps.sendUserMessage.mockRejectedValueOnce(new ChatMovedError());
     vi.mocked(deps.prisma.thread.findFirst).mockResolvedValueOnce({
@@ -2261,7 +2288,7 @@ describe("createMessagingInboundHandler DM routing", () => {
 
   it("starts no routine run for a TeamChat message the agent already has", async () => {
     const deps = createDeps({
-      routines: [{ id: "routine-1", name: "Triage", prompt: "Review" }],
+      routines: [{ id: "routine-1", name: "Triage", provider: "slack", prompt: "Review" }],
     });
     const tx = { externalMessage: { updateMany: vi.fn(async () => ({ count: 0 })) } };
     claimingSend(deps, tx);

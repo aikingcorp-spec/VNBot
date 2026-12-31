@@ -1,9 +1,9 @@
 import * as z from "zod";
-import type { BotShareSnapshot } from "../bots/bot-share.js";
+import type { BotShareSnapshot } from "../bots/enterprise/bot-share.js";
 import type { ComputerSize, DevSandboxSize, PaidComputerSize } from "../computers/computer.js";
 import { PaidComputerSizeSchema } from "../computers/computer.js";
-import { pricingShowcaseSchema } from "./commerce.js";
-import { SavedInvoiceDetailsSchema } from "./invoice-details.js";
+import { pricingShowcaseSchema } from "./enterprise/commerce.js";
+import { SavedInvoiceDetailsSchema } from "./enterprise/invoice-details.js";
 
 export const MODEL_CREDIT_AMOUNTS = [2000, 3000, 5000, 10000, 20000] as const;
 /** Amounts no longer offered that existing purchases and subscriptions may still carry. */

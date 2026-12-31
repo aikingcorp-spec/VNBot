@@ -1,11 +1,13 @@
 import type { PageCollectionBinding } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { readCollectionFields, requireVisibleCollection } from "@rakazo/db";
+import { readCollectionFields, requireVisibleCollection, shopList } from "@rakazo/db";
 import { pageCollectionBindings } from "@rakazo/page-kit/compile";
 import type { RunContext } from "../../assembly/run-context.js";
 import { collectionActorOf } from "../run-tools-collections.js";
 
 async function visibleList(ctx: RunContext, binding: PageCollectionBinding) {
+  const shop = shopList(binding.collection);
+  if (shop) return { id: binding.collection, name: shop.name, fields: null, memberUserId: null };
   try {
     return await requireVisibleCollection(
       ctx.deps.prisma,
@@ -24,6 +26,17 @@ export async function pageListProblem(
   source: string,
 ): Promise<string | undefined> {
   for (const [id, binding] of Object.entries(pageCollectionBindings(source))) {
+    const shop = shopList(binding.collection);
+    if (shop) {
+      // A run someone else started must not put the owner's customers on a page.
+      if (ctx.source.messagingChannelRun)
+        return `Source "${id}": only the shop's owner can use it.`;
+      const missing = binding.fields?.filter((name) => !shop.fields.some((f) => f.id === name));
+      if (missing?.length)
+        return `Source "${id}": no field ${missing.join(", ")}. Its fields: ${shop.fields.map((f) => f.id).join(", ")}.`;
+      if (binding.allow?.length) return `Source "${id}" is read only, so leave allow out.`;
+      continue;
+    }
     const list = await visibleList(ctx, binding);
     if (!list) return `Source "${id}": no list with id ${binding.collection} is available here.`;
     const fields = readCollectionFields(list.id, list.fields);

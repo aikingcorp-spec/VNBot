@@ -1,7 +1,7 @@
 {
   "name": "@rakazo/adapters",
   "version": "0.1.0",
-  "license": "AGPL-3.0-only",
+  "license": "(AGPL-3.0-only AND LicenseRef-VNBot-Enterprise)",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -12,9 +12,11 @@
     "./cua-host-screen": "./src/computers/screens/cua-host-screen.ts",
     "./desktop-process-tree": "./src/providers/computer/desktop/desktop-process-tree.ts",
     "./desktop-workspace-cleanup": "./src/providers/computer/desktop/desktop-workspace-cleanup.ts",
-    "./device-recognition": "./src/providers/device-recognition/fingerprint/recognizer.ts",
-    "./device-recognition-settings": "./src/providers/device-recognition/fingerprint/settings.ts",
-    "./device-recognition-test-support": "./src/providers/device-recognition/fingerprint/emulator.ts",
+    "./device-recognition": "./src/providers/device-recognition/fingerprint/enterprise/recognizer.ts",
+    "./device-recognition-settings": "./src/providers/device-recognition/fingerprint/enterprise/settings.ts",
+    "./device-recognition-test-support": "./src/providers/device-recognition/fingerprint/enterprise/emulator.ts",
+    "./channel-build": "./src/providers/messaging/zalo/enterprise/builtin.ts",
+    "./channel-test-support": "./src/providers/messaging/zalo/enterprise/emulator.ts",
     "./host-computer-server": "./src/computers/host/host-computer-server.ts",
     "./host-screen": "./src/computers/screens/host-screen.ts",
     "./job-queue-migrate": "./src/runs/wakeups/migrate-job-queue.ts",
@@ -106,6 +108,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "zca-js": "2.4.0",
     "@chat-adapter/tests": "4.49.0",
     "@types/jsdom": "30.0.0",
     "@types/nodemailer": "8.0.2",

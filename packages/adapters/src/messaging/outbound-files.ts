@@ -41,6 +41,8 @@ function escapeAttachmentName(name: string): string {
  */
 export function fileArtifactId(idempotencyKey: string): string | null {
   return (
-    /^(?:msg|external-message|team-chat-run):[^:]+:file:([^:]+)$/.exec(idempotencyKey)?.[1] ?? null
+    /^(?:msg|external-message|team-chat-run|customer-reply):[^:]+:file:([^:]+)$/.exec(
+      idempotencyKey,
+    )?.[1] ?? null
   );
 }

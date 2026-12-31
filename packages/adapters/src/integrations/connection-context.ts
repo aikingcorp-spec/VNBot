@@ -1,7 +1,15 @@
-import type { AdapterContext, ManagedConnectorProvider } from "@rakazo/adapter-kit";
+import type { AdapterContext, ConnectorCall, ManagedConnectorProvider } from "@rakazo/adapter-kit";
 import { spaceToolAllowed, spaceToolKey } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { allowedConnections, connectionListIn, isSpaceOwner, readSpacePolicy } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
+import {
+  APP_ACCESS_REFUSAL,
+  allowedConnections,
+  connectionForBot,
+  connectionIn,
+  connectionListIn,
+  isSpaceOwner,
+  readSpacePolicy,
+} from "@rakazo/db";
 import type { PluginConnectionRow } from "../providers/integration/composio/composio-connector.js";
 import { planLiveConnectionSync } from "../providers/integration/composio/composio-connector.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
@@ -36,6 +44,62 @@ export function selectRunConnections<
   });
 }
 
+export async function loadAppConnections(
+  prisma: Pick<PrismaClient, "connection" | "botConnection">,
+  scope: { spaceId: string; botId?: string | null },
+  where: Prisma.ConnectionWhereInput,
+) {
+  const rows = await prisma.connection.findMany({
+    where,
+    // This order feeds the system prompt and must survive updates to the same rows.
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      connectorId: true,
+      organizationId: true,
+      provider: true,
+      providerRef: true,
+      displayName: true,
+      status: true,
+      updatedAt: true,
+      allBots: true,
+    },
+  });
+  // Most apps are open to every bot, so the grants are read only when one is not.
+  const limited = scope.botId ? rows.filter((row) => !row.allBots).map((row) => row.id) : [];
+  const grants = limited.length
+    ? await prisma.botConnection.findMany({
+        where: {
+          connectionId: { in: limited },
+          spaceId: scope.spaceId,
+          botId: scope.botId ?? undefined,
+        },
+        select: { connectionId: true, botId: true },
+      })
+    : [];
+  return rows.map((row) => ({
+    ...row,
+    assignments: grants.filter((grant) => grant.connectionId === row.id),
+  }));
+}
+
+export function permittedConnections<
+  T extends {
+    allBots: boolean;
+    assignments: { botId: string }[];
+    connectorId: string;
+    provider: string;
+  },
+>(rows: T[]) {
+  const restrictedApps: NonNullable<AdapterContext["restrictedApps"]> = [];
+  const permitted = rows.filter((row) => {
+    if (row.allBots || row.assignments.length) return true;
+    restrictedApps.push({ connectorId: row.connectorId, externalId: row.provider });
+    return false;
+  });
+  return { permitted, restrictedApps };
+}
+
 /** Authorized connection metadata shared by model runs and unattended checks. */
 export function connectedContext(
   rows: Array<{
@@ -67,34 +131,77 @@ export function connectedContext(
  */
 export async function connectedContextFor(
   prisma: PrismaClient,
-  scope: { spaceId: string; userId: string },
-): Promise<Pick<AdapterContext, "connectedConnections">> {
-  const rows = await prisma.connection.findMany({
-    where: await connectionListIn(prisma, scope),
-    select: {
-      id: true,
-      connectorId: true,
-      organizationId: true,
-      provider: true,
-      providerRef: true,
-      displayName: true,
-      status: true,
-    },
-  });
+  scope: { spaceId: string; userId: string; botId?: string | null },
+): Promise<Pick<AdapterContext, "connectedConnections" | "restrictedApps">> {
+  const rows = await loadAppConnections(prisma, scope, await connectionListIn(prisma, scope));
   const allowed = await allowedConnections(prisma, scope.spaceId, rows);
-  return connectedContext(selectRunConnections(allowed, []));
+  const { permitted, restrictedApps } = permittedConnections(selectRunConnections(allowed, []));
+  return { ...connectedContext(permitted), restrictedApps };
 }
 
-/** The context with only the app connections its Space allows now, read again for each call. */
+export function appRestricted(context: AdapterContext, connectorId: string, slug: string) {
+  const matches = (app: { connectorId: string; externalId: string }) =>
+    app.connectorId === connectorId && app.externalId.toLowerCase() === slug.toLowerCase();
+  return context.restrictedApps?.some(matches) && !context.connectedConnections?.some(matches);
+}
+
+/** A saved route (including a script or an approval replay) is not an access grant. */
+export function connectionCallRefusal(
+  context: AdapterContext,
+  call: Pick<ConnectorCall, "route" | "connectionId">,
+) {
+  const connectorId = call.route?.connectorId;
+  const id = call.route?.connectionId ?? call.connectionId;
+  if (
+    id &&
+    !context.connectedConnections?.some(
+      (row) => row.id === id && (!connectorId || row.connectorId === connectorId),
+    )
+  )
+    return APP_ACCESS_REFUSAL;
+  if (
+    connectorId &&
+    context.restrictedApps?.some((app) => app.connectorId === connectorId) &&
+    !context.connectedConnections?.some((row) => row.connectorId === connectorId)
+  )
+    return APP_ACCESS_REFUSAL;
+  return undefined;
+}
+
+/** Never add credentials to a running turn. A revoked or replaced account drops out immediately. */
 export async function withAllowedConnections<
-  C extends Pick<AdapterContext, "spaceId" | "connectedConnections">,
->(prisma: Pick<PrismaClient, "spacePolicy">, context: C): Promise<C> {
-  const { allowedTools } = await readSpacePolicy(prisma, context.spaceId);
-  if (!allowedTools) return context;
-  const allowed = (app: string) => spaceToolAllowed(allowedTools, [spaceToolKey("app", app)]);
+  C extends Pick<
+    AdapterContext,
+    "spaceId" | "userId" | "botId" | "connectedConnections" | "restrictedApps"
+  >,
+>(prisma: Pick<PrismaClient, "spacePolicy" | "connection">, context: C): Promise<C> {
+  const accounts = context.connectedConnections;
+  if (!accounts?.length) return context;
+  const [policy, rows] = await Promise.all([
+    readSpacePolicy(prisma, context.spaceId),
+    prisma.connection.findMany({
+      where: {
+        ...connectionIn({ spaceId: context.spaceId, userId: context.userId }),
+        ...connectionForBot(context),
+        id: { in: accounts.map(({ id }) => id) },
+        status: "connected",
+      },
+      select: { id: true, providerRef: true },
+    }),
+  ]);
+  const active = new Map(rows.map((row) => [row.id, row.providerRef ?? undefined]));
+  const restricted = [...(context.restrictedApps ?? [])];
+  const kept = accounts.filter(({ id, providerRef, connectorId, externalId }) => {
+    if (!spaceToolAllowed(policy.allowedTools, [spaceToolKey("app", externalId)])) return false;
+    if (active.has(id) && active.get(id) === providerRef) return true;
+    restricted.push({ connectorId, externalId });
+    return false;
+  });
+  if (kept.length === accounts.length) return context;
   return {
     ...context,
-    connectedConnections: context.connectedConnections?.filter((row) => allowed(row.externalId)),
+    connectedConnections: kept,
+    ...(restricted.length && { restrictedApps: restricted }),
   };
 }
 

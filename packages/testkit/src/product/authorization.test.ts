@@ -181,13 +181,17 @@ describeWithDatabase("API authorization and resource isolation", () => {
       threadId: thread.id,
       userId: actor.userId,
     };
-    const task = await db.task.create({
-      data: { ...target, status: "running", prompt: "Prepare the report." },
-    });
+    const task = {
+      id: crypto.randomUUID(),
+      ...target,
+      status: "running",
+      prompt: "Prepare the report.",
+    };
     const run = await db.run.create({
       data: {
         ...target,
         taskId: task.id,
+        prompt: task.prompt,
         routineId: routine.id,
         trigger: "routine",
         status: "running",
@@ -211,7 +215,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       status: "cancelled",
       completedAt: expect.any(Date),
     });
-    await expect(db.task.findUnique({ where: { id: task.id } })).resolves.toMatchObject({
+    await expect(db.run.findUnique({ where: { taskId: task.id } })).resolves.toMatchObject({
       status: "cancelled",
     });
     await expect(db.attempt.findUnique({ where: { id: attempt.id } })).resolves.toMatchObject({
@@ -279,22 +283,13 @@ describeWithDatabase("API authorization and resource isolation", () => {
     // a key shaped like the owner's. That run must not become the owner's receipt.
     const later = `routine-keys-legacy-${stamp}`;
     const peerThread = await db.thread.findUniqueOrThrow({ where: { botId: peerBot.id } });
-    const task = await db.task.create({
-      data: {
-        spaceId: space.id,
-        botId: peerBot.id,
-        threadId: peerThread.id,
-        userId: peerActor.userId,
-        prompt: "Peer routine",
-        status: "queued",
-      },
-    });
+
     await db.run.create({
       data: {
         spaceId: space.id,
         botId: peerBot.id,
         threadId: peerThread.id,
-        taskId: task.id,
+        prompt: "Peer routine",
         userId: peerActor.userId,
         status: "queued",
         trigger: "routine",
@@ -384,6 +379,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
   it("rejects unauthenticated calls to every protected RPC family", async () => {
     const calls = exhaustiveProtectedCalls([
       ["me"],
+      ["dashboard/list"],
       ["feedback/submit", { kind: "feedback", description: "Test" }],
       ["apiKeys/list"],
       ["apiKeys/settingsPage"],
@@ -863,6 +859,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["connections/complete", { connectionId: "missing-connection" }],
       ["connections/revoke", { connectionId: "missing-connection" }],
       ["connections/rename"],
+      ["connections/setAccess", { connectionId: "missing-connection", allBots: false }],
       ["connections/tools"],
       ["approvalRules/list"],
       ["approvalRules/effective"],
@@ -1105,6 +1102,49 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["integrationSetup/get"],
       ["integrationSetup/remove"],
       ["integrationSetup/save"],
+      ["messaging/customers/list"],
+      ["messaging/customers/messages", { chatId: "missing-chat" }],
+      ["messaging/customers/reply", { chatId: "missing-chat", text: "Hello", nonce: "nonce-1" }],
+      ["messaging/customers/channels"],
+      [
+        "messaging/customers/saveCare",
+        {
+          channelId: "zalo/missing",
+          care: {
+            guide: "",
+            answers: [],
+            skills: [],
+            guardPrices: true,
+            replies: "auto",
+            products: null,
+            files: [],
+            sendFiles: "auto",
+            followUps: false,
+            dailyReplies: 10,
+          },
+        },
+      ],
+      ["messaging/customers/actions"],
+      ["messaging/customers/decide", { actionId: "missing-action", send: false }],
+      ["messaging/customers/pages"],
+      ["messaging/customers/setAnswering", { on: false }],
+      ["messaging/customers/pinPage", { pageId: "missing-page", pinned: true }],
+      ["messaging/customers/setAbout", { chatId: "missing-chat", about: "Test" }],
+      ["messaging/customers/setPaused", { chatId: "missing-chat", paused: true }],
+      ["messaging/zalo/list"],
+      ["messaging/zalo/begin", { way: "bot", botId: "missing-bot" }],
+      [
+        "messaging/zalo/submit",
+        { connectionId: "missing-connection", way: "bot", token: "test-token" },
+      ],
+      ["messaging/zalo/pollQr", { connectionId: "missing-connection" }],
+      ["messaging/zalo/changeBot", { connectionId: "missing-connection", botId: "missing-bot" }],
+      [
+        "messaging/zalo/setAudience",
+        { connectionId: "missing-connection", audience: { people: "strangers", groups: false } },
+      ],
+      ["messaging/zalo/reconnect", { connectionId: "missing-connection" }],
+      ["messaging/zalo/disconnect", { connectionId: "missing-connection" }],
       ["messaging/configuration/list"],
       ["messaging/configuration/set", { connectionId: "telegram", credential: "test-token" }],
       ["messaging/configuration/remove", { connectionId: "telegram" }],
@@ -1319,23 +1359,13 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const ownerThread = await db.thread.findUniqueOrThrow({
       where: { botId: ownerBot.id },
     });
-    const ownerTask = await asSystem(handles.prisma).task.create({
-      data: {
-        spaceId: ownerActor.spaceId,
-        userId: ownerActor.userId,
-        botId: ownerBot.id,
-        threadId: ownerThread.id,
-        prompt: "owner prompt",
-        status: "waiting_input",
-      },
-    });
     const ownerRun = await asSystem(handles.prisma).run.create({
       data: {
         spaceId: ownerActor.spaceId,
         userId: ownerActor.userId,
         botId: ownerBot.id,
         threadId: ownerThread.id,
-        taskId: ownerTask.id,
+        prompt: "owner prompt",
         status: "waiting_input",
         trigger: "user",
       },
@@ -1624,19 +1654,30 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const ownerScope = { userId: ownerActor.userId, spaceId: ownerActor.spaceId };
     const otherScope = { userId: otherActor.userId, spaceId: otherActor.spaceId };
     const version = AI_DISCLOSURE_VERSION;
+    const choices = [
+      { recipientKey: "model:test", decision: "ALLOWED" },
+      { recipientKey: "voice:test", decision: "DECLINED" },
+    ] as const;
     for (const scope of [ownerScope, otherScope]) {
-      await db.aiDataConsent.create({ data: { ...scope, recipientKey: "model:test", version } });
-      await db.aiDataDecline.create({ data: { ...scope, recipientKey: "voice:test", version } });
+      await db.aiDataDecision.createMany({
+        data: choices.map((choice) => ({ ...scope, ...choice, version, revision: 1 })),
+      });
     }
+    const decisions = (where: typeof ownerScope) =>
+      db.aiDataDecision.findMany({
+        where,
+        select: { recipientKey: true, decision: true },
+        orderBy: { recipientKey: "asc" },
+      });
 
     const input = { key: null };
     expect((await raw(app, other, "aiConsent/status", {}, ownerScope.spaceId)).status).toBe(401);
     expect((await raw(app, other, "aiConsent/revoke", input, ownerScope.spaceId)).status).toBe(401);
     await rpc(app, other, "aiConsent/revoke", input);
-    await expect(db.aiDataConsent.count({ where: otherScope })).resolves.toBe(0);
-    await expect(db.aiDataDecline.count({ where: otherScope })).resolves.toBe(0);
-    await expect(db.aiDataConsent.count({ where: ownerScope })).resolves.toBe(1);
-    await expect(db.aiDataDecline.count({ where: ownerScope })).resolves.toBe(1);
+    await expect(decisions(otherScope)).resolves.toEqual(
+      choices.map(({ recipientKey }) => ({ recipientKey, decision: "UNANSWERED" })),
+    );
+    await expect(decisions(ownerScope)).resolves.toEqual(choices);
   });
 
   it("hands a device's push token to the account that registers it last", async () => {

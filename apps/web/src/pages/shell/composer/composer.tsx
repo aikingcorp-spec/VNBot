@@ -97,6 +97,7 @@ const ComposerBody = memo(function Composer({
   onOpenBilling,
   runError,
   runErrorId,
+  runFailedAt,
   modelSignIn,
   modelFallback,
   onSwitchModel,
@@ -671,6 +672,7 @@ const ComposerBody = memo(function Composer({
         onSendAsFile={imageConfirmation && !sending ? () => void send("file") : undefined}
         runError={runError}
         runErrorId={runErrorId}
+        runFailedAt={runFailedAt}
         modelSignIn={modelSignIn}
         modelFallback={modelFallback}
         onSwitchModel={onSwitchModel}

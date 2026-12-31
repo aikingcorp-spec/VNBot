@@ -111,6 +111,8 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
       return t`Recover the computer before restarting it.`;
     case "CHAT_ALREADY_LINKED":
       return t`This bot already has a linked chat. Unlink it in Settings first.`;
+    case "APP_ACCESS_REQUIRED":
+      return t`This bot needs access to the app. Ask the person who manages the app to give it access.`;
     case "TRIGGER_UNAVAILABLE":
       return t`This app is unavailable. Choose another app or ask the administrator to enable it.`;
     case "TRIGGER_ACCOUNT_MISSING":

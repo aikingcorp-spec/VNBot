@@ -14,6 +14,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   lark: "Feishu",
   photon: "iMessage (Photon)",
   teams: "Microsoft Teams",
+  zalo: "Zalo",
 };
 
 /** User-facing name of a messaging provider (falls back to the raw id). */
@@ -25,6 +26,14 @@ export function messagingProviderName(provider: string): string {
   const photonProject = /^photon-(.+)$/.exec(provider)?.[1];
   if (photonProject) return `iMessage (${photonProject})`;
   return PROVIDER_NAMES[provider] ?? provider;
+}
+
+/** An account customers write to: a shop can have several Zalo ones, of different kinds. */
+export function shopChannelName({ provider, way }: { provider: string; way: string | null }) {
+  const name = messagingProviderName(provider);
+  if (way === "bot") return `${name} Bot`;
+  if (way === "oa") return `${name} OA`;
+  return way === "personal" ? `${name} (personal)` : name;
 }
 
 /** A chat app one of the person's bots answers: their own link, or a workspace's channels. */

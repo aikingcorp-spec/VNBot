@@ -17,21 +17,21 @@ import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import { Fragment, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AuditLog } from "../../components/audit/AuditLog";
-import { BenefitsPanel } from "../../components/billing/Benefits";
+import { BenefitsPanel } from "../../components/billing/enterprise/Benefits";
 import { PlanUsage } from "../../components/billing/PlanUsage";
 import { CloudComputerSizes } from "../../components/computers/CloudComputerSizes";
 import { ComputerDeviceSettings } from "../../components/computers/ComputerDeviceSettings";
 import { computersAreUnavailable } from "../../components/computers/ComputersUnavailableHint";
 import { PhonePairingSettings } from "../../components/computers/PhonePairingSettings";
-import { RemoteSettings } from "../../components/RemoteSettings";
+import { RemoteSettings } from "../../components/enterprise/RemoteSettings";
 import { ApprovalRulesSettings } from "../../components/settings/ApprovalRulesSettings";
 import { SETTINGS_CONTENT_WIDTH } from "../../components/settings/SettingsRows";
 import { VaultSettings } from "../../components/vault/VaultSettings";
 import { canChooseOwnComputer } from "../../lib/computers/computer-sandbox";
+import { setRemoteEdition } from "../../lib/enterprise/remote-edition";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc, selectedSpaceId } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
-import { setRemoteEdition } from "../../lib/remote-edition";
 import { useOrganizations } from "../../lib/spaces/organizations";
 import { ModelSettingsOverlay } from "../model-settings/ModelSettingsOverlay";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
@@ -89,6 +89,7 @@ export function SettingsOverlay({
   computerSettingsEnabled = false,
   canConfigureComputers = false,
   isMachineOwner = true,
+  isHostedService = false,
   canCreateSpace = isMachineOwner,
   messagingEnabled = false,
   paymentWalletProvider = null,
@@ -133,6 +134,7 @@ export function SettingsOverlay({
   canConfigureComputers?: boolean;
   /** Only the machine owner manages server updates on a dedicated installation. */
   isMachineOwner?: boolean;
+  isHostedService?: boolean;
   /** False when the signed-in user is a guest on someone else's host or space. */
   canCreateSpace?: boolean;
   messagingEnabled?: boolean;
@@ -518,6 +520,7 @@ export function SettingsOverlay({
                   {section === "general" ? (
                     <GeneralSettingsPanels
                       isMachineOwner={isMachineOwner}
+                      isHostedService={isHostedService}
                       onSectionChange={changeSection}
                       email={email}
                       name={name}

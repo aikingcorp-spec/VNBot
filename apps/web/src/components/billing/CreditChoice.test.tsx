@@ -29,7 +29,7 @@ const accountMenuDisabled: Array<boolean> = vi.hoisted(() => []);
 
 const space = vi.hoisted(() => ({ selected: null as string | null }));
 const collect = vi.hoisted(() => vi.fn<() => Promise<string>>());
-vi.mock(import("../../lib/billing/trial-device"), async (importOriginal) => {
+vi.mock(import("../../lib/billing/enterprise/trial-device"), async (importOriginal) => {
   const { startTrialDeviceCheck } = await importOriginal();
   return {
     startTrialDeviceCheck: (client, options) =>
@@ -91,10 +91,12 @@ vi.mock("@rakazo/ui-web", async () => {
       <button type="button" {...props} />
     );
   const Container = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  const { SectionHeading, cn } =
+    await vi.importActual<typeof import("@rakazo/ui-web")>("@rakazo/ui-web");
   return {
     toast: { error: vi.fn() },
-    SectionHeading: (await vi.importActual<typeof import("@rakazo/ui-web")>("@rakazo/ui-web"))
-      .SectionHeading,
+    SectionHeading,
+    cn,
     Button,
     Badge: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
     Input: (props: ComponentProps<"input">) => <input {...props} />,
@@ -755,6 +757,15 @@ it("shows trial, plan multipliers and real limits without showcase copy", async 
     expect(container.textContent).toContain(text);
   }
   expect(container.querySelector('[role="timer"]')).toBeNull();
+  act(() => root.unmount());
+  container.remove();
+});
+
+it("offers no trial to someone who cannot start one", async () => {
+  const { container, root } = await renderChoice({ ...cloudStatus, trialAvailable: false });
+  expect(
+    [...container.querySelectorAll(".pricing-name h3")].map((heading) => heading.textContent),
+  ).toEqual(["Standard", "Pro"]);
   act(() => root.unmount());
   container.remove();
 });

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
-const helper = "packages/contracts/src/billing/commerce-config.server.ts";
+const helper = "packages/contracts/src/billing/enterprise/commerce-config.server.ts";
 const buildScripts = new Set(["apps/www/landing-v2/catalog.mjs"]);
 const env = String.raw`\bprocess\s*(?:\.\s*env|\[\s*["']env["']\s*\])`;
 const readDemo = new RegExp(

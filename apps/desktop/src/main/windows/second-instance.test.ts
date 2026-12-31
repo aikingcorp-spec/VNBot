@@ -83,7 +83,7 @@ describe("desktop deep-link events", () => {
       isOpening,
       reopen,
       onClosedPageServer,
-      launch: (...argv: string[]) => app.emit("second-instance", {}, ["Rakazo", ...argv]),
+      launch: (...argv: string[]) => app.emit("second-instance", {}, ["VNBot", ...argv]),
       openUrl: (url: string) => {
         const preventDefault = vi.fn();
         app.emit("open-url", { preventDefault }, url);
@@ -200,7 +200,7 @@ describe("desktop deep-link events", () => {
   });
 
   it("opens a cold-start argument once startup finishes", () => {
-    const events = listen(["Rakazo", "vnbot://app/cold"]);
+    const events = listen(["VNBot", "vnbot://app/cold"]);
     const win = fakeWindow();
     desktop.mainWindow = win;
     desktop.currentTargetUrl = "https://rakazo.example";
@@ -285,7 +285,7 @@ describe("desktop deep-link events", () => {
     const query = "?nonce=6f1c&returnTo=https%3A%2F%2Frakazo.example%2Fapp&code=code_1";
 
     app.emit("open-url", { preventDefault: vi.fn() }, `vnbot://sso${query}`);
-    app.emit("second-instance", {}, ["Rakazo.exe", `vnbot://sso/${query}`]);
+    app.emit("second-instance", {}, ["VNBot.exe", `vnbot://sso/${query}`]);
     expect(onSsoLink).toHaveBeenCalledTimes(2);
     expect(onSsoLink).toHaveBeenLastCalledWith({
       nonce: "6f1c",
@@ -300,5 +300,35 @@ describe("desktop deep-link events", () => {
     onSsoLink.mockClear();
     app.emit("open-url", { preventDefault: vi.fn() }, "vnbot://app/bot-1");
     expect(onSsoLink).not.toHaveBeenCalled();
+  });
+
+  it("schedules a single relaunch with stripped one-shot args when a second launch arrives mid-quit, except during an update install", () => {
+    const relaunch = vi.fn();
+    const app = Object.assign(new EventEmitter(), { relaunch }) as unknown as EventEmitter &
+      Pick<App, "on" | "relaunch">;
+    const reopen = vi.fn();
+    registerDeepLinkHandlers(app, {
+      initialArgv: ["VNBot.exe", "--point-ask", "vnbot://app/old-bot"],
+      isOpening: () => false,
+      reopen,
+      onClosedPageServer: vi.fn(),
+      onSsoLink: vi.fn(),
+    });
+    desktop.quitting = true;
+    desktop.installingUpdate = true;
+    try {
+      app.emit("second-instance", {}, ["VNBot.exe"]);
+      expect(relaunch).not.toHaveBeenCalled();
+
+      desktop.installingUpdate = false;
+      app.emit("second-instance", {}, ["VNBot.exe", "vnbot://app/new-bot"]);
+      app.emit("second-instance", {}, ["VNBot.exe"]);
+      expect(relaunch).toHaveBeenCalledOnce();
+      expect(relaunch).toHaveBeenCalledWith({ args: ["vnbot://app/new-bot"] });
+      expect(reopen).not.toHaveBeenCalled();
+    } finally {
+      desktop.quitting = false;
+      desktop.installingUpdate = false;
+    }
   });
 });

@@ -1,18 +1,16 @@
-import { Trans } from "@lingui/react/macro";
 import type { Bot, Me } from "@rakazo/contracts";
 import { shownBotThreadId } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
-import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CallCard } from "../components/call/CallCard";
+import { LazyCallCard } from "../components/call/LazyCallCard";
 import { LazyIncomingCall } from "../components/call/LazyIncomingCall";
-import { ComputerUpdateProgress } from "../components/computers/ComputerUpdateProgress";
 import { PageLoading } from "../components/PageLoading";
 import { PageViewHost } from "../components/pages/PageViewHost";
 import { authClient } from "../lib/auth/auth";
+import { chatWorkingState } from "../lib/chat/chat-activity-label";
 import { toolActivityPreference } from "../lib/chat/tool-activity-preference";
 import { composerEnterToSendPreference } from "../lib/composer/composer-enter-to-send-pref";
 import { PagesProvider, usePagesForChat } from "../lib/pages/pages";
@@ -52,12 +50,16 @@ import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-s
 import { ShellComputerPanel } from "./shell/computers/shell-computer-panel";
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
 import { useComputerChat, usePanelBehindComputer } from "./shell/computers/use-computer-chat";
-import { HostComputerPrompt } from "./shell/host-computer-prompt";
+import {
+  AppOverlays,
+  ComputerOverlay,
+  SettingsOverlays,
+  ShellDialogs,
+  ShellShortcuts,
+} from "./shell/overlays/lazy-overlays";
+import { ShellPrompts } from "./shell/overlays/shell-prompts";
 import { usePointAsk } from "./shell/point-ask/use-point-ask";
 import { chatSettingsOpener } from "./shell/right-panel-state";
-import { KeyboardShortcuts, ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
-import { AppOverlays, ComputerOverlay, SettingsOverlays } from "./shell/shell-overlays";
-import { isApplePlatform } from "./shell/shell-shortcuts";
 import { useSideChats } from "./shell/side-chat/use-side-chats";
 import { ShellSidePanel } from "./shell/side-panel";
 import { PutAwayChats } from "./shell/sidebar/put-away-chats";
@@ -76,7 +78,6 @@ import {
   useSpaceRoster,
   useSpaceRosterSeed,
 } from "./shell/sidebar/use-space-roster";
-import { TimezonePrompt, withSavedTimezone } from "./shell/timezone-prompt";
 import { useActiveChat } from "./shell/use-active-chat";
 import { useBotCall } from "./shell/use-bot-call";
 import { useBrowserNotifications } from "./shell/use-browser-notifications";
@@ -86,6 +87,7 @@ import { useReportedUiLocale } from "./shell/use-reported-ui-locale";
 import { useRightPanel, useRightPanelRestore } from "./shell/use-right-panel";
 import { useRoutineEditor } from "./shell/use-routine-editor";
 import { useRoutineList } from "./shell/use-routine-list";
+import { hasOpenShellDialog, useShellDialogs } from "./shell/use-shell-dialogs";
 import { chatAlertRoute, useShellNavigation } from "./shell/use-shell-navigation";
 import { useShellReadyMarks } from "./shell/use-shell-ready-marks";
 import { useShellSettings } from "./shell/use-shell-settings";
@@ -307,6 +309,9 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
     ...routineMessaging,
+    selfHosted:
+      (bootstrapMe?.serverAdminSetup !== undefined && bootstrapMe?.isMachineOwner === true) ||
+      bootstrapMe?.computerHost === "this-mac",
     onConnectApps: () => setOverlay({ kind: "integrations" }),
   });
   // Until this visit's read lands, a bot shows the skills it had last time.
@@ -612,7 +617,6 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     openChatSettings,
     openSpaceChat,
   });
-  const guidePanel = { setPanel, setModelFocusRequest };
   const guide = useOnboardingGuide({
     botId,
     target: (!inGroup && active ? active : bots[0])?.id,
@@ -621,7 +625,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
     userId,
     snapshot: activeSnapshot,
     ready: shellReady && !inGroup && botId === active?.id,
-    routing: { navigate, overlay, setOverlay, rightPanel: guidePanel, dialogs },
+    routing: { navigate, overlay, setOverlay, rightPanel, dialogs, setMobileSidebarOpen },
     shell: { isMobileSidebar, mobileSidebarOpen, messagingSurfaceEnabled, active, bots },
     computerOpen,
     running: composerRunning,
@@ -664,6 +668,14 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
   const chatCovered =
     computerChat.covered ||
     (rightPanel.panelCoversChat && !computerChat.beside && !narrowComputerChat);
+  const headerActivityLabel =
+    !inGroup && view.transcriptProps.running
+      ? chatWorkingState(
+          activeSnapshot?.messages ?? [],
+          showToolActivity,
+          view.transcriptProps.workingRoutine,
+        ).workingLabel
+      : undefined;
   const offersPaused = Boolean(chatCovered || searchParams.get("m") || call);
   const transcriptProps: React.ComponentProps<typeof Transcript> = {
     floatingHeader: !pointAsk,
@@ -714,28 +726,16 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
       className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-background text-foreground/90 [&[data-resizing-sidebar]_*[data-slot=sidebar-gap]]:transition-none [&[data-resizing-sidebar]_*[data-slot=sidebar-container]]:transition-none"
       {...swipeHandlers}
     >
-      <ComputerUpdateProgress
+      <ShellPrompts
+        userId={userId}
+        bootstrapMe={bootstrapMe}
+        me={me}
+        queries={queries}
+        setBootstrapMe={setBootstrapMe}
         onCompleted={() => {
           if (active) void refreshThread(active.id);
         }}
       />
-      {bootstrapMe !== undefined ? (
-        <HostComputerPrompt
-          initialMe={me ?? bootstrapMe ?? undefined}
-          onMeUpdated={(update) => {
-            setBootstrapMe(update);
-            queryClient.setQueryData<Me | null>(queries.me.queryOptions().queryKey, update);
-          }}
-        />
-      ) : null}
-      {userId && bootstrapMe ? (
-        <TimezonePrompt
-          key={userId}
-          userId={userId}
-          timezone={bootstrapMe.timezone}
-          onSaved={(me, adopted) => setBootstrapMe((prev) => withSavedTimezone(prev, me, adopted))}
-        />
-      ) : null}
       <ShellSidebar
         openSpaceChat={openSpaceChat}
         scrollRef={inbox.scrollRef}
@@ -837,6 +837,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
+            running={view.transcriptProps.running}
+            activityLabel={headerActivityLabel}
             panelOpen={!narrowComputerChat && chatPanelOpen}
             onOpenNavigation={() => setMobileSidebarOpen(true)}
             onTogglePanel={toggleChatPanel}
@@ -858,7 +860,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         )}
       </ChatColumn>
       <PageViewHost />
-      <CallCard onSettings={() => openSettings("voice")} />
+      <LazyCallCard onSettings={() => openSettings("voice")} />
       <LazyIncomingCall
         {...voice}
         bots={!pointAsk && bootstrapMe?.phoneCallsEnabled ? bots : []}
@@ -902,7 +904,7 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
         modelFocusRequest={modelFocusRequest}
         dialogs={dialogs}
       />
-      <Suspense fallback={null}>
+      {hasOpenShellDialog(dialogs, deleteRoutineDialogProps !== null) ? (
         <ShellDialogs
           dialogs={dialogs}
           rpc={rpc}
@@ -923,6 +925,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           deleteRoutineDialogProps={deleteRoutineDialogProps}
           paletteActions={paletteActions}
         />
+      ) : null}
+      {overlay && overlay.kind !== "settings" ? (
         <AppOverlays
           overlay={overlay}
           setOverlay={setOverlay}
@@ -935,8 +939,8 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           onConnectedAppsChange={setFooterLogos}
           onOpenBot={openAndRefreshBot}
         />
-      </Suspense>
-      <Suspense fallback={null}>
+      ) : null}
+      {overlay?.kind === "settings" || peerConversation ? (
         <SettingsOverlays
           rpc={rpc}
           queries={queries}
@@ -962,11 +966,10 @@ function SpaceShell({ inbox }: { inbox: ReturnType<typeof useInboxNavigation> })
           openNewSpace={(spaceId) => dialogs.setNewSpaceOpen({ spaceId })}
           onOpenBot={openAndRefreshBot}
         />
-      </Suspense>
-      <KeyboardShortcuts
+      ) : null}
+      <ShellShortcuts
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
-        host={{ desktop: Boolean(desktopBridge()), apple: isApplePlatform() }}
         dictation={Boolean(bootstrapMe?.phoneCallsEnabled)}
         modelPicker={chatPreferences.composerModelPicker}
       />

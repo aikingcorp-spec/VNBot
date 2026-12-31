@@ -20,12 +20,13 @@ import {
   CollectionViewSchema,
   PageIconColorSchema,
 } from "@rakazo/contracts";
-import { ClientError, parseRecordValues } from "@rakazo/core";
+import { ClientError, foldVietnameseSearch, parseRecordValues } from "@rakazo/core";
 import * as z from "zod";
 import { readJsonColumn } from "../database/json-column.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
+import { removeArchivedCollectionPins } from "../pages/sidebar-pins.js";
 import type { ThreadEvents } from "../threads/events.js";
 
 const CollectionFieldsArraySchema = z.array(CollectionFieldSchema);
@@ -410,11 +411,7 @@ export async function archiveCollection(
         },
       },
     });
-    if (archived) {
-      await tx.sidebarPin.deleteMany({
-        where: { spaceId: actor.spaceId, collectionId },
-      });
-    }
+    if (archived) await removeArchivedCollectionPins(tx, actor.spaceId, collectionId);
     return updated;
   });
   await events?.publishSpaceChange?.(actor.spaceId, "collections");
@@ -481,26 +478,35 @@ export async function ensureSystemCollection(
   }
 }
 
-function recordMatchesQuery(record: CollectionRecord, queryLower: string): boolean {
-  for (const val of Object.values(record.values)) {
-    if (typeof val === "string" && val.toLowerCase().includes(queryLower)) return true;
-    if (
-      Array.isArray(val) &&
-      val.some((item) => typeof item === "string" && item.toLowerCase().includes(queryLower))
-    ) {
-      return true;
-    }
-  }
-  return record.keys.some((k) => k.value.toLowerCase().includes(queryLower));
+const searchWords = (text: string) =>
+  foldVietnameseSearch(text.normalize("NFC")).match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** The record's words, without accents; only of `fieldIds` when given, for someone who sees no more. */
+function recordText(record: CollectionRecord, fieldIds?: readonly string[]): string {
+  const values = Object.entries(record.values).flatMap(([field, value]) =>
+    fieldIds && !fieldIds.includes(field) ? [] : Array.isArray(value) ? value : [value],
+  );
+  const keys = fieldIds ? [] : record.keys.map((key) => key.value);
+  const words = [...values, ...keys].filter((item) => ["string", "number"].includes(typeof item));
+  return ` ${words.join(" ").toLowerCase()} ${searchWords(words.join(" ")).join(" ")}`;
 }
 
-const MAX_RECORD_SEARCH_SCAN = 2000;
+const MAX_RECORD_SEARCH_SCAN = 5000;
 const RECORD_SEARCH_BATCH_SIZE = 200;
 
+/**
+ * A list's records, newest first. A query finds those that hold all of its words, in any order
+ * and field, typed with accents or without.
+ */
 export async function listCollectionRecords(
   prisma: PrismaClient,
   actor: CollectionActor,
-  input: ListCollectionRecordsInput,
+  input: ListCollectionRecordsInput & {
+    /** Searches these fields alone. */
+    fieldIds?: readonly string[];
+    /** Where no record holds every word, gives the ones that hold most of them. */
+    closest?: boolean;
+  },
 ): Promise<CollectionRecord[]> {
   await requireVisibleCollection(prisma, actor, input.collectionId);
   const limit = input.limit ?? 200;
@@ -510,10 +516,9 @@ export async function listCollectionRecords(
     collectionId: input.collectionId,
     ...(input.includeArchived ? {} : { archivedAt: null }),
   };
-
-  if (!rawQuery) {
-    const rows = await prisma.collectionRecord.findMany({
-      where: baseWhere,
+  const page = (where: Prisma.CollectionRecordWhereInput, take: number, after?: string) =>
+    prisma.collectionRecord.findMany({
+      where,
       include: {
         keys: {
           select: { kind: true, value: true },
@@ -521,61 +526,55 @@ export async function listCollectionRecords(
         },
       },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      take: limit,
+      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      take,
     });
-    return rows.map(toCollectionRecordDto);
-  }
+  if (!rawQuery) return (await page(baseWhere, limit)).map(toCollectionRecordDto);
 
-  const encryption = contentEncryptionOf(prisma);
-  const keyTokens = encryption
-    ? await encryption.messageSearchTokens(actor.spaceId, rawQuery, "prefix")
-    : [];
-  const tokenSets = keyTokens.filter((tokens) => tokens.length > 0);
-  const searchWhere: Prisma.CollectionRecordWhereInput =
-    tokenSets.length > 0
-      ? {
-          ...baseWhere,
-          OR: [
-            ...tokenSets.map((tokens) => ({ searchTokens: { hasEvery: tokens } })),
-            { keys: { some: { value: { contains: rawQuery, mode: "insensitive" } } } },
-          ],
-        }
-      : baseWhere;
-
-  const queryLower = rawQuery.toLowerCase();
-  const matched: CollectionRecord[] = [];
-  let cursorId: string | undefined;
-  let scanned = 0;
-
-  while (matched.length < limit && scanned < MAX_RECORD_SEARCH_SCAN) {
-    const batchSize = Math.min(RECORD_SEARCH_BATCH_SIZE, MAX_RECORD_SEARCH_SCAN - scanned);
-    const rows = await prisma.collectionRecord.findMany({
-      where: searchWhere,
-      include: {
-        keys: {
-          select: { kind: true, value: true },
-          orderBy: [{ kind: "asc" }, { value: "asc" }],
-        },
-      },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-      take: batchSize,
-    });
-    if (rows.length === 0) break;
-    scanned += rows.length;
-    cursorId = rows[rows.length - 1]!.id;
-
-    for (const row of rows) {
-      const record = toCollectionRecordDto(row);
-      if (recordMatchesQuery(record, queryLower)) {
-        matched.push(record);
-        if (matched.length >= limit) break;
+  // A query of signs alone is looked for as it is.
+  const words = [...new Set(searchWords(rawQuery))];
+  const wanted = words.length ? words.map((word) => ` ${word}`) : [rawQuery.toLowerCase()];
+  const search = async (where: Prisma.CollectionRecordWhereInput) => {
+    const whole: CollectionRecord[] = [];
+    const near: { record: CollectionRecord; hits: number }[] = [];
+    let after: string | undefined;
+    for (let scanned = 0; whole.length < limit && scanned < MAX_RECORD_SEARCH_SCAN; ) {
+      const rows = await page(where, RECORD_SEARCH_BATCH_SIZE, after);
+      scanned += rows.length;
+      after = rows.at(-1)?.id;
+      for (const row of rows) {
+        const record = toCollectionRecordDto(row);
+        const text = recordText(record, input.fieldIds);
+        const hits = wanted.filter((word) => text.includes(word)).length;
+        if (hits === wanted.length) whole.push(record);
+        else if (hits * 2 >= wanted.length) near.push({ record, hits });
       }
+      if (rows.length < RECORD_SEARCH_BATCH_SIZE) break;
     }
-    if (rows.length < batchSize) break;
-  }
+    return { whole: whole.slice(0, limit), near };
+  };
 
-  return matched;
+  // The index knows words as they were written, so it finds most queries without reading the list.
+  const encryption = contentEncryptionOf(prisma);
+  const tokenSets = (
+    encryption ? await encryption.messageSearchTokens(actor.spaceId, rawQuery, "prefix") : []
+  ).filter((tokens) => tokens.length > 0);
+  if (tokenSets.length > 0) {
+    const { whole } = await search({
+      ...baseWhere,
+      OR: [
+        ...tokenSets.map((tokens) => ({ searchTokens: { hasEvery: tokens } })),
+        { keys: { some: { value: { contains: rawQuery, mode: "insensitive" } } } },
+      ],
+    });
+    if (whole.length > 0) return whole;
+  }
+  const { whole, near } = await search(baseWhere);
+  if (whole.length > 0 || !input.closest) return whole;
+  return near
+    .toSorted((one, other) => other.hits - one.hits)
+    .slice(0, limit)
+    .map(({ record }) => record);
 }
 
 export type CollectionRecordChange = {

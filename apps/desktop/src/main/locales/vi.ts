@@ -20,6 +20,8 @@ export const VI_MESSAGES: Record<string, string> = {
   "Quit and Stop Bots": "Thoát và dừng bot",
   "VNBot is saving work on this computer…": "VNBot đang lưu công việc trên máy này…",
   "VNBot will close this message when it finishes.": "Thông báo này sẽ tự đóng khi VNBot làm xong.",
+  "Quit the other VNBot app before starting this server.":
+    "Hãy thoát ứng dụng VNBot đang mở trước khi khởi động máy chủ này.",
   "VNBot could not stop work on this computer. Try again.":
     "VNBot chưa dừng được công việc trên máy này. Bạn hãy thử lại.",
   "VNBot could not stop work on this computer. The update is ready to try again.":
@@ -215,6 +217,8 @@ export const VI_MESSAGES: Record<string, string> = {
   Help: "Trợ giúp",
   "Keyboard Shortcuts": "Phím tắt",
   "Your data stays on this computer.": "Dữ liệu được lưu trên máy của bạn.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Bot chạy trên máy chủ của VNBot, tắt máy này bot vẫn làm việc.",
   "Connect to a server you or your team already run.":
     "Kết nối với máy chủ mà bạn hoặc nhóm đang chạy.",
   "VNBot needs Docker Desktop to run on this computer.":

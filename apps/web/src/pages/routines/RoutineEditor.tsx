@@ -1,7 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Routine, RoutineEventTrigger } from "@rakazo/contracts";
 import { appTriggerKey, ROUTINE_NAME_MAX_LENGTH } from "@rakazo/contracts";
-import { cronFromPreset, isOneShotRoutineCrons, routineCanEnd, wallClock } from "@rakazo/core";
+import {
+  cronFromPreset,
+  isOneShotRoutineCrons,
+  localizedClock,
+  routineCanEnd,
+  routineScheduleUsesTime,
+  wallClock,
+} from "@rakazo/core";
 import { eventContainsText } from "@rakazo/core/routine-presets";
 import {
   Button,
@@ -76,6 +83,7 @@ export function RoutineEditor({
   onRevealWebhook,
   onHideWebhook,
   onConnectApps,
+  selfHosted = false,
 }: {
   bot: { id: string; name: string };
   draft: RoutineDraftState;
@@ -103,6 +111,8 @@ export function RoutineEditor({
   onRevealWebhook: () => Promise<void>;
   onHideWebhook: () => void;
   onConnectApps?: () => void;
+  /** True on a self-hosted machine so the editor reminds the owner when the computer must be on. */
+  selfHosted?: boolean;
 }) {
   const { t } = useLingui();
   const fieldId = useId();
@@ -114,8 +124,9 @@ export function RoutineEditor({
     editing && routineNeedsOneShotArm(editing, editing.crons) ? draft.runAtLocal : "";
   const [opened, setOpened] = useState(() => ({ editing, runAtLocal: openedRunAt() }));
   if (opened.editing !== editing) setOpened({ editing, runAtLocal: openedRunAt() });
-  const leave = (exit: () => void) =>
-    routineDraftDirty(draft, editing, opened.runAtLocal) ? setLeaving(() => exit) : exit();
+  const dirty = routineDraftDirty(draft, editing, opened.runAtLocal);
+  const leave = (exit: () => void) => (dirty ? setLeaving(() => exit) : exit());
+  const group = editing?.postToGroup;
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   // Closing the confirmation is a choice, and other failures show as the editor's error.
   const revealWebhook = () => void withIdentityConfirmation(onRevealWebhook).catch(() => undefined);
@@ -277,6 +288,26 @@ export function RoutineEditor({
             rows={4}
           />
         </Field>
+
+        {group ? (
+          <Field className="mt-4">
+            <Field orientation="horizontal">
+              <Switch
+                id={`${fieldId}-group`}
+                checked={!draft.removeGroup}
+                onCheckedChange={(on) => onChange({ ...draft, removeGroup: !on })}
+              />
+              <FieldLabel htmlFor={`${fieldId}-group`} className="min-w-0 break-words font-normal">
+                <Trans>Automatically post to the group {group}</Trans>
+              </FieldLabel>
+            </Field>
+            {dirty && !draft.removeGroup ? (
+              <p className="text-label text-muted-foreground">
+                <Trans>Saving changes stops group posts. Ask the bot to set them up again.</Trans>
+              </p>
+            ) : null}
+          </Field>
+        ) : null}
 
         <div className="mt-5 text-body text-muted-foreground">
           <div className="flex items-center gap-2">
@@ -501,6 +532,25 @@ export function RoutineEditor({
       </fieldset>
 
       <div className="mt-5">
+        {selfHosted && draft.active && !readOnly
+          ? (() => {
+              const times = draft.schedules
+                .filter((preset) => routineScheduleUsesTime(preset.freq))
+                .map((preset) => {
+                  const hhmm = localizedClock(preset.time, "en-GB").padStart(5, "0");
+                  return hhmm.startsWith("0") ? hhmm.slice(1) : hhmm;
+                });
+              const onAt = [...new Set(times)].join(", ");
+              return onAt ? (
+                <p
+                  data-testid="routine-machine-on-note"
+                  className="mb-2 text-body-sm text-muted-foreground"
+                >
+                  {t`This computer must be on at ${onAt}.`}
+                </p>
+              ) : null;
+            })()
+          : null}
         {readOnly ? (
           // A one-time routine is set up from chat, so it has no copy here.
           isOneShotRoutineCrons(editing.crons) ? null : (

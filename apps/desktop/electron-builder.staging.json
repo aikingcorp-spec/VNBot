@@ -13,11 +13,44 @@
     "output": "out",
     "buildResources": "assets"
   },
-  "files": ["dist/**/*", "package.json"],
+  "afterPack": "./scripts/after-pack.cjs",
+  "files": [
+    "dist/**/*",
+    "package.json",
+    "!**/*.map",
+    "!**/*.d.ts",
+    "!**/*.d.mts",
+    "!**/*.d.cts",
+    "!node_modules/sentry/**",
+    "!node_modules/@sentry/bundler-plugins/**",
+    "!node_modules/oxc-parser/**",
+    "!node_modules/@oxc-parser/**",
+    "!node_modules/@sentry/replay/**",
+    "!node_modules/@sentry/replay-canvas/**",
+    "!node_modules/@sentry/feedback/**",
+    "!node_modules/glob/**",
+    "!node_modules/minimatch/**",
+    "!node_modules/path-scurry/**",
+    "!node_modules/@isaacs/nonrecursive-glob-match/**",
+    "!node_modules/minipass/**",
+    "!node_modules/lru-cache/**",
+    "!node_modules/brace-expansion/**",
+    "!node_modules/balanced-match/**",
+    "!node_modules/magic-string/**",
+    "!node_modules/dotenv/**"
+  ],
   "extraResources": [
     {
       "from": "../../LICENSE",
       "to": "licenses/LICENSE"
+    },
+    {
+      "from": "../../LICENSE-EXCEPTION.md",
+      "to": "licenses/LICENSE-EXCEPTION.md"
+    },
+    {
+      "from": "../../LICENSE-ENTERPRISE.md",
+      "to": "licenses/LICENSE-ENTERPRISE.md"
     },
     {
       "from": "../../LICENSE-APACHE",
@@ -30,7 +63,7 @@
     {
       "from": "../web/dist",
       "to": "web",
-      "filter": ["**/*", "!app-icons/**/*"]
+      "filter": ["**/*", "!app-icons/**/*", "!**/*.map"]
     },
     {
       "from": "../../infra/compose/docker-compose.images.yml",
@@ -54,7 +87,7 @@
   "mac": {
     "icon": "assets/icon.icns",
     "category": "public.app-category.productivity",
-    "x64ArchFiles": "{**/app.asar.unpacked/node_modules/**,**/node_modules/@koromix/koffi-darwin-*/darwin_*/koffi.node,**/node_modules/@oxc-parser/binding-darwin-*/parser.darwin-*.node,**/Resources/native/node_modules/.pnpm/**}",
+    "x64ArchFiles": "{**/app.asar.unpacked/node_modules/**,**/node_modules/@koromix/koffi-darwin-*/darwin_*/koffi.node,**/Resources/native/node_modules/.pnpm/**}",
     "entitlements": "assets/entitlements.mac.plist",
     "entitlementsInherit": "assets/entitlements.mac.plist",
     "extendInfo": {
@@ -196,6 +229,5 @@
       "libasound2t64 | libasound2"
     ]
   },
-  "afterPack": "./scripts/verify-mac-helpers.cjs",
   "productName": "VNBot Preview"
 }

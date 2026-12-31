@@ -99,6 +99,9 @@
 
   let defaultLocalUrl = "";
   let firstRun = false;
+  /** Setup was opened over a server window, so leaving it returns there instead of quitting. */
+  let canGoBack = false;
+  let cloudUrl = "";
   let cloudDestination = null;
   /** Bumped on user edits, mode switches, and new async runs; a run left behind is stale. */
   let requestGeneration = 0;
@@ -250,6 +253,7 @@
     }
     serverUrl.disabled = locked;
     serverHeaders.disabled = locked;
+    if (canGoBack) quitButton.disabled = locked;
   }
 
   function syncPanels() {
@@ -617,7 +621,10 @@
       window.close();
       return;
     }
-    void bridge.quit();
+    void (canGoBack ? bridge.back() : bridge.quit());
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && canGoBack && !event.isComposing) quitButton.click();
   });
 
   function showEmailCode() {
@@ -687,6 +694,8 @@
     } else if (mode === "new") {
       if (lastStack !== null && lastStack.phase === "ready") void save("new", defaultLocalUrl);
       else void runStack();
+    } else if (mode === "cloud") {
+      void save("existing", cloudUrl);
     } else {
       const headers = readHeaders();
       if (headers === null) setStatus(t("Invalid custom headers"), "error");
@@ -722,9 +731,15 @@
       const state = await bridge.state();
       if (state === null) throw new Error("Setup is not active");
       defaultLocalUrl = state.defaultLocalUrl;
+      cloudUrl = state.cloudUrl;
       cloudDestination =
         state.selectCloud && state.saved?.mode === "existing" ? state.saved.serverUrl : null;
       firstRun = state.firstRun === true;
+      canGoBack = state.canGoBack === true;
+      if (canGoBack) {
+        quitButton.textContent = t("Back");
+        quitButton.removeAttribute("title");
+      }
       if (firstRun) {
         choices.hidden = true;
         document.querySelector(".heading").textContent = t("Welcome to VNBot");
@@ -733,7 +748,7 @@
       emailGate = state.emailGate === true;
       if (emailGate) emailPhase = "address";
       if (state.saved !== null) {
-        const mode = state.saved.mode;
+        const mode = state.saved.serverUrl === cloudUrl ? "cloud" : state.saved.mode;
         const modeInput = document.querySelector(`input[name="mode"][value="${mode}"]`);
         if (modeInput !== null) modeInput.checked = true;
         if (mode === "existing") serverUrl.value = state.saved.serverUrl;

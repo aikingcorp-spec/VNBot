@@ -26,15 +26,11 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Input,
   Spinner,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Puzzle, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { IntegrationSetup } from "../../components/integrations/IntegrationSetup";
 import { PersonalComposio } from "../../components/integrations/personal-composio";
@@ -52,20 +48,28 @@ import type { McpServerSeed } from "../integrations/McpServerForm";
 import { AddMenu } from "./add-menu";
 import { ConnectorDetail } from "./connector-detail";
 import { DomainSearch, useDomainSearch } from "./domain-search";
+import { ZaloView } from "./enterprise/zalo-view";
 import { GithubImport } from "./github-import";
+import { IntegrationSearch } from "./integration-search";
+import { IntegrationsHome } from "./integrations-home";
 import { ManageView } from "./manage-view";
 import type { TileContext } from "./parts";
 import { ViewTitle } from "./parts";
-import { PluginBrowse } from "./plugin-browse";
 import { PluginLibrary, SettingsPluginDetail } from "./plugin-library";
 import type { SourceKind } from "./source-form";
 import { SourceFormView, useSourceForm } from "./source-form";
 import { PLUGIN_PAGE_SIZE, useCatalogBrowse } from "./use-catalog-browse";
 import { usePluginConnections } from "./use-plugin-connections";
 
-type OverlayView = "browse" | "plugins" | "manage" | "github" | "source" | "browseMcp" | "domain";
-
-const CHIP_COUNT = 6;
+type OverlayView =
+  | "browse"
+  | "plugins"
+  | "manage"
+  | "github"
+  | "source"
+  | "browseMcp"
+  | "domain"
+  | "zalo";
 
 export function PluginsOverlay({
   onConnectedAppsChange,
@@ -73,16 +77,22 @@ export function PluginsOverlay({
   onOpenMcp,
   renderMcpForm,
   onOpenMessaging,
+  onOpenRemote,
+  onOpenCustomers,
   activeBotId,
+  startOn = "browse",
 }: {
+  startOn?: "browse" | "zalo";
   onConnectedAppsChange?: (apps: ReturnType<typeof connectedAppMarks>) => void;
   onClose: () => void;
   onOpenMcp?: () => void;
   renderMcpForm?: (draft: McpServerSeed, onBack: () => void) => React.ReactNode;
   onOpenMessaging?: () => void;
+  onOpenRemote?: () => void;
+  onOpenCustomers?: () => void;
   activeBotId?: string;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const [addingMcp, setAddingMcp] = useState<McpServerSeed>();
   const [confirmingSource, setConfirmingSource] = useState<string | null>(null);
   const client = useSpaceRpc();
@@ -101,7 +111,7 @@ export function PluginsOverlay({
   const spaceCount = useOwnSpaces().length;
   const [sourceError, setSourceError] = useState<string | null>(null);
   const sourceAction = useRef(0);
-  const [view, setView] = useState<OverlayView>("browse");
+  const [view, setView] = useState<OverlayView>(startOn);
   const [publicTerm, setPublicTerm] = useState("");
   // Where a source form returns: the domain search that prefilled it, or browse.
   const [sourceBack, setSourceBack] = useState<OverlayView>("browse");
@@ -148,13 +158,10 @@ export function PluginsOverlay({
     query,
     setQuery,
     setVisibleCount,
-    category,
-    setCategory,
     setPluginCount,
     catalogEntries,
     pluginForApp,
-    categoryLabel,
-    categories,
+    searching,
   } = browse;
   const sourceForm = useSourceForm();
   const domainSearch = useDomainSearch();
@@ -214,7 +221,9 @@ export function PluginsOverlay({
     // If the plugin's own connector is installed, PluginDetail hides the managed app's Manage link.
     const hasPluginConnector =
       entry && connectorInstalls.some((install) => install.source === entry.installedSource);
-    if (entry && !hasPluginConnector) openPlugin(pluginSelection(entry));
+    // A plugin that cannot run here must not stand in the way of the app itself.
+    if (entry && entry.supportedHere !== false && !hasPluginConnector)
+      openPlugin(pluginSelection(entry));
     else openDetail(item);
   }
 
@@ -263,8 +272,6 @@ export function PluginsOverlay({
     connections: state,
     pluginForApp,
     onOpenApp: openApp,
-    onOpenDetail: openDetail,
-    organizationName,
     onOpenChatApp: onOpenMessaging,
   };
 
@@ -398,33 +405,15 @@ export function PluginsOverlay({
       }}
     >
       <DialogContent showCloseButton={false} size="2xl" className="bg-card">
-        <DialogHeader className="flex-row flex-wrap items-start gap-2 px-8 pt-7">
+        <DialogHeader className="flex-row items-center gap-1 px-5 pt-6 sm:gap-2 sm:px-8 sm:pt-7">
           <DialogTitle
             data-onboarding-target="app"
-            className="mr-auto text-heading2 text-foreground"
+            className="mr-auto truncate text-heading2 text-foreground"
           >
             <Trans>Integrations</Trans>
           </DialogTitle>
-          <DialogClose
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="sm:hidden"
-                aria-label={t`Close integrations`}
-              />
-            }
-          >
-            <X />
-          </DialogClose>
           {browsing || view === "manage" ? (
-            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              {browsing ? (
-                <Button variant="secondary" size="lg" onClick={() => setView("plugins")}>
-                  <Puzzle aria-hidden="true" />
-                  {i18n.locale === "vi" ? "Plugins" : t`Plugins`}
-                </Button>
-              ) : null}
+            <div className="flex items-center gap-1 sm:gap-2">
               {browsing && appCount > 0 ? (
                 <Button
                   variant="ghost"
@@ -432,7 +421,7 @@ export function PluginsOverlay({
                   className="-my-1 gap-2.5 px-2.5 text-body text-muted-foreground"
                   onClick={() => setView("manage")}
                 >
-                  <span aria-hidden className="flex -space-x-1.5">
+                  <span aria-hidden className="hidden -space-x-1.5 sm:flex">
                     {connectedMarks.map((mark) => {
                       const ServiceIcon = serviceIconFor(mark.name);
                       return (
@@ -472,89 +461,26 @@ export function PluginsOverlay({
             </div>
           ) : null}
           <DialogClose
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="hidden sm:inline-flex"
-                aria-label={t`Close integrations`}
-              />
-            }
+            render={<Button variant="ghost" size="icon-sm" aria-label={t`Close integrations`} />}
           >
             <X />
           </DialogClose>
         </DialogHeader>
 
         {browsing ? (
-          <div className="space-y-4 px-8 pt-4">
-            <PersonalComposio onSaved={refresh} />
+          <div className="px-5 pt-4 sm:px-8">
             <Input
               disabled={loading}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
                 setVisibleCount(CONNECTION_CATALOG_PAGE_SIZE);
+                setPluginCount(PLUGIN_PAGE_SIZE);
               }}
               aria-label={t`Search apps`}
               placeholder={t`Search apps`}
               size="xl"
             />
-            {categories.length >= 2 || category ? (
-              <div className="flex flex-wrap gap-2" data-testid="integration-categories">
-                {[null, ...categories.slice(0, CHIP_COUNT)].map((name) => (
-                  <Button
-                    key={name ?? "all"}
-                    type="button"
-                    variant={category === name ? "default" : "secondary"}
-                    aria-pressed={category === name}
-                    className="rounded-full px-3.5 text-body-sm"
-                    onClick={() => {
-                      setCategory(name);
-                      setPluginCount(PLUGIN_PAGE_SIZE);
-                    }}
-                  >
-                    {name ? categoryLabel(name) : <Trans>All</Trans>}
-                  </Button>
-                ))}
-                {categories.length > CHIP_COUNT ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant={
-                            category && !categories.slice(0, CHIP_COUNT).includes(category)
-                              ? "default"
-                              : "secondary"
-                          }
-                          className="rounded-full px-3.5 text-body-sm"
-                        />
-                      }
-                    >
-                      {category && !categories.slice(0, CHIP_COUNT).includes(category) ? (
-                        categoryLabel(category)
-                      ) : (
-                        <Trans>More</Trans>
-                      )}
-                      <ChevronDown />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-auto">
-                      {categories.slice(CHIP_COUNT).map((name) => (
-                        <DropdownMenuItem
-                          key={name}
-                          onClick={() => {
-                            setCategory(name);
-                            setPluginCount(PLUGIN_PAGE_SIZE);
-                          }}
-                        >
-                          {categoryLabel(name)}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : null}
-              </div>
-            ) : null}
           </div>
         ) : null}
 
@@ -570,7 +496,7 @@ export function PluginsOverlay({
         <div
           id="integration-list"
           hidden={loading}
-          className="rk-scroll flex-1 overflow-y-auto px-8 py-6"
+          className="rk-scroll flex-1 overflow-y-auto px-3 py-6 sm:px-6"
         >
           {catalogError || loadError ? (
             <div className="mb-4 flex items-center gap-3">
@@ -617,6 +543,12 @@ export function PluginsOverlay({
               state={state}
               onBack={() => closeDetail()}
               onOpenChatApp={onOpenMessaging}
+            />
+          ) : view === "zalo" ? (
+            <ZaloView
+              onBack={() => setView("browse")}
+              onOpenCustomers={onOpenCustomers}
+              onOpenRemote={onOpenRemote}
             />
           ) : view === "manage" ? (
             <ManageView
@@ -673,8 +605,9 @@ export function PluginsOverlay({
                 }}
               />
             </div>
-          ) : (
-            <PluginBrowse
+          ) : searching ? (
+            <IntegrationSearch
+              onOpenZalo={() => setView("zalo")}
               browse={browse}
               state={state}
               tileContext={tileContext}
@@ -683,6 +616,17 @@ export function PluginsOverlay({
               onSearchPublic={setPublicTerm}
               onOpenPreset={(preset) => beginSource(preset.kind ?? "mcp", preset)}
               onOpenMcp={openCatalogServer}
+            />
+          ) : (
+            <IntegrationsHome
+              personalSetup={<PersonalComposio onSaved={state.refresh} />}
+              browse={browse}
+              state={state}
+              tileContext={tileContext}
+              onOpenPlugin={openPlugin}
+              onOpenLibrary={() => setView("plugins")}
+              onOpenZalo={() => setView("zalo")}
+              onOpenPreset={(preset) => beginSource(preset.kind ?? "mcp", preset)}
             />
           )}
         </div>

@@ -11,7 +11,7 @@ import {
   SpaceNotFoundError,
 } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { localRemoteOrigin } from "./remote-access-env.js";
+import { localRemoteOrigin } from "./enterprise/remote-access-env.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 import { withModelRoles } from "./router-test-support.js";

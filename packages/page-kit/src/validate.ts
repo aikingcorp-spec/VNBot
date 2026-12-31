@@ -407,7 +407,7 @@ function iconTarget(
 
 function unknownIconMessage(name: string): string {
   const close = closeIconNames(name);
-  return `no kit icon is named "${name}", and an unknown icon draws nothing.${close.length ? ` Did you mean ${close.map((icon) => `"${icon}"`).join(", ")}?` : " Pick one from the icon list in the guide."}`;
+  return `no kit icon is named "${name}", so a neutral icon is shown instead.${close.length ? ` Did you mean ${close.map((icon) => `"${icon}"`).join(", ")}?` : " Pick one from the icon list in the guide."}`;
 }
 
 // Attributes a plain element loads a picture from.

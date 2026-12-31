@@ -57,6 +57,25 @@ export function connectionIn(scope: Scope) {
   return { OR: [{ spaceId: scope.spaceId, userId: scope.userId }, organizationItemIn(scope)] };
 }
 
+/** An unbound read (for example, a page whose bot was deleted) gets only all-bot apps. */
+export function connectionForBot(scope: { spaceId: string; botId?: string | null }) {
+  return {
+    AND: [
+      {
+        OR: [
+          { allBots: true },
+          ...(scope.botId
+            ? [{ assignments: { some: { spaceId: scope.spaceId, botId: scope.botId } } }]
+            : []),
+        ],
+      },
+    ],
+  } satisfies Prisma.ConnectionWhereInput;
+}
+
+export const APP_ACCESS_REFUSAL =
+  "This app is connected, but this bot cannot use it. Ask the person who manages the connection to select this bot in the app's settings.";
+
 // The plugin policy also applies to guests, even though they cannot use shared items.
 async function sharingContext(db: Pick<PrismaClient, "space">, scope: Scope) {
   const space = await db.space.findFirst({

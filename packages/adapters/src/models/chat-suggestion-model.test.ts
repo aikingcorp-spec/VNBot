@@ -39,7 +39,9 @@ function fixture({
     });
   const load = vi.fn(async () => secret(resolvedEndpoint)).mockResolvedValueOnce(secret(endpoint));
   const hasConsent = vi.fn(async (query) =>
-    consent && query.where.recipientKey === recipientKey ? { recipientKey } : null,
+    query.where.recipientKey === recipientKey && (decline || consent)
+      ? { decision: decline ? "DECLINED" : "ALLOWED" }
+      : null,
   );
   const prisma = fakePrisma({
     deploymentSettings: { findUnique: async () => ({ prepaidPlansEnabled: !access }) },
@@ -48,8 +50,7 @@ function fixture({
     },
     userModelCredential: { findFirst: async () => (personalConnection ? personal : null) },
     secret: { findFirst: async () => ({ id: "secret", ciphertext: "fixture" }) },
-    aiDataConsent: { findFirst: hasConsent },
-    aiDataDecline: { findFirst: async () => (decline ? { recipientKey } : null) },
+    aiDataDecision: { findFirst: hasConsent },
   });
   const deps = executorDeps({
     prisma,

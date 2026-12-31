@@ -314,6 +314,8 @@ export async function completeRun(
   // Agent-to-agent work the chat stays read for is not news to the user either.
   if (
     runSendsFinishNotification(run.trigger) &&
+    // A shop hears of a customer when something waits for it, not at every answer.
+    !ctx.source.customerRun &&
     marksUnread &&
     notifyBody &&
     !completed.continuationRunId

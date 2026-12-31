@@ -118,22 +118,28 @@ describe("startMessagingRuntime", () => {
             thread: { id: "thread-bob" },
           };
         }),
+        update: vi.fn(async () => ({ channelPaused: null, channelInboundAt: null })),
       },
+      customerChannel: { findUnique: vi.fn(async () => null) },
+      messagingOutbound: { findMany: vi.fn(async () => []) },
+      run: { count: vi.fn(async () => 0) },
       externalMessage: {
         findFirst: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
         findUnique: vi.fn(async () => null),
-        create: vi.fn(async () => ({
+        count: vi.fn(async () => 0),
+        create: vi.fn(async ({ data }: { data: { kind: string; status: string } }) => ({
           id: "ext-msg-1",
           externalConversationId: "ext-conv-1",
           providerEventId: "222:21",
-          kind: "direct",
+          kind: data.kind,
           senderId: "222",
           senderName: "Bob",
           senderIsBot: false,
           content: "Are you free tomorrow?",
           voiceTranscripts: null,
           replyThreadId: null,
-          status: "received",
+          status: data.status,
           threadMessageId: "msg-1",
         })),
       },
@@ -236,7 +242,12 @@ describe("startMessagingRuntime", () => {
         botId: "bot-alice",
       },
     });
-    expect(teamChat.startAgentRun).toHaveBeenCalledWith("ext-msg-1", ["received"]);
+    // Bob is the owner's customer: the chat shows in their shop, and what he sends is answered together.
+    expect(prisma.externalConversation.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ channelPaused: false }) }),
+    );
+    expect(teamChat.scheduleAmbientIn).toHaveBeenCalled();
+    expect(teamChat.startAgentRun).not.toHaveBeenCalled();
     expect(directMessages.handle).not.toHaveBeenCalled();
 
     await runtime.stop();

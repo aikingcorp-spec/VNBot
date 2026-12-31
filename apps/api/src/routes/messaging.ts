@@ -22,6 +22,8 @@ import {
 } from "@rakazo/db";
 import { ZodError } from "zod";
 import { adminSelect, isVerifiedAdmin } from "../auth/admins.js";
+import { customerChatRoutes } from "../messaging/enterprise/customer-chats.js";
+import { zaloRoutes } from "../messaging/enterprise/zalo.js";
 import type { RouterContext } from "./context.js";
 
 async function canManageMessaging(deps: RouterContext["deps"], userId: string) {
@@ -43,6 +45,8 @@ export function messagingRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
   return {
     messaging: {
+      zalo: zaloRoutes(ctx),
+      customers: customerChatRoutes(ctx),
       installations: {
         list: authed.messaging.installations.list.handler(async ({ context }) => {
           if (!deps.messagingInstallations)

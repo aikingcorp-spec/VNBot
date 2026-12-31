@@ -6,6 +6,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { bestEffort } from "@rakazo/logging";
 import { appendPresetsOutsideCatalog } from "../../integrations/connect-app.js";
+import { appRestricted } from "../../integrations/connection-context.js";
 import type { ToolSearchSource } from "./tool-search.js";
 
 /** Shorter words ("use", "the", "app") would match the start of too many app names. */
@@ -78,8 +79,8 @@ export function appCatalogSource(
           : entry,
       );
     const extra = fallbackEntries ? await bestEffort("mcp preset catalog", fallbackEntries()) : [];
-    const entries = appendPresetsOutsideCatalog(managedEntries, extra ?? []).filter((entry) =>
-      connectable(entry.slug),
+    const entries = appendPresetsOutsideCatalog(managedEntries, extra ?? []).filter(
+      (entry) => connectable(entry.slug) && !appRestricted(context, entry.connectorId, entry.slug),
     );
     return { entries, incomplete: extra === undefined || results.includes(undefined) };
   };

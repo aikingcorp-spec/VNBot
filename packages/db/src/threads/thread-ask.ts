@@ -14,7 +14,6 @@ import {
   normalizeOneTimeCode,
 } from "@rakazo/contracts";
 import {
-  ACTIVE_RUN_STATUSES,
   approvalEffectStatusSources,
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
@@ -71,9 +70,8 @@ import {
   parseEditedInstructionsAnswer,
 } from "./outgoing-draft.js";
 import { resumePrompt } from "./resume-answers.js";
+import { STRATEGIC_INITIATIVE_NONCE_PREFIX } from "./run-analytics.js";
 import { createPendingSteeringRun, releaseUnreadHandovers } from "./thread-steering.js";
-
-export const STRATEGIC_INITIATIVE_NONCE_PREFIX = "strategic-initiative";
 
 /** A one-time answer longer than a saved value may be. Nothing is stored or echoed. */
 export class AnswerTooLongError extends Error {
@@ -226,7 +224,7 @@ async function commitAnswerRunInput(
       trigger: true,
       clientNonce: true,
       taskId: true,
-      task: { select: { prompt: true } },
+      prompt: true,
     },
   });
   // An answer resumes the run with its user's credentials and rules, so in a shared space only
@@ -517,8 +515,8 @@ async function commitAnswerRunInput(
       where: secretRequest,
       data: { status: "completed", result: DISMISSED_SECRET_RESULT },
     });
-    await tx.task.update({
-      where: { id: run.taskId },
+    await tx.run.update({
+      where: { taskId: run.taskId },
       data: {
         prompt: resumePrompt(
           run,
@@ -561,8 +559,8 @@ async function commitAnswerRunInput(
       )
       .concat(otherAnswer ? [`Other: ${otherAnswer}`] : [])
       .join("\n");
-    await tx.task.update({
-      where: { id: run.taskId },
+    await tx.run.update({
+      where: { taskId: run.taskId },
       data: {
         prompt: resumePrompt(
           { ...run, trigger: resumedTrigger },
@@ -691,7 +689,7 @@ export async function retireWaitingQuestionInTransaction(
     botId: input.botId,
     status: "waiting_input",
   };
-  const run = await tx.run.findFirst({ where, select: { taskId: true, userId: true } });
+  const run = await tx.run.findFirst({ where, select: { userId: true } });
   if (!run) return false;
   const messages = await tx.message.findMany({
     where: { threadId: input.threadId, runId: input.runId, role: "bot" },
@@ -749,10 +747,6 @@ export async function retireWaitingQuestionInTransaction(
   await tx.attempt.updateMany({
     where: { runId: input.runId, status: "waiting_input" },
     data: { status: "cancelled", finishedAt: now },
-  });
-  await tx.task.updateMany({
-    where: { id: run.taskId, runs: { none: { status: { in: [...ACTIVE_RUN_STATUSES] } } } },
-    data: { status: "cancelled" },
   });
   for (const question of questions) {
     await tx.message.update({ where: { id: question.id }, data: { blocks: question.stored } });

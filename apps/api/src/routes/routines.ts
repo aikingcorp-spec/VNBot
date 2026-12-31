@@ -2,9 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
 import {
   captureRoutineCreated,
-  eventFiltersAfterUpdate,
   firstWatchCheck,
-  hasRoutineEvents,
   isMcpEventRetryable,
   lockOwnerComputerApproval,
   McpEventRequestError,
@@ -22,6 +20,8 @@ import {
   runBeforeEnd,
   stableStringify,
   stopThreadRuns,
+  storedRoutineEvents,
+  storedWatchFilter,
   TRANSFERRED_WATCH_ERROR,
   transferredToolWatch,
   validateMcpRoutineEvent,
@@ -41,13 +41,12 @@ import {
   hasNonLegacySubscriptions,
   isNonLegacySubscription,
   legacyRoutineFromSubscriptions,
-  mergeSubscriptionsWithLegacy,
+  patchLegacySubscriptions,
   ROUTINE_TRIGGER_REQUIRED,
-  RoutineEmailSendersSchema,
-  RoutineEventFiltersSchema,
   RoutineSubscriptionsSchema,
   routineEventFiltersIssue,
   routineWatchNarrowable,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
@@ -59,6 +58,7 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  APP_ACCESS_REFUSAL,
   assertCanChangeBot,
   IsolationError,
   isPrivateBot,
@@ -67,7 +67,9 @@ import {
   Prisma,
   routineActorVisibleWhere,
   safeIsSpaceOwner,
+  subscriptionSnapshot,
   THREAD_LOCK_TRANSACTION_OPTIONS,
+  triggerAccountAccess,
   visibleBotWhere,
   withTransactionRetry,
 } from "@rakazo/db";
@@ -111,6 +113,8 @@ async function assertRoutineWatch(
     { ...actor, botId: bot.id },
     bot.computer,
   ).catch((error: unknown) => {
+    if (error instanceof RoutineWatchError && error.message === APP_ACCESS_REFUSAL)
+      throw new ClientRefusal("FORBIDDEN", APP_ACCESS_REFUSAL, "APP_ACCESS_REQUIRED");
     if (error instanceof RoutineWatchError) throw new ClientError("BAD_REQUEST", error.message);
     throw error;
   });
@@ -130,6 +134,7 @@ async function readMcpEvents<T>(read: () => Promise<T>): Promise<T> {
 async function assertAppTriggerSubscriptions(
   deps: RouterContext["deps"],
   actor: Actor,
+  botId: string,
   subscriptions: readonly RoutineSubscription[] | undefined,
 ): Promise<void> {
   const appSubs = subscriptions?.filter((sub) => sub.kind === "app") ?? [];
@@ -146,9 +151,10 @@ async function assertAppTriggerSubscriptions(
   const accountIds = [...new Set(appSubs.map((sub) => sub.accountId))];
   const accounts = await deps.prisma.externalTriggerAccount.findMany({
     where: { spaceId: actor.spaceId, userId: actor.userId, id: { in: accountIds } },
-    select: { id: true, provider: true, app: true },
+    select: { id: true, provider: true, app: true, externalAccountId: true },
   });
   const byId = new Map(accounts.map((a) => [a.id, a]));
+  const allowed = await triggerAccountAccess(deps.prisma, actor);
   for (const sub of appSubs) {
     const account = byId.get(sub.accountId);
     if (!account || account.provider !== sub.provider || account.app !== sub.app) {
@@ -158,6 +164,8 @@ async function assertAppTriggerSubscriptions(
         "TRIGGER_ACCOUNT_MISSING",
       );
     }
+    if (!allowed(account, botId))
+      throw new ClientRefusal("FORBIDDEN", APP_ACCESS_REFUSAL, "APP_ACCESS_REQUIRED");
   }
 }
 
@@ -413,7 +421,7 @@ export function routinesRoutes(ctx: RouterContext) {
           }
           await assertEmailTrigger(deps.prisma, deps.env.inboundEmailDomain, bot.id);
         }
-        await assertAppTriggerSubscriptions(deps, context.actor, events.subscriptions);
+        await assertAppTriggerSubscriptions(deps, context.actor, bot.id, events.subscriptions);
         await assertRoutineModel(deps, context.actor, input, codexCatalog);
         const data = routineRowData(
           context.actor,
@@ -425,13 +433,17 @@ export function routinesRoutes(ctx: RouterContext) {
           {
             ...data,
             watch: input.watch,
-            events: hasRoutineEvents(events) || hasNonLegacySubscriptions(events.subscriptions),
+            events: events.subscriptions.length > 0,
           },
           { end: true, nextRun: true },
         );
         if (endError) throw new ClientError("BAD_REQUEST", endError);
         if (binding && input.watch)
-          data.watch = { ...input.watch, ...binding } as Prisma.InputJsonValue;
+          data.watch = {
+            ...input.watch,
+            ...binding,
+            filter: events.eventFilters.watch ?? null,
+          } as Prisma.InputJsonValue;
         const row = await deps.prisma.routine.create({ data });
         if (events.subscriptions?.some((sub) => sub.kind === "app") && deps.appTriggers) {
           await bestEffort(
@@ -446,8 +458,8 @@ export function routinesRoutes(ctx: RouterContext) {
           change: "created",
           name: row.name,
           routine: {
-            webhookEnabled: row.webhookEnabled,
-            githubEnabled: row.githubEnabled,
+            webhookEnabled: events.webhookEnabled,
+            githubEnabled: events.githubEnabled,
             active: row.active,
           },
         });
@@ -477,36 +489,52 @@ export function routinesRoutes(ctx: RouterContext) {
         const active = input.active ?? existing.active;
         const crons = input.crons ?? existing.crons;
         const timezone = input.timezone ?? existing.timezone;
-        const previousWatch = parseRoutineWatch(existing.watch);
+        const storedWatch = existing.watch;
+        const previousWatch = parseRoutineWatch(storedWatch);
         const watch = input.watch === undefined ? previousWatch : input.watch;
-        const preservedWatchFilter =
-          input.eventFilters !== undefined
-            ? input.eventFilters.watch
-            : input.watch === undefined || routineWatchNarrowable(watch)
-              ? RoutineEventFiltersSchema.safeParse(existing.eventFilters).data?.watch
-              : undefined;
-        const fromSubscriptions =
+        const existingSubscriptions = storedRoutineEvents(existing);
+        if (
+          input.expectedSubscriptions !== undefined &&
+          stableStringify(input.expectedSubscriptions) !== stableStringify(existingSubscriptions)
+        ) {
+          throw new ClientError(
+            "CONFLICT",
+            "Routine triggers changed. Reopen the routine to review them.",
+          );
+        }
+        const previousFilter = storedWatchFilter(existing);
+        const previous = legacyRoutineFromSubscriptions(existingSubscriptions);
+        const nextSubscriptions =
+          input.subscriptions ?? patchLegacySubscriptions(existingSubscriptions, input);
+        if (nextSubscriptions && !RoutineSubscriptionsSchema.safeParse(nextSubscriptions).success)
+          throw new ClientError("BAD_REQUEST", "Invalid routine subscriptions.");
+        const subscriptions = nextSubscriptions ?? existingSubscriptions;
+        const { webhookEnabled, githubEnabled, emailSenders, messageProvider } =
+          legacyRoutineFromSubscriptions(subscriptions);
+        const watchFilter =
+          input.watch?.filter !== undefined
+            ? (input.watch.filter ?? undefined)
+            : input.eventFilters !== undefined
+              ? input.eventFilters.watch
+              : input.watch === undefined || routineWatchNarrowable(watch)
+                ? previousFilter
+                : undefined;
+        const requestedFilters =
           input.subscriptions !== undefined
-            ? legacyRoutineFromSubscriptions(input.subscriptions, preservedWatchFilter)
-            : undefined;
-        const webhookEnabled =
-          fromSubscriptions?.webhookEnabled ?? input.webhookEnabled ?? existing.webhookEnabled;
-        const githubEnabled =
-          fromSubscriptions?.githubEnabled ?? input.githubEnabled ?? existing.githubEnabled;
-        const messageProvider =
-          fromSubscriptions !== undefined
-            ? fromSubscriptions.messageProvider
-            : input.messageProvider === undefined
-              ? existing.messageProvider
-              : input.messageProvider;
-        const emailSenders =
-          fromSubscriptions !== undefined
-            ? fromSubscriptions.emailSenders
-            : input.emailSenders === undefined
-              ? existing.emailSenders
-              : input.emailSenders;
-        const existingSubscriptions =
-          RoutineSubscriptionsSchema.safeParse(existing.subscriptions).data ?? [];
+            ? input.eventFilters?.watch
+              ? { watch: input.eventFilters.watch }
+              : undefined
+            : input.eventFilters;
+        const issue =
+          requestedFilters &&
+          routineEventFiltersIssue(requestedFilters, {
+            webhookEnabled,
+            githubEnabled,
+            emailSenders,
+            messageProvider,
+            watch,
+          });
+        if (issue) throw new ClientError("BAD_REQUEST", issue.message);
         const existingNonLegacy = existingSubscriptions.filter(isNonLegacySubscription);
         const nextNonLegacy =
           input.subscriptions !== undefined
@@ -518,9 +546,9 @@ export function routinesRoutes(ctx: RouterContext) {
           stableStringify(nextNonLegacy) !== stableStringify(existingNonLegacy);
         // Webhook, GitHub, email, Space event, and app trigger deliveries run as the bot's creator and select only their routines.
         if (
-          ((webhookEnabled && !existing.webhookEnabled) ||
-            (githubEnabled && !existing.githubEnabled) ||
-            (emailSenders && emailSenders !== existing.emailSenders) ||
+          ((webhookEnabled && !previous.webhookEnabled) ||
+            (githubEnabled && !previous.githubEnabled) ||
+            (emailSenders && emailSenders !== previous.emailSenders) ||
             addsNonLegacyEvent) &&
           existing.userId !== bot.userId
         ) {
@@ -530,7 +558,7 @@ export function routinesRoutes(ctx: RouterContext) {
             "TRIGGER_CREATOR_REQUIRED",
           );
         }
-        if (emailSenders && emailSenders !== existing.emailSenders) {
+        if (emailSenders && emailSenders !== previous.emailSenders) {
           if (emailSenders === "domain" && isPublicEmailDomain(context.actor.email)) {
             throw new ClientError(
               "BAD_REQUEST",
@@ -540,45 +568,8 @@ export function routinesRoutes(ctx: RouterContext) {
           await assertEmailTrigger(deps.prisma, deps.env.inboundEmailDomain, bot.id);
         }
         if (input.subscriptions !== undefined) {
-          await assertAppTriggerSubscriptions(deps, context.actor, input.subscriptions);
+          await assertAppTriggerSubscriptions(deps, context.actor, bot.id, input.subscriptions);
         }
-        const triggers = {
-          webhookEnabled,
-          githubEnabled,
-          messageProvider,
-          emailSenders,
-          watch,
-        };
-        const requestedFilters = fromSubscriptions?.eventFilters ?? input.eventFilters;
-        const filterIssue =
-          requestedFilters && routineEventFiltersIssue(requestedFilters, triggers);
-        if (filterIssue) throw new ClientError("BAD_REQUEST", filterIssue.message);
-        const eventFilters = eventFiltersAfterUpdate(
-          existing,
-          requestedFilters,
-          triggers,
-          input.watch !== undefined,
-        );
-        const touchesEvents =
-          input.subscriptions !== undefined ||
-          input.webhookEnabled !== undefined ||
-          input.githubEnabled !== undefined ||
-          input.messageProvider !== undefined ||
-          input.emailSenders !== undefined ||
-          eventFilters !== undefined;
-        const nextSubscriptions = touchesEvents
-          ? (input.subscriptions ??
-            mergeSubscriptionsWithLegacy(existingNonLegacy, {
-              webhookEnabled,
-              githubEnabled,
-              messageProvider,
-              emailSenders: RoutineEmailSendersSchema.safeParse(emailSenders).data ?? null,
-              eventFilters:
-                eventFilters ??
-                RoutineEventFiltersSchema.safeParse(existing.eventFilters).data ??
-                {},
-            }))
-          : undefined;
         const modelProvider =
           input.modelProvider === undefined ? existing.modelProvider : input.modelProvider;
         const modelId = input.modelId === undefined ? existing.modelId : input.modelId;
@@ -621,11 +612,8 @@ export function routinesRoutes(ctx: RouterContext) {
           throw new ClientError("BAD_REQUEST", TRANSFERRED_WATCH_ERROR);
         const watchChanged =
           input.watch !== undefined &&
-          stableStringify(input.watch) !== stableStringify(previousWatch);
-        const watchFilterChanged =
-          eventFilters !== undefined &&
-          stableStringify(eventFilters.watch) !==
-            stableStringify(RoutineEventFiltersSchema.safeParse(existing.eventFilters).data?.watch);
+          stableStringify(parseRoutineWatch(input.watch)) !== stableStringify(previousWatch);
+        const watchFilterChanged = stableStringify(watchFilter) !== stableStringify(previousFilter);
         const sameMcpEvent =
           watch?.kind === "mcp" &&
           previousWatch?.kind === "mcp" &&
@@ -638,16 +626,7 @@ export function routinesRoutes(ctx: RouterContext) {
           watch.variant === previousWatch.variant;
         if (input.watch && !sameMcpEvent && !binding?.routeKey && !binding?.installId)
           binding = await validateWatch(input.watch, context.actor, bot);
-        if (
-          crons.length === 0 &&
-          !webhookEnabled &&
-          !githubEnabled &&
-          !messageProvider &&
-          !emailSenders &&
-          nextNonLegacy.length === 0 &&
-          !watch &&
-          !keepsUnreadableWatch
-        ) {
+        if (crons.length === 0 && subscriptions.length === 0 && !watch && !keepsUnreadableWatch) {
           throw new ORPCError("BAD_REQUEST", { message: ROUTINE_TRIGGER_REQUIRED });
         }
         if ((watch || keepsUnreadableWatch) && crons.length > 0) {
@@ -731,13 +710,7 @@ export function routinesRoutes(ctx: RouterContext) {
             crons,
             watch: keepsUnreadableWatch ? existing.watch : watch,
             nextRunAt,
-            events:
-              hasRoutineEvents({
-                webhookEnabled,
-                githubEnabled,
-                messageProvider,
-                emailSenders,
-              }) || nextNonLegacy.length > 0,
+            events: subscriptions.length > 0,
           },
           {
             end: input.endsAt !== undefined && endChanged,
@@ -776,6 +749,9 @@ export function routinesRoutes(ctx: RouterContext) {
               // computed from, so concurrent edits never silently overwrite
               // each other's prompt/name/notify/any other field.
               updatedAt: existing.updatedAt,
+              ...(nextSubscriptions !== undefined
+                ? { subscriptions: { equals: subscriptionSnapshot(existing.subscriptions) } }
+                : {}),
               ...(touchesModel
                 ? {
                     modelProvider: existing.modelProvider,
@@ -797,33 +773,29 @@ export function routinesRoutes(ctx: RouterContext) {
               notify: input.notify,
               inChat,
               sendToMessagingApp: input.sendToMessagingApp,
+              ...(input.removeGroup && { groupPost: Prisma.DbNull }),
               rememberItems: input.rememberItems,
               // Changing the prompt without this clears it (see the routines table's trigger).
               ...(computerPromptHash === undefined ? {} : { computerPromptHash }),
-              // Dual-write: inbound matching still queries the legacy columns.
               ...(nextSubscriptions === undefined
                 ? {}
                 : { subscriptions: nextSubscriptions as Prisma.InputJsonValue }),
-              webhookEnabled: fromSubscriptions?.webhookEnabled ?? input.webhookEnabled,
-              githubEnabled: fromSubscriptions?.githubEnabled ?? input.githubEnabled,
-              messageProvider:
-                fromSubscriptions !== undefined
-                  ? fromSubscriptions.messageProvider
-                  : input.messageProvider,
-              emailSenders:
-                fromSubscriptions !== undefined
-                  ? fromSubscriptions.emailSenders
-                  : input.emailSenders,
-              eventFilters: eventFilters as Prisma.InputJsonValue | undefined,
-              ...(touchesModel ? { modelProvider, modelId, thinkingLevel } : {}),
-              // Changing an MCP watch's interval preserves its subscription cursor.
-              ...(input.watch === undefined
+              ...(input.watch === undefined && (!watchFilterChanged || keepsUnreadableWatch)
                 ? {}
                 : {
-                    watch: input.watch
-                      ? ({ ...input.watch, ...binding } as Prisma.InputJsonValue)
+                    watch: watch
+                      ? ({
+                          ...(input.watch === undefined &&
+                          storedWatch &&
+                          typeof storedWatch === "object" &&
+                          !Array.isArray(storedWatch)
+                            ? storedWatch
+                            : { ...watch, ...binding }),
+                          filter: watchFilter ?? null,
+                        } as Prisma.InputJsonValue)
                       : Prisma.DbNull,
                   }),
+              ...(touchesModel ? { modelProvider, modelId, thinkingLevel } : {}),
               ...(watchChanged && !sameMcpEvent && !sameRestockTarget
                 ? { watchState: Prisma.DbNull }
                 : {}),
@@ -898,8 +870,8 @@ export function routinesRoutes(ctx: RouterContext) {
             change: routineEditChange(existing, row),
             name: row.name,
             routine: {
-              webhookEnabled: row.webhookEnabled,
-              githubEnabled: row.githubEnabled,
+              webhookEnabled,
+              githubEnabled,
               active: row.active,
             },
           });
@@ -934,7 +906,7 @@ export function routinesRoutes(ctx: RouterContext) {
         await deps.prisma.routine.delete({ where: { id: existing.id } });
         if (
           deps.appTriggers &&
-          RoutineSubscriptionsSchema.safeParse(existing.subscriptions).data?.some(
+          StoredRoutineSubscriptionsSchema.safeParse(existing.subscriptions).data?.some(
             (sub) => sub.kind === "app",
           )
         ) {

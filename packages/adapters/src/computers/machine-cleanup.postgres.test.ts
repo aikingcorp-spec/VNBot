@@ -5,6 +5,7 @@ import path from "node:path";
 import type {
   AdapterContext,
   ComputerRef,
+  SandboxProvider,
   UnreferencedMachine,
   UnreferencedMachineRecords,
 } from "@rakazo/adapter-kit";
@@ -19,6 +20,8 @@ import {
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { destroyBot } from "../bots/child-bots.js";
+import { BoatSandboxProvider } from "../providers/computer/boat/boat-sandbox.js";
+import { BoatSimulation } from "../providers/computer/boat/boat-simulation.test-support.js";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
 import {
   createDeadJobPruner,
@@ -27,7 +30,7 @@ import {
 } from "../runs/wakeups/wakeup.js";
 import { LocalAgentHomeStore } from "../storage/home.js";
 import { createIdleComputerSweeper, sleepComputerIfIdle } from "./computer-idle.js";
-import { provisionComputer } from "./computer-lifecycle.js";
+import { ComputerBusyError, provisionComputer } from "./computer-lifecycle.js";
 import { machineCleanupRecords, retryMachineCleanup } from "./machine-cleanup.js";
 import { recordUnreferencedMachine } from "./sandbox/sandbox-cleanup.js";
 
@@ -74,17 +77,17 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
   let sandbox: RecordingSandbox;
 
   const row = () => prisma.computer.findUniqueOrThrow({ where: { id: computerId } });
-  const queued = async () =>
-    (await db.pool.query("select 1 from graphile_worker._private_jobs where key = $1", [key]))
+  const queued = async (jobKey = key) =>
+    (await db.pool.query("select 1 from graphile_worker._private_jobs where key = $1", [jobKey]))
       .rowCount === 1;
   const cleanup = () => retryMachineCleanup({ prisma: db.prisma, sandbox }, machine);
   // As a run starts it: scoped to its Space, with the queue the deployment uses.
-  const start = () =>
+  const start = (provider: SandboxProvider = sandbox) =>
     runAsTenant({ spaceId: identity.spaceId, userId: identity.userId }, () =>
       provisionComputer(
         {
           prisma: db.prisma,
-          sandbox,
+          sandbox: provider,
           home: new LocalAgentHomeStore(dataDir),
           jobs,
           events: { append: vi.fn() } as unknown as ThreadEvents,
@@ -145,6 +148,43 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
     await jobs.close();
     await db.prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("fences a late create reply and lets the next boot reclaim the machine", async () => {
+    const api = new BoatSimulation();
+    api.routeTransfers();
+    const worker = () =>
+      new BoatSandboxProvider(
+        {
+          apiKey: "test-key",
+          unreferencedMachines: machineCleanupRecords(jobs),
+        },
+        api,
+      );
+    const where = { id: computerId };
+    await prisma.computer.update({ where, data: { kind: "boat" } });
+    const gate = api.hold("create", "after");
+    const pending = start(worker());
+    try {
+      await Promise.race([gate.reached, pending]);
+      const { pendingCreateKey } = await row();
+      expect(pendingCreateKey).toBeTruthy();
+      // Simulate another worker releasing an abandoned claim while the reply is delayed.
+      await prisma.computer.update({ where, data: { state: "stopped" } });
+      gate.release();
+      await expect(pending).rejects.toBeInstanceOf(ComputerBusyError);
+      expect(await row()).toMatchObject({ pendingCreateKey, providerRef: null, state: "stopped" });
+      const ref = await start(worker());
+      expect(api.creates).toHaveLength(1);
+      expect(await row()).toMatchObject({
+        pendingCreateKey: null,
+        providerRef: ref.id,
+        state: "running",
+      });
+      expect(await queued(machineCleanupJobKey("boat", ref.id))).toBe(false);
+    } finally {
+      gate.release();
+    }
   });
 
   it("waits out the start, keeps the machine a computer stores, and deletes one no computer kept", async () => {
@@ -287,16 +327,13 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
 
   it("waits for a live run even after the boot stamp has aged out", async () => {
     const { spaceId, botId, threadId, userId } = identity;
-    const task = await prisma.task.create({
-      data: { spaceId, botId, threadId, userId, prompt: "fixture", status: "queued" },
-    });
     await prisma.run.create({
       data: {
         spaceId,
         botId,
         threadId,
         userId,
-        taskId: task.id,
+        prompt: "fixture",
         status: "running",
         trigger: "user",
         leaseExpiresAt: new Date(Date.now() + 60_000),

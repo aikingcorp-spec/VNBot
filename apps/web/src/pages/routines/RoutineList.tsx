@@ -120,6 +120,7 @@ export function RoutineList({
         <button
           type="button"
           data-testid={previewVisible ? "routine-create-button" : undefined}
+          data-onboarding-target={previewVisible ? "routine" : undefined}
           onClick={onCreate}
           className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 text-start text-body text-foreground hover:bg-muted"
         >

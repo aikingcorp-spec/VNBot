@@ -83,9 +83,10 @@ function serverBundleOptions(outDir, inline) {
     platform: "node",
     format: "esm",
     target: "node24",
-    sourcemap: true,
+    sourcemap: !inline,
     // Stack traces need only the mappings; embedded sources would sit in every process's heap.
     sourcesContent: false,
+    ...(inline ? { minifyWhitespace: true, minifySyntax: true } : {}),
     define: {
       __RAKAZO_PROMPT_SOURCE_VERSION__: JSON.stringify(promptVersion),
       ...(!inline && pageRuntime !== null
@@ -99,6 +100,29 @@ function serverBundleOptions(outDir, inline) {
     conditions: ["node"],
     logLevel: "warning",
     plugins: [
+      {
+        name: "channel-bundle",
+        setup(builder) {
+          builder.onLoad(
+            { filter: /[\\/]messaging[\\/]zalo[\\/]enterprise[\\/]builtin\.ts$/ },
+            async ({ path: file }) => {
+              const { channelBuildOptions } = createRequire(
+                path.join(repoRoot, "apps/api/package.json"),
+              )("@rakazo/adapters/channel-build");
+              const result = await build(
+                channelBuildOptions(path.join(path.dirname(file), "child.ts")),
+              );
+              return {
+                contents: [
+                  `export const registryKey=${JSON.stringify(process.env.CHANNEL_REGISTRY_PUBLIC_KEY ?? "")};`,
+                  `export const registryUrl=${JSON.stringify(process.env.CHANNEL_REGISTRY_URL ?? "")};`,
+                  `export async function builtinChannel(){return ${JSON.stringify(result.outputFiles[0].text)}}`,
+                ].join("\n"),
+              };
+            },
+          );
+        },
+      },
       {
         name: "external-node-modules",
         setup(builder) {

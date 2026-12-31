@@ -66,23 +66,13 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
       const thread = await system.thread.create({
         data: { spaceId: me.spaceId, userId: me.userId, helperBotId: me.botId },
       });
-      const task = await system.task.create({
-        data: {
-          spaceId: me.spaceId,
-          botId: me.botId,
-          userId: me.userId,
-          threadId: thread.id,
-          prompt: "t",
-          status: "running",
-        },
-      });
       const run = await system.run.create({
         data: {
           spaceId: me.spaceId,
           botId: me.botId,
           userId: me.userId,
           threadId: thread.id,
-          taskId: task.id,
+          prompt: "t",
           status: "running",
           trigger: BACKGROUND_HELPER_TRIGGER,
           delegatedFromRunId,
@@ -184,13 +174,10 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
       authorUserId: userId,
       blocks: [{ kind: "text", text: "Compare the options" }],
     });
-    const task = await system.task.create({
-      data: { ...scope, prompt: "Compare", status: "completed" },
-    });
     const parent = await system.run.create({
       data: {
         ...scope,
-        taskId: task.id,
+        prompt: "Compare",
         trigger: "user",
         status: "completed",
         sourceMessageId: message.id,
@@ -202,7 +189,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
     const reports = () =>
       system.run.findMany({
         where: { threadId, trigger: "helper_result" },
-        include: { task: true },
+        omit: { prompt: false },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       });
     const deliver = (index: number, status: "completed" | "failed" | "stopped" = "completed") =>
@@ -242,7 +229,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
       const rows = await reports();
       expect(rows).toHaveLength(1);
       const wake = rows[0]!;
-      expect(wake.task.prompt.match(/finding-\d/g)).toEqual(helpers.map((_, i) => `finding-${i}`));
+      expect(wake.prompt.match(/finding-\d/g)).toEqual(helpers.map((_, i) => `finding-${i}`));
       expect(deps.jobs.enqueue).toHaveBeenCalledOnce();
       const origin = await loadRunOrigin(system, wake);
       expect(origin?.id).toBe(parent.id);
@@ -283,13 +270,13 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
       if (when === "before") await deliver(0);
       const ready = await reports();
       expect(ready).toHaveLength(1);
-      expect(ready[0]!.task.prompt).toContain("finding-0");
+      expect(ready[0]!.prompt).toContain("finding-0");
       await deliver(1);
       const all = await reports();
       expect(all).toHaveLength(2);
       const resumed = all.find(({ id }) => id !== ready[0]!.id)!;
-      expect(resumed.task.prompt).toContain("finding-1");
-      expect(resumed.task.prompt).not.toContain("finding-0");
+      expect(resumed.prompt).toContain("finding-1");
+      expect(resumed.prompt).not.toContain("finding-0");
     },
   );
 
@@ -328,7 +315,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
     const rows = await reports();
     expect(rows).toHaveLength(1);
     expect(rows[0]!.delegatedFromRunId).toBe(helpers[1]!.run.id);
-    expect(rows[0]!.task.prompt.match(/finding-\d/g)).toEqual(["finding-0", "finding-1"]);
+    expect(rows[0]!.prompt.match(/finding-\d/g)).toEqual(["finding-0", "finding-1"]);
   });
 
   it.each([false, true])(
@@ -348,7 +335,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
       await deliver(1);
       const rows = await reports();
       expect(rows).toHaveLength(1);
-      expect(rows[0]!.task.prompt).toContain('from="expired" status="failed"');
+      expect(rows[0]!.prompt).toContain('from="expired" status="failed"');
       expect(rows[0]!.delegatedFromRunId).toBe(helpers[answeredPrivately ? 0 : 1]!.run.id);
       expect((await loadRunOrigin(system, rows[0]!))?.id).toBe(parent.id);
     },
@@ -362,8 +349,8 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
     expect(deps.jobs.enqueue).toHaveBeenCalledOnce();
     const rows = await reports();
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.task.prompt).toContain("finding-0");
-    expect(rows[0]!.task.prompt).not.toContain("finding-1");
+    expect(rows[0]!.prompt).toContain("finding-0");
+    expect(rows[0]!.prompt).not.toContain("finding-1");
   });
 
   it.each(["chat", "parent", "expiry"])(
@@ -496,7 +483,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
       const rows = await reports();
       expect(rows).toHaveLength(1);
       const report = rows[0]!;
-      expect(report.task.prompt.match(/finding-\d/g)).toEqual(["finding-1", "finding-2"]);
+      expect(report.prompt.match(/finding-\d/g)).toEqual(["finding-1", "finding-2"]);
       expect(report.delegatedFromRunId).toBe(helpers[1]!.run.id);
       expect(
         (await system.run.findUniqueOrThrow({ where: { id: broken.run.id } })).helperReport,
@@ -536,8 +523,8 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
     const rows = await reports();
     expect(rows).toHaveLength(1);
     const wake = rows[0]!;
-    expect(wake.task.prompt).toContain('from="failed" status="failed">\nfinding-0');
-    expect(wake.task.prompt).toContain('from="ready" status="completed">\nfinding-1');
+    expect(wake.prompt).toContain('from="failed" status="failed">\nfinding-0');
+    expect(wake.prompt).toContain('from="ready" status="completed">\nfinding-1');
     expect(await system.steeringMessage.count({ where: { runId: wake.id, claimedAt: null } })).toBe(
       2,
     );
@@ -553,11 +540,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
     await deliver(0);
     const rows = await reports();
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.task.prompt.match(/finding-\d/g)).toEqual([
-      "finding-0",
-      "finding-1",
-      "finding-2",
-    ]);
+    expect(rows[0]!.prompt.match(/finding-\d/g)).toEqual(["finding-0", "finding-1", "finding-2"]);
     expect(deps.jobs.enqueue).toHaveBeenCalledOnce();
   });
 
@@ -574,7 +557,7 @@ describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)",
     await deliver(1);
     const rows = await reports();
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.task.prompt.match(/finding-\d/g)).toEqual(["finding-0"]);
+    expect(rows[0]!.prompt.match(/finding-\d/g)).toEqual(["finding-0"]);
     deps.jobs.enqueue.mockClear();
     await recovery.reconcileOnce();
     expect(deps.jobs.enqueue).toHaveBeenCalledWith(

@@ -1,5 +1,5 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
-import type { ModelTestResult, RunErrorKind } from "@rakazo/contracts";
+import type { ModelTestResult } from "@rakazo/contracts";
 import { ConnectionSetupError, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 import {
   ClientError,

@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import type { CatalogBrowse } from "./use-catalog-browse";
 import { useCatalogBrowse } from "./use-catalog-browse";
 
-it("excludes hidden apps from category search results and restores them under All", () => {
+it("finds apps and plugins only once something is typed", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   i18n.loadAndActivate({ locale: "en", messages: {} });
   const app = {
@@ -50,16 +50,14 @@ it("excludes hidden apps from category search results and restores them under Al
   const root = createRoot(document.createElement("div"));
   try {
     act(() => root.render(createElement(Probe)));
-    act(() => {
-      browse.setCategory("code");
-      browse.setQuery("orbit");
-    });
     expect(browse.catalogsReady).toBe(true);
-    expect(browse.pluginMatches).toEqual([]);
-    expect(browse.brandMatches).toEqual([]);
     expect(browse.visible).toEqual([]);
-    act(() => browse.setCategory(null));
+    expect(browse.pluginMatches).toEqual([]);
+    act(() => browse.setQuery("orbit"));
     expect(browse.strongMatches).toEqual([app]);
+    expect(browse.pluginMatches).toEqual([]);
+    act(() => browse.setQuery("data"));
+    expect(browse.pluginMatches.map(({ name }) => name)).toEqual(["data"]);
   } finally {
     act(() => root.unmount());
     vi.unstubAllGlobals();

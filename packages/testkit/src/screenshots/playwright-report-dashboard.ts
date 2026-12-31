@@ -1,5 +1,5 @@
 const MAX_HISTORY_LENGTH = 100;
-export const MAX_PLAYWRIGHT_SCREENSHOT_COUNT = 1_000;
+export const MAX_PLAYWRIGHT_SCREENSHOT_COUNT = 3_000;
 export const MAX_PLAYWRIGHT_SCREENSHOT_BYTES = 250 * 1024 * 1024;
 const SHARED_PAGE_STYLES = `
     :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #09090b; color: #fafafa; }
@@ -203,7 +203,7 @@ export function renderPlaywrightDashboard(history: PlaywrightRun[]): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark" />
-  <title>Playwright · Rakazo</title>
+  <title>Playwright · VNBot</title>
   <style>
     ${SHARED_PAGE_STYLES}
     body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top, #312e81 0, #09090b 34rem); }
@@ -244,7 +244,7 @@ export function renderPlaywrightDashboard(history: PlaywrightRun[]): string {
   <main>
     <header>
       <div>
-        <p class="eyebrow">Rakazo · browser checks</p>
+        <p class="eyebrow">VNBot · browser checks</p>
         <h1>Playwright</h1>
         <p class="subtitle">Persistent visual evidence and results from the emulated end-to-end suite.</p>
       </div>
@@ -476,7 +476,7 @@ function renderGalleryPage(input: GalleryInput): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark" />
-  <title>${mobile ? "Android screenshots" : "Run screenshots"} · Rakazo</title>
+  <title>${mobile ? "Android screenshots" : "Run screenshots"} · VNBot</title>
   <style>
     ${SHARED_PAGE_STYLES}
     body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top, #312e81 0, #09090b 36rem); }
@@ -527,7 +527,7 @@ function renderGalleryPage(input: GalleryInput): string {
   <main>
     <header>
       <div>
-        <p class="eyebrow">Rakazo · visual review</p>
+        <p class="eyebrow">VNBot · visual review</p>
         <h1>${mobile ? "Android screenshots" : input.pullRequestNumber ? `PR #${input.pullRequestNumber} screenshots` : "Run screenshots"}</h1>
         ${mobile ? "" : '<p class="subtitle">Review intentional checkpoints separately from automatic failure captures.</p>'}
       </div>

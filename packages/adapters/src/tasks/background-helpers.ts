@@ -226,22 +226,12 @@ export async function startBackgroundHelper(
       },
       select: { id: true },
     });
-    const task = await tx.task.create({
-      data: {
-        spaceId: run.spaceId,
-        botId: bot.id,
-        threadId: helperThread.id,
-        userId: run.userId,
-        prompt: helperPrompt(input),
-        status: "queued",
-      },
-    });
     const helperRun = await tx.run.create({
       data: {
         spaceId: run.spaceId,
         botId: bot.id,
         threadId: helperThread.id,
-        taskId: task.id,
+        prompt: helperPrompt(input),
         userId: run.userId,
         status: "queued",
         trigger: BACKGROUND_HELPER_TRIGGER,
@@ -609,19 +599,11 @@ export async function returnHelperOutcome(deps: HelperDeps, run: HelperRun, outc
     const privateIds = new Set(replies.filter(containsPrivateAnswer).map(({ runId }) => runId));
     const eligible = privateIds.size ? results.filter(({ id }) => privateIds.has(id)) : results;
     const anchorId = (eligible.find((result) => !result.cancelled) ?? eligible[0]!).id;
-    const task = await tx.task.create({
-      data: {
-        ...scope,
-        threadId: card.threadId,
-        prompt: helperReportPrompt(results, siblings.length > pending.length),
-        status: "queued",
-      },
-    });
     const wake = await tx.run.create({
       data: {
         ...scope,
         threadId: card.threadId,
-        taskId: task.id,
+        prompt: helperReportPrompt(results, siblings.length > pending.length),
         status: "queued",
         trigger: HELPER_RESULT_TRIGGER,
         delegatedFromRunId: anchorId,

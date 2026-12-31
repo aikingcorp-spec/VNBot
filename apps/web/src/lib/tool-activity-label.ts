@@ -49,6 +49,20 @@ const APPROVAL_CARD_TITLES: readonly Line[] = [
   [/^Create group “(.+)”\?$/su, (name) => t`Create group “${name}”?`],
   [/^Update group “(.+)”\?$/su, (name) => t`Update group “${name}”?`],
   [/^Change the model of (.+)\?$/su, (name) => t`Change the model of ${name}?`],
+  [
+    /^Change how your bot looks after customers\?$/u,
+    () => t`Change how your bot looks after customers?`,
+  ],
+  [
+    /^Change how your bot treats this customer\?$/u,
+    () => t`Change how your bot treats this customer?`,
+  ],
+  [
+    /^Post to (.+) on this schedule without asking again\?$/u,
+    (group) => t`Post to ${group} on this schedule without asking again?`,
+  ],
+  [/^Send this to your group\?$/u, () => t`Send this to your group?`],
+  [/^Send this to your customer\?$/u, () => t`Send this to your customer?`],
   [/^Schedule “(.+)” for (.+)\?$/su, (name, bot) => t`Schedule “${name}” for ${bot}?`],
   [/^Replace the instructions of (.+)\?$/su, (name) => t`Replace the instructions of ${name}?`],
 ];
@@ -122,6 +136,42 @@ function argumentName(name: string): string | undefined {
       return t({ message: "Subject", context: "approval card field" });
     case "Query":
       return t({ message: "Search for", context: "approval card field" });
+    case "Report from your data":
+      return t`Report from your data`;
+    case "Customer":
+      return t`Customer`;
+    case "Channel":
+      return t({ message: "Channel", context: "approval card field" });
+    case "If the bot breaks down":
+      return t({ message: "If the bot breaks down, it says", context: "approval card field" });
+    case "Forgets the answer to":
+      return t({ message: "Forgets the answer to", context: "approval card field" });
+    case "The bot answers":
+      return t({ message: "The bot answers", context: "approval card field" });
+    case "About this customer":
+      return t({ message: "About this customer", context: "approval card field" });
+    case "New customers wait for you":
+      return t({ message: "New customers wait for you", context: "approval card field" });
+    case "AI pictures for customers":
+      return t({ message: "AI pictures for customers", context: "approval card field" });
+    case "Pictures a day for one customer":
+      return t({ message: "Pictures a day for one customer", context: "approval card field" });
+    case "Pictures a day":
+      return t({ message: "Pictures a day", context: "approval card field" });
+    case "Tells customers":
+      return t({ message: "Tells customers", context: "approval card field" });
+    case "Files":
+      return t({ message: "Files", context: "approval card field" });
+    case "Files for customers":
+      return t({ message: "Files customers can get", context: "approval card field" });
+    case "Product details shown":
+      return t({ message: "Product details customers can hear", context: "approval card field" });
+    case "You read every reply":
+      return t({ message: "You read every reply first", context: "approval card field" });
+    case "Suggests writing first":
+      return t({ message: "Suggests writing to customers later", context: "approval card field" });
+    case "Replies a day":
+      return t({ message: "Most replies a day", context: "approval card field" });
     case "Method":
       return t({ message: "Method", context: "approval card field" });
     default:
@@ -340,6 +390,28 @@ export function usingKnownTool(toolId: string, activity?: string): string {
       return t`Checking what I remember`;
     case "list_fleet":
       return t`Checking your bots`;
+    case "shop_products":
+      return t`Looking up the shop's products`;
+    case "send_shop_file":
+      return t`Sending a shop file`;
+    case "read_customer_file":
+      return t`Reading the customer's file`;
+    case "ask_shop":
+      return t`Asking the shop`;
+    case "make_customer_image":
+      return t`Making a picture for the customer`;
+    case "note_customer":
+      return t`Noting what the customer needs`;
+    case "shop_overview":
+      return t`Checking the shop`;
+    case "shop_care":
+      return t`Reading customer care`;
+    case "message_customer":
+      return t`Sending to the customer`;
+    case "shop_customer":
+      return t`Changing how one customer is treated`;
+    case "shop_setup":
+      return t`Changing customer care`;
     case "update_bot":
     case "organize_bot":
     case "set_child_bot_model":

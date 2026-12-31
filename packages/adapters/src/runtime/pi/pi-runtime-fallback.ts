@@ -93,7 +93,7 @@ export interface FallbackStreamState {
   retriesEmptyReply?(): boolean;
   requiresImageInput(): boolean;
   onRetrying?(active: boolean): void;
-  onSwitch(target: RuntimeModelTarget): Promise<void>;
+  onSwitch(target: RuntimeModelTarget, backupReason?: string): Promise<void>;
   onContextLimit(contextWindow: number): void;
   /**
    * The context a backup's own context policy would send on its first call. The policy shortens
@@ -336,7 +336,7 @@ export function fallbackAwareModelStream(
     const next = await nextBackup(current);
     if (!next || signalAborted()) return false;
     state.messagesBeforeSwitch = context.messages.length;
-    await state.onSwitch(next);
+    await state.onSwitch(next, state.primaryFailure);
     if (!signalAborted()) setRetrying(true);
     return true;
   };
@@ -744,7 +744,6 @@ export function fallbackAwareModelStream(
           }
           if (event.type === "done") {
             sizingFailure = undefined;
-            state.primaryFailure = undefined;
             state.backupOutcomes.delete(modelTargetKey(target.config));
             if (
               event.message.stopReason === "length" &&
@@ -847,6 +846,8 @@ export function fallbackAwareModelStream(
               // attempt is empty does the reply pass through. Its thinking is discarded with
               // `buffered`, so nothing of a repeated call reaches the transcript.
               getLogger().info("model.empty_reply", {
+                outputTokens: event.message.usage.output,
+                contentTypes: event.message.content.map((part) => part.type),
                 runId: state.request.runId,
                 provider: target.config.provider,
                 model: target.config.id,
@@ -865,6 +866,12 @@ export function fallbackAwareModelStream(
                 restart = true;
                 break;
               }
+              const reason = "Provider returned an empty response";
+              if (runsRequestModel) {
+                state.primaryFailure = `${reason} (${target.config.provider} ${target.config.id})`;
+              } else {
+                recordFailure(target, reason);
+              }
               const switched = await switchToNext(target);
               if (failIfAborted(target)) return;
               if (switched) {
@@ -873,6 +880,7 @@ export function fallbackAwareModelStream(
                 break;
               }
             }
+            state.primaryFailure = undefined;
             // A completed tool call or final-only reply can be the first usable output.
             setRetrying(false);
             for (const pending of buffered) output.push(pending);

@@ -5,6 +5,8 @@ import { APIError } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { accountSecurity, signedBearer } from "./account-security.js";
+import { createRemoteDeviceKey } from "./enterprise/remote-device-key.js";
+import { issueRemoteEnterTicket } from "./enterprise/remote-enter-ticket.js";
 import { identityConfirmation } from "./identity-confirmation.js";
 import type { IdentityExchangeConfig } from "./identity-exchange.js";
 import {
@@ -13,8 +15,6 @@ import {
   issueIdentityProof,
   verifyIdentityProof,
 } from "./identity-exchange.js";
-import { createRemoteDeviceKey } from "./remote-device-key.js";
-import { issueRemoteEnterTicket } from "./remote-enter-ticket.js";
 
 const keys = generateKeyPairSync("ed25519");
 const issuer = {

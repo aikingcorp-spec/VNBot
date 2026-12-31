@@ -12,22 +12,24 @@ import { signOut } from "../../lib/auth/sign-out";
 import { holdSsoAutoStart } from "../../lib/auth/sso-auto-start";
 import { runSessionSsoFlow } from "../../lib/auth/sso-flow";
 import { clearComposerDrafts } from "../../lib/composer/composer-draft";
+import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../lib/enterprise/remote-frame";
 import { useSave } from "../../lib/query/query";
 import { authErrorText, errorText } from "../../lib/query/user-error";
-import { isInsideRemoteFrame, requestRemoteHostSwitch } from "../../lib/remote-frame";
 import { Notice } from "../Notice";
 import { SettingsRow } from "../settings/SettingsRows";
 
 export function AccountAccess({
   onSecurity,
   isMachineOwner = true,
+  isHostedService = false,
 }: {
   onSecurity?: (security: AccountSecurity) => void;
   isMachineOwner?: boolean;
+  isHostedService?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const inRemoteFrame = isInsideRemoteFrame();
-  if (!isMachineOwner) {
+  if (!isMachineOwner && !isHostedService) {
     return <LeaveHostAccess onSecurity={onSecurity} />;
   }
   if (inRemoteFrame) {

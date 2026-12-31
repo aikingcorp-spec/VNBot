@@ -1,4 +1,6 @@
 export const RU_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "Закройте другое приложение VNBot, прежде чем запускать этот сервер.",
   "Can’t reach VNBot Cloud": "Не удаётся подключиться к VNBot Cloud",
   "Can’t reach {host}": "Не удаётся подключиться к {host}",
   "Reconnecting…": "Повторное подключение…",
@@ -257,6 +259,8 @@ export const RU_MESSAGES: Record<string, string> = {
   Help: "Справка",
   "Keyboard Shortcuts": "Сочетания клавиш",
   "Your data stays on this computer.": "Ваши данные остаются на этом компьютере.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Ваши боты работают на серверах VNBot, даже когда этот компьютер выключен.",
   "Connect to a server you or your team already run.":
     "Подключитесь к серверу, который уже работает у вас или вашей команды.",
   "VNBot needs Docker Desktop to run on this computer.":

@@ -60,6 +60,7 @@ import {
   failedProvision,
   needsOriginalDisk,
   needsWorkspaceRestore,
+  pendingComputerCreate,
   provisionRollback,
   readComputerDiskState,
 } from "./computer-recovery.js";
@@ -417,6 +418,8 @@ export async function provisionComputer(
       id: computerId,
       ...claimWhere,
       ...(pendingRevoke && { controlLeaseId: pendingRevoke, controlLeaseExpiresAt: new Date(0) }),
+      // A start this one reclaims from may have marked its new machine since it was read.
+      pendingCreateKey: existing.pendingCreateKey,
       restorePending: existing.restorePending,
       restoreRetryAt: existing.restoreRetryAt,
       maintenanceId: existing.maintenanceId ?? null,
@@ -495,15 +498,23 @@ export async function provisionComputer(
     await mkdir(homePath, { recursive: true });
     await onProgress?.("recreating");
     const owner = await computerOwnerLocale(deps.prisma, existing.userId);
-    const markIncomplete = () =>
+    const markBoot = (
+      data:
+        | { restorePending: true }
+        | Pick<typeof existing, "pendingCreateKey" | "pendingCreateTemplate">,
+    ) =>
       bootClaim.serialize(async (where) => {
-        incomplete = true;
         const claim = await deps.prisma.computer.updateMany({
           where,
-          data: { restorePending: true, updatedAt: where.updatedAt },
+          data: { ...data, updatedAt: where.updatedAt },
         });
-        if (claim.count !== 1) throw busy("restore_claim_lost");
+        if (claim.count !== 1) throw busy("boot_claim_lost");
       });
+    const creation = pendingComputerCreate(existing, markBoot);
+    const markIncomplete = () => {
+      incomplete = true;
+      return markBoot({ restorePending: true });
+    };
     const provisionAt = (
       startSize: ComputerSize | undefined,
       useTrial = trial,
@@ -516,6 +527,7 @@ export async function provisionComputer(
             {
               botId: existing.homeKey,
               homePath,
+              beginCreate: creation.begin,
               providerRef: existing.providerRef ?? undefined,
               providerKind: existing.kind,
               ...(resumeOnly && { resumeOnly }),
@@ -563,6 +575,7 @@ export async function provisionComputer(
       // A slow provider may have returned the same guest a successor has already resumed.
       if (isAbandonedLifecycleClaim(bootClaim.current().updatedAt) && !(await bootClaim.renew()))
         throw busy("boot_claim_lost");
+      await creation.finish();
       return machine;
     };
     // Mark a replacement before using it so the next boot can recover an interrupted restore.

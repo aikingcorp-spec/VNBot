@@ -18,6 +18,8 @@ import { expect, it } from "vitest";
 import {
   assembleNativeBundle,
   importSpecifiers,
+  isUnusedRuntimeFile,
+  packageRunsOnTarget,
   parseNativeBuildArgs,
   vendorWindowsRuntimeDlls,
 } from "../../scripts/build-native.mjs";
@@ -438,6 +440,91 @@ it("keeps the database package links when the workspace uses a shared pnpm store
     await assembleNativeBundle(request(fixture));
     const linked = await realpath(path.join(fixture.output, "packages/db/node_modules/dep"));
     expect(linked.startsWith(`${fixture.output}${path.sep}`)).toBe(true);
+  } finally {
+    await rm(fixture.root, { recursive: true, force: true });
+  }
+});
+
+it("drops build-only maps, types, foreign platform packages, pg bitcode, and non-Postgres Prisma files", async () => {
+  const fixture = await fixtureRepo();
+  try {
+    const depDir = path.join(fixture.repo, "node_modules/.pnpm/dep@1.0.0/node_modules/dep");
+    const prismaRuntime = path.join(
+      fixture.repo,
+      "node_modules/.pnpm/dep@1.0.0/node_modules/@prisma/client/runtime",
+    );
+    const foreignArch = path.join(
+      fixture.repo,
+      "node_modules/.pnpm/foreign@1.0.0/node_modules/foreign",
+    );
+    const tsPkg = path.join(
+      fixture.repo,
+      "node_modules/.pnpm/typescript@7.0.2/node_modules/typescript",
+    );
+    await writeFile(path.join(depDir, "index.js.map"), "{}");
+    await writeFile(path.join(depDir, "index.d.ts"), "export {};\n");
+    await mkdir(prismaRuntime, { recursive: true });
+    await writeFile(
+      path.join(prismaRuntime, "query_compiler_fast_bg.postgresql.wasm-base64.mjs"),
+      "export {};\n",
+    );
+    await writeFile(
+      path.join(prismaRuntime, "query_compiler_fast_bg.mysql.wasm-base64.mjs"),
+      "export {};\n",
+    );
+    await mkdir(foreignArch, { recursive: true });
+    await writeFile(
+      path.join(foreignArch, "package.json"),
+      JSON.stringify({ name: "foreign", os: ["win32"], cpu: ["ia32"] }),
+    );
+    await mkdir(tsPkg, { recursive: true });
+    await writeFile(path.join(tsPkg, "package.json"), JSON.stringify({ name: "typescript" }));
+    await symlink("../../foreign@1.0.0/node_modules/foreign", path.join(depDir, "..", "foreign"));
+    await symlink(
+      "../../typescript@7.0.2/node_modules/typescript",
+      path.join(depDir, "..", "typescript"),
+    );
+    await writeFile(path.join(fixture.repo, "apps/web/dist/app.js"), "export {};\n");
+    await writeFile(path.join(fixture.repo, "apps/web/dist/app.js.map"), "{}");
+    await mkdir(path.join(fixture.postgres, "lib/bitcode"), { recursive: true });
+    await writeFile(path.join(fixture.postgres, "lib/bitcode/jit.bc"), "bc");
+    await mkdir(path.join(fixture.postgres, "share/man/man1"), { recursive: true });
+    await writeFile(path.join(fixture.postgres, "share/man/man1/psql.1"), "man");
+
+    await assembleNativeBundle(request(fixture));
+
+    const outDep = path.join(fixture.output, "node_modules/.pnpm/dep@1.0.0/node_modules/dep");
+    await expect(lstat(path.join(outDep, "index.js.map"))).rejects.toThrow();
+    await expect(lstat(path.join(outDep, "index.d.ts"))).rejects.toThrow();
+    await expect(
+      lstat(
+        path.join(
+          fixture.output,
+          "node_modules/.pnpm/dep@1.0.0/node_modules/@prisma/client/runtime/query_compiler_fast_bg.postgresql.wasm-base64.mjs",
+        ),
+      ),
+    ).resolves.toBeDefined();
+    await expect(
+      lstat(
+        path.join(
+          fixture.output,
+          "node_modules/.pnpm/dep@1.0.0/node_modules/@prisma/client/runtime/query_compiler_fast_bg.mysql.wasm-base64.mjs",
+        ),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      lstat(path.join(fixture.output, "node_modules/.pnpm/foreign@1.0.0")),
+    ).rejects.toThrow();
+    await expect(
+      lstat(path.join(fixture.output, "node_modules/.pnpm/typescript@7.0.2")),
+    ).rejects.toThrow();
+    await expect(lstat(path.join(fixture.output, "apps/web/dist/app.js.map"))).rejects.toThrow();
+    await expect(lstat(path.join(fixture.output, "pg/lib/bitcode"))).rejects.toThrow();
+    await expect(lstat(path.join(fixture.output, "pg/share/man"))).rejects.toThrow();
+
+    expect(packageRunsOnTarget({ os: ["darwin"], cpu: ["x64"] }, "darwin", "universal")).toBe(true);
+    expect(packageRunsOnTarget({ os: ["linux"], cpu: ["arm64"] }, "linux", "x64")).toBe(false);
+    expect(isUnusedRuntimeFile("node_modules/prisma/build/studio.js")).toBe(true);
   } finally {
     await rm(fixture.root, { recursive: true, force: true });
   }

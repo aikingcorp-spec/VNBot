@@ -201,6 +201,8 @@ it("opens integrations and keeps the existing account actions and links", async 
     "Settings",
     "Skills",
     "Artifacts",
+    "Shop",
+    "Dashboard",
     "Mail",
     "Calendar",
     "CRM",

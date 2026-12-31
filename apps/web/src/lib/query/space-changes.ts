@@ -31,6 +31,8 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["connections", "catalog"],
     ["connections", "list"],
     ["connections", "tools"],
+    ["messaging", "zalo"],
+    ["messaging", "customers"],
   ],
   memory: [
     ["memory", "providerConfig"],
@@ -59,6 +61,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["routines", "history"],
     ["usage", "breakdown"],
     ["mail", "threads"],
+    ["messaging", "customers"],
   ],
   routines: [
     ["routines", "list"],

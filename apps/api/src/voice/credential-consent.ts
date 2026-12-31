@@ -4,7 +4,7 @@ import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 
 export async function hasCredentialVoiceConsent(
-  prisma: Pick<PrismaClient, "aiDataConsent">,
+  prisma: Pick<PrismaClient, "aiDataDecision">,
   actor: Pick<Actor, "userId" | "spaceId">,
   provider: string,
   credential: string,
@@ -16,11 +16,12 @@ export async function hasCredentialVoiceConsent(
     baseUrl: voiceEndpoint(provider, credential, operation),
   });
   if (!recipient) return true;
-  const allowed = await prisma.aiDataConsent.findFirst({
+  const allowed = await prisma.aiDataDecision.findFirst({
     where: {
       userId: actor.userId,
       spaceId: actor.spaceId,
       version: AI_DISCLOSURE_VERSION,
+      decision: "ALLOWED",
       recipientKey: recipient.key,
     },
     select: { recipientKey: true },

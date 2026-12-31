@@ -33,7 +33,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, enrichLogContext, getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
-import { queuePrepaidComputerChecks } from "../../billing/transfer-reconciliation.js";
+import { queuePrepaidComputerChecks } from "../../billing/enterprise/transfer-reconciliation.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
 import { settleCallRequest } from "../../calls/call-request.js";
 import type {
@@ -57,7 +57,7 @@ import {
 import {
   cleanUpIdleTrialComputer,
   scheduleIdleTrialComputer,
-} from "../../computers/idle-trial-computer.js";
+} from "../../computers/enterprise/idle-trial-computer.js";
 import { retryMachineCleanup } from "../../computers/machine-cleanup.js";
 import { deleteRetiredMemberComputer } from "../../computers/member-computers.js";
 import {
@@ -81,8 +81,10 @@ import {
   submitConversation,
 } from "../../memory/conversation-submission.js";
 import type { MemoryProviderResolver } from "../../memory/memory-provider-factory.js";
+import { customerActionDue } from "../../messaging/customers/enterprise/customer-actions.js";
 import { settleInboundMessage } from "../../messaging/intake/settle-inbound.js";
 import type { MessagingDelivery } from "../../messaging/messaging-delivery.js";
+import { outboundThreadSpace } from "../../messaging/outbound-space.js";
 import type { TeamChat } from "../../messaging/team-chat/team-chat.js";
 import type { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { pollPurchase } from "../../payments/purchase-poll.js";
@@ -350,11 +352,7 @@ export function createBackgroundJobHandlers(deps: {
           where: { id: outboundId },
           select: { threadId: true, identityId: true },
         });
-        if (outbound?.threadId)
-          return deps.prisma.thread.findUnique({
-            where: { id: outbound.threadId },
-            select: { spaceId: true },
-          });
+        if (outbound?.threadId) return outboundThreadSpace(deps.prisma, outbound.threadId);
         return outbound?.identityId
           ? deps.prisma.messagingIdentity.findUnique({
               where: { id: outbound.identityId },
@@ -468,6 +466,17 @@ export function createBackgroundJobHandlers(deps: {
         }),
       );
       await deps.teamChat?.ambientJob(conversationId);
+    },
+    "customer.action": async ({ actionId }) => {
+      await holdForSpaceOf(() =>
+        deps.prisma.customerAction.findUnique({
+          where: { id: actionId },
+          select: { spaceId: true },
+        }),
+      );
+      await runAsSystem("act on a shop's customer request", () =>
+        customerActionDue(deps, actionId),
+      );
     },
     "routine.wakeup": asOwner(routine, async (payload, _execution, { spaceId }) => {
       // nextRunAt stays due. Reconciliation republishes it on resume, without a pause

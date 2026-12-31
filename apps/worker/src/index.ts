@@ -71,6 +71,7 @@ import {
   RunWorkerHost,
   resolvePiSessionRoot,
   resolveSandboxProvider,
+  runHostingMode,
   runRuntimeEnvFromProcess,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
@@ -234,7 +235,12 @@ async function main() {
     unreferencedMachines: machineCleanupRecords(jobs),
     remoteDiskHome: home instanceof RemoteDiskAgentHomeStore ? home : undefined,
   });
-  const { messaging, installations: messagingInstallations } = configuredMessaging({
+  const { messaging, channel, isActive } = configuredMessaging({
+    channel: {
+      realtime,
+      encryptionKey: env.encryptionKey,
+      origin: messagingEnv.inboundOrigin ?? env.webOrigin,
+    },
     prisma,
     secrets,
     jobs,
@@ -312,6 +318,10 @@ async function main() {
         })
       : undefined;
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {
+    hostingMode: runHostingMode(
+      identityExchangeKind === "issuer" ||
+        (identityExchangeKind !== "local" && Boolean(process.env.RAKAZO_REMOTE_ACCESS?.trim())),
+    ),
     analytics,
     appTriggers,
     experiments,
@@ -337,9 +347,7 @@ async function main() {
     lifecycleEmail,
     accountingNotice: accountingNotices?.deliver,
     messaging,
-    isMessagingInstallationActive: messagingInstallations
-      ? (id: string) => messagingInstallations.isActive(id)
-      : undefined,
+    isMessagingInstallationActive: isActive,
     cloudAgent,
     // Device sockets live in an API process; the worker forwards to whichever one holds it.
     userDevices: withHostComputerScreen(
@@ -429,6 +437,7 @@ async function main() {
     },
     { messagingDelivery, teamChat },
   );
+  const stopChannels = await channel?.startWorker(env.dataDir);
   let stopHealth: (() => Promise<void>) | undefined;
   let stopping = false;
   let stopped: Promise<void> | undefined;
@@ -458,6 +467,7 @@ async function main() {
           if (stillRunning) throw new Error("A bot computer did not finish saving and stopping.");
         } else await drained;
         await email?.drain?.();
+        await stopChannels?.();
         await messaging?.shutdown?.();
         await accountEmail?.drain?.();
         await closeServerFoundation(foundation, { jobs, connectors });

@@ -106,7 +106,13 @@ function rpcOf(spaceId: string) {
       list: async ({ inbox }: { inbox?: boolean }) => {
         if (rosterHeld) await rosterHeld;
         const { bots, groups, botSections } = bootstrapOf(spaceId);
-        return { current: { bots, groups, botSections }, spaces: inbox ? inboxSpaces : [] };
+        return {
+          current: { bots, groups, botSections },
+          spaces: inbox ? inboxSpaces : [],
+          firstBotDue: !Object.values(server).some(
+            ({ bots, groups }) => bots.length || groups.length,
+          ),
+        };
       },
     },
     bots: { listArchived: async () => [] },
@@ -928,6 +934,20 @@ describe("a first load that fails", () => {
     const me = bootstrapOf("personal").me;
     await vi.waitFor(() => expect(shell.me).toEqual(me));
     expect(state.applyAccount).toHaveBeenCalledWith(me);
+  });
+
+  it("still takes a new account to onboarding when a second re-read overtakes the first", async () => {
+    server = { personal: { bots: [], groups: [] } };
+    state.take.mockRejectedValueOnce(new Error("signed out when asked"));
+    const answerRoster = holdRoster();
+    await openApp("/app");
+    // The live updates open with a signal, whose re-read leaves archived chats out.
+    act(() => void shell.refreshBots());
+    await act(async () => {
+      answerRoster();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(window.location.pathname).toBe("/onboarding");
   });
 });
 

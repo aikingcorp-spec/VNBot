@@ -2,7 +2,10 @@ import {
   GooglePlayBillingProvider,
   googlePlayBillingConfigFromEnv,
 } from "./google-play/google-play-billing.js";
-import { SepayBillingProvider, sepayBillingConfigFromEnv } from "./sepay/sepay-billing.js";
+import {
+  SepayBillingProvider,
+  sepayBillingConfigFromEnv,
+} from "./sepay/enterprise/sepay-billing.js";
 import { StripeBillingProvider, stripeBillingConfigFromEnv } from "./stripe/stripe-billing.js";
 
 export function configuredBillingProviders(

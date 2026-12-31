@@ -11,6 +11,9 @@ export const ConnectionSchema = z.object({
   createdAt: z.string(),
   organization: z.boolean().optional(),
   manageable: z.boolean().optional(),
+  allBots: z.boolean().optional(),
+  /** The selected bots visible in this Space. */
+  botIds: z.array(Id).optional(),
   /** Also a chat app people can use on this deployment, even when its catalog is unavailable. */
   chatApp: z.boolean().optional(),
 });

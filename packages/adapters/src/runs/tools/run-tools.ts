@@ -6,6 +6,7 @@ import {
   isInternalTermination,
   isTerminatingReplyResult,
 } from "../../approvals/approval-effect.js";
+import { appendOutsideText } from "../../approvals/review-target-sources.js";
 import { isOwnUsageChat, readUsage, readUsageRefusal } from "../../billing/read-usage.js";
 import {
   READ_USAGE,
@@ -21,6 +22,9 @@ import {
   meetingTranscriptArgs,
   READ_MEETING_TRANSCRIPT,
 } from "../../meetings/meeting-chat.tool-definition.js";
+import { customerToolHandlers } from "../../messaging/customers/enterprise/customer-tools.js";
+import { SHOP_OVERVIEW } from "../../messaging/customers/enterprise/customer-tools.tool-definition.js";
+import { OWN_WORDS_TOOLS } from "../../messaging/customers/enterprise/shop-setup.js";
 import { teamChatTools } from "../../messaging/team-chat/team-chat-tools.js";
 import { BROADCAST_TEAM_CHAT_REPLY } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "../../models/model-vision.js";
@@ -33,7 +37,10 @@ import {
   runRoutineItemsTool,
 } from "../../routines/items/routine-items.js";
 import { ROUTINE_ITEMS_TOOL } from "../../routines/items/routine-items.tool-definition.js";
-import { strategicInitiativeToolAllowed } from "../../routines/strategic-initiative.js";
+import {
+  isPersonalCheckIn,
+  strategicInitiativeToolAllowed,
+} from "../../routines/strategic-initiative.js";
 import { macAppTools } from "../../tools/builtin.tool-definition.js";
 import { EMAIL_ADDRESS_SETUP } from "../../tools/builtin-memory.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -50,8 +57,9 @@ import { prepareToolRequest, resolveToolRequest } from "./run-tool-request.js";
 import {
   BUILTIN_AGENT_TOOL_NAMES,
   COMPUTER_TOOL_NAMES,
+  isOwnAssistantChat,
   PAGE_BROWSER_TOOL_NAMES,
-  PRIVATE_CHAT_HIDDEN_TOOLS,
+  privateChatHiddenTools,
   SUBAGENT_HIDDEN_TOOLS,
 } from "./run-tool-selection.js";
 import { computerUnavailableToolReason } from "./run-tool-selection.prompt.js";
@@ -108,6 +116,7 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(collectionTools),
   ...Object.entries(messagingTools),
   ...Object.entries(teamChatTools),
+  ...Object.entries(customerToolHandlers),
   ...Object.entries(phoneCallTools),
   ...Object.entries(secretTools),
   ...Object.entries(credentialProxyTools),
@@ -341,7 +350,21 @@ async function dispatchTimedTool(
     return refused;
   };
   const refuse = logRefusal;
-  if (!strategicInitiativeToolAllowed(name, ctx.run)) {
+  if (isPersonalCheckIn(ctx.run)) {
+    if (
+      ctx.privateMemberUserId !== ctx.run.userId ||
+      ctx.bot.userId !== ctx.run.userId ||
+      toolHandler(name) !== connectorTool ||
+      !ctx.tools.connector.has(name)
+    ) {
+      return refuse(
+        refusal(
+          "check_in_unavailable",
+          "Only connected app reads and draft previews are available.",
+        ),
+      );
+    }
+  } else if (!strategicInitiativeToolAllowed(name, ctx.run)) {
     return refuse(
       refusal(
         "daily_check_in_tool_not_allowed",
@@ -382,7 +405,10 @@ async function dispatchTimedTool(
     );
   }
   // Offered nowhere in a private chat. A catalog call cannot reach these local handlers either.
-  if (ctx.privateMemberUserId && PRIVATE_CHAT_HIDDEN_TOOLS.has(name)) {
+  if (
+    ctx.privateMemberUserId &&
+    privateChatHiddenTools(isOwnAssistantChat(ctx.bot, ctx.privateMemberUserId)).has(name)
+  ) {
     return refuse(
       refusal("private_chat_tool_unavailable", `${name} is not available in a private chat.`),
     );
@@ -430,7 +456,11 @@ async function dispatchTimedTool(
   if ("error" in request) return refuse(request);
   // A catalog call resolves to a connector tool after the checks above; one named like a local
   // tool (message_agent, cloud_agent_*, ...) would otherwise run that local handler instead.
-  if (request.catalogRemapped && toolHandler(request.name) !== connectorTool) {
+  if (
+    (request.catalogRemapped ||
+      (ctx.source?.nonOwnerMessagingRun && ctx.tools.connector.has(request.name))) &&
+    toolHandler(request.name) !== connectorTool
+  ) {
     return refuse(
       refusal("connector_name_conflict", "Connector tool name conflicts with a built-in tool"),
       request.name,
@@ -452,9 +482,28 @@ async function dispatchTimedTool(
   noteComputerTaskStep(ctx.state.reply, request.name);
   advance("gate");
   const gate = await gateToolCall(ctx, request, observer);
+  const recordRead = (name: string, result: unknown) => {
+    recordOutsideText(ctx, result);
+    if (OWN_WORDS_TOOLS.has(name)) return;
+    ctx.state.readOthers = true;
+    if (
+      ctx.run.trigger !== "routine" ||
+      ctx.state.groupReportData === false ||
+      request.reportRead === "discovery"
+    )
+      return;
+    const records =
+      name === "collections" || name === SHOP_OVERVIEW || request.reportRead === "records";
+    ctx.state.groupReportData =
+      records && !isToolError(result)
+        ? appendOutsideText(ctx.state.groupReportData ?? "", result)
+        : false;
+  };
   if ("result" in gate) {
     advance("short_circuit");
-    if (gate.replayed) recordOutsideText(ctx, gate.result);
+    if (gate.replayed) {
+      recordRead(request.name, gate.result);
+    }
     // A replayed broadcast already answered in the channel, as a fresh one does.
     if (
       gate.replayed &&
@@ -475,7 +524,7 @@ async function dispatchTimedTool(
       result = await toolHandler(gate.call.name)(ctx, gate.call);
       return result;
     } finally {
-      recordOutsideText(ctx, result);
+      recordRead(gate.call.name, result);
     }
   };
   if (!gate.call.applied) return runHandler();

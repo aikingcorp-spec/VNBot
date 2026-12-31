@@ -44,6 +44,8 @@ import { mountSharedPages } from "./content/shared-pages.js";
 import { desktopDownloads } from "./desktop-downloads.js";
 import { mountEmailInboundRoute } from "./email/email-inbound.js";
 import { marketingEmailRoutes } from "./email/marketing-email.js";
+import { handleRemoteHostRequest } from "./enterprise/remote-host-channel.js";
+import { actSignedRemoteHost } from "./enterprise/remote-registry-server.js";
 import { mountAppAssociation } from "./http/app-association.js";
 import type { AppLifecycle } from "./http/app-lifecycle.js";
 import { clientSurfaceLogging } from "./http/client-build.js";
@@ -59,8 +61,6 @@ import { mountMeetingCalendarHttp } from "./meetings/calendar/calendar-routes.js
 import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
 import { startMessagingRuntime } from "./messaging/messaging-runtime.js";
 import { mountSlackInstallCallback } from "./messaging/messaging-webhook.js";
-import { handleRemoteHostRequest } from "./remote-host-channel.js";
-import { actSignedRemoteHost } from "./remote-registry-server.js";
 import { createRouter } from "./router.js";
 import { handleHttpError } from "./rpc-errors.js";
 import { afterSpaceDeparture } from "./spaces/space-departure.js";
@@ -486,6 +486,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           env,
           messaging,
           messagingInstallations,
+          channel: routerDeps.zalo,
+          localWorker: Boolean(inMemoryJobs),
           delivery: messagingDelivery,
           teamChat,
         })

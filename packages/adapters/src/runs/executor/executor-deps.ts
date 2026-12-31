@@ -23,6 +23,7 @@ import type {
   WebProvider,
 } from "@rakazo/adapter-kit";
 import type { IntegrationCatalogResult, LabFeature, McpSourcePreset } from "@rakazo/contracts";
+import type { ShopChannelNote } from "@rakazo/core";
 import type { PrismaClient, RunLease, ThreadEvents } from "@rakazo/db";
 import type { Experiments } from "../../analytics/experiments.js";
 import type {
@@ -78,6 +79,8 @@ export interface ExecutorDeps {
   secrets: string[];
   secretStore: SecretStore;
   billingEnabled?: boolean;
+  /** On self-hosted computers, ask once instead of auto-running a missed scheduled occurrence. */
+  hostingMode?: "hosted" | "self-hosted";
   /** Measures when a run first spends an own-key plan's credit grant. */
   analytics?: ProductAnalytics;
   /** Which A/B variant a person gets; every test is at its control without it. */
@@ -102,6 +105,7 @@ export interface ExecutorDeps {
     getProvider(id: string): unknown;
     reconcileForOwner(spaceId: string, userId: string): Promise<void>;
     listAccounts?(actor: {
+      botId?: string;
       spaceId: string;
       userId: string;
     }): Promise<Array<{ id: string; provider: string; app: string; label: string }>>;
@@ -134,6 +138,11 @@ export interface ExecutorDeps {
       bot: { id: string; userId: string; conversationMode: string },
       privateMemberUserId: string | null,
     ): Promise<boolean>;
+    /** This person's shop channels, whichever of their bots answers there. */
+    customerChannels?(
+      bot: { id: string; spaceId: string },
+      userId: string,
+    ): Promise<ShopChannelNote[]>;
     /** Names of the chat apps people can connect on this deployment. */
     chatApps?(): string[];
     /** The chat apps themselves, for the tools that act in a team chat conversation. */

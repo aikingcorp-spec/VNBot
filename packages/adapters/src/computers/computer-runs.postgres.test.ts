@@ -136,23 +136,13 @@ describePostgres("computer runs (PostgreSQL)", () => {
           },
           include: { thread: true },
         });
-        const task = await system.task.create({
-          data: {
-            spaceId: o.id,
-            userId: o.id,
-            botId: bot.id,
-            threadId: bot.thread!.id,
-            prompt: "Work",
-            status: "running",
-          },
-        });
         const expiresAt = new Date(deadline!.availableAt!.getTime() + 3600000);
         const run = await system.run.create({
           data: {
             spaceId: o.id,
             userId: o.id,
             botId: bot.id,
-            taskId: task.id,
+            prompt: "Work",
             threadId: bot.thread!.id,
             status: "running",
             trigger: "user",
@@ -256,23 +246,14 @@ describePostgres("computer runs (PostgreSQL)", () => {
       include: { thread: true },
     });
     const threadId = bot.thread!.id;
-    const task = await system.task.create({
-      data: {
-        spaceId: o.id,
-        userId: o.id,
-        botId: bot.id,
-        threadId,
-        prompt: "Log in",
-        status: "running",
-      },
-    });
+
     const run = await system.run.create({
       data: {
         spaceId: o.id,
         userId: o.id,
         botId: bot.id,
         threadId,
-        taskId: task.id,
+        prompt: "Log in",
         status: "running",
         trigger: "user_message",
         computerUseStartedAt: new Date(),
@@ -318,23 +299,13 @@ describePostgres("computer runs (PostgreSQL)", () => {
         include: { thread: true },
       });
       const threadId = bot.thread!.id;
-      const task = await system.task.create({
-        data: {
-          spaceId: o.id,
-          userId: o.id,
-          botId: bot.id,
-          threadId,
-          prompt: "Compare venues",
-          status: "running",
-        },
-      });
       const run = await system.run.create({
         data: {
           spaceId: o.id,
           userId: o.id,
           botId: bot.id,
           threadId,
-          taskId: task.id,
+          prompt: "Compare venues",
           status: "running",
           trigger,
           leaseExpiresAt: new Date(Date.now() + 60_000),

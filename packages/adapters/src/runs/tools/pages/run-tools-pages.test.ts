@@ -825,6 +825,7 @@ describe("saving a page with live sources", () => {
   function withTools(tools: unknown[], secrets: string[] = []) {
     const tx = { page: { create: vi.fn(async () => ({ id: "page-1", title: "Sales" })) } };
     const ctx = context(tx, undefined, secrets);
+    Object.assign(ctx, { context: { connectedConnections: [] } });
     const discoverTools = vi.fn(async () => tools);
     Object.assign((ctx as RunContext).deps, { connector: { discoverTools } });
     return { tx, ctx, discoverTools };
@@ -876,6 +877,28 @@ describe("saving a page with live sources", () => {
     });
     expect(result).toMatchObject({ unchanged: true, error: expect.stringMatching(/secret/) });
     expect(JSON.stringify(result)).not.toContain(secret);
+    expect(tx.page.create).not.toHaveBeenCalled();
+  });
+
+  it("saves declared sources when a run secret only matches the viewer's own code", async () => {
+    const { tx, ctx } = withTools([READ], ["rakazo"]);
+    const result = await save(ctx, { sales: { snapshot: [1] } });
+    expect(result.error).toBeUndefined();
+    expect(tx.page.create).toHaveBeenCalledTimes(1);
+
+    const shared = context({}, { currentVersion: 1, visibility: "link" }, ["rakazo"]);
+    const held = request({ pageId: "page-1", source: live({ sales: { snapshot: [1] } }) });
+    await holdSharedPageSave(shared, held as never);
+    expect(held.heldForApproval).toBe(true);
+  });
+
+  it("refuses a secret that only the compiled page spells out", async () => {
+    const secret = "FAKE_ENCODED_SECRET_5521";
+    const encoded = secret.replace("_", "\\u005f");
+    const { tx, ctx } = withTools([READ], [secret]);
+    const declared = live({ sales: { snapshot: "VALUE" } }).replace("VALUE", encoded);
+    const result = await pageTools.save_page!(ctx, call({ title: "Sales", source: declared }));
+    expect(result).toMatchObject({ unchanged: true, error: expect.stringMatching(/secret/) });
     expect(tx.page.create).not.toHaveBeenCalled();
   });
 
@@ -954,5 +977,112 @@ describe("refreshing a page's data", () => {
     const result = await pageTools.save_page!(ctx, call(held.args));
     expect(result).toMatchObject({ error: expect.stringMatching(error) });
     expect(tx.pageVersion.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("fewer wasted save_page calls", () => {
+  beforeEach(() => publishMessage.mockReset());
+
+  it("falls back to a neutral app icon with closest-name hints instead of failing", async () => {
+    const tx = {
+      page: {
+        create: vi.fn(async ({ data }: { data: { title: string; icon?: string } }) => ({
+          id: "page-1",
+          title: data.title,
+          icon: data.icon,
+        })),
+      },
+    };
+    const result = (await pageTools.save_page!(
+      context(tx),
+      call({ title: "Sales", source: source("Sales"), icon: "bar-chart" }),
+    )) as { pageId?: string; warnings?: string[]; error?: string };
+    expect(result.error).toBeUndefined();
+    expect(result.pageId).toBe("page-1");
+    expect(tx.page.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ icon: "sparkles" }),
+    });
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/icon "bar-chart" is not a kit icon; used "sparkles".*chart-/),
+    ]);
+  });
+
+  it("does not resend an unchanged guide twice in the same run", async () => {
+    const ctx = context({});
+    const first = (await pageTools.save_page!(ctx, call({ help: true }))) as {
+      guide?: string;
+      unchanged?: boolean;
+    };
+    expect(first.guide).toContain("# Pages");
+    const second = (await pageTools.save_page!(ctx, call({ help: true }))) as {
+      guide?: string;
+      unchanged?: boolean;
+      note?: string;
+    };
+    expect(second.guide).toBeUndefined();
+    expect(second.unchanged).toBe(true);
+    expect(second.note).toMatch(/already sent/);
+    // A fresh run receives the guide again.
+    const nextRun = (await pageTools.save_page!(context({}), call({ help: true }))) as {
+      guide?: string;
+    };
+    expect(nextRun.guide).toContain("# Pages");
+  });
+
+  it("omits full source on edits and repeated reads of the same version in a run", async () => {
+    const tx = {
+      page: {
+        updateMany: vi.fn(async () => ({ count: 1 })),
+        findUniqueOrThrow: vi.fn(async () => ({ title: "Plan" })),
+      },
+      pageVersion: { create: vi.fn() },
+    };
+    const ctx = context(tx, { currentVersion: 2 });
+    const firstRead = (await pageTools.save_page!(ctx, call({ pageId: "page-1" }))) as Record<
+      string,
+      unknown
+    >;
+    expect(firstRead.source).toBe(source("Plan"));
+    const repeatRead = (await pageTools.save_page!(ctx, call({ pageId: "page-1" }))) as Record<
+      string,
+      unknown
+    >;
+    expect(repeatRead.source).toBeUndefined();
+    expect(repeatRead).toMatchObject({ pageId: "page-1", version: 2, unchanged: true });
+
+    const edit = (await pageTools.save_page!(
+      ctx,
+      call({
+        pageId: "page-1",
+        edits: [{ find: "<Text>Hi</Text>", replace: "<Text>Updated</Text>" }],
+      }),
+    )) as Record<string, unknown>;
+    expect(edit).toMatchObject({ pageId: "page-1", version: 3, title: "Plan" });
+    expect(edit.source).toBeUndefined();
+    expect(edit.mention).toContain("[Plan](page:page-1)");
+
+    // A newer version saved elsewhere is returned when read again.
+    const bumped = context(tx, { currentVersion: 4 });
+    Object.assign((bumped as { state: { pageVersionsSeen?: Record<string, number> } }).state, {
+      pageVersionsSeen: { "page-1": 3 },
+    });
+    const newRead = (await pageTools.save_page!(bumped, call({ pageId: "page-1" }))) as Record<
+      string,
+      unknown
+    >;
+    expect(newRead.source).toBe(source("Plan"));
+  });
+
+  it("still returns full source after a failed edit or data-only refresh", async () => {
+    const ctx = context({}, { currentVersion: 2 });
+    const failed = (await pageTools.save_page!(
+      ctx,
+      call({ pageId: "page-1", edits: [{ find: "DOES_NOT_EXIST", replace: "x" }] }),
+    )) as { error?: string };
+    expect(failed.error).toBeTruthy();
+    const afterFailed = (await pageTools.save_page!(ctx, call({ pageId: "page-1" }))) as {
+      source?: string;
+    };
+    expect(afterFailed.source).toBe(source("Plan"));
   });
 });

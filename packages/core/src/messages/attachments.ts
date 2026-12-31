@@ -56,8 +56,11 @@ export function attachmentCountFromEnv(source: { MAX_ATTACHMENTS_PER_MESSAGE?: s
   );
 }
 
+/** What Zalo takes in one file, so whatever a shop uploads can also be sent. */
+const UPLOAD_DEFAULT_BYTES = 50 * 1024 * 1024;
+
 export function uploadSizeFromEnv(source: { MAX_UPLOAD_SIZE_MB?: string }): number {
-  return mebibytesFromEnv("MAX_UPLOAD_SIZE_MB", source.MAX_UPLOAD_SIZE_MB, ATTACHMENT_MAX_BYTES);
+  return mebibytesFromEnv("MAX_UPLOAD_SIZE_MB", source.MAX_UPLOAD_SIZE_MB, UPLOAD_DEFAULT_BYTES);
 }
 
 /** The largest file a bot may put in its chat (see BOT_OUTPUT_MAX_BYTES). */

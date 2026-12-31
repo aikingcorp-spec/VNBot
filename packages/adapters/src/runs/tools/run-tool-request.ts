@@ -25,7 +25,21 @@ import { validCloudAgentArgs } from "../../cloud-agents/cloud-agent-tools.js";
 import { externalLoginUseRefusal } from "../../credential-providers/external-login-use.js";
 import { preparePhoneUsage } from "../../devices/tools/phone-app-usage.js";
 import { PHONE_APP_USAGE_TOOL } from "../../devices/tools/phone-app-usage.tool-definition.js";
+import {
+  connectionCallRefusal,
+  withAllowedConnections,
+} from "../../integrations/connection-context.js";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
+import {
+  MESSAGE_CUSTOMER,
+  SHOP_CUSTOMER,
+  SHOP_REQUESTS,
+} from "../../messaging/customers/enterprise/customer-tools.tool-definition.js";
+import {
+  prepareCustomerMessage,
+  prepareShopCustomer,
+} from "../../messaging/customers/enterprise/shop-customer.js";
+import { prepareShopSetup } from "../../messaging/customers/enterprise/shop-setup.js";
 import { paidRequestEffect, restorePaidRequest } from "../../payments/paid-request.js";
 import type { PurchaseApproval, UncheckedPress } from "../../payments/purchase-gate.js";
 import {
@@ -34,6 +48,7 @@ import {
   purchaseApprovalOf,
   purchaseCardSummary,
 } from "../../payments/purchase-gate.js";
+import { prepareGroupSchedule } from "../../routines/routine-group.js";
 import { routineRunUsesOwnerComputer } from "../../routines/routine-owner-computer.js";
 import { reachesManagedRoutines } from "../../routines/routine-target.js";
 import { canonicalToolEvents } from "../../routines/routine-triggers.js";
@@ -63,9 +78,13 @@ import { refusal } from "../turn/tool-refusal.js";
 import { prepareOwnBotUpdate } from "./own-bot-update-request.js";
 import { holdSharedPageSave } from "./pages/run-tools-pages.js";
 import {
+  BUILTIN_AGENT_TOOL_NAMES,
+  CUSTOMER_TOOLS,
   dispatchToolName,
   FLEET_WRITE_TOOL_NAMES_SET,
+  isOwnAssistantChat,
   NON_OWNER_CHAT_ALLOWED_TOOLS,
+  NON_OWNER_CHAT_KNOWLEDGE_TOOLS,
 } from "./run-tool-selection.js";
 import {
   prepareApprovalRuleSuggestion,
@@ -93,6 +112,7 @@ export interface ToolRequest {
   fleetSummary: FleetCardSummary | undefined;
   /** Gated like a consequential action, even when the tool alone is not. */
   heldForApproval: boolean;
+  reportRead?: "records" | "discovery";
   /** This page tool call completes a purchase, which a person approves each time. */
   purchase: PurchaseApproval | undefined;
   /** This page tool call types a saved card into a checkout, which a person approves each time. */
@@ -174,7 +194,10 @@ export async function resolveToolRequest(
   let effectRequest: unknown = name === "paid_request" ? paidRequestEffect(args) : args;
   if (connectorCall.route && deps.connector?.resolveCall) {
     try {
-      const resolved = await deps.connector.resolveCall(connectorCall, context);
+      const current = await withAllowedConnections(deps.prisma, context);
+      const denied = connectionCallRefusal(current, connectorCall);
+      if (denied) return { error: denied };
+      const resolved = await deps.connector.resolveCall(connectorCall, current);
       if (resolved) {
         name = dispatchToolName(resolved.tool) ?? "";
         if (!name) {
@@ -447,13 +470,22 @@ export async function prepareToolRequest(
       return refusal("screenshot_with_path", "Choose either a workspace path or a screenshot.");
     }
   }
-  if (ctx.source?.nonOwnerMessagingRun && !NON_OWNER_CHAT_ALLOWED_TOOLS.has(name)) {
-    return refusal(
-      "shared_channel_tool_unavailable",
-      "This tool is unavailable after a shared-channel message.",
-    );
-  }
-  if (
+  if (ctx.source?.nonOwnerMessagingRun) {
+    const access = ctx.source.teamChatAccess ?? "channel";
+    const allowed = ctx.source.customerRun
+      ? CUSTOMER_TOOLS.has(name)
+      : NON_OWNER_CHAT_ALLOWED_TOOLS.has(name) ||
+        (access !== "channel" && NON_OWNER_CHAT_KNOWLEDGE_TOOLS.has(name)) ||
+        (access === "knowledge_and_apps" &&
+          !BUILTIN_AGENT_TOOL_NAMES.has(name) &&
+          (request.resolvedTool !== undefined || ctx.tools.connector.has(name)));
+    if (!allowed) {
+      return refusal(
+        "shared_channel_tool_unavailable",
+        "This tool is unavailable after a shared-channel message.",
+      );
+    }
+  } else if (
     (SCHEDULE_TOOL_NAMES.has(name) || SKILL_TOOL_NAMES.has(name) || name === "remove_mcp_server") &&
     (ctx.source?.messagingChannelRun ||
       (await deps.prisma.steeringMessage.findFirst({
@@ -504,6 +536,15 @@ export async function prepareToolRequest(
   if (name === "schedule_create" && nextApprovedTool !== name) {
     const refused = await scheduleCreateRefusal(ctx, args);
     if (refused) return refusal("schedule_create_refused", refused.error);
+    if (argumentGiven(args.postToGroup)) {
+      if (typeof args.postToGroup !== "string" || isSubagentToolExecution(executionId))
+        return refusal("schedule_create_refused", "Give the group name in the owner's chat.");
+      const group = await prepareGroupSchedule(ctx, args);
+      if (!group.args) return refusal("schedule_create_refused", group.error);
+      args = group.args;
+      request.fleetSummary = group.summary;
+      request.heldForApproval = true;
+    }
   }
   // A bot passing its own id is working on its own routines, which need no bot management. A
   // name may be shared, so it goes through the lookup below.
@@ -514,6 +555,7 @@ export async function prepareToolRequest(
   const managedRoutines = reachesManagedRoutines(name, args);
   if (
     ctx.privateMemberUserId &&
+    !isOwnAssistantChat(bot, ctx.privateMemberUserId) &&
     (managedRoutines || (name === "update_bot" && argumentGiven(args.bot_id)))
   )
     return refusal("private_chat_other_bot", "A private chat reaches only this bot.");
@@ -606,6 +648,25 @@ export async function prepareToolRequest(
     if ("error" in prepared) return refusal(prepared.code, prepared.error);
     args = prepared.args;
     request.fleetSummary = prepared.summary;
+  }
+  if (SHOP_REQUESTS.has(name) && nextApprovedTool !== name) {
+    if (
+      name === MESSAGE_CUSTOMER &&
+      run.trigger === "routine" &&
+      isSubagentToolExecution(executionId)
+    )
+      return refusal("shop_setup_refused", "Only the scheduled run can post to the group.");
+    const prepare =
+      name === MESSAGE_CUSTOMER
+        ? prepareCustomerMessage
+        : name === SHOP_CUSTOMER
+          ? prepareShopCustomer
+          : prepareShopSetup;
+    const prepared = await prepare(ctx, args);
+    if ("error" in prepared) return refusal("shop_setup_refused", prepared.error);
+    args = prepared.args;
+    request.fleetSummary = { ...prepared.summary, onceOnly: true };
+    request.heldForApproval = prepared.held;
   }
   if (name === "save_page") {
     const refused = await holdSharedPageSave(ctx, request);
@@ -760,6 +821,7 @@ export async function prepareToolRequest(
   if (
     name === "respond_agent_connection" ||
     name === SUGGEST_APPROVAL_RULE ||
+    SHOP_REQUESTS.has(name) ||
     name === "update_bot" ||
     name === "schedule_create" ||
     name === "schedule_update" ||

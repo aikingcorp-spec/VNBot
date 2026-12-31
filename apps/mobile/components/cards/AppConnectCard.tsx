@@ -11,6 +11,7 @@ import {
   mcpPresetInstallInput,
   waitForDeviceFlow,
   waitForSignIn,
+  ZALO_CONNECTOR_ID,
 } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
@@ -18,6 +19,7 @@ import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import type { ViewProps } from "react-native";
 import { AppState, Linking, StyleSheet, Text, TextInput, View } from "react-native";
+import { currentApiBase } from "../../lib/api/api";
 import { errorText } from "../../lib/api/user-error";
 import { appConnectPresentation } from "../../lib/cards/app-connect";
 import { finishMcpSignIn } from "../../lib/integrations/mcp-oauth";
@@ -144,6 +146,11 @@ export function AppConnectCard({
       send,
     ) => {
       if (!threadId) return false;
+      // Its three ways to connect live on the web page only.
+      if (block.connectorId === ZALO_CONNECTOR_ID) {
+        await openExternalUrl(`${currentApiBase()}/app?integrations=zalo`);
+        return false;
+      }
       connectionAttempt.current?.abort();
       const controller = new AbortController();
       connectionAttempt.current = controller;

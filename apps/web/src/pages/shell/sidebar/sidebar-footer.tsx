@@ -26,6 +26,7 @@ import {
   FolderOpen,
   Gauge,
   History,
+  LayoutDashboard,
   LayoutTemplate,
   Link2,
   LogOut,
@@ -37,6 +38,7 @@ import {
   ScrollText,
   Server,
   Settings,
+  Store,
   Table2,
   UserPlus,
   UserRound,
@@ -244,6 +246,7 @@ export function SidebarFooter({
               size="lg"
               className="w-full justify-start gap-2.5 font-normal"
               aria-label={t`Settings`}
+              data-onboarding-target="settings"
               onClick={onSettings}
             >
               <Settings className="text-muted-foreground" strokeWidth={1.75} />
@@ -253,6 +256,7 @@ export function SidebarFooter({
               variant="ghost"
               size="lg"
               className="w-full justify-start gap-2.5 font-normal"
+              data-onboarding-target="skills"
               onClick={onSkills}
             >
               <ScrollText className="text-muted-foreground" strokeWidth={1.75} />
@@ -301,7 +305,11 @@ export function SidebarFooter({
                       className="w-full justify-start gap-2.5 font-normal md:hidden"
                       onClick={() => onWorkspaceApp(app)}
                     >
-                      {id === "mail" ? (
+                      {id === "customers" ? (
+                        <Store className="text-muted-foreground" strokeWidth={1.75} />
+                      ) : id === "dashboard" ? (
+                        <LayoutDashboard className="text-muted-foreground" strokeWidth={1.75} />
+                      ) : id === "mail" ? (
                         <Mail className="text-muted-foreground" strokeWidth={1.75} />
                       ) : id === "calendar" ? (
                         <Calendar className="text-muted-foreground" strokeWidth={1.75} />

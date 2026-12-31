@@ -1,7 +1,11 @@
 import type { ToolSearchRequest, ToolSearchResult } from "@rakazo/adapter-kit";
 import { organizationPolicyForSpace } from "@rakazo/db";
-import { mcpPresetCatalogItems } from "../../integrations/connect-app.js";
-import { connectableApps, withAllowedConnections } from "../../integrations/connection-context.js";
+import { mcpPresetCatalogItems, zaloCatalogItem } from "../../integrations/connect-app.js";
+import {
+  connectableApps,
+  connectionCallRefusal,
+  withAllowedConnections,
+} from "../../integrations/connection-context.js";
 import { PAID_SERVICE_SEARCH_LIMIT } from "../../payments/paid-service-tools.js";
 import { appCatalogSource } from "../../tools/tool-search/app-catalog-source.js";
 import { connectorCatalogSource } from "../../tools/tool-search/connector-catalog-source.js";
@@ -25,7 +29,17 @@ export async function searchRunTools(
   request: ToolSearchRequest,
 ): Promise<ToolSearchResult> {
   if (locationInputRefusal(ctx, request)) return { hits: [] };
-  const sources = await runSearchSources(ctx, request.source);
+  const context = await withAllowedConnections(ctx.deps.prisma, ctx.context);
+  const sources = await runSearchSources(ctx, context, request.source);
+  if ("alongside" in request && request.alongside && context !== ctx.context) {
+    request = {
+      ...request,
+      alongside: request.alongside.filter(({ id }) => {
+        const tool = ctx.tools.connector.get(id);
+        return !tool || !connectionCallRefusal(context, tool);
+      }),
+    };
+  }
   if (request.source === "paid_services" && !sources.length)
     return { hits: [], unavailableSources: ["paid services"] };
   const result = await searchToolSources(
@@ -75,10 +89,10 @@ export async function searchRunTools(
 
 async function runSearchSources(
   ctx: RunContext,
+  context: RunContext["context"],
   source: ToolSearchRequest["source"],
 ): Promise<ToolSearchSource[]> {
   const { deps, runId } = ctx;
-  const context = await withAllowedConnections(deps.prisma, ctx.context);
   const offered = (name: string) => ctx.tools.offered.some((tool) => tool.name === name);
   const paid = ctx.providers.paidServices;
   const paidSource =
@@ -88,22 +102,28 @@ async function runSearchSources(
   if (source === "paid_services") return paidSource ? [paidSource] : [];
 
   const sources: ToolSearchSource[] = [];
-  if (deps.connector && !ctx.source.nonOwnerMessagingRun)
+  if (
+    deps.connector &&
+    (!ctx.source.nonOwnerMessagingRun || ctx.source.teamChatAccess === "knowledge_and_apps")
+  )
     sources.push(
-      connectorCatalogSource(deps.connector, context, ctx.tools.offered, `find-tool:${runId}`),
+      connectorCatalogSource(
+        deps.connector,
+        context,
+        ctx.tools.offered.filter((tool) => !connectionCallRefusal(context, tool)),
+        `find-tool:${runId}`,
+      ),
     );
   const apps = deps.connectors?.managedProviders?.() ?? [];
   const loadPresets = deps.mcpSourcePresets;
-  if ((apps.length || loadPresets) && offered("connect_app"))
+  if (offered("connect_app"))
     sources.push(
-      appCatalogSource(
-        apps,
-        context,
-        await connectableApps(deps.prisma, context),
-        loadPresets
-          ? async () => mcpPresetCatalogItems(deps.prisma, context, await loadPresets())
-          : undefined,
-      ),
+      appCatalogSource(apps, context, await connectableApps(deps.prisma, context), async () => [
+        await zaloCatalogItem(deps.prisma, context),
+        ...(loadPresets
+          ? await mcpPresetCatalogItems(deps.prisma, context, await loadPresets())
+          : []),
+      ]),
     );
   if (paidSource) sources.push(paidSource);
   return sources;

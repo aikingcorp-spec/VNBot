@@ -20,6 +20,7 @@ import {
   ROUTINE_WATCH_MIN_MINUTES,
   RoutineWatchSchema,
   RoutineWatchStateSchema,
+  StoredRoutineWatchStateSchema,
 } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import {
@@ -30,11 +31,13 @@ import {
   isAbortError,
   READ_ONLY_GIT_ENVIRONMENT,
   resolveActionApprovalDetail,
+  translateServerCopy,
   watchToolRefusal,
 } from "@rakazo/core";
 import { urlSite } from "@rakazo/core/egress";
 import type { ComputerMode, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  APP_ACCESS_REFUSAL,
   appendEventInTransaction,
   createThreadMessageInTransaction,
   findAutoReviewPreference,
@@ -49,8 +52,13 @@ import { getLogger } from "@rakazo/logging";
 import { privateChatComputer } from "../computers/member-computers.js";
 import { sandboxKindCapabilities } from "../computers/sandbox/sandbox-kind-capabilities.js";
 import { teamBotWorkspaceDirectory } from "../computers/screens/computer-support.js";
-import { connectedContextFor } from "../integrations/connection-context.js";
+import {
+  connectedContextFor,
+  connectionCallRefusal,
+  withAllowedConnections,
+} from "../integrations/connection-context.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
+import { readUserLocale } from "../runs/lifecycle/run-notifications.js";
 import {
   loadLoginPasswordRedactions,
   shellCommandEnvironment,
@@ -62,7 +70,7 @@ import { computerWatchProfile, readHttp } from "./routine-http-watch.js";
 import type { RoutineMcpEventBatch, RoutineMcpEvents } from "./routine-mcp-watch.js";
 import { checkRoutineMcpWatch, storedRoutineWatchState } from "./routine-mcp-watch.js";
 import { checkRestockPage, compareRestockObservation } from "./routine-restock-watch.js";
-import { storedRoutineFilter } from "./routine-triggers.js";
+import { storedWatchFilter } from "./routine-triggers.js";
 import {
   ROUTINE_WATCH_NOTE_START,
   routineMcpEventNote,
@@ -75,6 +83,7 @@ import {
   pinWatchRoute,
   requireCurrentWatch,
   StaleWatch,
+  scheduledWatch,
   TRANSFERRED_WATCH_ERROR,
   transferredToolWatch,
   watchBinding,
@@ -126,6 +135,14 @@ const WORKSPACE = "/home/aiking";
 
 /** A busy or still-booting computer is tried again this soon, not counted as a failure. */
 const RETRY_AFTER_MS = 60_000;
+const MAX_REMOTE_RETRY_MINUTES = 6 * 60;
+const APP_ACCESS_CATALOGS = {
+  vi: {
+    "This bot needs access to the app. Ask the person who manages the app to give it access.":
+      "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này.",
+    "I paused the **{name}** routine. {reason}": "Tôi đã tạm dừng tác vụ **{name}**. {reason}",
+  },
+};
 
 export type RoutineWatchDeps = {
   prisma: PrismaClient;
@@ -153,8 +170,6 @@ export type RoutineWatchTarget = {
   timezone?: string | null;
   watch: unknown;
   watchState: unknown;
-  /** Its conditions by trigger; the watch's narrows which changes start it. */
-  eventFilters?: unknown;
   /** Set when it was made in a member's private chat, whose checks use that member's computer. */
   memberUserId?: string | null;
 };
@@ -206,13 +221,13 @@ export function nextRoutineWatchAt(watch: Pick<RoutineWatch, "everyMinutes">, fr
 /** What a watch looks at, in a few words, for messages and the routine list. */
 export function describeRoutineWatch(watch: RoutineWatch): string {
   if (watch.kind === "mcp") return "MCP event";
-  if (watch.kind === "files") return (watch.paths ?? []).join(", ");
-  if (watch.kind === "command") return `\`${watch.command ?? ""}\``;
+  if (watch.kind === "files") return watch.paths.join(", ");
+  if (watch.kind === "command") return `\`${watch.command}\``;
   // A status URL can contain an access token, so do not copy it into messages.
   if (watch.kind === "http") return "HTTPS endpoint";
   if (watch.kind === "restock")
     return watch.variant ? `product restock (${watch.variant})` : "product restock";
-  return watch.tool ?? "";
+  return watch.tool;
 }
 
 export type ComputerCheck = {
@@ -268,7 +283,7 @@ export async function checkRoutineWatch(
 /** The watch's condition; one that cannot be read pauses the routine rather than being skipped. */
 function watchFilter(routine: RoutineWatchTarget) {
   try {
-    return storedRoutineFilter(routine, "watch");
+    return storedWatchFilter(routine);
   } catch (error) {
     if (!(error instanceof JsonColumnMismatchError)) throw error;
     throw new RoutineWatchError("The routine's conditions cannot be read.");
@@ -374,7 +389,7 @@ async function readComputer(
     const guarded =
       !sandboxKindCapabilities(bot.computer.kind).nativeShell &&
       deps.sandbox.describe().capabilities.graphical;
-    const refusal = guarded ? deps.commandRefusal?.(watch.command ?? "") : undefined;
+    const refusal = guarded ? deps.commandRefusal?.(watch.command) : undefined;
     if (refusal) {
       throw new RoutineWatchError(
         `The check command is refused by the desktop-protection guard: ${refusal}.`,
@@ -383,7 +398,7 @@ async function readComputer(
   }
   // The bot may have moved to a team computer since the watch was created.
   const botFolder = watchFolder(mode, bot.id);
-  const paths = (watch.kind === "files" ? (watch.paths ?? []) : []).map((path) => {
+  const paths = (watch.kind === "files" ? watch.paths : []).map((path) => {
     const resolved = resolveWatchPath(mode, bot.id, path);
     const relative = posix.relative(botFolder, resolved);
     // Inside the workspace, pass the path relative to the provider's working
@@ -454,7 +469,7 @@ async function readComputer(
 async function readTool(
   deps: RoutineWatchDeps,
   routine: RoutineWatchTarget,
-  watch: RoutineWatch,
+  watch: Extract<RoutineWatch, { kind: "tool" }>,
   now: Date,
   scheduledAt?: Date,
 ): Promise<Reading & WatchBinding> {
@@ -462,7 +477,7 @@ async function readTool(
   const connector = deps.connector;
   if (!connector) throw new RoutineWatchError("No integrations are available to check.");
   const ctx = await toolContext(deps.prisma, routine);
-  const toolName = watch.tool ?? "";
+  const toolName = watch.tool;
   const { installId: previousId, installName, routeKey } = watchBinding(routine);
   if (routeKey) ctx.pinnedWatch = true;
   const action = installName ?? toolName;
@@ -515,7 +530,11 @@ async function readTool(
     throw new RoutineWatchRetry();
   // An integration that could not list its tools leaves them out, so a missing tool can pass.
   if (!resolved) {
-    throw new RoutineWatchToolFailure(`No connected integration has a tool named ${toolName}.`);
+    throw new RoutineWatchToolFailure(
+      ctx.restrictedApps?.length
+        ? APP_ACCESS_REFUSAL
+        : `No connected integration has a tool named ${toolName}.`,
+    );
   }
   const installId =
     resolved.call.route?.connectorId === "installed" ? resolved.call.route.resourceId : undefined;
@@ -551,8 +570,11 @@ async function readTool(
   }
   let data: unknown;
   let failure: string | null = null;
+  const current = await withAllowedConnections(deps.prisma, ctx);
+  const denied = connectionCallRefusal(current, resolved.call);
+  if (denied) throw new RoutineWatchToolFailure(denied);
   try {
-    for await (const event of connector.execute(resolved.call, ctx)) {
+    for await (const event of connector.execute(resolved.call, current)) {
       if (event.type === "result") data = event.data;
       else if (event.type === "error") failure = event.message;
     }
@@ -614,7 +636,7 @@ export async function tickRoutineWatch(
   scheduledAt: Date,
 ): Promise<RoutineWatchTick> {
   const watch = parseRoutineWatch(routine.watch);
-  const previous = parseRoutineWatchState(routine.watchState);
+  const previous = StoredRoutineWatchStateSchema.safeParse(routine.watchState).data;
   const now = new Date();
   const attempt: ComputerCheck = {};
   // Measure the scheduled read separately from claiming or delivering any resulting run.
@@ -660,35 +682,58 @@ export async function tickRoutineWatch(
       watch?.kind === "mcp" && !corruptState ? storedRoutineWatchState(routine)?.mcp : undefined;
     const toolState =
       watch?.kind === "tool" && !corruptState ? storedRoutineWatchState(routine) : undefined;
+    const accessDenied =
+      error instanceof RoutineWatchToolFailure && error.message === APP_ACCESS_REFUSAL;
+    const locale = accessDenied
+      ? await readUserLocale(
+          deps.prisma,
+          routine.memberUserId ?? routine.userId,
+          "routine watch user locale",
+        )
+      : undefined;
+    const refusal = accessDenied
+      ? translateServerCopy(
+          locale,
+          APP_ACCESS_CATALOGS,
+          "This bot needs access to the app. Ask the person who manages the app to give it access.",
+        )
+      : undefined;
     // Defer a key outage instead of pausing the routine.
     if (shouldRetry) {
       if (error instanceof VaultKeyUnavailableError)
         getLogger().warn("routine.watch_deferred", { "routine.id": routine.id, error });
-      // These wait a full interval and record the failure, so the next check can tell.
+      // Retry once at the normal interval. Never poll faster than the owner requested.
       const remoteCheck =
         watch?.kind === "http" || watch?.kind === "mcp" || watch?.kind === "restock";
-      const recorded = watch && (remoteCheck || oneMoreCheck);
+      const retryMinutes =
+        remoteCheck && previous?.retrying
+          ? Math.max(
+              watch.everyMinutes,
+              Math.min(MAX_REMOTE_RETRY_MINUTES, 2 * (previous.retryMinutes ?? watch.everyMinutes)),
+            )
+          : undefined;
       const retryAt =
-        recorded || watch?.kind === "tool"
-          ? nextRoutineWatchAt(watch, now)
+        remoteCheck || watch?.kind === "tool"
+          ? nextRoutineWatchAt({ everyMinutes: retryMinutes ?? watch.everyMinutes }, now)
           : new Date(now.getTime() + RETRY_AFTER_MS);
       const deferred = await deps.prisma.routine.updateMany({
-        where: { id: routine.id, userId: routine.userId, active: true, nextRunAt: scheduledAt },
+        where: scheduledWatch(routine, scheduledAt),
         data: {
           nextRunAt: retryAt,
-          ...(recorded
+          ...(remoteCheck || oneMoreCheck
             ? {
                 watchState: {
                   checkedAt: now.toISOString(),
                   outcome: "failed",
                   retrying: true,
+                  ...(retryMinutes !== undefined ? { retryMinutes } : {}),
                   fingerprint: previous?.fingerprint ?? null,
                   ...(mcp ? { mcp } : {}),
                   ...(toolState?.installId ? { installId: toolState.installId } : {}),
                   ...(toolState?.routeKey ? { routeKey: toolState.routeKey } : {}),
                   ...(oneMoreCheck && previous?.entries ? { entries: previous.entries } : {}),
                   ...(previous?.restock ? { restock: previous.restock } : {}),
-                  detail: error.message,
+                  detail: refusal ?? error.message,
                 } satisfies StoredRoutineWatchState,
               }
             : {}),
@@ -709,13 +754,15 @@ export async function tickRoutineWatch(
       }
       return { run: false };
     }
-    const reason = corruptState
-      ? "The saved MCP event cursor is invalid."
-      : error instanceof Error
-        ? error.message
-        : String(error);
+    const reason =
+      refusal ??
+      (corruptState
+        ? "The saved MCP event cursor is invalid."
+        : error instanceof Error
+          ? error.message
+          : String(error));
     const paused = await deps.prisma.routine.updateMany({
-      where: { id: routine.id, userId: routine.userId, active: true, nextRunAt: scheduledAt },
+      where: scheduledWatch(routine, scheduledAt),
       data: {
         active: false,
         nextRunAt: null,
@@ -738,7 +785,14 @@ export async function tickRoutineWatch(
         spaceId: routine.spaceId,
         ...target,
         role: "bot",
-        text: `I paused the **${routine.name}** routine because its change check failed: ${reason}\n\nReply here and I'll help fix it.`,
+        text: refusal
+          ? translateServerCopy(
+              locale,
+              APP_ACCESS_CATALOGS,
+              "I paused the **{name}** routine. {reason}",
+              { name: routine.name, reason },
+            )
+          : `I paused the **${routine.name}** routine because its change check failed: ${reason}\n\nReply here and I'll help fix it.`,
       });
     }
     return { run: false };
@@ -766,7 +820,7 @@ export async function tickRoutineWatch(
   }
   if (await endWatchPastItsEnd(deps, routine, nextRunAt, scheduledAt)) return { run: false };
   const claimed = await deps.prisma.routine.updateMany({
-    where: { id: routine.id, userId: routine.userId, active: true, nextRunAt: scheduledAt },
+    where: scheduledWatch(routine, scheduledAt),
     data: { nextRunAt, watchState: outcome.state },
   });
   if (claimed.count !== 1) return { run: false };
@@ -843,7 +897,7 @@ export async function validateRoutineWatch(
   if (watch.kind !== "tool" || !deps.connector) return;
   const routine = { ...target, id: "validate", watch, watchState: null };
   const ctx = deps.prisma ? await toolContext(deps.prisma, routine) : context(routine);
-  const name = watch.tool ?? "";
+  const name = watch.tool;
   const args = resolveWatchArgs(watch.args ?? {}, new Date());
   let tool = (await deps.connector.discoverTools(ctx)).find((item) => item.name === name);
   if (!tool && deps.connector.resolveCall) {
@@ -862,7 +916,12 @@ export async function validateRoutineWatch(
       throw new RoutineWatchError("Could not look up the integration's tool.");
     }
   }
-  if (!tool) throw new RoutineWatchError(`No connected integration has a tool named ${name}.`);
+  if (!tool)
+    throw new RoutineWatchError(
+      ctx.restrictedApps?.length
+        ? APP_ACCESS_REFUSAL
+        : `No connected integration has a tool named ${name}.`,
+    );
   assertWatchToolReadOnly(name, declaredRead(tool));
   if (!tool.route) return;
   if (tool.route.connectorId === "installed") {

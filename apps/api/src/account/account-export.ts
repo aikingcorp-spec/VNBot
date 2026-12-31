@@ -205,7 +205,12 @@ export async function* accountArchiveFiles(
     exportedAt: (options.now ?? new Date()).toISOString(),
     user: source.user,
     ...(options.incompleteBoards?.length ? { incompleteBoards: options.incompleteBoards } : {}),
-    spaces: source.spaces.map(({ id, name, createdAt }) => ({ id, name, createdAt })),
+    spaces: source.spaces.map(({ id, name, createdAt, connectionAccess }) => ({
+      id,
+      name,
+      createdAt,
+      connectionAccess,
+    })),
   };
   yield { path: ACCOUNT_EXPORT_MANIFEST_PATH, data: [encoder.encode(JSON.stringify(manifest))] };
   for (const space of source.spaces) {

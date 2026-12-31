@@ -146,6 +146,13 @@ export async function importBundle(input: {
         [landed],
       );
     }
+    // A follow-up's job stays behind, and by now its moment may have passed.
+    if (received.customer_actions)
+      await client.query(
+        `UPDATE customer_actions SET status = 'skipped'
+         WHERE "spaceId" = ANY($1) AND status = 'scheduled'`,
+        [landed],
+      );
     if (!header.rehearsal && received.meeting_calendar_connections) {
       // Only the destination provider can confirm an upcoming reservation. Its sync
       // finds an existing participant by session before creating one.

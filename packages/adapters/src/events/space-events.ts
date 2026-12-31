@@ -1,8 +1,8 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import {
-  RoutineSubscriptionsSchema,
   SPACE_EVENT_MAX_BYTES,
   SpaceEventTopicSchema,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import {
   botMessageHopExhausted,
@@ -128,7 +128,7 @@ export async function emitSpaceEvent(
   });
 
   const parsedCandidates = rows.flatMap((row) => {
-    const parsed = RoutineSubscriptionsSchema.safeParse(row.subscriptions);
+    const parsed = StoredRoutineSubscriptionsSchema.safeParse(row.subscriptions);
     return parsed.success ? [{ ...row, subscriptions: parsed.data }] : [];
   });
   const matched = routinesMatchingSpaceEvent(
@@ -200,23 +200,13 @@ export async function emitSpaceEvent(
               blocks,
               clientNonce,
             });
-            const task = await tx.task.create({
-              data: {
-                spaceId: sender.spaceId,
-                botId: targetBotId,
-                threadId,
-                userId: sender.userId,
-                status: "queued",
-                prompt: promptText,
-              },
-            });
             const nextRun = await tx.run.create({
               data: {
                 spaceId: sender.spaceId,
                 botId: targetBotId,
                 threadId,
                 userId: sender.userId,
-                taskId: task.id,
+                prompt: promptText,
                 status: "queued",
                 trigger: "webhook",
                 sourceMessageId: inbound.id,

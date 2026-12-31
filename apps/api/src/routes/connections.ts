@@ -28,6 +28,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { connectionCreatedEvent } from "../auth/security-audit.js";
+import { setConnectionAccess, visibleConnectionBots } from "../integrations/connection-access.js";
 import {
   completeConnection,
   reconnectOrganizationConnection,
@@ -280,6 +281,16 @@ export function connectionsRoutes(ctx: RouterContext) {
       list: authed.connections.list.handler(async ({ context }) => {
         const rows = await deps.prisma.connection.findMany({
           where: await connectionListIn(deps.prisma, context.actor),
+          include: {
+            assignments: {
+              where: {
+                spaceId: context.actor.spaceId,
+                bot: await visibleConnectionBots(deps.prisma, context.actor),
+              },
+              select: { botId: true },
+              orderBy: { botId: "asc" },
+            },
+          },
         });
         const managed = rows.some((row) => row.organizationId)
           ? await managedOrganizationId(deps.prisma, context.actor)
@@ -339,6 +350,18 @@ export function connectionsRoutes(ctx: RouterContext) {
       complete: authed.connections.complete.handler(({ context, input }) =>
         completeConnection(deps, context, input),
       ),
+      setAccess: authed.connections.setAccess.handler(async ({ context, input }) => {
+        const row = await deps.prisma.$transaction((tx) =>
+          setConnectionAccess(tx, context.actor, input),
+        );
+        await publishConnectionChange(deps, context.actor, row.organizationId);
+        if (!row.organizationId && deps.appTriggers)
+          void bestEffort(
+            "update app triggers after changing bot access",
+            deps.appTriggers.reconcileForOwner(context.actor.spaceId, context.actor.userId),
+          );
+        return connectionDto(row, row.organizationId);
+      }),
       rename: authed.connections.rename.handler(async ({ context, input }) => {
         const { actor } = context;
         const row = await deps.prisma

@@ -8,7 +8,7 @@ import type {
 } from "@rakazo/contracts";
 import type { ComputerSizes, readComputerUsage } from "./computer-usage.js";
 import type { CreditCode } from "./credit-codes.js";
-import type { PrepaidBillingMethods } from "./prepaid-billing.js";
+import type { PrepaidBillingMethods } from "./enterprise/prepaid-billing.js";
 
 /** Product-side billing: access rules, checkout, and pull-based sync from the provider. */
 export interface BillingService extends ComputerSizes, PrepaidBillingMethods {

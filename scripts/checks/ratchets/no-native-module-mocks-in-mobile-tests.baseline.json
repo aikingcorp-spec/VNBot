@@ -1,5 +1,5 @@
 {
-  "apps/mobile/components/billing/prepaid-plans.test.tsx": 2,
+  "apps/mobile/components/billing/enterprise/prepaid-plans.test.tsx": 2,
   "apps/mobile/components/bots/avatar-clock.test.tsx": 1,
   "apps/mobile/components/bots/bot-avatar-render.test.tsx": 1,
   "apps/mobile/components/bots/bot-context-cards.test.tsx": 2,

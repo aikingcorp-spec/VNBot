@@ -18,6 +18,7 @@ import type {
   ComputerMode,
   MessageBlock,
   ReplyMode,
+  TeamChatAccess,
   ToolStepCall,
 } from "@rakazo/contracts";
 import type { ApprovalMode, FirstDayBotProposal, ToolStepOutcome } from "@rakazo/core";
@@ -37,7 +38,6 @@ import type {
   RoutineItemNote,
   RoutineItemScope,
   Run,
-  Task,
   Thread,
 } from "@rakazo/db";
 import { businessChatOfRun, dropRunTurnCheckpoint, saveRunTurnCheckpoint } from "@rakazo/db";
@@ -253,6 +253,10 @@ export interface RunState {
    * content named (see outsideOnlyTargets).
    */
   outsideText: string;
+  /** A tool answered this run with words that may be someone else's than the owner's. */
+  readOthers?: boolean;
+  /** Only a fresh read of the owner's records can supply a group report. */
+  groupReportData?: string | false;
   /**
    * The instructions this attempt's model works from: the attempt-start snapshot its prompt
    * was built with, restored from the turn checkpoint on resume, and advanced only after a
@@ -264,6 +268,10 @@ export interface RunState {
   ownInstructionsBaseline: string | undefined;
   /** Set once this run archives its own bot: it may only finish its reply. */
   selfArchived?: true;
+  /** Digest of the page kit guide already returned in this run. */
+  pageGuideDigest?: string;
+  /** Latest page version whose source this run already supplied or read, by pageId. */
+  pageVersionsSeen?: Record<string, number>;
   /**
    * Hosts of the sites this run typed an approved wallet purchase into (fill_card, fill_pay_token):
    * the wallet owner approved paying there, so the pay click there asks nothing more.
@@ -338,6 +346,10 @@ export interface RunSource {
   messagingChannelRun: boolean;
   /** True when the run came from a shared messaging channel or a non-owner in team chat. */
   nonOwnerMessagingRun?: boolean;
+  /** The message came from a customer of the owner's shop, a stranger. */
+  customerRun?: boolean;
+  /** Room-level access granted to non-owners in a team-chat conversation. */
+  teamChatAccess?: TeamChatAccess;
   /** Its message came over SMS or RCS, which cannot prove the sender: its words are not the owner's. */
   senderUnverified?: boolean;
   channelId: string | undefined;
@@ -399,7 +411,14 @@ export interface RunContext {
   thread: Thread;
   /** The member this chat is private to (a background helper inherits it), or null when shared. */
   privateMemberUserId: string | null;
-  task: Task;
+  task: Pick<
+    Run,
+    | "firstDay"
+    | "prompt"
+    | "routinePromptLength"
+    | "routinePromptSnapshot"
+    | "routinePromptPluginFree"
+  >;
   /** Provider context for this run's calls; aborting the run aborts its signal. */
   context: AdapterContext;
   abortController: AbortController;
@@ -628,6 +647,8 @@ export async function saveTurnCheckpoint(
   if (ctx.tools.routineItems) saved.routineItemsEnabled = true;
   if (ctx.state.routineItemNotes) saved.routineItemNotes = ctx.state.routineItemNotes;
   if (ctx.state.firstDayProposals) saved.firstDayProposals = ctx.state.firstDayProposals;
+  if (ctx.state.pageGuideDigest) saved.pageGuideDigest = ctx.state.pageGuideDigest;
+  if (ctx.state.pageVersionsSeen) saved.pageVersionsSeen = ctx.state.pageVersionsSeen;
   if (ctx.source?.deferredDiscovery) saved.deferredDiscovery = true;
   const blob = ctx.state.locationSecrets
     ? serializeTurnCheckpoint(saved, ctx.state.locationSecrets)
@@ -707,6 +728,8 @@ export function restoreTurnCheckpointEffects(
       if (message.role !== "toolResult") continue;
       // The saved turn's tool results are outside content this run already read.
       ctx.state.outsideText = appendOutsideText(ctx.state.outsideText, message.content);
+      ctx.state.readOthers = true;
+      ctx.state.groupReportData = false;
     }
     const unresolved = new Set(unresolvedTurnCheckpointCalls(saved.messages));
     const { listed, deferred } = partitionTools(ctx.tools.offered);
@@ -796,6 +819,17 @@ export function restoreTurnCheckpointEffects(
     }
     if (ctx.task?.firstDay && saved.firstDayProposals !== undefined) {
       ctx.state.firstDayProposals = firstDayProposalNotes.safeParse(saved.firstDayProposals).data;
+    }
+    if (typeof saved.pageGuideDigest === "string") {
+      ctx.state.pageGuideDigest = saved.pageGuideDigest;
+    }
+    if (saved.pageVersionsSeen && typeof saved.pageVersionsSeen === "object") {
+      ctx.state.pageVersionsSeen = Object.fromEntries(
+        Object.entries(saved.pageVersionsSeen as Record<string, unknown>).filter(
+          (entry): entry is [string, number] =>
+            typeof entry[1] === "number" && Number.isInteger(entry[1]),
+        ),
+      );
     }
     return turnCheckpoint;
   } catch (error) {

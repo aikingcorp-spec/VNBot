@@ -31,6 +31,14 @@ export type TranscriptProps = {
   answerableAskIds: Set<string>;
   dismissableAskIds: Set<string>;
   running: boolean;
+  /** The direct-chat bot shown with a larger mascot when the conversation has no messages yet. */
+  emptyBot?: {
+    id: string;
+    name: string;
+    color: string;
+    avatarSet?: BotAvatarSet;
+    status?: string;
+  };
   workingBots: GroupAvatarMember[];
   workingRoutine?: string;
   /** Your bubbles take the bot's color in its own chat. */

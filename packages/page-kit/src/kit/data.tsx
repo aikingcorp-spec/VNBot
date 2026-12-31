@@ -1,14 +1,13 @@
 import type { PageWidgetLayout } from "@rakazo/contracts";
 import type { CSSProperties, ReactNode } from "react";
 import { isValidElement, useCallback, useContext, useState } from "react";
-import { isPageIcon } from "../icon-names.js";
 import { widgetValues } from "../widget.js";
 import { finite } from "./dataviz.js";
-import { Glyph } from "./icon.js";
+import { Glyph, hasIconName, Icon } from "./icon.js";
 import { Inline } from "./inline.js";
 import { objectItems } from "./items.js";
 import { useWords } from "./labels.js";
-import { InGrid } from "./layout.js";
+import { InGrid, safeCssColor } from "./layout.js";
 import { usePageState } from "./page-state.js";
 import { useSource } from "./source.js";
 
@@ -36,6 +35,8 @@ export type Metric = {
   /** A small trend line under the figure. */
   trend?: number[];
   icon?: string;
+  /** Optional custom CSS colour accent for the tile. */
+  color?: string;
 };
 
 function deltaDirection(delta: string | number): 1 | -1 | 0 {
@@ -74,20 +75,61 @@ function Delta({ delta, better }: { delta: string | number; better?: "up" | "dow
   );
 }
 
-function Sparkline({ values }: { values: number[] }) {
-  const shown = values.filter((v) => typeof v === "number" && Number.isFinite(v));
+export function Sparkline({
+  values = [],
+  tone,
+  color,
+  area = false,
+  height,
+  width,
+  label,
+}: {
+  values?: number[];
+  tone?: Tone;
+  color?: string;
+  area?: boolean;
+  height?: number;
+  width?: number;
+  label?: string;
+}) {
+  const shown = (Array.isArray(values) ? values : []).filter(
+    (v) => typeof v === "number" && Number.isFinite(v),
+  );
   if (shown.length < 2) return null;
   const low = Math.min(...shown);
   const high = Math.max(...shown);
   const span = high - low || 1;
-  const points = shown
-    .map(
-      (v, i) =>
-        `${((i / (shown.length - 1)) * 100).toFixed(2)},${(22 - ((v - low) / span) * 20).toFixed(2)}`,
-    )
-    .join(" ");
+  const coords = shown.map((v, i) => ({
+    x: ((i / (shown.length - 1)) * 100).toFixed(2),
+    y: high === low ? "12.00" : (22 - ((v - low) / span) * 20).toFixed(2),
+  }));
+  const points = coords.map((point) => `${point.x},${point.y}`).join(" ");
+  const safeColor = safeCssColor(color);
+  const style =
+    safeColor ||
+    (typeof height === "number" && Number.isFinite(height) && height > 0) ||
+    (typeof width === "number" && Number.isFinite(width) && width > 0)
+      ? ({
+          ...(safeColor ? { "--rk-spark-color": safeColor } : {}),
+          ...(typeof height === "number" && Number.isFinite(height) && height > 0
+            ? { height: `${height}px` }
+            : {}),
+          ...(typeof width === "number" && Number.isFinite(width) && width > 0
+            ? { width: `${width}px`, maxWidth: "100%" }
+            : {}),
+        } as CSSProperties)
+      : undefined;
+  const named = typeof label === "string" && label.trim() ? label.trim() : undefined;
   return (
-    <svg className="rk-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+    <svg
+      className={cx("rk-spark", toneClass(tone))}
+      data-area={area || undefined}
+      style={style}
+      viewBox="0 0 100 24"
+      preserveAspectRatio="none"
+      {...(named ? { role: "img", "aria-label": named } : { "aria-hidden": true })}
+    >
+      {area ? <polygon className="rk-spark-area" points={`0,24 ${points} 100,24`} /> : null}
       <polyline
         className="rk-draw"
         pathLength={1}
@@ -98,11 +140,111 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
+/** A progress bar with optional label, detail/percent readout, tone or custom colour. */
+export function Progress({
+  value = 0,
+  max = 100,
+  label,
+  detail,
+  tone,
+  color,
+  size,
+  showValue = false,
+}: {
+  value?: number;
+  max?: number;
+  label?: ReactNode;
+  detail?: ReactNode;
+  tone?: Tone;
+  color?: string;
+  size?: "sm" | "md";
+  showValue?: boolean;
+}) {
+  const words = useWords();
+  const safeMax = typeof max === "number" && Number.isFinite(max) && max > 0 ? max : 100;
+  const safeValue = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  const ratio = Math.min(1, Math.max(0, safeValue / safeMax));
+  const safeColor = safeCssColor(color);
+  const readout =
+    detail != null && detail !== "" && detail !== false
+      ? detail
+      : showValue
+        ? words.number(ratio, { style: "percent", maximumFractionDigits: 0 })
+        : null;
+  const hasHead = (label != null && label !== "" && label !== false) || readout !== null;
+  return (
+    <div
+      className={cx("rk-progress", toneClass(tone))}
+      data-size={size === "sm" ? "sm" : undefined}
+      style={safeColor ? ({ "--rk-progress-fill": safeColor } as CSSProperties) : undefined}
+    >
+      {hasHead ? (
+        <div className="rk-progress-head">
+          {label != null && label !== "" && label !== false ? (
+            <span className="rk-progress-label">{label}</span>
+          ) : (
+            <span />
+          )}
+          {readout !== null ? <span className="rk-progress-value">{readout}</span> : null}
+        </div>
+      ) : null}
+      <div
+        className="rk-progress-track"
+        role="progressbar"
+        aria-valuenow={Math.round(ratio * safeMax)}
+        aria-valuemin={0}
+        aria-valuemax={safeMax}
+        aria-label={typeof label === "string" ? label : undefined}
+      >
+        <div className="rk-progress-fill" style={{ width: `${(ratio * 100).toFixed(1)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** A calm empty block when a list, filter or section has nothing to show yet. */
+export function EmptyState({
+  title,
+  detail,
+  icon,
+  action,
+}: {
+  title?: ReactNode;
+  detail?: ReactNode;
+  icon?: string;
+  action?: ReactNode;
+}) {
+  const words = useWords();
+  const heading = title != null && title !== "" && title !== false ? title : words.t("noData");
+  return (
+    <div className="rk-empty" role="status">
+      {hasIconName(icon) ? (
+        <span className="rk-empty-icon">
+          <Icon name={icon} size={20} />
+        </span>
+      ) : null}
+      <p className="rk-empty-title">{heading}</p>
+      {detail != null && detail !== "" && detail !== false ? (
+        <p className="rk-empty-detail">
+          <Inline>{detail}</Inline>
+        </p>
+      ) : null}
+      {action ? <div className="rk-empty-action">{action}</div> : null}
+    </div>
+  );
+}
+
 const textOf = (node: unknown) =>
   typeof node === "string" || typeof node === "number" ? String(node) : "";
 
 /** Headline figures, up to four a row; a row holds fewer when a figure is too wide to fit. */
-export function Metrics({ metrics = [] }: { metrics?: Metric[] }) {
+export function Metrics({
+  metrics = [],
+  variant = "plain",
+}: {
+  metrics?: Metric[];
+  variant?: "plain" | "card";
+}) {
   const shown = objectItems(metrics);
   if (shown.length === 0) return null;
   const columns = Math.min(4, shown.length);
@@ -110,6 +252,7 @@ export function Metrics({ metrics = [] }: { metrics?: Metric[] }) {
   return (
     <div
       className="rk-metrics"
+      data-variant={variant === "card" ? "card" : undefined}
       style={
         {
           "--rk-columns": columns,
@@ -117,41 +260,64 @@ export function Metrics({ metrics = [] }: { metrics?: Metric[] }) {
         } as CSSProperties
       }
     >
-      {shown.map((metric, index) => (
-        <div className="rk-metric" key={index}>
-          <div className="rk-metric-value" title={textOf(metric.value) || undefined}>
-            {metric.value}
-          </div>
-          <div className="rk-metric-label">
-            <Glyph name={metric.icon} />
-            {metric.label}
-          </div>
-          {finite(metric.delta) || (typeof metric.delta === "string" && metric.delta !== "") ? (
-            <div className="rk-metric-detail">
-              <Delta delta={metric.delta} better={metric.better} />
-              {metric.detail != null && metric.detail !== "" ? (
-                <span className="rk-metric-detail-note"> {metric.detail}</span>
-              ) : null}
+      {shown.map((metric, index) => {
+        const accent = safeCssColor(metric.color);
+        return (
+          <div
+            className="rk-metric"
+            key={index}
+            data-accent={accent ? true : undefined}
+            style={accent ? ({ "--rk-metric-accent": accent } as CSSProperties) : undefined}
+          >
+            <div className="rk-metric-value" title={textOf(metric.value) || undefined}>
+              {metric.value}
             </div>
-          ) : metric.detail != null && metric.detail !== "" ? (
-            <div className={cx("rk-metric-detail", toneClass(metric.tone))}>{metric.detail}</div>
-          ) : null}
-          {Array.isArray(metric.trend) ? <Sparkline values={metric.trend} /> : null}
-        </div>
-      ))}
+            <div className="rk-metric-label">
+              <Glyph name={metric.icon} />
+              {metric.label}
+            </div>
+            {finite(metric.delta) || (typeof metric.delta === "string" && metric.delta !== "") ? (
+              <div className="rk-metric-detail">
+                <Delta delta={metric.delta} better={metric.better} />
+                {metric.detail != null && metric.detail !== "" ? (
+                  <span className="rk-metric-detail-note"> {metric.detail}</span>
+                ) : null}
+              </div>
+            ) : metric.detail != null && metric.detail !== "" ? (
+              <div className={cx("rk-metric-detail", toneClass(metric.tone))}>{metric.detail}</div>
+            ) : null}
+            {Array.isArray(metric.trend) ? (
+              <Sparkline values={metric.trend} color={accent} />
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** A short status word in a tinted pill with a dot; long text ends in an ellipsis. */
-export function Status({ tone, children }: { tone?: Tone; children?: ReactNode }) {
+/** A short status word in a tinted pill with optional dot; long text ends in an ellipsis. */
+export function Status({
+  tone,
+  color,
+  dot = true,
+  children,
+}: {
+  tone?: Tone;
+  color?: string;
+  dot?: boolean;
+  children?: ReactNode;
+}) {
   if (children == null || children === "" || children === false) return null;
+  const safeColor = safeCssColor(color);
   return (
     <span
-      className={cx("rk-status", toneClass(tone))}
+      className={cx("rk-status", !safeColor && toneClass(tone))}
+      data-custom-color={safeColor ? true : undefined}
+      style={safeColor ? ({ "--rk-badge-color": safeColor } as CSSProperties) : undefined}
       title={typeof children === "string" ? children : undefined}
     >
-      <span className="rk-status-dot" aria-hidden="true" />
+      {dot !== false ? <span className="rk-status-dot" aria-hidden="true" /> : null}
       <span className="rk-status-text">{children}</span>
     </span>
   );
@@ -203,7 +369,7 @@ const present = (node: unknown) => node != null && node !== "" && node !== false
 export function Rows({ rows = [] }: { rows?: Row[] }) {
   const shown = objectItems(rows);
   if (shown.length === 0) return null;
-  const leads = shown.some((row) => present(row.lead) || isPageIcon(row.icon));
+  const leads = shown.some((row) => present(row.lead) || hasIconName(row.icon));
   return (
     <ul className="rk-rows" data-leads={leads || undefined}>
       {shown.map((row, index) => {
@@ -364,8 +530,9 @@ function cellContent(cell: TableCell): ReactNode {
   return tone ? <span className={tone}>{cell.text}</span> : cell.text;
 }
 
-// Amounts written as text ("$1,200", "4.8%", "12k") read as figures too.
-const FIGURE = /^[-+\u2212\u00b1]?[$\u20ac\u00a3\u00a5\u20b9]?\d[\d,.]*(%|[kKMB])?$/;
+// Amounts written as text ("$1,200", "450.000₫", "4.8%", "12k") read as figures too.
+const FIGURE =
+  /^[-+\u2212\u00b1]?[$\u20ac\u00a3\u00a5\u20b9\u20ab]?\d[\d,.]*(%|[kKMB]|\s?\u20ab)?$/;
 
 /** A single word or a time, up to this long, lines up with the figures. */
 const SHORT_WORD = 16;
@@ -420,7 +587,9 @@ function sortKey(cell: TableCell, usesDecimalComma: boolean): number | string {
       usesDecimalComma && /^-?(?:\d+,\d{1,2}|\d{1,3}(?:\.\d{3})+,\d+)$/.test(literal);
     // Dot-grouped whole numbers such as "1.234" are thousands there too; "0.125" and "1.125k" are not.
     const dotGrouped =
-      usesDecimalComma && /\d$/.test(raw) && /^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(literal);
+      usesDecimalComma &&
+      /(?:\d|\s?\u20ab)$/.test(raw) &&
+      /^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(literal);
     const normalized =
       decimalComma || dotGrouped
         ? literal.replaceAll(".", "").replace(",", ".")
@@ -478,6 +647,7 @@ export function Table({
   align,
   emphasis,
   sortable = false,
+  stickyHeader = false,
   onOpen,
   openColumn = 0,
 }: {
@@ -486,6 +656,8 @@ export function Table({
   align?: Align[];
   emphasis?: number;
   sortable?: boolean;
+  /** Keeps the header fixed while scrolling even for short tables. */
+  stickyHeader?: boolean;
   /** Makes rows clickable; gets the row's index in `rows`. */
   onOpen?: (row: number) => void;
   /** The column whose text is the button that opens a row. */
@@ -585,6 +757,7 @@ export function Table({
           className="rk-table-scroll"
           ref={scroll.ref}
           data-long={long || undefined}
+          data-sticky={stickyHeader || undefined}
           data-fade-start={scroll.edges.start || undefined}
           data-fade-end={scroll.edges.end || undefined}
           // Keyboard users can scroll a wide table once it has focus.

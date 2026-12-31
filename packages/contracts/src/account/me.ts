@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { CloudOperationsRoleSchema } from "../billing/cloud-operations-rpc.js";
+import { CloudOperationsRoleSchema } from "../billing/enterprise/cloud-operations-rpc.js";
 import { BotSectionSchema, ListedBotSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { NavLinkSchema } from "../clients/nav-links.js";
@@ -65,6 +65,8 @@ export const MeSchema = z.object({
   cloudOperationsRole: CloudOperationsRoleSchema.optional(),
   /** True when the signed-in account owns this local or dedicated installation. */
   isMachineOwner: z.boolean().optional(),
+  /** True on the hosted central service; false or absent on self-hosted installations. */
+  isHostedService: z.boolean().optional(),
   /** False when the account is an invited guest with no personal organization on this host. */
   canCreateSpace: z.boolean().optional(),
   needsModel: z.boolean(),

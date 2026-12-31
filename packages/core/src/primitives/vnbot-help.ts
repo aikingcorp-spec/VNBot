@@ -2,6 +2,7 @@ type HelpTarget = "https://vnbot.run/help/" | `https://vnbot.run/help/${string}/
 
 export const VNBOT_HELP = {
   index: "https://vnbot.run/help/",
+  integrationKey: "https://vnbot.run/help/ket-noi-ung-dung/#them-khoa",
   firstAccount: "https://vnbot.run/help/tai-khoan-may-chu/#lay-lien-ket",
   serverAdmin: "https://vnbot.run/help/tai-khoan-may-chu/#cap-quyen-quan-tri",
   passwordResetEmail: "https://vnbot.run/help/tai-khoan-may-chu/#gui-email",

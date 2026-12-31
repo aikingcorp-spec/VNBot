@@ -89,7 +89,7 @@ export async function confirmUpdateRestart() {
         ? null
         : false;
   if (active === false) {
-    desktop.quitting = true;
+    desktop.quitting = desktop.installingUpdate = true;
     return true;
   }
   const options = {
@@ -108,7 +108,7 @@ export async function confirmUpdateRestart() {
       ? await dialog.showMessageBox(win, options)
       : await dialog.showMessageBox(options);
   if (response !== 1) return false;
-  desktop.quitting = true;
+  desktop.quitting = desktop.installingUpdate = true;
   return true;
 }
 
@@ -137,7 +137,10 @@ export async function installUpdate() {
   const state = await desktop.desktopUpdater.install();
   // A failed install stays ready for retry but reports a message. Restore normal
   // window behavior while the user keeps working after that failure.
-  if (state.phase !== "installing" || state.message !== null) desktop.quitting = false;
+  if (state.phase !== "installing" || state.message !== null) {
+    desktop.quitting = false;
+    desktop.installingUpdate = false;
+  }
   return state;
 }
 /** Keeps the menu item's label and the Dock or taskbar progress bar in step with the updater. */

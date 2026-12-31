@@ -141,7 +141,7 @@ test("an owner invites someone to the organization, who joins with a private Spa
     await expect(availableTo).toHaveText("Just me");
     await chooseOption(availableTo, "Everyone in Acme Organization");
     await captureScreenshot(ownerPage, testInfo, "organization-app-owner-picker");
-    await ownerDetail.getByRole("button", { name: "Connect", exact: true }).click();
+    await ownerDetail.getByRole("button", { name: "Connect Gmail", exact: true }).click();
     await expect(ownerDetail.getByText("Organization", { exact: true })).toBeVisible();
     await expect(availableTo).toHaveText("Everyone in Acme Organization");
     await expect(ownerDetail.getByRole("button", { name: "Add another" })).toBeVisible();

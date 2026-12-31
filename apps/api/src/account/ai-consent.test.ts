@@ -17,12 +17,21 @@ import { deploymentVoiceFromEnv } from "../voice/deployment-config.js";
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "./ai-consent.js";
 
 function setup() {
-  const upsert = vi.fn(async () => ({}));
-  const declineUpsert = vi.fn(async () => ({}));
+  const member = { id: "member", aiConsentReset: 0 };
+  const rows = new Map<string, unknown>();
+  const upsert = vi.fn(async ({ create }: { create: { recipientKey: string } }) => {
+    rows.set(create.recipientKey, create);
+    return create;
+  });
+  const aiDataDecision = { findMany: vi.fn(async () => [...rows.values()]), upsert };
   const deps = {
     env: { agentRuntime: "scripted" },
     prisma: {
-      spaceMember: { findUnique: vi.fn(async () => null), findMany: vi.fn(async () => []) },
+      spaceMember: {
+        findFirstOrThrow: async () => member,
+        findUnique: vi.fn(async () => null),
+        findMany: vi.fn(async () => []),
+      },
       organizationModelConnection: { findFirst: vi.fn(async () => null) },
       userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
@@ -38,17 +47,13 @@ function setup() {
       },
       spaceMemoryConfig: { findUnique: vi.fn(async () => null) },
       deploymentSettings: { findUnique: vi.fn(async () => null) },
-      aiDataConsent: { findMany: vi.fn(async () => []), upsert },
-      aiDataDecline: { findMany: vi.fn(async () => []) },
+      aiDataDecision,
       $transaction: vi.fn(async (write: (tx: unknown) => Promise<unknown>) =>
-        write({
-          aiDataConsent: { upsert },
-          aiDataDecline: { upsert: declineUpsert, deleteMany: vi.fn(async () => ({})) },
-        }),
+        write({ aiDataDecision, $queryRaw: async () => [member] }),
       ),
     },
   } as unknown as RouterDeps;
-  return { deps, upsert, declineUpsert, actor: { userId: "user", spaceId: "space" } as Actor };
+  return { deps, upsert, actor: { userId: "user", spaceId: "space" } as Actor };
 }
 describe("consent grants", () => {
   it("requires fresh consent when the selected organization endpoint changes", async () => {
@@ -77,8 +82,8 @@ describe("consent grants", () => {
       return status.recipients[0]!;
     };
     const first = await disclosure("first");
-    vi.mocked(deps.prisma.aiDataConsent.findMany).mockResolvedValue([
-      { recipientKey: first.key },
+    vi.mocked(deps.prisma.aiDataDecision.findMany).mockResolvedValue([
+      { recipientKey: first.key, decision: "ALLOWED", version: AI_DISCLOSURE_VERSION, revision: 1 },
     ] as never);
     const moved = await disclosure("second");
     expect(first.name).toContain("(https://models.example.test)");
@@ -160,7 +165,7 @@ describe("consent grants", () => {
     );
   });
   it("lets a targeted send decline a model only helpers and backups reach", async () => {
-    const { deps, declineUpsert, actor } = setup();
+    const { deps, upsert, actor } = setup();
     deps.env.agentRuntime = "pi";
     vi.mocked(deps.prisma.bot.findMany).mockResolvedValue([
       { modelProvider: "anthropic", modelId: "bot-model", thinkingLevel: null },
@@ -187,7 +192,14 @@ describe("consent grants", () => {
       declineAiConsent(deps, actor, { ...input, keys: [byName.get("Anthropic")!.key] }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
     await declineAiConsent(deps, actor, { ...input, keys: [byName.get("OpenAI")!.key] });
-    expect(declineUpsert).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          recipientKey: byName.get("OpenAI")!.key,
+          decision: "DECLINED",
+        }),
+      }),
+    );
   });
 
   it("discloses the user's connected environment and asks again when it moves", async () => {
@@ -301,6 +313,30 @@ describe("consent grants", () => {
       expect.objectContaining({ name: "OpenAI", use: "model", allowed: false, optional: true }),
     ]);
   });
+  it("discloses an optional credit backup with no personal provider key", async () => {
+    const { deps, actor } = setup();
+    deps.env.agentRuntime = "pi";
+    vi.mocked(deps.prisma.userModelRoleChoice.findMany).mockResolvedValue([
+      {
+        role: "main",
+        position: 1,
+        provider: "anthropic",
+        modelId: "fixture",
+        creditOfferingId: "offering",
+        credentialId: null,
+        thinkingLevel: null,
+      },
+    ] as never);
+    const status = await aiConsentStatus(deps, actor, { uses: ["model"] });
+    expect(status.recipients).toContainEqual(
+      expect.objectContaining({
+        name: "Anthropic",
+        use: "model",
+        optional: true,
+        allowed: false,
+      }),
+    );
+  });
   it("includes every purpose's selected models in the provider-sharing disclosure until each is allowed", async () => {
     const { deps, actor } = setup();
     deps.env.agentRuntime = "pi";
@@ -397,6 +433,8 @@ describe("consent grants", () => {
           spaceId: actor.spaceId,
           recipientKey: input.keys[0],
           version: AI_DISCLOSURE_VERSION,
+          decision: "ALLOWED",
+          revision: 1,
         },
       }),
     );
@@ -640,7 +678,7 @@ it("allows included speech consent with saved non-default voice preferences", as
 });
 
 it("offers backups only for live calls and allows declining without blocking primary speech", async () => {
-  const { deps, actor, declineUpsert } = includedSpeechSetup();
+  const { deps, actor, upsert } = includedSpeechSetup();
   const deployment = deps.env.deploymentVoice!;
   deployment.provider = "google";
   deployment.connection = { plaintext: "fake-primary" };
@@ -663,7 +701,21 @@ it("offers backups only for live calls and allows declining without blocking pri
     version: live.version,
     keys: [backup.key],
   });
-  expect(declineUpsert).toHaveBeenCalledTimes(1);
+  expect(upsert).toHaveBeenCalledTimes(1);
+  const declined = await aiConsentStatus(deps, actor, { uses: ["voice"], liveVoice: true });
+  expect(declined.recipients.find((r) => r.key === backup.key)).toMatchObject({
+    allowed: false,
+    declined: true,
+  });
+  const restored = await allowAiConsent(deps, actor, {
+    scope: declined.scope,
+    version: declined.version,
+    keys: [backup.key],
+  });
+  expect(restored.recipients.find((r) => r.key === backup.key)).toMatchObject({
+    allowed: true,
+    declined: false,
+  });
 });
 
 it("names the Space Owner's voice a member borrows, and the service its calls run on", async () => {

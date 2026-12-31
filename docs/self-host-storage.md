@@ -381,7 +381,8 @@ or object-backed artifacts.
 ## Upload size
 
 `MAX_UPLOAD_SIZE_MB` sets the per-file chat attachment and computer file transfer limit
-in MiB (1 MiB = 1,048,576 bytes). It defaults to `10` and must be a positive integer.
+in MiB (1 MiB = 1,048,576 bytes). It defaults to `50` and must be a positive integer.
+A server behind Cloudflare takes at most 100 MB in one request, whatever this says.
 Set it in `.env` and restart the API, worker, and Docker supervisor (when used). Web, desktop, and mobile use the
 limit advertised by the server. If a reverse proxy limits request bodies, allow
 room for base64 encoding (about 4/3 of the file size) and the JSON envelope.

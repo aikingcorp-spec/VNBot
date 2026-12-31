@@ -58,16 +58,6 @@ import {
   VaultUse,
 } from "./bot-secrets.js";
 import {
-  BotFileSchema,
-  BotSharePreviewItemSchema,
-  BotSharePreviewSchema,
-  BotShareSummarySchema,
-  BotShareTokenSchema,
-  CreateBotShareInput,
-  CreateBotShareOutput,
-  ImportBotShareOutput,
-} from "./bot-share.js";
-import {
   BotTemplateListingSchema,
   BotTemplateShareSchema,
   BotTemplateShareStatusSchema,
@@ -77,6 +67,16 @@ import {
   ReviewBotTemplateShareInput,
   ShareBotTemplateInput,
 } from "./bot-template.js";
+import {
+  BotFileSchema,
+  BotSharePreviewItemSchema,
+  BotSharePreviewSchema,
+  BotShareSummarySchema,
+  BotShareTokenSchema,
+  CreateBotShareInput,
+  CreateBotShareOutput,
+  ImportBotShareOutput,
+} from "./enterprise/bot-share.js";
 import { credentialProvidersContract } from "./external-credentials.js";
 import {
   CreateScratchpadItemInput,

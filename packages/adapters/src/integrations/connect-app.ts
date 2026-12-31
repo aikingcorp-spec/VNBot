@@ -14,9 +14,11 @@ import {
   mcpPresetClientRequirement,
   normalizeMcpEndpoint,
   presetsOutsideCatalog,
+  ZALO_CONNECTOR_ID,
 } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  APP_ACCESS_REFUSAL,
   allowedCapabilityInstallWhere,
   appendEventInTransaction,
   assertToolAllowed,
@@ -30,7 +32,7 @@ import {
   usableMcpServerIn,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
-import { loadOrganizationReconnectCheck } from "./connection-context.js";
+import { appRestricted, loadOrganizationReconnectCheck } from "./connection-context.js";
 import { DEFAULT_CONNECTOR_ID } from "./connector-registry.js";
 
 type PresetDb = Pick<PrismaClient, "capabilityInstall" | "mcpServer" | "space" | "spacePolicy">;
@@ -147,6 +149,33 @@ export async function isMcpPresetConnected(
   return items[0]?.connected === true;
 }
 
+/** VNBot's own Zalo page as something connect_app can show and find_tool can find. */
+export async function zaloCatalogItem(
+  prisma: Pick<PrismaClient, "messagingInstallation">,
+  scope: { spaceId: string; userId: string },
+): Promise<ConnectorCatalogItem> {
+  const connected = await prisma.messagingInstallation.findFirst({
+    where: {
+      spaceId: scope.spaceId,
+      userId: scope.userId,
+      provider: ZALO_CONNECTOR_ID,
+      channelState: "connected",
+    },
+    select: { id: true },
+  });
+  return {
+    connectorId: ZALO_CONNECTOR_ID,
+    slug: "zalo",
+    name: "Zalo",
+    description: "Answer the shop's customers on Zalo: a personal number, Zalo OA or Zalo Bot",
+    logo: null,
+    noAuth: false,
+    connected: connected !== null,
+  };
+}
+
+export const isZaloApp = (app: unknown) => typeof app === "string" && /^\s*zalo\b/iu.test(app);
+
 /** Catalog data is the only source of card content; serialize dedupe with the message write. */
 export async function connectApp(
   deps: {
@@ -157,16 +186,18 @@ export async function connectApp(
   providers: ManagedConnectorProvider[],
   context: AdapterContext,
   target: { id: string; spaceId: string; threadId: string; botId: string },
-  app: unknown,
+  wanted: unknown,
   effectId: string,
   presets: readonly McpSourcePreset[] = [],
 ) {
-  if (typeof app !== "string" || !app.trim() || app.length > 100) {
+  if (typeof wanted !== "string" || !wanted.trim() || wanted.length > 100) {
     return { error: "Provide an app name or slug of at most 100 characters." };
   }
   context.signal.throwIfAborted();
+  const zalo = isZaloApp(wanted);
+  const app = zalo ? "zalo" : wanted;
   const lookups = await Promise.allSettled(
-    providers.map(async (provider) => {
+    (zalo ? [] : providers).map(async (provider) => {
       const query = await provider.catalog(context, app.trim());
       context.signal.throwIfAborted();
       // A provider's text search may not recognize a featured alias such as gcal.
@@ -192,7 +223,9 @@ export async function connectApp(
     ? await mcpPresetCatalogItems(deps.prisma, context, presets)
     : [];
   context.signal.throwIfAborted();
-  const catalog = appendPresetsOutsideCatalog(managedCatalog, presetCatalog);
+  const catalog = zalo
+    ? [await zaloCatalogItem(deps.prisma, context)]
+    : appendPresetsOutsideCatalog(managedCatalog, presetCatalog);
   // An app connected through any provider counts, even if another provider lists it first.
   const entry =
     matchAppCatalog(
@@ -215,6 +248,7 @@ export async function connectApp(
     if (error instanceof ToolNotAllowedError) return { error: error.message };
     throw error;
   }
+  if (appRestricted(context, entry.connectorId, entry.slug)) return { error: APP_ACCESS_REFUSAL };
   const provider = providers.find((provider) => provider.describe().id === entry.connectorId);
   const matching = context.connectedConnections?.filter(
     (row) =>

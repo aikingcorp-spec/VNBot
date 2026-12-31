@@ -1,3 +1,4 @@
+import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import {
   isTransientModelError,
   ModelAccountError,
@@ -6,6 +7,7 @@ import {
 } from "@rakazo/adapter-kit";
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 import {
+  MISSING_TOOL_FINAL_RESPONSE_ERROR,
   MODEL_OUTPUT_LIMIT_ERROR,
   modelFallbackFailure,
   normalizeRunError,
@@ -14,6 +16,14 @@ import {
 import { LOCAL_PROVIDER_ID } from "./models/pi-local-provider-id.js";
 import { terminalOAuthRefreshErrorMarker } from "./models/pi-oauth.js";
 import { isOpenCodeProvider } from "./stream/pi-runtime-stream.js";
+
+/** What a turn says when its model wrote nothing; a turn whose words go to a stranger fails. */
+export function emptyTurnText(
+  request: Pick<AgentRunRequest, "emptyFails" | "emptyResponseText">,
+): string {
+  if (request.emptyFails) throw new ModelOutputError(MISSING_TOOL_FINAL_RESPONSE_ERROR);
+  return request.emptyResponseText?.trim() || "No response. Try again.";
+}
 
 export function assistantText(message: unknown): string {
   if (!message || typeof message !== "object" || !("content" in message)) return "";

@@ -13,6 +13,7 @@ import { CalendarResponse } from "../personal-calendar/personal-calendar.js";
 import { botId } from "../rpc/inputs.js";
 import { SpaceChangeKind } from "../spaces/space.js";
 import { CodeModeActivity } from "./code-mode.js";
+import { DashboardListInputSchema, DashboardListOutputSchema } from "./dashboard.js";
 import { ProductEventSchema } from "./events.js";
 import {
   ExternalConversationAsksSchema,
@@ -308,7 +309,7 @@ export const threadsRpc = {
     /** Answers a tool's question card while its call waits; only the run's own user may. */
     answerToolQuestion: oc
       .input(
-        threadTarget.safeExtend({
+        chatTarget.safeExtend({
           messageId: Id,
           action: z.enum(["accept", "decline"]),
           values: z
@@ -497,5 +498,9 @@ export const threadsRpc = {
           .refine(answersOrDismisses, ANSWERS_OR_DISMISSES),
       )
       .output(z.object({ ok: z.literal(true) })),
+  },
+  dashboard: {
+    /** Pending and recently resolved interactive approval/question cards across visible bots. */
+    list: oc.input(DashboardListInputSchema).output(DashboardListOutputSchema),
   },
 };

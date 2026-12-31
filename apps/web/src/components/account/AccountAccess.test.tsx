@@ -319,3 +319,15 @@ it("keeps server switching out of General for a remote owner", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("shows Delete account on hosted Cloud for non-owner customers while self-hosted guests keep Leave host", async () => {
+  await act(async () => root.render(<AccountAccess isMachineOwner={false} isHostedService />));
+  expect(host.querySelector('[data-testid="delete-account"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="leave-host"]')).toBeNull();
+
+  await act(async () =>
+    root.render(<AccountAccess isMachineOwner={false} isHostedService={false} />),
+  );
+  expect(host.querySelector('[data-testid="leave-host"]')).not.toBeNull();
+  expect(host.querySelector('[data-testid="delete-account"]')).toBeNull();
+});

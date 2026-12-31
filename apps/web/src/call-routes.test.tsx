@@ -75,6 +75,7 @@ vi.mock("./lib/query/rpc", () => {
       realtime: { status: async () => ({ enabled: false, credentialId: null }) },
     },
     collections: { list: vi.fn(async () => []) },
+    messaging: { customers: { channels: vi.fn(async () => []) } },
   };
   const rpc = {
     ...client,
@@ -126,6 +127,7 @@ function button(name: string): HTMLButtonElement | null {
 }
 
 async function settle() {
+  await act(() => vi.dynamicImportSettled());
   for (let attempt = 0; attempt < 5; attempt += 1) {
     await act(async () => {
       await flush();

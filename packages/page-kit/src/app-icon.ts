@@ -3,9 +3,8 @@ import { PAGE_ICON_COLORS } from "@rakazo/contracts";
 import { pageAppIconGlyph, pageAppIconGradients } from "@rakazo/ui-tokens";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { DEFAULT_PAGE_ICON } from "./icon-names.js";
 import { pageIconComponent } from "./kit/icon.js";
-
-const DEFAULT_ICON = "sparkles";
 
 export type PageAppIconPage = { id: string; icon: string | null; iconColor: PageIconColor | null };
 
@@ -24,7 +23,7 @@ function defaultPageIconColor(pageId: string): PageIconColor {
 
 /** The page's app icon as a 1024 square SVG: its color as a gradient and its page-kit glyph in white. */
 export function pageAppIconSvg(page: PageAppIconPage, shape: PageAppIconShape = "plate"): string {
-  const Glyph = pageIconComponent(page.icon) ?? pageIconComponent(DEFAULT_ICON)!;
+  const Glyph = pageIconComponent(page.icon) ?? pageIconComponent(DEFAULT_PAGE_ICON)!;
   const glyph = renderToStaticMarkup(
     createElement(Glyph, {
       width: 440,

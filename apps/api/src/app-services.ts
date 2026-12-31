@@ -40,6 +40,7 @@ import {
   RunStarter,
   remoteConnectorHostname,
   resolveDeploymentModel,
+  runHostingMode,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
   startServerFoundation,
@@ -77,16 +78,15 @@ import {
 } from "@rakazo/logging";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";
-import { startRemoteAccess } from "./app-remote.js";
 import { authLibraryLogger } from "./auth/auth-library-failures.js";
 import { organizationEnrollment, scimDirectory } from "./auth/directory-route.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { resolveSocialSignIn } from "./auth/social-sign-in.js";
 import { isTrustedOrigin, mobileAuthOrigins } from "./auth/trusted-origins.js";
 import { createBillingService } from "./billing/billing.js";
-import { startBillingSweeps } from "./billing/billing-sweeps.js";
-import { configurePhoneTrial } from "./billing/phone-trial.js";
-import { billingStorageLimits } from "./billing/prepaid-pricing.js";
+import { startBillingSweeps } from "./billing/enterprise/billing-sweeps.js";
+import { configurePhoneTrial } from "./billing/enterprise/phone-trial.js";
+import { billingStorageLimits } from "./billing/enterprise/prepaid-pricing.js";
 import { billingProviders } from "./billing/provider.js";
 import { migratedSeatPool } from "./billing/seat-count.js";
 import { prepareMcpAuthorization } from "./bot-access/public-api-routes.js";
@@ -98,6 +98,8 @@ import { appUserDevices, botUserDevicesFor } from "./devices/app-user-devices.js
 import { apiEmail, emailErrorLogger, verifiedEmailRequired } from "./email/email.js";
 import { lifecycleEmailScheduler } from "./email/lifecycle-email.js";
 import { sendWelcomeEmail } from "./email/marketing-email.js";
+import { startRemoteAccess } from "./enterprise/app-remote.js";
+import { admitRemoteVisitor } from "./enterprise/remote-visitor.js";
 import type { AppEnv } from "./env.js";
 import { loadEnv, pluginEnvironment, withEnvOverrides } from "./env.js";
 import type { AppTestOverrides } from "./http/app-lifecycle.js";
@@ -110,7 +112,6 @@ import { messagingRouterStatus } from "./messaging/messaging-runtime.js";
 import { recordSignInEnded } from "./models/model-connect-analytics.js";
 import { apiPhoneCalls } from "./phone-calls/app-phone-calls.js";
 import { serverUpdateProbeFromConfiguration } from "./product-update.js";
-import { admitRemoteVisitor } from "./remote-visitor.js";
 import type { RouterDeps } from "./router.js";
 import { routerEnv } from "./router.js";
 import { organizationJoined } from "./spaces/organization-joined.js";
@@ -269,9 +270,17 @@ export async function startApiServices(overrides: CreateAppOverrides) {
           }),
       });
   if (messagingConnections) await messagingConnections.start();
+  const remote = startRemoteAccess(env, prisma);
   const messagingSetup: Partial<ReturnType<typeof configuredMessaging>> = messagingOverride
     ? { messaging: messagingOverride }
     : configuredMessaging({
+        channel: {
+          realtime,
+          encryptionKey: env.encryptionKey,
+          origin: env.inboundOrigin ?? env.apiUrl ?? env.webOrigin,
+          remoteOrigin: () =>
+            remote.remoteConnector?.running() ? env.localRemoteOrigin : undefined,
+        },
         prisma,
         secrets,
         jobs,
@@ -383,7 +392,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     memoryProviders,
     artifacts,
     dataDir: env.dataDir,
-    messagingInstallations,
+    messagingInstallations: messagingInstallations ?? messagingSetup.channel,
     secrets,
     meetings,
     meetingCalendar,
@@ -515,6 +524,9 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   const phoneCalls = await apiPhoneCalls({ ...foundation, jobs, notifications, env });
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {
+      hostingMode: runHostingMode(
+        env.identityExchange?.kind === "issuer" || Boolean(env.remoteAccess),
+      ),
       billingEnabled: modelCreditsEnabled,
       phoneCalls: phoneCalls.service,
       analytics,
@@ -555,9 +567,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
             })
           : undefined,
       messaging,
-      isMessagingInstallationActive: messagingInstallations
-        ? (id: string) => messagingInstallations.isActive(id)
-        : undefined,
+      isMessagingInstallationActive: messagingSetup.isActive,
       cloudAgent,
       userDevices: botUserDevices,
       paymentWallet,
@@ -661,7 +671,6 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     }),
     (error) => getLogger().error("stalled organization deletion failed", error),
   );
-  const remote = startRemoteAccess(env, prisma);
   const {
     localDeviceId,
     localPresence,
@@ -823,6 +832,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     billing,
     productUpdate: serverUpdateProbeFromConfiguration(),
     messagingInstallations,
+    zalo: messagingSetup.channel,
     messagingConfiguration: messagingConnections,
     deploymentMessagingSettings: messagingSetup.deploymentSettings,
     personalLinq: messagingSetup.personalLinq,

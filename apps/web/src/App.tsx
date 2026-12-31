@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import type { LinkFavicons } from "@rakazo/chat-ui/web";
-import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web";
+import type { LinkFavicons } from "@rakazo/chat-ui/markdown-context";
+import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/markdown-context";
 import {
   ACCOUNT_EXPORT_PAGE_PATH,
   ACCOUNT_IMPORT_PAGE_PATH,
@@ -34,13 +34,12 @@ import {
 } from "react-router-dom";
 import { SubscriptionGate, useCloudOffer } from "./components/billing/SubscriptionGate";
 import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
-import { CallLayout } from "./components/call/CallLayout";
 import { DesktopOnlyPage } from "./components/DesktopOnly";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { LocalRemotePresence } from "./components/LocalRemotePresence";
+import { LocalRemotePresence } from "./components/enterprise/LocalRemotePresence";
+import { RemoteFrameBridge } from "./components/enterprise/RemoteFrameBridge";
 import { MarkdownLinkPrompt } from "./components/messages/markdown-link-prompt";
 import { PageLoading, SignupLoading } from "./components/PageLoading";
-import { RemoteFrameBridge } from "./components/RemoteFrameBridge";
 import type { AppPlace } from "./lib/app-place";
 import { AppPlaceContext, CHOOSE_PLACE_PATH, useAppPlace } from "./lib/app-place";
 import { isAddingAccount } from "./lib/auth/account-switching";
@@ -67,6 +66,8 @@ import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
 import { syncCallIdentity } from "./lib/calls/call-session";
+import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/enterprise/remote-frame";
+import { useRemotePortal } from "./lib/enterprise/remote-portal-capability";
 import { analyticsSurface } from "./lib/platform/desktop";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
@@ -82,8 +83,6 @@ import {
 import { rpc } from "./lib/query/rpc";
 import { errorCode } from "./lib/query/user-error";
 import { readRememberedCloud, rememberCloud } from "./lib/remembered-computer";
-import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/remote-frame";
-import { useRemotePortal } from "./lib/remote-portal-capability";
 import { useWorkspaceApps } from "./lib/use-lab";
 import { subscribeWebAppRefusal, webAppRefused } from "./lib/web-app-access";
 import {
@@ -97,12 +96,15 @@ import { AppRailLayout } from "./pages/shell/app-rail";
 import { readShellOverlay, shellOverlayAnalyticsScreen } from "./pages/shell/shell-overlay-url";
 import { AppFailed, SessionUnavailable } from "./SessionFallbacks";
 
+const CallLayout = lazyComponent(() =>
+  import("./components/call/CallLayout").then((module) => module.CallLayout),
+);
 const ShellPage = lazyComponent(() => import("./pages/Shell").then((module) => module.ShellPage));
 const WelcomePage = lazyComponent(() =>
   import("./pages/Welcome").then((module) => module.WelcomePage),
 );
 const RemoteMachinePage = lazyComponent(() =>
-  import("./components/RemoteMachine").then((module) => module.RemoteMachinePage),
+  import("./components/enterprise/RemoteMachine").then((module) => module.RemoteMachinePage),
 );
 const DownloadsPage = lazyComponent(() =>
   import("./pages/Downloads").then((module) => module.DownloadsPage),
@@ -144,7 +146,7 @@ const PageReviewHost = lazyComponent(() =>
 );
 // Only portal sites list computers, so the app itself does not load the list.
 const RemotePortalPage = lazyComponent(() =>
-  import("./components/RemotePortal").then((module) => module.RemotePortalPage),
+  import("./components/enterprise/RemotePortal").then((module) => module.RemotePortalPage),
 );
 const AuthPage = lazyComponent(() => import("./pages/auth/Auth").then((module) => module.AuthPage));
 const McpConsentPage = lazyComponent(() =>
@@ -162,6 +164,12 @@ const NotFoundPage = lazyComponent(() =>
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
 );
+const ShopPage = lazyComponent(() =>
+  import("./pages/space/enterprise/Shop").then((module) => module.ShopPage),
+);
+const DashboardPage = lazyComponent(() =>
+  import("./pages/space/Dashboard").then((module) => module.DashboardPage),
+);
 const CalendarPage = lazyComponent(() =>
   import("./pages/space/Calendar").then((module) => module.CalendarPage),
 );
@@ -175,7 +183,7 @@ const AdminDefaultsPage = lazyComponent(() =>
   import("./pages/auth/AdminDefaultsPage").then((module) => module.AdminDefaultsPage),
 );
 const CloudOperationsPage = lazyComponent(() =>
-  import("./pages/auth/cloud-operations/CloudOperationsPage").then(
+  import("./pages/auth/cloud-operations/enterprise/CloudOperationsPage").then(
     (module) => module.CloudOperationsPage,
   ),
 );
@@ -200,10 +208,12 @@ const RedeemPage = lazyComponent(() =>
   import("./pages/auth/Redeem").then((module) => module.RedeemPage),
 );
 const BotSharePage = lazyComponent(() =>
-  import("./pages/bot-share/BotSharePage").then((module) => module.BotSharePage),
+  import("./pages/bot-share/enterprise/BotSharePage").then((module) => module.BotSharePage),
 );
 const PrepaidPaymentPage = lazyComponent(() =>
-  import("./pages/billing/PrepaidPaymentPage").then((module) => module.PrepaidPaymentPage),
+  import("./pages/billing/enterprise/PrepaidPaymentPage").then(
+    (module) => module.PrepaidPaymentPage,
+  ),
 );
 
 function SsoCallbackPage() {
@@ -487,7 +497,14 @@ function WorkspaceAppRailLayout() {
       (collectionsQuery.isError ||
         (collectionsQuery.data?.length ?? 0) > 0 ||
         pathname.startsWith("/app/collections")));
-  const workspaceApps = useWorkspaceApps(showCollectionsInRail);
+  const customers = useQuery({
+    ...spaceQueries.messaging.customers.channels.queryOptions(),
+    enabled: !place?.portal || place.inCloud,
+  });
+  const workspaceApps = useWorkspaceApps(
+    showCollectionsInRail,
+    Boolean(customers.data?.length) || pathname.startsWith("/app/customers"),
+  );
   return <AppRailLayout apps={workspaceApps} />;
 }
 
@@ -495,6 +512,7 @@ function SessionApp() {
   const [searchParams] = useSearchParams();
   const next = signInNext(searchParams.get("next"));
   const workspaceApps = useWorkspaceApps();
+  const dashboardEnabled = workspaceApps.some((app) => app.id === "dashboard");
   const mailEnabled = workspaceApps.some((app) => app.id === "mail");
   const calendarEnabled = workspaceApps.some((app) => app.id === "calendar");
   const webAppIsRefused = useSyncExternalStore(subscribeWebAppRefusal, webAppRefused, () => false);
@@ -528,6 +546,7 @@ function SessionApp() {
   const gate = sessionGate(session);
   useLayoutEffect(() => {
     if (gate !== "authenticated" && gate !== "anonymous") return;
+    setQueryUser(analyticsUserId ?? null);
     syncWebLogoAvatarIdentity(analyticsUserId ?? null);
     syncCallIdentity(analyticsUserId ?? null);
     syncLogOutFailure(gate === "authenticated");
@@ -536,9 +555,6 @@ function SessionApp() {
       if (sessionCreatedAt) releaseSsoAutoStart(new Date(sessionCreatedAt));
     }
   }, [gate, analyticsUserId, sessionCreatedAt]);
-  useEffect(() => {
-    if (gate === "authenticated" || gate === "anonymous") setQueryUser(analyticsUserId ?? null);
-  }, [gate, analyticsUserId]);
   const [holdingUnreachable, setHoldingUnreachable] = useState(false);
   const nextHolding = holdUnreachableGate(gate, holdingUnreachable);
   if (nextHolding !== holdingUnreachable) setHoldingUnreachable(nextHolding);
@@ -880,6 +896,10 @@ function SessionApp() {
                   <Route path="/app" element={<ShellOrPortal />} />
                   <Route path="/app/g/:groupId" element={<ShellOrPortal />} />
                   <Route path="/app/:botId" element={<ShellOrPortal />} />
+                  <Route path="/app/customers" element={<ShopPage />} />
+                  {dashboardEnabled ? (
+                    <Route path="/app/dashboard" element={<DashboardPage />} />
+                  ) : null}
                   {mailEnabled ? (
                     <Route element={<CallLayout />}>
                       <Route path="/app/mail" element={<MailPage />} />

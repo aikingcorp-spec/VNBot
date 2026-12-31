@@ -63,6 +63,9 @@ import { deleteAgentSecret, listAgentSecrets, putAgentSecret } from "../bots/age
 import { enqueueBotIntroRun } from "../bots/bot-intro.js";
 import { validateBotModelUpdate } from "../bots/bot-model-update.js";
 import { loadBotForRemoval, memberComputersOnModeSwitch } from "../bots/bot-removal.js";
+import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
+import { botUpdateAccess } from "../bots/bot-update-access.js";
+import { botUpdateData, expectedModelFor, ownMuteWrite } from "../bots/bot-update-data.js";
 import {
   createBotShare,
   importBotFile,
@@ -72,25 +75,21 @@ import {
   previewBotShare,
   previewSharedBotFile,
   revokeBotShare,
-} from "../bots/bot-shares.js";
-import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
-import { botUpdateAccess } from "../bots/bot-update-access.js";
-import { botUpdateData, expectedModelFor, ownMuteWrite } from "../bots/bot-update-data.js";
+} from "../bots/enterprise/bot-shares.js";
 import { botEmailRoutes } from "../email/bot-email-address.js";
 import { restoreBotAndRoutines, resumeRoutinesAfterRestore } from "../routines/routine-resume.js";
 import { resolveShareWebOrigin } from "../share-web-origin.js";
-import { changedBotSettings } from "../telemetry/bot-setting-analytics.js";
+import { changedBotSettings, proactiveSettingsChange } from "../telemetry/bot-setting-analytics.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
 import { loadMessagePage } from "../threads/thread-message-pages.js";
 import { botDetailsRoutes } from "./bot-details.js";
 import { botTemplateRoutes } from "./bot-templates.js";
 import type { RouterContext } from "./context.js";
-import { computerContext, THREAD_MESSAGE_PAGE_SIZE } from "./shared.js";
+import { computerContext, THREAD_MESSAGE_PAGE_SIZE, vaultScope } from "./shared.js";
 import {
   botSecretMetadataDto,
   importVaultLogins,
   saveVaultCredential,
-  vaultScope,
 } from "./vault-credentials.js";
 
 export { enqueueBotIntroRun } from "../bots/bot-intro.js";
@@ -322,6 +321,8 @@ export function botsRoutes(ctx: RouterContext) {
           input.notifyOnFinish,
         );
         const writesShared =
+          input.isPrimary !== undefined ||
+          input.proactiveEnabled !== undefined ||
           Object.values(data).some((value) => value !== undefined) ||
           input.expectedInstructions !== undefined ||
           input.expectedSettings !== undefined ||
@@ -337,7 +338,11 @@ export function botsRoutes(ctx: RouterContext) {
             spaceId: context.actor.spaceId,
             threadId: existing.thread.id,
             botId: input.botId,
+            isPrimary: input.isPrimary,
+            proactiveEnabled: input.proactiveEnabled,
             emitBotUpdated:
+              input.isPrimary !== undefined ||
+              input.proactiveEnabled !== undefined ||
               botProfileLabelsChanged({ ...input, avatarSet }) ||
               input.expectedSettings !== undefined ||
               input.dailyCheckIns !== undefined ||
@@ -382,10 +387,13 @@ export function botsRoutes(ctx: RouterContext) {
             { botId: input.botId, spaceId: context.actor.spaceId, userId: context.actor.userId },
             ownMute.notify,
           );
+        const view = await repos.getBotView(context.actor, input.botId);
+        const change = proactiveSettingsChange(existing, view, context.actor.userId, input);
+        if (change) deps.analytics?.capture(context.actor.userId, change);
         for (const setting of changedBotSettings(before, input)) {
           deps.analytics?.capture(context.actor.userId, { name: "bot_setting_changed", setting });
         }
-        return repos.getBotView(context.actor, input.botId);
+        return view;
       }),
       getAccess: authed.bots.getAccess.handler(({ context, input }) =>
         getBotAccess(deps.prisma, context.actor, input.botId),

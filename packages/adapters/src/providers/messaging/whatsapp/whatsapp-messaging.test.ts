@@ -3,6 +3,7 @@ import type { IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
 import type { AttachmentTransport } from "@chat-adapter/shared";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import { uploadSizeFromEnv } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatSdkMessagingSurface } from "../../../messaging/chat-sdk-surface.js";
 import {
@@ -230,14 +231,13 @@ describe("WhatsApp inbound file downloads", () => {
   );
 
   it("holds files to the default upload limit when none is set", async () => {
+    const limit = uploadSizeFromEnv({});
     lookup();
     const whatsapp = downloader();
-    await expect(whatsapp.downloadMedia("media-1", serves(ATTACHMENT_MAX_BYTES))).resolves.toBe(
-      ATTACHMENT_MAX_BYTES,
+    await expect(whatsapp.downloadMedia("media-1", serves(limit))).resolves.toBe(limit);
+    await expect(whatsapp.downloadMedia("media-1", serves(limit + 1, false))).rejects.toThrow(
+      "Attachment exceeds the download limit",
     );
-    await expect(
-      whatsapp.downloadMedia("media-1", serves(ATTACHMENT_MAX_BYTES + 1, false)),
-    ).rejects.toThrow("Attachment exceeds the download limit");
   });
 
   it.each([

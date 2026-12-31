@@ -143,10 +143,6 @@ export async function cancelSupersededQueuedRuns(
     tx,
     cancelled.map((run) => run.id),
   );
-  await tx.task.updateMany({
-    where: { id: { in: cancelled.map((run) => run.taskId) } },
-    data: { status: "cancelled" },
-  });
 }
 
 export function captureSend(

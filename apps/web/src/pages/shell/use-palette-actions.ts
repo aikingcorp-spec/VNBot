@@ -15,10 +15,10 @@ import {
   Users,
 } from "lucide-react";
 import { computersAreUnavailable } from "../../lib/computers/computer-sandbox";
+import { useRemoteEdition } from "../../lib/enterprise/remote-edition";
 import { useDesktopPhoneAccess } from "../../lib/platform/use-desktop-phone-access";
 import type { AppearancePreference } from "../../lib/preferences/ui-appearance";
 import { uiAppearancePreference } from "../../lib/preferences/ui-appearance";
-import { useRemoteEdition } from "../../lib/remote-edition";
 import { useMemberLimits } from "../../lib/spaces/space-policy";
 import { useSettingsNavItems } from "../settings/settings-nav";
 import type { CommandPaletteAction } from "./command-palette";

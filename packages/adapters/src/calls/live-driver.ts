@@ -8,7 +8,7 @@ import type {
 import { abortableDelay, ClientError, deadlineSignal } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
-import { instantSteps } from "./live-commands.js";
+import { instantSteps, mediaRequest } from "./live-commands.js";
 import type { LiveDriveTurn } from "./live-drive.prompt.js";
 import { liveDriveLine, streamedLines } from "./live-drive-lines.js";
 
@@ -212,9 +212,13 @@ export class LiveDriver {
     let outcome: Outcome;
     let instant = false;
     try {
-      const steps = instantSteps(request);
-      instant = !!steps && (await this.instant(steps, work, signal));
-      outcome = instant ? {} : await this.plan(request, work, signal);
+      const media = mediaRequest(request);
+      const steps = media?.steps ?? instantSteps(request);
+      const ran = !!steps && (await this.instant(steps, work, signal));
+      instant = ran && !media;
+      outcome = instant
+        ? {}
+        : await this.plan((ran && media?.next) || request, work, signal, Boolean(media));
     } catch (error) {
       if (controller.signal.aborted || this.host.signal.aborted) return;
       outcome = {
@@ -264,6 +268,7 @@ export class LiveDriver {
     request: string,
     work: { ran: string[]; turns: number; firstMs: number; startedAt: number },
     signal: AbortSignal,
+    needsPlayback: boolean,
   ): Promise<Outcome> {
     const { ran } = work;
     const said: string[] = [];
@@ -272,6 +277,7 @@ export class LiveDriver {
     /** Whether the last thing tried on the screen worked. */
     let acted = ran.length > 0 && !ran.at(-1)?.includes(" did not work: ");
     let view = await this.look(ran.length > 0, signal);
+    let activated = false;
     while (work.turns < MAX_TURNS) {
       work.turns += 1;
       const turn = new AbortController();
@@ -303,7 +309,17 @@ export class LiveDriver {
           }
           if ("step" in line) {
             await this.clear(signal);
-            const { error } = await this.host.drive({ steps: [line.step] }, signal);
+            const { completed, error } = await this.host.drive({ steps: [line.step] }, signal);
+            const step = line.step;
+            if (
+              needsPlayback &&
+              completed === 1 &&
+              !error &&
+              ((step.kind === "click" && step.button !== "right") ||
+                step.kind === "clickName" ||
+                (step.kind === "press" && step.keys === "enter"))
+            )
+              activated = true;
             work.firstMs ||= performance.now() - work.startedAt;
             if (error) acted = false;
             else if (line.step.kind !== "wait") acted = true;
@@ -329,10 +345,20 @@ export class LiveDriver {
             ended = "ask";
             break;
           }
-          this.host.send({ type: "transcript", speaker: "bot", text: said.join("\n") });
+          if (!needsPlayback)
+            this.host.send({ type: "transcript", speaker: "bot", text: said.join("\n") });
         }
       } finally {
         turn.abort();
+      }
+      if (needsPlayback && (ended === "done" || (said.length && ran.length === before && !looks))) {
+        if (activated) return said.length ? { say: said.join("\n") } : {};
+        view = await this.look(true, signal);
+        if (excused) return { code: "SCREEN_WORK_FAILED" };
+        excused = true;
+        said.length = 0;
+        ran.push("the playback result has not opened");
+        continue;
       }
       // Giving up before the first try is no answer to a request.
       if (ended === "done" && !acted && !said.length) {
@@ -348,7 +374,10 @@ export class LiveDriver {
       idle = ran.length === before ? idle + 1 : 0;
       const last = ran.slice(-3);
       if (idle >= 2 || (last.length === 3 && new Set(last).size === 1))
-        return { ...(said.length ? { say: said.join("\n") } : {}), code: "SCREEN_WORK_FAILED" };
+        return {
+          ...(!needsPlayback && said.length ? { say: said.join("\n") } : {}),
+          code: "SCREEN_WORK_FAILED",
+        };
       view = await this.look(true, signal);
     }
     return { code: "SCREEN_WORK_TIMEOUT" };

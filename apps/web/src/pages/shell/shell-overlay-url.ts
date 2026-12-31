@@ -33,7 +33,7 @@ export type ShellOverlay =
       spaceId: string | null;
       provider?: string | null;
     }
-  | { kind: "integrations" }
+  | { kind: "integrations"; app?: "zalo" }
   | { kind: "skills" }
   | { kind: "templates"; templateId?: string }
   | { kind: "import" }
@@ -68,7 +68,10 @@ export function readShellOverlay(params: URLSearchParams): ShellOverlay {
       ...(provider ? { provider } : {}),
     };
   }
-  if (params.has("integrations")) return { kind: "integrations" };
+  if (params.has("integrations"))
+    return params.get("integrations") === "zalo"
+      ? { kind: "integrations", app: "zalo" }
+      : { kind: "integrations" };
   if (params.has("skills")) return { kind: "skills" };
   if (params.has("templates")) {
     const templateId = params.get("templates");
@@ -96,6 +99,8 @@ export function withShellOverlay(params: URLSearchParams, overlay: ShellOverlay)
     }
   } else if (overlay?.kind === "mcp") {
     next.set("mcp", overlay.serverId ?? "");
+  } else if (overlay?.kind === "integrations") {
+    next.set("integrations", overlay.app ?? "");
   } else if (overlay?.kind === "templates" && overlay.templateId) {
     next.set("templates", overlay.templateId);
   } else if (overlay) {

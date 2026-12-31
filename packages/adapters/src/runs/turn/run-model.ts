@@ -8,6 +8,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { isModelCredentialRejected } from "@rakazo/adapter-kit";
 import {
+  AI_CONSENT_REQUIRED,
   canonicalPiProviderId,
   creditOfferingFromConnectionId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
@@ -22,6 +23,7 @@ import {
   approvedModelCreditMaterial,
   ModelCreditConnectionUnavailableError,
 } from "../../model-credits/routing.js";
+import { assertBackupChoice } from "../../models/backup-choice.js";
 import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,
@@ -108,7 +110,14 @@ export function modelSetupFailureReason(error: unknown): string {
     return "credit_connection_unavailable";
   if (isRetiredModelCredentialError(error)) return "credential_retired";
   if (isModelCredentialRejected(error)) return "credential_rejected";
-  if (error instanceof ModelConnectionGoneError) return "connection_gone";
+  if (error instanceof Error && error.message === AI_CONSENT_REQUIRED) return "consent_required";
+  if (error instanceof Error && error.message === MODEL_PROVIDER_NOT_ALLOWED_ERROR)
+    return "provider_not_allowed";
+  if (
+    error instanceof ModelConnectionGoneError ||
+    (error instanceof Error && error.message === PINNED_PROVIDER_NOT_CONNECTED)
+  )
+    return "connection_gone";
   if (error instanceof UnavailableModelForAuthError) return "model_unavailable_for_auth";
   if (
     error instanceof Error &&
@@ -717,6 +726,8 @@ export async function resolveConnectedModelKey(
   if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
     throw new UnavailableModelForAuthError(MODEL_PROVIDER_NOT_ALLOWED_ERROR);
   }
+  const backup = connectionSource === "main-backup";
+  if (backup) await assertBackupChoice(deps.prisma, scope, provider, modelId, credentialId);
   if (credentialId?.startsWith(ORGANIZATION_MODEL_CONNECTION_PREFIX))
     return {
       credential: null,
@@ -745,20 +756,19 @@ export async function resolveConnectedModelKey(
   }
   const billingEnabled = await modelCreditBillingEnabled(deps);
   const hostedProvider = billingEnabled ? resolveDeploymentModel().provider : undefined;
-  const allowInheritedMainBackup = connectionSource === "main-backup";
   const validationError = await validateConnectedModelChoice(
     deps.prisma,
     deps.secretStore,
     scope,
     provider,
     modelId,
-    { hostedProvider, credentialId, allowInheritedMainBackup, codexCatalog: deps.codexCatalog },
+    { hostedProvider, credentialId, actorOnly: backup, codexCatalog: deps.codexCatalog },
   );
   if (validationError === PINNED_PROVIDER_NOT_CONNECTED && !credentialId && !billingEnabled) {
     const adminSettings = await deps.prisma.deploymentSettings.findUnique({
       where: { id: "default" },
     });
-    if (matchingAdminDeploymentModel(adminSettings, provider, modelId)) {
+    if (!backup && matchingAdminDeploymentModel(adminSettings, provider, modelId)) {
       const resolved = await resolveModelKey(
         deps,
         scope.userId,
@@ -779,9 +789,10 @@ export async function resolveConnectedModelKey(
     scope,
     provider,
     modelId,
-    { credentialId, allowInheritedMainBackup },
+    { credentialId, actorOnly: backup },
   );
-  if (credentialId && !credential) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
+  // Automatic or personal connections may never turn into a credits purchase.
+  if ((credentialId || backup) && !credential) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
   if (!credential && provider !== hostedProvider && !approvedModelCreditOffering(provider, modelId))
     throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
   const resolved = await resolveModelKey(

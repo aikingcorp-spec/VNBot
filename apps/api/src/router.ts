@@ -52,24 +52,25 @@ import type {
   UserDeviceGateway,
   verifyModelServesAgents,
   WorkActivities,
+  ZaloChannel,
 } from "@rakazo/adapters";
 import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
 import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { RemoteAccessProvider } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { cloudOperationsEnabled } from "./auth/cloud-operations.js";
+import { cloudOperationsEnabled } from "./auth/enterprise/cloud-operations.js";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
 import type { VoiceDeps } from "./calls/voice.js";
+import type { RemoteRegistryResult } from "./enterprise/remote-registry-client.js";
 import type { AppEnv } from "./env.js";
 import { meetingCalendarRoutes } from "./meetings/calendar/calendar-routes.js";
 import type { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { meetingRoutes } from "./meetings/meeting-routes.js";
 import { phoneCallRoutes } from "./phone-calls/phone-call-routes.js";
 import type { ProductUpdateProbe } from "./product-update.js";
-import type { RemoteRegistryResult } from "./remote-registry-client.js";
 import { accountRoutes } from "./routes/account.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { botAvatarRoutes } from "./routes/bot-avatars.js";
@@ -78,16 +79,16 @@ import { browserSyncRoutes } from "./routes/browser-sync.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { capabilitiesRoutes } from "./routes/capabilities.js";
 import { cloudAccountRoutes } from "./routes/cloud-accounts.js";
-import { cloudOperationsRoutes } from "./routes/cloud-operations.js";
 import { collectionsRoutes } from "./routes/collections.js";
 import { computerRoutes } from "./routes/computers/computer.js";
 import { computerProviderRoutes } from "./routes/computers/computer-provider.js";
-import { remoteHostRoutes } from "./routes/computers/remote-hosts.js";
+import { remoteHostRoutes } from "./routes/computers/enterprise/remote-hosts.js";
 import { connectionsRoutes } from "./routes/connections.js";
 import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { credentialProviderRoutes } from "./routes/credential-providers.js";
 import { devicesRoutes } from "./routes/devices.js";
+import { cloudOperationsRoutes } from "./routes/enterprise/cloud-operations.js";
 import { mailRoutes } from "./routes/mail.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
@@ -211,6 +212,7 @@ export interface RouterDeps {
   artifacts: ArtifactStore;
   dataDir: string;
   messagingInstallations?: MessagingInstallations;
+  zalo?: ZaloChannel;
   deploymentMessagingSettings?: DeploymentMessagingSettings;
   personalLinq?: PersonalLinqInstallations;
   messagingWebhookOrigin?: string;

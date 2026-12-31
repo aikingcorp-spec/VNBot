@@ -19,8 +19,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GraphileJobPublisher } from "../runs/wakeups/wakeup.js";
 import { MessagingSendError } from "./chat-sdk-surface.js";
 import { MessagingDelivery } from "./messaging-delivery.js";
-import type { OutboundLane } from "./messaging-outbound-queue.js";
 import { MESSAGING_SEND_BACKUP_MS, MESSAGING_SEND_STALE_MS } from "./messaging-outbound-queue.js";
+import type { OutboundLane } from "./outbound-lane.js";
 
 // Needs DATABASE_URL as the runtime login and DATABASE_MIGRATION_URL as the owner, as
 // `pnpm test:integration` provides; Graphile's schema is installed by the migration.
@@ -482,13 +482,10 @@ describePostgres("chat delivery with Graphile backup jobs (PostgreSQL)", () => {
         clientNonce: `delivery-src-${seq}-${address}`,
       },
     });
-    const task = await system.task.create({
-      data: { ...identity, prompt: "delivery fixture", status: "completed" },
-    });
     const run = await system.run.create({
       data: {
         ...identity,
-        taskId: task.id,
+        prompt: "delivery fixture",
         status,
         trigger: "messaging",
         sourceMessageId: source.id,

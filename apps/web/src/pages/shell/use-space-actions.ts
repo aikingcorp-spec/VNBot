@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
 import { signOut } from "../../lib/auth/sign-out";
+import { requestRemoteHostSwitch } from "../../lib/enterprise/remote-frame";
 import type { createSpaceRpc, RpcClient } from "../../lib/query/rpc";
 import { rpcForSpace, selectedSpaceId, selectSpace } from "../../lib/query/rpc";
-import { requestRemoteHostSwitch } from "../../lib/remote-frame";
 import { commitSpaceRename } from "./sidebar/space-sidebar";
 import type { useSpaceRoster } from "./sidebar/use-space-roster";
 

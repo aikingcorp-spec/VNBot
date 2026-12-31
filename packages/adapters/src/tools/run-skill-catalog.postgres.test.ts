@@ -205,28 +205,28 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
       await executor.wakeRoutine(routine.id, dueAt.toISOString());
       const tick = await system.run.findFirstOrThrow({
         where: { routineId: routine.id },
-        include: { task: true },
+        omit: { prompt: false },
       });
       expect(tick.userId).toBe(owner);
-      expect(tick.task.prompt).toBe("Prepare @Notes");
+      expect(tick.prompt).toBe("Prepare @Notes");
       await runAsTenant({ userId: owner, spaceId }, async () => {
         const routineSkills = await runSkillCatalog(prisma, {
           botId: tick.botId,
           chatUserId: tick.userId,
           spaceId: tick.spaceId,
         });
-        expect(expandSkillReferencesInPrompt(tick.task.prompt, routineSkills)).toContain(
+        expect(expandSkillReferencesInPrompt(tick.prompt, routineSkills)).toContain(
           "Member notes body",
         );
-        expect(await routineHandoverInstructions(prisma, tick.task)).toContain("Member notes body");
-        expect(await routineHandoverInstructions(prisma, { ...tick.task, botId: otherBotId })).toBe(
+        expect(await routineHandoverInstructions(prisma, tick)).toContain("Member notes body");
+        expect(await routineHandoverInstructions(prisma, { ...tick, botId: otherBotId })).toBe(
           "Prepare @Notes",
         );
       });
       await runAsTenant({ userId: owner, spaceId: librarySpace }, async () => {
-        expect(
-          await routineHandoverInstructions(prisma, { ...tick.task, spaceId: librarySpace }),
-        ).toBe("Prepare @Notes");
+        expect(await routineHandoverInstructions(prisma, { ...tick, spaceId: librarySpace })).toBe(
+          "Prepare @Notes",
+        );
       });
       const template = findBotTemplate("morning-briefing")!;
       await system.bot.update({ where: { id: botId }, data: { templateSnapshot: template } });
@@ -285,7 +285,7 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
       }
       expect(await system.run.count({ where: { routineId: gated.id } })).toBe(0);
       const notices = await system.message.findMany({
-        where: { threadId, clientNonce: { startsWith: "routine-needs:" + gated.id + ":" } },
+        where: { threadId, clientNonce: { startsWith: `routine-needs:${gated.id}:` } },
       });
       expect(notices.map((n) => n.blocks)).toEqual([
         [{ kind: "catalog_requirement", target: "plugin", name: "example-plugin" }],

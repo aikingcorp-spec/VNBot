@@ -10,7 +10,7 @@ import {
   isComposingProgress,
   isOwnMessage,
   isPeerReceiptBlocks,
-  liveActivityLine,
+  isRunWaitingOnUser,
   otherAuthor,
   peerExchangeLines,
   projectBotMentions,
@@ -20,9 +20,7 @@ import {
   unreadDividerMessageId,
   voiceChatHoldsMessage,
 } from "@rakazo/core";
-import { modelRetryLabel } from "@rakazo/i18n/run-error";
-import { workingLabel as genericWorkingLabel, workingFallback } from "@rakazo/i18n/working-label";
-import { Button, Spinner } from "@rakazo/ui-web";
+import { Badge, BotAvatar, Button, Spinner } from "@rakazo/ui-web";
 import { ArrowDown, Reply } from "lucide-react";
 import type { CSSProperties } from "react";
 import {
@@ -39,12 +37,14 @@ import {
 } from "react";
 import { ActiveBotGlyph } from "../../../components/ai/CollaborationMarker";
 import { LazyVoiceChatCard } from "../../../components/call/LazyVoiceChatCard";
+import { chatWorkingState } from "../../../lib/chat/chat-activity-label";
 import {
   isDetachedRange,
   lastSelectedText,
   quoteDraftForSelection,
 } from "../../../lib/chat/quote-selection";
-import { currentWork, messageHasVisibleBlocks } from "../../../lib/chat/tool-activity-view";
+import { compactRosterStatusLabel } from "../../../lib/chat/roster-status";
+import { messageHasVisibleBlocks } from "../../../lib/chat/tool-activity-view";
 import { TRANSCRIPT_CONTENT_PADDING } from "../../../lib/chat/transcript-layout";
 import {
   firstReplyRow,
@@ -53,14 +53,6 @@ import {
   transcriptMovedDown,
 } from "../../../lib/chat/transcript-scroll";
 import { projectPageCards } from "../../../lib/pages/page-cards";
-import {
-  failedRecordedStep,
-  finishedRecordedStep,
-  stoppedRecordedStep,
-  toolActivityLine,
-  usingKnownTool,
-  usingRecordedStep,
-} from "../../../lib/tool-activity-label";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { PointPanelContext } from "../point-ask/point-panel-context";
 import { isEditableTarget } from "../shell-shortcuts";
@@ -97,6 +89,7 @@ export const Transcript = memo(function Transcript({
   answerableAskIds,
   dismissableAskIds,
   running,
+  emptyBot,
   workingBots,
   workingRoutine,
   userBubble,
@@ -305,31 +298,11 @@ export const Transcript = memo(function Transcript({
     unreadDividerId,
     (message) => !isHandoff(message),
   );
-  const work = currentWork(messages, showToolActivity);
-  const activity = liveActivityLine(messages);
-  const retrying = activity?.modelRetry;
-  const retryLabel = modelRetryLabel(activity);
-  const activityText = activity?.text.trim();
-  const workingLabel =
-    retryLabel ??
-    (work.kind === "detail"
-      ? toolActivityLine(work.line, work.toolId)
-      : work.kind === "tool"
-        ? usingKnownTool(work.toolId, activityText)
-        : work.kind === "step"
-          ? usingRecordedStep(work.label, activityText)
-          : work.kind === "finished"
-            ? finishedRecordedStep(work.label)
-            : work.kind === "failed"
-              ? failedRecordedStep(work.label)
-              : work.kind === "stopped"
-                ? stoppedRecordedStep(work.label)
-                : activityText && !workingRoutine
-                  ? genericWorkingLabel()
-                  : workingFallback(messages, workingRoutine));
-  const activityLine =
-    retryLabel ??
-    (work.kind === "detail" ? work.line : work.kind === "tool" ? workingLabel : undefined);
+  const { activity, retrying, workingLabel, activityLine } = chatWorkingState(
+    messages,
+    showToolActivity,
+    workingRoutine,
+  );
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;
@@ -621,6 +594,22 @@ export const Transcript = memo(function Transcript({
     }
   }, [messages, running, showTail, besideComputer, scrollRef, snapToEnd]);
 
+  // The composer or a suggestion above it can grow and shorten the chat, with no scroll or message.
+  // A reader who saw the end keeps seeing it instead of losing the last lines behind it.
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    let height = element.clientHeight;
+    const frame = new ResizeObserver(() => {
+      const sawEnd = element.scrollHeight - element.scrollTop - height < 2;
+      height = element.clientHeight;
+      if (sawEnd && !jumpScrolling.current && !autoScrolling.current)
+        element.scrollTo({ top: element.scrollHeight, behavior: "auto" });
+    });
+    frame.observe(element);
+    return () => frame.disconnect();
+  }, [scrollRef]);
+
   useLayoutEffect(() => {
     const button = jumpButtonRef.current;
     if (atEnd && button && document.activeElement === button) {
@@ -902,6 +891,39 @@ export const Transcript = memo(function Transcript({
               </Fragment>
             );
           })}
+          {!pointPanel && olderCursor == null && shownItems.length === 0 && !running && emptyBot ? (
+            <div
+              data-testid="empty-chat-mascot"
+              className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-8 text-center"
+            >
+              <BotAvatar
+                avatarSet={emptyBot.avatarSet}
+                color={emptyBot.color}
+                identity={emptyBot.id}
+                size={88}
+                status={emptyBot.status}
+              />
+              <div className="space-y-1">
+                <p dir="auto" className="text-heading3 font-medium text-foreground">
+                  {emptyBot.name}
+                </p>
+                {emptyBot.status === "failed" ? (
+                  <Badge variant="destructive">{compactRosterStatusLabel(emptyBot.status)}</Badge>
+                ) : (
+                  <p
+                    className={
+                      isRunWaitingOnUser(emptyBot.status)
+                        ? "text-body-sm font-medium text-warning"
+                        : "text-body-sm text-muted-foreground"
+                    }
+                  >
+                    {compactRosterStatusLabel(emptyBot.status ?? "") ??
+                      t`Say something to get started`}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : null}
           {running && activity?.quotaRetryAt !== undefined ? (
             <div role="status" className="px-1 text-body text-muted-foreground">
               {activityLine}

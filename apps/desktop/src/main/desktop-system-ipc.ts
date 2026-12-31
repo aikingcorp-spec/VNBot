@@ -37,6 +37,7 @@ export function desktopUpdates(stagingUserData: string | null) {
     version: app.getVersion(),
     disabled: updatesDisabled || updateMode === "manual",
     manualDebianUpdate,
+    installOnQuit: process.platform !== "win32",
     installedVersion: process.platform === "darwin" ? installedBundleVersion : undefined,
   };
   return {

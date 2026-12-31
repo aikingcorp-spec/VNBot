@@ -32,7 +32,7 @@ import type { ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { botShareDestination } from "../../lib/auth/sign-in-next";
 import { useSignOut } from "../../lib/auth/sign-out";
-import { usePaymentPath } from "../../lib/billing/payment-link";
+import { usePaymentPath } from "../../lib/billing/enterprise/payment-link";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
@@ -41,16 +41,16 @@ import { VNBOT_CATALOG_URL, VNBOT_CONTACT_URL, VNBOT_DOWNLOAD_URL } from "../../
 import { AccountMenu } from "../account/AccountMenu";
 import { InfoTooltip } from "../InfoTooltip";
 import { VnbotWordmark } from "../VnbotWordmark";
-import { PlanGifts, useCommerceBenefits } from "./Benefits";
-import { ContinuePrepaid } from "./ContinuePrepaid";
-import { DemoCheckout } from "./DemoCheckout";
-import { PhoneTrialDialog, PhoneTrialTerms } from "./PhoneTrialDialog";
-import { PlanChoiceError } from "./PlanChoiceError";
+import { PlanGifts, useCommerceBenefits } from "./enterprise/Benefits";
+import { ContinuePrepaid } from "./enterprise/ContinuePrepaid";
+import { DemoCheckout } from "./enterprise/DemoCheckout";
+import { PhoneTrialDialog, PhoneTrialTerms } from "./enterprise/PhoneTrialDialog";
+import { PlanChoiceError } from "./enterprise/PlanChoiceError";
+import { PrepaidCloudTerms } from "./enterprise/PrepaidCloudTerms";
+import * as Pricing from "./enterprise/PricingShowcase";
+import { planText } from "./enterprise/plan-text";
 import type { CreditAmount } from "./PlanControls";
 import { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from "./PlanControls";
-import { PrepaidCloudTerms } from "./PrepaidCloudTerms";
-import { PricingBanner, PricingExtras, PricingPlans, PricingSpecs } from "./PricingShowcase";
-import { planText } from "./plan-text";
 
 /** A checked line on a plan, with more about it behind an info button when it needs it. */
 type PlanFeature = string | { text: string; info: { label: string; text: string } };
@@ -272,6 +272,15 @@ export function CreditChoice({
     }
   }
   const showcase = status.cloudPricing && !unavailable && tierChoice;
+  const continuation =
+    !unavailable && prepaidContinuationAvailable(status) ? (
+      <ContinuePrepaid
+        status={status}
+        onPlans={() =>
+          document.getElementById("prepaid-plan-options")?.scrollIntoView({ block: "start" })
+        }
+      />
+    ) : null;
   const accountMenu = dismissible ? null : (
     <AccountMenu
       disabled={pending}
@@ -290,14 +299,7 @@ export function CreditChoice({
       )}
     >
       {!showcase && accountMenu}
-      {!unavailable && prepaidContinuationAvailable(status) && (
-        <ContinuePrepaid
-          status={status}
-          onPlans={() =>
-            document.getElementById("prepaid-plan-options")?.scrollIntoView({ block: "start" })
-          }
-        />
-      )}
+      {!showcase && continuation}
       {unavailable ? (
         <p role="status" className="text-muted-foreground">
           <Trans>Billing is not available yet</Trans>
@@ -305,6 +307,7 @@ export function CreditChoice({
       ) : tierChoice ? (
         <TierChoice
           account={showcase && accountMenu}
+          continuation={showcase && continuation}
           client={client}
           status={status}
           interval={interval}
@@ -468,6 +471,7 @@ const RECOMMENDED_TIER: ByokTier = "pro";
  */
 function TierChoice({
   account,
+  continuation,
   client,
   status,
   interval,
@@ -478,6 +482,8 @@ function TierChoice({
   onStartPhoneTrial,
 }: {
   account: ReactNode;
+  /** What someone whose plan ended can do, under the page's title. */
+  continuation: ReactNode;
   status: BillingStatus;
   interval: ByokInterval;
   client: RpcClient;
@@ -492,7 +498,7 @@ function TierChoice({
   const canPay = status.canPay ?? status.canManage;
   const canStartTrial = canPay && status.canManage;
   const cloud = status.cloudPricing;
-  const Extras = cloud ? PricingExtras : Fragment;
+  const Extras = cloud ? Pricing.PricingExtras : Fragment;
   const deadline = cloud?.foundingEndsAt ? Date.parse(cloud.foundingEndsAt) : 0;
   const now = useNow(deadline > Date.now() ? 1000 : null);
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
@@ -576,12 +582,13 @@ function TierChoice({
   return (
     <>
       {cloud && (
-        <PricingBanner
+        <Pricing.PricingBanner
           cloud={cloud}
           seconds={interval === "month" ? seconds : 0}
           account={account}
         />
       )}
+      {continuation}
       <div
         className={cn(
           "flex flex-wrap items-end gap-3",
@@ -675,7 +682,7 @@ function TierChoice({
       {status.prepaid ? (
         <>
           {cloud && (
-            <PricingPlans
+            <Pricing.PricingPlans
               cloud={cloud}
               interval={interval}
               foundActive={
@@ -895,7 +902,7 @@ function TierChoice({
                   <Trans>Voice, images and video with VNBot’s key are coming soon</Trans>
                 </p>
               )}
-              <PricingSpecs tiers={tiers} />
+              <Pricing.PricingSpecs tiers={tiers} />
             </footer>
           </Extras>
         </>

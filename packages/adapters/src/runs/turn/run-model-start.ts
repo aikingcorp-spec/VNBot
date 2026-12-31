@@ -74,7 +74,7 @@ export function runModelBackups(
     reason?: string;
   }) => {
     if (run.modelPinned) return undefined;
-    let skippedBackups = 0;
+    const skippedBackupReasons: string[] = [];
     for (const choice of await load()) {
       try {
         const backup = await resolveConnectedModelKey(
@@ -94,7 +94,9 @@ export function runModelBackups(
           ...(primary?.provider ? { "primary_model.provider": primary.provider } : {}),
           ...(primary?.id ? { "primary_model.id": primary.id } : {}),
           reason: primary?.reason ?? "primary_unavailable",
-          ...(skippedBackups > 0 ? { skippedBackups } : {}),
+          ...(skippedBackupReasons.length
+            ? { skippedBackups: skippedBackupReasons.length, skippedBackupReasons }
+            : {}),
         });
         return {
           provider: choice.provider,
@@ -104,11 +106,13 @@ export function runModelBackups(
             null) as AgentRunRequest["model"]["thinkingLevel"],
           resolved: backup.resolved,
         };
-      } catch {
-        // Resolver errors can carry credential details, so only the outcome is kept.
-        skippedBackups += 1;
+      } catch (error) {
+        skippedBackupReasons.push(modelSetupFailureReason(error));
         unavailable.add(choice);
       }
+    }
+    if (skippedBackupReasons.length) {
+      getLogger().warn("model.backups_unavailable", { runId: run.id, skippedBackupReasons });
     }
     return undefined;
   };
@@ -207,6 +211,7 @@ export async function startRunModel(
   } else if (await modelAccessDenied()) {
     return { failure: { message: MISSING_MODEL_RUN_ERROR, accountFailure: true } };
   }
+  const backupReason = start ? undefined : primaryReason;
   if (!selected.fixedPersonalConnection)
     start ??= await backups.startOnBackup({
       provider: selected.provider,
@@ -220,6 +225,7 @@ export async function startRunModel(
   return {
     start: {
       ...start,
+      backupReason,
       resolved: { ...start.resolved, fixedPersonalConnection: selected.fixedPersonalConnection },
     },
   };

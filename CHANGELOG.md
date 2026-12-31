@@ -6,6 +6,77 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ## [Unreleased]
 
+### Sửa lỗi
+
+- **Chief tạo được bot:** với tài khoản mới, nhờ Chief tạo bot, lập nhóm hay chỉnh bot khác thì Chief làm được. Trước đó Chief không có công cụ này nên chỉ trả lời suông.
+- **Ứng dụng máy tính:** bấm **Đổi máy chủ** rồi đổi ý thì có nút **Quay lại** (hoặc phím Esc) để về máy chủ đang dùng. Trước đây chỗ đó chỉ có nút Thoát, bấm là tắt cả VNBot.
+- **Ứng dụng máy tính:** màn Đổi máy chủ có thêm **VNBot Cloud**, chọn là vào, không phải gõ địa chỉ. Nút chuyển sang VNBot Cloud ở chỗ khác cũng mở đúng cloud.vnbot.run.
+
+## [0.8.0] - 2026-12-30
+
+### Trước khi nâng cấp bản tự cài đặt
+
+- Sao lưu trước. Sau khi chạy 0.8.0, muốn quay về bản cũ thì khôi phục từ bản sao lưu, đừng chỉ cài lại ứng dụng bản cũ.
+
+### Bảo mật
+
+- Khi bạn rút lại việc cho phép chia sẻ dữ liệu với một AI, các yêu cầu đang chờ duyệt vì quyết định đó cũng bị hủy trên mọi thiết bị.
+- Bot chỉ thấy và dùng được ứng dụng mà bạn cho nó dùng, kể cả trong quy trình tự chạy và sự kiện ứng dụng.
+
+### Mới
+
+- **Bot dẫn bạn đi một vòng:** bot của bạn mở từng chỗ, khoanh đúng cái nút và nói nó để làm gì. Có vòng Cơ bản, Nâng cao và Cửa hàng, bỏ qua lúc nào cũng được. Muốn đi lại thì bấm tên bạn, chọn **VNBot làm được gì**.
+- **Tích hợp có trang mới:** chia theo việc của cửa hàng, tìm bằng tiếng Việt có dấu hay không dấu. Mỗi ứng dụng có trang riêng, nói rõ dùng để làm gì và cách kết nối.
+- **Bot nào được dùng:** với từng ứng dụng, chọn cho mọi bot hoặc chỉ vài bot dùng.
+- **Zalo:** bot trả lời khách nhắn vào Zalo Bot, Zalo OA hoặc một số Zalo cá nhân. Telegram Business cũng vào chung chỗ này. Khách nhắn liền mấy tin thì bot đọc hết rồi trả lời một lần. Hỏi bot trong VNBot thì bot biết mình đang nối Zalo và xem lại được khách đã nói gì. Kết nối số cá nhân là plugin cộng đồng, có thể khiến Zalo khóa số, nên hãy dùng số riêng của cửa hàng. Mặc định bot không đọc, không lưu và không trả lời bạn bè, người thân của số đó; trong nhóm, bot chỉ trả lời khi bạn bật lên và có người gọi tên nó.
+- **Cửa hàng:** nối kênh khách rồi thì có thêm mục Cửa hàng, ai không nối thì không thấy. Trong đó có việc đang chờ bạn, nhật ký bot đã gửi gì cho khách, mọi cuộc trò chuyện với khách và các trang của cửa hàng. Bạn tự trả lời lúc nào cũng được, lúc đó bot đứng yên.
+- **Bạn chọn bot được làm gì với khách:** cho biết gì về cửa hàng, gửi tệp nào, tra danh sách hàng nào, trả lời tối đa mấy lần một ngày. Không cần vào Cài đặt: nhắn bot trong chat như dặn một người ("áo xanh giờ còn 200.000 đ") là bot tự đổi rồi báo lại. Lúc bot vừa đọc chữ của người khác, hoặc định ghi một giá, số tài khoản hay tệp bạn chưa nhắc, bot hiện thẻ cho bạn bấm đồng ý trước. Khách không đổi được gì. Giá và ưu đãi bạn chưa cho thì tin nằm chờ bạn. Khách nhắn gì cũng không mở được tệp, trí nhớ, ứng dụng hay máy tính của bạn.
+- **Bot trả lời ai:** trả lời ngay khách mới, hoặc để khách mới chờ bạn cho phép từng người. Tắt bot với riêng một khách hay một nhóm lúc nào cũng được. Dặn riêng cho từng khách, ví dụ giá sỉ, thì bot chỉ dùng với đúng người đó.
+- **Một công tắc cho cả cửa hàng:** tắt là bot im trên mọi tài khoản, bật lại thì từng tài khoản trả lời như cũ. Nhắn bot "đừng trả lời khách nữa" cũng được.
+- **Nhiều tài khoản, một hộp thư:** khách của Zalo cá nhân, Zalo Bot, Zalo OA và Telegram nằm chung một danh sách, có ghi tài khoản nào và lọc được.
+- **Nhờ bot gửi cho khách:** "gửi ảnh này cho chị Lan" là bot gửi lời nhắn, ảnh hoặc tệp. Bot chỉ gửi khi bạn bảo. Tự gõ trong Cửa hàng cũng đính kèm được ảnh và tệp.
+- **Ảnh AI cho khách:** bật lên thì bot ghép được sản phẩm của bạn vào ảnh khách gửi. Bạn chọn xem trước từng ảnh hay cho bot tự gửi, và mỗi ngày được bao nhiêu ảnh. Mặc định tắt.
+- **Nối Zalo ngay trong chat:** nhắn bot "nối Zalo" là có thẻ để bấm.
+- **Tệp khách gửi:** bot xem được ảnh, nghe được tin thoại và đọc được Word, Excel, PowerPoint, văn bản. Tệp chạy được, tệp nén, trang web và Office đời cũ bị bỏ qua ngay từ đầu.
+- **Kỹ năng khi trả lời khách:** chọn kỹ năng tự viết hoặc gói cài thêm để bot nói chuyện đúng nghề. Kỹ năng chỉ đổi cách nói, không đổi được quyền.
+- **Trang của cửa hàng:** nhờ bot làm trang tự cập nhật theo khách và nhật ký cửa hàng. Chia sẻ trang thì người khác vẫn không thấy thông tin khách.
+- **Bot sống động hơn:** hình bot lớn hơn, mỗi trạng thái (đang nghĩ, đang làm, chờ bạn, gặp lỗi) có cử động riêng. Máy bật giảm chuyển động thì hình đứng yên.
+- **Trang đẹp hơn:** bot làm được bảng điều khiển có ô số liệu, thanh tiến độ, biểu đồ nhỏ và nhãn màu.
+- **Bot chính:** chọn một bot riêng làm bot chính ở phần Quyền, và bật gợi ý chủ động nếu muốn. Gợi ý tắt sẵn.
+- **Dashboard** trong Labs gom mọi thẻ chờ duyệt, câu hỏi và kết nối của các bot vào một chỗ.
+- Phòng chat chung có mục chọn người khác được dùng gì của bot: chỉ trong phòng, thêm kiến thức, hay thêm cả ứng dụng.
+- **Live mở nhạc, phim:** nói "mở nhạc Trịnh" hay "bật bài Nối vòng tay lớn" là VNBot tìm trên YouTube rồi mở kết quả đầu tiên. Nói thêm "trên Spotify" hoặc "trên Zing MP3" để đổi chỗ nghe.
+
+### Thay đổi
+
+- **Tải tệp lên tới 50 MB** thay vì 10 MB. Máy chủ tự cài đã đặt `MAX_UPLOAD_SIZE_MB` thì giữ mức đó.
+- Mất mạng vẫn nhắn được: tin chờ trên máy, có nhãn đang chờ, và gửi đúng một lần khi có mạng lại.
+- Gói ChatGPT hết lượt thì bot chuyển sang AI dự phòng và báo một dòng. AI dự phòng tính tiền thì hỏi bạn trước.
+- Lỗi AI nói rõ vì sao, khi nào dùng lại được và ai là người sửa.
+- Máy tắt làm lỡ quy trình thì khi mở lại, VNBot hỏi một câu có chạy bù không.
+- Mở ứng dụng, đổi cuộc trò chuyện và đánh dấu đã đọc nhanh hơn; bộ cài nhẹ hơn.
+- Tài khoản mới bắt đầu với một bot riêng, người khác trong Không gian không thấy. Bot có từ trước giữ nguyên quyền cũ.
+- Dùng VNBot Cloud thì mục Cài đặt có nút xóa tài khoản.
+
+### Đã sửa
+
+- **Danh sách tìm dễ hơn:** gõ vài chữ theo thứ tự nào cũng ra, có dấu hay không dấu. Bot trả lời khách cũng tìm theo cách này, và chỉ tìm trong các cột bạn cho khách nghe.
+- Cửa hàng có hơn 200 sản phẩm không còn bị giữ lại giá đúng của mình.
+- **Zalo nhẹ máy hơn:** Zalo OA luôn chỉ chạy khi có tin, Zalo Bot cũng vậy khi máy chủ có địa chỉ công khai. Zalo cá nhân dùng ít bộ nhớ hơn. Ngắt một Zalo Bot xong là nối được sang chỗ khác ngay.
+- **VNBot Cloud:** hết gói hoặc hết dùng thử thì bot ngừng trả lời trên Zalo, gia hạn là tự chạy lại. Gói có thể giới hạn số Zalo cá nhân, và Zalo cá nhân trong gói dùng thử mà lâu không có khách nhắn sẽ được đăng xuất.
+- **Zalo lúc máy chủ khởi động lại:** tin khách vừa nhắn được trả lời nốt trước khi dừng, và Zalo cá nhân hỏi lại Zalo những tin tới trong lúc máy chủ tắt. Máy chủ hết chỗ thì trang Zalo nói rõ và tự nối lại khi có chỗ.
+- **Zalo Bot:** lúc Zalo tự lỗi, VNBot thử lại thay vì báo sai mã và bắt bạn dán lại.
+- **Tin nhắn chờ khi mất mạng lâu** tự gửi khi có mạng lại, không còn phải bấm gửi lại từng tin.
+- Trang cập nhật máy chủ không còn báo xong kèm số bản cũ.
+- **Thẻ bị mất sau cuộc gọi:** trong lúc gọi, thẻ kết nối ứng dụng, ô nhập khóa, câu hỏi chưa trả lời, tệp, ảnh và trang bot làm ra không còn bị gập mất vào cuộc gọi.
+- Khi dải gợi ý hoặc ô nhập tin cao lên, phần cuối câu trả lời không còn bị che.
+- **Máy chủ tự cài:** trang Tích hợp và thẻ trong chat nói rõ cần khóa Composio để làm gì và lấy ở đâu.
+- **Windows:** ứng dụng không còn tự tắt khi mở lại ngay sau khi thoát hoặc lúc đang cài bản cập nhật.
+- **macOS:** bấm **Kiểm tra kết nối** với máy chủ nằm sau cổng bảo vệ không còn làm tắt ứng dụng.
+- Bot không còn chép mã trang nội bộ vào câu trả lời sau khi sửa trang.
+- Sau cuộc gọi, bot làm việc tiếp theo ngay, không chờ lượt thử lại.
+- Câu trả lời nhắc nhiều bot có tên gần giống nhau thì gắn liên kết đúng bot.
+
 ## [0.7.2] - 2026-12-28
 
 ### Trước khi nâng cấp bản tự cài đặt
@@ -62,6 +133,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 
 ### Đã sửa
 
+- Trang Tích hợp mở lại nhanh hơn khi bạn dùng khóa Composio của mình: danh sách ứng dụng không còn phải tải lại từ đầu mỗi lần.
 - Quy trình theo thư Gmail và ứng dụng: thư đến dồn dập không làm quy trình đứng lại, một kết nối lỗi không kéo theo kết nối khác, một lần đẩy mã lên GitHub chỉ chạy quy trình một lần. Khi có thể còn sót thư, quy trình ghi rõ khoảng thời gian cần xem lại và có nút **Đã kiểm tra**.
 - **Mời thành viên vào tổ chức:** máy đang bật truy cập từ xa tạo link mời bằng địa chỉ từ xa của máy, nên người được mời mở được từ nơi khác. Máy có tên miền riêng dùng tên miền đó; máy cá nhân không có cả hai giữ link nội bộ như trước.
 - Trong quy trình, bạn kết nối thêm tài khoản, kết nối lại hoặc ngắt tài khoản cũ được ngay tại chỗ.
@@ -168,6 +240,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - 22 mẫu bot tiếng Việt trong Kho bot miễn phí trên VNBot Desktop.
 - Bộ cài cho Windows (.exe, .msi), macOS Universal (.dmg) và Linux (.AppImage, .deb).
 
-[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.7.1...main
+[Unreleased]: https://github.com/aikingcorp-spec/VNBot/compare/v0.8.0...main
+[0.8.0]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.8.0
+[0.7.2]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.2
 [0.7.1]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.1
 [0.7.0]: https://github.com/aikingcorp-spec/VNBot/releases/tag/v0.7.0

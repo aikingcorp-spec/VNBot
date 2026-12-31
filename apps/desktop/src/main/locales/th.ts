@@ -1,4 +1,5 @@
 export const TH_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.": "ปิดแอป VNBot อีกตัวก่อนเริ่มเซิร์ฟเวอร์นี้",
   "Can’t reach VNBot Cloud": "ไม่สามารถเชื่อมต่อกับ VNBot Cloud ได้",
   "Can’t reach {host}": "ไม่สามารถเชื่อมต่อกับ {host} ได้",
   "Reconnecting…": "กำลังเชื่อมต่อใหม่…",
@@ -238,6 +239,8 @@ export const TH_MESSAGES: Record<string, string> = {
   Help: "ช่วยเหลือ",
   "Keyboard Shortcuts": "แป้นพิมพ์ลัด",
   "Your data stays on this computer.": "ข้อมูลของคุณอยู่บนคอมพิวเตอร์เครื่องนี้",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "บอตของคุณทำงานบนเซิร์ฟเวอร์ของ VNBot แม้ปิดคอมพิวเตอร์เครื่องนี้",
   "Connect to a server you or your team already run.": "เชื่อมต่อกับเซิร์ฟเวอร์ที่คุณหรือทีมของคุณเปิดใช้อยู่แล้ว",
   "VNBot needs Docker Desktop to run on this computer.":
     "VNBot ต้องมี Docker Desktop จึงจะทำงานบนคอมพิวเตอร์เครื่องนี้ได้",

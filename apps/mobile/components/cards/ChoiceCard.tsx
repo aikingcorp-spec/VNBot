@@ -27,12 +27,14 @@ const styles = StyleSheet.create({
 
 export function ChoiceCard({
   botId,
+  messageId,
   block,
   onDismissed,
   accessibilityActions,
   onAccessibilityAction,
 }: {
   botId: string;
+  messageId: string;
   block: Extract<MessageBlock, { kind: "choice" }>;
   onDismissed?: () => void;
   accessibilityActions?: ViewProps["accessibilityActions"];
@@ -47,7 +49,9 @@ export function ChoiceCard({
   // Dismissing records the server's dismissed answer id, so both outcomes share this path.
   const choice = useSave({
     save: async (optionId: string, send) => {
-      if (optionId === DISMISSED_CHOICE_ANSWER_ID) await send("onboarding/dismissFocus", { botId });
+      if (block.sendOnClick) await send("threads/sendChoice", { botId, messageId, optionId });
+      else if (optionId === DISMISSED_CHOICE_ANSWER_ID)
+        await send("onboarding/dismissFocus", { botId });
       else await send("onboarding/choose", { botId, optionId });
     },
     onSaved: (_, optionId) => {
@@ -82,7 +86,7 @@ export function ChoiceCard({
             </Text>
           ) : null}
         </View>
-        {!readOnly && !answerId ? (
+        {!readOnly && !answerId && !block.sendOnClick ? (
           <GlassIconButton
             testID="choice-card-dismiss"
             accessibilityLabel={t`Dismiss`}
@@ -98,7 +102,8 @@ export function ChoiceCard({
       </View>
       <View style={styles.options}>
         {choiceCardOptions({ ...block, answerId }).map((option) => {
-          const chosen = option.id === answerId;
+          const chosen =
+            option.id === answerId || Boolean(block.sentOptionIds?.includes(option.id));
           return (
             <AskOptionRow
               key={option.id}

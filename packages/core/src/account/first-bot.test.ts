@@ -42,6 +42,10 @@ describe("skipsOnboarding", () => {
       skipsOnboarding({ spaceId: "home", needsModel: false }, [{ id: "home", canRename: false }]),
     ).toBe(true);
   });
+  it("welcomes someone new to their own Space on a server another person set up", () => {
+    const me = { spaceId: "home", canCreateSpace: false, needsGuidedOnboarding: true };
+    expect(skipsOnboarding(me, spaces)).toBe(false);
+  });
   it("keeps the owner, and anyone not loaded yet, on the normal path", () => {
     expect(skipsOnboarding({ spaceId: "home", canCreateSpace: true }, spaces)).toBe(false);
     expect(skipsOnboarding(undefined, spaces)).toBe(false);

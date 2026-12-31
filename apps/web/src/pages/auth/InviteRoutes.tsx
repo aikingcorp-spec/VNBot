@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { ORGANIZATION_INVITE } from "../../lib/auth/sign-in-next";
-import { loadRemoteEntry } from "../../lib/load-remote-entry";
+import { loadRemoteEntry } from "../../lib/enterprise/load-remote-entry";
 import { lazyComponent } from "../../lib/platform/preload-recovery";
 
 const InvitePage = lazyComponent(() => import("./Invite").then((module) => module.InvitePage));

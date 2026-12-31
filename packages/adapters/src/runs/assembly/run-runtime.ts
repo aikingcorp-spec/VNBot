@@ -43,7 +43,7 @@ import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js"
 import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
 import { reconcileComputerUpdates } from "../../computers/computer-update.js";
-import { createIdleTrialComputerSweeper } from "../../computers/idle-trial-computer.js";
+import { createIdleTrialComputerSweeper } from "../../computers/enterprise/idle-trial-computer.js";
 import { createConnectorStack } from "../../integrations/connector-registry.js";
 import type { RemoteConnectorDependencies } from "../../integrations/installed-connectors.js";
 import { InstalledConnectorProvider } from "../../integrations/installed-connectors.js";
@@ -338,6 +338,15 @@ type SetByRunRuntime =
   | "maxAttachmentsPerMessage"
   | "messaging"
   | "messagingDelivery";
+
+export function runHostingMode(central: boolean, env = process.env): "hosted" | "self-hosted" {
+  if (env.RAKAZO_DESKTOP_STACK_TOKEN) return "self-hosted";
+  return central ||
+    env.VNBOT_HOSTED_ACCOUNT_SERVICES?.trim() ||
+    env.VNBOT_HOSTED_PREPAID?.trim() === "1"
+    ? "hosted"
+    : "self-hosted";
+}
 
 /** The run executor and the background job handlers that drive it. */
 export function createRunRuntime(

@@ -81,25 +81,25 @@ export async function useExistingOnboarding(page: Page) {
 
 export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
   await page.waitForURL(/\/(onboarding|app)/, { timeout: 20_000 });
-  // Optional Server integrations step (needsSetup). Skip when shown, then the
-  // first bot is created automatically — land in Chief's chat with no form.
+  const session = await page.request.get("/api/auth/get-session").catch(() => null);
+  if (session?.ok()) await skipFirstWalk(page, (await session.json().catch(() => ({}))) ?? {});
   const integrations = page.getByRole("heading", { name: "Server integrations", exact: true });
-  const chief = page.getByText("Chief").first();
+  const firstChat = page.getByTestId("bot-settings-trigger");
   const interview = page.getByTestId("signup-interview");
   const skipModel = page.getByTestId("onboarding-model-skip");
-  await interview.or(integrations).or(chief).first().waitFor({ timeout: 20_000 });
+  await interview.or(skipModel).or(integrations).or(firstChat).first().waitFor({ timeout: 20_000 });
   if (await interview.isVisible()) {
     await exploreAfterInterview(page);
-    await skipModel.or(integrations).or(chief).first().waitFor({ timeout: 20_000 });
+    await skipModel.or(integrations).or(firstChat).first().waitFor({ timeout: 20_000 });
     if (await skipModel.isVisible()) {
       await skipModel.click();
-      await chief.waitFor({ timeout: 20_000 });
+      await firstChat.waitFor({ timeout: 20_000 });
     }
   } else if (await skipModel.isVisible().catch(() => false)) {
     await skipModel.click();
-    await chief.waitFor({ timeout: 20_000 });
+    await firstChat.waitFor({ timeout: 20_000 });
   }
-  if ((await chief.isVisible().catch(() => false)) && page.url().includes("/app")) {
+  if ((await firstChat.isVisible().catch(() => false)) && page.url().includes("/app")) {
     if (testInfo) {
       await captureScreenshot(page, testInfo, "03-create-first-bot");
       await captureScreenshot(page, testInfo, "06-onboarding-complete");
@@ -111,11 +111,27 @@ export async function completeOnboarding(page: Page, testInfo?: TestInfo) {
     await page.getByRole("button", { name: "Skip", exact: true }).click();
   }
   await page.waitForURL(/\/app\//, { timeout: 20_000 });
-  await expect(page.getByText("Chief").first()).toBeVisible();
+  await expect(firstChat).toBeVisible();
   if (testInfo) {
     await captureScreenshot(page, testInfo, "03-create-first-bot");
     await captureScreenshot(page, testInfo, "06-onboarding-complete");
   }
+}
+
+/** The walk a new account begins with blocks the page; a test about it takes this back. */
+async function skipFirstWalk(page: Page, created: { user?: { id?: string } }) {
+  const id = created.user?.id;
+  if (!id) return;
+  await page.addInitScript((userId) => {
+    if (sessionStorage.getItem("first-walk") !== "wanted")
+      localStorage.setItem(`rakazo:tour-offered:${userId}`, "1");
+  }, id);
+  await page
+    .evaluate((userId) => {
+      if (sessionStorage.getItem("first-walk") !== "wanted")
+        localStorage.setItem(`rakazo:tour-offered:${userId}`, "1");
+    }, id)
+    .catch(() => {});
 }
 
 /**
@@ -140,7 +156,9 @@ export async function signup(
     headers: { origin },
   });
   if (!response.ok()) throw new Error(`sign-up ${response.status()}: ${await response.text()}`);
-  const verify = signupRequiresEmailVerification(await response.json());
+  const created = await response.json();
+  await skipFirstWalk(page, created);
+  const verify = signupRequiresEmailVerification(created);
   if (verify) {
     const verifyUrl = await verificationLink(page, email);
     const verified = await page.request.get(verifyUrl, { maxRedirects: 0 });
@@ -206,7 +224,9 @@ export async function signupThroughForm(
       response.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Create account" }).click();
-  if (signupRequiresEmailVerification(await (await signedUp).json())) {
+  const created = await (await signedUp).json();
+  await skipFirstWalk(page, created);
+  if (signupRequiresEmailVerification(created)) {
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await page.goto(await verificationLink(page, email));
     await page.goto("/sign-in");
@@ -274,6 +294,7 @@ export async function openBotSettings(page: Page) {
   const toggle = page.getByTestId("bot-settings-advanced").locator("button[aria-expanded]").first();
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await waitForTransitions(page.getByTestId("bot-settings-advanced"));
 }
 
 /** Waits for fold-outs to settle before clicking or dragging their contents. */
@@ -492,7 +513,7 @@ export async function manageModelConnection(
   return connection;
 }
 
-export async function createNamedBot(
+export async function createSpaceBot(
   page: Page,
   name: string,
   options: { computerMode?: "team" | "dedicated" } = {},
@@ -504,9 +525,18 @@ export async function createNamedBot(
     notifyOnFinish: true,
     computerMode: options.computerMode ?? "team",
   });
-  await page.goto(`/app/${bot.id}`);
-  await expect(page.getByPlaceholder(`Message ${name}`)).toBeVisible();
   return bot.id;
+}
+
+export async function createNamedBot(
+  page: Page,
+  name: string,
+  options: { computerMode?: "team" | "dedicated" } = {},
+) {
+  const id = await createSpaceBot(page, name, options);
+  await page.goto(`/app/${id}`);
+  await expect(page.getByPlaceholder(`Message ${name}`)).toBeVisible();
+  return id;
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { PageCollectionBinding } from "@rakazo/contracts";
 import { ClientError, ClientRefusal } from "@rakazo/core";
 import type { CollectionActor, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { activePageAccount, isOwnerRole, requireVisibleCollection } from "@rakazo/db";
+import { activePageAccount, isOwnerRole, requireVisibleCollection, shopList } from "@rakazo/db";
 import { pageCollectionBindings } from "@rakazo/page-kit/compile";
 
 type PageOwner = { spaceId: string; userId: string; memberUserId: string | null };
@@ -56,13 +56,15 @@ export async function pageCollectionSharing(
   if (bindings.length === 0) return { lists: [], editable: false };
   const actor = pageOwnerActor(page);
   const found = await Promise.all(
-    [...new Set(bindings.map(({ collection }) => collection))].map((id) =>
-      requireVisibleCollection(prisma, actor, id, { allowArchived: true }).catch(
-        (error: unknown) => {
-          if (error instanceof ClientError) return null;
-          throw error;
-        },
-      ),
+    [...new Set(bindings.map(({ collection }) => collection))].map(
+      (id) =>
+        shopList(id) ??
+        requireVisibleCollection(prisma, actor, id, { allowArchived: true }).catch(
+          (error: unknown) => {
+            if (error instanceof ClientError) return null;
+            throw error;
+          },
+        ),
     ),
   );
   return {

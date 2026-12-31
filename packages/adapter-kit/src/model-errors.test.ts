@@ -597,3 +597,11 @@ describe("status codes in long messages", () => {
     });
   });
 });
+
+describe("ChatGPT usage limit stream error", () => {
+  it("advances to backup models and does not retry the same model when usage_limit_reached lacks a status", () => {
+    const error = new Error('{"error":{"code":"usage_limit_reached","message":"Limit reached"}}');
+    expect(isRetryableProviderUnavailable(error)).toBe(true);
+    expect(isTransientModelError(error)).toBe(false);
+  });
+});

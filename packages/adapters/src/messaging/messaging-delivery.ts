@@ -42,9 +42,11 @@ import {
   OwnerChatMovedError,
 } from "../threads/linked-chat-thread.js";
 import { loadBotMessageContext } from "./bot-messages.js";
-import type { OutboundLane, OutboundRow } from "./messaging-outbound-queue.js";
-import { lockLane, MessagingOutboundQueue } from "./messaging-outbound-queue.js";
+import { gateCustomerReply } from "./customers/enterprise/customer-gate.js";
+import { MessagingOutboundQueue } from "./messaging-outbound-queue.js";
 import { attributedReply, splitOutboundBody } from "./messaging-platforms.js";
+import type { OutboundLane, OutboundRow } from "./outbound-lane.js";
+import { lockLane } from "./outbound-lane.js";
 import type { TeamChatReply } from "./team-chat/team-chat-delivery.js";
 import { loadTeamChatReply } from "./team-chat/team-chat-delivery.js";
 import { resolveMessagingThreadId } from "./team-chat/team-chat-messaging.js";
@@ -74,6 +76,11 @@ type ReplyRows = { parts: OutboundRow[]; files: OutboundRow[] };
 
 /** The outbound queue, plus turning what a run said into replies where its turn came from. */
 export class MessagingDelivery extends MessagingOutboundQueue {
+  /** A person's text in the pieces this provider takes. */
+  async split(provider: string, body: string): Promise<string[]> {
+    return splitOutboundBody((await this.resolvePlatform(provider))?.outbound, body);
+  }
+
   /**
    * Records and sends what a run said where its turn came from: a 1:1 chat or group, the
    * team-chat thread that started it, or the thread a delegation chain started in. `progress`
@@ -607,7 +614,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
       run.status === "completed" ? await loadTeamChatReply(this.deps.prisma, run.id) : undefined;
     const ambient = message.kind === "ambient";
     const { provider } = message.externalConversation;
-    const files = await this.teamChatFiles(reply, provider);
+    const attached = await this.teamChatFiles(reply, provider);
     // A run that already broadcast its answer may end without more to say in the thread.
     const answeredByBroadcast =
       !reply?.silent &&
@@ -625,7 +632,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         take: 1,
       })) > 0;
     // A reply that only sends a file needs no placeholder text.
-    const quiet = ambient || files.length > 0;
+    const quiet = ambient || attached.length > 0;
     const isBusinessChat = isTelegramBusinessConversation(
       message.externalConversation.conversationId,
     );
@@ -637,18 +644,22 @@ export class MessagingDelivery extends MessagingOutboundQueue {
         : ambient || isBusinessChat
           ? ""
           : `${run.bot.name} could not complete that request. Open VNBot for details.`;
+    const { files, hold } = await gateCustomerReply(this.deps, run, message, body, attached);
     const recorded = await this.deps.prisma.$transaction(async (tx) => {
       const claimed = await tx.externalMessage.updateMany({
         where: { id: message.id, status: "running" },
         data: { status: "delivered" },
       });
-      if (claimed.count !== 1 || (!body && files.length === 0)) return false;
+      if (claimed.count !== 1 || (!body && files.length === 0 && !hold)) return false;
+      const text = hold
+        ? await hold(tx)
+        : { body, sourceMessageId: reply?.id ?? run.sourceMessageId };
       const baseKey =
         run.status === "completed"
           ? `external-message:${message.id}`
           : `external-message:${message.id}:failure`;
-      const parts = body
-        ? splitOutboundBody(this.platformFor(message.externalConversation.provider)?.outbound, body)
+      const parts = text.body
+        ? splitOutboundBody(this.platformFor(provider)?.outbound, text.body)
         : [];
       await this.recordIn(tx, lane, [
         ...parts.map((part, index) => ({
@@ -656,7 +667,7 @@ export class MessagingDelivery extends MessagingOutboundQueue {
           kind: "team",
           threadId: lane.threadId,
           body: part,
-          sourceMessageId: reply?.id ?? run.sourceMessageId,
+          sourceMessageId: text.sourceMessageId,
         })),
         ...teamChatFileRows(files, baseKey, lane.threadId),
       ]);

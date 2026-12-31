@@ -1,4 +1,6 @@
 export const ZH_TW_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "啟動此伺服器前，請先結束另一個 VNBot 應用程式。",
   "Can’t reach VNBot Cloud": "無法連線至 VNBot Cloud",
   "Can’t reach {host}": "無法連線至 {host}",
   "Reconnecting…": "正在重新連線…",
@@ -237,6 +239,8 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   Help: "說明",
   "Keyboard Shortcuts": "鍵盤快速鍵",
   "Your data stays on this computer.": "你的資料保留在這台電腦上。",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "你的機器人在 VNBot 的伺服器上執行，關閉這台電腦也不受影響。",
   "Connect to a server you or your team already run.": "連線到你或你的團隊已在執行的伺服器。",
   "VNBot needs Docker Desktop to run on this computer.":
     "VNBot 需要 Docker Desktop 才能在這台電腦上執行。",

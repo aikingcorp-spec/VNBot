@@ -6,18 +6,20 @@ import { accountPasswordResetCommand } from "./account-password-reset.js";
 import type { AdminCommand, AdminContext, AdminResult } from "./admin-command.js";
 import { billingAnalyticsBackfillCommand } from "./billing-analytics-backfill.js";
 import { billingCancelCommand, billingRefundCommand } from "./billing-commands.js";
+import { botWebhookKeyCommand } from "./bot-webhook-key.js";
+import { computerDeleteCommand } from "./computer-delete.js";
 import {
   billingAssignPaymentCommand,
   billingPastRetentionCommand,
   billingPrepaidPaymentsCommand,
   billingRefundRecordCommand,
   billingSimulatePrepaidCommand,
-} from "./billing-prepaid-command.js";
-import { botWebhookKeyCommand } from "./bot-webhook-key.js";
-import { catalogGiftCommand } from "./catalog-gift.js";
-import { cloudOperationsClose, cloudOperationsEnroll } from "./cloud-operations.js";
-import { companyInvoiceIssued, companyInvoiceList } from "./company-invoice.js";
-import { computerDeleteCommand } from "./computer-delete.js";
+} from "./enterprise/billing-prepaid-command.js";
+import { catalogGiftCommand } from "./enterprise/catalog-gift.js";
+import { cloudOperationsClose, cloudOperationsEnroll } from "./enterprise/cloud-operations.js";
+import { companyInvoiceIssued, companyInvoiceList } from "./enterprise/company-invoice.js";
+import { storageUsageCommand } from "./enterprise/storage-usage.js";
+import { clearTrialLimitCommand, exemptTrialLimitCommand } from "./enterprise/trial-limit.js";
 import {
   messagingEnableCommand,
   messagingPauseCommand,
@@ -33,8 +35,6 @@ import {
 } from "./plugin-review.js";
 import { signupSurveyAnalyticsBackfillCommand } from "./signup-survey-analytics-backfill.js";
 import { spacePauseCommand, spaceResumeCommand, spaceStatusCommand } from "./space-pause.js";
-import { storageUsageCommand } from "./storage-usage.js";
-import { clearTrialLimitCommand, exemptTrialLimitCommand } from "./trial-limit.js";
 import { webhooksCheckCommand, webhooksUnpublishCommand } from "./webhooks-commands.js";
 export const ADMIN_COMMANDS: readonly AdminCommand[] = [
   cloudOperationsClose,

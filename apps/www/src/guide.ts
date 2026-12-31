@@ -262,7 +262,7 @@ export const SELF_HOST_MARKDOWN = `# Self-hosted AI agent
 
 Rakazo is an open source AI agent for persistent teammates. Each bot can use a browser and a shell, keep routines as Markdown, and pause for approval when work crosses a boundary you set. Self-hosting means that stack runs on infrastructure you operate.
 
-The software is [Apache-2.0](${GITHUB_URL}/blob/main/LICENSE). Hosted VNBot Cloud is in beta. This page is the essential setup. The [full self-hosting guide](${DOCS_URL}) on GitHub covers backups, upgrades, secrets, restricted networks, and production Compose.
+The core is [AGPL-3.0](${GITHUB_URL}/blob/main/LICENSE); enterprise modules have [their own license](${GITHUB_URL}/blob/main/LICENSE-ENTERPRISE.md). Hosted VNBot Cloud is in beta. This page is the essential setup. The [full self-hosting guide](${DOCS_URL}) on GitHub covers backups, upgrades, secrets, restricted networks, and production Compose.
 
 ## What self-hosting gives you
 

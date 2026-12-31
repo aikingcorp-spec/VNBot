@@ -24,6 +24,10 @@ export function modelRetryLabel(
 /** Static descriptors keep shared run-error messages in Lingui extraction. */
 export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
+    case "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group.":
+      return t`Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group.`;
+    case "Review AI data sharing in Account settings before continuing.":
+      return t`Review AI data sharing in Account settings before continuing.`;
     case "No computer hours left.":
       return i18n._({
         id: "No computer hours left.",
@@ -342,6 +346,16 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         message: "{summary} Backup models failed or were unavailable for this request.",
         values,
       });
+    case "Unknown model for that provider":
+      return t`Unknown model for that provider`;
+    case "This model is not available with your current sign-in. Choose another model in Settings.":
+      return t`This model is not available with your current sign-in. Choose another model in Settings.`;
+    case "This model provider is not allowed on this server.":
+      return t`This model provider is not allowed on this server.`;
+    case "{provider} is temporarily unavailable. Try again in a moment.": {
+      const provider = values?.provider ?? t`Your model provider`;
+      return t`${provider} is temporarily unavailable. Try again in a moment.`;
+    }
     default:
       return message;
   }

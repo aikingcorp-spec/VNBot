@@ -544,8 +544,8 @@ test("an invite stays with its own account through sign-in, then opens that spac
   // session without racing that navigation or clearing the invitee's stored selection.
   const reopened = await invitee.newPage();
   await reopened.goto("/app");
-  const reopenedSidebar = reopened.locator("aside").first();
-  await expect(reopenedSidebar.getByText("Personal", { exact: true })).toBeVisible();
+  // Only their own Space is left, which has never held a chat, so it starts with the welcome.
+  await expect(reopened.getByTestId("signup-interview")).toBeVisible();
   await expect(reopened.getByRole("button", { name: "Settings for Home" })).toHaveCount(0);
   await expect(familyRow(reopened)).toHaveCount(0);
   await expect

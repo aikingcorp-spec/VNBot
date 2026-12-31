@@ -22,9 +22,9 @@ import {
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { availableInSpace, installedOfficialPackage, readJsonColumn } from "@rakazo/db";
-import { pluginSourceRef, portableSkillNames } from "./bot-share-packages.js";
 import { officialPackageReference } from "./bot-templates.js";
-import { readTemplateCatalog } from "./template-catalog.js";
+import { pluginSourceRef, portableSkillNames } from "./enterprise/bot-share-packages.js";
+import { readTemplateCatalog } from "./enterprise/template-catalog.js";
 
 const DEFAULT_SNAPSHOT_COLOR = "#2A92FE";
 

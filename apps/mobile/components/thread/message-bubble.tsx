@@ -885,6 +885,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
       {choiceBlocks.map((block, index) => (
         <ChoiceCard
           key={`choice-${index}`}
+          messageId={message.id}
           botId={cardBotId}
           block={block}
           onDismissed={onChoiceDismissed ? () => onChoiceDismissed(block.question) : undefined}

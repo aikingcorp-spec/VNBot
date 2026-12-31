@@ -1,5 +1,7 @@
 // Input monitoring needs only window identity. Once interrupted, only a new
 // observation can start another action.
+import Foundation
+
 struct WindowActivity {
   let pid: Int32
   let window: UInt32

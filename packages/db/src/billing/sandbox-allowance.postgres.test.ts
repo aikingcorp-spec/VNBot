@@ -121,12 +121,12 @@ describePostgres("computer allowance hours (PostgreSQL)", () => {
       });
       await prisma.thread.create({ data: { ...owner, id, botId: id } });
       const work = { ...owner, threadId: id, botId: id, status: "running" };
-      await prisma.task.create({ data: { ...work, id, prompt: "Test" } });
       await prisma.run.create({
         data: {
           ...work,
           id,
           taskId: id,
+          prompt: "Test",
           trigger: "user",
           leaseExpiresAt: new Date(Date.now() + 60_000),
         },

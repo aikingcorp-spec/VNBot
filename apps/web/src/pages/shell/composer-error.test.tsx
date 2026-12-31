@@ -4,19 +4,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { i18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
+import { I18nProvider } from "@lingui/react";
 import type { BillingStatus } from "@rakazo/contracts";
 import { COMPUTER_PROVIDER_UNAVAILABLE_ERROR } from "@rakazo/contracts";
-import type { ReactNode } from "react";
 import { act, createRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-
-vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
-    parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
-});
 
 vi.mock("../../components/billing/SubscriptionGate", () => ({
   useBilling: () => ({ status: billing, showPlans: () => {} }),
@@ -73,17 +67,19 @@ function renderError(runError: string | null) {
   const onOpenBilling = vi.fn();
   act(() => {
     root?.render(
-      <Notice
-        sendError={null}
-        runError={runError}
-        runErrorId="failed-run"
-        onRunErrorPresented={() => {}}
-        onOpenModels={onOpenModels}
-        onOpenConnections={onOpenConnections}
-        onOpenBilling={onOpenBilling}
-        onDismissError={onDismissError}
-        textareaRef={createRef()}
-      />,
+      <I18nProvider i18n={i18n}>
+        <Notice
+          sendError={null}
+          runError={runError}
+          runErrorId="failed-run"
+          onRunErrorPresented={() => {}}
+          onOpenModels={onOpenModels}
+          onOpenConnections={onOpenConnections}
+          onOpenBilling={onOpenBilling}
+          onDismissError={onDismissError}
+          textareaRef={createRef()}
+        />
+      </I18nProvider>,
     );
   });
   return { onDismissError, onOpenConnections, onOpenModels, onOpenBilling };
@@ -115,7 +111,7 @@ it("uses the prepaid balance and only offers billing when credit purchases are u
   const action = banner.querySelector<HTMLButtonElement>(
     '[data-testid="composer-credits-exhausted-action"]',
   )!;
-  expect(action.textContent).toBe("Manage billing");
+  expect(action.textContent).toBe("Quản lý thanh toán");
   act(() => action.click());
   expect(onOpenBilling).toHaveBeenCalledOnce();
   const dismiss = banner.querySelector<HTMLButtonElement>(
@@ -153,7 +149,7 @@ it("describes the Cloud allowance for prepaid plans without a credits balance", 
 function errorDetails() {
   const details = container!.querySelector('[data-slot="disclosure"]')!;
   const trigger = details.querySelector<HTMLButtonElement>("button")!;
-  expect(trigger.textContent).toBe("Details");
+  expect(trigger.textContent).toBe("Chi tiết");
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   return { details, trigger };
 }
@@ -171,7 +167,7 @@ it("shows a saved server fault in Vietnamese and keeps dismiss", () => {
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(details.querySelector("pre")).toBeNull();
   const dismiss = error?.querySelector<HTMLButtonElement>('[data-testid="composer-error-dismiss"]');
-  expect(dismiss?.getAttribute("aria-label")).toBe("Dismiss error");
+  expect(dismiss?.getAttribute("aria-label")).toBe("Ẩn lỗi");
   act(() => dismiss?.click());
   expect(onDismissError).toHaveBeenCalledOnce();
 });
@@ -183,7 +179,7 @@ it("opens redacted details for a rejected key and still offers the connection", 
   const error = container?.querySelector('[data-testid="composer-error"]');
   expect(error?.textContent).toContain("từ chối khóa API");
   const action = error?.querySelector<HTMLButtonElement>('[data-testid="composer-error-action"]');
-  expect(action?.textContent).toBe("Replace key");
+  expect(action?.textContent).toBe("Thay khóa");
   act(() => action?.click());
   expect(onOpenConnections).toHaveBeenCalledOnce();
   const { details, trigger } = errorDetails();
@@ -223,4 +219,35 @@ it("does not offer a model change for a computer outage or a broken transcript",
   );
   expect(transcript?.textContent).not.toContain("Nhà cung cấp mô hình trả về lỗi.");
   expect(transcript?.querySelector('[data-testid="composer-error-action"]')).toBeNull();
+});
+
+it("shows who can fix AI errors and never uses the generic message for connection or provider failures", () => {
+  billing = { ...prepaid, canManage: false };
+  renderError("Connect that model provider first");
+  const owner = container?.querySelector('[data-testid="composer-error-owner"]');
+  expect(owner?.textContent).toContain("Người xử lý: Bạn.");
+  renderError("This model provider is not allowed on this server.");
+  expect(container?.querySelector('[data-testid="composer-error-owner"]')?.textContent).toContain(
+    "Chủ Không gian",
+  );
+  expect(container?.textContent).not.toContain("Đã có lỗi xảy ra");
+
+  renderError('500: {"error":{"type":"server_error","message":"boom"}}');
+  expect(container?.querySelector('[data-testid="composer-error-owner"]')?.textContent).toContain(
+    "Nhà cung cấp AI",
+  );
+  expect(container?.textContent).not.toContain("Đã có lỗi xảy ra");
+});
+
+it("offers adding a backup AI when ChatGPT allowance ends with no model picker backup", () => {
+  i18n.activate("en");
+  const { onOpenConnections } = renderError(
+    '429: {"error":{"code":"usage_limit_reached","message":"You have hit your ChatGPT usage limit"}}',
+  );
+  const action = container?.querySelector<HTMLButtonElement>(
+    '[data-testid="composer-error-action"]',
+  );
+  expect(action?.textContent).toBe("Add a backup AI");
+  act(() => action?.click());
+  expect(onOpenConnections).toHaveBeenCalledOnce();
 });

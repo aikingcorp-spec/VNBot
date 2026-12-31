@@ -265,9 +265,9 @@ export function createBotAccess(deps: BotAccessDeps) {
   /** The task's Space as its owner's member, found by a narrow lookup that spans Spaces. */
   async function taskActor(caller: BotCaller, taskId: string) {
     const task = await runAsSystem("find the Space of an API caller's task", () =>
-      prisma.task.findFirst({
+      prisma.run.findFirst({
         where: {
-          id: taskId,
+          taskId,
           userId: caller.userId,
           ...("keyId" in caller && {
             spaceId: caller.spaceId,

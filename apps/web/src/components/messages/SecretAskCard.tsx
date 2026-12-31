@@ -9,6 +9,7 @@ import { Suspense, useState } from "react";
 import { useEventListener } from "../../lib/use-event-listener";
 import { BuiCard } from "../ai/primitives";
 import { lazyOverlay } from "../ErrorBoundary";
+import { IntegrationKeyHelp } from "../integrations/integration-key-help";
 import { VaultTile } from "../vault/kinds";
 import { passwordManagerIgnore } from "../vault/password-manager-ignore";
 import { useVaultContacts } from "../vault/use-vault-contacts";
@@ -198,8 +199,17 @@ export function SecretAskCard({
         )}
         <div className="min-w-0 flex-1">
           <div className="text-body-lg font-medium leading-[1.4] text-foreground">
-            <ChatMarkdown>{block.text}</ChatMarkdown>
+            {block.integrationSetup ? (
+              block.replacesIntegrationKey ? (
+                <Trans>Your connection key no longer works</Trans>
+              ) : (
+                <Trans>One key to connect your apps</Trans>
+              )
+            ) : (
+              <ChatMarkdown>{block.text}</ChatMarkdown>
+            )}
           </div>
+          {block.integrationSetup ? <IntegrationKeyHelp /> : null}
           {destination ? (
             <div
               data-testid="secret-ask-destination"

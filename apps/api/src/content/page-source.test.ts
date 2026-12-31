@@ -361,6 +361,22 @@ describe("the stored binding", () => {
     };
   }
 
+  it("applies the stored bot only to app access in its own Space", async () => {
+    for (const spaceId of [ALICE.spaceId, "elsewhere"]) {
+      const { prisma } = fakePrisma({
+        page: {
+          id: INPUT.pageId,
+          spaceId: ALICE.spaceId,
+          userId: ALICE.userId,
+          grants: [],
+          bot: { id: "author", spaceId, archivedAt: null },
+        },
+      });
+      const binding = await storedPageBinding(prisma)(ALICE, INPUT);
+      expect(binding?.sourceBotId).toBe(spaceId === ALICE.spaceId ? "author" : undefined);
+    }
+  });
+
   it("reads the live declaration of the version from the stored source, and writes nothing", async () => {
     const { prisma, tx, writes } = fakePrisma({});
     await expect(storedPageBinding(prisma)(ALICE, INPUT)).resolves.toEqual({

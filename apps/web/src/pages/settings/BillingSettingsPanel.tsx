@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { billingDateLabel, formatBillingPrice } from "@rakazo/i18n/billing";
 import { Button, SectionHeading, Skeleton } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BillingOverview } from "../../components/billing/BillingOverview";
+import { BillingOverview } from "../../components/billing/enterprise/BillingOverview";
 import { ModelCreditsSettings } from "../../components/billing/ModelCredits";
 import { Notice } from "../../components/Notice";
 import { SettingsCard } from "../../components/settings/SettingsRows";

@@ -33,7 +33,7 @@ import {
 } from "@rakazo/core/node/screen-proxy-response";
 import { resolveScreenProxySecret } from "@rakazo/core/node/secrets-guard";
 import type { Logger } from "@rakazo/logging";
-import { portalFramePolicy } from "../src/remote-frame-policy.js";
+import { portalFramePolicy } from "../src/enterprise/remote-frame-policy.js";
 import { ASSET_ARCHIVE_DIR, archiveAssets } from "./asset-archive.js";
 import { indexPageMiddleware, publicOrigin, withAbsoluteSocialImage } from "./index-page.js";
 import { instanceThemeMiddleware, withInstanceThemeLink } from "./instance-theme.js";

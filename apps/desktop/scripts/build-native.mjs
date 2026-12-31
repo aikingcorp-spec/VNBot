@@ -29,25 +29,15 @@ import {
   nativeBundleManifest,
   validateWindowsRuntimeLinks,
   WINDOWS_LINKS_FILE,
-  WINDOWS_MSVC_RUNTIME_DLLS,
 } from "./native-bundle-contract.mjs";
+import { BUILD_ONLY_FILE, copyDereferenced, exists, inside } from "./native-copy.mjs";
+import { stagePostgres } from "./native-postgres.mjs";
+
+export { vendorWindowsRuntimeDlls } from "./native-postgres.mjs";
 
 const PLATFORMS = new Set(["darwin", "linux", "win32"]);
 const ARCHES = new Set(["x64", "arm64", "ia32", "arm", "universal"]);
 const SERVER_DIST = ["apps/api/dist", "apps/worker/dist", "infra/sandboxes/supervisor/dist"];
-// The loader owns these. Copying them onto LD_LIBRARY_PATH makes Node load the wrong libc.
-const LOADER_LIBRARIES = new Set([
-  "linux-vdso.so.1",
-  "libc.so.6",
-  "libm.so.6",
-  "libdl.so.2",
-  "libpthread.so.0",
-  "librt.so.1",
-  "libresolv.so.2",
-  "ld-linux-x86-64.so.2",
-  "ld-linux-aarch64.so.1",
-  "ld-linux-armhf.so.3",
-]);
 
 const desktopDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -158,7 +148,10 @@ export async function assembleNativeBundle(input) {
     const server = await scanServer(request.repoRoot, request.platform);
     const databaseIds = await databasePackageIds(request.repoRoot);
     for (const id of databaseIds.values()) server.ids.add(id);
-    const closure = await pnpmClosure(request.repoRoot, server.ids);
+    const closure = await pnpmClosure(request.repoRoot, server.ids, {
+      platform: request.platform,
+      arch: request.arch,
+    });
     for (const id of closure)
       await copyPnpmPackage(request.repoRoot, staging, id, closure, windowsLinks);
     await bundlePrismaCli(request.repoRoot, staging, closure, windowsLinks);
@@ -174,6 +167,7 @@ export async function assembleNativeBundle(input) {
       await recordWindowsLinks(staging, windowsLinks);
       await assertWindowsPathLengths(staging);
     }
+    await assertNoDebugOrSourceMaps(staging);
     const manifest = nativeBundleManifest({
       platform: request.platform,
       arch: request.arch,
@@ -191,14 +185,6 @@ export async function assembleNativeBundle(input) {
   }
 }
 
-function inside(root, candidate) {
-  const relative = path.relative(root, candidate);
-  return (
-    relative === "" ||
-    (!relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative))
-  );
-}
-
 async function removeTree(root) {
   if (!(await exists(root))) return;
   const info = await lstat(root);
@@ -208,17 +194,6 @@ async function removeTree(root) {
   }
   for (const name of await readdir(root)) await removeTree(path.join(root, name));
   await rmdir(root);
-}
-
-async function exists(file) {
-  try {
-    await lstat(file);
-    return true;
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT")
-      return false;
-    throw error;
-  }
 }
 
 function pnpmId(specifier) {
@@ -317,8 +292,37 @@ async function databasePackageIds(repoRoot) {
 const PRISMA_CLI = /^prisma@/;
 /** What the bundled migration CLI still loads from disk: its engines, and the config loader. */
 const PRISMA_CLI_RUNTIME = ["@prisma/engines", "jiti"];
+/** Peer type/compiler packages that Prisma and library manifests declare but never load at runtime. */
+const RUNTIME_SKIPPED_PACKAGES = /^(?:typescript|@types\+.+)@/;
 
-async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
+export function packageRunsOnTarget(manifest, platform, arch) {
+  const allowed = (list, candidates) => {
+    if (!list?.length) return true;
+    if (candidates.some((value) => list.includes(`!${value}`))) {
+      const only = list.filter((entry) => !entry.startsWith("!"));
+      if (only.length === 0) {
+        return candidates.some((value) => !list.includes(`!${value}`));
+      }
+    }
+    const only = list.filter((entry) => !entry.startsWith("!"));
+    if (only.length === 0) return candidates.some((value) => !list.includes(`!${value}`));
+    return candidates.some((value) => only.includes(value) && !list.includes(`!${value}`));
+  };
+  const arches = platform === "darwin" && arch === "universal" ? ["x64", "arm64"] : [arch];
+  return allowed(manifest.os, [platform]) && allowed(manifest.cpu, arches);
+}
+
+async function packageManifest(packageDir) {
+  const manifestFile = path.join(packageDir, "package.json");
+  if (!(await exists(manifestFile))) return null;
+  return JSON.parse(await readFile(manifestFile, "utf8"));
+}
+
+async function pnpmClosure(
+  repoRoot,
+  ids,
+  { trimPrismaCli = true, platform = process.platform, arch = process.arch } = {},
+) {
   const pnpmRoot = path.join(repoRoot, "node_modules", ".pnpm");
   const seen = new Set();
   const pending = [...ids.values()];
@@ -326,7 +330,11 @@ async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
     for (const id of ids.values()) {
       if (!PRISMA_CLI.test(id)) continue;
       // The CLI reaches the config loader through packages it now carries inside itself.
-      const full = await pnpmClosure(repoRoot, [id], { trimPrismaCli: false });
+      const full = await pnpmClosure(repoRoot, [id], {
+        trimPrismaCli: false,
+        platform,
+        arch,
+      });
       for (const name of PRISMA_CLI_RUNTIME) {
         const found = [...full].filter((other) => other.startsWith(`${name.replace("/", "+")}@`));
         if (found.length !== 1) throw new Error(`Missing native bundle dependency: ${name}`);
@@ -336,11 +344,18 @@ async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
   }
   while (pending.length > 0) {
     const id = pending.pop();
-    if (id === undefined || seen.has(id)) continue;
+    if (id === undefined || seen.has(id) || RUNTIME_SKIPPED_PACKAGES.test(id)) continue;
     const directory = path.join(pnpmRoot, id);
     if (!(await exists(directory))) throw new Error(`Missing native bundle dependency: ${id}`);
-    seen.add(id);
     const modules = path.join(directory, "node_modules");
+    if (await exists(modules)) {
+      const storePackage = await packageDirectoryInStore(modules);
+      if (storePackage) {
+        const manifest = await packageManifest(storePackage);
+        if (manifest && !packageRunsOnTarget(manifest, platform, arch)) continue;
+      }
+    }
+    seen.add(id);
     if (!(await exists(modules))) continue;
     for (const link of await dependencyLinks(modules)) {
       if (trimPrismaCli && PRISMA_CLI.test(id)) continue;
@@ -349,10 +364,29 @@ async function pnpmClosure(repoRoot, ids, { trimPrismaCli = true } = {}) {
       const [dependency, nested] = path.relative(pnpmRoot, target).split(path.sep);
       if (!dependency || dependency === ".." || nested !== "node_modules")
         throw new Error(`Unsupported native bundle import: ${target}`);
+      if (RUNTIME_SKIPPED_PACKAGES.test(dependency)) continue;
       pending.push(dependency);
     }
   }
   return seen;
+}
+
+async function packageDirectoryInStore(modulesDir) {
+  for (const name of await readdir(modulesDir)) {
+    const candidate = path.join(modulesDir, name);
+    const info = await lstat(candidate);
+    if (info.isSymbolicLink()) continue;
+    if (info.isDirectory() && name.startsWith("@")) {
+      for (const child of await readdir(candidate)) {
+        const nested = path.join(candidate, child);
+        const nestedInfo = await lstat(nested);
+        if (!nestedInfo.isSymbolicLink() && nestedInfo.isDirectory()) return nested;
+      }
+      continue;
+    }
+    if (info.isDirectory()) return candidate;
+  }
+  return null;
 }
 
 async function dependencyLinks(directory) {
@@ -564,13 +598,39 @@ async function copyPreservingStoreLinks(source, destination, store) {
       continue;
     }
     if (entry.isDirectory()) await copyPreservingStoreLinks(from, to, store);
-    else if (entry.isFile() && !(windowsLinks && BUILD_ONLY_FILE.test(entry.name)))
-      await cp(from, to);
+    else if (entry.isFile() && !isUnusedRuntimeFile(from)) await cp(from, to);
   }
 }
 
-/** Type declarations and source maps nothing reads at run time; Windows paths have no room. */
-const BUILD_ONLY_FILE = /\.(d\.[cm]?ts|map)$/;
+/** Type declarations, source maps, and non-PostgreSQL Prisma runtime/CLI files never read at run time. */
+const UNUSED_PRISMA_FILE =
+  /[\\/]@prisma[\\/]client[\\/]runtime[\\/](?:query_compiler_.*\.(?:cockroachdb|mysql|sqlite|sqlserver)\.|wasm-compiler-edge\.)|[\\/]prisma[\\/]build[\\/](?:cli\.js|child\.js|studio\.(?:js|css)|completion\.js|xdg-open|schema_engine_bg\.wasm|query_compiler_.*\.(?:cockroachdb|mysql|sqlite|sqlserver)\.)/;
+
+export function isUnusedRuntimeFile(filePath) {
+  return BUILD_ONLY_FILE.test(filePath) || UNUSED_PRISMA_FILE.test(filePath);
+}
+
+async function assertNoDebugOrSourceMaps(root) {
+  const violations = [];
+  const pending = [root];
+  while (pending.length > 0) {
+    const directory = pending.pop();
+    if (directory === undefined) continue;
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const full = path.join(directory, entry.name);
+      if (BUILD_ONLY_FILE.test(entry.name)) {
+        violations.push(path.relative(root, full).split(path.sep).join("/"));
+        continue;
+      }
+      if (entry.isDirectory()) pending.push(full);
+    }
+  }
+  if (violations.length > 0) {
+    throw new Error(
+      `Native bundle contains debug files or source maps (${violations.length}): ${violations.slice(0, 5).join(", ")}`,
+    );
+  }
+}
 
 async function writeServer(repoRoot, staging, files) {
   for (const file of files) {
@@ -657,28 +717,6 @@ async function copyRepoFile(repoRoot, staging, file) {
   await cp(real, destination);
 }
 
-async function copyDereferenced(source, destination, allowedRoot) {
-  if (!(await exists(source))) {
-    throw new Error(`Missing native bundle source: ${path.relative(allowedRoot, source)}`);
-  }
-  await mkdir(destination, { recursive: true });
-  for (const entry of await readdir(source, { withFileTypes: true })) {
-    if (entry.name.endsWith(".map")) continue;
-    const from = path.join(source, entry.name);
-    const to = path.join(destination, entry.name);
-    if (entry.isSymbolicLink()) {
-      const real = await realpath(from);
-      if (!inside(allowedRoot, real)) throw new Error("Native bundle symlink escapes the bundle.");
-      const info = await stat(real);
-      if (info.isDirectory()) await copyDereferenced(real, to, allowedRoot);
-      else await cp(real, to);
-      continue;
-    }
-    if (entry.isDirectory()) await copyDereferenced(from, to, allowedRoot);
-    else if (entry.isFile()) await cp(from, to);
-  }
-}
-
 async function linkDatabasePackages(staging, ids, windowsLinks) {
   for (const [name, id] of ids) {
     const destination = path.join(staging, "packages/db/node_modules", name);
@@ -701,264 +739,6 @@ async function stageNode(request, staging) {
   const destination = path.join(staging, name);
   await cp(request.nodeBinary, destination, { dereference: true });
   await chmod(destination, 0o755);
-}
-
-async function stagePostgres(request, staging) {
-  const layout = await locatePostgres(request.postgresPrefix, request.platform);
-  const relocated =
-    request.platform === "linux" && layout.bin !== path.join(request.postgresPrefix, "bin");
-  const binaryDirectory = relocated
-    ? path.join(staging, path.relative(request.postgresPrefix, layout.bin))
-    : path.join(staging, "pg/bin");
-  await mkdir(binaryDirectory, { recursive: true });
-  for (const file of nativeBundleFiles(request.platform)) {
-    if (!file.startsWith("pg/bin/") || file.toLowerCase().endsWith(".dll")) continue;
-    const source = path.join(layout.bin, path.basename(file));
-    if (!(await exists(source))) throw new Error(`Missing native bundle source: ${file}`);
-    const destination = path.join(binaryDirectory, path.basename(file));
-    await cp(source, destination, { dereference: true });
-    await chmod(destination, 0o755);
-    if (relocated) {
-      const entry = path.join(staging, file);
-      await mkdir(path.dirname(entry), { recursive: true });
-      await symlink(path.relative(path.dirname(entry), destination), entry);
-    }
-  }
-  if (request.platform === "win32") {
-    // Windows loads the server's DLLs from beside the executable.
-    for (const name of await readdir(layout.bin)) {
-      if (name.toLowerCase().endsWith(".dll")) {
-        await cp(path.join(layout.bin, name), path.join(binaryDirectory, name), {
-          dereference: true,
-        });
-      }
-    }
-  }
-  await copyDereferenced(layout.lib, path.join(staging, "pg/lib"), request.postgresPrefix);
-  await copyDereferenced(layout.share, path.join(staging, "pg/share"), request.postgresPrefix);
-  if (request.platform === "win32") {
-    await vendorWindowsRuntimeDlls(
-      binaryDirectory,
-      path.join(staging, "pg/lib"),
-      windowsRuntimeSearchDirs(request.postgresPrefix, layout.bin),
-    );
-  }
-  if (relocated) {
-    // PostgreSQL locates timezone and extension files relative to its real executable.
-    for (const [source, target] of [
-      [layout.lib, "pg/lib"],
-      [layout.share, "pg/share"],
-    ]) {
-      const alias = path.join(staging, path.relative(request.postgresPrefix, source));
-      await mkdir(path.dirname(alias), { recursive: true });
-      await symlink(path.relative(path.dirname(alias), path.join(staging, target)), alias);
-    }
-  }
-  if (request.platform === "linux") {
-    await vendorElfLibraries(
-      nativeBundleFiles(request.platform)
-        .filter((file) => file.startsWith("pg/bin/"))
-        .map((file) => path.join(staging, file)),
-      librarySearchDirs(request.postgresPrefix, layout.lib),
-      path.join(staging, "pg/lib"),
-    );
-  }
-}
-
-function windowsRuntimeSearchDirs(postgresPrefix, layoutBin) {
-  const dirs = [layoutBin, path.join(postgresPrefix, "bin")];
-  const vcRedist = process.env.VCToolsRedistDir;
-  if (vcRedist) {
-    dirs.push(path.join(vcRedist, "x64", "Microsoft.VC143.CRT"));
-    dirs.push(path.join(vcRedist, "x64", "Microsoft.VC142.CRT"));
-  }
-  const systemRoot = process.env.SystemRoot ?? process.env.WINDIR ?? "C:\\Windows";
-  dirs.push(path.join(systemRoot, "System32"));
-  return dirs;
-}
-
-export async function vendorWindowsRuntimeDlls(binaryDirectory, libraryDirectory, searchDirs) {
-  await mkdir(binaryDirectory, { recursive: true });
-  await mkdir(libraryDirectory, { recursive: true });
-  const directories = [binaryDirectory, ...searchDirs];
-  const listings = new Map();
-  for (const directory of directories) {
-    if (listings.has(directory) || !(await exists(directory))) continue;
-    listings.set(directory, await readdir(directory));
-  }
-  for (const requiredName of WINDOWS_MSVC_RUNTIME_DLLS) {
-    const targetLower = requiredName.toLowerCase();
-    let source = null;
-    for (const [directory, names] of listings) {
-      const match = names.find((entry) => entry.toLowerCase() === targetLower);
-      if (match) {
-        source = path.join(directory, match);
-        break;
-      }
-    }
-    if (!source) throw new Error(`Missing Windows runtime DLL: ${requiredName}`);
-    const inBin = path.join(binaryDirectory, requiredName);
-    if (path.resolve(source) !== path.resolve(inBin)) {
-      await cp(source, inBin, { dereference: true });
-    }
-    const inLib = path.join(libraryDirectory, requiredName);
-    if (path.resolve(source) !== path.resolve(inLib)) {
-      await cp(source, inLib, { dereference: true });
-    }
-  }
-}
-
-async function locatePostgres(prefix, platform) {
-  const exe = platform === "win32" ? "postgres.exe" : "postgres";
-  const layouts = [
-    {
-      bin: path.join(prefix, "bin"),
-      lib: path.join(prefix, "lib"),
-      share: path.join(prefix, "share"),
-    },
-    {
-      bin: path.join(prefix, "usr/lib/postgresql/18/bin"),
-      lib: path.join(prefix, "usr/lib/postgresql/18/lib"),
-      share: path.join(prefix, "usr/share/postgresql/18"),
-    },
-    {
-      bin: path.join(prefix, "lib/postgresql/18/bin"),
-      lib: path.join(prefix, "lib/postgresql/18/lib"),
-      share: path.join(prefix, "share/postgresql/18"),
-    },
-  ];
-  for (const layout of layouts) {
-    if (
-      (await exists(path.join(layout.bin, exe))) &&
-      (await exists(layout.lib)) &&
-      (await exists(layout.share))
-    ) {
-      return layout;
-    }
-  }
-  throw new Error("Missing native bundle source: postgres");
-}
-
-function librarySearchDirs(prefix, postgresLib) {
-  const triples = ["x86_64-linux-gnu", "aarch64-linux-gnu", "arm-linux-gnueabihf"];
-  const dirs = [postgresLib];
-  for (const root of [prefix, path.join(prefix, "usr"), path.join(prefix, "lib")]) {
-    dirs.push(path.join(root, "lib"), path.join(root, "lib64"));
-    for (const triple of triples) dirs.push(path.join(root, "lib", triple));
-  }
-  for (const triple of triples) {
-    dirs.push(path.join("/lib", triple), path.join("/usr/lib", triple));
-  }
-  dirs.push("/lib64", "/usr/lib64", "/lib", "/usr/lib");
-  return dirs;
-}
-
-async function vendorElfLibraries(binaries, searchDirs, destination) {
-  const pending = [...binaries];
-  const seen = new Set();
-  while (pending.length > 0) {
-    const binary = pending.pop();
-    if (binary === undefined || seen.has(binary)) continue;
-    seen.add(binary);
-    const needed = await readElfNeeded(binary);
-    if (needed === null) continue;
-    for (const soname of needed) {
-      if (LOADER_LIBRARIES.has(soname)) continue;
-      const installed = path.join(destination, soname);
-      if (await exists(installed)) {
-        pending.push(await realpath(installed));
-        continue;
-      }
-      const source = await findLibrary(soname, searchDirs);
-      if (source === null) throw new Error(`Missing PostgreSQL library: ${soname}`);
-      await copySharedObject(source, destination);
-      pending.push(await realpath(path.join(destination, soname)));
-    }
-  }
-}
-
-async function findLibrary(soname, searchDirs) {
-  for (const directory of searchDirs) {
-    const candidate = path.join(directory, soname);
-    if (await exists(candidate)) return candidate;
-  }
-  return null;
-}
-
-async function copySharedObject(source, destinationLib) {
-  const info = await lstat(source);
-  if (info.isSymbolicLink()) {
-    const targetName = path.basename(await realpath(source));
-    const linked = path.resolve(path.dirname(source), await readlink(source));
-    await copySharedObject(linked, destinationLib);
-    const alias = path.join(destinationLib, path.basename(source));
-    if (!(await exists(alias))) await symlink(targetName, alias);
-    return;
-  }
-  const destination = path.join(destinationLib, path.basename(source));
-  if (!(await exists(destination))) await cp(source, destination);
-}
-
-async function readElfNeeded(file) {
-  const binary = await readFile(file);
-  if (
-    binary.length < 64 ||
-    binary.readUInt32BE(0) !== 0x7f454c46 ||
-    binary[4] !== 2 ||
-    binary[5] !== 1
-  ) {
-    return null;
-  }
-  const programOffset = Number(binary.readBigUInt64LE(32));
-  const programSize = binary.readUInt16LE(54);
-  const programCount = binary.readUInt16LE(56);
-  let dynamicOffset = 0;
-  let dynamicSize = 0;
-  let foundDynamic = false;
-  const loads = [];
-  for (let index = 0; index < programCount; index += 1) {
-    const offset = programOffset + index * programSize;
-    const type = binary.readUInt32LE(offset);
-    if (type === 1) {
-      loads.push({
-        offset: binary.readBigUInt64LE(offset + 8),
-        address: binary.readBigUInt64LE(offset + 16),
-        size: binary.readBigUInt64LE(offset + 32),
-      });
-    }
-    if (type === 2) {
-      dynamicOffset = Number(binary.readBigUInt64LE(offset + 8));
-      dynamicSize = Number(binary.readBigUInt64LE(offset + 32));
-      foundDynamic = true;
-    }
-  }
-  if (!foundDynamic) return [];
-  const addressToOffset = (address) => {
-    for (const load of loads) {
-      if (address >= load.address && address < load.address + load.size) {
-        return Number(load.offset + (address - load.address));
-      }
-    }
-    throw new Error("Invalid native bundle asset.");
-  };
-  let stringAddress = 0n;
-  const entries = [];
-  for (let offset = dynamicOffset; offset < dynamicOffset + dynamicSize; offset += 16) {
-    const tag = binary.readBigInt64LE(offset);
-    const value = binary.readBigUInt64LE(offset + 8);
-    if (tag === 0n) break;
-    if (tag === 5n) stringAddress = value;
-    if (tag === 1n) entries.push(value);
-  }
-  const stringOffset = addressToOffset(stringAddress);
-  return entries.map((value) => {
-    let text = "";
-    for (let index = stringOffset + Number(value); binary[index] && text.length < 200; index += 1) {
-      text += String.fromCharCode(binary[index] ?? 0);
-    }
-    if (!/^[A-Za-z0-9._+-]+$/.test(text)) throw new Error("Invalid native bundle asset.");
-    return text;
-  });
 }
 
 async function confineSymlinks(root) {

@@ -285,6 +285,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
         where: {
           id,
           userId: actor.userId,
+          provider: this.provider.provider,
           space: { memberships: { some: { userId: actor.userId } } },
         },
         select: { id: true, provider: true, workspaceId: true, spaceId: true, botId: true },
@@ -311,7 +312,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
   async remove(actor: Actor, id: string): Promise<void> {
     await runAsSystem("disconnect a user's messaging workspace", async () => {
       const installation = await this.prisma.messagingInstallation.findFirst({
-        where: { id, userId: actor.userId },
+        where: { id, userId: actor.userId, provider: this.provider.provider },
       });
       if (installation) await this.removeOwned(installation);
     });
@@ -408,7 +409,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
     where: { id: string } | { provider_workspaceId: { provider: string; workspaceId: string } },
   ) {
     const row = await this.prisma.messagingInstallation.findUnique({ where });
-    if (!row) return null;
+    if (!row || row.provider !== this.provider.provider) return null;
     const [bot, member] = await Promise.all([
       this.prisma.bot.findFirst({
         where: { id: row.botId, spaceId: row.spaceId, userId: row.userId, archivedAt: null },

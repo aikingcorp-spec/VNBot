@@ -91,19 +91,19 @@ import {
 import type { UnderLease } from "./checkout-lease.js";
 import { withCheckoutLease } from "./checkout-lease.js";
 import { createComputerSizes, readComputerUsage } from "./computer-usage.js";
-import { demoPioneer } from "./demo-launch.js";
-import { changeMonthlyCreditAmount } from "./monthly-credits.js";
-import { createPartnerSales } from "./partner-sales.js";
-import { schedulePlanStartEmails } from "./plan-start-emails.js";
-import type { PhoneTrialDeps } from "./prepaid-billing.js";
-import { createPrepaidBilling } from "./prepaid-billing.js";
+import { demoPioneer } from "./enterprise/demo-launch.js";
+import type { PhoneTrialDeps } from "./enterprise/prepaid-billing.js";
+import { createPrepaidBilling } from "./enterprise/prepaid-billing.js";
 import {
   keptPrepaidCredits,
   prepaidComputerUsage,
   prepaidHourMicros,
   prepaidPricing,
   topUpOffer,
-} from "./prepaid-pricing.js";
+} from "./enterprise/prepaid-pricing.js";
+import { changeMonthlyCreditAmount } from "./monthly-credits.js";
+import { createPartnerSales } from "./partner-sales.js";
+import { schedulePlanStartEmails } from "./plan-start-emails.js";
 import { createReferrals } from "./referrals.js";
 import { createSeatReconciliation } from "./seat-count.js";
 import { createStoreBilling, storeCheckoutOpen } from "./store-billing.js";

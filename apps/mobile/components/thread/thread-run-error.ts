@@ -49,7 +49,7 @@ export function useThreadRunError(
   // Hide the old failure while the live retry signal refreshes the thread.
   const [retriedRunId, setRetriedRunId] = useState<string | null>(null);
   const runError = run?.status === "failed" && retriedRunId !== run.id ? (run.error ?? null) : null;
-  const classified = useRunError(runError, false);
+  const classified = useRunError(runError, false, run?.completedAt);
   const failedRunId = runError ? run?.id : null;
   const currentFailure = useRef<((input: RetryInput) => boolean) | null>(null);
   useLayoutEffect(() => {

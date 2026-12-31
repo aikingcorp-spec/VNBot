@@ -165,10 +165,13 @@ function scheduleCreateBranch(
 /** Another bot in this space whose routines the call reaches; needs bot management. */
 const otherBotRoutineProperties = { bot_id: { type: "string" }, bot_name: { type: "string" } };
 
-export function scheduleTimingBranches(target: Record<string, unknown> = {}) {
+export function scheduleTimingBranches(
+  target: Record<string, unknown> = {},
+  repeating: Record<string, unknown> = {},
+) {
   return [
-    scheduleCreateBranch(["cron"], target),
-    scheduleCreateBranch(["every", "unit"], target),
+    scheduleCreateBranch(["cron"], { ...target, ...repeating }),
+    scheduleCreateBranch(["every", "unit"], { ...target, ...repeating }),
     scheduleCreateBranch(["runAt"], target),
     scheduleCreateBranch(["delayMinutes"], target),
     scheduleCreateBranch(["delaySeconds"], target),
@@ -176,7 +179,14 @@ export function scheduleTimingBranches(target: Record<string, unknown> = {}) {
 }
 
 const scheduleCreateInputSchema = {
-  oneOf: [...scheduleTimingBranches(), scheduleCreateBranch(["watch"])],
+  oneOf: [
+    ...scheduleTimingBranches(
+      {},
+      // Said in full by message_customer, which only a bot with a connected account is offered.
+      { postToGroup: { type: "string" }, groupReport: { type: "boolean" } },
+    ),
+    scheduleCreateBranch(["watch"]),
+  ],
 };
 
 const SCHEDULE_CREATE_USE =

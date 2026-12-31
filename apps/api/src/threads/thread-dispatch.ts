@@ -602,11 +602,10 @@ export async function sendThreadMessage(
           reservedRunId: reserveSourceRun ? message.runId : null,
           messageId: message.id,
           prompt,
+          firstDay: Boolean(input.serverFirstDay),
           clientNonce: sendRunClientNonce(input.clientNonce, message.id),
           payload: messagePayload,
         });
-        if (input.serverFirstDay)
-          await tx.task.update({ where: { id: run.taskId }, data: { firstDay: true } });
         // The active set was read under the thread lock. An idle chat has nothing to supersede.
         if (activeRuns.length)
           await cancelSupersededQueuedRuns(tx, {
@@ -831,26 +830,16 @@ export async function sendThreadMessage(
           runs.push(active);
           continue;
         }
-        const task = await tx.task.create({
-          data: {
-            spaceId: actor.spaceId,
-            botId,
-            threadId: target.threadId,
-            userId: actor.userId,
-            prompt: buildSendPrompt(
-              picked ? picked.ownText : input.text,
-              artifacts,
-              connectorNames,
-            ),
-            status: "queued",
-          },
-        });
         const run = await tx.run.create({
           data: {
             spaceId: actor.spaceId,
             botId,
             threadId: target.threadId,
-            taskId: task.id,
+            prompt: buildSendPrompt(
+              picked ? picked.ownText : input.text,
+              artifacts,
+              connectorNames,
+            ),
             userId: actor.userId,
             status: "queued",
             trigger: "user",

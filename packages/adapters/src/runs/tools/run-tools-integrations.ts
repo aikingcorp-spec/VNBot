@@ -4,8 +4,11 @@ import { isBackgroundRunTrigger, productLinkHref, redactSecrets } from "@rakazo/
 import { getLogger } from "@rakazo/logging";
 import { executeCloudAgentTool } from "../../cloud-agents/cloud-agent-service.js";
 import { resolveBotWorkspacePath } from "../../computers/screens/computer-support.js";
-import { connectApp } from "../../integrations/connect-app.js";
-import { withAllowedConnections } from "../../integrations/connection-context.js";
+import { connectApp, isZaloApp } from "../../integrations/connect-app.js";
+import {
+  connectionCallRefusal,
+  withAllowedConnections,
+} from "../../integrations/connection-context.js";
 import {
   redactConnectorPayload,
   sanitizeConnectorError,
@@ -89,6 +92,10 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
     const withApp = Boolean(deps.artifacts) && !isBackgroundRunTrigger(run.trigger);
     // An app the Space's owner stopped allowing since the run started is gone for this call.
     const allowedContext = await withAllowedConnections(deps.prisma, context);
+    const denied = connectionCallRefusal(allowedContext, connectorCall);
+    if (denied) return call.finish({ error: denied });
+    // Sharing an app in a room never shares files from the owner's computer.
+    const shareComputer = !ctx.source?.nonOwnerMessagingRun;
     for await (const event of deps.connector.execute(
       {
         ...connectorCall,
@@ -99,13 +106,14 @@ export async function connectorTool(ctx: RunContext, call: ToolCall) {
       },
       {
         ...allowedContext,
-        workspaceFiles:
-          allowedContext.workspaceFiles ??
-          (!ctx.computer || ctx.computer.available === false
-            ? undefined
-            : connectorWorkspaceFiles(ctx, call)),
+        workspaceFiles: !shareComputer
+          ? undefined
+          : (allowedContext.workspaceFiles ??
+            (!ctx.computer || ctx.computer.available === false
+              ? undefined
+              : connectorWorkspaceFiles(ctx, call))),
         askPerson: toolAskFor(ctx),
-        readComputerFile: connectorFileReader(ctx, call),
+        readComputerFile: shareComputer ? connectorFileReader(ctx, call) : undefined,
       },
     )) {
       if (event.type === "app") {
@@ -258,7 +266,7 @@ export const integrationTools: ToolHandlers = {
     await flushProgress(ctx);
     await showNarrationStatus(ctx, await publishMidTurnNarration(ctx, "connect_card"));
     const providers = deps.connectors?.managedProviders?.() ?? [];
-    if (!isBackgroundRunTrigger(run.trigger)) {
+    if (!isBackgroundRunTrigger(run.trigger) && !isZaloApp(args.app)) {
       const missing = await needsPersonalIntegrationKey(providers, context);
       const rejected = !missing && (await personalKeyRejected(providers, context));
       if ((missing || rejected) && !(await canManageIntegrationKey(providers, context))) {
@@ -289,7 +297,7 @@ export const integrationTools: ToolHandlers = {
       await connectApp(
         deps,
         providers,
-        context,
+        await withAllowedConnections(deps.prisma, context),
         run,
         args.app,
         applied?.effect.id ?? runScopedToolExecutionId(runId, executionId),

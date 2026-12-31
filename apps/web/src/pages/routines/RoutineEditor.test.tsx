@@ -6,6 +6,7 @@ import { ONCE_ROUTINE_CRON } from "@rakazo/core";
 import { QueryClient } from "@tanstack/react-query";
 import { act, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { activateUiLocale } from "../../lib/locale/i18n";
 import { spaceQueries } from "../../lib/query/query";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 import type { RoutineDraftState } from "../../lib/routines/routine-draft";
@@ -56,7 +57,13 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 let latestDraft: RoutineDraftState;
 
-function Harness({ editing }: { editing: Routine | null }) {
+function Harness({
+  editing,
+  selfHosted = false,
+}: {
+  editing: Routine | null;
+  selfHosted?: boolean;
+}) {
   const [draft, setDraft] = useState(
     editing ? draftStateFromRoutine(editing) : emptyRoutineDraftState(),
   );
@@ -86,6 +93,7 @@ function Harness({ editing }: { editing: Routine | null }) {
       onRotateWebhook={async () => {}}
       onRevealWebhook={async () => {}}
       onHideWebhook={noop}
+      selfHosted={selfHosted}
     />
   );
 }
@@ -171,6 +179,19 @@ it("treats edits to a saved routine as unsaved until they match it again", async
   await act(async () => button("Cancel").click());
 
   await typeName("Daily");
+  await act(async () => button("Close").click());
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("can remove the scheduled group and warns before discarding that change", async () => {
+  await render({ ...routine, postToGroup: "Sales" });
+  const toggle = host.querySelector<HTMLElement>('[id$="-group"]')!;
+  await act(async () => toggle.click());
+  expect(latestDraft.removeGroup).toBe(true);
+  await act(async () => button("Close").click());
+  expect(onClose).not.toHaveBeenCalled();
+  await act(async () => button("Cancel").click());
+  await act(async () => toggle.click());
   await act(async () => button("Close").click());
   expect(onClose).toHaveBeenCalledTimes(1);
 });
@@ -318,4 +339,36 @@ it("edits a restock watch's page and variant and shows what its last check saw",
   expect(host.textContent).toContain("Variant (optional)");
   expect(host.textContent).not.toContain("Fields to compare");
   expect(watchFromDraft(latestDraft.watch!)).toHaveProperty("watch.variant", "Blue / M");
+});
+
+it("reminds self-hosted owners when the computer must be on at save time", async () => {
+  await act(async () =>
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <Harness editing={routine} selfHosted />
+      </I18nProvider>,
+    ),
+  );
+  expect(host.querySelector('[data-testid="routine-machine-on-note"]')?.textContent).toBe(
+    "This computer must be on at 9:00.",
+  );
+  await act(async () => {
+    expect(await activateUiLocale("vi")).toBe("vi");
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <Harness editing={routine} selfHosted />
+      </I18nProvider>,
+    );
+  });
+  expect(host.querySelector('[data-testid="routine-machine-on-note"]')?.textContent).toBe(
+    "Máy này phải bật lúc 9:00.",
+  );
+  await act(async () =>
+    root.render(
+      <I18nProvider i18n={i18n}>
+        <Harness editing={routine} selfHosted={false} />
+      </I18nProvider>,
+    ),
+  );
+  expect(host.querySelector('[data-testid="routine-machine-on-note"]')).toBeNull();
 });

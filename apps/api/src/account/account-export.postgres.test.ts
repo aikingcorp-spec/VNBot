@@ -137,6 +137,19 @@ describePostgres("account export (PostgreSQL)", () => {
           data: { id, spaceId, userId, name: id, color: "blue", conversationMode },
         });
       await bot(`mine-${suffix}`, ownedSpace, exporter, "private");
+      await prisma.connection.create({
+        data: {
+          spaceId: ownedSpace,
+          userId: exporter,
+          provider: "files",
+          connectorId: "fixture",
+          displayName: "Personal files",
+          providerRef: "private-provider-reference",
+          status: "connected",
+          allBots: false,
+          assignments: { create: { botId: `mine-${suffix}`, spaceId: ownedSpace } },
+        },
+      });
       await prisma.bot.update({
         where: { id: `mine-${suffix}` },
         data: { speakInInternalMeetings: true, speakInExternalMeetings: true },
@@ -162,13 +175,10 @@ describePostgres("account export (PostgreSQL)", () => {
         botId: `mine-${suffix}`,
         threadId: thread.id,
       };
-      const task = await prisma.task.create({
-        data: { ...scope, prompt: "test", status: "completed" },
-      });
       const run = await prisma.run.create({
         data: {
           ...scope,
-          taskId: task.id,
+          prompt: "test",
           trigger: "user",
           status: "completed",
           leaseOwner: "worker",
@@ -561,6 +571,11 @@ describePostgres("account export (PostgreSQL)", () => {
     // A page's link belongs to this install, so nothing of it leaves.
     expect(decode(accountExportPaths.records(ownedSpace))).not.toContain(`share-hash-${suffix}`);
     const archive = decode(accountExportPaths.records(ownedSpace));
+    expect(
+      manifest.spaces.find((space) => space.id === ownedSpace)?.connectionAccess,
+    ).toMatchObject([{ allBots: false, botIds: [`mine-${suffix}`] }]);
+    expect(decode("manifest.json")).not.toContain("private-provider-reference");
+    expect(archive).not.toContain("private-provider-reference");
     expect(archive).toContain("return 492");
     expect(archive).toContain("Team reply");
     expect(archive).not.toContain("Private reply");
@@ -856,6 +871,10 @@ describePostgres("account export (PostgreSQL)", () => {
       expect(importedRecords.some((record) => record.type === "browser_sync_connection")).toBe(
         false,
       );
+      const reexport = AccountExportManifestSchema.parse(
+        JSON.parse(new TextDecoder().decode(unzipSync(again)["manifest.json"])),
+      );
+      expect(reexport.spaces.every((space) => !space.connectionAccess?.length)).toBe(true);
       expect(importedRecords.find((record) => record.type === "bot")).toMatchObject({
         speakInInternalMeetings: true,
         speakInExternalMeetings: true,

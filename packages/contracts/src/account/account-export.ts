@@ -23,7 +23,7 @@ import { ReplyQuotesSchema, ThreadMessageSchema } from "../threads/thread-messag
  * Content is decrypted. Ids are the source install's; an import gives every row a new id and
  * rewrites references, including ids inside message blocks. Credentials, integrations, runs,
  * billing, computers and page links are not exported: they belong to the source install.
- * Browser pairings and page sharing are exported as metadata and configured again after import.
+ * App access, browser pairings and page sharing are exported as metadata and configured again after import.
  */
 /** A page version number, within the database's 32-bit column. */
 const PageVersionNumber = z.number().int().positive().max(2_147_483_647);
@@ -71,7 +71,25 @@ export const AccountExportManifestSchema = z.object({
       .nullable()
       .optional(),
   }),
-  spaces: z.array(z.object({ id: Id, name: z.string(), createdAt: IsoDate })),
+  spaces: z.array(
+    z.object({
+      id: Id,
+      name: z.string(),
+      createdAt: IsoDate,
+      // Informational only. Older v1 importers ignore extra manifest fields.
+      connectionAccess: z
+        .array(
+          z.object({
+            id: Id,
+            provider: z.string(),
+            displayName: z.string(),
+            allBots: z.boolean(),
+            botIds: z.array(Id),
+          }),
+        )
+        .optional(),
+    }),
+  ),
 });
 export type AccountExportManifest = z.infer<typeof AccountExportManifestSchema>;
 

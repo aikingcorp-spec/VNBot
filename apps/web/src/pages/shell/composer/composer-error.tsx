@@ -3,8 +3,12 @@ import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { computerHoursOut, creditsExhausted, spendableCredits } from "@rakazo/contracts";
 import {
+  HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
   isModelRequiredSendError,
+  MODEL_ACCESS_REQUIRED_RUN_ERROR,
+  MODEL_CREDITS_EXHAUSTED_ERROR,
   normalizeRunError,
+  runErrorFixBy,
   runErrorOffersModelFallback,
   runErrorOffersRetry,
 } from "@rakazo/core";
@@ -42,6 +46,7 @@ export type ComposerErrorProps = {
   onSendAsFile?: () => void;
   runError: string | null;
   runErrorId: string | null;
+  runFailedAt?: string | null;
   /** The viewer's connection behind an expired sign-in, once known. */
   modelSignIn?: ModelSignInRecovery | null;
   /** Bot target for one-click backup switch+retry when the composer model picker is on. */
@@ -80,6 +85,7 @@ export function ComposerError({
   onSendAsFile,
   runError,
   runErrorId,
+  runFailedAt,
   modelSignIn,
   modelFallback,
   onSwitchModel,
@@ -178,8 +184,22 @@ export function ComposerError({
     return cleanup;
   }, [onRunErrorPresented, runError, runErrorId]);
   const normalizedRunError = runError
-    ? normalizeRunError(runError, translateRunError, i18n.locale || "en")
+    ? normalizeRunError(runError, translateRunError, i18n.locale || "en", Date.now(), runFailedAt)
     : null;
+  const rawFixBy = normalizedRunError ? runErrorFixBy(normalizedRunError) : undefined;
+  const sharedFunding =
+    runError === HOSTED_MODEL_CREDITS_REQUIRED_ERROR ||
+    runError === MODEL_CREDITS_EXHAUSTED_ERROR ||
+    runError === MODEL_ACCESS_REQUIRED_RUN_ERROR;
+  const effectiveFixBy = sharedFunding && billing && !canPay ? "spaceOwner" : rawFixBy;
+  const fixByLabel =
+    !sendError && effectiveFixBy
+      ? effectiveFixBy === "provider"
+        ? t`Who can fix it: the AI provider.`
+        : effectiveFixBy === "spaceOwner"
+          ? t`Who can fix it: the Space owner.`
+          : t`Who can fix it: you.`
+      : null;
   const creditFailureRunId =
     !sendError &&
     runErrorId &&
@@ -220,10 +240,14 @@ export function ComposerError({
   );
   const recoveryAction =
     recovery === "model"
-      ? {
-          label: canSwitchModelOnError ? t`Switch model` : t`Choose a model`,
-          onClick: canSwitchModelOnError && onSwitchModel ? onSwitchModel : onOpenModels,
-        }
+      ? normalizedRunError?.kind === "credit" || normalizedRunError?.kind === "spending"
+        ? canSwitchModelOnError && onSwitchModel
+          ? { label: t`Switch AI`, onClick: onSwitchModel }
+          : { label: t`Add a backup AI`, onClick: onOpenConnections }
+        : {
+            label: canSwitchModelOnError ? t`Switch model` : t`Choose a model`,
+            onClick: canSwitchModelOnError && onSwitchModel ? onSwitchModel : onOpenModels,
+          }
       : recovery === "connection"
         ? {
             label: normalizedRunError?.kind === "auth" ? t`Replace key` : t`Connect a model`,
@@ -360,6 +384,11 @@ export function ComposerError({
           null)
         )}
         {hoursOut && !canPay && <> {t`Ask your organization owner or an admin.`}</>}
+        {fixByLabel ? (
+          <span data-testid="composer-error-owner" className="ms-1 text-muted-foreground">
+            {fixByLabel}
+          </span>
+        ) : null}
         {warning && onSendAsFile ? (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button

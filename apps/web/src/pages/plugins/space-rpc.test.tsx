@@ -242,6 +242,7 @@ it("resolves connector sharing organization via me.spaceId when bound to the def
     });
     await vi.waitFor(() => button("Add Calendar"));
     await act(async () => button("Add Calendar").click());
+    await act(async () => button("Connect Calendar").click());
     await vi.waitFor(() =>
       expect(sentTo("connections/begin")).toEqual([["connections/begin", null]]),
     );

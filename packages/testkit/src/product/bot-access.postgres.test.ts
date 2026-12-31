@@ -556,11 +556,8 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     const db = asSystem(handles.prisma);
     const { id: threadId } = await db.thread.findUniqueOrThrow({ where: { botId } });
     const scope = { botId, threadId, userId: who.userId, spaceId: who.spaceId };
-    const task = await db.task.create({
-      data: { ...scope, status: "working", prompt: "private prompt" },
-    });
     const run = await db.run.create({
-      data: { ...scope, taskId: task.id, status: "waiting_input", trigger: "message" },
+      data: { ...scope, prompt: "private prompt", status: "waiting_input", trigger: "message" },
     });
     await db.message.create({
       data: {
@@ -578,7 +575,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
       expect(result.status).toBe(200);
       return result.body as { id: string; key: string };
     };
-    return { ...session, ...scope, db, issue, taskId: task.id };
+    return { ...session, ...scope, db, issue, taskId: run.taskId };
   }
 
   const read = (taskId: string, key: string) =>
@@ -723,22 +720,23 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     expect((await read(owner.taskId, bot.key)).status).toBe(404);
     expect((await read(owner.taskId, space.key)).status).toBe(200);
     expect((await read(other.taskId, space.key)).status).toBe(404);
-    const mismatched = await owner.db.task.create({
+    const mismatched = await owner.db.run.create({
       data: {
         spaceId: owner.spaceId,
         userId: owner.userId,
         botId: owner.botId,
         threadId: otherThread.id,
-        status: "working",
+        status: "running",
+        trigger: "message",
         prompt: "mismatched thread",
       },
     });
-    expect((await read(mismatched.id, space.key)).status).toBe(404);
+    expect((await read(mismatched.taskId, space.key)).status).toBe(404);
     const where = { id: owner.botId };
     await owner.db.bot.update({ where, data: { archivedAt: new Date() } });
     expect((await read(owner.taskId, space.key)).status).toBe(404);
     await owner.db.bot.update({ where, data: { archivedAt: null } });
-    await owner.db.task.update({ where: { id: owner.taskId }, data: { userId: other.userId } });
+    await owner.db.run.update({ where: { taskId: owner.taskId }, data: { userId: other.userId } });
     expect((await read(owner.taskId, space.key)).status).toBe(404);
     await owner.db.bot.delete({ where: { id: sibling } });
     expect((await read(owner.taskId, bot.key)).status).toBe(401);

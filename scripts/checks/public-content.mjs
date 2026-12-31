@@ -53,6 +53,9 @@ export function checkText(text) {
 // Product guides, runnable deployment examples and assets shipped in this distribution.
 // Each entry still goes through the public path and content checks.
 const publicProductFiles = new Set([
+  ".github/pull_request_template.md",
+  "LICENSE-ENTERPRISE.md",
+  "LICENSE-EXCEPTION.md",
   "apps/chrome/popup.html",
   "docs/architecture.md",
   "docs/bot-api.md",
@@ -94,7 +97,7 @@ const publicProductFiles = new Set([
 // Published guides may be corrected in place so they stay true. New guides require an explicit entry above, and
 // checkText still reads every changed line. Working notes such as docs/evals stay closed.
 const correctableDocument =
-  /^(?:(?:CHANGELOG|CLAUDE|CONTRIBUTING|PRODUCT|README|SECURITY|SETUP_PROMPT|VISION)\.md|docs\/(?:(?:deployment|ko-KR|th-TH|zh-CN)\/)?[a-zA-Z0-9.-]+\.md|examples\/plugins\/(?:[a-z-]+\/)?README\.md|\.agents\/skills\/(?:release|translate)\/SKILL\.md|\.github\/prompts\/[a-z-]+\.md|(?:infra\/railway|packages\/ui-tokens\/assets|apps\/desktop\/assets|apps\/mobile\/e2e)\/README\.md)$/;
+  /^(?:(?:CHANGELOG|CLAUDE|CONTRIBUTING|PRODUCT|README|SECURITY|SETUP_PROMPT|VISION)\.md|docs\/(?:(?:deployment|vnbot|ko-KR|th-TH|zh-CN)\/)?[a-zA-Z0-9.-]+\.md|examples\/plugins\/(?:[a-z-]+\/)?README\.md|\.agents\/skills\/(?:release|translate)\/SKILL\.md|\.github\/prompts\/[a-z-]+\.md|(?:infra\/railway|packages\/ui-tokens\/assets|apps\/desktop\/assets|apps\/mobile\/e2e)\/README\.md)$/;
 
 // Apply to the index and each outgoing commit, never retroactively to the whole tree.
 export function checkChangePath(file, status) {

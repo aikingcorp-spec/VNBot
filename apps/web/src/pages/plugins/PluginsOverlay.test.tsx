@@ -34,6 +34,11 @@ const api = vi.hoisted(() => ({
   agentSkills: { list: vi.fn() },
   mcp: { servers: { list: vi.fn() }, assignments: { list: vi.fn() } },
   marketplace: { catalog: vi.fn() },
+  bots: { list: async () => [] },
+  messaging: {
+    zalo: { list: async () => ({ connections: [] }) },
+    status: vi.fn(async () => ({ enabled: true, providers: ["telegram"], identities: [] })),
+  },
   me: vi.fn(),
 }));
 
@@ -152,6 +157,9 @@ beforeEach(() => {
   i18n.activate("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  api.messaging.status
+    .mockReset()
+    .mockResolvedValue({ enabled: true, providers: ["telegram"], identities: [] });
   api.connections.catalog.mockReset().mockResolvedValue([]);
   api.connections.list.mockReset().mockResolvedValue([]);
   api.connections.tools.mockReset().mockResolvedValue([]);
@@ -434,6 +442,22 @@ it("opens a sign-in preset with its address filled in and no token to paste", as
   expect(host.textContent).toContain("Save and sign in");
 });
 
+it("retries a failed messaging read and shows the recovered chat app", async () => {
+  api.messaging.status.mockRejectedValueOnce(new Error("Read failed"));
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <PluginsOverlay onClose={() => {}} onOpenMessaging={() => {}} />
+      </QueryClientProvider>,
+    ),
+  );
+  const alert = () => host.querySelector('[role="alert"]');
+  await vi.waitFor(() => expect(alert()).not.toBeNull());
+  await act(async () => alert()!.querySelector("button")!.click());
+  await vi.waitFor(() => expect(host.textContent).toContain("Telegram"));
+  expect(alert()).toBeNull();
+});
+
 it("leads from an app that is also a chat app here to messaging, and says nothing for other apps", async () => {
   api.connections.catalog.mockResolvedValue(
     [
@@ -457,12 +481,32 @@ it("leads from an app that is also a chat app here to messaging, and says nothin
   );
   await vi.waitFor(() => expect(host.textContent).toContain("Notes"));
 
-  const hints = host.querySelectorAll('[data-testid="chat-app-hint"]');
-  expect([...hints].map((hint) => hint.textContent)).toEqual([
-    "Tools for your bot.Chat from Chatty",
-  ]);
-  await act(async () => hints[0]!.querySelector("button")!.click());
+  const openApp = async (label: string) => {
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click(),
+    );
+    return host.querySelector('[data-testid="chat-app-hint"] button') as HTMLButtonElement | null;
+  };
+  expect(await openApp("Add Notes")).toBeNull();
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="connection-detail"] [aria-label="Back"]')!
+      .click(),
+  );
+  const chat = await openApp("Add Chatty");
+  expect(chat?.textContent).toBe("Chat from Chatty");
+  await act(async () => chat!.click());
   expect(onOpenMessaging).toHaveBeenCalledOnce();
+  // A chat app without tools opens where it is set up.
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="connection-detail"] [aria-label="Back"]')!
+      .click(),
+  );
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('button[aria-label="Telegram"]')!.click(),
+  );
+  expect(onOpenMessaging).toHaveBeenCalledTimes(2);
 });
 
 it("keeps Close outside the wrapping action group so narrow screens still reach it", async () => {
@@ -478,7 +522,6 @@ it("keeps Close outside the wrapping action group so narrow screens still reach 
   expect(close).not.toBeNull();
   const addCustom = host.querySelector('button[aria-label="Add custom"]')!;
   expect(addCustom.parentElement!.contains(close!)).toBe(false);
-  expect(close!.compareDocumentPosition(addCustom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("leaves no empty action row above a form that has no header actions", async () => {
@@ -549,7 +592,7 @@ it("checks and confirms an installed plugin update from Plugins", async () => {
     });
     await act(async () => el.click());
   };
-  await click("Plugins");
+  await click("All plugins");
   await click("Installed (2)");
   await type(host.querySelector('input[aria-label="Search plugins"]')!, "summarize");
   const rows = host.querySelectorAll('[data-testid="plugin-row"]');
@@ -608,7 +651,7 @@ it.each(["active", "trialing", "past_due"])(
     );
     const open = await vi.waitFor(() => {
       const button = [...host.querySelectorAll("button")].find(
-        (el) => el.textContent === "Plugins",
+        (el) => el.textContent === "All plugins",
       );
       if (!button) throw new Error("Missing Plugins");
       return button;
@@ -656,22 +699,10 @@ it("keeps community plugins visible and finds advanced sources without expanding
       </QueryClientProvider>,
     ),
   );
-  const advanced = await vi.waitFor(() => {
-    const button = [...host.querySelectorAll("button")].find(
-      (el) => el.textContent === "Advanced (1)",
-    );
-    if (!button) throw new Error("Missing advanced connectors");
-    return button;
-  });
-  expect(advanced.getAttribute("aria-expanded")).toBe("false");
-  await act(async () => advanced.click());
-  expect(advanced.getAttribute("aria-expanded")).toBe("true");
-  expect(host.textContent).toContain("Terminal tools");
-  await act(async () => advanced.click());
-  expect(advanced.getAttribute("aria-expanded")).toBe("false");
-
   const open = await vi.waitFor(() => {
-    const button = [...host.querySelectorAll("button")].find((el) => el.textContent === "Plugins");
+    const button = [...host.querySelectorAll("button")].find(
+      (el) => el.textContent === "All plugins",
+    );
     if (!button) throw new Error("Missing Plugins");
     return button;
   });

@@ -144,8 +144,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   // Spaces and their members
   spaces: { space: `id = ANY($1)` },
   space_members: bySpace,
-  ai_data_consents: bySpace,
-  ai_data_declines: bySpace,
+  ai_data_decisions: bySpace,
+  // compat-shim(after v0.7.2): the database projects decisions for older readers.
+  ai_data_consents: { skip: "projected from AI decisions", leaves: IN_SPACES, optional: true },
+  ai_data_declines: { skip: "projected from AI decisions", leaves: IN_SPACES, optional: true },
   action_approval_rules: bySpace,
   action_auto_review_preferences: bySpace,
   space_model_preferences: bySpace,
@@ -169,6 +171,7 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
   bot_email_sends: { space: `"botId" IN (${SPACE_BOTS})` },
   bot_mcp_servers: bySpace,
+  bot_connections: bySpace,
   bot_skills: { space: `"botId" IN (${SPACE_BOTS})` },
   bot_secrets: { space: IN_SPACES, secrets: [{ column: "ciphertext", recordId: rowId }] },
   agent_connections: {
@@ -185,9 +188,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   chat_suggestions: { skip: "which replies already had suggestions; only matters for minutes" },
   pruned_message_nonces: { space: `"threadId" IN (${SPACE_THREADS})` },
   events: bySpace,
-  tasks: bySpace,
-  task_callbacks: bySpace,
+  // compat-shim(after v0.7.2): imports disable the trigger that pairs each run with a task.
+  tasks: { ...bySpace, optional: true },
   runs: bySpace,
+  task_callbacks: bySpace,
   attempts: { space: `"runId" IN (SELECT r.id FROM runs r WHERE r."spaceId" = ANY($1))` },
   steering_messages: {
     space: `"messageId" IN (SELECT m.id FROM messages m WHERE m."threadId" IN (${SPACE_THREADS}))`,
@@ -201,6 +205,8 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   taught_skills: bySpace,
   agent_imports: bySpace,
   external_conversations: bySpace,
+  customer_channels: bySpace,
+  customer_actions: bySpace,
   external_messages: {
     space: `"externalConversationId" IN (SELECT e.id FROM external_conversations e WHERE e."spaceId" = ANY($1))`,
   },

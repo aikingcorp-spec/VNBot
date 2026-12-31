@@ -7,6 +7,7 @@ import {
   captureScreenshot,
   chooseOption,
   completeOnboarding,
+  createBotFromPicker,
   openBotPanel,
   openEmailSignIn,
   realSandboxTimeout,
@@ -144,7 +145,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await expect(catalogSpinner).toBeHidden();
   await expect(page.getByPlaceholder("Search apps")).toBeEnabled();
   await expect(featured).toContainText(
-    /Gmail[\s\S]*Google Calendar[\s\S]*Google Drive[\s\S]*Slack[\s\S]*Notion/,
+    /Gmail[\s\S]*Google Calendar[\s\S]*Slack[\s\S]*Google Drive[\s\S]*Notion/,
   );
   await expect(page.getByText("GitHub", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add custom", exact: true })).toBeVisible();
@@ -157,6 +158,10 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     .getByText("Gmail", { exact: true })
     .locator("xpath=ancestor::*[.//button][1]");
   await gmailRow.getByRole("button", { name: "Add Gmail", exact: true }).click();
+  const gmailPage = page.getByTestId("connection-detail");
+  await gmailPage.getByRole("button", { name: "Connect Gmail", exact: true }).click();
+  await expect(gmailPage.getByRole("button", { name: "Add another", exact: true })).toBeVisible();
+  await gmailPage.getByRole("button", { name: "Back", exact: true }).click();
   await expect(gmailRow.getByRole("button", { name: "Added: Gmail", exact: true })).toBeVisible();
   await expect(page.getByTestId("connection-tile-gmail")).toBeVisible();
   await captureScreenshot(page, testInfo, "11a-connected-plugins");
@@ -236,12 +241,8 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   const linearRow = page
     .getByText("Linear", { exact: true })
     .locator("xpath=ancestor::*[.//button][1]");
-  const connectPopup = page.waitForEvent("popup");
   await linearRow.getByRole("button", { name: "Add Linear", exact: true }).click();
-  const popup = await connectPopup;
-  await popup.close();
-  await expect(linearRow.getByRole("button", { name: "Added: Linear", exact: true })).toBeVisible();
-  // This is Linear's first detail open, so a cached successful read cannot bypass the mock.
+  // Tools load first when Linear is connected, so no cached read can bypass the mock.
   const toolsRoute = "**/rpc/connections/tools";
   const toolsResponse = deferred<void>();
   await page.route(toolsRoute, async (route) => {
@@ -264,7 +265,10 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   });
   const linearDetail = page.getByTestId("connection-detail");
   try {
-    await linearRow.getByRole("button", { name: "Added: Linear", exact: true }).click();
+    const connectPopup = page.waitForEvent("popup");
+    await linearDetail.getByRole("button", { name: "Connect Linear", exact: true }).click();
+    const popup = await connectPopup;
+    await popup.close();
     await expect(
       linearDetail.getByRole("status", { name: "Loading tool permissions…" }),
     ).toBeVisible();
@@ -405,7 +409,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
 
   await page.getByRole("button", { name: "Close integrations" }).click();
 
-  await page.getByText("Chief").first().click();
+  await sidebarBotButton(page, /^Chief/).click();
   await openBotPanel(page);
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "More actions" }).click();
@@ -414,9 +418,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   expect(download.suggestedFilename()).toMatch(/chief-export\.json/i);
   await page.getByRole("button", { name: "Close panel" }).click();
 
-  await page.locator("aside").first().getByRole("button", { name: /Chief/ }).first().click({
-    button: "right",
-  });
+  await sidebarBotButton(page, /^Chief$/).click({ button: "right" });
   const botMenu = page.getByRole("menu", { name: "Actions for Chief" });
   await expect(botMenu.getByRole("menuitem", { name: "Archive" })).toBeVisible();
   await botMenu.getByRole("menuitem", { name: "Delete" }).click();
@@ -438,7 +440,8 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
     if (message.type() === "error") browserErrors.push(message.text());
   });
   page.on("requestfailed", (request) => {
-    // Leaving a page closes its live streams and can cancel a voice status read the shell starts again.
+    // Switching bots closes the previous thread stream. Leaving the page also closes
+    // notification streams and can cancel a voice status read the shell starts again.
     // Refetching can replace in-flight account, skill and chat connection reads.
     const pathname = new URL(request.url()).pathname;
     // A replacement read of the same endpoint must succeed after navigation cancels a lookup.
@@ -454,7 +457,8 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
       return;
     }
     if (
-      (pathname === "/rpc/notifications/subscribe" ||
+      (pathname === "/rpc/threads/subscribe" ||
+        pathname === "/rpc/notifications/subscribe" ||
         pathname === "/rpc/notifications/subscribeCalls" ||
         pathname === "/rpc/me" ||
         pathname === "/rpc/agentSkills/list" ||
@@ -471,6 +475,9 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   const email = `shell-${stamp}@rakazo.test`;
   await signup(page, email, "password12", "Shell");
   await completeOnboarding(page);
+  // Stay in the shell so a full navigation cannot cancel onboarding requests.
+  await createBotFromPicker(page, { name: "Coordinator" });
+  await expect(page.getByPlaceholder("Message Coordinator")).toBeEditable();
   await page.evaluate(() => {
     Object.defineProperty(globalThis.crypto, "randomUUID", {
       value: undefined,
@@ -493,6 +500,7 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
     .locator("[data-sidebar-group]")
     .getByRole("button", { name: /^Chief/ })
     .click();
+  await expect(composer).toHaveAttribute("placeholder", "Message Chief");
   await composer.fill("keep working until I stop you");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible({

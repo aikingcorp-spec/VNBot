@@ -253,14 +253,14 @@ export async function releaseByokTrialCheckouts(
   });
 }
 
-const MODEL_ACCESS_SELECT = {
+export const MODEL_ACCESS_SELECT = {
   modelCredits: { select: { mode: true, balanceMicros: true, byokFreeUntil: true } },
   billing: {
     select: { status: true, prepaid: true, trialEndsAt: true, currentPeriodEndsAt: true },
   },
 } as const;
 
-function organizationModelAccess(
+export function organizationModelAccess(
   organization: {
     modelCredits: { mode: string | null; balanceMicros: bigint; byokFreeUntil: Date | null } | null;
     billing: {

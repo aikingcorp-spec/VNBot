@@ -8,6 +8,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { PassThrough } from "node:stream";
 import { promisify } from "node:util";
+import { tryLockMacStack } from "@rakazo/core/node/desktop-stack-lock";
 import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
@@ -19,6 +20,7 @@ import { CURRENT_NATIVE_DIRECTORY } from "../native-postgres-layout.js";
 import { NativeRuntime } from "../native-runtime.js";
 import { nativeWeb } from "../native-web.js";
 import { writePrivateFile } from "../setup/setup-store.js";
+import { createProfileHost } from "./companion/controller.js";
 import { runNativeCommand, updateFailure } from "./native-command.js";
 import {
   archiveLegacy039Profile,
@@ -64,6 +66,61 @@ const exec = promisify(execFile);
 async function tempProfile() {
   return mkdtemp(path.join(tmpdir(), "native-stack-"));
 }
+
+it.runIf(process.platform === "darwin")(
+  "respects a live Mac owner and releases a failed launch",
+  async () => {
+    const profile = await tempProfile();
+    const release = tryLockMacStack(profile);
+    const stack = new NativeStackController({
+      profile,
+      bundle: path.join(profile, "missing"),
+      env: {},
+      issuerPin: JSON.stringify(pin),
+      onState() {},
+    });
+    try {
+      expect(release).not.toBeNull();
+      expect((await stack.start()).phase).toBe("failed");
+      expect(await readdir(profile)).toEqual([]);
+      expect(await stack.servesAddress(stack.webUrl())).toBe(false);
+      await stack.stop();
+      expect(tryLockMacStack(profile)).toBeNull();
+      release?.();
+      expect((await stack.start()).phase).toBe("failed");
+      expect(await stack.diagnostics()).toMatchObject({ stage: "bundle" });
+      const retry = tryLockMacStack(profile);
+      retry?.();
+      expect(retry).not.toBeNull();
+    } finally {
+      release?.();
+      await stack.stop();
+      await rm(profile, { recursive: true, force: true });
+    }
+  },
+);
+
+it.runIf(process.platform === "darwin")(
+  "refuses a redirected native profile before writing to it",
+  async () => {
+    const root = await tempProfile();
+    try {
+      const profile = path.join(root, "redirect");
+      await symlink(root, profile, "dir");
+      const stack = new NativeStackController({
+        profile,
+        bundle: path.join(root, "missing"),
+        env: {},
+        issuerPin: JSON.stringify(pin),
+        onState() {},
+      });
+      expect((await stack.start()).phase).toBe("failed");
+      expect(await readdir(root)).toEqual(["redirect"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
 
 it("keeps repository credentials and database targets out of native children", () => {
   expect(
@@ -291,6 +348,30 @@ it("keeps an existing PostgreSQL 18 data directory for the next start", async ()
     expect(await readFile(path.join(scratch, "keep"), "utf8")).toBe("unfinished");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("leaves an authenticated pre-lock Mac profile alone until the old host stops", async () => {
+  const profile = await tempProfile();
+  try {
+    const layout = await prepareCurrentNativeLayout(profile);
+    const open = () =>
+      createProfileHost({ profile, bundle: path.join(profile, "missing"), env: {}, onState() {} });
+    const web = nativeWeb({
+      port: layout.webPort,
+      apiPort: 1,
+      web: profile,
+      token: layout.secrets.token,
+    });
+    try {
+      await web.start(new AbortController().signal);
+      expect(await open()).toBeNull();
+    } finally {
+      await web.stop();
+    }
+    expect(await open()).not.toBeNull();
+  } finally {
+    await rm(profile, { recursive: true, force: true });
   }
 });
 

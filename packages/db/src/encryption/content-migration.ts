@@ -29,6 +29,7 @@ interface TableSpec {
     | "memberMemoryDocument"
     | "memberMemoryRevision"
     | "memorySuggestion"
+    | "customerAction"
     | "thread"
     | "botEmailMessage"
     | "meetingSession"
@@ -40,7 +41,7 @@ interface TableSpec {
     | "pageReaderState"
     | "collectionRecord"
     | "messagingOutbound"
-    | "task"
+    | "run"
     | "externalMessage";
   /** Scans return them in this order as `values`. */
   columns: string[];
@@ -290,6 +291,18 @@ const TABLES: TableSpec[] = [
       Prisma.sql`UPDATE memory_suggestions SET content = ${row.content as string} WHERE id = ${id}`,
   },
   {
+    model: "CustomerAction",
+    delegate: "customerAction",
+    columns: ["summary", "text"],
+    json: false,
+    updatedAt: true,
+    scan: (cursor, limit) => Prisma.sql`
+      SELECT id, jsonb_build_array(summary, text) AS values, "spaceId", "botId" AS owner FROM customer_actions
+      WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
+    writePlaintext: (id, row) =>
+      Prisma.sql`UPDATE customer_actions SET summary = ${row.summary as string}, text = ${row.text as string | null} WHERE id = ${id}`,
+  },
+  {
     model: "Thread",
     delegate: "thread",
     columns: ["historyCompactionSummary"],
@@ -301,16 +314,16 @@ const TABLES: TableSpec[] = [
       Prisma.sql`UPDATE threads SET "historyCompactionSummary" = ${row.historyCompactionSummary as string} WHERE id = ${id}`,
   },
   {
-    model: "Task",
-    delegate: "task",
+    model: "Run",
+    delegate: "run",
     columns: ["prompt", "routineScript", "codeModeActivity"],
     json: false,
     updatedAt: true,
     scan: (cursor, limit) => Prisma.sql`
-      SELECT id, jsonb_build_array(prompt, "routineScript", "codeModeActivity") AS values, "spaceId", "threadId" AS owner FROM tasks
+      SELECT id, jsonb_build_array(prompt, "routineScript", "codeModeActivity") AS values, "spaceId", "threadId" AS owner FROM runs
       WHERE id > ${cursor} ORDER BY id LIMIT ${limit}`,
     writePlaintext: (id, row) =>
-      Prisma.sql`UPDATE tasks SET prompt = ${row.prompt as string}, "routineScript" = ${row.routineScript as string | null}, "codeModeActivity" = ${row.codeModeActivity as string | null} WHERE id = ${id}`,
+      Prisma.sql`UPDATE runs SET prompt = ${row.prompt as string}, "routineScript" = ${row.routineScript as string | null}, "codeModeActivity" = ${row.codeModeActivity as string | null} WHERE id = ${id}`,
   },
   {
     model: "ExternalMessage",
@@ -451,7 +464,7 @@ export async function migrateContent(
       progress.scanned += batch.length;
       const ids: string[] = [];
       for (const row of batch) {
-        if (row.spaceId)
+        if (row.spaceId && table.model !== "Run")
           encryption.ring.remember(ENCRYPTED_MODELS[table.model]!.table, row.id, {
             spaceId: row.spaceId,
             owner: row.owner,
@@ -474,7 +487,7 @@ async function rewrite(
   ids: string[],
   mode: ContentMigrationMode,
 ) {
-  const name = ENCRYPTED_MODELS[table.model]!.table;
+  const name = table.model === "Run" ? "runs" : ENCRYPTED_MODELS[table.model]!.table;
   await prisma.$transaction(
     async (tx) => {
       await tx.$queryRaw(
@@ -486,6 +499,7 @@ async function rewrite(
           where: { id: { in: ids } },
           select: {
             id: true,
+            ...(table.model === "Run" ? { taskId: true } : {}),
             ...Object.fromEntries(table.columns.map((column) => [column, true])),
             ...(table.updatedAt ? { updatedAt: true } : {}),
             // Load the owning spaces together when opening a batch across conversations.
@@ -511,7 +525,7 @@ async function rewrite(
         }
         await Reflect.apply(delegate.update, delegate, [
           {
-            where: { id: row.id },
+            where: { id: row.id, ...(table.model === "Run" ? { taskId: row.taskId } : {}) },
             data: {
               ...Object.fromEntries(columns.map((column) => [column, row[column]])),
               ...(table.updatedAt ? { updatedAt: row.updatedAt } : {}),
@@ -633,6 +647,9 @@ export async function contentEncryptionStatus(
     UNION ALL
     SELECT 'member_memory_revisions', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM member_memory_revisions
     UNION ALL
+    SELECT 'customer_actions', count(*), count(*) FILTER (WHERE summary NOT LIKE 'rkz1:%'
+      OR text NOT LIKE 'rkz1:%') FROM customer_actions
+    UNION ALL
     SELECT 'memory_suggestions', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM memory_suggestions
     UNION ALL
     SELECT 'threads', count(*) FILTER (WHERE "historyCompactionSummary" IS NOT NULL),
@@ -640,7 +657,7 @@ export async function contentEncryptionStatus(
     UNION ALL
     SELECT 'messaging_outbound', count(*), count(*) FILTER (WHERE body !~ '^rkz1:[^:]+:') FROM messaging_outbound
     UNION ALL
-    SELECT 'tasks', count(*), count(*) FILTER (WHERE prompt NOT LIKE 'rkz1:%' OR "routineScript" NOT LIKE 'rkz1:%' OR "codeModeActivity" NOT LIKE 'rkz1:%') FROM tasks
+    SELECT 'tasks', count(*), count(*) FILTER (WHERE prompt NOT LIKE 'rkz1:%' OR "routineScript" NOT LIKE 'rkz1:%' OR "codeModeActivity" NOT LIKE 'rkz1:%') FROM runs
     UNION ALL
     SELECT 'external_messages.content', count(*), count(*) FILTER (WHERE content !~ '^rkz1:[^:]+:'
       OR "batchContext" !~ '^rkz1:[^:]+:' OR "engagementReason" !~ '^rkz1:[^:]+:' ) FROM external_messages

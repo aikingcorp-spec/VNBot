@@ -35,7 +35,7 @@ import {
   messagingWakeIdempotencyKey,
 } from "../../webhooks/inbound-delivery.js";
 import type { MessagingDelivery } from "../messaging-delivery.js";
-import type { OutboundRow } from "../messaging-outbound-queue.js";
+import type { OutboundRow } from "../outbound-lane.js";
 import { messagingMessageClientNonce, messagingMessageReplayNonces } from "./message-nonce.js";
 
 /** The stored artifact of one file of an inbound chat-app message, by its place in the message. */

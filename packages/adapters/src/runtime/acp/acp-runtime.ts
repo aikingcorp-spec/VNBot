@@ -20,7 +20,7 @@ import { cliEnv, privateFolder } from "../../cli-models/cli-process.js";
 import type { PersonalCliAccessCheck } from "../../cli-models/personal-access.js";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
 import { agentCliModelSeesImages } from "../../models/model-vision.js";
-import { sanitizeSensitiveText } from "../pi/pi-runtime-errors.js";
+import { emptyTurnText, sanitizeSensitiveText } from "../pi/pi-runtime-errors.js";
 import { modelStreamIdleTimeoutMs } from "../pi/pi-runtime-limits.js";
 import { createRuntimeModels } from "../pi/pi-runtime-models.js";
 import { COMPUTER_MODE_TOOLS } from "../pi/tools/pi-runtime-computer-mode.js";
@@ -172,6 +172,7 @@ export function acpAgentRuntime(
         backup.connectionId,
       );
       await request.onModelChange?.(model.provider, model.id);
+      await request.onBackupSwitch?.();
       yield* runtime.run({ ...request, model, fallbackModels: rest }, context);
     },
   };
@@ -663,7 +664,7 @@ async function runAcpTurn(
         : !host.pausePending && !replyText.trim() && !request.allowSilentEmpty
           ? compact
             ? "Compaction finished."
-            : request.emptyResponseText?.trim() || "No response. Try again."
+            : emptyTurnText(request)
           : undefined;
     if (ending) {
       const text = replyText.trim() ? `\n\n${ending}` : ending;

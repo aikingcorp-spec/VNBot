@@ -13,10 +13,10 @@ export * from "./approvals/auto-review-factory.js";
 export * from "./approvals/decision-models.js";
 export * from "./approvals/http-decisions.js";
 export * from "./approvals/scripted-auto-review.js";
-export * from "./billing/accounting-notices.js";
 export * from "./billing/billing-emulator.js";
+export * from "./billing/enterprise/accounting-notices.js";
+export * from "./billing/enterprise/transfer-reconciliation.js";
 export * from "./billing/plan-limits.js";
-export * from "./billing/transfer-reconciliation.js";
 export * from "./bots/agent-connections.js";
 export * from "./bots/agent-import-settings.js";
 export * from "./bots/bot-avatar.js";
@@ -88,14 +88,14 @@ export * from "./computers/computer-workspace.js";
 export * from "./computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 export * from "./computers/dev-sandboxes/dev-sandbox-cleanup.js";
 export * from "./computers/dev-sandboxes/dev-sandbox-service.js";
+export {
+  recordTrialComputerInteraction,
+  scheduleIdleTrialComputer,
+} from "./computers/enterprise/idle-trial-computer.js";
 export * from "./computers/host/host-computer-device.js";
 export * from "./computers/host/user-device-emulator.js";
 export * from "./computers/host/user-device-gateway.js";
 export * from "./computers/host/user-device-protocol.js";
-export {
-  recordTrialComputerInteraction,
-  scheduleIdleTrialComputer,
-} from "./computers/idle-trial-computer.js";
 export * from "./computers/machine-cleanup.js";
 export * from "./computers/member-computers.js";
 export * from "./computers/sandbox/agent-environment.js";
@@ -130,6 +130,7 @@ export * from "./email/email-emulator.js";
 export * from "./email/email-provider.js";
 export * from "./email/inbound-email.js";
 export * from "./email/lifecycle-email.js";
+export * from "./enterprise/remote-access-provider.js";
 export * from "./events/space-events.js";
 export * from "./ingress/ingress-factory.js";
 export { isMcpPresetConnected, mcpPresetCatalogItems } from "./integrations/connect-app.js";
@@ -137,7 +138,9 @@ export * from "./integrations/connection-cleanup.js";
 export {
   connectedContext,
   connectedContextFor,
+  connectionCallRefusal,
   loadOrganizationReconnectCheck,
+  withAllowedConnections,
 } from "./integrations/connection-context.js";
 export * from "./integrations/connector-catalog.js";
 export * from "./integrations/connector-registry.js";
@@ -192,6 +195,22 @@ export {
 } from "./memory/memory-suggestions.js";
 export * from "./messaging/bot-messages.js";
 export * from "./messaging/chat-sdk-surface.js";
+export {
+  customerActionDue,
+  sendCustomerAction,
+} from "./messaging/customers/enterprise/customer-actions.js";
+export { customerDaySpent, tellDaySpent } from "./messaging/customers/enterprise/customer-day.js";
+export {
+  acceptsCustomerFile,
+  CUSTOMER_FILE_MAX_BYTES,
+} from "./messaging/customers/enterprise/customer-files.js";
+export { writeToCustomer } from "./messaging/customers/enterprise/customer-send.js";
+export { customerToolHandlers } from "./messaging/customers/enterprise/customer-tools.js";
+export {
+  prepareCustomerMessage,
+  prepareShopCustomer,
+} from "./messaging/customers/enterprise/shop-customer.js";
+export { prepareShopSetup } from "./messaging/customers/enterprise/shop-setup.js";
 export { deploymentMessagingDescriptor } from "./messaging/deployment-messaging-codecs.js";
 export * from "./messaging/deployment-messaging-settings.js";
 export * from "./messaging/deployment-messaging-surface.js";
@@ -205,6 +224,7 @@ export * from "./messaging/messaging-delivery-status.js";
 export * from "./messaging/messaging-installations.js";
 export * from "./messaging/messaging-outbound-queue.js";
 export * from "./messaging/messaging-platforms.js";
+export type { OutboundLane, OutboundRow } from "./messaging/outbound-lane.js";
 export * from "./messaging/personal-linq-installations.js";
 export * from "./messaging/team-chat/messaging-team-chat-emulator.js";
 export * from "./messaging/team-chat/team-chat.js";
@@ -274,7 +294,7 @@ export * from "./pi-bundled.js";
 export { configuredBillingProviders } from "./providers/billing/configured.js";
 export { GooglePlayBillingProvider } from "./providers/billing/google-play/google-play-billing.js";
 export { GooglePlayEmulator } from "./providers/billing/google-play/google-play-emulator.js";
-export * from "./providers/billing/sepay/sepay-billing.js";
+export * from "./providers/billing/sepay/enterprise/sepay-billing.js";
 export * from "./providers/billing/stripe/stripe-billing.js";
 export * from "./providers/cloud-agent/cursor/cursor-cloud-agent.js";
 export { T3CodeConnections } from "./providers/cloud-agent/t3code/t3code-connections.js";
@@ -311,11 +331,12 @@ export { SerenityMemoryProvider } from "./providers/memory/serenity/serenity-mem
 export { SupermemoryMemoryProvider } from "./providers/memory/supermemory/supermemory-memory-provider.js";
 export * from "./providers/messaging/sendblue/sendblue-emulator.js";
 export * from "./providers/messaging/slack/slack-install-provider.js";
+export { ZaloChannel } from "./providers/messaging/zalo/enterprise/channel.js";
 export * from "./providers/partner-program/dub/dub-partner-program.js";
-export * from "./providers/phone-verification/log/log-phone-verification.js";
-export * from "./providers/phone-verification/zalo-zbs/emulator.js";
-export * from "./providers/phone-verification/zalo-zbs/sender.js";
-export * from "./providers/phone-verification/zalo-zbs/tokens.js";
+export * from "./providers/phone-verification/log/enterprise/log-phone-verification.js";
+export * from "./providers/phone-verification/zalo-zbs/enterprise/emulator.js";
+export * from "./providers/phone-verification/zalo-zbs/enterprise/sender.js";
+export * from "./providers/phone-verification/zalo-zbs/enterprise/tokens.js";
 export * from "./providers/secret-store/infisical/infisical-secret-store.js";
 export {
   AppTriggerRegistry,
@@ -338,7 +359,7 @@ export * from "./providers/web/fake/fake-web.js";
 export * from "./providers/web/keenable/keenable-web.js";
 export * from "./providers/web/keyless-http/keyless-http-web.js";
 export * from "./providers/web/parallel/parallel-web.js";
-export * from "./remote-access-provider.js";
+export { answerMissedRoutine } from "./routines/missed-routine.js";
 export * from "./routines/release-watch.js";
 export { releaseRoutineBackoffs } from "./routines/routine-backoff.js";
 export {
@@ -461,6 +482,7 @@ export * from "./storage/artifacts.js";
 export { backupKeys, backupObjects, restoreObjects } from "./storage/backup-objects.js";
 export * from "./storage/create-home-store.js";
 export { createObjectStorage } from "./storage/create-object-storage.js";
+export { deliverStorageWarning } from "./storage/enterprise/storage-warning.js";
 export * from "./storage/home.js";
 export type { HomeCacheOptions } from "./storage/home-cache-lock.js";
 export { exportLocalHome } from "./storage/home-object.js";
@@ -470,7 +492,6 @@ export * from "./storage/home-sweep.js";
 export { EMPTY_SAVED_HOME } from "./storage/home-versions.js";
 export { ObjectStorageUnavailableError } from "./storage/object-storage-common.js";
 export * from "./storage/storage-migration.js";
-export { deliverStorageWarning } from "./storage/storage-warning.js";
 export { attachWorkspaceFileToThread } from "./storage/thread-artifacts.js";
 export { workspaceSaveLimits } from "./storage/workspace-save-policy.js";
 export * from "./tasks/api-key-access.js";

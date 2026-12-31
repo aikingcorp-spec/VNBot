@@ -33,7 +33,7 @@ it("also skips a previously queued report before loading chat or memory", async 
   const deps = {
     prisma: {
       run: {
-        findUnique: vi.fn(async () => ({ sourceMessageId: "question", task: { firstDay: true } })),
+        findUnique: vi.fn(async () => ({ sourceMessageId: "question", firstDay: true })),
       },
       thread: { findUnique: read },
     },

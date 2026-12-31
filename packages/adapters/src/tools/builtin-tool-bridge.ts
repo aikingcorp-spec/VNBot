@@ -217,6 +217,10 @@ const vietnameseTools = new Map([
   ["tao video", "generate_video"],
   ["tao su kien", "create_calendar_event"],
   ["danh muc tac vu", "task_catalog"],
+  ["cua hang", "shop_care"],
+  ["cham khach", "shop_care"],
+  ["cham soc khach hang", "shop_care"],
+  ["khach hang", "shop_overview"],
 ]);
 
 /** The deferred built-ins named, or the best matches for a query, as find_tool hits. */

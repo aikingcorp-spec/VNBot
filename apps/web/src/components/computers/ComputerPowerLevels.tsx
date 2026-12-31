@@ -4,7 +4,7 @@ import { SAME_AS_ACCOUNT_SIZE } from "@rakazo/contracts";
 import { computerName } from "@rakazo/i18n/computer-usage";
 import { Button, Field, FieldLabel, RadioGroup, RadioGroupItem } from "@rakazo/ui-web";
 import { useId } from "react";
-import { formatCredits } from "../../lib/billing/credits";
+import { formatCredits } from "../../lib/billing/enterprise/credits";
 
 type Credits = NonNullable<ComputerSizeSetting["credits"]>;
 

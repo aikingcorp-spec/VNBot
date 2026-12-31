@@ -28,6 +28,7 @@ import { isMemberComputerDisabled, isPersonalGuidedSpace, modelSetup } from "./s
 export function onboardingRoutes(ctx: RouterContext) {
   const { deps, onboardingDeps, repos, authed } = ctx;
   const firstBotDeps = {
+    analytics: deps.analytics,
     prisma: deps.prisma,
     createBot: repos.createBot,
     introduce: (actor: Actor, bot: Bot) => enqueueBotIntroRun(deps, actor, bot),
@@ -130,7 +131,13 @@ export function onboardingRoutes(ctx: RouterContext) {
         if (!bot) return null;
         // An idle chat may also mean the person stopped the bot after a progress message.
         const latest = await deps.prisma.run.findFirst({
-          where: { spaceId, userId, botId: bot.id, thread: { botId: bot.id }, trigger: "user" },
+          where: {
+            spaceId,
+            userId,
+            botId: bot.id,
+            thread: { OR: [{ botId: bot.id }, { memberBotId: bot.id, memberUserId: userId }] },
+            trigger: "user",
+          },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           select: { id: true, status: true },
         });
@@ -140,7 +147,7 @@ export function onboardingRoutes(ctx: RouterContext) {
         };
         if (!user.signupSurvey.firstDayStartedAt) return { ...guide, firstDay: null };
         const run = await deps.prisma.run.findFirst({
-          where: { spaceId, userId, botId: bot.id, task: { firstDay: true } },
+          where: { spaceId, userId, botId: bot.id, firstDay: true },
           orderBy: { createdAt: "desc" },
           select: { id: true, status: true, sourceMessage: { select: { seq: true } } },
         });

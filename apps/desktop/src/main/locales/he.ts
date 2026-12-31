@@ -1,4 +1,6 @@
 export const HE_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "יש לסגור את אפליקציית VNBot האחרת לפני הפעלת השרת הזה.",
   "Can’t reach VNBot Cloud": "לא ניתן להתחבר אל VNBot Cloud",
   "Can’t reach {host}": "לא ניתן להתחבר אל {host}",
   "Reconnecting…": "מתחבר מחדש…",
@@ -246,6 +248,8 @@ export const HE_MESSAGES: Record<string, string> = {
   Help: "עזרה",
   "Keyboard Shortcuts": "קיצורי מקלדת",
   "Your data stays on this computer.": "הנתונים שלכם נשארים במחשב הזה.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "הבוטים שלכם פועלים בשרתים של VNBot, גם כשהמחשב הזה כבוי.",
   "Connect to a server you or your team already run.":
     "התחברות לשרת שאתם או הצוות שלכם כבר מפעילים.",
   "VNBot needs Docker Desktop to run on this computer.":

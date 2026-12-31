@@ -26,6 +26,7 @@ import {
   personColors,
   productOffset,
   splitMentionText,
+  ZALO_CONNECTOR_ID,
 } from "@rakazo/core";
 import { skippedImageLabel } from "@rakazo/i18n/image-skip";
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
@@ -65,9 +66,11 @@ import { useAppTheme, useOpenPage } from "../../../lib/pages/pages";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { replyRendered } from "../../../lib/platform/reply-timing";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
+import { ZaloConnectCard } from "../../plugins/enterprise/zalo-connect-card";
 import { AvatarDownloadMenu } from "../bots/avatar-download-menu";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { ImportSetupCard } from "../bots/import-setup-card";
+import { OfflineStatus } from "../composer/offline-status";
 import { PointSourceCard } from "../point-ask/point-ask-lazy";
 import { PointPanelContext } from "../point-ask/point-panel-context";
 import { PlaceReply } from "../show-me";
@@ -637,6 +640,7 @@ export const MessageView = memo(function MessageView({
           if (block.kind === "app_connect") {
             const botId = "botId" in artifactTarget ? artifactTarget.botId : message.botId;
             if (!botId) return null;
+            if (block.connectorId === ZALO_CONNECTOR_ID) return <ZaloConnectCard key={i} />;
             return (
               <div key={i} className="flex justify-start">
                 <AppConnectCard
@@ -809,52 +813,56 @@ export const MessageView = memo(function MessageView({
           if (block.kind === "text" && message.role === "user") {
             const targets = mentionTargets?.(block.text);
             return (
-              <div
-                key={i}
-                className={cn(
-                  "relative flex w-fit max-w-full items-end gap-1.5 [@media(hover:none)]:w-full [@media(hover:none)]:flex-wrap",
-                  own && "justify-end",
-                )}
-              >
-                {i === firstTextIndex ? pointMark : null}
+              <div key={i} className={cn("flex flex-col", own && "items-end")}>
                 <div
-                  data-testid="message-user-bubble"
-                  data-quote-message-id={quoteMessageId}
                   className={cn(
-                    "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-4 py-2.5 text-body-lg",
-                    pointPanel && "point-bubble",
-                    author
-                      ? "bg-muted text-foreground/90"
-                      : "bg-chat-user text-chat-user-foreground",
+                    "relative flex w-fit max-w-full items-end gap-1.5 [@media(hover:none)]:w-full [@media(hover:none)]:flex-wrap",
+                    own && "justify-end",
                   )}
-                  dir="auto"
-                  style={person ? { backgroundColor: person.bubble } : undefined}
                 >
-                  {i === firstTextIndex ? quoteWells : null}
-                  <LinkifiedText
-                    parts={markdown?.parts(block.text)}
-                    onOpenPage={openPage}
-                    renderText={
-                      targets?.length
-                        ? (run) =>
-                            splitMentionText(run, targets).map(({ text, target }, index) => {
-                              if (!target) return text;
-                              return (
-                                <UserMention
-                                  key={index}
-                                  target={target}
-                                  text={text}
-                                  onOpenBot={onOpenBot}
-                                />
-                              );
-                            })
-                        : undefined
-                    }
+                  {i === firstTextIndex ? pointMark : null}
+                  <div
+                    data-testid="message-user-bubble"
+                    data-quote-message-id={quoteMessageId}
+                    className={cn(
+                      "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-4 py-2.5 text-body-lg",
+                      pointPanel && "point-bubble",
+                      author
+                        ? "bg-muted text-foreground/90"
+                        : "bg-chat-user text-chat-user-foreground",
+                    )}
+                    dir="auto"
+                    style={person ? { backgroundColor: person.bubble } : undefined}
                   >
-                    {block.text}
-                  </LinkifiedText>
+                    {i === firstTextIndex ? quoteWells : null}
+                    <LinkifiedText
+                      parts={markdown?.parts(block.text)}
+                      onOpenPage={openPage}
+                      renderText={
+                        targets?.length
+                          ? (run) =>
+                              splitMentionText(run, targets).map(({ text, target }, index) => {
+                                if (!target) return text;
+                                return (
+                                  <UserMention
+                                    key={index}
+                                    target={target}
+                                    text={text}
+                                    onOpenBot={onOpenBot}
+                                  />
+                                );
+                              })
+                          : undefined
+                      }
+                    >
+                      {block.text}
+                    </LinkifiedText>
+                  </div>
+                  {i === hoverAnchorIndex ? hoverActions : null}
                 </div>
-                {i === hoverAnchorIndex ? hoverActions : null}
+                {message.id.startsWith("pending:offline:") && i === firstTextIndex ? (
+                  <OfflineStatus message={message} />
+                ) : null}
               </div>
             );
           }

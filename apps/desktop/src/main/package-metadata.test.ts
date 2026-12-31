@@ -42,7 +42,7 @@ function targetNames(targets: BuilderTarget[] | undefined) {
 
 describe("desktop package metadata", () => {
   it("shares the customer-facing name between Electron and electron-builder", () => {
-    expect(packageJson.version).toBe("0.7.2");
+    expect(packageJson.version).toBe("0.8.0");
     expect(packageJson.productName).toBe("VNBot");
     expect(packageJson.scripts?.["build:native"]).toBe("node scripts/build-native.mjs");
     expect(targetNames(packageJson.build?.win?.target)).toEqual(["nsis", "msi"]);
@@ -84,8 +84,14 @@ describe("desktop package metadata", () => {
     expect(preview.extraMetadata?.main).toBe(packageJson.main);
   });
 
-  it("ships both license texts and the upstream attribution in release and preview", () => {
-    for (const file of ["LICENSE", "LICENSE-APACHE", "NOTICE"]) {
+  it("ships every license text and the upstream attribution in release and preview", () => {
+    for (const file of [
+      "LICENSE",
+      "LICENSE-EXCEPTION.md",
+      "LICENSE-ENTERPRISE.md",
+      "LICENSE-APACHE",
+      "NOTICE",
+    ]) {
       const resource = { from: `../../${file}`, to: `licenses/${file}` };
       expect(packageJson.build?.extraResources).toContainEqual(resource);
       expect(preview.extraResources).toContainEqual(resource);

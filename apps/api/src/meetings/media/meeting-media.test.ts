@@ -62,7 +62,7 @@ const findConsent =
     ({ where }: { where: { recipientKey: string } }) => Promise<{ recipientKey: string } | null>
   >();
 const voiceDeps = {
-  prisma: { aiDataConsent: { findFirst: findConsent } } as unknown as PrismaClient,
+  prisma: { aiDataDecision: { findFirst: findConsent } } as unknown as PrismaClient,
   secrets: {} as VoiceDeps["secrets"],
 };
 
@@ -322,6 +322,7 @@ describe("meeting microphone readiness", () => {
             userId: actor.userId,
             spaceId: actor.spaceId,
             version: AI_DISCLOSURE_VERSION,
+            decision: "ALLOWED",
             recipientKey: operation,
           },
         }),

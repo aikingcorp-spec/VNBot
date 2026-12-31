@@ -8,7 +8,10 @@ import type { RouterDeps } from "../router.js";
 
 type ConnectionRow = Prisma.ConnectionGetPayload<Record<string, never>>;
 
-export function connectionDto(row: ConnectionRow, managedId?: string | null): Connection {
+export function connectionDto(
+  row: ConnectionRow & { assignments?: { botId: string }[] },
+  managedId?: string | null,
+): Connection {
   return {
     id: row.id,
     connectorId: row.connectorId,
@@ -16,6 +19,8 @@ export function connectionDto(row: ConnectionRow, managedId?: string | null): Co
     displayName: row.displayName,
     status: row.status as Connection["status"],
     capabilities: [],
+    allBots: row.allBots,
+    ...(row.assignments && { botIds: row.assignments.map(({ botId }) => botId) }),
     createdAt: row.createdAt.toISOString(),
     ...(row.organizationId
       ? { organization: true, manageable: row.organizationId === managedId }

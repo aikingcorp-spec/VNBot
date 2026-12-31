@@ -33,6 +33,7 @@ import {
   modelImageLimitError,
   normalizeRunError,
   parseModelFallbackFailure,
+  runErrorFixBy,
   runErrorOffersRetry,
   userRunError,
   VERBATIM_TOOL_RESULT_TOO_LARGE_ERROR,
@@ -1339,5 +1340,71 @@ describe("missing-model advice saved by earlier versions", () => {
     );
     const padded = normalizeRunError(modelFallbackFailure(` ${saved} `, []));
     expect(`${padded.summary}\n${padded.details}`).not.toMatch(/rakazo/i);
+  });
+});
+
+describe("AI error causes, ownership, and reset times", () => {
+  it("classifies missing connection, unknown model, disallowed provider, sign-in expiry, and provider 500 without falling back to generic error", () => {
+    const missing = normalizeRunError("Connect that model provider first");
+    expect(missing).toMatchObject({
+      summary: MISSING_MODEL_RUN_ERROR,
+      recovery: "connection",
+    });
+    expect(runErrorFixBy(missing)).toBe("user");
+
+    const unknown = normalizeRunError("Unknown model for that provider");
+    expect(unknown).toMatchObject({
+      summary: "Unknown model for that provider",
+      recovery: "model",
+      kind: "model",
+    });
+    expect(runErrorFixBy(unknown)).toBe("user");
+
+    const disallowed = normalizeRunError("This model provider is not allowed on this server.");
+    expect(disallowed).toMatchObject({
+      recovery: "model",
+      kind: "access",
+    });
+    expect(runErrorFixBy(disallowed)).toBe("spaceOwner");
+
+    const expired = normalizeRunError("Sign-in expired.");
+    expect(expired).toMatchObject({ recovery: "signIn" });
+    expect(runErrorFixBy(expired)).toBe("user");
+
+    const down = normalizeRunError(
+      '500: {"error":{"type":"server_error","message":"Internal error"}}',
+    );
+    expect(down).toMatchObject({
+      summary: "Your model provider is temporarily unavailable. Try again in a moment.",
+      retryMayHelp: true,
+    });
+    expect(runErrorFixBy(down)).toBe("provider");
+  });
+
+  it("includes clock time when allowance reset includes a non-midnight time or countdown", () => {
+    const now = Date.parse("2026-10-12T10:00:00Z");
+    const countdown = normalizeRunError(
+      '429: {"error":{"code":"usage_limit_reached","message":"You have hit your ChatGPT usage limit","resets_in_seconds":1800}}',
+      undefined,
+      "en",
+      now,
+    );
+    expect(countdown).toMatchObject({
+      summary: expect.stringContaining("10:30"),
+      recovery: "model",
+    });
+    expect(runErrorFixBy(countdown)).toBe("user");
+
+    const dated = normalizeRunError(
+      '403: {"message":"Monthly spending limit exceeded","metadata":{"reset_at":"2026-11-01T14:45:00Z"}}',
+      undefined,
+      "en",
+      now,
+    );
+    expect(dated).toMatchObject({
+      summary: expect.stringContaining("14:45"),
+      recovery: "model",
+    });
+    expect(runErrorFixBy(dated)).toBe("user");
   });
 });

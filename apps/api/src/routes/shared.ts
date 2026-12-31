@@ -11,7 +11,7 @@ import {
   sandboxKindCapabilities,
   selectConfiguredModel,
 } from "@rakazo/adapters";
-import type { Actor, Me } from "@rakazo/contracts";
+import type { Actor, Me, SettingsScope } from "@rakazo/contracts";
 import {
   AccountChatPreferencesSchema,
   attachmentMaxBytes,
@@ -40,7 +40,7 @@ import {
   isVerifiedAdmin,
   serverAdminSetup,
 } from "../auth/admins.js";
-import { cloudOperationsMember } from "../auth/cloud-operations.js";
+import { cloudOperationsMember } from "../auth/enterprise/cloud-operations.js";
 import {
   effectiveSandboxProvider,
   teamComputerConfigured,
@@ -104,8 +104,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   const nativeHostBridge =
     sandboxProvider === "none" && deps.env.nativeHostBridge === true && choiceOwner;
   const localHostOwner = !guestOnly && (ownerUserId === null || ownerUserId === actor.userId);
-  const isMachineOwner = !isHostedCentralPortal(deps) ? localHostOwner : admin;
-  const canCreateSpace = !guestOnly && (!isHostedCentralPortal(deps) ? localHostOwner : true);
+  const hostedCentral = isHostedCentralPortal(deps);
+  const isMachineOwner = !hostedCentral ? localHostOwner : admin;
+  const canCreateSpace = !guestOnly && (!hostedCentral ? localHostOwner : true);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
   const labs = resolveLabs(user.labs, deploymentLabs);
   return {
@@ -125,10 +126,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     isDeploymentOwner: false,
     isAdmin: admin,
     cloudOperationsRole: (await cloudOperationsMember(deps, actor.userId, user))?.role,
-    serverAdminSetup: isHostedCentralPortal(deps)
-      ? undefined
-      : serverAdminSetup(user, admins, configured),
+    serverAdminSetup: hostedCentral ? undefined : serverAdminSetup(user, admins, configured),
     isMachineOwner,
+    isHostedService: hostedCentral,
     canCreateSpace,
     needsModel: setup.needsModel,
     starterCredits: setup.starterCredits,
@@ -628,4 +628,13 @@ export async function* userChanges(
     await abortableDelay(SIGNAL_FAILURE_HOLD_MS, signal);
     throw error;
   }
+}
+
+export function vaultScope(actor: Actor, vault?: SettingsScope, everySpace?: boolean) {
+  return {
+    userId: actor.userId,
+    spaceId: actor.spaceId,
+    vault,
+    ...(everySpace ? { everySpace } : {}),
+  };
 }

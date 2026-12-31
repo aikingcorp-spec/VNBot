@@ -1,7 +1,13 @@
 import type { NormalizedAppTriggerEvent } from "@rakazo/adapter-kit";
-import { RoutineSubscriptionsSchema } from "@rakazo/contracts";
+import { StoredRoutineSubscriptionsSchema } from "@rakazo/contracts";
 import { routinesMatchingAppTrigger } from "@rakazo/core";
-import { accountDeactivated, spacePaused } from "@rakazo/db";
+import {
+  accountDeactivated,
+  lockSpacePolicy,
+  SendClaimLostError,
+  spacePaused,
+  triggerAccountAccess,
+} from "@rakazo/db";
 import { linkedChatThread } from "../threads/linked-chat-thread.js";
 import type { WebhookDeliveryDeps } from "../webhooks/deliver-webhook-event.js";
 import { deliverWebhookEvent } from "../webhooks/deliver-webhook-event.js";
@@ -37,8 +43,21 @@ export async function deliverAppTrigger(
   });
   if (rows.length === 0) return;
 
+  const account = await deps.prisma.externalTriggerAccount.findFirst({
+    where: {
+      id: event.accountId,
+      spaceId: event.spaceId,
+      userId: event.userId,
+      provider: event.provider,
+      app: event.app,
+    },
+    select: { provider: true, app: true, externalAccountId: true },
+  });
+  if (!account) return;
+  const allowed = await triggerAccountAccess(deps.prisma, event);
   const byBot = new Map<string, typeof rows>();
   for (const row of rows) {
+    if (!allowed(account, row.botId)) continue;
     const list = byBot.get(row.botId) ?? [];
     list.push(row);
     byBot.set(row.botId, list);
@@ -52,7 +71,7 @@ export async function deliverAppTrigger(
 
   for (const [botId, botRoutines] of byBot) {
     const parsed = botRoutines.flatMap((row) => {
-      const subs = RoutineSubscriptionsSchema.safeParse(row.subscriptions);
+      const subs = StoredRoutineSubscriptionsSchema.safeParse(row.subscriptions);
       return subs.success ? [{ ...row, subscriptions: subs.data }] : [];
     });
     const matched = routinesMatchingAppTrigger(parsed, event, routineEvent);
@@ -75,7 +94,17 @@ export async function deliverAppTrigger(
         source: "app_trigger",
         idempotencyKey: event.idempotencyKey,
         ownerChat: true,
+        // The grant may change while another bot receives the same event.
+        claim: async (tx) => {
+          await lockSpacePolicy(tx, event.spaceId);
+          await tx.$queryRaw`SELECT id FROM connections WHERE "spaceId" = ${event.spaceId}
+            AND "userId" = ${event.userId} AND "connectorId" = ${account.provider}
+            AND lower(provider) = lower(${account.app}) FOR SHARE`;
+          return (await triggerAccountAccess(tx, event))(account, botId);
+        },
       },
-    );
+    ).catch((error: unknown) => {
+      if (!(error instanceof SendClaimLostError)) throw error;
+    });
   }
 }

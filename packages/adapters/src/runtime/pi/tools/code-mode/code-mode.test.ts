@@ -1,5 +1,6 @@
 import { Agent } from "@earendil-works/pi-agent-core";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
+import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -7,6 +8,10 @@ import {
   internalAgentToolResult,
 } from "../../../../approvals/approval-effect.js";
 import { deliverFinishedShells } from "../../../../computers/sandbox/shell-command-stream.js";
+import {
+  customerTools,
+  NOTE_CUSTOMER,
+} from "../../../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import { routineTimerNonce } from "../../../../routines/routine-coalescing.js";
 import { prepareRoutineScript } from "../../../../routines/routine-script.js";
 import type { RunContext } from "../../../../runs/assembly/run-context.js";
@@ -20,7 +25,7 @@ import { HISTORY_ASSISTANT, NO_USAGE } from "../../pi-runtime-history.js";
 import { createTurnOutput } from "../../pi-runtime-output.js";
 import { preparePiTurn } from "../../pi-runtime-turn.js";
 import type { ToolHost } from "../pi-runtime-tools.js";
-import { toAgentTools } from "../pi-runtime-tools.js";
+import { namedAgentTools, toAgentTools } from "../pi-runtime-tools.js";
 import { hostFor } from "../tool-host.fixture.js";
 import { codeModeRuntime } from "./code-mode.js";
 
@@ -54,6 +59,17 @@ it("keeps nested pages intact even near the tool budget without exposing them to
   host.scriptExecution = undefined;
   const direct = await inbox.execute("direct", {});
   expect(JSON.stringify(direct.content)).not.toContain(page.body);
+});
+
+it("never offers scripts to a run that answers a shop's customer", () => {
+  vi.stubEnv("CODE_MODE_DENO", process.execPath);
+  const names = (extra: ConnectorTool[]) =>
+    namedAgentTools([...customerTools.slice(0, 1), ...extra], [], "bot").map(({ name }) => name);
+  expect(names([])).toContain("code_mode");
+  expect(names(customerTools.filter(({ name }) => name === NOTE_CUSTOMER))).not.toContain(
+    "code_mode",
+  );
+  vi.unstubAllEnvs();
 });
 
 // CI supplies a runtime only to this suite so other process tests keep their direct tools.
@@ -103,7 +119,7 @@ describe.runIf(Boolean(testDeno || codeModeRuntime("bot")))("isolated code mode"
       secrets: [],
       state,
       deps: {
-        prisma: { run: { findFirst: async () => ({ status: "completed", task: { ...state } }) } },
+        prisma: { run: { findFirst: async () => ({ status: "completed", ...state }) } },
       },
     } as unknown as RunContext;
     const first = hostFor(async () => ({ subject: "Yesterday" }));
@@ -187,7 +203,7 @@ describe.runIf(Boolean(testDeno || codeModeRuntime("bot")))("isolated code mode"
       secrets: [],
       state,
       deps: {
-        prisma: { run: { findFirst: async () => ({ status: "completed", task: { ...state } }) } },
+        prisma: { run: { findFirst: async () => ({ status: "completed", ...state }) } },
       },
     } as unknown as RunContext;
     const mcpRunner = {

@@ -13,6 +13,7 @@ import {
 } from "@rakazo/auth/identity-exchange-config";
 import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
+import { tryLockMacStack } from "@rakazo/core/node/desktop-stack-lock";
 import {
   isNativePostgresVersion,
   nativeBundleFiles,
@@ -57,31 +58,11 @@ const NODE_NAME = process.platform === "win32" ? "node.exe" : "node";
 
 export type NativeSecrets = Record<(typeof SECRET_KEYS)[number], string>;
 
-/**
- * Electron copies `build/native` to `resources/native`. electron-builder drops a
- * `node_modules` at the root of a copied folder, so the copy starts one level up.
- */
-export const NATIVE_BUNDLE_RESOURCE = { from: "build", to: ".", filter: ["native/**/*"] };
-
-/** Packaged installs never fall back to Docker. Development keeps Docker until a bundle exists. */
-export function selectDesktopStack(input: {
-  packaged: boolean;
-  nativeBundlePresent: boolean;
-}): "native" | "docker" {
-  if (input.packaged) return "native";
-  return input.nativeBundlePresent ? "native" : "docker";
-}
-
-export function nativeBundleDirectory(input: {
-  packaged: boolean;
-  resourcesPath: string;
-  appPath: string;
-}): string {
-  return input.packaged
-    ? path.join(input.resourcesPath, "native")
-    : path.join(input.appPath, "build", "native");
-}
-
+export {
+  NATIVE_BUNDLE_RESOURCE,
+  nativeBundleDirectory,
+  selectDesktopStack,
+} from "./native-bundle-location.js";
 /**
  * Credentials the API and worker may use to reach this machine's host computer.
  * A Docker gateway URL or an inherited process value is not a native connection.
@@ -91,18 +72,12 @@ export function nativeHostComputerEnv(hostComputer: { url: string; token: string
   SANDBOX_HOST_URL: string;
   SANDBOX_HOST_TOKEN: string;
 } {
-  const managed = loopbackHostComputer(hostComputer);
+  const managed = managedLoopbackHost(hostComputer);
   return {
     SANDBOX_PROVIDER: "none",
     SANDBOX_HOST_URL: managed?.url ?? "",
     SANDBOX_HOST_TOKEN: managed?.token ?? "",
   };
-}
-
-function loopbackHostComputer(
-  hostComputer: { url: string; token: string } | undefined,
-): { url: string; token: string } | undefined {
-  return managedLoopbackHost(hostComputer);
 }
 
 async function exists(file: string) {
@@ -281,6 +256,16 @@ function parseSecrets(raw: string): { secrets: NativeSecrets; backfilled: boolea
   }
   secrets.supervisor = supervisor;
   return { secrets, backfilled: false };
+}
+
+/** Older Mac hosts own a live listener without holding the profile lock. */
+export async function nativeProfileInUse(profile: string) {
+  const root = path.join(profile, CURRENT_NATIVE_DIRECTORY);
+  const port = Number(await readPrivateFile(path.join(root, "web-port"), 16));
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) return false;
+  const saved = await readPrivateFile(path.join(root, "credentials.json"), 4096);
+  if (!saved) return false;
+  return verifyNativeStackOrigin(`http://127.0.0.1:${port}`, parseSecrets(saved).secrets.token);
 }
 
 /**
@@ -472,6 +457,8 @@ function safeMessage(error: unknown, stage: BootStage) {
   switch (message) {
     case "Existing native data requires a verified copy-only migration before startup.":
       return t("Keep your existing VNBot data folder and contact support to migrate it.");
+    case "Native profile in use.":
+      return t("Quit the other VNBot app before starting this server.");
     case "Invalid native credentials.":
     case "Native credentials are missing.":
       return t("Could not read the key for your VNBot data.");
@@ -489,6 +476,7 @@ function safeMessage(error: unknown, stage: BootStage) {
 }
 
 export class NativeStackController {
+  private unlock: (() => void) | null = null;
   private stage: BootStage = "profile";
   private systemCode?: string;
   private runtime: NativeRuntime | undefined;
@@ -652,6 +640,7 @@ export class NativeStackController {
         return this.current;
       })
       .finally(() => {
+        if (!this.runtime?.hasProcesses()) this.releaseStack();
         this.pending = undefined;
         this.cancellation = undefined;
       });
@@ -688,12 +677,18 @@ export class NativeStackController {
     return stopping;
   }
 
+  private releaseStack() {
+    this.unlock?.();
+    this.unlock = null;
+  }
+
   private async stopNative(force: boolean) {
     this.stopComputers = true;
     this.abort();
     await this.pending;
     try {
       await this.runtime?.stop(force);
+      this.releaseStack();
     } catch (error) {
       this.update("failed", t("VNBot could not stop work on this computer. Try again."));
       throw error;
@@ -703,6 +698,10 @@ export class NativeStackController {
   }
 
   private async boot(signal: AbortSignal) {
+    if (process.platform === "darwin") {
+      this.unlock ??= tryLockMacStack(this.input.profile);
+      if (!this.unlock) throw new Error("Native profile in use.");
+    }
     if (await this.matchesDesiredStack()) return this.current;
     this.stage = "cleanup";
     await this.runtime?.stop();
@@ -944,6 +943,8 @@ export class NativeStackController {
           "unix_socket_directories=",
           "-c",
           `dynamic_library_path=${path.join(bundle, "pg", "lib")}`,
+          "-c",
+          "jit=off",
         ],
         cwd: prepared.root,
         env: base,

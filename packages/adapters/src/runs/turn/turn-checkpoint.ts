@@ -72,6 +72,9 @@ export interface TurnCheckpoint {
   reply?: unknown;
   pendingWorkspaceSave?: string;
   quotaContinuation?: { text: string };
+  /** What the turn already read about pages, so it is not sent again. */
+  pageGuideDigest?: unknown;
+  pageVersionsSeen?: unknown;
   checklist?: ChecklistState;
   routineItemsEnabled?: true;
   routineItemNotes?: unknown;

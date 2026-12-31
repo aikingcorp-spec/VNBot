@@ -89,6 +89,34 @@ beforeEach(() => {
 });
 
 describe("dispatchTool audit outcomes", () => {
+  it("limits shared room app access to discovered connectors, without the owner's files or agent tools", async () => {
+    const base = dispatchContext();
+    const execute = vi.fn(async function* () {
+      yield { type: "result", data: { ok: true } };
+    });
+    const ctx = {
+      ...base,
+      source: { nonOwnerMessagingRun: true, teamChatAccess: "knowledge_and_apps" },
+      computer: { available: true },
+      deps: { ...base.deps, connector: { execute } },
+    };
+    const call = (name: string) => applyTool(ctx as never, name, {}, "call-1");
+    expect(await call("message_agent")).toMatchObject({ error: expect.any(String) });
+    expect(await call("unknown_app_action")).toMatchObject({ error: expect.any(String) });
+    ctx.tools.connector.set("message_agent", { name: "message_agent" });
+    expect(await call("message_agent")).toMatchObject({ error: expect.any(String) });
+    expect(execute).not.toHaveBeenCalled();
+    ctx.tools.connector.set("app_read", { name: "app_read" });
+    expect(await call("app_read")).toEqual({ ok: true });
+    expect(execute).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        workspaceFiles: undefined,
+        readComputerFile: undefined,
+      }),
+    );
+  });
+
   it("keeps a first-day report from creating bots or changing existing pages", async () => {
     const base = dispatchContext();
     const ctx = {
@@ -440,7 +468,19 @@ describe("dispatchTool audit outcomes", () => {
       yield { type: "result", data: { ok: true } };
     });
     const base = dispatchContext(false);
-    const ctx = { ...base, deps: { ...base.deps, connector: { execute } } };
+    const account = { id: "connection-1", connectorId: "remote", externalId: "calendar" };
+    const ctx = {
+      ...base,
+      deps: {
+        ...base.deps,
+        prisma: {
+          ...base.deps.prisma,
+          connection: { findMany: async () => [{ id: account.id, providerRef: null }] },
+        },
+        connector: { execute },
+      },
+      context: { ...base.context, connectedConnections: [account] },
+    };
     const route = {
       connectorId: "remote",
       resourceId: "server-1",

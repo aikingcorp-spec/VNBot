@@ -11,7 +11,7 @@ import {
 } from "react";
 import { isPageIcon } from "../icon-names.js";
 import { ErrorBoundary } from "./boundary.js";
-import { Icon } from "./icon.js";
+import { Glyph, Icon } from "./icon.js";
 import { Inline, Link, webUrl } from "./inline.js";
 import { documentLanguage, PageLanguage, wordsFor } from "./labels.js";
 import { PageHero, PageMeta, slugify } from "./text.js";
@@ -31,7 +31,14 @@ const Depth = createContext(0);
 const WIDTHS = new Set(["column", "wide", "full"]);
 const InPage = createContext(false);
 
-const COLOR = /^(#[0-9a-f]{3,8}|(?:rgb|hsl|oklch|oklab)a?\([^;{}]*\))$/i;
+const COLOR = /^(#[0-9a-f]{3,8}|(?:rgb|hsl|oklch|oklab)a?\([^;{}]*\)|var\(--[a-z0-9-]+\))$/i;
+
+/** Returns a trimmed safe CSS colour value, or undefined if it is not a simple colour literal. */
+export function safeCssColor(color: unknown): string | undefined {
+  if (typeof color !== "string") return undefined;
+  const trimmed = color.trim();
+  return COLOR.test(trimmed) ? trimmed : undefined;
+}
 
 export function Page({
   title,
@@ -99,8 +106,8 @@ export function Page({
     ? Object.fromEntries(
         palette
           .slice(0, 5)
-          .map((color, index) => [`--rk-c${index + 1}`, color] as const)
-          .filter(([, color]) => typeof color === "string" && COLOR.test(color.trim())),
+          .map((color, index) => [`--rk-c${index + 1}`, safeCssColor(color)] as const)
+          .filter(([, color]) => color !== undefined),
       )
     : undefined;
   return (
@@ -144,17 +151,24 @@ export function Page({
 
 export function Section({
   heading,
+  subtitle,
+  icon,
   id,
   caption,
   actions,
+  span,
   collapsible = false,
   defaultOpen = false,
   children,
 }: {
   heading?: string;
+  subtitle?: ReactNode;
+  icon?: string;
   id?: string;
   caption?: string;
   actions?: ReactNode;
+  /** Number of Grid columns this section spans on desktop (1 to 4); stacks on phones. */
+  span?: number;
   collapsible?: boolean;
   defaultOpen?: boolean;
   children?: ReactNode;
@@ -165,6 +179,18 @@ export function Section({
   const [open, setOpen] = useState(Boolean(defaultOpen));
   const anchor =
     typeof id === "string" && id ? id : typeof heading === "string" ? slugify(heading) : "";
+  const spanNum = Number(span);
+  const spanCount = Number.isFinite(spanNum) && spanNum > 1 ? Math.min(4, Math.round(spanNum)) : 0;
+  const hasSubtitle = subtitle != null && subtitle !== "" && subtitle !== false;
+  const hasIcon = typeof icon === "string" && icon.trim().length > 0;
+  const headingContent = hasIcon ? (
+    <>
+      <Glyph name={icon} />
+      {heading}
+    </>
+  ) : (
+    heading
+  );
   const title = folds ? (
     <button
       type="button"
@@ -185,17 +211,27 @@ export function Section({
           strokeLinejoin="round"
         />
       </svg>
-      <span>{heading}</span>
+      <span>{headingContent}</span>
     </button>
   ) : (
-    heading
+    headingContent
   );
+  const headingNode = heading
+    ? createElement(`h${Math.min(6, depth + 2)}`, { className: "rk-heading" }, title)
+    : null;
   const head =
-    heading || actions ? (
+    heading || hasSubtitle || actions ? (
       <div className="rk-section-head">
-        {heading
-          ? createElement(`h${Math.min(6, depth + 2)}`, { className: "rk-heading" }, title)
-          : null}
+        {hasSubtitle ? (
+          <div className="rk-section-title-group">
+            {headingNode}
+            <p className="rk-section-subtitle">
+              <Inline>{subtitle}</Inline>
+            </p>
+          </div>
+        ) : (
+          headingNode
+        )}
         {actions ? <div className="rk-actions">{actions}</div> : null}
       </div>
     ) : null;
@@ -218,6 +254,8 @@ export function Section({
       data-card={card || undefined}
       data-headed={heading ? true : undefined}
       data-collapsible={folds || undefined}
+      data-span={spanCount || undefined}
+      style={spanCount ? ({ "--rk-span": spanCount } as CSSProperties) : undefined}
     >
       {head}
       <Depth.Provider value={depth + 1}>

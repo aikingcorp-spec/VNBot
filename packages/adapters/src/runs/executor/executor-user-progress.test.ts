@@ -1,6 +1,7 @@
 import type { AgentRunRequest, AgentRuntimeEvent, BackgroundJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { AGENT_IMPORT_ASK_ACTION_ID, FIRST_BOT_SPAWN_KEY } from "@rakazo/contracts";
+import type { ShopChannelNote } from "@rakazo/core";
 import { reduceLiveMessageBlocks, speechFromBlocks } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { AppendEventInput, Prisma } from "@rakazo/db";
@@ -121,6 +122,8 @@ async function runTurn(
      * (all by default); `earlierBroadcast` is a broadcast an attempt before a restart sent.
      */
     teamChat?: { sends?: number; earlierBroadcast?: boolean };
+    /** The owner's shop channels; no chat app of the deployment's own is set up. */
+    shop?: ShopChannelNote[];
   } = {},
 ) {
   vi.mocked(loadBotMessageContext).mockResolvedValue({
@@ -223,7 +226,14 @@ async function runTurn(
     },
     run: {
       findUnique: vi.fn(async () => run),
-      findUniqueOrThrow: vi.fn(async () => run),
+      findUniqueOrThrow: vi.fn(async (args?: { select?: { prompt?: boolean } }) =>
+        args?.select?.prompt
+          ? {
+              id: run.taskId,
+              prompt: "Look again",
+            }
+          : run,
+      ),
       updateMany: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         Object.assign(run, data);
         return { count: 1 };
@@ -345,12 +355,7 @@ async function runTurn(
           : null,
       ),
     },
-    task: {
-      findUniqueOrThrow: vi.fn(async () => ({
-        id: run.taskId,
-        prompt: "Look again",
-      })),
-    },
+
     computer: { updateMany: vi.fn(async () => ({ count: 1 })) },
     connection: { findMany: vi.fn(async () => []) },
     userModelPreference: {
@@ -474,6 +479,14 @@ async function runTurn(
       secrets,
       ...(options.teamChat
         ? { messaging: { hasIdentity: async () => false, surface: teamChatSurface } }
+        : {}),
+      ...(options.shop
+        ? {
+            messaging: {
+              hasIdentity: async () => false,
+              customerChannels: async () => options.shop,
+            },
+          }
         : {}),
       ...(options.graphical
         ? {
@@ -3503,5 +3516,32 @@ describe("text written before a step on a live voice call", () => {
     expect(blocksOf(finalizeRun).filter((block) => block.kind === "text")).toEqual([
       { kind: "text", text: short },
     ]);
+  });
+});
+
+// Zalo needs no bot token of the deployment's, so the shop must not depend on one being set.
+describe("what a bot knows of its owner's shop", () => {
+  const seen = async (shop: ShopChannelNote[], trigger = "user") => {
+    const { runtimeRun } = await runTurn("Dạ", false, [], [], undefined, { trigger, shop });
+    const request = runtimeRun.mock.calls[0]![0] as {
+      systemPrompt?: string;
+      tools: { name: string; deferred?: boolean }[];
+    };
+    return { request, tool: (name: string) => request.tools.find((entry) => entry.name === name) };
+  };
+
+  it("lists its tools once a channel exists, for a routine too", async () => {
+    const zalo = [{ name: "Zalo", connected: true, answeredBy: null }];
+    for (const trigger of ["user", "routine"]) {
+      const { request, tool } = await seen(zalo, trigger);
+      expect(tool("shop_setup")).toMatchObject({ deferred: false });
+      expect(JSON.stringify(request)).toContain("Zalo, where you answer the customers");
+    }
+  });
+
+  it("finds them by search and offers to connect Zalo before that", async () => {
+    const { request, tool } = await seen([]);
+    expect(tool("shop_care")).toMatchObject({ deferred: true });
+    expect(JSON.stringify(request)).toContain("connect_app (app: zalo)");
   });
 });

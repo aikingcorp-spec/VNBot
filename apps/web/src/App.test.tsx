@@ -17,6 +17,8 @@ interface SessionState {
 const signedIn: SessionState = { isPending: false, data: { user: { id: "user-1" } }, error: null };
 const capability = vi.hoisted(() => ({
   shellThrows: false,
+  labs: [] as string[],
+  listCards: vi.fn(async () => ({ items: [], bots: [], pendingCount: 0 })),
   logOut: vi.fn(),
   screen: vi.fn(async () => ({ ok: true })),
   session: null as SessionState | null,
@@ -26,7 +28,7 @@ const capability = vi.hoisted(() => ({
   remoteEnter: vi.fn(),
 }));
 vi.mock("./lib/bootstrap", () => ({
-  getLabs: () => [],
+  getLabs: () => capability.labs,
   subscribeLabs: () => () => {},
 }));
 vi.mock("./lib/auth/auth", () => ({
@@ -57,7 +59,15 @@ vi.mock("./lib/query/rpc", () => {
   const rpc = {
     analytics: { screen: capability.screen },
     remoteHosts: { enter: capability.remoteEnter },
-    collections: { list: vi.fn(async () => []) },
+    collections: { list: vi.fn(async () => []), records: { list: vi.fn(async () => []) } },
+    messaging: { customers: { channels: vi.fn(async () => []) } },
+    bots: { list: vi.fn(async () => []) },
+    dashboard: { list: capability.listCards },
+    notifications: {
+      subscribe: async function* () {
+        await new Promise(() => {});
+      },
+    },
   };
   return {
     createSpaceRpc: () => rpc,
@@ -180,6 +190,37 @@ it.each([
     vi.unstubAllGlobals();
   }
 });
+
+it.each([false, true])(
+  "opens the approval queue only when Dashboard is enabled in Labs (%s)",
+  async (enabled) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    capability.labs = enabled ? ["dashboard"] : [];
+    capability.listCards.mockClear();
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () =>
+        root.render(
+          <MemoryRouter initialEntries={["/app/dashboard"]}>
+            <App />
+          </MemoryRouter>,
+        ),
+      );
+      await act(async () => vi.dynamicImportSettled());
+      await vi.waitFor(() => {
+        if (enabled)
+          expect(container.querySelector('[data-testid="dashboard-page"]')).not.toBeNull();
+        else expect(container.textContent).toContain("Shell");
+      });
+      expect(capability.listCards).toHaveBeenCalledTimes(enabled ? 1 : 0);
+    } finally {
+      await act(async () => root.unmount());
+      capability.labs = [];
+      vi.unstubAllGlobals();
+    }
+  },
+);
 
 it.each(["/app/board", "/board"])("redirects %s to Collections", async (entry) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

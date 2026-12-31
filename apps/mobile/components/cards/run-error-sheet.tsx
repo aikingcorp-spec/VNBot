@@ -16,7 +16,7 @@ import { RunErrorRecoveryActions, RunErrorTextAction } from "./run-error-actions
 import { RunErrorSheetContainer } from "./run-error-sheet-container";
 
 /** Saved provider diagnostics do not identify the credential owner. */
-export function useRunError(details: string | null, includeReset = true) {
+export function useRunError(details: string | null, includeReset = true, failedAt?: string | null) {
   const { t } = useLingui();
   const dateLocale = useDateLocale();
   const [clockVersion, refreshClock] = useReducer((version: number) => version + 1, 0);
@@ -34,6 +34,7 @@ export function useRunError(details: string | null, includeReset = true) {
         },
         dateLocale,
         Date.now(),
+        failedAt,
       )
     : null;
   const resetAt = error?.resetAt;

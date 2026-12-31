@@ -4,7 +4,11 @@ import { abortableDelay, anySignal, deadlineSignal, stoppedComputer } from "@rak
 import type { PrismaClient } from "@rakazo/db";
 import { planComputerStart, recordComputerRunEnd } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { BOOT_CLAIM_STALE_MS, ComputerBusyError } from "./computer-execution-lease.js";
+import {
+  BOOT_CLAIM_STALE_MS,
+  bootClaimWrites,
+  ComputerBusyError,
+} from "./computer-execution-lease.js";
 import { needsWorkspaceRestore } from "./computer-recovery.js";
 import type { ComputerLifecycleDeps } from "./computer-replacement.js";
 import { announceComputerStatus } from "./computer-status-events.js";
@@ -75,16 +79,8 @@ type BootClaim = {
  */
 export function createBootClaim(prisma: PrismaClient, initial: BootClaim) {
   let current = initial;
-  let chain = Promise.resolve();
-
-  const serialize = <T>(work: (claim: BootClaim) => Promise<T>): Promise<T> => {
-    const next = chain.then(() => work(current));
-    chain = next.then(
-      () => undefined,
-      () => undefined,
-    );
-    return next;
-  };
+  const write = bootClaimWrites();
+  const serialize = <T>(work: (claim: BootClaim) => Promise<T>) => write(() => work(current));
 
   const renew = (requireFresh = false) =>
     serialize(async (claim) => {

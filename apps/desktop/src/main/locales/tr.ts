@@ -1,4 +1,6 @@
 export const TR_MESSAGES: Record<string, string> = {
+  "Quit the other VNBot app before starting this server.":
+    "Bu sunucuyu başlatmadan önce diğer VNBot uygulamasını kapatın.",
   "Can’t reach VNBot Cloud": "VNBot Cloud adresine ulaşılamıyor",
   "Can’t reach {host}": "{host} adresine ulaşılamıyor",
   "Reconnecting…": "Yeniden bağlanılıyor…",
@@ -251,6 +253,8 @@ export const TR_MESSAGES: Record<string, string> = {
   Help: "Yardım",
   "Keyboard Shortcuts": "Klavye Kısayolları",
   "Your data stays on this computer.": "Verileriniz bu bilgisayarda kalır.",
+  "Your bots run on VNBot’s servers, even when this computer is off.":
+    "Botlarınız bu bilgisayar kapalıyken bile VNBot sunucularında çalışır.",
   "Connect to a server you or your team already run.":
     "Sizin veya ekibinizin zaten çalıştırdığı bir sunucuya bağlanın.",
   "VNBot needs Docker Desktop to run on this computer.":

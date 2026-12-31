@@ -25,9 +25,7 @@ describe("history tool arguments", () => {
         prisma: {
           message: { findMany: read },
           run: {
-            findMany: async () => [
-              { id: "r", task: { codeModeActivity: JSON.stringify([entry]) } },
-            ],
+            findMany: async () => [{ id: "r", codeModeActivity: JSON.stringify([entry]) }],
           },
         },
       },

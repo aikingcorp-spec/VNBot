@@ -122,6 +122,8 @@ export function createUpdaterApp(
 
   app.get("/state", async (c) => {
     try {
+      // Taken before the files are read, so a finished run never comes with the tag it replaced.
+      const run = { running, lastRun };
       const tags = readTagState(await readEnvFile());
       const checkout = await readCheckout();
       return c.json({
@@ -129,8 +131,7 @@ export function createUpdaterApp(
         composeFiles: config.composeFiles,
         image: config.image,
         imageRef: imageRef(config.image, tags.currentTag),
-        running,
-        lastRun,
+        ...run,
         capabilities: { mainChannel: true, asyncApply: true },
         autoUpdateIntervalHours: config.autoUpdateIntervalMs / 3_600_000,
         autoUpdateDisabledReason: config.autoUpdateDisabledReason,

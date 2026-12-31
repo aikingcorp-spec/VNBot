@@ -388,12 +388,12 @@ describe("tryCompleteConnectionWithCode", () => {
     ).resolves.toEqual({ connected: true });
 
     expect(prisma.connection.findFirst).toHaveBeenCalledWith({
-      where: {
+      where: expect.objectContaining({
         id: "conn-1",
         spaceId: "workspace-1",
         userId: "user-1",
         status: { in: ["pending", "connected"] },
-      },
+      }),
     });
     expect(complete).toHaveBeenCalledWith({ state: "gmail-state", code: "123456" }, context);
     expect(prisma.connection.update).toHaveBeenCalledWith({

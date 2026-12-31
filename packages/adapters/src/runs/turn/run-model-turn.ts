@@ -13,7 +13,10 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { MEDIA_CONNECTION_GUIDANCE } from "../../media/media-connection.prompt.js";
 import { buildAgentMemoryPrompt } from "../../memory/memory-context.prompt.js";
 import { prepareRoutineScript } from "../../routines/routine-script.js";
-import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
+import {
+  isPersonalCheckIn,
+  isStrategicInitiativeRun,
+} from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
 import { offersChecklist } from "../../runtime/pi/tools/checklist.js";
 import { turnMediaLoader } from "../../storage/thread-artifacts.js";
@@ -46,6 +49,7 @@ import {
   offeredFleetTools,
 } from "../tools/run-tool-selection.js";
 import { applyTool } from "../tools/run-tools.js";
+import { announceBackup } from "./backup-status.js";
 import { responseTiming } from "./response-timing.js";
 import { consumeRunEvents } from "./run-turn.js";
 import { claimRunSteering } from "./run-turn-images.js";
@@ -88,6 +92,7 @@ export async function runModelTurn(
   });
   const identity = {
     "run.id": runId,
+    ...(isPersonalCheckIn(hold.run) && { "run.proactive": true }),
     "run.attempt_id": hold.attempt.id,
     "run.resumed": hold.current.startedAt != null,
     "run.dispatch_unix_ms": dispatch.dispatchedAt,
@@ -108,6 +113,11 @@ export async function runModelTurn(
   let versionWrite: Promise<unknown> | undefined;
   try {
     if (checkpointLoadError) throw checkpointLoadError;
+    // Consent can be withdrawn while the check waits for its first attempt.
+    if (isPersonalCheckIn(hold.run) && !turn.records.personalCheckAllowed) {
+      await finish();
+      return;
+    }
     // Recorded only once setup is done, so a setup failure is not charged to the prompt.
     // A label for comparing releases: failing to record it never fails the run.
     versionWrite = Promise.resolve()
@@ -123,6 +133,7 @@ export async function runModelTurn(
     request.routineScript = await prepareRoutineScript(ctx, request, turn.prompt.basePrompt);
     request.recordCodeMode = codeModeRecorder(deps.prisma, ctx.run, workerId, fence);
     request.onResponseStage = timing.mark;
+    if (turn.model.backupReason) await request.onBackupSwitch?.(turn.model.backupReason);
     timing.mark("context_ready");
     const runtimeEvents = deps.runtime.run(request, {
       ...context,
@@ -254,6 +265,7 @@ function modelTurnRequest(
   const turnData = currentTurnDataInPrompt
     ? currentTurnDataPrompt(redactedMemoryContext, redactedScratchpadContext)
     : undefined;
+  let announcedBackupSwitch = false;
   return {
     botId: bot.id,
     verbatimMcpServers,
@@ -290,6 +302,7 @@ function modelTurnRequest(
     // cache-aware context for connections declaring a cache window.
     contextStrategy: deps.contextStrategy,
     ...(run.trigger === BACKGROUND_HELPER_TRIGGER ? HELPER_RUN_LIMITS : {}),
+    ...(isPersonalCheckIn(run) ? { contextBudgetTokens: 32000, wrapUpAfterToolCalls: 6 } : {}),
     recentRoutineHistory: turn.records.historyReach === "recent",
     ...(shouldUseLongRoutineCache(run.trigger, routineNextRunAt, hold.executionStartedAt)
       ? { preferLongAnthropicCache: true }
@@ -302,7 +315,11 @@ function modelTurnRequest(
     ...turnInstructions({
       replyLanguage,
       botInstructions: [
-        runIdentityInstruction(bot, run.trigger),
+        // A stranger can talk a bot into repeating its instructions; the shop's own guide stands in.
+        runIdentityInstruction(
+          turn.records.customerRun ? { ...bot, instructions: null } : bot,
+          run.trigger,
+        ),
         !ctx.providers.media.image ? MEDIA_CONNECTION_GUIDANCE : undefined,
         botEmail
           ? botEmailInstruction(botEmail, {
@@ -420,6 +437,11 @@ function modelTurnRequest(
             );
           }
         : undefined,
+    onBackupSwitch: async (reason) => {
+      if (announcedBackupSwitch) return;
+      announcedBackupSwitch = true;
+      await bestEffort("announce backup model switch", announceBackup(ctx, reason ?? ""));
+    },
     onModelChange: async (provider, modelId, computerMode) => {
       const roleModel =
         [mainRunModel, computerModel].some(
@@ -466,6 +488,7 @@ function modelTurnRequest(
     script,
     allowSilentEmpty: allowSilentEmptyRun,
     emptyResponseText,
+    emptyFails: turn.records.customerRun,
     executeTool: scripted
       ? undefined
       : async (name, args, executionId, route, observer) => {

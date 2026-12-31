@@ -9,6 +9,8 @@
     "build": {
       "dependsOn": ["^build", "^generate"],
       "env": [
+        "CHANNEL_REGISTRY_PUBLIC_KEY",
+        "CHANNEL_REGISTRY_URL",
         "PUBLIC_CRISP_WEBSITE_ID",
         "PUBLIC_POSTHOG_HOST",
         "PUBLIC_POSTHOG_KEY",

@@ -2,10 +2,11 @@ import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contrac
 import {
   CollectionFieldSchema,
   CollectionViewSchema,
+  legacyRoutineFromSubscriptions,
   PageIconColorSchema,
   ReplyQuotesSchema,
-  RoutineEventFiltersSchema,
-  RoutineSubscriptionsSchema,
+  RoutineEventFilterSchema,
+  StoredRoutineSubscriptionsSchema,
 } from "@rakazo/contracts";
 import { z } from "zod";
 import { conversationModeOf } from "../bots/member-threads.js";
@@ -114,42 +115,67 @@ export async function readAccountExport(
   return {
     userId,
     user,
-    spaces: memberships.map(({ role, space }) => {
-      const tenant = { spaceId: space.id, userId };
-      const written: Written = { artifacts: [], botIds: [] };
-      return {
-        id: space.id,
-        name: space.name,
-        createdAt: space.createdAt.toISOString(),
-        records: () =>
-          runGeneratorAsTenant(
-            tenant,
-            spaceRecords(prisma, tenant, { owner: role === "owner", written }),
-          ),
-        artifacts: async function* () {
-          yield* written.artifacts;
-        },
-        homes: () =>
-          runAsTenant(tenant, async () => {
-            const bots = await prisma.bot.findMany({
-              where: { ...tenant, id: { in: written.botIds }, computerId: { not: null } },
-              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-              select: { id: true, computer: { select: { homeKey: true, scope: true } } },
-            });
-            return bots.flatMap((bot) =>
-              bot.computer
-                ? [
-                    {
-                      botId: bot.id,
-                      homeKey: bot.computer.homeKey,
-                      computerScope: bot.computer.scope,
-                    },
-                  ]
-                : [],
-            );
+    spaces: await Promise.all(
+      memberships.map(async ({ role, space }) => {
+        const tenant = { spaceId: space.id, userId };
+        const apps = await runAsTenant(tenant, () =>
+          prisma.connection.findMany({
+            where: { ...tenant, status: { not: "revoked" } },
+            orderBy: { id: "asc" },
+            select: {
+              id: true,
+              provider: true,
+              displayName: true,
+              allBots: true,
+              assignments: {
+                where: { spaceId: space.id, bot: { userId } },
+                select: { botId: true },
+                orderBy: { botId: "asc" },
+              },
+            },
           }),
-      };
-    }),
+        );
+        const written: Written = { artifacts: [], botIds: [] };
+        return {
+          id: space.id,
+          name: space.name,
+          createdAt: space.createdAt.toISOString(),
+          ...(apps.length && {
+            connectionAccess: apps.map(({ assignments, ...app }) => ({
+              ...app,
+              botIds: assignments.map(({ botId }) => botId),
+            })),
+          }),
+          records: () =>
+            runGeneratorAsTenant(
+              tenant,
+              spaceRecords(prisma, tenant, { owner: role === "owner", written }),
+            ),
+          artifacts: async function* () {
+            yield* written.artifacts;
+          },
+          homes: () =>
+            runAsTenant(tenant, async () => {
+              const bots = await prisma.bot.findMany({
+                where: { ...tenant, id: { in: written.botIds }, computerId: { not: null } },
+                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+                select: { id: true, computer: { select: { homeKey: true, scope: true } } },
+              });
+              return bots.flatMap((bot) =>
+                bot.computer
+                  ? [
+                      {
+                        botId: bot.id,
+                        homeKey: bot.computer.homeKey,
+                        computerScope: bot.computer.scope,
+                      },
+                    ]
+                  : [],
+              );
+            }),
+        };
+      }),
+    ),
   };
 }
 
@@ -614,7 +640,20 @@ async function* spaceRecords(
     where: { ...tenant, botId: { in: [...botIds] }, memberUserId: null },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  for (const routine of routines)
+  for (const routine of routines) {
+    const subscriptions = readJsonColumn(
+      StoredRoutineSubscriptionsSchema,
+      routine.subscriptions,
+      { table: "routines", column: "subscriptions", id: routine.id },
+      "reject",
+    );
+    const watch = routine.watch;
+    const { filter, ...target } =
+      watch && typeof watch === "object" && !Array.isArray(watch) ? watch : {};
+    const { messageProvider, eventFilters } = legacyRoutineFromSubscriptions(
+      subscriptions,
+      filter == null ? undefined : RoutineEventFilterSchema.parse(filter),
+    );
     yield {
       type: "routine",
       id: routine.id,
@@ -628,30 +667,17 @@ async function* spaceRecords(
       notify: routine.notify,
       sendToMessagingApp: routine.sendToMessagingApp,
       inChat: routine.inChat,
-      messageProvider: routine.messageProvider,
-      ...{
-        subscriptions: readJsonColumn(
-          RoutineSubscriptionsSchema,
-          routine.subscriptions,
-          { table: "routines", column: "subscriptions", id: routine.id },
-          { fallback: [] },
-        ),
-      },
-      // An import brings routines in paused, so a condition that cannot be read is left for the
-      // owner to set again rather than stopping the archive.
-      eventFilters: readJsonColumn(
-        RoutineEventFiltersSchema,
-        routine.eventFilters,
-        { table: "routines", column: "eventFilters", id: routine.id },
-        { fallback: {} },
-      ),
+      ...{ subscriptions },
+      messageProvider,
+      eventFilters,
       modelProvider: routine.modelProvider,
       modelId: routine.modelId,
       thinkingLevel: routine.thinkingLevel,
-      watch: json(routine.watch),
+      watch: json(watch ? target : null),
       endsAt: isoOrNull(routine.endsAt),
       createdAt: iso(routine.createdAt),
     };
+  }
 
   const scratchpad = await prisma.scratchpadItem.findMany({
     where: { ...tenant, botId: { in: [...botIds] }, memberUserId: null },

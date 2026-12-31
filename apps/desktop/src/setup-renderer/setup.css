@@ -63,7 +63,12 @@ html[data-platform="darwin"] .titlebar {
   border-radius: 6px;
 }
 
-.titlebar-quit:hover {
+.titlebar-quit:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.titlebar-quit:hover:not(:disabled) {
   color: var(--foreground);
   background: var(--accent);
 }

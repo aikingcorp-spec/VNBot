@@ -224,8 +224,12 @@ export async function deleteAccountContent(
         where: { proposerUserId: userId, spaceId: { notIn: spaceIds } },
       });
       await tx.thread.deleteMany({ where: privateRows });
+      // What customers wrote to their shop: only they could read or delete it.
+      await tx.externalConversation.deleteMany({
+        where: { userId, channelPaused: { not: null }, spaceId: { notIn: spaceIds } },
+      });
       // A shared thread can outlive the account that ran a script there.
-      await tx.task.updateMany({
+      await tx.run.updateMany({
         where: { userId, codeModeActivity: { not: null } },
         data: { codeModeActivity: null },
       });

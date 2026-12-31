@@ -75,6 +75,8 @@ execFileSync(
     "lingui.config.ts",
     "turbo.json",
     "LICENSE",
+    "LICENSE-EXCEPTION.md",
+    "LICENSE-ENTERPRISE.md",
     "NOTICE",
     "LICENSE-APACHE",
     ...(local

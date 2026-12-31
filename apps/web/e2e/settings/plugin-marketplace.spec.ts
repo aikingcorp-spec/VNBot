@@ -38,10 +38,8 @@ test("Integrations installs a plugin, completes real broker OAuth against a fake
 
   await page.getByRole("button", { name: "Connect apps", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Integrations", exact: true });
-  const section = dialog.getByTestId("plugin-section").filter({ hasText: "Productivity" });
-  await section.getByRole("button", { name: /^Advanced/ }).click();
-  await expect(section.getByText("Planning Notes", { exact: true })).toBeVisible();
   // A skill pack has nothing to connect, so it is offered under Skills instead.
+  await expect(dialog.getByTestId("plugin-section")).toBeVisible();
   await expect(dialog.getByText("Review Kit", { exact: true })).toHaveCount(0);
   const heading = dialog.getByRole("heading", { name: "Integrations", exact: true });
   const addCustom = dialog.getByRole("button", { name: "Add custom", exact: true });
@@ -164,7 +162,9 @@ test("Integrations installs a plugin, completes real broker OAuth against a fake
   await page.setViewportSize({ width: 390, height: 844 });
   const packs = skillsDialog.getByTestId("skill-packs");
   await packs.scrollIntoViewIfNeeded();
-  await expect(packs.getByText("last30days", { exact: true })).toBeVisible();
+  await expect(
+    packs.getByText("What people said in the last 30 days", { exact: true }),
+  ).toBeVisible();
   await expect(packs.getByText("Review Kit", { exact: true })).toHaveCount(0);
   await skillsDialog.getByRole("textbox", { name: "Search skills" }).fill("Review");
   await expect(packs.getByText("Review Kit", { exact: true })).toBeVisible();
@@ -487,8 +487,8 @@ test("an app that is also a chat app here leads to messaging settings", async ({
   await page.getByRole("button", { name: "Connect apps", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Integrations", exact: true });
   const hint = dialog.getByTestId("chat-app-hint");
-  await expect(hint).toHaveCount(1);
-  await expect(hint).toHaveText("Tools for your bot.Chat from Chatty");
+  await dialog.getByRole("button", { name: "Add Chatty", exact: true }).click();
+  await expect(hint).toHaveText("Chat from Chatty");
   await captureScreenshot(page, testInfo, "integrations-chat-app-hint");
   await hint.getByRole("button", { name: "Chat from Chatty", exact: true }).click();
   await expect(dialog).toBeHidden();

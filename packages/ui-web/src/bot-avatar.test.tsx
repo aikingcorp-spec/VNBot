@@ -1,4 +1,5 @@
 import { WAITING_ON_USER_RUN_STATUSES, WORKING_RUN_STATUSES } from "@rakazo/core";
+import { proactiveStar } from "@rakazo/ui-tokens";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -273,4 +274,66 @@ it("renders an organic bot as a stable VNBot mascot", () => {
   );
   expect(body).toContain(`data-vnbot-shape="${vnbotShape("classic-bot")}"`);
   expect(body).not.toContain("rakazo-organic-avatar");
+});
+
+it("marks only the proactive avatar across changes to the account's set", () => {
+  for (const avatarSet of ["vnbot", "organic", "matte", "rakazo"] as const) {
+    const avatar = (isPrimary: boolean) =>
+      renderToString(
+        <BotAvatar
+          color={BOT_COLORS[0]!}
+          avatarSet={avatarSet}
+          identity="same-bot"
+          isPrimary={isPrimary}
+        />,
+      );
+    expect(avatar(true)).toContain(proactiveStar.path);
+    expect(avatar(false)).not.toContain(proactiveStar.path);
+  }
+});
+
+it("shows non-color badges for waiting and error states on readable VNBot sizes and marks completed runs done", () => {
+  const waiting = renderToString(
+    <BotAvatar
+      color="#C8322B::shape_6"
+      avatarSet="vnbot"
+      identity="wait-bot"
+      activity="waiting"
+      size={38}
+    />,
+  );
+  expect(waiting).toContain('data-avatar-badge="waiting"');
+
+  const error = renderToString(
+    <BotAvatar
+      color="#F2B705::shape_7"
+      avatarSet="vnbot"
+      identity="err-bot"
+      activity="error"
+      size={38}
+    />,
+  );
+  expect(error).toContain('data-avatar-badge="error"');
+
+  const tiny = renderToString(
+    <BotAvatar
+      color="#F2B705::shape_7"
+      avatarSet="vnbot"
+      identity="tiny-bot"
+      activity="error"
+      size={18}
+    />,
+  );
+  expect(tiny).not.toContain("data-avatar-badge");
+
+  const done = renderToString(
+    <BotAvatar
+      color="#1FA7A0::shape_0"
+      avatarSet="vnbot"
+      identity="done-bot"
+      status="completed"
+      size={38}
+    />,
+  );
+  expect(done).toContain('data-done="true"');
 });

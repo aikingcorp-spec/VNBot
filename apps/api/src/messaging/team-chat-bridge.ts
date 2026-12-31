@@ -3,14 +3,18 @@ import type {
   MessagingInboundAttachment,
   TeamChatInboundMessage,
 } from "@rakazo/adapter-kit";
-import { teamChatEngageJob } from "@rakazo/adapter-kit";
+import { customerActionJob, teamChatEngageJob } from "@rakazo/adapter-kit";
 import type { TeamChat, TranscriptFiles } from "@rakazo/adapters";
 import {
+  acceptsCustomerFile,
+  CUSTOMER_FILE_MAX_BYTES,
+  customerDaySpent,
   mentionEditFileKey,
   TEAM_CHAT_ENGAGE_BACKUP_MS,
   TEAM_CHAT_ROUTING_MS,
   teamChatAttachmentNonce,
   teamChatMirrorLeaseKey,
+  tellDaySpent,
   updateUnderLease,
   voiceTranscriptsFor,
 } from "@rakazo/adapters";
@@ -19,6 +23,10 @@ import { deadlineSignal, withAbort } from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
 import {
   businessChatMember,
+  CUSTOMER_REPLY_KEY,
+  createCustomerAction,
+  customerCare,
+  dropBotTurns,
   isUniqueViolation,
   LeaseHeldError,
   spacePaused,
@@ -27,6 +35,7 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { InboundAttachmentStore, InboundVoiceTranscriber } from "./inbound-attachments.js";
 import {
+  InboundAttachmentUnavailableError,
   storeInboundAttachments,
   transcribeStoredAttachments,
   VOICE_TRANSCRIBE_BUDGET_MS,
@@ -73,9 +82,115 @@ export interface TeamChatBridgeDeps {
 }
 
 type TargetBot = { id: string; spaceId: string; userId: string };
+type CustomerDelivery = { self: boolean; time: Date; history?: boolean; human?: boolean };
+
+/** More answers than a person can read this fast: two bots are talking to each other. */
+const LOOP_REPLIES = 15;
+const LOOP_WINDOW_MS = 10 * 60_000;
+
+async function needsTakeover(tx: Prisma.TransactionClient, id: string, threadId: string) {
+  const windowStart = new Date(Date.now() - LOOP_WINDOW_MS);
+  // The reason is stored encrypted, so it is compared here and never in the query.
+  const marked = await tx.externalMessage.findMany({
+    where: {
+      externalConversationId: id,
+      engagementReason: { not: null },
+      createdAt: { gt: windowStart },
+    },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true, engagementReason: true },
+  });
+  const lastTakeover = marked.find((row) => row.engagementReason === "customer_takeover");
+  const since = lastTakeover?.createdAt ?? windowStart;
+  // Count replies, not chunks.
+  const sent = await tx.messagingOutbound.findMany({
+    where: {
+      threadId,
+      kind: "team",
+      status: "sent",
+      sourceMessageId: { not: null },
+      NOT: { idempotencyKey: { startsWith: CUSTOMER_REPLY_KEY } },
+      createdAt: { gt: since },
+    },
+    distinct: ["sourceMessageId"],
+    select: { sourceMessageId: true },
+    take: LOOP_REPLIES,
+  });
+  return sent.length === LOOP_REPLIES;
+}
+
+/** Nobody answers this customer now, so the owner has to hear of it. */
+async function tellLoop(
+  tx: Prisma.TransactionClient,
+  chat: { id: string; spaceId: string; userId: string; botId: string },
+  jobs: Pick<JobPublisher, "enqueueIn">,
+) {
+  const { id } = await createCustomerAction(tx, chat, {
+    kind: "other",
+    status: "pending",
+    reason: "bot_failed",
+    summary: `Bot đã trả lời khách này ${LOOP_REPLIES} lần trong ${LOOP_WINDOW_MS / 60_000} phút nên tạm nghỉ. Bạn xem và trả lời giúp nhé.`,
+  });
+  await jobs.enqueueIn(tx, customerActionJob(id));
+}
+
+/** Someone who never wrote before, on a channel whose owner picks who the bot answers. */
+async function waitsForOwner(
+  tx: Prisma.TransactionClient,
+  chat: { id: string; spaceId: string; userId: string; botId: string; workspaceId: string },
+  provider: string,
+  message: TeamChatInboundMessage,
+  jobs: Pick<JobPublisher, "enqueueIn">,
+): Promise<boolean> {
+  const care = await customerCare(tx, { provider, workspaceId: chat.workspaceId });
+  if (care.newCustomers !== "wait") return false;
+  const answered = await tx.externalMessage.findFirst({
+    where: { externalConversationId: chat.id, runId: { not: null } },
+    select: { id: true },
+  });
+  if (answered) return false;
+  const { id } = await createCustomerAction(tx, chat, {
+    kind: "new_customer",
+    status: "pending",
+    summary: message.content.slice(0, 600) || (message.attachments?.[0]?.name ?? ""),
+  });
+  await jobs.enqueueIn(tx, customerActionJob(id));
+  return true;
+}
+
+/** A customer's message the bot leaves alone: paused, new, or past the day's limit. */
+const unanswered = (live: LiveMessage) =>
+  live.status === "ignored" && businessChatMember(live.externalConversation) !== null;
+
+const CUSTOMER_MESSAGES_WITH_FILES = 200;
+/** What one bot keeps of strangers' files a day, so nobody can fill the shop's disk. */
+const CUSTOMER_BYTES_A_DAY = 1024 ** 3;
+
+/** Takes from a customer only what a shop needs, and never over a file of the shop's own. */
+function customerFileStore(
+  store: InboundAttachmentStore | undefined,
+): InboundAttachmentStore | undefined {
+  if (!store) return undefined;
+  return async (input) => {
+    const { name, mimeType, size = 0 } = input.attachment;
+    if (!acceptsCustomerFile({ name, mimeType }))
+      throw new InboundAttachmentUnavailableError("unsupported type", "Not taken from customers");
+    if (size > CUSTOMER_FILE_MAX_BYTES)
+      throw new InboundAttachmentUnavailableError("too large", "Too large from a customer");
+    const fetch = async () => {
+      const bytes = await input.attachment.fetch();
+      // The size a chat app reports is only its word.
+      if (bytes.byteLength > CUSTOMER_FILE_MAX_BYTES)
+        throw new InboundAttachmentUnavailableError("too large", "Too large from a customer");
+      return bytes;
+    };
+    return store({ ...input, attachment: { ...input.attachment, fetch }, standalone: true });
+  };
+}
 
 type LiveMessage = Parameters<TeamChatBridgeDeps["teamChat"]["mirrorTranscript"]>[0] & {
-  externalConversation: { workspaceId: string };
+  externalConversation: { workspaceId: string; userId: string };
+  status: string;
 };
 
 /** Outlasts storing a message's files and transcribing them, with room for the mirror after. */
@@ -121,7 +236,7 @@ export class TeamChatBridge {
 
   async receive(
     message: TeamChatInboundMessage,
-    options: { defer?: boolean } = {},
+    options: { defer?: boolean; customer?: CustomerDelivery } = {},
   ): Promise<TeamChatInboundTarget> {
     if (this.deps.workspaceId && message.workspaceId !== this.deps.workspaceId)
       throw new Error("Messaging workspace mismatch");
@@ -134,7 +249,12 @@ export class TeamChatBridge {
       : message.kind === "ambient"
         ? "observed"
         : "received";
-    const { recorded, editFiles, accepted } = await this.record(conversation, message, status);
+    const { recorded, editFiles, accepted } = await this.record(
+      conversation,
+      message,
+      status,
+      options.customer,
+    );
     if (message.kind !== "ambient") {
       const externalMessageId = recorded.id;
       this.deps.acknowledge?.(message.conversationId, message.eventId, () =>
@@ -221,15 +341,18 @@ export class TeamChatBridge {
         live.id,
         live.externalConversation,
         message.attachments ?? [],
-        { transcribe: true, signal: lease.signal },
+        // Nobody answers these words now, so hearing them would cost the owner for nothing.
+        { transcribe: !unanswered(live), signal: lease.signal },
       );
       await this.deps.teamChat.mirrorTranscript(live, files, {
         recordVoiceTranscripts: this.hearsVoice(message),
         lease,
+        markUnread: unanswered(live) && live.engagementReason !== "customer_takeover",
       });
       return files;
     }
-    if (current.voiceTranscripts !== null || !this.hearsVoice(message)) return undefined;
+    if (current.voiceTranscripts !== null || !this.hearsVoice(message) || unanswered(live))
+      return undefined;
     return this.transcribeKept(live, message, lease);
   }
 
@@ -322,6 +445,7 @@ export class TeamChatBridge {
     },
     message: TeamChatInboundMessage,
     status: "received" | "observed" | "deferred",
+    customer?: CustomerDelivery,
   ) {
     const write = async () => {
       const existing = await this.deps.prisma.externalMessage.findUnique({
@@ -360,9 +484,68 @@ export class TeamChatBridge {
           })
         : undefined;
       return this.deps.prisma.$transaction(async (tx) => {
+        // Only a new delivery can change takeover or the reply window. A replay after
+        // the owner resumed the bot must not pause it again.
+        let quiet = Boolean(customer?.history);
+        let takeover = false;
+        if (customer) {
+          const current = await tx.externalConversation.update({
+            where: {
+              id: conversation.id,
+              botId: conversation.botId,
+              spaceId: conversation.spaceId,
+            },
+            data: { updatedAt: new Date() },
+            select: { channelPaused: true, channelInboundAt: true },
+          });
+          takeover =
+            !quiet &&
+            (customer.self ||
+              (!current.channelPaused &&
+                !customer.human &&
+                (await needsTakeover(tx, conversation.id, message.conversationId))));
+          const isNew =
+            !quiet &&
+            !takeover &&
+            // A chat this message has just started carries no flag yet.
+            !current.channelPaused &&
+            current.channelInboundAt === null &&
+            (await waitsForOwner(tx, conversation, this.deps.providerId, message, this.deps.jobs));
+          const paused = Boolean(current.channelPaused || takeover || isNew);
+          if (!quiet && !paused) {
+            // Counted again when the run starts; here it spares storing and hearing for nothing.
+            const channel = { ...conversation, provider: this.deps.providerId };
+            const limit = await customerDaySpent(tx, channel);
+            if (limit) {
+              await tellDaySpent(tx, this.deps.jobs, channel, limit);
+              quiet = true;
+            }
+          }
+          quiet ||= paused;
+          await tx.externalConversation.update({
+            where: { id: conversation.id },
+            data: {
+              channelPaused: paused,
+              channelInboundAt:
+                customer.self ||
+                customer.history ||
+                (current.channelInboundAt && current.channelInboundAt > customer.time)
+                  ? current.channelInboundAt
+                  : customer.time,
+            },
+          });
+          if (takeover) {
+            await dropBotTurns(tx, {
+              id: conversation.id,
+              conversationId: message.conversationId,
+            });
+            // The owner took this one over themselves only when the message is theirs.
+            if (!customer.self) await tellLoop(tx, conversation, this.deps.jobs);
+          }
+        }
         const live = {
           kind: message.kind,
-          status,
+          status: quiet ? "ignored" : status,
           content: message.content,
           judgedAt: null,
           engagementReason: editKey,
@@ -372,7 +555,10 @@ export class TeamChatBridge {
           const claimed = await tx.externalMessage.updateMany({
             where: {
               id: existing.id,
-              ...(history ? { engagementReason: "thread_history" } : unanswered),
+              // Encrypted, so only its presence can be asked for; it was compared above.
+              ...(history
+                ? { status: existing.status, engagementReason: { not: null } }
+                : unanswered),
             },
             data: live,
           });
@@ -381,9 +567,17 @@ export class TeamChatBridge {
         const recorded = existing
           ? { ...existing, ...live }
           : await tx.externalMessage.create({
-              data: { ...messageFields(conversation.id, message), status },
+              data: {
+                ...messageFields(conversation.id, message),
+                status: quiet ? "ignored" : status,
+                engagementReason: takeover
+                  ? "customer_takeover"
+                  : customer?.history
+                    ? "customer_history"
+                    : null,
+              },
             });
-        await this.scheduleIn(tx, recorded.id, conversation.id, status, message);
+        if (!quiet) await this.scheduleIn(tx, recorded.id, conversation.id, status, message);
         return { recorded, accepted: true, editFiles };
       });
     };
@@ -451,13 +645,18 @@ export class TeamChatBridge {
       signal?: AbortSignal;
     } = {},
   ): Promise<TranscriptFiles> {
+    const customer = businessChatMember(conversation) !== null;
     const { stored, unavailable } = await storeInboundAttachments(
-      this.deps.storeAttachment,
+      customer ? customerFileStore(this.deps.storeAttachment) : this.deps.storeAttachment,
       conversation,
       attachments,
       {
         clientNonce: (index) => teamChatAttachmentNonce(externalMessageId, index),
-        limit: options.limit ?? ATTACHMENT_MAX_COUNT,
+        limit:
+          customer && (await this.sentTooMuch(conversation, externalMessageId))
+            ? 0
+            : (options.limit ?? ATTACHMENT_MAX_COUNT),
+        reasons: customer,
         downloadDeadline: options.downloadDeadline,
         memberUserId: businessChatMember(conversation) ?? undefined,
       },
@@ -471,6 +670,30 @@ export class TeamChatBridge {
         )
       : stored.map(({ artifact }) => artifact);
     return { artifacts, unavailable };
+  }
+
+  /** A stranger who writes this often in a day is not filling the owner's storage as well. */
+  private async sentTooMuch(
+    { spaceId, botId }: { spaceId: string; botId: string },
+    externalMessageId: string,
+  ): Promise<boolean> {
+    const sent = await this.deps.prisma.externalMessage.count({
+      where: {
+        externalConversation: { messages: { some: { id: externalMessageId } } },
+        createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },
+      },
+    });
+    if (sent > CUSTOMER_MESSAGES_WITH_FILES) return true;
+    const kept = await this.deps.prisma.artifact.aggregate({
+      where: {
+        spaceId,
+        botId,
+        clientNonce: { startsWith: "teamchat-attachment:" },
+        createdAt: { gt: new Date(Date.now() - 24 * 60 * 60_000) },
+      },
+      _sum: { size: true },
+    });
+    return Number(kept._sum.size ?? 0) > CUSTOMER_BYTES_A_DAY;
   }
 
   private async backfillThreadHistory(message: TeamChatInboundMessage): Promise<void> {
@@ -588,34 +811,42 @@ export class TeamChatBridge {
 
   private async upsertConversation(message: TeamChatInboundMessage) {
     const target = await this.loadTarget();
-    const conversation = await this.deps.prisma.externalConversation.upsert({
-      where: {
-        spaceId: target.spaceId,
-        botId: target.id,
-        provider_workspaceId_externalKey: {
+    const upsert = () =>
+      this.deps.prisma.externalConversation.upsert({
+        where: {
+          spaceId: target.spaceId,
+          botId: target.id,
+          provider_workspaceId_externalKey: {
+            provider: this.deps.providerId,
+            workspaceId: message.workspaceId,
+            externalKey: message.conversationKey,
+          },
+        },
+        create: {
           provider: this.deps.providerId,
           workspaceId: message.workspaceId,
           externalKey: message.conversationKey,
+          conversationId: message.conversationId,
+          displayName: message.conversationName,
+          participantNames: message.participantNames ?? [],
+          spaceId: target.spaceId,
+          botId: target.id,
+          userId: target.userId,
+          thread: { create: { spaceId: target.spaceId, userId: target.userId } },
         },
-      },
-      create: {
-        provider: this.deps.providerId,
-        workspaceId: message.workspaceId,
-        externalKey: message.conversationKey,
-        conversationId: message.conversationId,
-        displayName: message.conversationName,
-        participantNames: message.participantNames ?? [],
-        spaceId: target.spaceId,
-        botId: target.id,
-        userId: target.userId,
-        thread: { create: { spaceId: target.spaceId, userId: target.userId } },
-      },
-      update: {
-        conversationId: message.conversationId,
-        ...(message.conversationName ? { displayName: message.conversationName } : {}),
-        ...(message.participantNames?.length ? { participantNames: message.participantNames } : {}),
-      },
-      include: { thread: { select: { id: true } } },
+        update: {
+          conversationId: message.conversationId,
+          ...(message.conversationName ? { displayName: message.conversationName } : {}),
+          ...(message.participantNames?.length
+            ? { participantNames: message.participantNames }
+            : {}),
+        },
+        include: { thread: { select: { id: true } } },
+      });
+    // Two first messages at once both find no chat; the second then finds the first's.
+    const conversation = await upsert().catch((error: unknown) => {
+      if (isUniqueViolation(error)) return upsert();
+      throw error;
     });
     if (
       conversation.botId !== target.id ||

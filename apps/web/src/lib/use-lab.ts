@@ -20,7 +20,10 @@ export function useLab(feature: LabFeature) {
 }
 
 /** Enabled workspace apps in their fixed order, following Labs changes while the screen is open. */
-export function useWorkspaceApps(showCollections = false): readonly WorkspaceAppDescriptor[] {
+export function useWorkspaceApps(
+  showCollections = false,
+  showCustomers = false,
+): readonly WorkspaceAppDescriptor[] {
   const key = useSyncExternalStore(
     subscribeLabs,
     () => getLabs().join(","),
@@ -30,7 +33,8 @@ export function useWorkspaceApps(showCollections = false): readonly WorkspaceApp
     () =>
       enabledWorkspaceApps(key ? (key.split(",") as LabFeature[]) : EMPTY_LABS, {
         showCollections,
+        showCustomers,
       }),
-    [key, showCollections],
+    [key, showCollections, showCustomers],
   );
 }

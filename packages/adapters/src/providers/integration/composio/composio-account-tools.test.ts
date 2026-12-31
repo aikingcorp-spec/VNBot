@@ -87,6 +87,43 @@ it("executes a scoped Drive route using the selected personal account", async ()
   });
 });
 
+it("keeps a permitted sibling pinned and refuses batch access to a hidden account", async () => {
+  const client = new FakeComposioClient();
+  const selected = client.connect("user", "googledrive");
+  client.connect("user", "googledrive");
+  const connector = new ComposioConnector({ client });
+  const context: AdapterContext = {
+    operationId: "choose",
+    traceId: "choose",
+    userId: "user",
+    spaceId: "space",
+    signal: new AbortController().signal,
+    connectedConnections: [
+      {
+        id: "allowed",
+        connectorId: "composio",
+        externalId: "googledrive",
+        providerRef: selected,
+        displayName: "Drive",
+      },
+    ],
+    restrictedApps: [{ connectorId: "composio", externalId: "googledrive" }],
+  };
+  const tools = await connector.discoverTools(context);
+  expect(tools.some((tool) => tool.route?.connectionId === "allowed")).toBe(true);
+  const events = [];
+  for await (const event of connector.execute(
+    {
+      tool: "COMPOSIO_MULTI_EXECUTE_TOOL",
+      args: { tools: [{ tool_slug: "GOOGLEDRIVE_LIST_FILES", arguments: {} }] },
+      executionId: "attempt",
+    },
+    context,
+  ))
+    events.push(event);
+  expect(events).toEqual([{ type: "error", message: expect.stringContaining("this bot") }]);
+});
+
 describe("a cancelled run", () => {
   function cancellableDrive() {
     const client = new FakeComposioClient();

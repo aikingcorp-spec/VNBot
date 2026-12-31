@@ -17,6 +17,11 @@ interface UpdaterEnvironment {
   disabled?: boolean;
   manualDebianUpdate?: boolean;
   /**
+   * Keeps quit-time installs off when the platform's updater runs silently in the background
+   * after exit (e.g. Windows NSIS killing a relaunch that happens mid-install).
+   */
+  installOnQuit?: boolean;
+  /**
    * Reads the version of the app on disk, which another install (another account, a manual
    * download) can replace while this one runs. When set, the app installs updates just before
    * it quits instead of leaving that to the native updater, so it can skip a stale download.
@@ -414,9 +419,10 @@ export class DesktopUpdateController {
     const loading = this.loadUpdater()
       .then((updater) => {
         updater.autoDownload = false;
-        // The updater would install on quit before an async verifier could finish, and
-        // without first checking whether the app on disk was replaced.
+        // The updater would install on quit before an async verifier could finish, without
+        // checking whether the app on disk was replaced, or silently in the background on Windows.
         updater.autoInstallOnAppQuit =
+          this.environment.installOnQuit !== false &&
           this.verifyDownload === undefined &&
           this.confirmRestart === undefined &&
           this.prepareInstall === undefined &&
@@ -595,6 +601,10 @@ export class DesktopUpdateController {
     this.quitInstallSettled?.();
   }
 
+  isInstalling() {
+    return this.installStarted || this.current.phase === "installing";
+  }
+
   /**
    * True when the app on disk is no longer the version running, so a download would downgrade or
    * clobber it. An unreadable version counts too: it means another install is replacing the app.
@@ -669,6 +679,7 @@ export class DesktopUpdateController {
   installOnQuit() {
     const updater = this.loadedUpdater;
     if (
+      this.environment.installOnQuit === false ||
       this.confirmRestart ||
       this.prepareInstall ||
       this.verifyDownload === undefined ||

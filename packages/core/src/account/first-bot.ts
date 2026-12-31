@@ -22,14 +22,22 @@ export function needsFirstBot(navigation: FirstBotNavigation): boolean {
 }
 
 /**
- * People on someone else's server do not go through onboarding, which sets up the server's models.
- * The app offers them a new bot instead when they have none.
+ * People invited into someone else's Space do not go through onboarding: the app offers them a new
+ * bot instead when they have none. Someone new with a Space of their own is welcomed on any server.
  */
 export function skipsOnboarding(
-  me: { spaceId: string; canCreateSpace?: boolean; needsModel?: boolean } | null | undefined,
+  me:
+    | {
+        spaceId: string;
+        canCreateSpace?: boolean;
+        needsModel?: boolean;
+        needsGuidedOnboarding?: boolean;
+      }
+    | null
+    | undefined,
   spaces: readonly { id: string; canRename?: boolean }[],
 ): boolean {
-  if (!me) return false;
+  if (!me || me.needsGuidedOnboarding) return false;
   if (me.canCreateSpace === false) return true;
   const current = spaces.find((space) => space.id === me.spaceId);
   return me.needsModel === false && current?.canRename === false;

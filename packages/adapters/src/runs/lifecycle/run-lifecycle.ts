@@ -8,6 +8,7 @@ import type { RunStatus } from "@rakazo/contracts";
 import {
   assertTransition,
   BACKGROUND_HELPER_TRIGGER,
+  ClientError,
   displayName,
   isConversationalRun,
   isTerminal,
@@ -39,7 +40,7 @@ import {
   ComputerBusyError,
   releaseComputerExecutionLease,
 } from "../../computers/computer-lifecycle.js";
-import { recordTrialComputerInteraction } from "../../computers/idle-trial-computer.js";
+import { recordTrialComputerInteraction } from "../../computers/enterprise/idle-trial-computer.js";
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
@@ -359,8 +360,8 @@ function computerRunRequeueData(
   };
 }
 
-export async function writeComputerRunRequeue(
-  deps: ExecutorDeps,
+async function writeComputerRunRequeue(
+  db: Prisma.TransactionClient,
   runId: string,
   workerId: string,
   fence: number,
@@ -385,7 +386,7 @@ export async function writeComputerRunRequeue(
     leaseOwner: null,
     leaseExpiresAt: null,
   };
-  const preserve = await deps.prisma.run.updateMany({
+  const preserve = await db.run.updateMany({
     where: {
       ...whereLease,
       checkpoint: { in: [...TAKEOVER_RESUME_CHECKPOINTS] },
@@ -394,12 +395,12 @@ export async function writeComputerRunRequeue(
   });
   if (preserve.count === 1) return true;
   const requeue = computerRunRequeueData(resumeCheckpoint, error, heldForTakeover);
-  const planned = await deps.prisma.run.updateMany({
+  const planned = await db.run.updateMany({
     where: { ...whereLease, checkpoint: null },
     data: { ...requeue, wakeAt },
   });
   if (planned.count === 1) return true;
-  const retried = await deps.prisma.run.updateMany({
+  const retried = await db.run.updateMany({
     where: {
       ...whereLease,
       checkpoint: { in: [...TAKEOVER_RESUME_CHECKPOINTS] },
@@ -407,6 +408,13 @@ export async function writeComputerRunRequeue(
     data: releasedHold,
   });
   return retried.count === 1;
+}
+
+async function interruptAttempt(tx: Prisma.TransactionClient, runId: string, fence: number) {
+  await tx.attempt.updateMany({
+    where: { runId, fence, status: "running" },
+    data: { status: "interrupted", finishedAt: new Date() },
+  });
 }
 
 /**
@@ -487,6 +495,7 @@ export async function requeueInterruptedRun(
       const released = await release(tx, at, waiting);
       if (released.count !== 1) return null;
 
+      await interruptAttempt(tx, runId, fence);
       if (!waiting) return { at };
       const event = await appendEventInTransaction(tx, {
         spaceId: bot.spaceId,
@@ -511,7 +520,11 @@ export async function requeueInterruptedRun(
         deps.events.notify(quotaWait.threadId, result.event.seq),
       );
   } else {
-    const released = await release(deps.prisma, wakeAt);
+    const released = await deps.prisma.$transaction(async (tx) => {
+      const result = await release(tx, wakeAt);
+      if (result.count === 1) await interruptAttempt(tx, runId, fence);
+      return result;
+    });
     if (released.count !== 1) return false;
   }
 
@@ -533,16 +546,20 @@ export async function requeueComputerRun(
   untilReleased = false,
 ): Promise<void> {
   const retryAt = new Date(Date.now() + computerRetryDelay(fence));
-  const released = await writeComputerRunRequeue(
-    deps,
-    runId,
-    workerId,
-    fence,
-    resumeCheckpoint,
-    heldForTakeover,
-    null,
-    untilReleased ? null : retryAt,
-  );
+  const released = await deps.prisma.$transaction(async (tx) => {
+    const changed = await writeComputerRunRequeue(
+      tx,
+      runId,
+      workerId,
+      fence,
+      resumeCheckpoint,
+      heldForTakeover,
+      null,
+      untilReleased ? null : retryAt,
+    );
+    if (changed) await interruptAttempt(tx, runId, fence);
+    return changed;
+  });
   if (!released || untilReleased) return;
   await wakeRun(deps.jobs, runId, { at: retryAt });
 }
@@ -740,7 +757,10 @@ export async function retryRunSetup(
     setupError instanceof VaultKeyUnavailableError;
   // Computer recovery needs user action, and a task without authorization must end.
   const cannotContinue =
-    recoveryRequired || diskTooLarge || setupError instanceof RunOriginUnauthorizedError;
+    recoveryRequired ||
+    diskTooLarge ||
+    setupError instanceof RunOriginUnauthorizedError ||
+    (setupError instanceof ClientError && setupError.code === "ROUTINE_GROUP_UNAVAILABLE");
   // Named here, not left to the log context, so the line is found by run wherever it is written.
   const runFields = {
     "run.id": runId,
@@ -784,22 +804,22 @@ export async function retryRunSetup(
     : computerRetryDelay(fence);
   // One instant for the run and its wake-up job, so neither runs before the other.
   const retryAt = new Date(Date.now() + retryDelay);
+  // The next claim must see this attempt when it computes the failure streak.
   const released = await whileDatabaseDown("run requeue", () =>
-    writeComputerRunRequeue(
-      deps,
-      runId,
-      workerId,
-      fence,
-      resumeCheckpoint,
-      heldForTakeover,
-      retryForever ? null : "Run setup failed; retrying",
-      retryAt,
-    ),
-  );
-  if (released) {
-    await whileDatabaseDown("run requeue", () =>
-      deps.prisma.attempt.update({
-        where: { id: attempt.id },
+    deps.prisma.$transaction(async (tx) => {
+      const releasedLease = await writeComputerRunRequeue(
+        tx,
+        runId,
+        workerId,
+        fence,
+        resumeCheckpoint,
+        heldForTakeover,
+        retryForever ? null : "Run setup failed; retrying",
+        retryAt,
+      );
+      if (!releasedLease) return false;
+      await tx.attempt.update({
+        where: { id: attempt.id, runId, fence, status: "running" },
         data: {
           status: "setup_failed",
           error: retryForever
@@ -807,8 +827,11 @@ export async function retryRunSetup(
             : truncatePlainText(setupMessage, RUN_SETUP_FAILURE_REASON_MAX),
           finishedAt: new Date(),
         },
-      }),
-    );
+      });
+      return true;
+    }),
+  );
+  if (released) {
     if (retryForever || dispatchHandedOff) {
       await wakeRun(deps.jobs, runId, { at: retryAt });
       return;

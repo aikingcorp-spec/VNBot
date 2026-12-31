@@ -65,6 +65,58 @@ for (const width of [390, 1280]) {
     });
     await openGuide();
     await shot("features");
+    // The bot walks through every basic button, each ringed and none of it covered by the bubble.
+    await guide.getByRole("button", { name: "Dẫn tôi đi: Cơ bản" }).click();
+    const tour = page.locator("[data-tour]");
+    const arrived = () =>
+      tour.evaluate((el) => Promise.allSettled(el.getAnimations().map((move) => move.finished)));
+    /** Presses the ringed button until what the step is about is open. */
+    const follow = async (id: string) => {
+      const next = tour.getByRole("button", { name: /^(Tiếp|Xong)$/ });
+      const ringed = page.locator(`[data-tour-ring="${id}"]`);
+      for (let press = 0; press < 8; press++) {
+        await expect(ringed).toBeVisible();
+        await arrived();
+        // Read first: a place that opens from here on counts as the change waited for below.
+        const said = await tour.textContent();
+        if (await next.isVisible()) return next;
+        await captureScreenshot(page, testInfo, `${width}-tour-${id}-press-${press}`);
+        // What it rings may be opening just now; then the next look finds it.
+        const box = await ringed.boundingBox();
+        if (!box) continue;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect.poll(() => tour.textContent()).not.toBe(said);
+      }
+      throw new Error(`the walk never reached ${id}`);
+    };
+    for (const [index, id] of ["message", "model", "bot", "app", "routine"].entries()) {
+      await expect(tour).toHaveAttribute("data-tour", id);
+      await expect(tour).toContainText(`${index + 1}/5`);
+      const next = await follow(id);
+      await expect(tour).toBeInViewport({ ratio: 1 });
+      await shot(`tour-${id}`);
+      await next.click();
+    }
+    await expect(tour).toHaveAttribute("data-tour", "end");
+    await shot("tour-end");
+    // The advanced walk goes on from there; how many buttons it has depends on what is allowed.
+    await tour.getByRole("button", { name: "Nâng cao", exact: true }).click();
+    const walked: string[] = [];
+    while (walked.length < 8) {
+      await expect(tour).not.toHaveAttribute("data-tour", walked.at(-1) ?? "end");
+      const id = (await tour.getAttribute("data-tour"))!;
+      if (id === "end") break;
+      walked.push(id);
+      const next = await follow(id);
+      await expect(tour).toBeInViewport({ ratio: 1 });
+      await captureScreenshot(page, testInfo, `${width}-tour-${id}`);
+      await next.click();
+    }
+    expect(walked.slice(0, 4)).toEqual(["skills", "mcp", "memory", "confirmations"]);
+    await tour.getByRole("button", { name: "Đóng", exact: true }).click();
+    await expect(tour).toHaveCount(0);
+    await openGuide();
+    await expect(topic("routine")).toHaveAttribute("data-seen", "true");
     await topic("message").click();
     await expect(guide).toHaveCount(0);
     await ring("message");
