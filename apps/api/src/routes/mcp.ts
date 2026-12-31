@@ -505,12 +505,10 @@ export function mcpRoutes(ctx: RouterContext) {
     const webRedirect = mcpOAuthCallbackUri(deps.env.webOrigin);
     // Native clients omit the redirect; the registered web callback is used for them.
     const redirectUri = input.redirectUri ? new URL(input.redirectUri).toString() : webRedirect;
-    const remoteOrigin = deps.env.localRemoteOrigin;
-    // A computer opened through remote access serves the same callback page at its public name.
-    if (
-      redirectUri !== webRedirect &&
-      !(remoteOrigin && redirectUri === mcpOAuthCallbackUri(remoteOrigin))
-    ) {
+    // The operator's other addresses for this install, such as remote access or a LAN name, serve
+    // the same callback page and are already trusted for signing in to VNBot.
+    const callbacks = [deps.env.webOrigin, ...(deps.env.extraAuthOrigins ?? [])];
+    if (!callbacks.some((origin) => redirectUri === mcpOAuthCallbackUri(origin))) {
       throw new ClientError(
         "BAD_REQUEST",
         "The sign-in address does not match this server's configuration.",

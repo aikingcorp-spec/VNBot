@@ -872,14 +872,14 @@ describe("MCP server health", () => {
       ["http://computer.example.test/mcp/oauth/callback", false],
       ["https://computer.example.test/other-callback", false],
     ])(
-      "returns a sign-in only to this computer's own remote address: %s",
+      "returns a sign-in only to an address the operator trusts: %s",
       async (redirectUri, allowed) => {
         const h = harness({
           row: baseRow({ transport: "streamable_http", endpoint: "https://mcp.example.test/mcp" }),
         });
         const begin = vi.fn(async () => ({ status: "already_connected" as const }));
         Object.assign(h.deps, {
-          env: { ...h.deps.env, localRemoteOrigin: "https://computer.example.test" },
+          env: { ...h.deps.env, extraAuthOrigins: ["https://computer.example.test"] },
           mcpOAuth: { ...(h.deps.mcpOAuth as object), begin },
         });
         const client = createRouterClient(createRouter(h.deps), {
