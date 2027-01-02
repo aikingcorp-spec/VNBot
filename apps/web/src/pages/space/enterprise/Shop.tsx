@@ -181,7 +181,7 @@ export function ShopPage() {
         <div className="grid flex-1 place-items-center">
           <Spinner className="size-5" aria-label={t`Loading your shop…`} />
         </div>
-      ) : channels.isError ? (
+      ) : channels.isLoadingError ? (
         <p role="alert" className="p-6 text-body text-muted-foreground">
           <Trans>Could not load your shop right now.</Trans>{" "}
           <Button variant="link" size="xs" onClick={() => void channels.refetch()}>

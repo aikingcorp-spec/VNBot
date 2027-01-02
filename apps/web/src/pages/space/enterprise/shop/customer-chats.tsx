@@ -12,7 +12,7 @@ import {
   CUSTOMER_REPLY_FILES_MAX,
   CUSTOMER_REPLY_MAX,
 } from "@rakazo/contracts";
-import { copyableMessageText, formatFileSize } from "@rakazo/core";
+import { copyableMessageText, formatFileSize, refreshQueriesAfterInFlight } from "@rakazo/core";
 import {
   Badge,
   BotAvatar,
@@ -32,13 +32,15 @@ import {
   ToggleGroupItem,
   toast,
 } from "@rakazo/ui-web";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { QueryFilters } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArtifactFileCard } from "../../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../../components/Notice";
+import { pageInUse } from "../../../../lib/chat/auto-read";
 import { formatRelativeTime } from "../../../../lib/locale/relative-time";
 import { uploadArtifactFile } from "../../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../../lib/query/query";
@@ -449,13 +451,21 @@ function CustomerThread({
       refetchOnWindowFocus: "always",
       // A slow send settles without a new message to announce it.
       refetchInterval: ({ state }) =>
-        state.data?.pages[0]?.messages.some(({ delivery }) => delivery === "sending")
+        pageInUse() && state.data?.pages[0]?.messages.some(({ delivery }) => delivery === "sending")
           ? 5_000
           : false,
     }),
   );
   // What arrived while another window had the focus was left unread.
-  useEventListener(window, "focus", () => void pages.refetch({ cancelRefetch: false }));
+  const queryClient = useQueryClient();
+  useEventListener(
+    window,
+    "focus",
+    () =>
+      void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+        queryKey: queries.messaging.customers.messages.key(),
+      }),
+  );
   const pause = useSave({
     save: (paused: boolean, client) =>
       client.messaging.customers.setPaused({ chatId: chat.id, paused }),
@@ -559,6 +569,14 @@ function CustomerThread({
           </div>
         )}
       </div>
+      {pages.isError && !pages.isLoadingError ? (
+        <Notice tone="warning" className="mx-4 mb-3">
+          <Trans>Some messages could not be loaded.</Trans>{" "}
+          <Button variant="link" size="xs" onClick={() => void pages.refetch()}>
+            <Trans>Retry</Trans>
+          </Button>
+        </Notice>
+      ) : null}
       <footer
         data-testid="customer-answering"
         className="flex flex-wrap items-center gap-3 border-t border-border bg-sidebar px-4 py-3"

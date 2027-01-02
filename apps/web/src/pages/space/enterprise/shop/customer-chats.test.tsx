@@ -3,7 +3,7 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type { CustomerChat, CustomerMessage } from "@rakazo/contracts";
-import { flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import { act } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -58,17 +58,22 @@ it("shows a new customer message in an open linked chat outside the recent list"
     },
   ];
   let focused = true;
-  let offline = false;
+  let failing: "none" | "messages" | "all" = "none";
+  const older = deferred<void>();
   vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
   vi.stubGlobal("fetch", async (request: Request) => {
-    if (offline) return new Response(null, { status: 403 });
     const path = new URL(request.url).pathname;
+    if (failing === "all" || (failing === "messages" && path.endsWith("/messages")))
+      return new Response(null, { status: 403 });
     if (path === "/rpc/bots/list") return Response.json({ json: [] });
     const { json } = await request.json();
     if (path === "/rpc/messaging/customers/list")
       return Response.json({ json: json?.chatId === chat.id ? [chat] : [] });
-    if (path === "/rpc/messaging/customers/messages" && json.chatId === chat.id)
-      return Response.json({ json: { messages, olderCursor: null } });
+    if (path === "/rpc/messaging/customers/messages" && json.chatId === chat.id) {
+      if (json.before === undefined) return Response.json({ json: { messages, olderCursor: 1 } });
+      await older.promise;
+      return Response.json({ json: { messages: [], olderCursor: null } });
+    }
     throw new Error("Unexpected request");
   });
   const host = document.createElement("div");
@@ -111,6 +116,14 @@ it("shows a new customer message in an open linked chat outside the recent list"
     });
     expect(transcript()?.textContent).toContain("Do you have blue?");
 
+    // An earlier page is still loading when the person leaves and comes back.
+    const earlier = [...host.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes("Load earlier"),
+    );
+    await act(async () => {
+      earlier?.click();
+      await flush();
+    });
     focused = false;
     messages.push({
       id: "away",
@@ -129,22 +142,45 @@ it("shows a new customer message in an open linked chat outside the recent list"
       window.dispatchEvent(new Event("focus"));
       await flush();
     });
+    older.resolve();
     await vi.waitFor(async () => {
       await act(flush);
       expect(transcript()?.textContent).toContain("Size M please");
     });
 
-    offline = true;
+    const thread = transcript()?.closest("section");
+    const warning = () => thread?.textContent?.includes("Some messages could not be loaded.");
+    const signal = async (fails: typeof failing) => {
+      failing = fails;
+      await act(async () => {
+        await spaceChanged("integrations", root.queryClient);
+        await flush();
+      });
+    };
+    expect(warning()).toBe(false);
+    await signal("messages");
+    expect(warning()).toBe(true);
+    expect(transcript()?.textContent).toContain("Size M please");
+    failing = "none";
     await act(async () => {
-      await spaceChanged("integrations", root.queryClient).catch(() => {});
+      [...(thread?.querySelectorAll("button") ?? [])]
+        .find((button) => button.textContent === "Retry")
+        ?.click();
       await flush();
     });
+    await vi.waitFor(async () => {
+      await act(flush);
+      expect(warning()).toBe(false);
+    });
+
+    await signal("all");
     await vi.waitFor(async () => {
       await act(flush);
       expect(host.querySelector('section [role="alert"]')).toBeTruthy();
     });
     expect(transcript()?.textContent).toContain("Size M please");
-    expect(transcript()?.closest("section")?.classList).not.toContain("hidden");
+    expect(transcript()?.closest("section")).toBe(thread);
+    expect(thread?.classList).not.toContain("hidden");
   } finally {
     await act(async () => root.unmount());
     root.queryClient.clear();
