@@ -28,6 +28,7 @@ import {
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
 } from "@rakazo/adapter-kit";
+import { PREPAID_COMPUTER_EXPIRED } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
@@ -61,6 +62,7 @@ import {
   unbilledComputerMaxActiveMs,
 } from "./computer-idle.js";
 import { EXECUTION_LEASE_MS } from "./computer-lifecycle.js";
+import { postComputerNote } from "./computer-notes.js";
 import { computerProviderRegistry } from "./computer-provider-registry.js";
 import { stopRunningComputers } from "./computer-shutdown.js";
 import { BACKGROUND_WORK_MAX_AGE_SECONDS } from "./linux-background-holders.js";
@@ -2356,6 +2358,21 @@ describe("monthly computer allowance", () => {
       expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
     },
   );
+
+  it.each([
+    ["en", "Your VNBot plan has expired. Open Billing to renew it."],
+    ["vi", PREPAID_COMPUTER_EXPIRED],
+  ])("words a prepaid refusal for its reader (%s)", async (locale, text) => {
+    const harness = idleHarness({ locale });
+    await postComputerNote(
+      harness.deps,
+      { ...harness.computer, memberBotId: null },
+      "prepaid",
+      PREPAID_COMPUTER_EXPIRED,
+    );
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+  });
 
   it.each([
     ["in their own chat", { id: "member-thread" }, ["member-thread"]],

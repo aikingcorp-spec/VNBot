@@ -1,4 +1,19 @@
+import { PREPAID_COMPUTER_EXHAUSTED, PREPAID_COMPUTER_EXPIRED } from "@rakazo/contracts";
 import { normalizeRunError, serverCopyLocale, translateServerCopy } from "@rakazo/core";
+
+/** These refusals are written and saved in Vietnamese, unlike every other run error. */
+const prepaidRefusalsInEnglish: Readonly<Record<string, string>> = {
+  [PREPAID_COMPUTER_EXPIRED]: "Your VNBot plan has expired. Open Billing to renew it.",
+  [PREPAID_COMPUTER_EXHAUSTED]:
+    "You have used all the cloud computer time in your plan. Open Billing to upgrade.",
+};
+
+/** A prepaid refusal as the person reads it; any other text comes back unchanged. */
+export function prepaidRefusalText(savedLocale: unknown, message: string): string {
+  return serverCopyLocale(savedLocale) === "vi"
+    ? message
+    : (prepaidRefusalsInEnglish[message] ?? message);
+}
 
 /** The words the apps show for the same failures, for alerts the server writes itself. */
 const catalogs: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -129,7 +144,7 @@ const catalogs: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 /** A failed run's saved error as the person reads it. A language without a catalog keeps the original. */
 export function runErrorNotificationBody(savedLocale: unknown, message: string): string {
   const locale = serverCopyLocale(savedLocale);
-  if (!catalogs[locale]) return message;
+  if (!catalogs[locale]) return prepaidRefusalText(locale, message);
   const translate = (text: string, values?: Record<string, string | number>) =>
     translateServerCopy(locale, catalogs, text, values);
   // Some app advice comes back from the classifier untranslated.

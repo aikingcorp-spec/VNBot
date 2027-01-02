@@ -8,6 +8,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { prepaidRefusalText } from "../runs/lifecycle/run-error-copy.js";
 import { readUserLocale } from "../runs/lifecycle/run-notifications.js";
 import { computerChats } from "./computer-status-events.js";
 
@@ -61,7 +62,12 @@ export async function postComputerNote(
 ): Promise<void> {
   for (const { threadId, botId, readerUserId } of await computerChats(deps.prisma, computer)) {
     const locale = await readUserLocale(deps.prisma, readerUserId, "computer note user locale");
-    const blocks = [{ kind: "meta" as const, text: translateServerCopy(locale, catalog, text) }];
+    const blocks = [
+      {
+        kind: "meta" as const,
+        text: translateServerCopy(locale, catalog, prepaidRefusalText(locale, text)),
+      },
+    ];
     try {
       const seq = await deps.prisma.$transaction(async (tx) => {
         const existing = await tx.message.findUnique({
