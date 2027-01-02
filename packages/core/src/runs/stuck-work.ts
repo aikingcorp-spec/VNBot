@@ -3,6 +3,11 @@ import { translateServerCopy } from "../locale/server-locale.js";
 
 const catalog = {
   vi: {
+    "{name} is still queued": "{name} vẫn đang chờ đến lượt",
+    "It has been waiting to start.": "Việc này đã chờ một lúc mà chưa bắt đầu.",
+    "{name} still needs you": "{name} vẫn đang cần bạn",
+    "The screen has been waiting.": "Màn hình vẫn đang chờ bạn thao tác.",
+    "{name} stopped": "{name} đã dừng",
     "Stopped. This stayed queued without starting.":
       "Đã dừng. Việc này chờ mãi mà chưa bắt đầu được.",
     "Stopped. This was still waiting for an answer.": "Đã dừng. Việc này vẫn đang chờ bạn trả lời.",
@@ -122,20 +127,22 @@ export type StuckAttentionKind = "help" | "takeover" | "failure";
 export function stuckWorkReminder(
   status: StuckWorkStatus,
   botName: string,
+  savedLocale: unknown,
 ): { kind: StuckAttentionKind; title: string; body: string } {
-  const name = botLabel(botName);
+  const copy = (message: string) =>
+    translateServerCopy(savedLocale, catalog, message, { name: botLabel(botName) });
   switch (status) {
     case "queued":
       return {
         kind: "help",
-        title: `${name} is still queued`,
-        body: "It has been waiting to start.",
+        title: copy("{name} is still queued"),
+        body: copy("It has been waiting to start."),
       };
     case "waiting_takeover":
       return {
         kind: "takeover",
-        title: `${name} still needs you`,
-        body: "The screen has been waiting.",
+        title: copy("{name} still needs you"),
+        body: copy("The screen has been waiting."),
       };
   }
 }
@@ -143,11 +150,14 @@ export function stuckWorkReminder(
 export function stuckWorkStoppedNotification(
   status: ExpirableWaitStatus,
   botName: string,
+  savedLocale: unknown,
 ): { kind: "failure"; title: string; body: string } {
   return {
     kind: "failure",
-    title: `${botLabel(botName)} stopped`,
-    body: stuckWorkStatusMessage(status),
+    title: translateServerCopy(savedLocale, catalog, "{name} stopped", {
+      name: botLabel(botName),
+    }),
+    body: stuckWorkStatusText(status, savedLocale),
   };
 }
 

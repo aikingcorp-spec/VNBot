@@ -358,6 +358,7 @@ describe("routine failure notifications", () => {
       expect.objectContaining({
         kind: "failure",
         title: runNotificationTitle(null, "{botName} failed", "Assistant"),
+        body: "Nhà cung cấp mô hình của bạn từ chối khóa API. Hãy kiểm tra cài đặt kết nối.",
       }),
       expect.anything(),
     );

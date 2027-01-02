@@ -36,7 +36,10 @@ import {
 import { notifyRun } from "./run-notifications.js";
 import { RunOriginUnauthorizedError } from "./run-origin.js";
 
-vi.mock("./run-notifications.js", () => ({ notifyRun: vi.fn(async () => undefined) }));
+vi.mock("./run-notifications.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./run-notifications.js")>()),
+  notifyRun: vi.fn(async () => undefined),
+}));
 vi.mock("../../tasks/background-helpers.js", () => ({
   returnHelperOutcome: vi.fn(async () => undefined),
 }));
@@ -356,7 +359,7 @@ describe("requeueing an interrupted run", () => {
 describe("failing a run before its turn", () => {
   it("brings a background helper's failure back to its chat instead of pushing a notice", async () => {
     const finalizeRun = vi.fn(async () => ({ continuationRunId: null }));
-    const deps = { events: { finalizeRun } } as unknown as ExecutorDeps;
+    const deps = { prisma: {}, events: { finalizeRun } } as unknown as ExecutorDeps;
     const run = (trigger: string) => ({
       id: `${trigger}-run`,
       spaceId: "space",
@@ -379,6 +382,43 @@ describe("failing a run before its turn", () => {
     expect(notifyRun).toHaveBeenCalledOnce();
     expect(returnHelperOutcome).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ["vi", "Chief gặp lỗi", "Máy bot chưa khởi động được. Hãy thử lại."],
+    ["en", "Chief failed", COMPUTER_START_FAILED_ERROR],
+  ])(
+    "alerts in the person's language (%s) and saves the error as it is",
+    async (locale, title, body) => {
+      const finalizeRun = vi.fn(async () => ({ continuationRunId: null }));
+      const deps = {
+        prisma: { user: { findUnique: vi.fn(async () => ({ locale })) } },
+        events: { finalizeRun },
+      } as unknown as ExecutorDeps;
+      await failRunBeforeTurn(
+        deps,
+        {
+          id: "run",
+          spaceId: "space",
+          userId: "user",
+          botId: "bot",
+          threadId: "thread",
+          taskId: "task",
+          trigger: "user",
+        },
+        "Chief",
+        { attemptId: "attempt", workerId: "worker", fence: 1 },
+        COMPUTER_START_FAILED_ERROR,
+      );
+      expect(finalizeRun).toHaveBeenCalledWith(
+        expect.objectContaining({ error: COMPUTER_START_FAILED_ERROR }),
+      );
+      expect(notifyRun).toHaveBeenLastCalledWith(
+        deps,
+        expect.anything(),
+        expect.objectContaining({ kind: "failure", title, body }),
+      );
+    },
+  );
 });
 
 it("offers a reply again only when an expired sign-in stopped its first start", async () => {
