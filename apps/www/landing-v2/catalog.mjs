@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import {lucide} from "./icons.mjs";
@@ -29,6 +30,13 @@ export const { catalog, packages, catalogV2, avatarAssets, prepaid } = JSON.pars
     },
   ),
 );
+const pricingFile =
+  prepaid && process.env.COMMERCE_CONFIG_PATH
+    ? JSON.parse(readFileSync(process.env.COMMERCE_CONFIG_PATH, "utf8"))
+    : {};
+/** The words around the plans. `showcase` is what the Vietnamese app shows; English is optional. */
+export const showcase = { vi: pricingFile.showcase, en: pricingFile.showcaseEnglish };
+
 function templates(t, preview) {
   return packages.templates
     .filter((tpl) => preview || !tpl.demo)
@@ -202,7 +210,7 @@ export function catalogShelf(t, preview) {
 function access(t, tpl) {
   if (tpl.access && tpl.access !== "free") {
     if (t.lang === "vi") return tpl.accessLabel;
-    return tpl.access.plans.map((p) => ({ standard: "Starter", pro: "Team" })[p]).join(" / ");
+    return tpl.access.plans.map((p) => ({ standard: CLOUD_COMMERCIAL_ENABLED ? "Standard" : "Starter", pro: CLOUD_COMMERCIAL_ENABLED ? "Pro" : "Team" })[p]).join(" / ");
   }
   return t.pages.kho.plan[tpl.requiredPlan ?? "free"];
 }

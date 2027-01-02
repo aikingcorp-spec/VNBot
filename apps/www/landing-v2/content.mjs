@@ -23,6 +23,7 @@ export const vi = {
     compare: "AI của bạn",
     faq: "Hỏi đáp",
     help: "Hướng dẫn",
+    signIn: "Đăng nhập",
     theme: "Đổi giao diện sáng tối",
     menu: "Mở menu",
   },
@@ -32,7 +33,7 @@ export const vi = {
     titleHtml: 'Đội ngũ AI <span class="hl">của riêng bạn</span>',
     pillars: ["AI của bạn", "Kỹ năng của bạn", "Bạn duyệt việc quan trọng"],
     sub: "Dùng tài khoản AI bạn đã có, giao việc bằng tiếng Việt. Đội bot tự thao tác trên máy tính, chạy theo lịch và báo kết quả cho bạn.",
-    start: CLOUD_COMMERCIAL_ENABLED ? "Dùng thử miễn phí" : "Tải VNBot miễn phí",
+    start: CLOUD_COMMERCIAL_ENABLED ? "Dùng ngay trên web" : "Tải VNBot miễn phí",
     startNote: CLOUD_COMMERCIAL_ENABLED
       ? "7 ngày trên VNBot Cloud · Không cần thẻ"
       : `Phiên bản ${desktopRelease.version} miễn phí · Windows, macOS, Linux`,
@@ -315,12 +316,12 @@ export const vi = {
     peopleLabel: "người",
     more: "Cho doanh nghiệp",
     items: [
-      { title: "Một gói cho cả đội, tới 20 người", text: "Với gói Team, nhân viên không phải mua riêng." },
+      { title: "Một gói cho cả đội, tới 20 người", text: CLOUD_COMMERCIAL_ENABLED ? "Với gói Pro, nhân viên không phải mua riêng." : "Với gói Team, nhân viên không phải mua riêng." },
       { title: "Làm thẳng hoặc qua trưởng nhóm", text: "Nhắn thẳng bot Marketing, bot Nghiên cứu, hoặc để bot trưởng nhóm điều phối." },
       { title: "Bot giỏi lên nhờ cả đội", text: "Mỗi kỹ năng một người dạy, cả phòng cùng dùng.", pending: "01" },
       { title: "Có hóa đơn cho doanh nghiệp", text: "AIKING xuất hóa đơn theo thông tin công ty." },
     ],
-    cta: "Xem gói Team",
+    cta: CLOUD_COMMERCIAL_ENABLED ? "Xem gói Pro" : "Xem gói Team",
   },
   aiPlus: {
     eyebrow: "AI của bạn",
@@ -462,9 +463,9 @@ export const vi = {
       { q: "Bot cài từ Kho bot có còn khi tôi ngừng gói không?", a: "Còn. Toàn bộ 22 mẫu bot tiếng Việt hiện tại đều miễn phí và chạy trên máy bạn. Chỉ Bộ bot đặc quyền phát hành riêng mới cần gói." },
       {
         q: "Máy tôi yếu có chạy được không?",
-        a: "Cài trên máy: Windows 10/11 64-bit, macOS hoặc Linux 64-bit, nên có 8 GB RAM và còn trống khoảng 2 GB ổ (thêm khoảng 3 GB nếu chọn chế độ Bảo mật dữ liệu). Nếu muốn chạy từ xa trên thiết bị yếu, bạn có thể tự vận hành bằng Docker trên VPS hoặc chờ VNBot Cloud sắp ra mắt.",
+        a: "Cài trên máy: Windows 10/11 64-bit, macOS hoặc Linux 64-bit, nên có 8 GB RAM và còn trống khoảng 2 GB ổ (thêm khoảng 3 GB nếu chọn chế độ Bảo mật dữ liệu). Nếu muốn chạy từ xa trên thiết bị yếu, bạn có thể tự vận hành bằng Docker trên VPS" + (CLOUD_COMMERCIAL_ENABLED ? ", hoặc dùng VNBot Cloud ngay trên web." : " hoặc chờ VNBot Cloud sắp ra mắt."),
       },
-      { q: "Dữ liệu của tôi có an toàn không?", a: "Bạn quyết định dữ liệu nằm ở đâu. Dùng trên máy thì dữ liệu ở ngay máy bạn. Dùng máy chủ tự vận hành thì dữ liệu ở VPS của bạn. Bot chỉ dùng những ứng dụng bạn cho phép, và hỏi bạn trước khi gửi tin, xóa dữ liệu hay thanh toán." },
+      { q: "Dữ liệu của tôi có an toàn không?", a: "Bạn quyết định dữ liệu nằm ở đâu. Dùng trên máy thì dữ liệu ở ngay máy bạn. Dùng máy chủ tự vận hành thì dữ liệu ở VPS của bạn." + (CLOUD_COMMERCIAL_ENABLED ? " Dùng VNBot Cloud thì dữ liệu ở hạ tầng do AIKING vận hành." : "") + " Bot chỉ dùng những ứng dụng bạn cho phép, và hỏi bạn trước khi gửi tin, xóa dữ liệu hay thanh toán." },
       { q: "Dùng với Zalo được không?", a: "Được, qua plugin cộng đồng chạy trên Máy của bạn (bản Desktop hoặc tự vận hành; không áp dụng cho VNBot Cloud). Vào nhóm Zalo cộng đồng VNBot để được hướng dẫn cài." },
       { q: "AIKING Store là gì?", a: "Nơi cộng đồng chia sẻ và mua bán skill, template, prompt và workflow. Tài nguyên có nhãn \"Dùng được với VNBot\" đưa được vào bot của bạn." },
       {

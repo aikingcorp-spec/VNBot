@@ -185,7 +185,7 @@ jobs:
         run: node --test infra/updater/scripts/customer-compose.test.mjs
       - name: Verify download pages
         if: steps.areas.outputs.www != 'false'
-        run: node --test apps/www/landing-v2/build.test.mjs
+        run: node --test apps/www/landing-v2/build.test.mjs apps/www/landing-v2/measure.test.mjs
       - name: Script tests
         env:
           PUBLIC_CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
