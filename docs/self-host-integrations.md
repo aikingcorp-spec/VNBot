@@ -19,8 +19,9 @@ then return search excerpts and extracted page markdown through HTTPS MCP at
 | `brave`        | [Brave LLM Context](https://api-dashboard.search.brave.com/documentation/services/llm-context). Set `WEB_SEARCH_API_KEY` to a Brave key.                                             | Local Readability |
 | `exa`          | [Exa Search](https://exa.ai/docs/reference/search). Set `WEB_SEARCH_API_KEY` to an Exa key.                                                                                          | Local Readability |
 | `octen`        | [Octen Search](https://docs.octen.ai/introduction/getting-started/quickstart). Set `WEB_SEARCH_API_KEY` to an Octen key.                                                             | Local Readability |
-| `json`         | Set `WEB_SEARCH_URL` to the exact public HTTPS endpoint and `WEB_SEARCH_API_KEY` to a dedicated search key.           | Local Readability |
+| `json`         | Set `WEB_SEARCH_URL` to the exact public HTTPS endpoint and `WEB_SEARCH_API_KEY` to a dedicated search key.                                                                          | Local Readability |
 | `searxng`      | [SearXNG](https://docs.searxng.org/dev/search_api.html). Set `WEB_SEARCH_URL` to the instance's exact `/search` URL and enable the JSON response format in SearXNG.                  | Local Readability |
+
 This option sends search queries and requested page URLs to Parallel, which retrieves pages
 on its servers. Conversation accounting uses an HMAC of internal IDs keyed by
 `ENCRYPTION_KEY` (shared by the API and worker), so deployments with distinct secrets send
