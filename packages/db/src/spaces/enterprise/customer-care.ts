@@ -16,7 +16,7 @@ import {
   DEFAULT_CUSTOMER_CARE,
   ZaloWaySchema,
 } from "@rakazo/contracts";
-import { ClientError, isTelegramProvider } from "@rakazo/core";
+import { ClientError, isTelegramProvider, keysetTake } from "@rakazo/core";
 import { z } from "zod";
 import { requireVisibleCollection } from "../../artifacts/collections.js";
 import { zaloPlanHolds } from "../../billing/enterprise/channel-plan.js";
@@ -598,7 +598,7 @@ export async function listCustomerActions(
     prisma.customerAction.findMany({
       where: { AND: [where, waiting] },
       orderBy: { createdAt: "asc" },
-      take: CUSTOMER_WAITING_LIMIT + 1,
+      take: keysetTake(CUSTOMER_WAITING_LIMIT),
       select: ACTION,
     }),
     prisma.customerAction.findMany({

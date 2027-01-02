@@ -375,7 +375,6 @@ export function MessagingSettingsPanel({
   /** A workspace's actions: link the user's DMs, or move it to another bot in its Space. */
   function installationActions(installation: (typeof slackInstallations)[number]) {
     const linkDms = status?.providers.includes(installation.provider);
-    const choices = installation.bots ?? [];
     if (!linkDms && !installation.canChangeBot) return null;
     return (
       <>
@@ -393,22 +392,19 @@ export function MessagingSettingsPanel({
             <Trans>Link DMs</Trans>
           </DropdownMenuItem>
         ) : null}
-        {installation.canChangeBot ? changeBotMenu(installation, choices) : null}
+        {installation.canChangeBot ? changeBotMenu(installation) : null}
       </>
     );
   }
 
-  function changeBotMenu(
-    installation: MessagingInstallationSummary,
-    choices: { id: string; name: string }[],
-  ) {
+  function changeBotMenu(installation: MessagingInstallationSummary) {
     return (
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <Trans>Change bot</Trans>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
-          {choices.map((bot) => (
+          {installation.bots?.map((bot) => (
             <DropdownMenuItem
               key={bot.id}
               onClick={() =>
