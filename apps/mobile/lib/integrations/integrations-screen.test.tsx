@@ -526,6 +526,38 @@ it("falls back for absent logos and empty names", async () => {
   expect(container.textContent).toBe("?");
 });
 
+it.each(["Renamed", " Example "])(
+  "shows later account renames after finishing the draft %s",
+  async (value) => {
+    cached([item], [account]);
+    await render();
+    await act(async () => appRow()?.click());
+    const renamed = { ...account, displayName: value.trim() };
+    state.rpc.mockImplementation((proc: string) =>
+      Promise.resolve(
+        proc === "connections/rename"
+          ? renamed
+          : proc === "connections/catalog"
+            ? [item]
+            : proc === "connections/list"
+              ? [renamed]
+              : [],
+      ),
+    );
+    await typeLabel(value);
+    await settle();
+    const writes = () => state.rpc.mock.calls.filter(([path]) => path === "connections/rename");
+    expect(writes()).toHaveLength(value.trim() === account.displayName ? 0 : 1);
+    const count = writes().length;
+    await act(async () => cached([item], [{ ...account, displayName: "From desktop" }]));
+    await settle();
+    const input = container.querySelector("input")!;
+    expect(input.value).toBe("From desktop");
+    await act(async () => input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    expect(writes()).toHaveLength(count);
+  },
+);
+
 it("keeps a rename when a refresh sent before it answers", async () => {
   cached([item], [account]);
   await render();

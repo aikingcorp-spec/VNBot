@@ -174,15 +174,25 @@ export function useConnectionActions({
     stale,
   });
 
+  function clearDraft(id: string, submitted: string) {
+    setLabelDrafts((current) => {
+      if (current[id] !== submitted) return current;
+      const { [id]: _saved, ...rest } = current;
+      return rest;
+    });
+  }
+
   const rename = useSave({
-    save: async ({ row, displayName }: { row: Connection; displayName: string }, send) => {
-      const updated = await send("connections/rename", { connectionId: row.id, displayName });
+    save: async ({ row, draft }: { row: Connection; draft: string }, send) => {
+      const updated = await send("connections/rename", {
+        connectionId: row.id,
+        displayName: draft.trim(),
+      });
       await updateAccount(updated);
       return updated;
     },
     stale,
-    onSaved: (updated) =>
-      setLabelDrafts((current) => ({ ...current, [updated.id]: updated.displayName })),
+    onSaved: (updated, { draft }) => clearDraft(updated.id, draft),
   });
 
   const uninstall = useSave({
@@ -275,10 +285,11 @@ export function useConnectionActions({
       revoke.run(row);
     },
     renameAccount(row: Connection) {
-      const displayName = (labelDrafts[row.id] ?? row.displayName).trim();
-      if (!displayName || displayName === row.displayName) return;
+      const draft = labelDrafts[row.id];
+      if (draft === undefined) return;
+      if (!draft.trim() || draft.trim() === row.displayName) return clearDraft(row.id, draft);
       resetFailures();
-      rename.run({ row, displayName });
+      rename.run({ row, draft });
     },
     uninstall(item: ConnectionCatalogItem) {
       if (catalogItemAccounts(connections, item).length === 0) return closeDetail(item);
