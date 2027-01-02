@@ -201,6 +201,7 @@ type RoutineRow = Parameters<typeof mapRoutine>[0] & {
   computerPromptHash: string | null;
   groupPost?: unknown;
   groupPostRevoked?: boolean;
+  failurePaused?: boolean;
   memberUserId?: string | null;
 };
 
@@ -350,9 +351,11 @@ export async function routineViews(
         ? "private_chat"
         : lostAccess
           ? "creator_access"
-          : row.groupPostRevoked && row.userId === actor.userId
-            ? "group_permission"
-            : undefined;
+          : !row.active && row.failurePaused && row.userId === actor.userId
+            ? "failure"
+            : row.groupPostRevoked && row.userId === actor.userId
+              ? "group_permission"
+              : undefined;
     return {
       ...mapRoutine(row),
       reason,

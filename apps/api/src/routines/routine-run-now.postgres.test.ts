@@ -146,6 +146,17 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
     expect((await listed(bob))?.reason).toBeUndefined();
   });
 
+  it("shows an automatic pause only to the owner until reactivation", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: { active: false, failurePaused: true },
+    });
+    expect((await listed())?.reason).toBe("failure");
+    expect((await listed(bob))?.reason).toBeUndefined();
+    await system.routine.update({ where: { id: routineId }, data: { active: true } });
+    expect((await listed())?.reason).toBeUndefined();
+  });
+
   afterAll(async () => {
     if (!owner) return;
     await system.space.deleteMany({ where: { id: spaceId } });

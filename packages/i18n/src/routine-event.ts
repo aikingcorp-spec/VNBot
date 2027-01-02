@@ -38,6 +38,8 @@ export function routineReasonText(reason: Routine["reason"]): string {
       return t`This routine can’t run. Give its creator access to the bot again.`;
     case "group_permission":
       return t`Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group.`;
+    case "failure":
+      return t`Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on.`;
     default:
       return "";
   }

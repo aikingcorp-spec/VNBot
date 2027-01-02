@@ -592,6 +592,7 @@ describe("tickRoutineWatch", () => {
       ]
     )[0].data;
     expect(paused.active).toBe(false);
+    expect(paused).toMatchObject({ failurePaused: true, failurePausedAt: null });
     expect(paused.watchState).not.toHaveProperty("retrying");
     expect(messages).toHaveLength(1);
     expect(messages[0]?.role).toBe("bot");

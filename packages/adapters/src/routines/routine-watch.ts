@@ -758,6 +758,8 @@ export async function tickRoutineWatch(
       data: {
         active: false,
         nextRunAt: null,
+        failurePaused: true,
+        failurePausedAt: null,
         watchState: {
           checkedAt: now.toISOString(),
           outcome: "failed",
