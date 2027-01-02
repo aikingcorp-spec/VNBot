@@ -21,6 +21,7 @@ import {
 import type { Actor } from "@rakazo/contracts";
 import {
   stuckWorkStatusMessage,
+  stuckWorkStatusText,
   TAKEOVER_COMPUTER_PENDING_STATE,
   TAKEOVER_WAIT_EXPIRE_AFTER_MS,
 } from "@rakazo/core";
@@ -1120,7 +1121,7 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       }),
     ).toMatchObject({
       role: "system",
-      blocks: [{ kind: "meta", text: stuckWorkStatusMessage("waiting_takeover") }],
+      blocks: [{ kind: "meta", text: stuckWorkStatusText("waiting_takeover", null) }],
     });
     expect(await fixture.control()).toMatchObject({ controlHolder: "none", controlLeaseId: null });
     const lease = await system.computerExecutionLease.findFirstOrThrow({

@@ -140,6 +140,16 @@ describe("sandbox idle", () => {
     },
   );
 
+  it.each([
+    ["bytes", /^Tệp trên máy bot quá lớn/],
+    ["files", /^Máy bot có quá nhiều tệp/],
+  ] as const)("explains an unsaved home (%s) in Vietnamese", async (limit, text) => {
+    const harness = idleHarness({ exportError: new WorkspaceTooLargeError(limit), locale: "vi" });
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text: expect.stringMatching(text) }]);
+  });
+
   it("does not announce that a computer is still running after losing the sleep claim", async () => {
     const harness = idleHarness({ exportError: new WorkspaceTooLargeError("bytes") });
     const updateMany = harness.prisma.computer.updateMany.getMockImplementation()!;
@@ -2287,6 +2297,25 @@ describe("monthly computer allowance", () => {
   });
 
   it.each([
+    [false, "Đã hết hạn mức máy bot. Máy bot đã được lưu và dừng lại."],
+    [
+      true,
+      "Chưa lưu và dừng được máy bot nên máy vẫn đang chạy. Chọn Khôi phục máy bot để chạy lại từ bản lưu gần nhất.",
+    ],
+  ])("says it in Vietnamese to a Vietnamese reader (stop refused: %s)", async (refused, text) => {
+    const harness = idleHarness({
+      billsWhileRunning: true,
+      runningSince: new Date(now - 60_000),
+      computerHours: 25,
+      locale: "vi",
+    });
+    if (refused) harness.sandbox.stop.mockRejectedValue(new SandboxUnresponsiveError("no answer"));
+    await sleepComputerIfIdle(harness.deps, harness.computer.id).catch(() => undefined);
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+  });
+
+  it.each([
     ["in their own chat", { id: "member-thread" }, ["member-thread"]],
     ["nowhere else when that chat is gone", undefined, []],
   ])("tells a member that their own computer ran out, %s", async (_where, memberThread, told) => {
@@ -2960,6 +2989,7 @@ function idleHarness(
     computerHours?: number;
     /** The member's own chat with a private bot, when the computer is theirs. */
     memberThread?: { id: string };
+    locale?: string;
   } = {},
 ) {
   const backgroundWorkProbeCodes = [...(options.backgroundWorkProbeCodes ?? [])];
@@ -2991,6 +3021,7 @@ function idleHarness(
     organization: {
       findUnique: vi.fn(async () => ({ modelCredits: { mode: "byok" }, billing: null })),
     },
+    user: { findUnique: vi.fn(async () => ({ locale: options.locale ?? "en" })) },
     computerAllowanceGrant: { aggregate: vi.fn(async () => ({ _sum: { amountCents: null } })) },
     space: { findUnique: vi.fn(async () => ({ organizationId: "organization" })) },
     thread: {
@@ -3058,7 +3089,9 @@ function idleHarness(
       return 1;
     }),
     bot: {
-      findMany: vi.fn().mockResolvedValue([{ id: "bot", thread: { id: "thread" } }]),
+      findMany: vi
+        .fn()
+        .mockResolvedValue([{ id: "bot", userId: "user", thread: { id: "thread" } }]),
     },
   };
   const sandbox = {

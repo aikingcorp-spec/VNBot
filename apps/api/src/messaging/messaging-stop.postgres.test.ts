@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { MessagingInboundMessage } from "@rakazo/adapter-kit";
-import { MessagingDelivery, STOPPED_BY_MESSAGE_NOTE } from "@rakazo/adapters";
+import { MessagingDelivery, STOPPED_BY_MESSAGE_NOTE, stoppedByMessageNote } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -126,7 +126,8 @@ describe.skipIf(!enabled)("a linked owner's stop command (PostgreSQL)", () => {
   const notes = async () =>
     (
       await system.message.findMany({ where: { threadId: identity.threadId, role: "system" } })
-    ).filter((message) => JSON.stringify(message.blocks).includes(STOPPED_BY_MESSAGE_NOTE)).length;
+    ).filter((message) => JSON.stringify(message.blocks).includes(stoppedByMessageNote(null)))
+      .length;
   const userMessages = () =>
     system.message.count({ where: { threadId: identity.threadId, role: "user" } });
 

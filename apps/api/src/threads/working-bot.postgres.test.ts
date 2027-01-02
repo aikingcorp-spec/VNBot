@@ -1,10 +1,5 @@
 import type { SandboxProvider } from "@rakazo/adapter-kit";
-import {
-  cancelThreadRuns,
-  STOPPED_BY_MESSAGE_NOTE,
-  stoppedRoutineNote,
-  stopThreadRuns,
-} from "@rakazo/adapters";
+import { cancelThreadRuns, stoppedRoutineNote, stopThreadRuns } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { ThreadEvents } from "@rakazo/db";
 import {
@@ -294,7 +289,10 @@ describe.skipIf(!enabled)("working bot visibility (PostgreSQL)", () => {
         });
         await prisma.$transaction(cancelThreadRuns(actor, target, { botId: bot.id }));
         expect((await noteTexts()).slice(3).sort()).toEqual(
-          [stoppedRoutineNote("Sample report"), STOPPED_BY_MESSAGE_NOTE].sort(),
+          [
+            'Đã dừng tác vụ "Sample report".',
+            "Đã dừng. Những việc đã làm xong vẫn được giữ nguyên.",
+          ].sort(),
         );
       });
     } finally {

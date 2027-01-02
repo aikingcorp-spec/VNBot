@@ -1,7 +1,7 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ExpirableWaitStatus } from "@rakazo/core";
-import { stuckWorkStatusMessage, waitExpireAfterMs } from "@rakazo/core";
+import { stuckWorkStatusMessage, stuckWorkStatusText, waitExpireAfterMs } from "@rakazo/core";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { lockRows } from "../database/row-locks.js";
@@ -110,9 +110,19 @@ export async function expireStuckRun(
 
   const run = await tx.run.findUniqueOrThrow({
     where: { id: input.runId },
-    select: { spaceId: true, threadId: true, botId: true },
+    select: {
+      spaceId: true,
+      threadId: true,
+      botId: true,
+      userId: true,
+      thread: { select: { memberUserId: true } },
+    },
   });
-  const text = stuckWorkStatusMessage(input.status);
+  const reader = await tx.user.findUnique({
+    where: { id: run.thread.memberUserId ?? run.userId },
+    select: { locale: true },
+  });
+  const text = stuckWorkStatusText(input.status, reader?.locale);
   const blocks: MessageBlock[] = [{ kind: "meta", text }];
   // This notice belongs to the transcript even when the cancelled run is hidden.
   const message = await createThreadMessageInTransaction(tx, {

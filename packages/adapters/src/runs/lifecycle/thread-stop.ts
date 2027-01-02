@@ -5,6 +5,7 @@ import {
   PENDING_HELPER_REPORT,
   parseMessagingCommand,
   runStatusSources,
+  translateServerCopy,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
@@ -23,6 +24,7 @@ import { screenLeaseIdForRun } from "../../computers/computer-execution-lease.js
 import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";
 import { returnHelperOutcome, SUPPRESSED_HELPER_REPORT } from "../../tasks/background-helpers.js";
+import { readUserLocale } from "./run-notifications.js";
 
 type StopTarget =
   | { kind: "bot"; botId: string; threadId: string }
@@ -43,8 +45,21 @@ export function isStopMessage(input: {
 
 export const STOPPED_BY_MESSAGE_NOTE = "Stopped. Anything already done stays done.";
 
-export function stoppedRoutineNote(routineName: string) {
-  return `Stopped the routine "${routineName}".`;
+const catalog = {
+  vi: {
+    [STOPPED_BY_MESSAGE_NOTE]: "Đã dừng. Những việc đã làm xong vẫn được giữ nguyên.",
+    'Stopped the routine "{name}".': 'Đã dừng tác vụ "{name}".',
+  },
+};
+
+export function stoppedByMessageNote(savedLocale: unknown) {
+  return translateServerCopy(savedLocale, catalog, STOPPED_BY_MESSAGE_NOTE);
+}
+
+export function stoppedRoutineNote(routineName: string, savedLocale?: unknown) {
+  return translateServerCopy(savedLocale, catalog, 'Stopped the routine "{name}".', {
+    name: routineName,
+  });
 }
 
 /** A helper card's message, or the specific run selected in the routines list. */
@@ -90,7 +105,7 @@ export async function stopThreadRuns(
  * helper or routine run. Call finishThreadStop after commit.
  */
 export function cancelThreadRuns(
-  actor: Pick<Actor, "spaceId">,
+  actor: Pick<Actor, "spaceId" | "userId">,
   target: StopTarget,
   note?: { botId: string },
   scope?: StopScope,
@@ -189,21 +204,31 @@ export function cancelThreadRuns(
     }
     const named = (run: (typeof cancelled)[number]) =>
       run.trigger === "routine" && run.routine && run.routineId ? run.routine.name : undefined;
+    const routineStopped = cancelled.some((run) => named(run));
+    const messageStopped = note !== undefined && cancelled.some((run) => !named(run));
+    // The person who pressed Stop reads the note.
+    const locale =
+      routineStopped || messageStopped
+        ? await readUserLocale(tx, actor.userId, "stop note user locale")
+        : undefined;
     const routineNotes = [
       ...new Map(
         cancelled.flatMap((run) => {
           const name = named(run);
           return name
-            ? [[run.routineId, { botId: run.botId, text: stoppedRoutineNote(name) }] as const]
+            ? [
+                [
+                  run.routineId,
+                  { botId: run.botId, text: stoppedRoutineNote(name, locale) },
+                ] as const,
+              ]
             : [];
         }),
       ).values(),
     ];
     const notes = [
       ...routineNotes,
-      ...(note && cancelled.some((run) => !named(run))
-        ? [{ botId: note.botId, text: STOPPED_BY_MESSAGE_NOTE }]
-        : []),
+      ...(messageStopped ? [{ botId: note.botId, text: stoppedByMessageNote(locale) }] : []),
     ];
     for (const { botId, text } of notes) {
       const blocks: MessageBlock[] = [{ kind: "meta", text }];

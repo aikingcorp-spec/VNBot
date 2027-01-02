@@ -8,6 +8,7 @@ import {
   MessagingDelivery,
   ScriptedAgentRuntime,
   SendBlueEmulator,
+  stoppedByMessageNote,
 } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -626,7 +627,8 @@ describeMessaging("messaging surface journeys", () => {
       ).filter((row) => row.body === note).length;
     const notes = async () =>
       (await prisma.message.findMany({ where: { threadId: thread.id, role: "system" } })).filter(
-        (message: { blocks: unknown }) => JSON.stringify(message.blocks).includes(note),
+        (message: { blocks: unknown }) =>
+          JSON.stringify(message.blocks).includes(stoppedByMessageNote(null)),
       ).length;
 
     await text("keep working until I stop you", `stop-work-${stamp}`);

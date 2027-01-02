@@ -1,4 +1,5 @@
 import type { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
+import { translateServerCopy } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
@@ -7,7 +8,21 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { readUserLocale } from "../runs/lifecycle/run-notifications.js";
 import { computerChats } from "./computer-status-events.js";
+
+const catalog = {
+  vi: {
+    "No computer hours left. The computer was saved and stopped.":
+      "Đã hết hạn mức máy bot. Máy bot đã được lưu và dừng lại.",
+    "The computer could not be saved and stopped, so it is still running. Recover it to start again from its last save.":
+      "Chưa lưu và dừng được máy bot nên máy vẫn đang chạy. Chọn Khôi phục máy bot để chạy lại từ bản lưu gần nhất.",
+    "The computer's files are too large to save. It will keep running unsaved. Remove large files or files you no longer need so it can be saved.":
+      "Tệp trên máy bot quá lớn nên chưa lưu được. Máy vẫn chạy nhưng chưa được lưu. Hãy xóa bớt tệp lớn hoặc tệp không còn cần để lưu được máy.",
+    "The computer has too many files to save. It will keep running unsaved. Remove large files or files you no longer need so it can be saved.":
+      "Máy bot có quá nhiều tệp nên chưa lưu được. Máy vẫn chạy nhưng chưa được lưu. Hãy xóa bớt tệp lớn hoặc tệp không còn cần để lưu được máy.",
+  },
+};
 
 /** Required in full, so a member's own computer can never be mistaken for a shared one. */
 type NotedComputer = { id: string; spaceId: string; memberBotId: string | null; userId: string };
@@ -40,8 +55,9 @@ export async function postComputerNote(
   clientNonce: string,
   text: string,
 ): Promise<void> {
-  const blocks = [{ kind: "meta" as const, text }];
-  for (const { threadId, botId } of await computerChats(deps.prisma, computer)) {
+  for (const { threadId, botId, readerUserId } of await computerChats(deps.prisma, computer)) {
+    const locale = await readUserLocale(deps.prisma, readerUserId, "computer note user locale");
+    const blocks = [{ kind: "meta" as const, text: translateServerCopy(locale, catalog, text) }];
     try {
       const seq = await deps.prisma.$transaction(async (tx) => {
         const existing = await tx.message.findUnique({

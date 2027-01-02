@@ -4,7 +4,7 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 export async function computerChats(
   prisma: PrismaClient,
   computer: { id: string; memberBotId?: string | null; userId?: string },
-): Promise<Array<{ threadId: string; botId: string }>> {
+): Promise<Array<{ threadId: string; botId: string; readerUserId: string }>> {
   if (computer.memberBotId && computer.userId) {
     const thread = await prisma.thread.findUnique({
       where: {
@@ -15,13 +15,17 @@ export async function computerChats(
       },
       select: { id: true },
     });
-    return thread ? [{ threadId: thread.id, botId: computer.memberBotId }] : [];
+    return thread
+      ? [{ threadId: thread.id, botId: computer.memberBotId, readerUserId: computer.userId }]
+      : [];
   }
   const bots = await prisma.bot.findMany({
     where: { computerId: computer.id },
-    select: { id: true, thread: { select: { id: true } } },
+    select: { id: true, userId: true, thread: { select: { id: true } } },
   });
-  return bots.flatMap((bot) => (bot.thread ? [{ threadId: bot.thread.id, botId: bot.id }] : []));
+  return bots.flatMap((bot) =>
+    bot.thread ? [{ threadId: bot.thread.id, botId: bot.id, readerUserId: bot.userId }] : [],
+  );
 }
 
 export async function announceComputerStatus(
