@@ -686,6 +686,7 @@ export function MessagingSettingsPanel({
                       />
                       <Button
                         size="sm"
+                        disabled={!credentialDraft[connection.id]?.trim()}
                         onClick={() =>
                           void act(async () => {
                             const saved = await rpc.messaging.configuration.set({

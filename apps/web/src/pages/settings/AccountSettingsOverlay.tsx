@@ -220,6 +220,10 @@ export function GeneralSettingsPanels({
   const timezoneSave = useSave({
     save: async (next: string, client) => {
       await onTimezoneChange?.(next, client);
+      queryClient.setQueryData(
+        meRead.queryKey,
+        (current) => current && { ...current, timezone: next },
+      );
       // A zone picked by hand answers the device's prompt too, so it does not ask right after,
       // even when Settings closed while it saved.
       const device = localTimezone();
@@ -227,11 +231,12 @@ export function GeneralSettingsPanels({
         keepTimezone(queryUserId, { device, account: next });
     },
     // Usage is grouped by day in the account's timezone.
-    stale: [queries.usage.breakdown.key()],
+    stale: [meRead.queryKey, queries.usage.breakdown.key()],
     failed: t`Couldn't update your timezone`,
   });
   const timezonePending = timezoneSave.pending;
-  const selectedTimezone = timezone ?? deviceTimezone;
+  const accountTimezone = me?.timezone ?? timezone;
+  const selectedTimezone = accountTimezone ?? deviceTimezone;
 
   function chooseLocale(next: UiLocale) {
     if (next === locale) return;
@@ -244,7 +249,7 @@ export function GeneralSettingsPanels({
   }
 
   function chooseTimezone(next: string) {
-    if (!onTimezoneChange || timezonePending || next === timezone) return;
+    if (!onTimezoneChange || timezonePending || next === accountTimezone) return;
     timezoneSave.run(next);
   }
 
