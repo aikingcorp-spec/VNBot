@@ -555,6 +555,7 @@ export const SERVER_REFUSALS = [
   /*i18n*/ { id: "This revision already has a bot request in progress" },
   /*i18n*/ { id: "This routine can't use your computer." },
   /*i18n*/ { id: "This server cannot use that cloud account" },
+  /*i18n*/ { id: "Bot access changed. Review which bots can use this account and try again." },
   /*i18n*/ { id: "Bot access changed. Review which bots can use this server and try again." },
   /*i18n*/ { id: "This server changed. Review the latest settings and try again." },
   /*i18n*/ { id: "This server changed. Reopen it to edit tool access." },

@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Connection } from "@rakazo/contracts";
+import { sameMcpServerAccess } from "@rakazo/core";
 import { BotAvatar, Checkbox, FieldLabel, SectionHeading } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -19,10 +20,11 @@ export function AppBots({
   /** Says whose bots these are when an app has several accounts. */
   named: boolean;
   disabled: boolean;
-  onChange: (access: Access) => void;
+  onChange: (access: Access & { expectedAccess?: Access }) => void;
 }) {
   const { t } = useLingui();
-  const [pending, setPending] = useState<Access | null>(null);
+  const [pending, setPending] = useState<(Access & { expectedAccess: Access }) | null>(null);
+  const [changed, setChanged] = useState(false);
   const queries = useSpaceQueries();
   const bots = useQuery(queries.bots.list.queryOptions()).data ?? [];
   const allBots = row.allBots !== false;
@@ -30,7 +32,9 @@ export function AppBots({
   if (!bots.length) return null;
   const { displayName } = row;
   function change(next: Access) {
-    if (row.organization && next.allBots !== allBots) setPending(next);
+    setChanged(false);
+    if (row.organization && next.allBots !== allBots)
+      setPending({ ...next, expectedAccess: { allBots, botIds: chosen } });
     else onChange(next);
   }
   const toggle = (id: string) =>
@@ -74,13 +78,18 @@ export function AppBots({
           </Option>
         ))}
       </div>
+      {changed ? (
+        <p role="alert" className="text-body-sm text-destructive">
+          <Trans>Bot access changed. Review which bots can use this account and try again.</Trans>
+        </p>
+      ) : null}
       {pending ? (
         <ConfirmDialog
           title={t`Change access in all Spaces?`}
           description={
             pending.allBots
               ? t`Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces.`
-              : t`Bots in other Spaces will lose access to this account until someone selects them in each Space.`
+              : t`Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space.`
           }
           confirmLabel={t`Change access`}
           confirmDisabled={disabled}
@@ -88,6 +97,10 @@ export function AppBots({
           onCancel={() => setPending(null)}
           onConfirm={() => {
             setPending(null);
+            if (!sameMcpServerAccess(pending.expectedAccess, { allBots, botIds: chosen })) {
+              setChanged(true);
+              return;
+            }
             onChange(pending);
           }}
         />

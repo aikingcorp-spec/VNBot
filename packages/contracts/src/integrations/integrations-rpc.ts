@@ -379,7 +379,9 @@ export const integrationsRpc = {
     list: oc.output(z.array(ConnectionSchema)),
     begin: oc.input(ConnectionBeginInput).output(ConnectionBeginOutput),
     beginForOrganization: oc.input(ConnectionBeginInput).output(ConnectionBeginOutput),
-    setAccess: oc.input(BotAccessInput.extend({ connectionId: Id })).output(ConnectionSchema),
+    setAccess: oc
+      .input(BotAccessInput.extend({ connectionId: Id, expectedAccess: BotAccessInput.optional() }))
+      .output(ConnectionSchema),
     reconnectOrganization: oc.input(z.object({ connectionId: Id })).output(ConnectionBeginOutput),
     complete: oc
       .input(z.object({ connectionId: Id, code: z.string().optional() }))

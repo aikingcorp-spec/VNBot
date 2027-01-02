@@ -781,9 +781,51 @@ it.each([true, false])(
     expect(onChange).toHaveBeenCalledExactlyOnceWith({
       allBots: !allBots,
       botIds: allBots ? ["b"] : [],
+      expectedAccess: { allBots, botIds: allBots ? ["a", "b"] : ["b"] },
     });
   },
 );
+
+it("refuses a stale organization confirmation after another manager narrows access", async () => {
+  api.bots.list.mockResolvedValueOnce([
+    { id: "a", name: "Ada" },
+    { id: "b", name: "Bea" },
+  ]);
+  const onChange = vi.fn();
+  const render = (allBots: boolean) =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <AppBots
+            row={{
+              id: "account",
+              connectorId: "fixture",
+              provider: "mail",
+              displayName: "Team",
+              createdAt: "",
+              capabilities: [],
+              status: "connected",
+              organization: true,
+              allBots,
+              botIds: ["a"],
+            }}
+            disabled={false}
+            named={false}
+            onChange={onChange}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+  await render(true);
+  await vi.waitFor(() => expect(host.querySelectorAll("button")).toHaveLength(3));
+  await act(async () => host.querySelectorAll("button")[1]!.click());
+  expect(host.textContent).toContain("bots you cannot see");
+  await render(false);
+  await act(async () => host.querySelectorAll("button")[3]!.click());
+  expect(onChange).not.toHaveBeenCalled();
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  expect(host.querySelectorAll("button")).toHaveLength(3);
+});
 
 it("keeps edits made while an earlier account rename is saving", async () => {
   const saved = deferred<{ id: string }>();

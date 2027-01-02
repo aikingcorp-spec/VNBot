@@ -320,6 +320,19 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
         connectionId: shared.id,
         botIds: [hidden.id, allowed.id],
       });
+      for (const expectedAccess of [
+        { allBots: true, botIds: [allowed.id, another.id, hidden.id] },
+        { allBots: false, botIds: [allowed.id] },
+      ]) {
+        await expect(
+          owner.setAccess({
+            connectionId: shared.id,
+            expectedAccess,
+            allBots: !expectedAccess.allBots,
+            botIds: expectedAccess.allBots ? [another.id] : [],
+          }),
+        ).rejects.toMatchObject({ code: "CONFLICT" });
+      }
       expect(await member.list()).toContainEqual(
         expect.objectContaining({ id: shared.id, allBots: false, botIds: [allowed.id] }),
       );
