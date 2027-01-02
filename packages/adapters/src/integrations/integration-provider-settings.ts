@@ -31,6 +31,7 @@ import {
   PipedreamConnector,
 } from "../providers/integration/pipedream/pipedream-connector.js";
 import { credentialCacheDigest } from "../secrets/credential-digest.js";
+import { matchesSecretRef } from "../secrets/secret-changes.js";
 
 /** Each provider this build has, with the credentials it takes. */
 export const IntegrationProviderConfigSchema = z.discriminatedUnion("provider", [
@@ -84,7 +85,8 @@ export class IntegrationProviderSettings {
     private readonly owner?: () => Promise<string | null>,
   ) {
     this.secrets.onChange?.((ref) => {
-      for (const [id, entry] of this.cache) if (entry.ciphertext === ref) this.cache.delete(id);
+      for (const [id, entry] of this.cache)
+        if (matchesSecretRef(ref, entry.ciphertext)) this.cache.delete(id);
     });
   }
 
@@ -271,7 +273,7 @@ export class IntegrationProviderSettings {
     let invalidated = false;
     const unsubscribe =
       this.secrets.onChange?.((ref) => {
-        if (ref === row.ciphertext) invalidated = true;
+        if (matchesSecretRef(ref, row.ciphertext)) invalidated = true;
       }) ?? (() => {});
     try {
       const plaintext = await this.secrets.load(row.ciphertext, `integration-provider:${id}`);

@@ -45,7 +45,7 @@ export async function retryArtifactRemoval(
 export async function removeStoredArtifacts(
   artifacts: ArtifactStore,
   jobs: JobPublisher,
-  keys: string[],
+  keys: readonly string[],
   context: AdapterContext,
 ) {
   if (!keys.length) return;

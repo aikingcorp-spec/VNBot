@@ -6,7 +6,7 @@ import * as Clipboard from "expo-clipboard";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { runErrorDiagnostic, runErrorWhatHappened } from "../../lib/cards/run-error-presentation";
+import { runErrorDiagnostic } from "../../lib/cards/run-error-presentation";
 import { useDateLocale } from "../../lib/i18n/i18n";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
@@ -68,7 +68,6 @@ export function RunErrorSheet({
   useEffect(() => setTechnical(false), [details]);
   if (!error) return null;
   const diagnostic = runErrorDiagnostic(error, dateLocale);
-  const whatHappened = runErrorWhatHappened(error);
   const textStyle = { color: tokens.foreground, fontSize: 16, lineHeight: 24 };
   return (
     <RunErrorSheetContainer onClose={onClose} expanded={technical} label={summary ?? error.summary}>
@@ -123,11 +122,6 @@ export function RunErrorSheet({
               <SheetCloseButton onPress={onClose} />
             </View>
           </View>
-          {whatHappened ? (
-            <Text style={{ color: tokens.mutedForeground, fontSize: 15, lineHeight: 21 }}>
-              {whatHappened}
-            </Text>
-          ) : null}
           <RunErrorRecoveryActions action={action} retry={retry} />
           <RunErrorTextAction
             label={t`Technical details`}

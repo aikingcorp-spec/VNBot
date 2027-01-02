@@ -29,6 +29,10 @@ export const COMPUTER_START_FAILED_ERROR = "The computer did not start. Try agai
 export const COMPUTER_PLAN_SIZE_UNAVAILABLE =
   "Máy bot chưa khởi động được ở mức mà gói của bạn cho phép. Bạn thử lại nhé.";
 
+/** The machine has no memory left for this computer, which stayed as it was. */
+export const COMPUTER_MEMORY_FULL_ERROR =
+  "Not enough memory to start this computer. Stop another computer, then try again.";
+
 /** The computer's system can no longer run programs; only Recover rebuilds it. */
 export const COMPUTER_DAMAGED_ERROR =
   "This computer's system is damaged. Recover the computer to rebuild it.";
@@ -48,6 +52,11 @@ export function isComputerAllowanceUsed(message: string | null | undefined): boo
     message === PREPAID_COMPUTER_EXPIRED ||
     message === PREPAID_COMPUTER_EXHAUSTED
   );
+}
+
+/** Whether an error says the account the person connected themselves refused to start a computer. */
+export function isComputerOwnAccountRefused(message: string | null | undefined): boolean {
+  return message?.startsWith(COMPUTER_OWN_ACCOUNT_ERROR) ?? false;
 }
 
 /** Exact token a silent run must emit as its entire final assistant reply. */

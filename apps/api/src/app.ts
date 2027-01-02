@@ -1,4 +1,3 @@
-import { createHmac } from "node:crypto";
 import type {
   AgentRuntime,
   JobPublisher,
@@ -13,6 +12,7 @@ import { isBlockedAuthPath } from "@rakazo/auth";
 import { LOCAL_SETTINGS_TOKEN_HEADER, WEB_APP_NOT_INCLUDED } from "@rakazo/contracts";
 import { withPortalFrameAncestor } from "@rakazo/contracts/content-security-policy";
 import { ACTIVE_RUN_STATUSES, remoteSeatPolicy, settleWithTimeout } from "@rakazo/core";
+import { deriveKey } from "@rakazo/core/node/signed-token";
 import type { PrismaClient } from "@rakazo/db";
 import { accountPreferencesChangesScope, remoteDeviceKeyFor, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
@@ -71,6 +71,9 @@ import { mountWebhookHttpRoutes } from "./webhooks/webhook.js";
 
 // A stop that hands runs back is allowed 30 seconds before the process is killed.
 const REQUEST_DRAIN_MS = 20_000;
+// Leave a margin before trackConnections' hard socket destroy so 1001 close frames land.
+const DEVICE_DRAIN_MS = 15_000;
+
 export interface AppHandles extends AppLifecycle {
   app: Hono;
   prisma: PrismaClient;
@@ -137,6 +140,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     stopBillingSweeps,
     stopOrganizationDeletions,
     stopExpiringSignInNotices,
+    stopExpiredUploadPartCleanup,
     reconciler,
     oauthTokenUpgrade,
     mcpArgsMove,
@@ -378,9 +382,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       forwardSecret: userDeviceSecret,
       browserEgressEnabled,
       publishSpaceChange: events.publishSpaceChange,
-      pairingSecret: createHmac("sha256", env.encryptionKey)
-        .update("rakazo:user-device-pair:v1")
-        .digest("hex"),
+      pairingSecret: deriveKey(env.encryptionKey, "rakazo:user-device-pair:v1").toString("hex"),
       session: async (request) => {
         const found = await readSession(request);
         return found ? { userId: found.user.id, sessionId: found.session.id } : null;
@@ -545,18 +547,27 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         const stoppingSeats = bestEffort("stop seat worker", seatWorker?.stop());
         // Aborted runs and live phone calls hand themselves back while realtime is still open.
         const runsStopped = Promise.all([runs?.stop(), phoneCalls.drain()]);
+        const devicesClosed = userDeviceHub?.close(
+          options.letRunsFinish
+            ? { graceMs: DEVICE_DRAIN_MS, signal: runDrain.signals.shutdownSignal }
+            : undefined,
+        );
         // The next release polls for chat messages now; replies from turns still running send.
         await messagingRuntime?.stopReceiving();
         await options.connectionsClosed;
         // Handlers still running would otherwise query the pool after it ends.
         const requestsSettled = settleWithTimeout(inFlight.settled(), REQUEST_DRAIN_MS);
         auth.disposeOidcDiscovery();
-        await userDeviceHub?.close();
+        await devicesClosed;
         await oauthLogins.abortAll();
         await stopStorageWarnings?.();
         await stopBillingSweeps();
         const cacheCleanup = await stoppingHomeCleanup;
-        await Promise.all([stopOrganizationDeletions(), stopExpiringSignInNotices()]);
+        await Promise.all([
+          stopOrganizationDeletions(),
+          stopExpiringSignInNotices(),
+          stopExpiredUploadPartCleanup(),
+        ]);
         remoteConnector?.stop();
         await localPresence?.stop();
         await reconciler?.stop();

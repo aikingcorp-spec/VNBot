@@ -9,6 +9,7 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 ### Sửa lỗi
 
 - **Kết nối ứng dụng khi mở từ xa:** mở VNBot qua app.vnbot.run, hoặc qua địa chỉ phụ mà người tự cài đã khai báo, thì bấm **Kết nối OAuth** đăng nhập được. Trước đây bị từ chối với dòng "The sign-in address does not match".
+- **Hướng dẫn người mới chỉ chạy một lần:** xem xong hoặc bỏ qua rồi thì mở bằng máy khác cũng không hiện lại trong chat riêng.
 - **Lần đầu trên điện thoại:** thẻ hướng dẫn không còn đè lên gợi ý khi nội dung vừa dài ra. Trước đó gợi ý cuối có lúc bị che.
 - **Kết nối ứng dụng dễ hơn:** ứng dụng đã biết sẵn, như Intercom hay Stripe, chỉ cần bấm đăng nhập. Địa chỉ và kiểu xác thực nằm trong **Nâng cao**. Trước đó bấm vào là ra ngay form máy chủ MCP.
 - **Tích hợp bằng tiếng Việt:** gần 60 ứng dụng có thêm dòng mô tả tiếng Việt, cả khi tìm kiếm.

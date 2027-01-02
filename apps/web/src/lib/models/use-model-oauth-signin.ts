@@ -52,9 +52,11 @@ export function useModelOAuthSignIn(options: {
   const [oauth, setOauth] = useState<ModelOAuthBegin | null>(null);
   const [pasteCode, setPasteCode] = useState("");
   const [oauthPending, setOauthPending] = useState(false);
+  const [submittingCode, setSubmittingCode] = useState(false);
   const oauthAbortRef = useRef<AbortController | null>(null);
   const oauthLoginIdRef = useRef<string | null>(null);
   const stopReason = useRef(new WeakMap<AbortController, ModelSignInCancelReason>()).current;
+  const startingKey = useRef<string | null>(null);
   const openingRef = useRef<ModelOAuthBegin | null>(null);
   const oauthCodeSubmittingRef = useRef(false);
   const expiredLoginIdRef = useRef<string | null>(null);
@@ -89,6 +91,7 @@ export function useModelOAuthSignIn(options: {
   function cancelOAuthAttempt(reason: ModelSignInCancelReason = "cancelled", resetState = true) {
     if (oauthAbortRef.current) stopReason.set(oauthAbortRef.current, reason);
     releaseOAuthCapture();
+    startingKey.current = null;
     oauthCodeSubmittingRef.current = false;
     const loginId = oauthLoginIdRef.current;
     oauthLoginIdRef.current = null;
@@ -96,6 +99,8 @@ export function useModelOAuthSignIn(options: {
       if (resetState) {
         setOauth(null);
         setOauthPending(false);
+        setSubmittingCode(false);
+        setPasteCode("");
       }
     });
     if (loginId) endLogin(loginId, reason);
@@ -124,6 +129,7 @@ export function useModelOAuthSignIn(options: {
     if (controller.signal.aborted) return;
     oauthLoginIdRef.current = null;
     setOauth(null);
+    setPasteCode("");
     // Keep post-connect UI work outside the OAuth try/catch so a refresh failure
     // is not reported as a failed sign-in (finishOAuth already persisted).
     try {
@@ -142,7 +148,7 @@ export function useModelOAuthSignIn(options: {
     const code = (captured ?? pasteCode).trim();
     if (!controller || !code || !isCurrent(attempt, controller)) return;
     oauthCodeSubmittingRef.current = true;
-    setPasteCode("");
+    setSubmittingCode(true);
     onClearErrorRef.current?.();
     let submitted = false;
     let retryable = false;
@@ -174,6 +180,7 @@ export function useModelOAuthSignIn(options: {
       // its submitting guard or the newer desktop callback is dropped.
       if (oauthAbortRef.current === controller) {
         oauthCodeSubmittingRef.current = false;
+        setSubmittingCode(false);
       }
       if (!retryable && oauthAbortRef.current === controller) {
         // Only drop this attempt's listener — a newer sign-in may already own the ref.
@@ -242,7 +249,18 @@ export function useModelOAuthSignIn(options: {
   }
 
   async function startSubscriptionSignIn(begin: ModelOAuthSignInBegin) {
+    const key = JSON.stringify([
+      begin.provider,
+      begin.credentialId,
+      begin.modelId,
+      begin.thinkingLevel,
+      begin.makeDefault,
+      begin.scope,
+      begin.label,
+    ]);
+    if (startingKey.current === key) return;
     if (oauthAbortRef.current) cancelOAuthAttempt("replaced");
+    startingKey.current = key;
     reportedStepsRef.current.clear();
     expiredLoginIdRef.current = null;
     onClearErrorRef.current?.();
@@ -277,6 +295,7 @@ export function useModelOAuthSignIn(options: {
         return login;
       };
       let login = await beginRequest(!browser?.open);
+      if (oauthAbortRef.current === controller) startingKey.current = null;
       if (!login || !isCurrent(login, controller)) return;
       setPasteCode("");
       setOauth(login);
@@ -338,6 +357,7 @@ export function useModelOAuthSignIn(options: {
       onErrorRef.current(errorText(err, "Could not start sign-in"));
       setOauth(null);
     } finally {
+      if (oauthAbortRef.current === controller) startingKey.current = null;
       if (!waitingForCode) {
         if (oauthAbortRef.current === controller) releaseOAuthCapture();
         finishModelOAuthAttempt(oauthAbortRef, controller, () => setOauthPending(false));
@@ -368,6 +388,7 @@ export function useModelOAuthSignIn(options: {
     pasteCode,
     setPasteCode,
     oauthPending,
+    submittingCode,
     cancelOAuthAttempt,
     reportSignInStep,
     reopenOAuthPage: oauth && nativeOpener(oauth) ? reopenOAuthPage : undefined,

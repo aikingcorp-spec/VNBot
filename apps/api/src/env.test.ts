@@ -201,9 +201,24 @@ describe("loadEnv", () => {
     }
   });
 
-  it("defaults uploads to 50 MiB and parses a configured limit", () => {
-    expect(loadEnv(base).maxUploadSizeBytes).toBe(50 * 1024 * 1024);
-    expect(loadEnv({ ...base, MAX_UPLOAD_SIZE_MB: "" }).maxUploadSizeBytes).toBe(50 * 1024 * 1024);
+  it("keeps hosted upload and workspace limits unless configured by the operator", () => {
+    const hosted = {
+      ...base,
+      VNBOT_HOSTED_PREPAID: "1",
+      MAX_UPLOAD_SIZE_MB: "",
+      WORKSPACE_SAVE_MAX_GB: " ",
+    };
+    const defaults = loadEnv(hosted);
+    expect(defaults.maxUploadSizeBytes).toBe(50 * 1024 ** 2);
+    expect(defaults.workspaceSaveLimits.maxBytes).toBe(5 * 1024 ** 3);
+    const configured = loadEnv({ ...hosted, MAX_UPLOAD_SIZE_MB: "60", WORKSPACE_SAVE_MAX_GB: "8" });
+    expect(configured.maxUploadSizeBytes).toBe(60 * 1024 ** 2);
+    expect(configured.workspaceSaveLimits.maxBytes).toBe(8 * 1024 ** 3);
+  });
+
+  it("defaults uploads to 250 MiB and parses a configured limit", () => {
+    expect(loadEnv(base).maxUploadSizeBytes).toBe(250 * 1024 * 1024);
+    expect(loadEnv({ ...base, MAX_UPLOAD_SIZE_MB: "" }).maxUploadSizeBytes).toBe(250 * 1024 * 1024);
     expect(loadEnv({ ...base, MAX_UPLOAD_SIZE_MB: " 25 " }).maxUploadSizeBytes).toBe(
       25 * 1024 * 1024,
     );
@@ -212,13 +227,13 @@ describe("loadEnv", () => {
   it.each(["0", "1e3", "9007199254740991"])("rejects invalid upload limit %s", (value) => {
     expect(() => loadEnv({ ...base, MAX_UPLOAD_SIZE_MB: value })).toThrow("MAX_UPLOAD_SIZE_MB");
   });
-  it("keeps the 5 GiB computer save limit unless configured", () => {
+  it("keeps the 20 GiB computer save limit unless configured", () => {
     expect(loadEnv(base).workspaceSaveLimits).toEqual({
-      maxBytes: 5 * 1024 ** 3,
+      maxBytes: 20 * 1024 ** 3,
       maxFiles: 1_000_000,
     });
-    expect(loadEnv({ ...base, WORKSPACE_SAVE_MAX_GB: "20" }).workspaceSaveLimits.maxBytes).toBe(
-      20 * 1024 ** 3,
+    expect(loadEnv({ ...base, WORKSPACE_SAVE_MAX_GB: "40" }).workspaceSaveLimits.maxBytes).toBe(
+      40 * 1024 ** 3,
     );
   });
 
@@ -288,14 +303,12 @@ describe("loadEnv", () => {
       ...base,
       SANDBOX_PROVIDER: "daytona",
       DAYTONA_API_KEY: "test-daytona-key",
-      DAYTONA_API_URL: "https://daytona.test/api",
       DAYTONA_TARGET: "test-target",
     });
     expect(env).toMatchObject({
       sandboxProvider: "daytona",
       sandboxOptions: {
         daytonaApiKey: "test-daytona-key",
-        daytonaApiUrl: "https://daytona.test/api",
         daytonaTarget: "test-target",
       },
     });
@@ -448,6 +461,11 @@ describe("loadEnv", () => {
     expect(loadEnv({ ...base, EXPO_ACCESS_TOKEN: " fake-expo-token " }).expoAccessToken).toBe(
       "fake-expo-token",
     );
+  });
+
+  it("keeps push previews on unless they are turned off", () => {
+    expect(loadEnv(base).pushPreviewsEnabled).toBe(true);
+    expect(loadEnv({ ...base, PUSH_PREVIEWS_ENABLED: "false" }).pushPreviewsEnabled).toBe(false);
   });
 
   it("loads SMTP configuration and keeps the email emulator out of production", () => {

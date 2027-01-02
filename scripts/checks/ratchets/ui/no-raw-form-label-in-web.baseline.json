@@ -1,6 +1,7 @@
 {
   "apps/web/src/components/billing/enterprise/DemoCheckout.tsx": 1,
   "apps/web/src/components/billing/enterprise/PhoneTrialDialog.tsx": 2,
+  "apps/web/src/components/account/SignupSurvey.tsx": 2,
   "apps/web/src/components/computers/ComputerHomeVersions.tsx": 1,
   "apps/web/src/components/pages/SharePopover.tsx": 2,
   "apps/web/src/pages/onboarding/model-step.tsx": 4,

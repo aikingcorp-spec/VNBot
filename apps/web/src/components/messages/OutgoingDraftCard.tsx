@@ -158,13 +158,14 @@ export function OutgoingDraftCard({
                     ? (recipient[field] ?? "")
                     : "";
               const fieldId = `${id}-${field}`;
+              const editable = open && (field !== "to" || !draft.fixedRecipient);
               const issue =
-                open && isEmail
+                editable && isEmail
                   ? emailAddressIssueLabel(emailAddressListIssue(value, field !== "to"))
                   : undefined;
               return (
                 <div key={field}>
-                  {open ? (
+                  {editable ? (
                     <Label
                       htmlFor={fieldId}
                       className="text-body-sm font-normal text-muted-foreground"
@@ -174,7 +175,7 @@ export function OutgoingDraftCard({
                   ) : (
                     <span className="text-body-sm text-muted-foreground">{label}</span>
                   )}
-                  {open ? (
+                  {editable ? (
                     <Textarea
                       id={fieldId}
                       rows={1}

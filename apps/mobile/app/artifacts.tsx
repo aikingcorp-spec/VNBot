@@ -9,7 +9,7 @@ import {
   useRouter,
 } from "expo-router";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LayoutChangeEvent, ScrollViewInstance } from "react-native";
 import {
   Alert,
@@ -25,6 +25,7 @@ import { BotAvatar } from "../components/bots/bot-avatar";
 import { NativeSegmentedControl } from "../components/native/native-segmented-control";
 import { NativeSymbol } from "../components/native/native-symbol";
 import { EmptyState } from "../components/ui/empty-state";
+import { ErrorText } from "../components/ui/error-text";
 import { LoadingIndicator } from "../components/ui/loading-indicator";
 import type { MobileBot } from "../lib/api/mobile-types";
 import { useSpaceChanges } from "../lib/api/roster-signals";
@@ -295,74 +296,81 @@ export default function ArtifactsScreen() {
     void load(activeBotId, madeByBots, "replace");
   }, [activeBotId, madeByBots, load]);
 
+  const showFilters =
+    items === null || items.length > 0 || madeByBots || activeBotId !== null || queryActive;
+
   return (
     <View style={[styles.screen, { paddingBottom: contentBottomInset }]}>
       <FlatList<MobileArtifactSummary>
         ListHeaderComponent={
-          <View>
-            <View style={styles.sourceControl}>
-              <NativeSegmentedControl
-                accessibilityLabel={t`Filter by who made it`}
-                value={madeByBots ? "bots" : "all"}
-                onChange={(value) => setMadeByBots(value === "bots")}
-                options={[
-                  { value: "all" as const, label: t`All files` },
-                  { value: "bots" as const, label: t`Made by bots` },
-                ]}
-              />
-            </View>
-            <ScrollView
-              ref={chipsScrollRef}
-              onLayout={(event) => {
-                initialChipLayout.current.viewportWidth = event.nativeEvent.layout.width;
-                revealInitialChip();
-              }}
-              onContentSizeChange={(width) => {
-                initialChipLayout.current.contentWidth = width;
-                revealInitialChip();
-              }}
-              horizontal
-              contentInsetAdjustmentBehavior="never"
-              showsHorizontalScrollIndicator={false}
-              style={styles.chipsScroll}
-              contentContainerStyle={styles.chipsRow}
-            >
-              <Chip
-                label={t`All bots`}
-                active={activeBotId === null}
-                onPress={() => setActiveBotId(null)}
-              />
-              {(bots ?? []).map((bot) => (
-                <Chip
-                  key={bot.id}
-                  onLayout={
-                    bot.id === botId && activeBotId === botId
-                      ? (event) => {
-                          initialChipLayout.current.chip = event.nativeEvent.layout;
-                          revealInitialChip();
-                        }
-                      : undefined
-                  }
-                  label={bot.name}
-                  active={activeBotId === bot.id}
-                  onPress={() => setActiveBotId(bot.id)}
-                  avatar={
-                    <BotAvatar
-                      color={bot.color}
-                      avatarSet={bot.avatarSet}
-                      identity={bot.id}
-                      size={16}
+          showFilters || (items !== null && refreshError) ? (
+            <View>
+              {showFilters ? (
+                <>
+                  <View style={styles.sourceControl}>
+                    <NativeSegmentedControl
+                      accessibilityLabel={t`Filter by who made it`}
+                      value={madeByBots ? "bots" : "all"}
+                      onChange={(value) => setMadeByBots(value === "bots")}
+                      options={[
+                        { value: "all" as const, label: t`All files` },
+                        { value: "bots" as const, label: t`Made by bots` },
+                      ]}
                     />
-                  }
-                />
-              ))}
-            </ScrollView>
-            {items !== null && refreshError ? (
-              <Text accessibilityRole="alert" style={[styles.empty, styles.refreshError]}>
-                {refreshError}
-              </Text>
-            ) : null}
-          </View>
+                  </View>
+                  <ScrollView
+                    ref={chipsScrollRef}
+                    onLayout={(event) => {
+                      initialChipLayout.current.viewportWidth = event.nativeEvent.layout.width;
+                      revealInitialChip();
+                    }}
+                    onContentSizeChange={(width) => {
+                      initialChipLayout.current.contentWidth = width;
+                      revealInitialChip();
+                    }}
+                    horizontal
+                    contentInsetAdjustmentBehavior="never"
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.chipsScroll}
+                    contentContainerStyle={styles.chipsRow}
+                  >
+                    <Chip
+                      label={t`All bots`}
+                      active={activeBotId === null}
+                      onPress={() => setActiveBotId(null)}
+                    />
+                    {(bots ?? []).map((bot) => (
+                      <Chip
+                        key={bot.id}
+                        onLayout={
+                          bot.id === botId && activeBotId === botId
+                            ? (event) => {
+                                initialChipLayout.current.chip = event.nativeEvent.layout;
+                                revealInitialChip();
+                              }
+                            : undefined
+                        }
+                        label={bot.name}
+                        active={activeBotId === bot.id}
+                        onPress={() => setActiveBotId(bot.id)}
+                        avatar={
+                          <BotAvatar
+                            color={bot.color}
+                            avatarSet={bot.avatarSet}
+                            identity={bot.id}
+                            size={16}
+                          />
+                        }
+                      />
+                    ))}
+                  </ScrollView>
+                </>
+              ) : null}
+              {items !== null && refreshError ? (
+                <ErrorText style={[styles.empty, styles.refreshError]}>{refreshError}</ErrorText>
+              ) : null}
+            </View>
+          ) : undefined
         }
         style={[styles.listView, sideInsets]}
         contentInsetAdjustmentBehavior="automatic"
@@ -469,7 +477,33 @@ function Chip({
   );
 }
 
-function ArtifactRow({
+function artifactRowSymbol(mimeType: string): {
+  ios:
+    | "photo"
+    | "film"
+    | "doc.richtext"
+    | "doc.zipper"
+    | "chevron.left.forwardslash.chevron.right"
+    | "doc.text";
+  android:
+    | "image-outline"
+    | "videocam-outline"
+    | "document-outline"
+    | "archive-outline"
+    | "code-slash-outline"
+    | "document-text-outline";
+} {
+  if (mimeType.startsWith("image/")) return { ios: "photo", android: "image-outline" };
+  if (mimeType.startsWith("video/")) return { ios: "film", android: "videocam-outline" };
+  if (mimeType === "application/pdf") return { ios: "doc.richtext", android: "document-outline" };
+  if (mimeType === "application/zip" || mimeType.includes("compressed"))
+    return { ios: "doc.zipper", android: "archive-outline" };
+  if (mimeType === "text/html")
+    return { ios: "chevron.left.forwardslash.chevron.right", android: "code-slash-outline" };
+  return { ios: "doc.text", android: "document-text-outline" };
+}
+
+const ArtifactRow = memo(function ArtifactRow({
   item,
   bot,
   onPress,
@@ -515,7 +549,13 @@ function ArtifactRow({
         <View style={styles.rowFooter}>
           {bot ? (
             <>
-              <BotAvatar color={bot.color} avatarSet={bot.avatarSet} identity={bot.id} size={14} />
+              <BotAvatar
+                color={bot.color}
+                avatarSet={bot.avatarSet}
+                identity={bot.id}
+                size={14}
+                frozen
+              />
               <Text style={styles.rowBotName} numberOfLines={1}>
                 {bot.name}
               </Text>
@@ -526,7 +566,7 @@ function ArtifactRow({
       </View>
     </Pressable>
   );
-}
+});
 
 function createStyles() {
   const tokens = mobileTokens();
@@ -566,7 +606,7 @@ function createStyles() {
       paddingHorizontal: 24,
       paddingTop: 8,
     },
-    refreshError: { color: tokens.destructive, paddingBottom: 8 },
+    refreshError: { paddingBottom: 8 },
     footer: { paddingVertical: 20 },
     row: { flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
     rowPressed: { opacity: 0.6 },

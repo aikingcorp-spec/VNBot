@@ -26,10 +26,10 @@ import {
   SettingsInputRow,
   SettingsRow,
 } from "../components/settings/settings-group";
+import { ErrorText } from "../components/ui/error-text";
 import { LoadFailure } from "../components/ui/load-failure";
 import { useSpaceChanges } from "../lib/api/roster-signals";
 import { errorText } from "../lib/api/user-error";
-import { mobileTokens } from "../lib/appearance/appearance";
 import { useDateLocale } from "../lib/i18n/i18n";
 import { useSideInsets } from "../lib/layout/side-insets";
 import { useRecordingAccount } from "../lib/meetings/recording-device";
@@ -216,9 +216,7 @@ function OnlineMeetings({
           onRetry={() => void list.refetch({ cancelRefetch: false })}
         />
       ) : errorMessage ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {errorMessage}
-        </Text>
+        <ErrorText>{errorMessage}</ErrorText>
       ) : null}
       {calendarAvailable && calendar.data?.available ? (
         <SettingsGroup>
@@ -252,52 +250,82 @@ function OnlineMeetings({
       ) : null}
       {!list.error && list.data?.meetings.length ? (
         <SettingsGroup accessibilityLabel={t`Recent meetings`}>
-          {list.data.meetings.map((meeting) => {
-            const canRead = meeting.transcriptAvailable;
-            const canLeave = canLeaveMeeting(meeting.status);
-            const time =
-              canRead || !canLeave ? meetingTime(meeting.createdAt, dateLocale) : undefined;
-            return (
-              <SettingsRow
-                key={meeting.id}
-                title={meetingPlatformLabel(meeting.platform)}
-                detail={
-                  meeting.error
-                    ? meetingSessionError(meeting.error)
-                    : canRead
-                      ? time
-                      : meetingStatusLabel(meeting.status)
-                }
-                value={canRead ? undefined : time}
-                chevron={canRead ? "right" : undefined}
-                accessibilityRole={canRead ? "button" : undefined}
-                accessibilityHint={canRead ? t`View transcript` : undefined}
-                onPress={
-                  canRead
-                    ? () =>
-                        router.push({
-                          pathname: "/meeting-transcript",
-                          params: { id: meeting.id, botId },
-                        })
-                    : undefined
-                }
-                trailing={
-                  canLeave ? (
-                    <NativeActionButton
-                      label={t`Leave meeting`}
-                      prominence="secondary"
-                      size="compact"
-                      disabled={busy}
-                      onPress={() => leave.run(meeting.id)}
-                    />
-                  ) : undefined
-                }
-              />
-            );
-          })}
+          {list.data.meetings.map((meeting) => (
+            <MeetingHistoryRow
+              key={meeting.id}
+              meeting={meeting}
+              botId={botId}
+              dateLocale={dateLocale}
+              busy={busy}
+              onLeave={() => leave.run(meeting.id)}
+            />
+          ))}
         </SettingsGroup>
       ) : null}
     </ScrollView>
+  );
+}
+
+function MeetingHistoryRow({
+  meeting,
+  botId,
+  dateLocale,
+  busy,
+  onLeave,
+}: {
+  meeting: {
+    id: string;
+    platform: Parameters<typeof meetingPlatformLabel>[0];
+    status: Parameters<typeof canLeaveMeeting>[0] & Parameters<typeof meetingStatusLabel>[0];
+    transcriptAvailable: boolean;
+    createdAt: number;
+    error?: string | null;
+  };
+  botId: string;
+  dateLocale: string;
+  busy: boolean;
+  onLeave: () => void;
+}) {
+  const { t } = useLingui();
+  const router = useRouter();
+  const canRead = meeting.transcriptAvailable;
+  const canLeave = canLeaveMeeting(meeting.status);
+  const time = canRead || !canLeave ? meetingTime(meeting.createdAt, dateLocale) : undefined;
+  return (
+    <SettingsRow
+      title={meetingPlatformLabel(meeting.platform)}
+      detail={
+        meeting.error
+          ? meetingSessionError(meeting.error)
+          : canRead
+            ? time
+            : meetingStatusLabel(meeting.status)
+      }
+      value={canRead ? undefined : time}
+      chevron={canRead ? "right" : undefined}
+      accessibilityRole={canRead ? "button" : undefined}
+      accessibilityHint={canRead ? t`View transcript` : undefined}
+      onPress={
+        canRead
+          ? () =>
+              router.push({
+                pathname: "/meeting-transcript",
+                params: { id: meeting.id, botId },
+              })
+          : undefined
+      }
+      trailing={
+        canLeave ? (
+          <NativeActionButton
+            label={t`Leave meeting`}
+            prominence="secondary"
+            size="compact"
+            disabled={busy}
+            onPress={onLeave}
+          />
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -327,6 +355,5 @@ function createStyles() {
     },
     content: { padding: 16, gap: 16 },
     note: { color: native.secondaryLabel },
-    error: { color: mobileTokens().destructive },
   });
 }

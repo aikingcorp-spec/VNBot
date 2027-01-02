@@ -4,6 +4,7 @@ import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import { lockRows } from "../database/row-locks.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
 import { cancelRunsInTransaction, runsForChatClear } from "../runs/cancel-runs.js";
 import { publishSpaceChange } from "../spaces/space-changes.js";
@@ -19,12 +20,11 @@ export async function clearThreadHistory(
 ): Promise<ClearThreadResult> {
   const committed = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     // Group before thread, the order every group writer uses (see lockSpaceGroup).
-    if (input.groupId) {
-      await tx.$queryRaw`
-        SELECT id FROM chat_groups
-        WHERE id = ${input.groupId} AND "spaceId" = ${input.spaceId}
-        FOR NO KEY UPDATE`;
-    }
+    await lockRows(
+      tx,
+      { chat_groups: input.groupId },
+      { mode: "noKeyUpdate", spaceId: input.spaceId },
+    );
     const thread = await tx.thread.update({
       where: {
         id: input.threadId,

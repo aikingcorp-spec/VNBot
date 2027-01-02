@@ -96,6 +96,16 @@ describe("task catalog", () => {
       ]),
     );
     expect(result.guidance).toBe(TASK_CATALOG_GUIDANCE);
+    const restricted = await taskCatalogFromTool(
+      { prisma: prisma as never },
+      {
+        spaceId: "space-1",
+        botId: "bot-1",
+        userId: "user-1",
+        botScope: { allSkills: false, allowedSkillIds: [] },
+      },
+    );
+    expect(restricted.skills).toEqual([]);
   });
 
   it("lists a group run's routines from every chat and marks the ones posting there", async () => {

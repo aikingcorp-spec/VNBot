@@ -22,6 +22,20 @@ export type SignupSurveyRole = z.infer<typeof SignupSurveyRoleSchema>;
 
 export const SIGNUP_SURVEY_USES = ["personal", "work", "both"] as const;
 export const SIGNUP_SURVEY_TEAM_SIZES = ["1", "2-10", "11-50", "51-200", "201+"] as const;
+export const SIGNUP_SURVEY_SOURCES = [
+  "search",
+  "ai",
+  "x",
+  "youtube",
+  "instagram",
+  "tiktok",
+  "facebook",
+  "reddit",
+  "github",
+  "app-store",
+  "friend",
+  "other",
+] as const;
 export const SIGNUP_SURVEY_REASON_MAX = 2000;
 export const SIGNUP_SURVEY_SOURCE_MAX = 500;
 export const SIGNUP_SURVEY_BUSINESS_URL_MAX = 2000;
@@ -160,11 +174,22 @@ export function signupWalkthrough(raw: string | null | undefined, use: SignupSur
 }
 
 export type SignupSurveyTeamSize = (typeof SIGNUP_SURVEY_TEAM_SIZES)[number];
+export type SignupSurveySource = (typeof SIGNUP_SURVEY_SOURCES)[number];
 
 export const SIGNUP_SURVEY_TEAM_SIZE_CHOICES = SIGNUP_SURVEY_TEAM_SIZES.map((key) => ({
   key,
   label: signupSurveyTeamSizeLabel(key),
 }));
+
+/** Resolves a preset source choice and optional custom "Other" text into the stored source string. */
+export function signupSurveySourceValue(
+  choice: SignupSurveySource | undefined,
+  customSource: string,
+): string {
+  if (!choice) return "";
+  if (choice === "other") return customSource.trim() || "other";
+  return choice;
+}
 
 const EMAIL_TOKEN = /^[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}$/u;
 const NON_EMAIL_RUN = /([^\p{L}\p{N}._%+@-]+)/u;

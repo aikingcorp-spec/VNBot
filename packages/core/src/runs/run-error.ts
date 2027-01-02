@@ -4,6 +4,7 @@ import {
   COMPUTER_ALLOWANCE_USED_ERROR,
   COMPUTER_DAMAGED_ERROR,
   COMPUTER_DISK_TOO_LARGE_ERROR,
+  COMPUTER_MEMORY_FULL_ERROR,
   COMPUTER_OWN_ACCOUNT_ERROR,
   COMPUTER_PLAN_SIZE_UNAVAILABLE,
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
@@ -17,6 +18,7 @@ import {
   providerRateLimitResetAt,
   TRIAL_COMPUTER_OVERLOADED,
 } from "@rakazo/contracts";
+import { errorMessage } from "../primitives/user-error.js";
 import {
   asRecord,
   diagnosticSignal,
@@ -158,7 +160,7 @@ const SERVER_FILE_PATH =
  * nothing of the query.
  */
 export function userRunError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorMessage(error);
   if (
     (error instanceof Error && /^(?:Prisma|DriverAdapter)/.test(error.name)) ||
     DATABASE_ERROR.test(message)
@@ -204,6 +206,7 @@ const APP_RUN_ERRORS = new Set([
   TRIAL_COMPUTER_OVERLOADED,
   COMPUTER_PLAN_SIZE_UNAVAILABLE,
   COMPUTER_START_FAILED_ERROR,
+  COMPUTER_MEMORY_FULL_ERROR,
   COMPUTER_DAMAGED_ERROR,
   COMPUTER_DISK_TOO_LARGE_ERROR,
   COMPUTER_RECOVERY_REQUIRED_ERROR,
@@ -304,7 +307,7 @@ const MALFORMED_KEY_HEADER =
 
 /** The provider says the selected model is gone or cannot serve this kind of request. */
 const MODEL_UNAVAILABLE =
-  /^(?:unsupported|unknown|unrecognized)[ _-]model\b(?![ :]+(?:parameters?|fields?|options?|settings?)\b)|\bmodel\b(?:(?!\.\s)[\s\S]){0,80}?\b(?:not found|does not exist|unavailable|not available|not supported|isn['\u2019]t supported|(?:is|has been) deprecated|does(?: not|n['\u2019]t) support|requires the use of|requires [\w -]{1,30}\bregions?|is hosted outside\b|is not a chat model|only supports (?:the )?(?:\/|[\w ./-]{1,40}\b(?:endpoint|API)\b))|\bnot supported (?:with|by|for) (?:this|the) model\b|^feature 'tool calls' is not (?:currently )?supported\b|^Invalid inference request\. Check the model's supported parameters\b|\bDEGRADED function cannot be invoked\b/i;
+  /^(?:unsupported|unknown|unrecognized)[ _-]model\b(?![ :]+(?:parameters?|fields?|options?|settings?)\b)|\bmodel\b(?:(?!\.\s)[\s\S]){0,80}?\b(?:not found|does not exist|unavailable|not available|not supported|isn['\u2019]t supported|(?:is|has been) deprecated|does(?: not|n['\u2019]t) support|requires the use of|requires [\w -]{1,30}\bregions?|is hosted outside\b|is not a chat model|only supports (?:the )?(?:\/|[\w ./-]{1,40}\b(?:endpoint|API)\b))|\bnot supported (?:with|by|for) (?:this|the) model\b|^feature 'tool calls' is not (?:currently )?supported\b|^Invalid inference request\. Check the model's supported parameters\b|\bDEGRADED function cannot be invoked\b|\bthe provided model identifier is invalid\b/i;
 
 const PROVIDER_LIMIT_SUMMARIES = {
   request:
@@ -633,6 +636,16 @@ function classifyRunError(
       kind: "auth",
     };
   }
+  if (/^Azure OpenAI base URL is required\b/i.test(trimmed)) {
+    return {
+      summary: translate("{provider} rejected the API key. Check your connection settings.", {
+        provider: translate("Your model provider"),
+      }),
+      details,
+      recovery: "connection",
+      kind: "auth",
+    };
+  }
   const parsed = readProviderError(trimmed);
   const { record, payload, message, status } = parsed;
   const limit = providerRequestLimit(parsed);
@@ -685,7 +698,7 @@ function classifyRunError(
       providerMessage: message,
     };
   }
-  const metadata = asRecord(payload.metadata ?? record.metadata);
+  const metadata = asRecord(payload.metadata ?? record.metadata) ?? {};
   const signals = [
     message,
     diagnosticSignal(metadata),
@@ -867,7 +880,8 @@ function classifyRunError(
     payload.code === "model_terms_required" ||
     (status === 400 && /^Model \S+ (?:is not|isn['’]t) included in /i.test(message)) ||
     (!(status !== undefined && status >= 500) &&
-      /\b(?:trains?|training) on (?:request|prompt|user|your) data\b/i.test(message))
+      (/\b(?:trains?|training) on (?:request|prompt|user|your) data\b/i.test(message) ||
+        /\brequires? beta access\b/i.test(message)))
   ) {
     // The key works, but the provider refuses this model to the account or plan, serves it
     // only inside its own apps, or the account's privacy settings exclude models that train on
@@ -952,6 +966,8 @@ function classifyRunError(
     providerMessage: message,
   };
 }
+
+export { runErrorDisplay } from "./run-error-display.js";
 
 const UNREACHABLE_MODEL_SERVER =
   /ECONNREFUSED|connection refused|ENOTFOUND|getaddrinfo|EHOSTUNREACH|ENETUNREACH|EAI_AGAIN/i;

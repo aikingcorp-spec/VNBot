@@ -44,16 +44,8 @@ test("a failed run is visible once without returning after reload", async ({ pag
 
   const error = page.getByTestId("composer-error");
   await expect(error).toBeVisible({ timeout: 30_000 });
-  await expect(error).toContainText("Something went wrong. Try again.");
-  const details = error.getByRole("button", { name: "Details" });
-  await details.focus();
-  await expect(details).toBeFocused();
-  await details.press("Enter");
-  await expect(error.locator("pre")).toBeVisible();
-  await expect(error.locator("pre")).toHaveText("Scripted run failure");
-  await captureScreenshot(page, testInfo, "run-error-details-expanded");
-  await details.click();
-  await expect(error.locator("pre")).toBeHidden();
+  await expect(error).toContainText("Scripted run failure");
+  await expect(error.getByRole("button", { name: "Details" })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "new-run-error-visible");
 
   await page.reload();
@@ -67,7 +59,7 @@ test("a failed run is visible once without returning after reload", async ({ pag
   await page.getByPlaceholder(/^Message /).fill("fail this run");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(error).toBeVisible({ timeout: 30_000 });
-  await expect(error).toContainText("Something went wrong. Try again.");
+  await expect(error).toContainText("Scripted run failure");
 
   const dismissError = page.getByTestId("composer-error-dismiss");
   await dismissError.focus();
@@ -94,7 +86,7 @@ test("a covered run error is not remembered until it is presented", async ({ pag
   await sendButton.evaluate((button) => (button as HTMLButtonElement).click());
 
   const error = page.getByTestId("composer-error");
-  await expect(error).toContainText("Something went wrong. Try again.", { timeout: 30_000 });
+  await expect(error).toContainText("Scripted run failure", { timeout: 30_000 });
   expect(await isPresented(error)).toBe(false);
   await captureScreenshot(page, testInfo, "run-error-covered-by-mobile-navigation");
   await page.reload();
@@ -113,7 +105,7 @@ test("a covered run error is not remembered until it is presented", async ({ pag
   if (!nextSendButton) throw new Error("Send button not found");
   await page.getByRole("button", { name: "Open navigation" }).click();
   await nextSendButton.evaluate((button) => (button as HTMLButtonElement).click());
-  await expect(error).toContainText("Something went wrong. Try again.", { timeout: 30_000 });
+  await expect(error).toContainText("Scripted run failure", { timeout: 30_000 });
 
   await page.getByRole("button", { name: "Close navigation" }).click();
   await expect.poll(() => isPresented(error)).toBe(true);
@@ -136,7 +128,7 @@ test("a covered run error is not remembered until it is presented", async ({ pag
   const newSpaceDialog = page.getByRole("dialog", { name: "New space" });
   await expect(newSpaceDialog).toBeVisible();
   await modalSendButton.evaluate((button) => (button as HTMLButtonElement).click());
-  await expect(error).toContainText("Something went wrong. Try again.", { timeout: 30_000 });
+  await expect(error).toContainText("Scripted run failure", { timeout: 30_000 });
   expect(await isPresented(error)).toBe(false);
   await expect.poll(() => seenRunErrorCount(page)).toBe(recordedErrorCount + 1);
 
@@ -210,14 +202,14 @@ test("a retryable failure offers Try again on the original message", async ({ pa
   await expect(page.getByTestId("message-user-bubble").filter({ hasText: prompt })).toHaveCount(1);
 });
 
-test("a model server Rakazo cannot reach says so, with what the check found", async ({
+test("a model server VNBot cannot reach says so, with what the check found", async ({
   page,
 }, testInfo) => {
   await signup(page, `run-unreachable-${Date.now()}@rakazo.test`, "password12", "Run Unreachable");
   await completeOnboarding(page);
   // What the worker records when the user's own server never took the connection.
   const runError = [
-    "Request timed out.: Connect Timeout Error (attempted address: 192.168.1.20:8000, timeout: 30000ms) (UND_ERR_CONNECT_TIMEOUT)",
+    "Request timed out.: Connect Timeout Error (attempted address: 192.0.2.20:8000, timeout: 30000ms) (UND_ERR_CONNECT_TIMEOUT)",
     "Checked again from inside VNBot: no answer within 8 seconds.",
   ].join("\n");
   await page.route("**/rpc/threads/get", async (route) => {
@@ -240,7 +232,12 @@ test("a model server Rakazo cannot reach says so, with what the check found", as
     { timeout: 30_000 },
   );
   await expect(error.locator("pre")).toBeHidden();
-  await error.getByRole("button", { name: "Details" }).click();
+  const details = error.getByRole("button", { name: "Details" });
+  await details.focus();
+  await expect(details).toBeFocused();
+  await details.press("Enter");
   await expect(error.locator("pre")).toHaveText(runError);
   await captureScreenshot(page, testInfo, "model-server-unreachable-details");
+  await details.click();
+  await expect(error.locator("pre")).toBeHidden();
 });

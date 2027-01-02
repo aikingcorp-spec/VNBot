@@ -7,10 +7,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { count as countUnmarkedCompatShims } from "./ratchets/no-unmarked-compat-shims.mjs";
+import { violations } from "./ratchets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SELF = "scripts/checks/compat-shims.test.mjs";
 const SCANNED = /\.(?:[cm]?[jt]sx?|sql|prisma|sh|ya?ml|py|kt|swift)$/;
+// An applied migration never changes (its checksum is part of the schema); a later one undoes its shim.
+const APPLIED_MIGRATIONS = "packages/db/prisma/migrations/";
 const MARKER = /compat-shim\(after v(\d+\.\d+\.\d+)\)/g;
 const RELEASE_HEADING = /^## \[(\d+\.\d+\.\d+)\]/gm;
 const RELEASES_UNTIL_DUE = 2;
@@ -77,7 +81,7 @@ test("compatibility shims are removed once nothing running needs them", () => {
   assert.ok(released.length > 0, "CHANGELOG.md lists no releases");
   const files = gitGrep("compat-shim(after")
     .split("\0")
-    .filter((file) => SCANNED.test(file) && file !== SELF);
+    .filter((file) => SCANNED.test(file) && file !== SELF && !file.startsWith(APPLIED_MIGRATIONS));
   const problems = files.flatMap((file) =>
     shimProblems(file, readFileSync(path.join(root, file), "utf8"), released, inherited),
   );
@@ -104,4 +108,42 @@ test("a shim is due once two releases follow the one it names", () => {
 test("inherited releases cannot expire a VNBot shim", () => {
   const source = "// compat-shim(after v0.7.1): accepts the previous release's requests";
   assert.deepEqual(shimProblems("a.ts", source, ["0.7.1"], ["0.31.0", "0.30.0"]), []);
+});
+
+test("flags unmarked server comments about previous-release or rolling-deploy compatibility", () => {
+  const text = [
+    "// The previous release wrote rows without this column.",
+    "const legacy = true;",
+    "// compat-shim(after v0.49.0): keeps older workers from dropping the field",
+    "// during a rolling deploy.",
+    "/**",
+    " * Pre-v2 rows have no digest yet.",
+    " */",
+    "/**",
+    " * compat-shim(after v0.49.0)",
+    " * Keeps older releases working during a deploy.",
+    " */",
+    'const ignored = "previous release during a rolling deploy";',
+    "// Older servers omit this optional field.",
+    "const next = 1; // older workers ignore this flag",
+  ].join("\n");
+  const hits = countUnmarkedCompatShims(text, "apps/api/src/example.ts");
+  assert.deepEqual(
+    hits.map((hit) => hit.line),
+    [1, 6, 14],
+  );
+  // Proves a newly added unmarked shim in a previously clean file fails the ratchet.
+  assert.equal(violations({}, new Map([["apps/api/src/example.ts", hits]])).length, 1);
+
+  const python = [
+    "# Keep supporting the previous release here.",
+    "legacy = True",
+    "# compat-shim(after v0.49.0): drain older workers",
+    "# during a deploy.",
+    'label = "rolling deploy"',
+  ].join("\n");
+  assert.deepEqual(
+    countUnmarkedCompatShims(python, "infra/sandboxes/computer/helper.py").map((hit) => hit.line),
+    [1],
+  );
 });

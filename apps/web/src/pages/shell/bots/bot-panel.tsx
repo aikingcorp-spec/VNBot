@@ -58,6 +58,7 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
+import { BotSkillsRow } from "./bot-skills-row";
 import { BrowserRoutingSetting } from "./browser-routing-setting";
 import { InlineProfileField } from "./inline-profile-field";
 import { InstructionSettings } from "./instruction-settings";
@@ -92,6 +93,8 @@ type BotSettingsPatch = {
   replyMode?: ReplyMode;
   conversationMode?: ConversationMode;
   disabledBuiltinTools?: string[];
+  allSkills?: boolean;
+  allowedSkillIds?: string[];
 };
 
 /** The fields saved together as soon as one changes, in the order their saved snapshot keeps them. */
@@ -154,6 +157,8 @@ export function BotSettings({
     modelCredentialId?: string | null;
     thinkingLevel?: ThinkingLevel | null;
     disabledBuiltinTools?: string[];
+    allSkills?: boolean;
+    allowedSkillIds?: string[];
   }) => Promise<Bot | void>;
   onShare?: () => void;
   onExport: () => Promise<void>;
@@ -290,13 +295,18 @@ export function BotSettings({
       revisions?: { color: number; avatarSet: number; notifyOnFinish: number },
     ) => Promise<void>
   >(async () => undefined);
-  // The panel can open on a cached bot. When a newer copy arrives, every field not edited since
-  // follows it, so a later save does not send the cached values back over it. A copy that is not
-  // newer (a roster read from before a save) is ignored.
-  const shownBotRef = useRef(bot);
+  // The panel can open on a cached bot, and the bot can change elsewhere while it is open. Every
+  // field not edited since follows. During a save the bot can still hold what that save replaces,
+  // so this waits for it to finish.
+  const latest = advancedValues(bot);
+  const botValues = JSON.stringify([bot.name, bot.description, bot.color, bot.avatarSet, latest]);
+  const shownValuesRef = useRef(botValues);
+  const shownUpdatedAt = useRef(bot.updatedAt);
   useEffect(() => {
-    if (bot.updatedAt <= shownBotRef.current.updatedAt) return;
-    shownBotRef.current = bot;
+    if (saving || bot.updatedAt < shownUpdatedAt.current) return;
+    shownUpdatedAt.current = bot.updatedAt;
+    if (botValues === shownValuesRef.current) return;
+    shownValuesRef.current = botValues;
     if (name.trim() === savedNameRef.current.trim()) setName(bot.name);
     savedNameRef.current = bot.name;
     if (description.trim() === savedDescriptionRef.current) setDescription(bot.description);
@@ -313,14 +323,13 @@ export function BotSettings({
       notifyOnFinish: nextNotify,
     };
     const saved = JSON.parse(savedAdvanced) as unknown[];
-    const next = advancedValues(bot);
-    if (modelKey === saved[0]) setModelKey(next[0]);
-    if (thinkingLevel === saved[1]) setThinkingLevel(next[1]);
-    if (computerMode === saved[2]) setComputerMode(next[2]);
-    if (autoSpeak === saved[3]) setAutoSpeak(next[3]);
-    if (voiceId === saved[4]) setVoiceId(next[4]);
-    setSavedAdvanced(JSON.stringify(next));
-  }, [bot]);
+    if (modelKey === saved[0]) setModelKey(latest[0]);
+    if (thinkingLevel === saved[1]) setThinkingLevel(latest[1]);
+    if (computerMode === saved[2]) setComputerMode(latest[2]);
+    if (autoSpeak === saved[3]) setAutoSpeak(latest[3]);
+    if (voiceId === saved[4]) setVoiceId(latest[4]);
+    setSavedAdvanced(JSON.stringify(latest));
+  }, [bot.updatedAt, botValues, saving]);
   const { applyPending: applyPendingMemberNotify, reconcileRef: reconcileMemberNotifyRef } =
     useMemberNotify({
       bot,
@@ -365,37 +374,21 @@ export function BotSettings({
     try {
       setSaving(true);
       setError(null);
-      if (patchOverrides?.crossSpaceCommunication !== undefined) {
-        await onSave({ crossSpaceCommunication: patchOverrides.crossSpaceCommunication });
-        return;
-      }
       if (
+        patchOverrides?.crossSpaceCommunication !== undefined ||
         patchOverrides?.isPrimary !== undefined ||
-        patchOverrides?.proactiveEnabled !== undefined
+        patchOverrides?.proactiveEnabled !== undefined ||
+        patchOverrides?.dailyCheckIns !== undefined ||
+        patchOverrides?.fleetManagement !== undefined ||
+        patchOverrides?.replyMode !== undefined ||
+        patchOverrides?.conversationMode !== undefined ||
+        patchOverrides?.allSkills !== undefined ||
+        patchOverrides?.allowedSkillIds !== undefined
       ) {
         await onSave(patchOverrides);
         return;
       }
-      if (patchOverrides?.dailyCheckIns !== undefined) {
-        await onSave({ dailyCheckIns: patchOverrides.dailyCheckIns });
-        return;
-      }
-      if (patchOverrides?.fleetManagement !== undefined) {
-        await onSave({ fleetManagement: patchOverrides.fleetManagement });
-        return;
-      }
-      if (patchOverrides?.replyMode !== undefined) {
-        await onSave({ replyMode: patchOverrides.replyMode });
-        return;
-      }
-      if (patchOverrides?.conversationMode !== undefined) {
-        await onSave({ conversationMode: patchOverrides.conversationMode });
-        return;
-      }
       const selected = selectedModel;
-      const [savedModelKey, savedThinking] = JSON.parse(savedAdvanced) as string[];
-      const modelChanged = modelKey !== savedModelKey;
-      const thinkingChanged = thinkingLevel !== savedThinking;
       const nextName = (patchOverrides?.name !== undefined ? patchOverrides.name : name).trim();
       const nextDescription = (
         patchOverrides?.description !== undefined ? patchOverrides.description : description
@@ -427,9 +420,15 @@ export function BotSettings({
         if (notifyIsLatest()) setNotifyOnFinish(effective);
         return;
       }
+      const held = JSON.parse(savedAdvanced) as ReturnType<typeof advancedValues>;
+      // A model the Space locks is not the bot's to change.
+      const modelChanged = !lockedModel && modelKey !== held[0];
+      const thinkingChanged =
+        !lockedModel && thinkingOptions.length > 0 && thinkingLevel !== held[1];
+      const level = (thinkingOptions.length ? thinkingLevel || null : null) as ThinkingLevel | null;
+      // Only what changed here goes out, so a setting changed elsewhere is not put back.
       const patch = {
         ...(nextName && nextName !== savedNameRef.current.trim() ? { name: nextName } : {}),
-        // Keep untouched profile fields off the wire.
         ...botProfilePatch(savedDescriptionRef.current, nextDescription),
         // Unchanged color stays off the wire so a legacy named value cannot fail a name save.
         ...(nextColor !== acceptedAutomatic.current.color ? { color: nextColor } : {}),
@@ -443,25 +442,18 @@ export function BotSettings({
         nextNotify !== acceptedAutomatic.current.notifyOnFinish
           ? { notifyOnFinish: nextNotify }
           : {}),
-        computerMode,
-        autoSpeak,
-        voiceId: voiceId || null,
-        // A Space lock wins. Saving a profile must not reassign credentials or reset reasoning.
-        ...(!lockedModel && modelChanged
+        ...(computerMode !== held[2] ? { computerMode } : {}),
+        ...(autoSpeak !== held[3] ? { autoSpeak } : {}),
+        ...(voiceId !== held[4] ? { voiceId: voiceId || null } : {}),
+        ...(modelChanged
           ? {
               modelProvider: selected?.provider ?? null,
               modelId: selected?.modelId ?? null,
               modelCredentialId: selected?.credentialId ?? null,
             }
           : {}),
-        ...(!lockedModel &&
-        modelMetaReady &&
-        (modelChanged || (thinkingChanged && thinkingOptions.length > 0))
-          ? {
-              thinkingLevel: thinkingOptions.length
-                ? ((thinkingLevel || null) as ThinkingLevel | null)
-                : null,
-            }
+        ...(!lockedModel && modelMetaReady && (modelChanged || thinkingChanged)
+          ? { thinkingLevel: level }
           : {}),
       };
       const requestedTools = patchOverrides?.disabledBuiltinTools;
@@ -497,6 +489,8 @@ export function BotSettings({
         persistedDisabledToolsRef.current = nextTools;
         break;
       }
+      if (saved && saved.updatedAt > shownUpdatedAt.current)
+        shownUpdatedAt.current = saved.updatedAt;
       const sentNotify = patchOverrides?.notifyOnFinish !== undefined;
       const effectiveNotify = saved ? saved.notifyOnFinish : nextNotify;
       acceptedAutomatic.current = {
@@ -545,6 +539,9 @@ export function BotSettings({
         setVoiceId(saved[4]);
       }
       setError(errorText(err, t`Could not save`));
+      // The skills row holds its own choice and undoes it when this rejects.
+      if (patchOverrides?.allSkills !== undefined || patchOverrides?.allowedSkillIds !== undefined)
+        throw err;
     } finally {
       pendingSavesRef.current -= 1;
       if (pendingSavesRef.current === 0) {
@@ -872,6 +869,14 @@ export function BotSettings({
                   void enqueueSave({ replyMode: next });
                 }}
               />
+              {settingsOpen ? (
+                <BotSkillsRow
+                  ids={ids}
+                  bot={bot}
+                  disabled={saving || !canEdit}
+                  onSave={enqueueSave}
+                />
+              ) : null}
               {/* Only someone who can switch it sees a shared bot's choice; a private bot always says so. */}
               {bot.canChangeConversationMode || conversationMode === "private" ? (
                 <ConversationModeRow

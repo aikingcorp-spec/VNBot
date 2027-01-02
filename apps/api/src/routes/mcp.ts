@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import type { McpServerHealthUpdate, McpServerProbe } from "@rakazo/adapters";
 import {
   McpOAuthClientRequiredError,
+  McpOAuthUnsupportedAuthError,
   persistPreparedSecret,
   recordMcpServerHealth,
   wakeRun,
@@ -28,6 +29,7 @@ import {
   isUniqueViolation,
   lockManagedOrganization,
   lockOwner,
+  lockRows,
   lockSpacePolicy,
   managedOrganizationId,
   mcpServerIn,
@@ -159,7 +161,6 @@ export function mcpRoutes(ctx: RouterContext) {
     for (const bot of bots) {
       await assertCanChangeBot(tx, actor, bot, { ignorePrivateMode: true });
     }
-    // A bot archived since the choice was loaded is no longer offered, so it gains nothing.
     const chosen = bots.filter((bot) => !bot.archivedAt).map((bot) => bot.id);
     // Archived bots are not offered to choose from, so their assignments stay for a restore.
     const previous = await tx.botMcpServer.findMany({
@@ -321,11 +322,12 @@ export function mcpRoutes(ctx: RouterContext) {
           ? { action: "store", material: {} }
           : built;
       const moves = mcpUpdateMoves(existing, existingMaterial, config, update, endpointChanged);
-      // Without the stored credential, a move or a new one would lose what it keeps; only
-      // clearing it can go ahead.
+      // Only clearing a missing credential can proceed without losing its saved fields.
       if (
         loadFailure !== undefined &&
-        (endpointChanged || update.action === "store") &&
+        (endpointChanged ||
+          update.action === "store" ||
+          ("headers" in config && Object.keys(config.headers).length > 0)) &&
         !("clearCredential" in config && config.clearCredential)
       )
         throw loadFailure;
@@ -380,8 +382,7 @@ export function mcpRoutes(ctx: RouterContext) {
             current.endpoint !== existing.endpoint
           )
             return null;
-          if (current.secretId)
-            await tx.$queryRaw`SELECT id FROM secrets WHERE id = ${current.secretId} FOR UPDATE`;
+          if (current.secretId) await lockRows(tx, { secrets: current.secretId });
           const secret = current.secretId
             ? await tx.secret.findFirst({
                 where: {
@@ -445,7 +446,7 @@ export function mcpRoutes(ctx: RouterContext) {
                           ? Object.fromEntries(
                               Object.entries(config.headers).filter(([, value]) => value),
                             )
-                          : config.headers,
+                          : (existingMaterial.headers ?? {}),
                     ).map((key) => [key, true]),
                   )
                 : {}) as Prisma.InputJsonValue,
@@ -462,7 +463,6 @@ export function mcpRoutes(ctx: RouterContext) {
               ...(stored ? { secretId: stored.id } : clearing ? { secretId: null } : {}),
             },
           });
-          // The server row is locked before the thread, as in account creation and deletion.
           if ("card" in input && input.card)
             await accounts.checkAppAccount(tx, actor, input.card, updated.id, updated.endpoint);
           if ((stored || clearing) && existing.secretId)
@@ -544,13 +544,18 @@ export function mcpRoutes(ctx: RouterContext) {
         userId: actor.userId,
       });
     } catch (error) {
-      if (error instanceof McpOAuthClientRequiredError)
+      if (
+        error instanceof McpOAuthClientRequiredError ||
+        error instanceof McpOAuthUnsupportedAuthError
+      ) {
         await recordMcpServerHealth(
           deps.prisma,
           input.serverId,
           { status: "error", message: error.message },
-          error.revision,
+          error instanceof McpOAuthClientRequiredError ? error.revision : server?.revision,
         );
+        signalCapabilitiesChange(deps.prisma, deps.events, actor.spaceId, server?.organizationId);
+      }
       throw error;
     }
   }

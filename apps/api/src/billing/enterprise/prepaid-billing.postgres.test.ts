@@ -107,6 +107,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   let db: ReturnType<typeof createDb>;
   let prisma: PrismaClient;
   let service: ReturnType<typeof createBillingService>;
+  const onCreditsAdded = vi.fn<(organizationId: string) => void>();
 
   async function createTenant(suffix: string): Promise<{
     actor: Actor;
@@ -173,6 +174,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     prisma = asSystem(db.prisma);
     service = createBillingService({
       prisma,
+      onCreditsAdded,
       provider: sepay,
       phoneVerification: phoneSender,
       webOrigin: "https://app.vnbot.test",
@@ -195,7 +197,11 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         },
       },
       scheduleLifecycleEmail: async (kind, target, _dueAt, options) => {
-        scheduledEmails.push({ kind, userId: target.userId, claimKey: options?.claimKey });
+        scheduledEmails.push({
+          kind,
+          userId: target.userId,
+          claimKey: options && "claimKey" in options ? options.claimKey : undefined,
+        });
       },
     });
   });
@@ -337,6 +343,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         device?: { mode: "off" | "observe" | "enforce"; limit?: number };
       };
     } = {},
+    pricingYear = 2027,
   ) {
     const dir = await mkdtemp(join(tmpdir(), "pricing-"));
     const path = join(dir, "config.json");
@@ -369,12 +376,12 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
           },
           vatRates: [
             { effectiveAt: "1970-01-01T00:00:00Z", ratePercent: 8 },
-            { effectiveAt: "2027-01-01T00:00:00+07:00", ratePercent: 10 },
+            { effectiveAt: `${pricingYear}-01-01T00:00:00+07:00`, ratePercent: 10 },
           ],
           founding: {
             months: 3,
             id: dir,
-            endsAt: "2027-01-16T17:00:00Z",
+            endsAt: `${pricingYear}-01-16T17:00:00Z`,
             redemptionLimit: 50,
             monthlyVnd: { standard: 390000, pro: 890000 },
           },
@@ -383,7 +390,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     );
     vi.stubEnv("COMMERCE_CONFIG_PATH", path);
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2027-01-16T16:59:59Z"));
+    vi.setSystemTime(new Date(`${pricingYear}-01-16T16:59:59Z`));
     try {
       await run();
     } finally {
@@ -513,34 +520,44 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       ).toBe(637200);
     }));
 
-  it("honors the 8% pre-midnight QR and invoice through its TTL before quoting 10%", () =>
-    withPricing(async () => {
-      vi.setSystemTime(new Date("2026-12-31T16:59:59Z"));
-      const { actor } = await createTenant("midnight");
-      const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
-      expect(order.amount).toBe(421200);
-      expect(Date.parse(order.expiresAt)).toBe(Date.now() + 86400000);
-      vi.setSystemTime(new Date("2026-12-31T17:00:01Z"));
-      expect(await service.getOrder(actor, order.id)).toMatchObject({
-        amount: 421200,
-        vatRatePercent: 8,
-      });
-      await service.requestCompanyInvoice(actor, {
-        orderId: order.id,
-        details: {
-          companyName: "Example",
-          taxId: "0000000000",
-          address: "Test address",
-          email: "vat@example.test",
-        },
-      });
-      expect(await sendWebhook(order.code, 421200)).toMatchObject({ outcome: "applied" });
-      const invoice = await companyInvoiceList.parse([order.code], {})!({ prisma } as AdminContext);
-      expect(invoice.json).toMatchObject({
-        invoice: { amountMinor: 421200, vatRatePercent: 8, vatMinor: 31200 },
-      });
-      expect((await payInFull(actor, "standard", "month")).amount).toBe(429000);
-    }));
+  it("honors the 8% pre-midnight QR and invoice through its TTL before quoting 10%", async () => {
+    // PostgreSQL checks the pending invoice against its real clock, outside the fake timers.
+    const year = new Date().getUTCFullYear() + 1;
+    const midnight = Date.parse(`${year}-01-01T00:00:00+07:00`);
+    await withPricing(
+      async () => {
+        vi.setSystemTime(new Date(midnight - 1_000));
+        const { actor } = await createTenant("midnight");
+        const order = await service.createOrder(actor, { tier: "standard", interval: "month" });
+        expect(order.amount).toBe(421200);
+        expect(Date.parse(order.expiresAt)).toBe(Date.now() + 86400000);
+        vi.setSystemTime(new Date(midnight + 1_000));
+        expect(await service.getOrder(actor, order.id)).toMatchObject({
+          amount: 421200,
+          vatRatePercent: 8,
+        });
+        await service.requestCompanyInvoice(actor, {
+          orderId: order.id,
+          details: {
+            companyName: "Example",
+            taxId: "0000000000",
+            address: "Test address",
+            email: "vat@example.test",
+          },
+        });
+        expect(await sendWebhook(order.code, 421200)).toMatchObject({ outcome: "applied" });
+        const invoice = await companyInvoiceList.parse([order.code], {})!({
+          prisma,
+        } as AdminContext);
+        expect(invoice.json).toMatchObject({
+          invoice: { amountMinor: 421200, vatRatePercent: 8, vatMinor: 31200 },
+        });
+        expect((await payInFull(actor, "standard", "month")).amount).toBe(429000);
+      },
+      {},
+      year,
+    );
+  });
 
   it("reprices expired partial payments at the current VAT rate before granting access", () =>
     withPricing(async () => {
@@ -3176,6 +3193,10 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
     const latePaid = await sendWebhook(renewOrder.code, 299_000, baseEventId + 4);
     expect(latePaid).toMatchObject({ outcome: "applied", granted: true });
+    // Only the first active period adds usable hours. A replay or a future renewal does not.
+    expect(onCreditsAdded.mock.calls.filter(([org]) => org === tenant.organizationId)).toHaveLength(
+      1,
+    );
 
     const renewedStatus = await service.status(tenant.actor);
     const secondPeriodEnd = new Date(renewedStatus.currentPeriodEndsAt!);

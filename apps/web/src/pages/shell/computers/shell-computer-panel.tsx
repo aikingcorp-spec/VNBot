@@ -2,6 +2,7 @@ import type { Bot, Me } from "@rakazo/contracts";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { Suspense } from "react";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
+import { queryClient, useSpaceQueries } from "../../../lib/query/query";
 import type { ComputerPanel as ComputerPanelType } from "./computer-panel";
 
 const ComputerPanel = lazyComponent(() =>
@@ -21,7 +22,6 @@ export function ShellComputerPanel({
   me,
   bootstrapMe,
   panelProps,
-  onMeUpdated,
   setBootstrapMe,
   holdComputerRecovery,
   onOpenComputerSettings,
@@ -30,11 +30,11 @@ export function ShellComputerPanel({
   me: Me | undefined;
   bootstrapMe: Me | null | undefined;
   panelProps: (bot: Bot) => PanelProps;
-  onMeUpdated: ComponentProps<typeof ComputerPanelType>["onMeUpdated"];
   setBootstrapMe: Dispatch<SetStateAction<Me | null | undefined>>;
   holdComputerRecovery: () => void;
   onOpenComputerSettings: () => void;
 }) {
+  const queries = useSpaceQueries();
   if (!active) return null;
   return (
     <Suspense fallback={<div className="aspect-[16/10] rounded-xl bg-muted/50" />}>
@@ -42,7 +42,10 @@ export function ShellComputerPanel({
       <ComputerPanel
         {...panelProps(active)}
         me={me ?? bootstrapMe ?? undefined}
-        onMeUpdated={onMeUpdated}
+        onMeUpdated={(next) => {
+          setBootstrapMe(next);
+          queryClient.setQueryData(queries.me.queryKey(), next);
+        }}
         onRecovered={(sandboxProvider) => {
           setBootstrapMe((prev) => (prev ? { ...prev, sandboxProvider } : prev));
           holdComputerRecovery();

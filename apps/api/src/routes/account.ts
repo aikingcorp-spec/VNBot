@@ -915,14 +915,23 @@ export function accountRoutes(ctx: RouterContext) {
         if (!row) return [];
         const { provider, speechModel, realtimeModel } = row.cred;
         const language = input.language?.trim().toLowerCase() || undefined;
+        const standardOnly = input.standardOnly === true;
         return withVoiceConnection(provider, row.linked, () =>
           voiceCatalogCache.get(
             context.actor,
             row.catalogId,
-            ["voices", provider, speechModel ?? "", language, realtimeModel ?? ""],
+            [
+              "voices",
+              provider,
+              speechModel ?? "",
+              language ?? "",
+              realtimeModel ?? "",
+              standardOnly ? "standard" : "",
+            ],
             () =>
               listConnectionVoices(deps, context.actor, row, {
                 language: input.language,
+                standardOnly,
                 signal: AbortSignal.timeout(20_000),
               }),
           ),

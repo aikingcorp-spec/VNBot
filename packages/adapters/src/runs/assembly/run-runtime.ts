@@ -13,6 +13,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { LabFeature } from "@rakazo/contracts";
 import {
+  asRecord,
   attachmentCountFromEnv,
   availableChatApps,
   botOutputSizeFromEnv,
@@ -20,6 +21,7 @@ import {
   mcpSourcePresetsFor,
   messagingProviderName,
   PUBLIC_INTEGRATION_CATALOG_URL,
+  parseEnvFlag,
   phoneCallSettings,
   searchIntegrationCatalog,
   uploadSizeFromEnv,
@@ -109,8 +111,8 @@ import { createBackgroundJobHandlers } from "../wakeups/background-job-handlers.
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
 
 /**
- * Settings the run runtime reads. The API passes its parsed env, so its test overrides apply;
- * the worker passes `runRuntimeEnvFromProcess`.
+ * Settings shared by the API and worker runtimes. Both processes read them through
+ * `runRuntimeEnvFromProcess` so defaults, trimming and validation cannot drift.
  */
 export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanEnvironmentValues {
   dataDir: string;
@@ -118,6 +120,8 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   cursorApiKey: string | undefined;
   deploymentModelKey: string | undefined;
   deploymentModelConfigured: boolean;
+  /** The deployment default model runs on the host's credentials rather than a key. */
+  deploymentModelHostCredentials: boolean;
   /** The deployment model, which judges ambient team-chat messages unless overridden. */
   defaultProvider: string;
   defaultModel: string;
@@ -126,12 +130,21 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   mcpStdioEnabled: boolean;
   mcpStdioAllowedCommands: string[];
   mcpStdio: ReturnType<typeof mcpStdioOptionsFromEnv>;
+  /** Deployment-owner escape for remote MCP on RFC1918 / Docker-network hosts. */
   mcpAllowPrivateEndpoint: boolean;
   /** Clients registered for every user, keyed by authorization server (MCP_OAUTH_DEFAULT_CLIENTS). */
   mcpOAuthDefaultClients: McpOAuthDefaultClients;
+  pipedreamClientId: string | undefined;
+  pipedreamClientSecret: string | undefined;
+  pipedreamProjectId: string | undefined;
+  pipedreamEnvironment: "development" | "production";
+  /** Labs features this deployment turns on for every account. */
   deploymentLabs: LabFeature[];
+  /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
+  userDevicesEnabled: boolean;
+  /** BROWSER_SYNC_ENABLED=true enables Chrome session sync for self-hosted/private installs. Default off. */
+  browserSyncEnabled: boolean;
   phoneCallsEnabled: boolean;
-  browserSyncEnabled?: boolean;
   phoneCallRingSeconds: number;
   phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
@@ -144,24 +157,78 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   /** The web app's origin; an ask sent to a chat app links to the bot's chat there. */
   webOrigin: string;
   /** Optional integrations.sh-compatible catalog base URL. */
-  integrationsCatalogUrl?: string;
+  integrationsCatalogUrl: string | undefined;
+  sandboxSupervisorUrl: string;
+  agentRuntime: string;
+  wakeupDriver: string;
+  expoAccessToken: string | undefined;
+  /** PUSH_PREVIEWS_ENABLED=false keeps message text and names out of pushes. Default on. */
+  pushPreviewsEnabled: boolean;
+  botEmailSmtpUrl: string | undefined;
+  /** A/B tests this deployment runs, by key; none by default. */
+  experiments: string | undefined;
+  /** Unknown chat senders auto-provision their own accounts when true. */
+  messagingOpenSignup: boolean;
 }
 
-/** The worker's reading of the run runtime settings, values and defaults as the worker has them. */
-export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeEnv {
-  // Same resolver the API uses, so both processes agree on provider, model and key.
+const INBOUND_EMAIL_DOMAIN_PATTERN =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{0,58}[a-z0-9])$/;
+
+function optionalEnv(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed || undefined;
+}
+
+function parseInboundEmailDomain(value: string | undefined): string | undefined {
+  const domain = optionalEnv(value)?.toLowerCase();
+  if (!domain) return undefined;
+  // The last label is letters, or the ASCII form of an internationalized one.
+  if (!INBOUND_EMAIL_DOMAIN_PATTERN.test(domain)) {
+    throw new Error("INBOUND_EMAIL_DOMAIN must be a domain name such as bots.example.com");
+  }
+  return domain;
+}
+
+/** The API already knows the deployment from its validated configuration. Workers only have the environment. */
+function workerHostedDeployment(source: NodeJS.ProcessEnv): boolean {
+  const raw = optionalEnv(source.RAKAZO_IDENTITY_EXCHANGE);
+  let kind: unknown;
+  if (raw) {
+    try {
+      kind = asRecord(JSON.parse(raw))?.kind;
+    } catch {
+      throw new Error("Invalid identity exchange configuration");
+    }
+  }
+  return Boolean(
+    kind === "issuer" ||
+      (kind !== "local" && optionalEnv(source.RAKAZO_REMOTE_ACCESS)) ||
+      optionalEnv(source.CLOUD_AGENT_SPACE_ID) ||
+      optionalEnv(source.STRIPE_SECRET_KEY) ||
+      optionalEnv(source.SEPAY_API_KEY) ||
+      optionalEnv(source.BILLING_WEBHOOK_SIGNING_SECRET),
+  );
+}
+
+/** Shared runtime settings parsed once for both the API and worker processes. */
+export function runRuntimeEnvFromProcess(
+  source: NodeJS.ProcessEnv,
+  hostedDeployment = workerHostedDeployment(source),
+): RunRuntimeEnv {
+  const hosted = runHostingMode(hostedDeployment, source) === "hosted";
   const deploymentModel = resolveDeploymentModel(source);
   return {
     dataDir: source.DATA_DIR ?? "./data",
     encryptionKey: resolveEncryptionKey(source),
-    composioApiKey: source.COMPOSIO_API_KEY,
-    cursorApiKey: source.CURSOR_API_KEY,
+    composioApiKey: optionalEnv(source.COMPOSIO_API_KEY),
+    cursorApiKey: optionalEnv(source.CURSOR_API_KEY),
     deploymentModelKey: deploymentModel.key,
     deploymentModelConfigured: deploymentModel.configured,
+    deploymentModelHostCredentials: deploymentModel.hostCredentials,
     defaultProvider: deploymentModel.provider,
     defaultModel: deploymentModel.model,
-    teamChatJudgeProvider: source.TEAM_CHAT_JUDGE_PROVIDER?.trim() || undefined,
-    teamChatJudgeModel: source.TEAM_CHAT_JUDGE_MODEL?.trim() || undefined,
+    teamChatJudgeProvider: optionalEnv(source.TEAM_CHAT_JUDGE_PROVIDER),
+    teamChatJudgeModel: optionalEnv(source.TEAM_CHAT_JUDGE_MODEL),
     mcpStdioEnabled: source.MCP_STDIO_ENABLED === "true",
     mcpStdioAllowedCommands: (source.MCP_STDIO_ALLOWED_COMMANDS ?? "")
       .split(",")
@@ -170,21 +237,36 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     mcpStdio: mcpStdioOptionsFromEnv(source),
     mcpAllowPrivateEndpoint: source.MCP_ALLOW_PRIVATE_ENDPOINT === "true",
     mcpOAuthDefaultClients: parseMcpOAuthDefaultClients(source.MCP_OAUTH_DEFAULT_CLIENTS),
-    pipedreamClientId: source.PIPEDREAM_CLIENT_ID,
-    pipedreamClientSecret: source.PIPEDREAM_CLIENT_SECRET,
-    pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,
-    pipedreamEnvironment: source.PIPEDREAM_ENVIRONMENT,
-    digitaloceanActionGatewayToken: source.DIGITALOCEAN_ACTION_GATEWAY_TOKEN,
+    pipedreamClientId: optionalEnv(source.PIPEDREAM_CLIENT_ID),
+    pipedreamClientSecret: optionalEnv(source.PIPEDREAM_CLIENT_SECRET),
+    pipedreamProjectId: optionalEnv(source.PIPEDREAM_PROJECT_ID),
+    pipedreamEnvironment:
+      source.PIPEDREAM_ENVIRONMENT === "production" ? "production" : "development",
+    digitaloceanActionGatewayToken: optionalEnv(source.DIGITALOCEAN_ACTION_GATEWAY_TOKEN),
     deploymentLabs: deploymentLabsFromEnv(source),
+    userDevicesEnabled: parseEnvFlag("USER_DEVICES_ENABLED", source.USER_DEVICES_ENABLED, true),
     ...phoneCallSettings(source),
     browserSyncEnabled: source.BROWSER_SYNC_ENABLED === "true",
-    maxUploadSizeBytes: uploadSizeFromEnv(source),
+    maxUploadSizeBytes: uploadSizeFromEnv({
+      MAX_UPLOAD_SIZE_MB: optionalEnv(source.MAX_UPLOAD_SIZE_MB) ?? (hosted ? "50" : undefined),
+    }),
     maxBotOutputBytes: botOutputSizeFromEnv(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
-    workspaceSaveLimits: workspaceSaveLimits(source),
-    inboundEmailDomain: source.INBOUND_EMAIL_DOMAIN?.trim().toLowerCase() || undefined,
+    workspaceSaveLimits: workspaceSaveLimits({
+      WORKSPACE_SAVE_MAX_GB:
+        optionalEnv(source.WORKSPACE_SAVE_MAX_GB) ?? (hosted ? "5" : undefined),
+    }),
+    inboundEmailDomain: parseInboundEmailDomain(source.INBOUND_EMAIL_DOMAIN),
     webOrigin: webOriginFromEnv(source),
-    integrationsCatalogUrl: source.INTEGRATIONS_CATALOG_URL?.trim() || undefined,
+    integrationsCatalogUrl: optionalEnv(source.INTEGRATIONS_CATALOG_URL),
+    sandboxSupervisorUrl: source.SANDBOX_SUPERVISOR_URL ?? "http://127.0.0.1:7091",
+    agentRuntime: source.AGENT_RUNTIME ?? "pi",
+    wakeupDriver: source.WAKEUP_DRIVER ?? "graphile",
+    expoAccessToken: optionalEnv(source.EXPO_ACCESS_TOKEN),
+    pushPreviewsEnabled: parseEnvFlag("PUSH_PREVIEWS_ENABLED", source.PUSH_PREVIEWS_ENABLED, true),
+    botEmailSmtpUrl: optionalEnv(source.BOT_EMAIL_SMTP_URL),
+    experiments: optionalEnv(source.EXPERIMENTS),
+    messagingOpenSignup: source.MESSAGING_OPEN_SIGNUP === "true",
   };
 }
 

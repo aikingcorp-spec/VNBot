@@ -18,6 +18,7 @@ import type {
   WorkspaceDirectoryRequest,
 } from "@rakazo/adapter-kit";
 import { SandboxFileTooLargeError, SandboxRequestRejectedError } from "@rakazo/adapter-kit";
+import { cancelResponseBody, deadlineSignal } from "@rakazo/core";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { describeDesktopSandbox } from "../../providers/computer/desktop/desktop-sandbox.js";
 import { shouldSkipPortableWorkspaceFile } from "../../storage/workspace-save-policy.js";
@@ -59,10 +60,7 @@ export class HostComputerSandbox implements SandboxProvider {
     const body = JSON.stringify({ ...input, runId: context.runId });
     if (Buffer.byteLength(body) > HOST_COMPUTER_MAX_BYTES)
       throw new Error("Local computer request is too large");
-    const signal = AbortSignal.any([
-      context.signal,
-      AbortSignal.timeout(hostComputerDeadlineMs(input)),
-    ]);
+    const signal = deadlineSignal(hostComputerDeadlineMs(input), context.signal);
     const response = await fetch(new URL("/computer", this.url), {
       method: "POST",
       headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
@@ -71,7 +69,7 @@ export class HostComputerSandbox implements SandboxProvider {
       redirect: "error",
     });
     if (!response.ok || !response.body) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       throw new Error(
         "Local computer unavailable. Open the desktop app and enable local computer access.",
       );

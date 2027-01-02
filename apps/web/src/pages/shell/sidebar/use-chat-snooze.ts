@@ -6,7 +6,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useState } from "react";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { rpcForSpace } from "../../../lib/query/rpc";
-import { useSnoozeClock } from "./use-snooze-clock";
+import { useSpaceSnoozeClock } from "./use-snooze-clock";
 import type { SpaceRoster } from "./use-space-roster";
 
 export type SnoozeTarget = {
@@ -73,11 +73,7 @@ export function useChatSnooze({
 
 export function useRosterSnooze(rpc: ReturnType<typeof createSpaceRpc>, roster: SpaceRoster) {
   const { bots, groups, spaces, bootstrapMe, setBots, setGroups, setSpaces, refreshBots } = roster;
-  const snoozeNow = useSnoozeClock([
-    ...bots,
-    ...groups,
-    ...spaces.flatMap((space) => [...space.bots, ...space.groups]),
-  ]);
+  const snoozeNow = useSpaceSnoozeClock(bots, groups, spaces);
   const snooze = useChatSnooze({
     rpc,
     openSpaceId: bootstrapMe?.spaceId,

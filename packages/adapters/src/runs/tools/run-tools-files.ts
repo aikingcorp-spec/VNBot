@@ -18,6 +18,7 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsSecret,
   flatProductText,
+  formatFileSize,
   inferAttachmentMimeType,
   isBackgroundRunTrigger,
   messageBlockForArtifact,
@@ -642,10 +643,12 @@ export const fileTools: ToolHandlers = {
         const read = await readWorkspaceFile(ctx, call, filePath);
         if ("error" in read) {
           if (read.error === FILE_NOT_READABLE) return fail(attachmentPathError(ctx, filePath));
-          if (read.error === FILE_TOO_LARGE)
+          if (read.error === FILE_TOO_LARGE) {
+            const maxBytes = read.maxBytes ?? deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES;
             return fail(
-              `File too large to attach (limit ${read.maxBytes ?? deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES} bytes). Keep the original and attach a smaller copy made from it. Do not regenerate the file.`,
+              `File too large to attach (the limit is ${formatFileSize(maxBytes)}, ${maxBytes} bytes). Keep the original and attach a smaller copy made from it. Do not regenerate the file.`,
             );
+          }
           if (read.error === COMPUTER_UNREACHABLE)
             return fail("Computer unavailable. Retry later with the existing file.");
           return fail(read.error);
@@ -754,13 +757,14 @@ export async function readWorkspaceFile(
   const { deps, bot, context } = ctx;
   if (ctx.computer.available === false) return { error: "no computer is configured for this bot" };
   if (!deps.artifacts) return { error: "artifact storage unavailable" };
+  const maxBytes = deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES;
   let bytes: Uint8Array;
   try {
     bytes = await deps.sandbox.readFile(
       await ctx.computer.get("tool", call.name),
       resolveBotWorkspacePath(ctx.computer.mode, bot.id, filePath),
       context,
-      { maxBytes: deps.maxBotOutputBytes ?? BOT_OUTPUT_MAX_BYTES },
+      { maxBytes },
     );
   } catch (error) {
     if (isSandboxProviderOutage(error) || error instanceof SandboxProviderAccountError) {

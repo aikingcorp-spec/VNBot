@@ -98,6 +98,8 @@ describe("antigravityAgent", () => {
     expect(reported("vnbot_ask_user")).toBe(askUser);
     // The CLI's own tools keep their names, so the runtime still refuses them.
     expect(reported("run_command")).toBe("run_command");
+    expect(antigravityAgent.deniedOwnTools?.has("manage_task")).toBe(true);
+    expect(antigravityAgent.deniedOwnTools?.has("run_command")).toBe(false);
   });
 
   it.skipIf(process.platform === "win32")(

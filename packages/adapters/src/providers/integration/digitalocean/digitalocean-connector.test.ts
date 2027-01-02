@@ -292,7 +292,9 @@ describe("DigitalOceanConnector", () => {
         connected,
       ),
     );
-    expect(events).toEqual([{ type: "error", message: expect.any(String) }]);
+    expect(events).toEqual([
+      { type: "error", reason: "invalid_request", message: expect.any(String) },
+    ]);
     expect(gateway.invokes).toHaveLength(1);
   });
 
@@ -312,7 +314,7 @@ describe("DigitalOceanConnector", () => {
       route: tool?.route,
     };
     expect(await collect(connector.execute(call, connected))).toEqual([
-      { type: "error", message: "Reconnect linear." },
+      { type: "error", reason: "auth_required", message: "Reconnect linear." },
     ]);
     gateway.invokeResult = { status: "failed", error: { message: `bad ${TOKEN}` } };
     const [failure] = await collect(connector.execute(call, connected));
@@ -384,10 +386,14 @@ describe("DigitalOceanConnector", () => {
       ),
     );
     joining.abort();
-    expect(await cancelled).toEqual([{ type: "error", message: expect.any(String) }]);
+    expect(await cancelled).toEqual([
+      { type: "error", reason: "aborted", message: expect.any(String) },
+    ]);
     firstAbort.abort();
     const firstEvents = await first;
-    expect(firstEvents).toEqual([{ type: "error", message: expect.any(String) }]);
+    expect(firstEvents).toEqual([
+      { type: "error", reason: "aborted", message: expect.any(String) },
+    ]);
 
     releaseLookup.resolve();
     const secondEvents = await second;

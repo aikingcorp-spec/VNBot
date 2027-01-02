@@ -13,6 +13,7 @@ import {
   listApprovalRules,
   readMessageBlocks,
   storedMessageBlocks,
+  storedReplyQuotes,
 } from "@rakazo/db";
 import {
   REVIEW_OWNER_MESSAGES,
@@ -50,7 +51,7 @@ export function createRunTrustLoaders(
     ownerStartedRun: boolean;
     directOwnerChatRun?: boolean;
     messagingChannelRun: boolean;
-    sourceMessage: { id: string; role: string; blocks: unknown } | null;
+    sourceMessage: { id: string; role: string; blocks: unknown; replyQuotes?: unknown } | null;
     /** The owner's own chat-app message that started a messaging run; absent for anyone else. */
     ownerChatMessageBlocks?: MessageBlock[];
   },
@@ -87,6 +88,16 @@ export function createRunTrustLoaders(
       skipApprovals: false,
       awayMode: null,
     };
+  // The task leaves out what the owner wrote under each passage they quoted (see pickReplyQuotes).
+  // The passages themselves may be anyone's words, so only the comments count.
+  const quoteComments =
+    ownerStartedRun && !messagingChannelRun && sourceMessage?.role === "user"
+      ? ownerText(
+          storedReplyQuotes(sourceMessage).flatMap(({ comment }) =>
+            comment ? [{ kind: "text" as const, text: comment }] : [],
+          ),
+        )
+      : "";
   const startingOwnerWords = async () => {
     // The executor passes chat-app blocks only for the owner's own message.
     const ownerBlocks =
@@ -275,15 +286,29 @@ export function createRunTrustLoaders(
         select: { id: true },
       }),
     );
+  // SMS or RCS text this run took in mid-turn, which cannot prove who sent it.
+  const receivedUnverifiedText = async () =>
+    Boolean(
+      await deps.prisma.steeringMessage.findFirst({
+        where: {
+          runId,
+          claimedAt: { not: null },
+          message: { clientNonce: { startsWith: UNVERIFIED_SENDER_NONCE_PREFIX } },
+        },
+        select: { id: true },
+      }),
+    );
   return {
     directOwnerChatRun,
     loadApprovalRules,
     loadApprovalModel,
     loadAutoReviewPreference,
+    quoteComments,
     loadOwnerWords,
     loadEarlierOwnerMessages,
     receivedOutsideMessage,
     receivedAwaySteering,
+    receivedUnverifiedText,
   };
 }
 

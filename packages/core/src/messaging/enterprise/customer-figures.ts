@@ -172,7 +172,7 @@ const NOT_A_CONTACT =
   /^(?:[1-9]\d{0,2}(?:\.\d{3})+(?:\s[1-9]\d{0,2}(?:\.\d{3})+)*|[1-9]\d{0,2}(?:\s\d{3})*\s000|\d{1,2}[.-]\d{1,2}[.-]\d{4}|[1-9]\d?(?:\s\d{1,2})+)$/u;
 /** A known ending only: "200k.Em gửi" and "menu.png" are no addresses. */
 const ADDRESS =
-  /https?:\/\/[^\s)]+|(?:[\p{L}\d-]+\.)+(?:vn|com|net|org|info|shop|store|site|online|link|page|app|top|xyz|biz|asia|club|vip|pro|me|io|ly|gg|cc|ru|cn)(?![\p{L}\d])(?:\/[^\s)]*)?/giu;
+  /https?:\/\/[^\s)]+|(?:[\p{L}\d-]{1,63}\.){1,8}(?:vn|com|net|org|info|shop|store|site|online|link|page|app|top|xyz|biz|asia|club|vip|pro|me|io|ly|gg|cc|ru|cn)(?![\p{L}\d])(?:\/[^\s)]*)?/giu;
 
 function contactDetails(words: string): string[] {
   const text = words.normalize("NFC");

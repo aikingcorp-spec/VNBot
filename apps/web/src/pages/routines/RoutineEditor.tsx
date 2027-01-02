@@ -32,6 +32,7 @@ import { useSpaceQueries } from "../../lib/query/query";
 import type { RoutineDraftState } from "../../lib/routines/routine-draft";
 import {
   draftEventTriggers,
+  routineDraftArmsOneShot,
   routineDraftDirty,
   routineDraftEventTriggered,
   routineNeedsOneShotArm,
@@ -486,7 +487,7 @@ export function RoutineEditor({
               </Field>
             ) : null}
 
-            {needsOneShotArm ? (
+            {editing && routineDraftArmsOneShot(draft, editing) ? (
               <Field>
                 <FieldLabel
                   htmlFor={`${fieldId}-run-at`}

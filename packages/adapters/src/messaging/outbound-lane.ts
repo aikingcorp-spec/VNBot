@@ -1,4 +1,5 @@
 import type { Prisma } from "@rakazo/db";
+import { advisoryLock, messagingOutboundLock } from "@rakazo/db";
 
 /** One conversation's queue: a person's direct messages, or one provider thread. */
 export type OutboundLane = { identityId: string } | { identityId: null; threadId: string };
@@ -16,8 +17,8 @@ export async function lockLane(tx: Prisma.TransactionClient, lane: OutboundLane)
   else
     await tx.$queryRaw`SELECT id FROM messaging_identities WHERE id = ${lane.identityId} FOR UPDATE`;
   // Stop receipts must use the same clock as inbound arrivals, even across different hosts.
-  return tx.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS "now"
-    FROM pg_advisory_xact_lock(hashtextextended(${`messaging_outbound:${laneKey(lane)}`}, 0))`;
+  await advisoryLock(tx, messagingOutboundLock(laneKey(lane)));
+  return tx.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS "now"`;
 }
 
 export function laneKey(lane: OutboundLane): string {

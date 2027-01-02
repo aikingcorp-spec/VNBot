@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type {
   BillingByokCatalog,
   BillingPrepaidTransfer,
@@ -72,6 +73,7 @@ import {
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { ScheduleLifecycleEmail } from "../../email/lifecycle-email.js";
 import { throttleKey } from "../../http/window-counter.js";
+import { notifyCreditsAdded } from "../billing-credits-refresh.js";
 import { catalogTierPrice } from "../byok-terms.js";
 import { withCheckoutLease } from "../checkout-lease.js";
 import { schedulePlanExpiryReminder } from "../plan-start-emails.js";
@@ -221,6 +223,7 @@ export function createPrepaidBilling(
     provider: BillingProvider;
     realtime?: RealtimeFanout;
     analytics?: ProductAnalytics;
+    onCreditsAdded?: (organizationId: string) => Promise<void> | void;
     scheduleLifecycleEmail?: ScheduleLifecycleEmail;
     accountingNotices?: AccountingNotices;
     jobs?: Pick<JobPublisher, "enqueueIn">;
@@ -660,6 +663,12 @@ export function createPrepaidBilling(
           "billing.amount": transfer.amountMinor,
           "billing.order_id": result.orderId ?? undefined,
         });
+      }
+      if (
+        result.outcome === "credits" ||
+        (result.outcome === "applied" && result.periodStartsAt.getTime() <= Date.now())
+      ) {
+        await notifyCreditsAdded(result.organizationId, deps.onCreditsAdded);
       }
       if (result.outcome === "applied") {
         if (deps.analytics) {

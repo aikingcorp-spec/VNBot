@@ -24,6 +24,7 @@ import {
   setSetupAppearance,
   startDesktopAppearance,
   systemUsesDarkColors,
+  withDeferredThemeSync,
 } from "./appearance.js";
 
 function createFakeTheme(initialOsDark = false): DesktopThemeTarget & {
@@ -411,5 +412,23 @@ describe("desktop appearance sync", () => {
     clearAppearanceForSender(sender, lightOsWithDarkApp);
     await nextTurn();
     expect(lightOsWithDarkApp.themeSource).toBe("system");
+  });
+
+  it("defers nativeTheme.themeSource writes inside withDeferredThemeSync until the next turn", async () => {
+    const theme = createFakeTheme(false);
+    startDesktopAppearance({}, theme);
+    setSetupAppearance(true, theme);
+    expect(theme.themeSource).toBe("dark");
+
+    withDeferredThemeSync(() => {
+      setSetupAppearance(false, theme);
+      expect(isSetupAppearanceForced()).toBe(false);
+      // Must not synchronously mutate themeSource while a window is emitting "closed".
+      expect(theme.themeSource).toBe("dark");
+    });
+    expect(theme.themeSource).toBe("dark");
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(theme.themeSource).toBe("system");
   });
 });

@@ -126,7 +126,6 @@ const LABELS: Record<BuiltinToolName | RetiredToolName, () => string> = {
   connect_agent: () => t`Connect agent`,
   respond_agent_connection: () => t`Respond to agent connection`,
   message_agent: () => t`Message agent`,
-  list_fleet: () => t`List fleet`,
   create_group: () => t`Create group`,
   update_group: () => t`Update group`,
   organize_bot: () => t`Organize bot`,

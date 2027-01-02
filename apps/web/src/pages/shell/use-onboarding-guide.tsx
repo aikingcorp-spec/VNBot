@@ -11,7 +11,7 @@ import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { useSpacePolicy } from "../../lib/spaces/space-policy";
 import { placeReply } from "../settings/places/place-match";
-import { useSidebarApps } from "./app-rail";
+import { useRailApps } from "./app-rail";
 import { OnboardingNextStep } from "./onboarding-next-step";
 import type { ShellOverlay } from "./shell-overlay-url";
 import { ShowMeContext, useShowMe } from "./show-me";
@@ -158,7 +158,7 @@ export function useOnboardingGuide({
   const [tour, setTour] = useState<TourChapter>();
   /** Someone new is walked through from their first piece of work on, without being asked. */
   const [walking, setWalking] = useState<boolean>();
-  const hasShop = useSidebarApps().some(({ id }) => id === "customers");
+  const hasShop = useRailApps().some(({ id }) => id === "customers");
   const openShopTour = () => navigate("/app/customers", { state: { tour: true } });
   const [followedFirstDayHere, setFollowedFirstDayHere] = useState(false);
   const guideQuery = queries.onboarding.guideStatus.queryOptions();
@@ -172,6 +172,10 @@ export function useOnboardingGuide({
     save: (_, rpc) => rpc.onboarding.dismissGuide(),
     stale: [guideQuery.queryKey],
     failed: t`Could not save your guide choice`,
+  });
+  const endWalk = useSave({
+    save: (_, rpc) => rpc.onboarding.endWalk(),
+    stale: [guideQuery.queryKey],
   });
   useLayoutEffect(() => {
     if (status?.firstDay && !status.firstDay.report) setFollowedFirstDayHere(true);
@@ -207,6 +211,7 @@ export function useOnboardingGuide({
     !overlay &&
     Boolean(snapshot && status && me && !me.needsModel) &&
     status?.botId === botId &&
+    !status?.walkOver &&
     walkDue(userId, firstDayDone);
   if (newcomer && walking === undefined) {
     setWalking(true);
@@ -254,6 +259,7 @@ export function useOnboardingGuide({
                     }
                   : undefined
               }
+              onWalked={() => endWalk.run(undefined)}
               onChapter={(next) => {
                 setWalking(false);
                 setTour(next);

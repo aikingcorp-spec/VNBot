@@ -21,14 +21,22 @@ import {
 import {
   KIMI_CODE_CLI_CREDENTIAL_SOURCE,
   KIMI_CODE_CLI_PROVIDER_ID,
+  KIMI_CODE_SIGN_IN_COMMAND,
 } from "../providers/agent-cli/kimi-code/provider-id.js";
+import { MISTRAL_VIBE_SIGN_IN_COMMAND } from "../providers/agent-cli/mistral-vibe/mistral-vibe-agent.js";
+import {
+  MISTRAL_VIBE_CLI_CREDENTIAL_SOURCE,
+  MISTRAL_VIBE_CLI_PROVIDER_ID,
+} from "../providers/agent-cli/mistral-vibe/provider-id.js";
 import {
   OPENCODE_CLI_CREDENTIAL_SOURCE,
   OPENCODE_CLI_PROVIDER_ID,
+  OPENCODE_SIGN_IN_COMMAND,
 } from "../providers/agent-cli/opencode/provider-id.js";
 import {
   CLAUDE_CODE_CREDENTIAL_SOURCE,
   CLAUDE_CODE_PROVIDER_ID,
+  CLAUDE_CODE_SIGN_IN_COMMAND,
 } from "../providers/cli-model/claude-code/provider-id.js";
 import {
   OPENAI_IMAGE_MODELS,
@@ -48,7 +56,7 @@ import { groqRequestContextWindow } from "../providers/model/groq/request-budget
 import { OpenRouterUsageLookup } from "./endpoints/openrouter-usage.js";
 
 /**
- * What Rakazo knows about a model provider beyond the model registry it runs on. A provider
+ * What VNBot knows about a model provider beyond the model registry it runs on. A provider
  * without an entry is used exactly as the registry describes it.
  */
 export interface ModelProviderDefinition {
@@ -102,7 +110,7 @@ export interface ModelProviderDefinition {
     /** The desktop app can install the CLI and run its sign-in, so no terminal is needed. */
     desktopSignIn?: true;
   };
-  /** Subscription sign-in Rakazo offers. */
+  /** Subscription sign-in VNBot offers. */
   signIn?: {
     mode: ModelOAuthSignInMode;
     loginLabel: string;
@@ -167,7 +175,7 @@ const openRouterImages: MediaModelList = {
   models: () => openRouterMediaModels("images"),
 };
 const openRouterVideo: MediaModelList = {
-  defaultModel: { id: "google/veo-3.1-lite", label: "Google: Veo 3.1 Lite" },
+  defaultModel: { id: "meta/muse-video-2", label: "Meta: Muse Video 2" },
   models: () => openRouterMediaModels("video"),
 };
 
@@ -328,7 +336,7 @@ export const modelProviders = {
   opencode: { recommendedModel: "claude-haiku-5-5" },
   "opencode-go": { recommendedModel: "claude-haiku-5-5" },
   huggingface: { recommendedModel: "deepseek-ai/DeepSeek-V4.1-Flash" },
-  baseten: { recommendedModel: "deepseek-ai/DeepSeek-V4.1-Flash" },
+  baseten: { recommendedModel: "deepseek-ai/DeepSeek-V4.1-Flash-1214" },
   nvidia: { recommendedModel: "nvidia/nemotron-3.5-lightning-30b-a3b" },
   "qwen-token-plan": { recommendedModel: "deepseek-v4.1-flash" },
   "qwen-token-plan-cn": { recommendedModel: "deepseek-v4.1-flash" },
@@ -379,9 +387,21 @@ export const modelProviders = {
   },
   [CLAUDE_CODE_PROVIDER_ID]: {
     hostCredentials: { source: CLAUDE_CODE_CREDENTIAL_SOURCE, resolvedAtRequest: true },
+    cliConnection: {
+      displayName: "Claude Code (CLI)",
+      hint: "Claude Code (local CLI)",
+      billing: "Uses your local Claude Code CLI sign-in and Claude plan. VNBot does not pay.",
+      signInCommand: CLAUDE_CODE_SIGN_IN_COMMAND,
+    },
   },
   [OPENCODE_CLI_PROVIDER_ID]: {
     hostCredentials: { source: OPENCODE_CLI_CREDENTIAL_SOURCE, resolvedAtRequest: true },
+    cliConnection: {
+      displayName: "OpenCode (CLI)",
+      hint: "OpenCode (local CLI)",
+      billing: "Uses your local OpenCode CLI sign-in and plans. VNBot does not pay.",
+      signInCommand: OPENCODE_SIGN_IN_COMMAND,
+    },
   },
   [ANTIGRAVITY_CLI_PROVIDER_ID]: {
     hostCredentials: { source: ANTIGRAVITY_CLI_CREDENTIAL_SOURCE, resolvedAtRequest: true },
@@ -395,6 +415,21 @@ export const modelProviders = {
   },
   [KIMI_CODE_CLI_PROVIDER_ID]: {
     hostCredentials: { source: KIMI_CODE_CLI_CREDENTIAL_SOURCE, resolvedAtRequest: true },
+    cliConnection: {
+      displayName: "Kimi Code (CLI)",
+      hint: "Kimi Code (local CLI)",
+      billing: "Uses your local Kimi Code CLI sign-in and Kimi plan. VNBot does not pay.",
+      signInCommand: KIMI_CODE_SIGN_IN_COMMAND,
+    },
+  },
+  [MISTRAL_VIBE_CLI_PROVIDER_ID]: {
+    hostCredentials: { source: MISTRAL_VIBE_CLI_CREDENTIAL_SOURCE, resolvedAtRequest: true },
+    cliConnection: {
+      displayName: "Mistral Vibe (CLI)",
+      hint: "Mistral Vibe (local CLI)",
+      billing: "Uses your local Mistral Vibe CLI sign-in and Mistral account. VNBot does not pay.",
+      signInCommand: MISTRAL_VIBE_SIGN_IN_COMMAND,
+    },
   },
 } satisfies Record<string, ModelProviderDefinition>;
 

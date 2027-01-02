@@ -142,7 +142,7 @@ export function toComputerStatus(
         )
       : null;
   const limit = computer && currentSaveLimit(computer);
-  const selected = limit?.selected?.[limit.limit];
+  const selected = limit?.limit === "unreadable" ? undefined : limit?.selected?.[limit.limit];
   const maximum = limit?.limit === "bytes" ? limit.maxBytes : limit?.maxFiles;
   const diskPercent = computer ? diskUsedPercent(computer) : null;
   const diskFull =
@@ -185,7 +185,8 @@ export function toComputerStatus(
     ...(inventory && inventory.revision === computer?.homeStorageRevision
       ? { backup: ComputerBackupSchema.parse(inventory) }
       : {}),
-    ...(limit
+    ...(limit?.limit === "unreadable" ? { backupUnreadable: true as const } : {}),
+    ...(limit && limit.limit !== "unreadable"
       ? {
           backupLimit: {
             unit: limit.limit,

@@ -10,6 +10,7 @@ import {
   FREE_MONTH_DAYS,
   giftFriendTrial,
   hasBillingAccess,
+  isForeignKeyViolation,
   isUniqueViolation,
   lockReferrer,
   needsBillingPortal,
@@ -42,7 +43,7 @@ export function createReferrals(deps: {
   const rewardCents = BYOK_TIERS.standard.monthlyPriceCents;
   const enabled = prepaid || (rewardCents !== null && Boolean(provider.grantBalanceCredit));
 
-  async function codeFor(organizationId: string): Promise<string> {
+  async function codeFor(organizationId: string): Promise<string | null> {
     for (;;) {
       const existing = await prisma.referralCode.findUnique({ where: { organizationId } });
       if (existing) return existing.code;
@@ -52,6 +53,7 @@ export function createReferrals(deps: {
         });
         return created.code;
       } catch (error) {
+        if (isForeignKeyViolation(error)) return null;
         // A concurrent create for this organization, or a code collision; the next pass settles it.
         if (!isUniqueViolation(error)) throw error;
       }
@@ -59,7 +61,8 @@ export function createReferrals(deps: {
   }
 
   async function inviteUrl(organizationId: string) {
-    return `${deps.webOrigin}/sign-up?ref=${await codeFor(organizationId)}`;
+    const code = await codeFor(organizationId);
+    return code ? `${deps.webOrigin}/sign-up?ref=${code}` : undefined;
   }
 
   /** Saves the outcome once and returns the stored one, which a concurrent settle may have set. */
@@ -188,7 +191,7 @@ export function createReferrals(deps: {
           where: { referrerOrganizationId: organizationId, rewardedAt: { not: null } },
         }),
       ]);
-      return { referral: { url, rewards } };
+      return { referral: url ? { url, rewards } : null };
     },
 
     /** Whether the organization was invited and has not subscribed yet, so its trial is longer. */
@@ -335,7 +338,7 @@ export function createReferrals(deps: {
     },
 
     /**
-     * Called whenever the invited organization's subscription grants access. The outcome is saved
+     * Called once the invited organization's first paid invoice settles. The outcome is saved
      * before granting and every grant is idempotent, so the next sync finishes an interrupted
      * reward exactly as decided. A failure never blocks the sync.
      */

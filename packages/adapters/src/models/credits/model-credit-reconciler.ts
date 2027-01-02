@@ -1,9 +1,11 @@
 import type { AgentUsage, ModelUsageLookup } from "@rakazo/adapter-kit";
+import { errorMessage } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   expireModelCredits,
   hasFinalModelCost,
   JsonColumnMismatchError,
+  lockRows,
   MICROS_PER_DOLLAR,
   Prisma,
   RECONCILED_ESTIMATE_COST_SOURCE,
@@ -263,7 +265,7 @@ export function createModelCreditReconciler(deps: {
               } catch (error) {
                 // The last attempt falls back to counted tokens rather than holding the estimate.
                 if (!lastAttempt) throw error;
-                reason = error instanceof Error ? error.message : String(error);
+                reason = errorMessage(error);
               }
             }
             // Only the provider's answer settles a call whose receipt is in another shape. Without
@@ -349,7 +351,7 @@ export function createModelCreditReconciler(deps: {
               reason = usage.costUsd == null ? "cost unavailable" : "cost is not final";
             }
           } catch (error) {
-            reason = error instanceof Error ? error.message : String(error);
+            reason = errorMessage(error);
             getLogger().warn("Model credit reconciliation could not verify a call", {
               callId: call.callId,
               reason,
@@ -424,7 +426,7 @@ export function createModelCreditReconciler(deps: {
         await Promise.all(
           drifted.slice(offset, offset + 5).map(({ organizationId }) =>
             prisma.$transaction(async (tx) => {
-              await tx.$queryRaw`SELECT "organizationId" FROM model_credit_accounts WHERE "organizationId"=${organizationId} FOR UPDATE`;
+              await lockRows(tx, { model_credit_accounts: organizationId });
               const account = await tx.modelCreditAccount.findUnique({ where: { organizationId } });
               if (!account) return;
               const total = await tx.billingAuditEvent.aggregate({

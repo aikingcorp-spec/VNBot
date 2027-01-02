@@ -29,6 +29,7 @@ import { FormModalSheet } from "../native/form-modal-sheet";
 import { NativeActionButton } from "../native/native-action-button";
 import { SheetBarClose } from "../native/sheet-bar";
 import { SettingsGroup, SettingsRow } from "../settings/settings-group";
+import { ErrorText } from "../ui/error-text";
 import { LoadFailure } from "../ui/load-failure";
 import { LiveWaveform } from "./live-waveform";
 import { RecordControl } from "./record-control";
@@ -134,9 +135,7 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
             centered
           />
         ) : hasError ? (
-          <Text accessibilityRole="alert" style={styles.errorText}>
-            {status}
-          </Text>
+          <ErrorText style={styles.errorText}>{status}</ErrorText>
         ) : (
           <ActivityIndicator accessibilityLabel={t`Loading recordings…`} />
         )}
@@ -175,11 +174,7 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
               {formatRecordingClock(m.savedMs)}
             </Text>
             <LiveWaveform levels={levels} active={stage.waveformActive} />
-            {hasError && !active ? (
-              <Text accessibilityRole="alert" style={styles.errorText}>
-                {status}
-              </Text>
-            ) : null}
+            {hasError && !active ? <ErrorText style={styles.errorText}>{status}</ErrorText> : null}
             {!active ? (
               <Text style={styles.consent}>{idleNote}</Text>
             ) : (
@@ -290,11 +285,7 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
       {!bot && m.phase === "ready" ? (
         <>
           {libraryWarning}
-          {hasError ? (
-            <Text accessibilityRole="alert" style={styles.errorLeft}>
-              {status}
-            </Text>
-          ) : null}
+          {hasError ? <ErrorText>{status}</ErrorText> : null}
           {m.records.length ? (
             <SettingsGroup label={t`Saved on this device`}>
               {m.records.map((r) => (
@@ -315,12 +306,11 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
       {m.phase === "stopped" ? (
         <>
           {status ? (
-            <Text
-              accessibilityRole={hasError ? "alert" : undefined}
-              style={hasError ? styles.errorLeft : styles.reviewStatus}
-            >
-              {status}
-            </Text>
+            hasError ? (
+              <ErrorText>{status}</ErrorText>
+            ) : (
+              <Text style={styles.reviewStatus}>{status}</Text>
+            )
           ) : null}
           {m.needsRetry ? (
             <View style={styles.reviewRetry}>
@@ -339,9 +329,7 @@ export function InPersonMeeting({ bot }: { bot?: MeetingBot }) {
             </View>
           ) : null}
           {send.error ? (
-            <Text accessibilityRole="alert" style={styles.errorLeft}>
-              {errorText(send.error, t`Could not send transcript`)}
-            </Text>
+            <ErrorText>{errorText(send.error, t`Could not send transcript`)}</ErrorText>
           ) : null}
           {m.text ? (
             <View style={styles.transcriptCard}>
@@ -476,8 +464,6 @@ function createStyles() {
       textAlign: "center",
     },
     errorText: {
-      ...typeScale.caption,
-      color: tokens.destructive,
       textAlign: "center",
       maxWidth: 320,
     },
@@ -543,10 +529,6 @@ function createStyles() {
     mutedLeft: {
       ...typeScale.secondary,
       color: tokens.mutedForeground,
-    },
-    errorLeft: {
-      ...typeScale.secondary,
-      color: tokens.destructive,
     },
     transcriptCard: {
       backgroundColor: tokens.card,

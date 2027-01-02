@@ -417,6 +417,7 @@ describePostgres("billing service (PostgreSQL)", () => {
         {
           name: "subscription_cancel_feedback",
           billingCustomerId: customerId,
+          billingProvider: emulator.describe().id,
           reason: "missing_features",
           commented: true,
         },

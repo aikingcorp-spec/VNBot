@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { ApprovalMode } from "@rakazo/contracts";
 import { effectiveAwayMode } from "@rakazo/core";

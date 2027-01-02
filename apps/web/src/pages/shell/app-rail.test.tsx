@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type { RakazoDesktop, WorkspaceAppDescriptor } from "@rakazo/contracts";
@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Organization } from "../../lib/spaces/organizations";
-import { AppRailLayout, isWideAppRail, useSidebarApps } from "./app-rail";
+import { AppRailLayout, isWideAppRail, useRailApps } from "./app-rail";
 import { SidebarHeader } from "./sidebar/sidebar-header";
 
 const organizations = vi.hoisted(() => ({
@@ -66,7 +66,7 @@ const collapsedSidebarHeader = (
 function DrawerApps() {
   return (
     <>
-      {useSidebarApps().map((app) => (
+      {useRailApps().map((app) => (
         <a key={app.id} href={app.webPath}>
           {app.id}
         </a>

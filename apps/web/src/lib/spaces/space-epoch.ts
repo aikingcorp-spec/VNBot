@@ -1,3 +1,4 @@
+import { createListeners } from "@rakazo/core";
 import { useSyncExternalStore } from "react";
 
 /**
@@ -6,20 +7,13 @@ import { useSyncExternalStore } from "react";
  * without reloading the page.
  */
 let epoch = 0;
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+const listeners = createListeners();
 
 export function useSpaceEpoch(): number {
-  return useSyncExternalStore(subscribe, () => epoch);
+  return useSyncExternalStore(listeners.subscribe, () => epoch);
 }
 
 export function advanceSpaceEpoch() {
   epoch += 1;
-  for (const listener of listeners) listener();
+  listeners.emit();
 }

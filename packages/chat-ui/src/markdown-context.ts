@@ -8,7 +8,7 @@ export type TrustedLinkSites = readonly string[] | "all";
 export const RemoteImagesContext = createContext(false);
 
 /**
- * Where link icons come from. Apps load them through the Rakazo API, which fetches and caches
+ * Where link icons come from. Apps load them through the VNBot API, which fetches and caches
  * them, so a device never contacts the linked site or an icon service. `globe` is the native
  * fallback glyph; web draws its own.
  */

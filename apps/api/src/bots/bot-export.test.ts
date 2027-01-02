@@ -5,7 +5,7 @@ import {
   ExportManifestSchema,
   GROK_BOT_EXPORT_MAX_LENGTH,
 } from "@rakazo/contracts";
-import { AGENT_IMPORT_ARCHIVE_LIMITS, openExportArchive } from "@rakazo/core";
+import { AGENT_IMPORT_ARCHIVE_LIMITS, openExportArchive, readRakazoBotExport } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
@@ -165,6 +165,27 @@ describe("exporting several bots", () => {
     await expect(exportBotManifest(deps, actor, bot, { maxBytes })).rejects.toThrow(
       "Too large to export",
     );
+  });
+
+  it("keeps a routine's end date in the file an import reads", async () => {
+    const prisma = botDb();
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "routine", bytes: 1 }]);
+    const routine = {
+      name: "Watering",
+      prompt: "Plan the watering.",
+      crons: ["0 7 * * *"],
+      timezone: "Europe/Lisbon",
+    };
+    const endsAt = new Date("2030-09-30T22:59:59.999Z");
+    prisma.routine.findMany.mockResolvedValueOnce([{ ...routine, endsAt }] as never);
+    const manifest = await exportBotManifest(
+      { prisma: prisma as unknown as PrismaClient, home: homeOf() },
+      actor,
+      juniper as Parameters<typeof exportBotManifest>[2],
+    );
+    expect(readRakazoBotExport(JSON.stringify(manifest)).routines).toEqual([
+      { ...routine, endsAt: "2030-09-30T22:59:59.999Z" },
+    ]);
   });
 
   it("does not open the workspace when the last routine read is cancelled", async () => {

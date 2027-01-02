@@ -78,6 +78,23 @@ suite("operator speech costs (PostgreSQL)", () => {
     const remaining = await remainingSpeechAllowance(system, actor.spaceId);
     return limit - remaining!;
   }
+  it("records zero-priced live speech without consuming the speech allowance", async () => {
+    const free = { ...price, unit: "seconds" as const, microsPerUnit: 0, maxRequestMicros: 0 };
+    const id = await runAsTenant(actor, () =>
+      admitSpeech(db.prisma, actor, "test-provider", "live", free),
+    );
+    await runAsTenant(actor, () =>
+      settleSpeech(db.prisma, id, { model: free.model, unit: free.unit, units: 42 }),
+    );
+    expect(await system.speechCost.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      state: "estimated",
+      reservedMicros: 0n,
+      accountedMicros: 0n,
+      costMicros: 0n,
+      units: 42,
+    });
+    expect(await used()).toBe(0n);
+  });
   it("refuses direct tenant writes to cost evidence", async () => {
     const id = await admit();
     await runAsTenant(actor, async () => {

@@ -1,6 +1,7 @@
 import { createRouterClient } from "@orpc/server";
 import { BillingEmulator } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { DAY_MS } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, withSecurityRequest } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -9,8 +10,6 @@ import type { CreditCode } from "../billing/credit-codes.js";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 import { createAccessGrant, listCreditCodes, revokeAccessGrant } from "./access-grants.js";
-
-const DAY_MS = 86_400_000;
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 dbTests("access grants", () => {

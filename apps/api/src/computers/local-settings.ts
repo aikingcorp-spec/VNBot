@@ -1,7 +1,8 @@
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { isAbandonedLifecycleClaim, sandboxKindCapabilities } from "@rakazo/adapters";
 import { LOCAL_COMPUTER_HOST_PATH, LOCAL_SETTINGS_TOKEN_HEADER } from "@rakazo/contracts";
 import { LOCAL_SIGNUP_COOKIE, localSignupKey } from "@rakazo/core/node/local-signup";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { PrismaClient } from "@rakazo/db";
 import { machineOwnerUserId, runAsSystem, withTransactionRetry } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
@@ -19,13 +20,7 @@ export function validLocalSettingsToken(
   expected: string | undefined,
   supplied: string | undefined,
 ): boolean {
-  return Boolean(
-    expected &&
-      supplied &&
-      /^[a-f0-9]{64}$/.test(expected) &&
-      /^[a-f0-9]{64}$/.test(supplied) &&
-      timingSafeEqual(Buffer.from(expected), Buffer.from(supplied)),
-  );
+  return Boolean(expected && /^[a-f0-9]{64}$/.test(expected) && secretEquals(supplied, expected));
 }
 
 /** Accepts a signup only from the desktop app's own window, the one place its cookie is set. */

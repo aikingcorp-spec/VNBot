@@ -3,7 +3,7 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, Group, Me, Space, ThreadSnapshot } from "@rakazo/contracts";
 import { formatShortHistoryDate, inboxFilterPicker, isRunWaitingOnUser } from "@rakazo/core";
-import type { RosterDropAction, RosterDropTarget } from "@rakazo/core/bot-sections";
+import type { RosterDropTarget } from "@rakazo/core/bot-sections";
 import {
   BotAvatar,
   Button,
@@ -49,6 +49,7 @@ import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
 import { SidebarSpace } from "./sidebar-space";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 import type { useSidebarView } from "./use-sidebar-view";
+import type { useRosterDrop } from "./use-space-roster";
 
 export function SidebarRoster({
   inbox,
@@ -58,10 +59,7 @@ export function SidebarRoster({
   bootstrapMe,
   botSections,
   spaces,
-  rosterDropKey,
-  setRosterDropKey,
-  rosterDropAction,
-  applyRosterDrop,
+  rosterDrop,
   openSpaceChat,
   openSpaceSettings,
   setRenameSectionTarget,
@@ -73,8 +71,6 @@ export function SidebarRoster({
   botsSidebarDensity,
   dismissedRunErrorIds,
   displayedRunError,
-  draggedBotId,
-  setDraggedBotId,
   chatMenu,
   reorderRosterBot,
   activeSnapshot,
@@ -90,19 +86,7 @@ export function SidebarRoster({
   bootstrapMe: Pick<Me, "spaceId"> | null | undefined;
   botSections: BotSection[];
   spaces: Space[];
-  rosterDropKey: string | null;
-  setRosterDropKey: (key: string | null) => void;
-  rosterDropAction: (
-    target: RosterDropTarget,
-    sameList: boolean,
-    targetSpaceId?: string,
-  ) => RosterDropAction | null;
-  applyRosterDrop: (
-    target: RosterDropTarget,
-    sameList: boolean,
-    botIds: string[],
-    targetSpaceId?: string,
-  ) => void;
+  rosterDrop: ReturnType<typeof useRosterDrop>;
   openSpaceChat: (spaceId: string, path: string) => void;
   openSpaceSettings: (spaceId: string) => void;
   setRenameSectionTarget: (target: { section: BotSection; spaceId: string }) => void;
@@ -114,8 +98,6 @@ export function SidebarRoster({
   botsSidebarDensity: BotsSidebarDensity;
   dismissedRunErrorIds: ReadonlySet<string>;
   displayedRunError: string | null;
-  draggedBotId: string | null;
-  setDraggedBotId: (id: string | null) => void;
   chatMenu: ChatMenuState;
   reorderRosterBot: (
     sourceId: string,
@@ -127,6 +109,14 @@ export function SidebarRoster({
   mini?: boolean;
   searching?: boolean;
 }) {
+  const {
+    rosterDropKey,
+    setRosterDropKey,
+    rosterDropAction,
+    applyRosterDrop,
+    draggedBotId,
+    setDraggedBotId,
+  } = rosterDrop;
   useRedrawAtMidnight();
   const { t } = useLingui();
   const picker = inboxFilterPicker(inbox, t`All organizations`);
@@ -183,11 +173,9 @@ export function SidebarRoster({
     }
   }
   const unreadPreloadTargets = [...currentSpaceUnreadTargets, ...crossSpaceUnreadTargets];
-  // Warm current-Space unread chats first, then remaining sidebar chats in rendered order.
-  const preloadTargets: ChatTarget[] = [
-    ...currentSpaceUnreadTargets.map((entry) => entry.target),
-    ...otherPreloadTargets,
-  ];
+  // Unread chats are warmed by the dedicated unread queue; only warm non-unread chats here so
+  // current-Space unread threads are not fetched twice on startup.
+  const preloadTargets: ChatTarget[] = otherPreloadTargets;
   const onPrefetchChat = useChatPreload({
     ready: Boolean(activeSnapshot),
     userId: userId ?? undefined,
@@ -203,12 +191,16 @@ export function SidebarRoster({
         const title = group.showLock ? group.subtitle : group.title;
         const collapsed = !searching && Boolean(title) && collapsedSidebarSections.has(group.key);
         const canReorderGroup = !inbox.labels.size || group.key !== "recent";
-        const spaceGroupBotIds = (spaceId: string) =>
-          canReorderGroup
-            ? group.bots.flatMap((entry) =>
-                entry.kind === "bot" && entry.chat.spaceId === spaceId ? [entry.chat.id] : [],
-              )
-            : [];
+        const botIdsBySpace = new Map<string, string[]>();
+        if (canReorderGroup) {
+          for (const entry of group.bots) {
+            if (entry.kind !== "bot") continue;
+            const list = botIdsBySpace.get(entry.chat.spaceId);
+            if (list) list.push(entry.chat.id);
+            else botIdsBySpace.set(entry.chat.spaceId, [entry.chat.id]);
+          }
+        }
+        const spaceGroupBotIds = (spaceId: string) => botIdsBySpace.get(spaceId) ?? [];
         const settingsLabel =
           !group.showLock && group.canOpenSpaceSettings ? t`Settings for ${group.spaceName}` : null;
         const chatCount = collapsed ? group.bots.length : 0;
@@ -558,7 +550,7 @@ export function SidebarRoster({
                         : mini
                           ? "mx-auto size-12 justify-center rounded-xl"
                           : compact
-                            ? "w-full min-h-11 gap-2 rounded-xl px-2.5 py-1.5"
+                            ? "w-full min-h-11 gap-2 rounded-xl px-2.5 py-1"
                             : "w-full gap-3 rounded-xl px-2.5 py-[10px]"
                     } text-start ${
                       selected || rosterDropKey === rowDropKey

@@ -1,4 +1,3 @@
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { recordSecurityEvent } from "@rakazo/db";
 import type { BetterAuthPlugin } from "better-auth";
@@ -7,11 +6,11 @@ import { oidcProofKey } from "./account-security.js";
 import type { EmailLocaleOf } from "./email.js";
 import { identityCodeEmail } from "./email.js";
 import type { IdentityCodeRelay } from "./identity-exchange.js";
+import { issueSessionCode, verifySessionCode } from "./session-code.js";
+import { sendPasswordlessSessionEmail } from "./session-email.js";
 
 /** How long one confirmation lets a session reach sensitive data. */
 export const IDENTITY_CONFIRMATION_MS = 5 * 60_000;
-const CODE_EXPIRES_MS = 10 * 60_000;
-const CODE_ATTEMPTS = 3;
 const PASSWORD_FAILURES = 5;
 const PASSWORD_LOCKOUT_MS = 15 * 60_000;
 
@@ -67,14 +66,6 @@ export async function hasRecentIdentityConfirmation(
   );
 }
 
-const hashCode = (code: string) => createHash("sha256").update(code).digest("hex");
-
-function sameHash(stored: string, candidate: string): boolean {
-  const left = Buffer.from(stored, "hex");
-  const right = Buffer.from(candidate, "hex");
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
 const invalidPassword = () =>
   new APIError("BAD_REQUEST", { message: "Invalid password", code: "INVALID_PASSWORD" });
 const codesUnavailable = () =>
@@ -104,21 +95,26 @@ export function identityConfirmation(
         async (ctx) => {
           const { session, user } = ctx.context.session;
           const adapter = ctx.context.internalAdapter;
-          if ((!email && !relay) || (await adapter.findCredentialAccount(user.id))?.password)
-            throw codesUnavailable();
-          if (!email) {
-            await relay?.send(user.email, ctx.headers?.get("x-rakazo-locale") ?? undefined);
+          if (!email && relay) {
+            if ((await adapter.findCredentialAccount(user.id))?.password) throw codesUnavailable();
+            await relay.send(user.email, ctx.headers?.get("x-rakazo-locale") ?? undefined);
             return ctx.json({ success: true });
           }
-          const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-          await adapter.deleteVerificationByIdentifier(codeKey(session.id));
-          await adapter.createVerificationValue({
-            identifier: codeKey(session.id),
-            value: `${user.id}:${hashCode(code)}:0`,
-            expiresAt: new Date(Date.now() + CODE_EXPIRES_MS),
+          await sendPasswordlessSessionEmail({
+            email,
+            emailLocaleOf,
+            headers: ctx.headers,
+            userId: user.id,
+            findCredentialAccount: (id) => adapter.findCredentialAccount(id),
+            unavailable: {
+              message: "Email codes are not available",
+              code: "EMAIL_CODE_UNAVAILABLE",
+            },
+            prepare: async () => {
+              const code = await issueSessionCode(adapter, codeKey(session.id), user.id);
+              return (locale) => identityCodeEmail(user.email, code, locale);
+            },
           });
-          const locale = await emailLocaleOf({ id: user.id }, ctx.headers);
-          await email.send(await identityCodeEmail(user.email, code, locale));
           return ctx.json({ success: true });
         },
       ),
@@ -154,27 +150,7 @@ export function identityConfirmation(
             method = "email";
           } else {
             const code = typeof body.code === "string" ? body.code.trim() : "";
-            if (!code) throw expiredCode();
-            // Consuming first makes each stored code single use, even under concurrent guesses.
-            const stored = await adapter.consumeVerificationValue(codeKey(session.id));
-            const [userId, codeHash, attempts] = stored?.value.split(":") ?? [];
-            if (!stored || stored.expiresAt.getTime() <= Date.now() || userId !== user.id)
-              throw expiredCode();
-            if (!sameHash(codeHash ?? "", hashCode(code))) {
-              const next = Number(attempts) + 1;
-              if (next >= CODE_ATTEMPTS) {
-                throw new APIError("BAD_REQUEST", {
-                  message: "Request a new code",
-                  code: "TOO_MANY_ATTEMPTS",
-                });
-              }
-              await adapter.createVerificationValue({
-                identifier: codeKey(session.id),
-                value: `${userId}:${codeHash}:${next}`,
-                expiresAt: stored.expiresAt,
-              });
-              throw new APIError("BAD_REQUEST", { message: "Invalid code", code: "INVALID_OTP" });
-            }
+            await verifySessionCode(adapter, codeKey(session.id), user.id, code);
             method = "email";
           }
           await adapter.deleteVerificationByIdentifier(confirmationKey(session.id));

@@ -1,6 +1,6 @@
 import { createRouterClient, implement } from "@orpc/server";
 import type { Actor, Bot } from "@rakazo/contracts";
-import { appContract } from "@rakazo/contracts";
+import { appContract } from "@rakazo/contracts/app-contract";
 import { expect, it, vi } from "vitest";
 import { botsRoutes } from "./routes/bots.js";
 import type { RouterContext } from "./routes/context.js";

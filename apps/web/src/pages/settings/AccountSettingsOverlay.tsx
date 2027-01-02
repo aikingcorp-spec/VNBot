@@ -78,6 +78,7 @@ import { ComputerModeSetting } from "../shell/host-computer-prompt";
 import { AppearancePicker } from "./AppearancePicker";
 import { PointAskSettings } from "./PointAskSettings";
 import { ServerAdminRow } from "./ServerAdminRow";
+import { ThemePicker } from "./ThemePicker";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
@@ -356,7 +357,7 @@ export function GeneralSettingsPanels({
             }
           />
         ) : null}
-        {/* VNBot: no App icon picker; its icon set is Rakazo's mascot and the installer ships none. */}
+        <SettingsRow label={<Trans>Theme</Trans>} control={<ThemePicker />} />
         <SettingsRow
           label={
             <span id={sidebarDensityLabelId}>

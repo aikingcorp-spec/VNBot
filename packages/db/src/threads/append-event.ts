@@ -1,14 +1,40 @@
+import type { ProductEvent } from "@rakazo/contracts";
 import { hasThinkingActivityMarker, ThreadActivityPayloadSchema } from "@rakazo/contracts";
 import { isRunTerminalEvent, sanitizeJsonValue } from "@rakazo/core";
 import type { Prisma } from "../database/client.js";
 import { isRecordNotFound } from "../database/prisma-errors.js";
 import { isRunResponse } from "../runs/run-timing.js";
-import type { AppendEventInput } from "./events.js";
+import type { RunLease } from "./messages.js";
 import {
   assertRunCanWriteHistory,
   assertRunIsCancelled,
   RunHistoryWriteError,
 } from "./messages.js";
+
+export interface AppendEventInput {
+  spaceId: string;
+  threadId: string;
+  botId: string;
+  type: ProductEvent["type"];
+  payload: Record<string, unknown>;
+  runId?: string;
+  /** Terminal echo after the run is already cancelled. Every other event stays rejected. */
+  allowCancelledRun?: boolean;
+  /** The executing attempt's lease; a superseded attempt cannot write. Never serialized. */
+  lease?: RunLease;
+}
+
+/** Exact transient lifecycle payloads only: unrelated thread metadata must survive. */
+export function transientRunEventsWhere(): Prisma.EventWhereInput {
+  return {
+    OR: [
+      { type: "thread.progress" },
+      { type: "thread.meta", payload: { equals: { activity: { thinking: true } } } },
+      { type: "thread.meta", payload: { equals: { activity: { thinking: false } } } },
+    ],
+  };
+}
+
 export async function appendEventInTransaction(
   tx: Prisma.TransactionClient,
   input: AppendEventInput & { visibleTurnCache?: string },
@@ -38,9 +64,8 @@ export async function appendEventInTransaction(
           allowCancelled: input.allowCancelledRun,
           lease: input.lease,
         });
-  if (activity && (run?.status !== "running" || run.leaseOwner !== input.lease?.owner)) {
+  if (activity && (run?.status !== "running" || run.leaseOwner !== input.lease?.owner))
     throw new RunHistoryWriteError();
-  }
   const firstResponseAt = run?.firstResponseAt;
   // A queued run can end before clients see it start. Sweeps can also append out of end order.
   const terminal = isRunTerminalEvent(input);
