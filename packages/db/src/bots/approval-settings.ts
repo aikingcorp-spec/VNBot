@@ -267,6 +267,7 @@ export async function saveApprovalRule(
   requested?: SettingsScope,
   expected?: EffectiveApprovalTarget,
   keepStricter = false,
+  onChange?: () => void,
 ) {
   // The row stores the match value repaired, so the lock, the comparison and the save go by that.
   const cleanedMatchValue = storedText(input.matchValue, "matchValue");
@@ -321,6 +322,12 @@ export async function saveApprovalRule(
         "CONFLICT",
         "Your approval settings ask about every site. Change that rule in settings to allow every site.",
       );
+    if (
+      matching.length !== 1 ||
+      matching[0]?.effect !== rule.effect ||
+      matching[0].matchValue !== rule.matchValue
+    )
+      onChange?.();
     return matching
       .filter((row) => row.effect !== rule.effect || row.matchValue !== rule.matchValue)
       .map((row) => row.id);
@@ -362,6 +369,7 @@ export async function saveStandingApproval(
   target: Pick<ApprovalRuleInput, "matchKind" | "matchValue">,
 ) {
   const anySite = target.matchKind === "site" && target.matchValue === ANY_SITE_RULE_VALUE;
+  let changed = false;
   await saveApprovalRule(
     tx,
     scope,
@@ -369,7 +377,11 @@ export async function saveStandingApproval(
     undefined,
     undefined,
     anySite,
+    () => {
+      changed = true;
+    },
   );
+  return changed;
 }
 
 export async function removeApprovalRule(
@@ -496,11 +508,13 @@ export async function saveStandingApprovals(
   },
 ) {
   const { site, commands, tools } = standingApproval;
+  let changed = false;
   if (commands?.length) {
     for (const command of commands) {
-      await saveStandingApproval(tx, scope, { matchKind: "command", matchValue: command });
+      if (await saveStandingApproval(tx, scope, { matchKind: "command", matchValue: command }))
+        changed = true;
     }
-    return;
+    return changed;
   }
   // Saved where the member's confirmations apply in this Space: the account or its override.
   for (const tool of site ? [site] : tools) {
@@ -511,6 +525,7 @@ export async function saveStandingApprovals(
             matchKind: "connection_tool",
             matchValue: connectionToolRuleValue(tool),
           };
-    await saveStandingApproval(tx, scope, target);
+    if (await saveStandingApproval(tx, scope, target)) changed = true;
   }
+  return changed;
 }

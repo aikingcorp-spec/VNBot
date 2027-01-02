@@ -55,7 +55,7 @@ import {
   RUN_TURN_CHECKPOINT_KIND,
   retireIntroTurnCheckpoint,
 } from "../runs/run-turn-checkpoint.js";
-import { publishSpaceChange } from "../spaces/space-changes.js";
+import { accountPreferencesChangesScope, publishSpaceChange } from "../spaces/space-changes.js";
 import { choiceAskCheckpoint, multiSelectAnswer, resumeChoiceLabel } from "./choice-ask.js";
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
@@ -313,6 +313,7 @@ async function commitAnswerRunInput(
       approvalAnswer = "allow";
     }
   }
+  let rulesChanged = false;
   let standingApproval:
     | {
         site: string | undefined;
@@ -505,7 +506,7 @@ async function commitAnswerRunInput(
         true,
       );
     if (standingApproval) {
-      await saveStandingApprovals(
+      rulesChanged = await saveStandingApprovals(
         tx,
         { userId: run.userId, spaceId: input.spaceId },
         standingApproval,
@@ -620,6 +621,7 @@ async function commitAnswerRunInput(
   return {
     threadId: updated.threadId,
     seq: updated.seq,
+    rulesOwner: rulesChanged ? run.userId : undefined,
     ...(approvalEffect
       ? {
           approval: {
@@ -652,6 +654,12 @@ export async function answerRunInput(
       : await commit();
 
   if (!committed) return false;
+  if (committed.rulesOwner)
+    await publishSpaceChange(
+      realtime,
+      accountPreferencesChangesScope(committed.rulesOwner),
+      "preferences",
+    );
   if (committed.approval) {
     await recordSecurityEvent({
       type: "approval.decided",

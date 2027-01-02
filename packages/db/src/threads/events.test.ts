@@ -3130,6 +3130,7 @@ describe("answerRunInput approvals", () => {
     "approves %s and upserts always-allow without overwriting the task prompt",
     async (kind, request, matchKind, matchValue, spaceOverridesConfirmations) => {
       const fanout = new TestFanout();
+      const published = vi.spyOn(fanout, "publish");
       const tx = {
         spaceMember: { findUnique: vi.fn(async () => ({ role: "member" })) },
         $queryRaw: vi.fn().mockResolvedValue([{ id: "thread-1" }]),
@@ -3237,6 +3238,7 @@ describe("answerRunInput approvals", () => {
         },
         select: { setting: true },
       });
+      expect(published).toHaveBeenCalledWith("space-changes:preferences:user-1", "preferences");
       const rule = { effect: "always_allow", matchKind, matchValue };
       if (spaceOverridesConfirmations) {
         const row = { spaceId: "workspace-1", createdByUserId: "user-1", ...rule };
