@@ -881,6 +881,12 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
       expect(await write(me, second, "2")).toEqual(answers);
       expect(await customerCare(system, channel(second, a))).toMatchObject({ replies: "review" });
 
+      // The chats of a removed connection reach nobody any more.
+      const connected = (await listCustomerChannels(system, actor)).filter((row) => row.connected);
+      expect(connected.map((row) => row.id)).toEqual([
+        `${provider}/${channel(second, a).workspaceId}`,
+      ]);
+
       // Given back to the bot, it stays the bot's on the next connection too.
       await hand(second, a, "1", false);
       expect(await write(me, third, "1")).toEqual(answers);

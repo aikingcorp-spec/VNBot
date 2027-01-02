@@ -190,7 +190,7 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
       by: ["provider", "workspaceId", "botId", "userId"],
       where: chat,
       _count: { _all: true },
-      _max: { updatedAt: true },
+      _max: { updatedAt: true, channelInboundAt: true },
       orderBy: { _max: { updatedAt: "desc" } },
     }),
   ]);
@@ -249,6 +249,15 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
   // With nothing connected any more, the last account keeps the shop and its history in reach.
   if (channels.size === 0 && left) channels.set(channelId(left), left);
   const rows = [...channels.values()];
+  // A business account connected again writes through its new connection only.
+  const replaced = ({ provider, workspaceId, botId, userId }: Found) => {
+    const ofBot = groups.filter(
+      (row) => row.provider === provider && row.botId === botId && row.userId === userId,
+    );
+    const servedAt = (row?: (typeof groups)[number]) => Number(row?._max.channelInboundAt ?? 0);
+    const own = servedAt(ofBot.find((row) => row.workspaceId === workspaceId));
+    return ofBot.some((row) => servedAt(row) > own);
+  };
   // Telegram's business account goes with the owner's own link to the bot.
   const [links, bots] = await Promise.all([
     prisma.messagingIdentity.findMany({
@@ -284,7 +293,8 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
           connected:
             row.provider === "zalo"
               ? row.connected
-              : links.some(
+              : !replaced(row) &&
+                links.some(
                   (link) =>
                     link.provider === row.provider &&
                     link.botId === row.botId &&
