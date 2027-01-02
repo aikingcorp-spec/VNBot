@@ -1,12 +1,12 @@
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 
-export async function announceComputerStatus(
-  deps: { prisma: PrismaClient; events: ThreadEvents },
-  computer: { id: string; spaceId: string; memberBotId?: string | null; userId?: string },
-  status: "running" | "suspended" | "error",
-): Promise<void> {
+/** The chats that hear about a computer: a member's own computer only in that member's chat. */
+export async function computerChats(
+  prisma: PrismaClient,
+  computer: { id: string; memberBotId?: string | null; userId?: string },
+): Promise<Array<{ threadId: string; botId: string }>> {
   if (computer.memberBotId && computer.userId) {
-    const thread = await deps.prisma.thread.findUnique({
+    const thread = await prisma.thread.findUnique({
       where: {
         memberBotId_memberUserId: {
           memberBotId: computer.memberBotId,
@@ -15,27 +15,25 @@ export async function announceComputerStatus(
       },
       select: { id: true },
     });
-    if (thread) {
-      await deps.events.append({
-        spaceId: computer.spaceId,
-        threadId: thread.id,
-        botId: computer.memberBotId,
-        type: "computer.status",
-        payload: { status },
-      });
-    }
-    return;
+    return thread ? [{ threadId: thread.id, botId: computer.memberBotId }] : [];
   }
-  const bots = await deps.prisma.bot.findMany({
+  const bots = await prisma.bot.findMany({
     where: { computerId: computer.id },
     select: { id: true, thread: { select: { id: true } } },
   });
-  for (const bot of bots) {
-    if (!bot.thread) continue;
+  return bots.flatMap((bot) => (bot.thread ? [{ threadId: bot.thread.id, botId: bot.id }] : []));
+}
+
+export async function announceComputerStatus(
+  deps: { prisma: PrismaClient; events: ThreadEvents },
+  computer: { id: string; spaceId: string; memberBotId?: string | null; userId?: string },
+  status: "running" | "suspended" | "error",
+): Promise<void> {
+  for (const { threadId, botId } of await computerChats(deps.prisma, computer)) {
     await deps.events.append({
       spaceId: computer.spaceId,
-      threadId: bot.thread.id,
-      botId: bot.id,
+      threadId,
+      botId,
       type: "computer.status",
       payload: { status },
     });

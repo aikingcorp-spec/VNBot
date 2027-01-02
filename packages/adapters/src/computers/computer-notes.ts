@@ -7,6 +7,10 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { computerChats } from "./computer-status-events.js";
+
+/** Required in full, so a member's own computer can never be mistaken for a shared one. */
+type NotedComputer = { id: string; spaceId: string; memberBotId: string | null; userId: string };
 
 /**
  * A computer past its limit that still cannot be saved and stopped keeps running until someone
@@ -14,7 +18,7 @@ import { getLogger } from "@rakazo/logging";
  */
 export async function reportStuckComputer(
   deps: { prisma: PrismaClient; events: ThreadEvents },
-  computer: { id: string; kind: string; spaceId: string; runningSince: Date | null },
+  computer: NotedComputer & { kind: string; runningSince: Date | null },
   error: unknown,
 ): Promise<void> {
   getLogger().error("computer.stuck", error, {
@@ -29,21 +33,15 @@ export async function reportStuckComputer(
   );
 }
 
-/** Posts a system note once per `clientNonce` to the thread of every bot on the computer. */
+/** Posts a system note once per `clientNonce` to every chat of the computer. */
 export async function postComputerNote(
   deps: { prisma: PrismaClient; events: ThreadEvents },
-  computer: { id: string; spaceId: string },
+  computer: NotedComputer,
   clientNonce: string,
   text: string,
 ): Promise<void> {
   const blocks = [{ kind: "meta" as const, text }];
-  const bots = await deps.prisma.bot.findMany({
-    where: { computerId: computer.id },
-    select: { id: true, thread: { select: { id: true } } },
-  });
-  for (const bot of bots) {
-    if (!bot.thread) continue;
-    const threadId = bot.thread.id;
+  for (const { threadId, botId } of await computerChats(deps.prisma, computer)) {
     try {
       const seq = await deps.prisma.$transaction(async (tx) => {
         const existing = await tx.message.findUnique({
@@ -53,7 +51,7 @@ export async function postComputerNote(
         if (existing) return undefined;
         const message = await createThreadMessageInTransaction(tx, {
           threadId,
-          botId: bot.id,
+          botId,
           role: "system",
           blocks,
           clientNonce,
@@ -61,7 +59,7 @@ export async function postComputerNote(
         const event = await appendEventInTransaction(tx, {
           spaceId: computer.spaceId,
           threadId,
-          botId: bot.id,
+          botId,
           type: "thread.message.created",
           payload: { messageId: message.id, role: "system", blocks },
         });
@@ -80,7 +78,7 @@ export async function postComputerNote(
 /** System notes reach users and the bot through the existing thread history. */
 export async function announceUnsavedHome(
   deps: { prisma: PrismaClient; events: ThreadEvents },
-  computer: { id: string; spaceId: string; homeRevisionAt: Date | null; runningSince: Date | null },
+  computer: NotedComputer & { homeRevisionAt: Date | null; runningSince: Date | null },
   error: WorkspaceTooLargeError,
 ): Promise<void> {
   // A successful save or a new runtime starts a new episode. The unique message nonce also

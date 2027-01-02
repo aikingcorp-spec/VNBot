@@ -2286,6 +2286,27 @@ describe("monthly computer allowance", () => {
     );
   });
 
+  it.each([
+    ["in their own chat", { id: "member-thread" }, ["member-thread"]],
+    ["nowhere else when that chat is gone", undefined, []],
+  ])("tells a member that their own computer ran out, %s", async (_where, memberThread, told) => {
+    const harness = idleHarness({
+      billsWhileRunning: true,
+      runningSince: new Date(now - 60_000),
+      computerHours: 25,
+      memberThread,
+    });
+    Object.assign(harness.computer, { scope: "member", memberBotId: "private-bot" });
+
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+
+    expect(harness.computer.state).toBe("suspended");
+    expect(harness.prisma.message.create.mock.calls.map(([args]) => args.data.threadId)).toEqual(
+      told,
+    );
+    expect(harness.events.notify.mock.calls.map(([threadId]) => threadId)).toEqual(told);
+  });
+
   it("keeps a busy computer running while allowance is left", async () => {
     const harness = idleHarness({
       billsWhileRunning: true,
@@ -2937,6 +2958,8 @@ function idleHarness(
     runningAtProvider?: boolean;
     /** Hours an own-key organization's computers ran this month; unset leaves billing off. */
     computerHours?: number;
+    /** The member's own chat with a private bot, when the computer is theirs. */
+    memberThread?: { id: string };
   } = {},
 ) {
   const backgroundWorkProbeCodes = [...(options.backgroundWorkProbeCodes ?? [])];
@@ -2970,7 +2993,10 @@ function idleHarness(
     },
     computerAllowanceGrant: { aggregate: vi.fn(async () => ({ _sum: { amountCents: null } })) },
     space: { findUnique: vi.fn(async () => ({ organizationId: "organization" })) },
-    thread: { update: vi.fn().mockResolvedValue({ nextMessageSeq: 1, nextEventSeq: 1 }) },
+    thread: {
+      update: vi.fn().mockResolvedValue({ nextMessageSeq: 1, nextEventSeq: 1 }),
+      findUnique: vi.fn(async () => options.memberThread ?? null),
+    },
     message: {
       findUnique: vi.fn(
         async ({ where }) => notices.get(where.threadId_clientNonce.clientNonce) ?? null,
