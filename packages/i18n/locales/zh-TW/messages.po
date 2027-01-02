@@ -25633,6 +25633,45 @@ msgstr "輸入 {name} 以確認"
 msgid "Type a request"
 msgstr "輸入要求"
 
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Automatically post to the group {group}"
+msgstr ""
+
+#: packages/i18n/src/run-error.ts
+msgid "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group."
+msgstr ""
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Person in charge"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Post to {group} on this schedule without asking again?"
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Report from your data"
+msgstr ""
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Saving changes stops group posts. Ask the bot to set them up again."
+msgstr ""
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your group?"
+msgstr ""
+
+#. placeholder {0}: modelName(control.model)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}"
+msgstr ""
+
+#. placeholder {0}: modelName(control.model)
+#. placeholder {1}: seconds(control.ms)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}, acted in {1} s"
+msgstr ""
+
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
 msgstr "輸入文字但不記錄內容"

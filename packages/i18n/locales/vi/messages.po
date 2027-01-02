@@ -25645,6 +25645,17 @@ msgstr "Nhập {name} để xác nhận"
 msgid "Type a request"
 msgstr "Nhập yêu cầu"
 
+#. placeholder {0}: modelName(control.model)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}"
+msgstr "Đang dùng {0}"
+
+#. placeholder {0}: modelName(control.model)
+#. placeholder {1}: seconds(control.ms)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}, acted in {1} s"
+msgstr "Đang dùng {0}, làm sau {1} giây"
+
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
 msgstr "Gõ thay vì ghi âm"

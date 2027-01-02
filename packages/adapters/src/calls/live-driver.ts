@@ -8,7 +8,7 @@ import type {
 import { abortableDelay, ClientError, deadlineSignal } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
-import { instantSteps, mediaRequest } from "./live-commands.js";
+import { instantSteps, mediaRequest, namesMore, spokenParts } from "./live-commands.js";
 import type { LiveDriveTurn } from "./live-drive.prompt.js";
 import { liveDriveLine, streamedLines } from "./live-drive-lines.js";
 
@@ -16,8 +16,12 @@ const REQUEST_TIMEOUT_MS = 180_000;
 const MAX_TURNS = 24;
 const MAX_LINES = 12;
 const MAX_WORDS = 2_000;
-/** A pause this long after the last word ends a request, when the voice service says nothing. */
-const PAUSE_MS = 700;
+/** After this long without a new word the work is prepared: the model already looks and writes. */
+const GUESS_MS = 300;
+/** After this much longer the first step runs. A new word before it takes the guess back. */
+const SURE_MS = 150;
+/** And this much longer when the words so far often go on, as "mở Google" does. */
+const MORE_MS = 250;
 /** A picture taken as the person began to speak still shows what they talk about. */
 const PICTURE_FRESH_MS = 6_000;
 /** How long steps wait for someone who began to speak during the work: it may be a correction. */
@@ -54,6 +58,19 @@ interface LiveDriverHost {
 }
 
 type SpokenLine = { speaker: "user" | "bot"; text: string };
+type Work = {
+  ran: string[];
+  turns: number;
+  firstMs: number;
+  startedAt: number;
+  /** When the last word before it was heard. */
+  spokenAt: number;
+  /** Something was sent to the screen, so it can no longer be taken back. */
+  began: boolean;
+  /** Steps known without a model: the next request follows them instead of replacing them. */
+  known: boolean;
+  done: Promise<void>;
+};
 type Outcome = { say?: string; code?: LiveWorkCode };
 
 /**
@@ -62,6 +79,9 @@ type Outcome = { say?: string; code?: LiveWorkCode };
  */
 export class LiveDriver {
   private running: AbortController | undefined;
+  private work: Work | undefined;
+  private partial = "";
+  private wordAt = 0;
   private request = "";
   private readonly conversation: SpokenLine[] = [];
   private pause: ReturnType<typeof setTimeout> | undefined;
@@ -83,6 +103,9 @@ export class LiveDriver {
         return true;
       case "heard":
         if (typeof message.text === "string") this.say(message.text);
+        return true;
+      case "hearing":
+        if (typeof message.text === "string") this.hearing(message.text);
         return true;
       case "text":
         if (typeof message.text !== "string" || !message.text.trim()) return true;
@@ -133,20 +156,48 @@ export class LiveDriver {
     };
   }
 
-  /** The words so far, for a voice service that is slow to say that a sentence is over. */
+  /** The words so far. Work begins on them while the person is still speaking. */
   hearing(text: string): void {
-    clearTimeout(this.pause);
-    this.speaking();
     const words = clean(text);
+    if (!words || words === this.partial) return;
+    this.partial = words;
+    this.wordAt = Date.now();
+    clearTimeout(this.pause);
     if (STOP.test(words)) {
       this.take(words, false);
       return;
     }
-    this.pause = setTimeout(() => this.take(words, false), PAUSE_MS);
+    this.takeBack();
+    this.speaking();
+    // "Mở Chrome rồi vào…": what comes before "rồi" is complete and need not wait for the rest.
+    const said = spokenParts(words);
+    const ready = said && this.unsaid(said);
+    if (said && ready && instantSteps(ready)) this.take(said, false, true);
+    this.pause = setTimeout(() => this.take(words, false), GUESS_MS);
   }
 
   say(text: string): void {
+    if (!this.partial) this.wordAt = Date.now();
+    this.partial = "";
     this.take(clean(text), true);
+  }
+
+  /** Drops work begun on half a sentence, as long as nothing of it reached the screen. */
+  private takeBack(): boolean {
+    if (!this.running || !this.early || this.work?.began) return false;
+    this.running.abort();
+    this.running = undefined;
+    this.early = undefined;
+    return true;
+  }
+
+  /** What a sentence says beyond the words that already set work going. */
+  private unsaid(sentence: string): string {
+    const { early } = this;
+    if (!early || Date.now() - early.at >= SENTENCE_MS || STOP.test(sentence)) return sentence;
+    return STOP.test(early.words)
+      ? sentence.replace(STOP_FIRST, "")
+      : wordsAfter(sentence, early.words);
   }
 
   /** Words the voice handed over, in case its own transcript of them never comes. */
@@ -159,30 +210,32 @@ export class LiveDriver {
     }, WORDS_LATE_MS);
   }
 
-  private take(sentence: string, finished: boolean): void {
+  private take(sentence: string, finished: boolean, sure = finished): void {
     clearTimeout(this.pause);
     this.holdUntil = 0;
     if (!sentence) return;
-    const { early } = this;
+    // The finished words can correct what was heard of them, and nothing was done with those yet.
+    if (finished && this.early && plainWord(this.early.words) !== plainWord(sentence))
+      this.takeBack();
+    // The sentence goes on after what a pause already set going: only the rest is new.
+    const words = this.unsaid(sentence);
     this.heardAt = Date.now();
     this.early = finished ? undefined : { words: sentence, at: Date.now() };
-    // The sentence goes on after what a pause already set going: only the rest is new.
-    const words =
-      !early || Date.now() - early.at >= SENTENCE_MS || STOP.test(sentence)
-        ? sentence
-        : STOP.test(early.words)
-          ? sentence.replace(STOP_FIRST, "")
-          : wordsAfter(sentence, early.words);
     if (!words) return;
     if (STOP.test(words)) {
       this.stop("SCREEN_WORK_STOPPED");
       return;
     }
     if (this.running && ASSENT.test(words)) return;
-    // Something said during the work corrects it or comes on top of it.
-    if (this.running) this.remember("user", this.request);
-    this.running?.abort();
-    void this.start(words);
+    if (!sure) this.holdUntil = Date.now() + SURE_MS + (namesMore(words) ? MORE_MS : 0);
+    // Steps known without a model are finished first. Anything else said during the work corrects
+    // it or comes on top of it.
+    const before = this.running && this.work?.known ? this.running : undefined;
+    if (this.running && !before) {
+      this.remember("user", this.request);
+      this.running.abort();
+    }
+    void this.start(words, before && { stop: before, done: this.work!.done });
   }
 
   private stop(code: LiveWorkCode): void {
@@ -198,8 +251,13 @@ export class LiveDriver {
     if (this.conversation.length > MAX_LINES) this.conversation.shift();
   }
 
-  private async start(request: string): Promise<void> {
+  private async start(
+    request: string,
+    before?: { stop: AbortController; done: Promise<void> },
+  ): Promise<void> {
     const controller = new AbortController();
+    if (before)
+      controller.signal.addEventListener("abort", () => before.stop.abort(), { once: true });
     this.running = controller;
     this.request = request;
     const signal = deadlineSignal(
@@ -208,12 +266,38 @@ export class LiveDriver {
     );
     const startedAt = performance.now();
     this.host.send({ type: "phase", phase: "thinking" });
-    const work = { ran: [] as string[], turns: 0, firstMs: 0, startedAt };
+    const media = mediaRequest(request);
+    const steps = media?.steps ?? instantSteps(request);
+    const work: Work = {
+      ran: [],
+      turns: 0,
+      firstMs: 0,
+      startedAt,
+      spokenAt: this.wordAt,
+      began: false,
+      known: !!steps && !media,
+      done: Promise.resolve(),
+    };
+    this.work = work;
+    work.done = (async () => {
+      await before?.done;
+      await this.carryOut(request, work, steps, media, controller, signal);
+    })();
+    await work.done;
+  }
+
+  private async carryOut(
+    request: string,
+    work: Work,
+    steps: LiveStep[] | undefined,
+    media: ReturnType<typeof mediaRequest>,
+    controller: AbortController,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const { startedAt } = work;
     let outcome: Outcome;
     let instant = false;
     try {
-      const media = mediaRequest(request);
-      const steps = media?.steps ?? instantSteps(request);
       const ran = !!steps && (await this.instant(steps, work, signal));
       instant = ran && !media;
       outcome = instant
@@ -233,7 +317,8 @@ export class LiveDriver {
       });
     }
     if (controller.signal.aborted || this.host.signal.aborted) return;
-    this.running = undefined;
+    const last = this.running === controller;
+    if (last) this.running = undefined;
     getLogger().info("live_drive.request", {
       instant,
       outcome: outcome.code ?? "done",
@@ -244,20 +329,18 @@ export class LiveDriver {
     });
     this.remember("user", request);
     if (outcome.say) this.remember("bot", outcome.say);
-    this.host.send({ type: "phase", phase: "listening" });
+    if (last) this.host.send({ type: "phase", phase: "listening" });
     if (outcome.say) this.host.send({ type: "transcript", speaker: "bot", text: outcome.say });
     if (outcome.code) this.host.send({ type: "screen_result", text: "", code: outcome.code });
   }
 
   /** True when every step ran; otherwise the model takes over from what did. */
-  private async instant(
-    steps: LiveStep[],
-    work: { ran: string[]; firstMs: number; startedAt: number },
-    signal: AbortSignal,
-  ): Promise<boolean> {
+  private async instant(steps: LiveStep[], work: Work, signal: AbortSignal): Promise<boolean> {
+    await this.clear(signal);
     this.picture = undefined;
+    work.began = true;
     const { completed, error } = await this.host.drive({ steps }, signal);
-    if (completed) work.firstMs = performance.now() - work.startedAt;
+    if (completed) this.acted(work);
     for (const step of steps.slice(0, completed)) work.ran.push(describe(step));
     const missed = error && steps[completed];
     if (missed) work.ran.push(`${describe(missed)} did not work: ${REASONS[error]}`);
@@ -266,7 +349,7 @@ export class LiveDriver {
 
   private async plan(
     request: string,
-    work: { ran: string[]; turns: number; firstMs: number; startedAt: number },
+    work: Work,
     signal: AbortSignal,
     needsPlayback: boolean,
   ): Promise<Outcome> {
@@ -298,7 +381,10 @@ export class LiveDriver {
             signal: turnSignal,
           }),
         );
-        for await (const written of lines) {
+        /** How many lines of this turn ran; the pieces of one long text count as one. */
+        let count = 0;
+        let typing = "";
+        for await (const { text: written, more } of lines) {
           signal.throwIfAborted();
           const line = liveDriveLine(written);
           if (!line) continue;
@@ -309,8 +395,9 @@ export class LiveDriver {
           }
           if ("step" in line) {
             await this.clear(signal);
+            work.began = true;
             const { completed, error } = await this.host.drive({ steps: [line.step] }, signal);
-            const step = line.step;
+            let { step } = line;
             if (
               needsPlayback &&
               completed === 1 &&
@@ -320,16 +407,19 @@ export class LiveDriver {
                 (step.kind === "press" && step.keys === "enter"))
             )
               activated = true;
-            work.firstMs ||= performance.now() - work.startedAt;
             if (error) acted = false;
-            else if (line.step.kind !== "wait") acted = true;
-            ran.push(
-              error
-                ? `${describe(line.step)} did not work: ${REASONS[error]}`
-                : describe(line.step),
-            );
+            else if (line.step.kind !== "wait") {
+              acted = true;
+              this.acted(work);
+            }
+            if (typing && step.kind === "type") {
+              ran.pop();
+              step = { ...step, text: typing + step.text };
+            } else count += 1;
+            typing = more && step.kind === "type" ? step.text : "";
+            ran.push(error ? `${describe(step)} did not work: ${REASONS[error]}` : describe(step));
             // The lines after it were written for a screen that did not come about.
-            if (error || ran.length - before >= MAX_STEPS_PER_TURN) break;
+            if (error || (count >= MAX_STEPS_PER_TURN && !more)) break;
             continue;
           }
           if (line.kind === "look") {
@@ -399,9 +489,16 @@ export class LiveDriver {
     return view;
   }
 
+  /** Tells the person how long the first step took after their last word. */
+  private acted(work: Work): void {
+    if (work.firstMs) return;
+    work.firstMs = performance.now() - work.startedAt;
+    this.host.send({ type: "screen_timing", ms: Math.max(0, Date.now() - work.spokenAt) });
+  }
+
   /** Waits while the person says something that may change what is to be done. */
   private async clear(signal: AbortSignal): Promise<void> {
-    while (Date.now() < this.holdUntil) await abortableDelay(50, signal);
+    while (Date.now() < this.holdUntil && !signal.aborted) await abortableDelay(25, signal);
     signal.throwIfAborted();
   }
 }
