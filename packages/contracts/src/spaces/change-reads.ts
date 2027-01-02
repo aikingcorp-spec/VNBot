@@ -60,6 +60,7 @@ export const CHANGE_READS = {
       "messaging/zalo/list",
     ],
   }),
+  scratchpad: reads(["scratchpad/list"]),
   memory: reads(["memory/list", "memory/budget", "memory/suggestions"], {
     web: ["memory/providerConfig"],
   }),

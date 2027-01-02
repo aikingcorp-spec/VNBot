@@ -659,7 +659,8 @@ export function accountRoutes(ctx: RouterContext) {
           );
           // A person can still disconnect a vault after a deployment disables its provider.
           separate("vault", vaultChangesScope(userId));
-          scopes.set(memberChangesScope(context.actor), new Set(["mail"]));
+          local.delete("scratchpad");
+          scopes.set(memberChangesScope(context.actor), new Set(["mail", "scratchpad"]));
           separate("preferences", accountPreferencesChangesScope(userId));
           scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
           local.delete("deploymentModel");

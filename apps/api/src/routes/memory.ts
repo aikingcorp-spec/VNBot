@@ -9,6 +9,7 @@ import {
   memoryProviderDescriptors,
   readAgentMemory,
   reviewMemorySuggestion,
+  scratchpadChanged,
   setSkillDestination,
 } from "@rakazo/adapters";
 import type { Actor, SettingsScope } from "@rakazo/contracts";
@@ -346,15 +347,22 @@ export function memoryRoutes(ctx: RouterContext) {
             },
           });
         });
+        await scratchpadChanged(deps, row);
         return mapScratchpadItem(row);
       }),
       update: authed.scratchpad.update.handler(async ({ context, input }) => {
         if (input.status !== undefined && !isScratchpadStatus(input.status)) {
           throw new ORPCError("BAD_REQUEST", { message: "Invalid scratchpad status." });
         }
-        const row = await deps.prisma.$transaction(async (tx) => {
+        const { row, changed } = await deps.prisma.$transaction(async (tx) => {
           const existing = await editableScratchpadItem(tx, context.actor, input.itemId);
-          return tx.scratchpadItem.update({
+          if (
+            (input.title?.trim() ?? existing.title) === existing.title &&
+            (input.status ?? existing.status) === existing.status &&
+            (input.notes?.trim() ?? existing.notes) === existing.notes
+          )
+            return { row: existing, changed: false };
+          const row = await tx.scratchpadItem.update({
             where: { id: existing.id },
             data: {
               ...(input.title !== undefined ? { title: input.title.trim() } : {}),
@@ -367,14 +375,17 @@ export function memoryRoutes(ctx: RouterContext) {
               ...(input.notes !== undefined ? { notes: input.notes.trim() } : {}),
             },
           });
+          return { row, changed: true };
         });
+        if (changed) await scratchpadChanged(deps, row);
         return mapScratchpadItem(row);
       }),
       remove: authed.scratchpad.remove.handler(async ({ context, input }) => {
-        await deps.prisma.$transaction(async (tx) => {
+        const removed = await deps.prisma.$transaction(async (tx) => {
           const existing = await editableScratchpadItem(tx, context.actor, input.itemId);
-          await tx.scratchpadItem.delete({ where: { id: existing.id } });
+          return tx.scratchpadItem.delete({ where: { id: existing.id } });
         });
+        await scratchpadChanged(deps, removed);
         return { ok: true as const };
       }),
     },

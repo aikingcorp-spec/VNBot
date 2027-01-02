@@ -3,6 +3,7 @@ import { affectsAvatarGeneration, CHANGE_READS } from "@rakazo/contracts";
 import {
   abortableDelay,
   createListeners,
+  createRefreshCoalescer,
   isRetryableError,
   reconnectDelayMs,
   retryDelayMs,
@@ -25,6 +26,9 @@ function refreshCapabilities() {
   for (const path of CHANGE_READS.capabilities.mobile) void refreshRpcQueriesAfterInFlight(path);
 }
 
+const scratchpad = createRefreshCoalescer(async () => {
+  await Promise.all(CHANGE_READS.scratchpad.mobile.map(refreshRpcQueriesAfterInFlight));
+});
 const spaceChangeListeners = createListeners<SpaceChangeKind>();
 let holders = 0;
 let close: (() => void) | undefined;
@@ -104,6 +108,7 @@ async function follow(signal: AbortSignal) {
           if (kind === "computerUpdates") return computerUpdates.signalled();
           if (kind === "runs") invalidateWatchChat();
           if (kind === "capabilities") refreshCapabilities();
+          else if (kind === "scratchpad") void scratchpad.invalidate();
           else for (const path of CHANGE_READS[kind].mobile) void refreshRpcQueries(path);
           spaceChangeListeners.emit(kind);
         },
