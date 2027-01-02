@@ -30,7 +30,7 @@ import {
   vaultImportOrigin,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { recordSecurityEvent, settingsTarget } from "@rakazo/db";
+import { recordSecurityEvent, settingsTarget, vaultChanged } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
 import { vaultScope } from "./shared.js";
 
@@ -46,6 +46,10 @@ export async function saveVaultCredential(
     "destination" | "value" | "title" | "note" | "policy" | "allBots" | "botIds" | "alsoOn"
   >,
 ) {
+  const saved = async (name: string) => {
+    await vaultChanged(deps, scope.userId);
+    return vaultItemDto(deps, scope, name);
+  };
   const { name } = input.destination;
   const bots = { allBots: input.allBots, botIds: input.botIds };
   if (input.value === undefined) {
@@ -60,7 +64,7 @@ export async function saveVaultCredential(
     if (!(await relabelVaultItem(deps.prisma, scope, name, labels))) {
       throw new ClientError("NOT_FOUND", "Credential not found");
     }
-    return vaultItemDto(deps, scope, name);
+    return saved(name);
   }
   const { value } = input;
   // A pasted page URL is saved under its site. One with a username or password is left
@@ -82,13 +86,13 @@ export async function saveVaultCredential(
     });
   if (name) {
     await store(name, false);
-    return vaultItemDto(deps, scope, name);
+    return saved(name);
   }
   const base = input.title || defaultVaultItemTitle(input.destination, value);
   const fresh = await createVaultItem(deps, scope, base, input.destination.auth.type, (item) =>
     store(item, true),
   );
-  return vaultItemDto(deps, scope, fresh);
+  return saved(fresh);
 }
 
 /**
@@ -132,51 +136,55 @@ export async function importVaultLogins(
     skipped[reason]++;
     notSaved.push({ index, reason });
   };
-  for (const [index, row] of input.rows.entries()) {
-    // Read as a site the way the app reads an export, so the same site is found already saved.
-    const origin = vaultImportOrigin(row.origin);
-    if (!origin) skip(index, "notHttps");
-    else if (!row.password) skip(index, "noPassword");
-    else if (full) skip(index, "limit");
-    else {
-      const destination = { origin, auth: { type: "login" as const } };
-      try {
-        const plaintext = importedLoginValue(vaultImportLogin(row));
-        const base = row.title || defaultVaultItemTitle(destination, plaintext);
-        await createVaultItem(deps, scope, base, "login", (item) =>
-          storeBotSecret({
-            prisma: deps.prisma,
-            secretStore: deps.secrets,
-            scope,
-            destination: { ...destination, name: item },
-            plaintext,
-            title: row.title,
-            createOnly: true,
-            newLoginOnly: usernames,
-            expectedDefaultVault: input.scope === undefined ? vault : undefined,
-          }),
-        );
-        added++;
-        await recordSecurityEvent({
-          type: "credential.created",
-          userId: actor.userId,
-          spaceId: actor.spaceId,
-          metadata: { procedure: "vault.import", kind: "vault_credential", scope: vault },
-        });
-      } catch (error) {
-        if (error instanceof LoginAlreadySavedError) skip(index, "duplicate");
-        else if (error instanceof VaultFullError) {
-          full = true;
-          skip(index, "limit");
+  try {
+    for (const [index, row] of input.rows.entries()) {
+      // Read as a site the way the app reads an export, so the same site is found already saved.
+      const origin = vaultImportOrigin(row.origin);
+      if (!origin) skip(index, "notHttps");
+      else if (!row.password) skip(index, "noPassword");
+      else if (full) skip(index, "limit");
+      else {
+        const destination = { origin, auth: { type: "login" as const } };
+        try {
+          const plaintext = importedLoginValue(vaultImportLogin(row));
+          const base = row.title || defaultVaultItemTitle(destination, plaintext);
+          await createVaultItem(deps, scope, base, "login", (item) =>
+            storeBotSecret({
+              prisma: deps.prisma,
+              secretStore: deps.secrets,
+              scope,
+              destination: { ...destination, name: item },
+              plaintext,
+              title: row.title,
+              createOnly: true,
+              newLoginOnly: usernames,
+              expectedDefaultVault: input.scope === undefined ? vault : undefined,
+            }),
+          );
+          added++;
+          await recordSecurityEvent({
+            type: "credential.created",
+            userId: actor.userId,
+            spaceId: actor.spaceId,
+            metadata: { procedure: "vault.import", kind: "vault_credential", scope: vault },
+          });
+        } catch (error) {
+          if (error instanceof LoginAlreadySavedError) skip(index, "duplicate");
+          else if (error instanceof VaultFullError) {
+            full = true;
+            skip(index, "limit");
+          }
+          // No login can be saved here, or a saved one may be this one and can't be read for now:
+          // stop, as a retry is safe.
+          else if (error instanceof SpaceVaultNotInUseError || error instanceof VaultRetryError)
+            throw error;
+          else if (error instanceof VaultItemRefusedError) skip(index, "invalid");
+          else throw error;
         }
-        // No login can be saved here, or a saved one may be this one and can't be read for now:
-        // stop, as a retry is safe.
-        else if (error instanceof SpaceVaultNotInUseError || error instanceof VaultRetryError)
-          throw error;
-        else if (error instanceof VaultItemRefusedError) skip(index, "invalid");
-        else throw error;
       }
     }
+  } finally {
+    if (added) await vaultChanged(deps, actor.userId);
   }
   return { added, skipped, notSaved };
 }

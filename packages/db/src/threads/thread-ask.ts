@@ -55,7 +55,11 @@ import {
   RUN_TURN_CHECKPOINT_KIND,
   retireIntroTurnCheckpoint,
 } from "../runs/run-turn-checkpoint.js";
-import { accountPreferencesChangesScope, publishSpaceChange } from "../spaces/space-changes.js";
+import {
+  accountPreferencesChangesScope,
+  publishSpaceChange,
+  vaultChangesScope,
+} from "../spaces/space-changes.js";
 import { choiceAskCheckpoint, multiSelectAnswer, resumeChoiceLabel } from "./choice-ask.js";
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
@@ -621,6 +625,10 @@ async function commitAnswerRunInput(
   return {
     threadId: updated.threadId,
     seq: updated.seq,
+    vaultOwner:
+      secretAsk && !dismissed && pendingAsk.credential && input.remember !== false
+        ? run.userId
+        : undefined,
     rulesOwner: rulesChanged ? run.userId : undefined,
     ...(approvalEffect
       ? {
@@ -654,6 +662,8 @@ export async function answerRunInput(
       : await commit();
 
   if (!committed) return false;
+  if (committed.vaultOwner)
+    await publishSpaceChange(realtime, vaultChangesScope(committed.vaultOwner), "vault");
   if (committed.rulesOwner)
     await publishSpaceChange(
       realtime,

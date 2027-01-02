@@ -3,6 +3,7 @@ import { SpaceChangeKind } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
 import { retryWhileDatabaseUnavailable } from "../database/database-outage.js";
 import { ChangeLatch } from "../threads/event-stream.js";
+import type { ThreadEvents } from "../threads/events.js";
 
 const IDLE_WAIT_MS = 60_000;
 
@@ -14,7 +15,14 @@ export const accountPreferencesChangesScope = (userId: string) => `preferences:$
 export const vaultChangesScope = (userId: string) => `vault:${userId}`;
 
 export const memberChangesScope = ({ spaceId, userId }: { spaceId: string; userId: string }) =>
-  "member:" + spaceId + ":" + userId;
+  `member:${spaceId}:${userId}`;
+
+export function vaultChanged(
+  deps: { events?: Pick<ThreadEvents, "publishSpaceChange"> },
+  userId: string,
+) {
+  return deps.events?.publishSpaceChange?.(vaultChangesScope(userId), "vault");
+}
 
 export const spaceChangesTopic = (spaceId: string) => `space-changes:${spaceId}`;
 

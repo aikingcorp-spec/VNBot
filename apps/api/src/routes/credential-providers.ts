@@ -41,7 +41,7 @@ import {
   encodeExternalLoginReference,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { recordSecurityEvent, runAsSystem } from "@rakazo/db";
+import { recordSecurityEvent, runAsSystem, vaultChanged } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { RouterContext } from "./context.js";
@@ -183,6 +183,7 @@ export function credentialProviderRoutes(ctx: RouterContext) {
           createdAt: new Date().toISOString(),
         };
         await createConnection(store, actorScope(actor), connection, CREDENTIAL_PROVIDER_LIMIT);
+        await vaultChanged(deps, actor.userId);
         await recordSecurityEvent({
           type: "credential.created",
           userId: actor.userId,
@@ -215,6 +216,7 @@ export function credentialProviderRoutes(ctx: RouterContext) {
             ...connection,
             key: key.toString("base64url"),
           });
+          await vaultChanged(deps, actor.userId);
           await recordSecurityEvent({
             type: "credential.changed",
             userId: actor.userId,
@@ -409,6 +411,7 @@ export function credentialProviderRoutes(ctx: RouterContext) {
           name = await newVaultItemName(deps.prisma, scope, title, "login");
           await save(name, { createOnly: true });
         }
+        await vaultChanged(deps, actor.userId);
         const saved = await providerLogin(scope, name);
         if (!saved) throw new ClientError("CONFLICT", "The login was not saved.");
         return loginView(saved.row, saved.reference);

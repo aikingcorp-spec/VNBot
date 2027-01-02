@@ -47,6 +47,7 @@ import {
   setBotAccess,
   setBotNotifyFor,
   settingsTarget,
+  vaultChanged,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
@@ -765,10 +766,10 @@ export function botsRoutes(ctx: RouterContext) {
         listAgentSecrets({ prisma: deps.prisma, secrets: deps.secrets }, context.actor),
       ),
       put: authed.agentSecrets.put.handler(async ({ context, input }) =>
-        putAgentSecret({ prisma: deps.prisma, secrets: deps.secrets }, context.actor, input),
+        putAgentSecret(deps, context.actor, input),
       ),
       remove: authed.agentSecrets.remove.handler(async ({ context, input }) =>
-        deleteAgentSecret({ prisma: deps.prisma, secrets: deps.secrets }, context.actor, input.id),
+        deleteAgentSecret(deps, context.actor, input.id),
       ),
     },
     vault: {
@@ -843,6 +844,7 @@ export function botsRoutes(ctx: RouterContext) {
           vaultScope(context.actor, input.scope),
           input.name,
         );
+        if (removed) await vaultChanged(deps, context.actor.userId);
         return { ok: true as const, removed };
       }),
     },
@@ -865,6 +867,7 @@ export function botsRoutes(ctx: RouterContext) {
           vaultScope(context.actor),
           input.name,
         );
+        if (removed) await vaultChanged(deps, context.actor.userId);
         return { ok: true as const, removed };
       }),
     },

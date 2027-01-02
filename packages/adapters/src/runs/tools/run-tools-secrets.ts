@@ -1,6 +1,6 @@
 import { BotSecretName, botSecretSubmissionSchema } from "@rakazo/contracts";
 import { createStreamingRedactor, displayName, redactSecrets } from "@rakazo/core";
-import { runCodeKind, runLoginKind, runSecretKind, spaceIsShared } from "@rakazo/db";
+import { runCodeKind, runLoginKind, runSecretKind, spaceIsShared, vaultChanged } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import {
   completeExternalEffect,
@@ -78,7 +78,9 @@ export const secretTools: ToolHandlers = {
       where: { userId: run.userId, spaceId: run.spaceId, kind: runLoginKind(run.id, parsed.data) },
     });
     if (forgotten.count > 0) return call.finish({ removed: true });
-    return call.finish(await forgetBotSecret(deps.prisma, run, parsed.data));
+    const result = await forgetBotSecret(deps.prisma, run, parsed.data);
+    if (result.removed) await vaultChanged(deps, run.userId);
+    return call.finish(result);
   },
   async generate_secret(ctx, call) {
     const { deps, run } = ctx;
@@ -112,6 +114,7 @@ export const secretTools: ToolHandlers = {
       saveLogin,
     });
     if (redactions) addRunSecrets(ctx, redactions);
+    if (result.saved) await vaultChanged(deps, run.userId);
     return call.finish(result);
   },
   async secret_request(ctx, call) {

@@ -14,12 +14,13 @@ import {
   commandVariableName,
   commandVariableProblem,
 } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { requireSpaceOwner } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import { requireSpaceOwner, vaultChanged } from "@rakazo/db";
 
 type AgentSecretDeps = {
   prisma: PrismaClient;
   secrets: SecretStore;
+  events?: Pick<ThreadEvents, "publishSpaceChange">;
 };
 
 /**
@@ -78,6 +79,7 @@ export async function putAgentSecret(
     plaintext: input.value,
   });
   if (!row) throw new ORPCError("CONFLICT", { message: "Variable was not saved" });
+  await vaultChanged(deps, actor.userId);
   return agentSecretDto(row);
 }
 
@@ -92,6 +94,7 @@ export async function deleteAgentSecret(
   if (BotSecretAuth.safeParse(row?.auth).data?.type !== "command") {
     throw new ORPCError("NOT_FOUND");
   }
-  await forgetBotSecret(deps.prisma, scope, id);
+  const { removed } = await forgetBotSecret(deps.prisma, scope, id);
+  if (removed) await vaultChanged(deps, actor.userId);
   return { ok: true };
 }

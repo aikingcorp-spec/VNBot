@@ -4090,6 +4090,8 @@ describe("answerRunInput approvals", () => {
     ["turns down not saving an API key", "bearer", false, false, undefined],
     ["turns down another member's login for this run only", "member", false, false, undefined],
   ] as const)("%s", async (_name, kind, remember, accepted, remembered) => {
+    const fanout = new TestFanout();
+    const publish = vi.spyOn(fanout, "publish");
     const type = kind === "member" ? "login" : kind;
     const credential =
       type === "login"
@@ -4156,10 +4158,13 @@ describe("answerRunInput approvals", () => {
             : { answer: "fake-password-1" }),
           ...(remember === false ? { remember } : {}),
         },
-        new TestFanout(),
+        fanout,
         { store },
       ),
     ).resolves.toBe(accepted);
+    expect(publish.mock.calls.filter(([, kind]) => kind === "vault")).toEqual(
+      remembered ? [["space-changes:vault:user-1", "vault"]] : [],
+    );
     if (!accepted) {
       expect(store).not.toHaveBeenCalled();
       return;
