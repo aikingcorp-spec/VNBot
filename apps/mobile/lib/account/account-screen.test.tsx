@@ -186,7 +186,8 @@ vi.mock("expo-router", () => {
     back: () => undefined,
   };
   return {
-    useFocusEffect: (effect: () => undefined | (() => void)) => useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => undefined | (() => void)) =>
+      useEffect(() => (account.focused ? effect() : undefined), [effect, account.focused]),
     useIsFocused: () => account.focused,
     useLocalSearchParams: () => ({}),
     useNavigation: () => ({ isFocused: () => account.focused }),
@@ -1454,6 +1455,12 @@ it("shows subscription allowances and credits only for members who have them", a
   expect(titles).toContain("Allowance unavailable right now.");
   expect(view.button("Session")!.dataset.value).toBe("62% left");
   expect(view.button("Credits")!.dataset.value).toBe("$12.50 left");
+  account.focused = false;
+  await act(async () => root?.render(<Account />));
+  account.billing = { funding: "credits", balanceUsd: 15 };
+  account.focused = true;
+  await act(async () => root?.render(<Account />));
+  expect(view.button("Credits")!.dataset.value).toBe("$15.00 left");
 });
 
 it("marks a cost some calls did not report as a lower bound", async () => {
