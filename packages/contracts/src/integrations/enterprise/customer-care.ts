@@ -11,6 +11,7 @@ export const CUSTOMER_SKILLS_MAX = 6;
 export const CUSTOMER_STUCK_MAX = 300;
 const CUSTOMER_ANSWERS_MAX = 200;
 export const CUSTOMER_TEXT_MAX = 4_000;
+export const CUSTOMER_WAITING_LIMIT = 200;
 
 /** What the owner of a shop set for its bot on one channel. The server holds the bot to it. */
 export const CustomerCareSchema = z.object({

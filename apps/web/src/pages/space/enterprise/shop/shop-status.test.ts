@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it } from "vitest";
-import { decideCustomers, shopAnswering, whoAnswers } from "./shop-status";
+import { decideCustomers, shopAnswering, waitingCount, whoAnswers } from "./shop-status";
 
 const chat = { paused: false, shopOff: false, isNew: false };
 const review = { connected: true, care: { replies: "review" as const } };
@@ -39,4 +39,10 @@ it("stops at the first unconfirmed decision and reports only acknowledged change
   });
   expect(result).toEqual({ changed: 1, total: 3 });
   expect(submitted).toEqual(["a", "b"]);
+});
+
+it("distinguishes exactly two hundred waiting requests from a longer queue", () => {
+  const waiting = Array.from({ length: 200 }, () => ({ status: "pending" }));
+  expect(waitingCount([...waiting, { status: "sent" }])).toBe(200);
+  expect(waitingCount([...waiting, { status: "pending" }])).toBe("200+");
 });

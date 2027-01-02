@@ -33,7 +33,7 @@ import { useChannelNames } from "./shop/channel-names";
 import type { ReplyDraft } from "./shop/customer-chats";
 import { CustomerChats } from "./shop/customer-chats";
 import { ShopPages } from "./shop/pages";
-import { shopAnswering } from "./shop/shop-status";
+import { shopAnswering, waitingCount } from "./shop/shop-status";
 import { ShopTour, shopTourSeen } from "./shop/shop-tour";
 import type { Answer } from "./shop/today";
 import { ShopToday } from "./shop/today";
@@ -74,7 +74,7 @@ export function ShopPage() {
       ),
     failed: t`Could not save`,
   });
-  const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
+  const waiting = waitingCount(actions.data ?? []);
   const chatId = params.get("chat");
   const asked = TABS.find(
     (name) => name === params.get("tab") && (name !== "care" || editable.length > 0),

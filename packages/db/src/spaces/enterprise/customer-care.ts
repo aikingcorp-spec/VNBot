@@ -9,6 +9,7 @@ import type {
   ShopPage,
 } from "@rakazo/contracts";
 import {
+  CUSTOMER_WAITING_LIMIT,
   CustomerActionKindSchema,
   CustomerActionReasonSchema,
   CustomerCareSchema,
@@ -511,7 +512,7 @@ export async function listCustomerActions(
     prisma.customerAction.findMany({
       where: { AND: [where, waiting] },
       orderBy: { createdAt: "asc" },
-      take: 200,
+      take: CUSTOMER_WAITING_LIMIT + 1,
       select: ACTION,
     }),
     prisma.customerAction.findMany({

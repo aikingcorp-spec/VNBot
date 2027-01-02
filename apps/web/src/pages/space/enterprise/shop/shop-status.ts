@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { CustomerChannel, CustomerChat } from "@rakazo/contracts";
+import { CUSTOMER_WAITING_LIMIT } from "@rakazo/contracts";
 
 export function whoAnswers(
   chat: Pick<CustomerChat, "paused" | "shopOff" | "isNew">,
@@ -40,4 +42,9 @@ export async function decideCustomers(
     changed++;
   }
   return { changed, total: picked.length };
+}
+
+export function waitingCount(actions: readonly { status: string }[]) {
+  const waiting = actions.filter(({ status }) => status === "pending").length;
+  return waiting > CUSTOMER_WAITING_LIMIT ? `${CUSTOMER_WAITING_LIMIT}+` : waiting;
 }
