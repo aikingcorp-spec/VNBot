@@ -192,6 +192,8 @@ export const accountRpc = {
         .object({
           botId: Id,
           completedRunId: Id.optional(),
+          /** The first walk ended on some device, or the person has used this bot for a while. */
+          walkOver: z.boolean().optional(),
           firstDay: z
             .object({
               report: z.boolean(),
@@ -203,6 +205,8 @@ export const accountRpc = {
         .nullable(),
     ),
     dismissGuide: oc.output(z.object({ ok: z.literal(true) })),
+    /** The person finished or skipped the first walk, so no device begins it again. */
+    endWalk: oc.output(z.object({ ok: z.literal(true) })),
     /** Getting-started checklist progress and Cloud credit rewards for new accounts. */
     checklist: oc
       .input(z.object({ includeProgress: z.literal(true).optional() }).optional())

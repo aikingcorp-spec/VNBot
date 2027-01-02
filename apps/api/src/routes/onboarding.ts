@@ -25,6 +25,9 @@ import { enqueueBotIntroRun } from "./bots.js";
 import type { RouterContext } from "./context.js";
 import { isMemberComputerDisabled, isPersonalGuidedSpace, modelSetup } from "./shared.js";
 
+/** The first walk belongs to the first day; later it would stand in the way of a chat in use. */
+const FIRST_WALK_MS = 24 * 60 * 60 * 1000;
+
 export function onboardingRoutes(ctx: RouterContext) {
   const { deps, onboardingDeps, repos, authed } = ctx;
   const firstBotDeps = {
@@ -113,7 +116,7 @@ export function onboardingRoutes(ctx: RouterContext) {
           select: {
             guidedOnboarding: true,
             buttonGuideDismissed: true,
-            signupSurvey: { select: { firstDayStartedAt: true } },
+            signupSurvey: { select: { firstDayStartedAt: true, walkEndedAt: true } },
           },
         });
         if (!user?.guidedOnboarding || user.buttonGuideDismissed !== false || !user.signupSurvey) {
@@ -130,19 +133,28 @@ export function onboardingRoutes(ctx: RouterContext) {
         });
         if (!bot) return null;
         // An idle chat may also mean the person stopped the bot after a progress message.
+        const asked = {
+          spaceId,
+          userId,
+          botId: bot.id,
+          thread: { OR: [{ botId: bot.id }, { memberBotId: bot.id, memberUserId: userId }] },
+          trigger: "user" as const,
+        };
         const latest = await deps.prisma.run.findFirst({
-          where: {
-            spaceId,
-            userId,
-            botId: bot.id,
-            thread: { OR: [{ botId: bot.id }, { memberBotId: bot.id, memberUserId: userId }] },
-            trigger: "user",
-          },
+          where: asked,
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           select: { id: true, status: true },
         });
+        // Walks that ended before this was kept are known only to the device they ended on.
+        const walkOver =
+          Boolean(user.signupSurvey.walkEndedAt) ||
+          (await deps.prisma.run.findFirst({
+            where: { ...asked, createdAt: { lt: new Date(Date.now() - FIRST_WALK_MS) } },
+            select: { id: true },
+          })) !== null;
         const guide = {
           botId: bot.id,
+          ...(walkOver ? { walkOver } : {}),
           ...(latest?.status === "completed" ? { completedRunId: latest.id } : {}),
         };
         if (!user.signupSurvey.firstDayStartedAt) return { ...guide, firstDay: null };
@@ -188,6 +200,14 @@ export function onboardingRoutes(ctx: RouterContext) {
           accountPreferencesChangesScope(userId),
           "preferences",
         );
+        return { ok: true as const };
+      }),
+      endWalk: authed.onboarding.endWalk.handler(async ({ context }) => {
+        const { userId } = context.actor;
+        await deps.prisma.signupSurvey.updateMany({
+          where: { userId, walkEndedAt: null },
+          data: { walkEndedAt: new Date() },
+        });
         return { ok: true as const };
       }),
       checklist: authed.onboarding.checklist.handler(({ context, input }) =>

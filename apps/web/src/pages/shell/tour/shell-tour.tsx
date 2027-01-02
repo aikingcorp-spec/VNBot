@@ -115,6 +115,7 @@ export function ShellTour({
   nav,
   guide,
   first,
+  onWalked,
   onChapter,
   onShop,
   onClose,
@@ -124,6 +125,8 @@ export function ShellTour({
   guide: Bot | undefined;
   /** Someone new begins with a real piece of work, and goes on from its answer. */
   first?: FirstTask;
+  /** The first walk is finished or skipped. */
+  onWalked: () => void;
   onChapter: (chapter: TourChapter) => void;
   onShop?: () => void;
   onClose: () => void;
@@ -191,8 +194,13 @@ export function ShellTour({
     : [];
   const steps = first ? [...task, ...walk.filter(({ id }) => id !== "message")] : walk;
   const left = first ? firstWalk(userId) : null;
+  const walked = () => {
+    if (!first || firstWalk(userId) === "1") return;
+    firstWalk(userId, "1");
+    onWalked();
+  };
   const close = () => {
-    if (first) firstWalk(userId, "1");
+    walked();
     nav.leave();
     onClose();
   };
@@ -208,7 +216,7 @@ export function ShellTour({
       onStep={first ? (id) => firstWalk(userId, id) : undefined}
       onSeen={(id) => markSeen(guideSeenKey(userId, spaceId), id)}
       onEnd={() => {
-        if (first) firstWalk(userId, "1");
+        walked();
         nav.leave();
       }}
       onClose={close}

@@ -173,6 +173,10 @@ export function useOnboardingGuide({
     stale: [guideQuery.queryKey],
     failed: t`Could not save your guide choice`,
   });
+  const endWalk = useSave({
+    save: (_, rpc) => rpc.onboarding.endWalk(),
+    stale: [guideQuery.queryKey],
+  });
   useLayoutEffect(() => {
     if (status?.firstDay && !status.firstDay.report) setFollowedFirstDayHere(true);
   }, [status]);
@@ -207,6 +211,7 @@ export function useOnboardingGuide({
     !overlay &&
     Boolean(snapshot && status && me && !me.needsModel) &&
     status?.botId === botId &&
+    !status?.walkOver &&
     walkDue(userId, firstDayDone);
   if (newcomer && walking === undefined) {
     setWalking(true);
@@ -254,6 +259,7 @@ export function useOnboardingGuide({
                     }
                   : undefined
               }
+              onWalked={() => endWalk.run(undefined)}
               onChapter={(next) => {
                 setWalking(false);
                 setTour(next);

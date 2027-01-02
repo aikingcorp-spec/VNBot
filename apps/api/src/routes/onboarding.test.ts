@@ -63,6 +63,8 @@ it.each([true, false])("promises credits only where they can be spent (%s)", asy
 
 it("keeps the guide dismissed on subsequent reads, and never offers it to existing accounts", async () => {
   let latest = { id: "run-1", status: "cancelled" };
+  let old: { id: string } | null = null;
+  let walkEndedAt: Date | null = null;
   const users = new Map<string, boolean | null>([
     ["new-user", false],
     ["existing-user", null],
@@ -75,7 +77,7 @@ it("keeps the guide dismissed on subsequent reads, and never offers it to existi
           findUnique: async ({ where }: { where: { id: string } }) => ({
             guidedOnboarding: true,
             buttonGuideDismissed: users.get(where.id),
-            signupSurvey: { firstDayStartedAt: null },
+            signupSurvey: { firstDayStartedAt: null, walkEndedAt },
           }),
           updateMany: async ({
             where,
@@ -90,7 +92,15 @@ it("keeps the guide dismissed on subsequent reads, and never offers it to existi
           },
         },
         bot: { findFirst: async () => ({ id: "chief" }) },
-        run: { findFirst: async () => latest },
+        signupSurvey: {
+          updateMany: async ({ data }: { data: { walkEndedAt: Date } }) => {
+            walkEndedAt = data.walkEndedAt;
+          },
+        },
+        run: {
+          findFirst: async ({ where }: { where: { createdAt?: unknown } }) =>
+            where.createdAt ? old : latest,
+        },
       },
       events: {},
       dataDir: "/tmp/onboarding-test",
@@ -98,7 +108,7 @@ it("keeps the guide dismissed on subsequent reads, and never offers it to existi
       jobs: {},
     } as unknown as RouterDeps),
   );
-  const call = async (action: "guideStatus" | "dismissGuide", userId: string) => {
+  const call = async (action: "guideStatus" | "dismissGuide" | "endWalk", userId: string) => {
     const { response } = await handler.handle(
       new Request(`http://example.com/rpc/onboarding/${action}`, {
         method: "POST",
@@ -125,6 +135,13 @@ it("keeps the guide dismissed on subsequent reads, and never offers it to existi
   expect(await call("guideStatus", "new-user")).toEqual({ botId: "chief", firstDay: null });
   latest = { id: "run-2", status: "completed" };
   expect(await call("guideStatus", "new-user")).toMatchObject({ completedRunId: "run-2" });
+  // Someone who has used the bot for a while is not walked through it on another device.
+  old = { id: "run-0" };
+  expect(await call("guideStatus", "new-user")).toMatchObject({ walkOver: true });
+  old = null;
+  expect(await call("guideStatus", "new-user")).not.toHaveProperty("walkOver");
+  expect(await call("endWalk", "new-user")).toEqual({ ok: true });
+  expect(await call("guideStatus", "new-user")).toMatchObject({ walkOver: true });
   expect(await call("dismissGuide", "new-user")).toEqual({ ok: true });
   expect(await call("guideStatus", "new-user")).toBeNull();
 });
