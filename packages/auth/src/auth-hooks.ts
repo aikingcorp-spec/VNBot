@@ -751,6 +751,10 @@ export function authHooks({
           },
         },
         update: {
+          after: async (user, ctx) => {
+            if (ctx?.path === "/update-user" && typeof ctx.body?.name === "string")
+              await env.afterNameChange?.(user.id);
+          },
           before: async (user) => {
             if (user.email && isMessagingEmail(user.email)) {
               throw new APIError("BAD_REQUEST", { message: "Email is not available" });

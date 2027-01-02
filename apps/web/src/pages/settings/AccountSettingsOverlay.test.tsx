@@ -3,7 +3,7 @@
 import type { AccountSecurity, BotAvatarSet } from "@rakazo/contracts";
 import { APP_LOCALE_LABELS, localTimezone } from "@rakazo/core";
 import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import type * as UiWeb from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { act, useEffect, useState } from "react";
@@ -448,6 +448,7 @@ async function renderNameEditor(name = "Alex Rivera") {
   const input = card.querySelector("input")!;
   return {
     card,
+    queryClient: root.queryClient,
     input,
     button,
     onNameSaved,
@@ -473,6 +474,24 @@ async function renderNameEditor(name = "Alex Rivera") {
     },
   };
 }
+
+it("keeps a name draft until cancelled, then shows the latest account name", async () => {
+  const editor = await renderNameEditor();
+  try {
+    await editor.change("Draft");
+    await act(async () => {
+      editor.queryClient.setQueryData<{ name: string }>(spaceQueries(null, null).me.queryKey(), {
+        name: "Changed",
+      });
+      await flush();
+    });
+    expect(editor.input.value).toBe("Draft");
+    await act(async () => editor.button("Cancel").click());
+    expect(editor.card.textContent).toContain("Changed");
+  } finally {
+    await editor.cleanup();
+  }
+});
 
 it("saves a trimmed name and refreshes the account data", async () => {
   vi.mocked(authClient.updateUser).mockResolvedValue({ data: { status: true }, error: null });

@@ -169,6 +169,7 @@ export interface AuthEnv extends RemoteDeviceEnrollment {
   email?: TransactionalEmailProvider;
   logger?: BetterAuthOptions["logger"];
   onEmailError?: (error: unknown) => void;
+  afterNameChange?: (userId: string) => Promise<void>;
   beforeDeleteUser?: (userId: string) => Promise<void>;
   /** Runs once the account is gone. */
   afterDeleteUser?: (userId: string) => Promise<void>;

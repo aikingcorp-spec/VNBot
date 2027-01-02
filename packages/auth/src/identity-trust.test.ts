@@ -64,6 +64,7 @@ function fixture({
   | "passwordAuth"
   | "emailCodeOnly"
   | "blockDisposableEmails"
+  | "afterNameChange"
   | "afterDeleteSession"
   | "afterReplaceSession"
   | "beforeDeleteUser"
@@ -596,6 +597,14 @@ describe("identity trust through auth endpoints", () => {
     f.policy.signupAllowlist = "someone-else@example.test";
     expect((await f.signin()).status).toBe(403);
     expect(bootstrapSessionSpace).not.toHaveBeenCalled();
+  });
+
+  it("signals the account whose name was saved", async () => {
+    const afterNameChange = vi.fn(async () => undefined);
+    const f = fixture({ afterNameChange });
+    const { token } = (await (await f.signup()).json()) as { token: string };
+    expect((await f.request("/update-user", { name: "Changed" }, token)).status).toBe(200);
+    expect(afterNameChange).toHaveBeenCalledExactlyOnceWith(f.data.user![0]!.id);
   });
 
   it("gates existing unverified sessions and auth mutations when the live allowlist is enabled", async () => {

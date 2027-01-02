@@ -104,7 +104,7 @@ export function GeneralSettingsPanels({
   isHostedService = false,
   onSectionChange,
   email,
-  name,
+  name: sessionName,
   onNameSaved,
   timezone = null,
   onTimezoneChange,
@@ -115,6 +115,12 @@ export function GeneralSettingsPanels({
   onOpenBot,
 }: SettingsGeneralProps) {
   const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const queryUserId = useQueryUserId();
+  const queryClient = useQueryClient();
+  const meRead = chatPreferencesQuery(queries, queryUserId);
+  const { data: me, isLoading: loadingAccount } = useQuery(meRead);
+  const name = me?.name ?? sessionName;
   const account = accountDisplay({ name, email }, t`You`);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -130,6 +136,7 @@ export function GeneralSettingsPanels({
         .then(() => onNameSaved?.())
         .catch(() => undefined);
     },
+    stale: [meRead.queryKey],
     onSaved: () => setEditingName(false),
   });
   const namePending = nameSave.pending;
@@ -188,11 +195,6 @@ export function GeneralSettingsPanels({
       )
     : [];
   const canLinkSso = Boolean(accountSecurity?.sso && !accountSecurity.ssoLinked);
-  const queries = useSpaceQueries();
-  const queryUserId = useQueryUserId();
-  const queryClient = useQueryClient();
-  const meRead = chatPreferencesQuery(queries, queryUserId);
-  const { data: me, isLoading: loadingAccount } = useQuery(meRead);
   const chat = useChatPreferences(me?.chatPreferences);
   const chatSave = useSave({
     save: async (chatPreferences: AccountChatPreferencesPatch, client) => {
