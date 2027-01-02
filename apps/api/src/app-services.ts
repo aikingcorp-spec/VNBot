@@ -446,7 +446,10 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   env.social = social;
   const auth = createAuth(prisma, {
     afterNameChange: async (userId) => {
-      await events.publishSpaceChange?.(accountPreferencesChangesScope(userId), "preferences");
+      await bestEffort(
+        "tell open screens about a new account name",
+        events.publishSpaceChange?.(accountPreferencesChangesScope(userId), "preferences"),
+      );
     },
     enrollMember: organizationEnrollment(env.enrollmentOrganizationId, { prisma, events, billing }),
     mcpOAuthPlugins: mcpAuth?.plugins,
