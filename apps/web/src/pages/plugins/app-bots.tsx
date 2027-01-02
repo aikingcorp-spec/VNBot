@@ -5,6 +5,7 @@ import { BotAvatar, Checkbox, FieldLabel, SectionHeading } from "@rakazo/ui-web"
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Notice } from "../../components/Notice";
 import { useSpaceQueries } from "../../lib/query/query";
 
 type Access = { allBots: boolean; botIds: string[] };
@@ -23,7 +24,7 @@ export function AppBots({
   onChange: (access: Access & { expectedAccess?: Access }) => void;
 }) {
   const { t } = useLingui();
-  const [pending, setPending] = useState<(Access & { expectedAccess: Access }) | null>(null);
+  const [confirming, setConfirming] = useState<(Access & { expectedAccess: Access }) | null>(null);
   const [changed, setChanged] = useState(false);
   const queries = useSpaceQueries();
   const bots = useQuery(queries.bots.list.queryOptions()).data ?? [];
@@ -34,7 +35,7 @@ export function AppBots({
   function change(next: Access) {
     setChanged(false);
     if (row.organization && next.allBots !== allBots)
-      setPending({ ...next, expectedAccess: { allBots, botIds: chosen } });
+      setConfirming({ ...next, expectedAccess: { allBots, botIds: chosen } });
     else onChange(next);
   }
   const toggle = (id: string) =>
@@ -79,29 +80,29 @@ export function AppBots({
         ))}
       </div>
       {changed ? (
-        <p role="alert" className="text-body-sm text-destructive">
+        <Notice tone="error">
           <Trans>Bot access changed. Review which bots can use this account and try again.</Trans>
-        </p>
+        </Notice>
       ) : null}
-      {pending ? (
+      {confirming ? (
         <ConfirmDialog
           title={t`Change access in all Spaces?`}
           description={
-            pending.allBots
+            confirming.allBots
               ? t`Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces.`
               : t`Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space.`
           }
           confirmLabel={t`Change access`}
           confirmDisabled={disabled}
           variant="default"
-          onCancel={() => setPending(null)}
+          onCancel={() => setConfirming(null)}
           onConfirm={() => {
-            setPending(null);
-            if (!sameMcpServerAccess(pending.expectedAccess, { allBots, botIds: chosen })) {
+            setConfirming(null);
+            if (!sameMcpServerAccess(confirming.expectedAccess, { allBots, botIds: chosen })) {
               setChanged(true);
               return;
             }
-            onChange(pending);
+            onChange(confirming);
           }}
         />
       ) : null}
