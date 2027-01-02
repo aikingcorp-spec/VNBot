@@ -46,6 +46,7 @@ export type LiveDriveModelTurn = LiveDriveTurn & {
 };
 
 interface LiveDriverHost {
+  platform?: LiveDriveTurn["platform"];
   drive(
     request: { steps?: LiveStep[]; look?: boolean },
     signal: AbortSignal,
@@ -172,7 +173,7 @@ export class LiveDriver {
     // "Mở Chrome rồi vào…": what comes before "rồi" is complete and need not wait for the rest.
     const said = spokenParts(words);
     const ready = said && this.unsaid(said);
-    if (said && ready && instantSteps(ready)) this.take(said, false, true);
+    if (said && ready && instantSteps(ready, this.host.platform)) this.take(said, false, true);
     this.pause = setTimeout(() => this.take(words, false), GUESS_MS);
   }
 
@@ -267,7 +268,7 @@ export class LiveDriver {
     const startedAt = performance.now();
     this.host.send({ type: "phase", phase: "thinking" });
     const media = mediaRequest(request);
-    const steps = media?.steps ?? instantSteps(request);
+    const steps = media?.steps ?? instantSteps(request, this.host.platform);
     const work: Work = {
       ran: [],
       turns: 0,
@@ -378,6 +379,7 @@ export class LiveDriver {
             title: view.title,
             image: view.image,
             language: this.host.language,
+            platform: this.host.platform,
             signal: turnSignal,
           }),
         );
@@ -386,7 +388,7 @@ export class LiveDriver {
         let typing = "";
         for await (const { text: written, more } of lines) {
           signal.throwIfAborted();
-          const line = liveDriveLine(written);
+          const line = liveDriveLine(written, this.host.platform);
           if (!line) continue;
           // What follows a line that cannot run was meant for what it would have done.
           if ("invalid" in line) {
@@ -506,7 +508,7 @@ export class LiveDriver {
 const REASONS = {
   not_found: "nothing with that name was found",
   password: "the keyboard is in a password field, which only the person may fill",
-  blocked: "Windows blocks input to that window",
+  blocked: "the system blocks input to that window",
   failed: "it could not be done",
 } as const;
 

@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isPrivateSurface, requestDeadline, withAbort } from "@rakazo/core";
 import { z } from "zod";
 import { OMITTED_ROWS } from "./host-screen.prompt.js";
-import type { LiveDriveResult, LiveStep } from "./live-drive.js";
+import type { LiveDriveResult, LivePlatform, LiveStep } from "./live-drive.js";
 
 export type { LiveDriveError, LiveDriveResult, LiveStep } from "./live-drive.js";
 
@@ -214,7 +214,7 @@ export interface HostScreen {
     switchTo?: ScreenDestination,
     botName?: string,
   ): Promise<
-    | { app: string; name: string; handsFree?: boolean /** `drive` works here. */; drive?: true }
+    | { app: string; name: string; handsFree?: boolean; drive?: true; platform?: LivePlatform }
     | undefined
   >;
   /**

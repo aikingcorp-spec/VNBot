@@ -46,7 +46,7 @@ export {
   settleCallRequest,
 } from "./calls/call-request.js";
 export {
-  LIVE_DRIVE_INSTRUCTIONS,
+  liveDriveInstructions,
   liveDriveTurnPrompt,
 } from "./calls/live-drive.prompt.js";
 export type { LiveDriveModelTurn } from "./calls/live-driver.js";

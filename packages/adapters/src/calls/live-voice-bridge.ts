@@ -834,6 +834,7 @@ export class LiveVoiceBridge {
               if (planner)
                 driver = new LiveDriver({
                   drive: candidate.drive,
+                  platform: candidate.platform(),
                   plan: planner.plan,
                   send: (message) => device.send(message),
                   language: params.language,

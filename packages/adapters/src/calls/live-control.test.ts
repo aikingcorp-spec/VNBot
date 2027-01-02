@@ -21,6 +21,7 @@ type Sent = {
 async function liveControl(
   handsFree: boolean,
   options: {
+    platform?: "darwin" | "win32";
     account?: () => string;
     work?: (work: ScreenWork) => Promise<string>;
     /** The desktop can work its whole screen; this writes the model's lines. */
@@ -80,7 +81,7 @@ async function liveControl(
             app,
             name: app && "Chrome",
             ...(handsFree ? { handsFree } : {}),
-            ...(options.plan ? { drive: true } : {}),
+            ...(options.plan ? { drive: true, platform: options.platform } : {}),
           };
           return;
         }
@@ -235,6 +236,34 @@ it("works the whole screen from what Gemini heard, whatever Gemini itself says o
     await live.close();
   }
 });
+
+it.each([
+  [undefined, "ctrl+w", "win+space"],
+  ["darwin", "cmd+w", "cmd+space"],
+] as const)(
+  "uses the %s grant for immediate and planned shortcuts",
+  async (platform, close, search) => {
+    const plan = vi.fn(async function* (turn: LiveDriveModelTurn) {
+      yield turn.ran.length ? "done" : "key cmd+space\nlook";
+    });
+    const live = await liveControl(true, { platform, plan });
+    try {
+      live.say("Đóng tab");
+      await vi.waitFor(() =>
+        expect(live.device.at(-1)?.steps).toEqual([{ kind: "press", keys: close }]),
+      );
+      expect(plan).not.toHaveBeenCalled();
+      live.done();
+      live.say("Tìm ứng dụng giúp anh");
+      await vi.waitFor(() =>
+        expect(live.device.at(-1)?.steps).toEqual([{ kind: "press", keys: search }]),
+      );
+      expect(plan.mock.calls[0]?.[0].platform).toBe(platform ?? "win32");
+    } finally {
+      await live.close();
+    }
+  },
+);
 
 it("works the whole screen on a ChatGPT sign-in, and stops at once when it is taken back", async () => {
   let credential = "own";

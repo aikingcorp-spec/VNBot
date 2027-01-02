@@ -4,7 +4,9 @@ import { z } from "zod";
 const grid = z.number().min(0).max(1000);
 const KEY =
   "(?:[a-z0-9,./=\\-\\[\\];'`\\\\]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown|f(?:[1-9]|1[0-2])|playpause|volumeup|volumedown|mute)";
-const LIVE_CHORD = new RegExp(`^(?:(?:ctrl|alt|shift|win)\\+){0,3}(?:${KEY}|win)$`);
+export const livePlatform = z.enum(["darwin", "win32"]);
+export type LivePlatform = z.infer<typeof livePlatform>;
+const LIVE_CHORD = new RegExp(`^(?:(?:ctrl|alt|shift|win|cmd|fn)\\+){0,3}(?:${KEY}|win)$`);
 
 export const liveStep = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -27,7 +29,7 @@ export const liveStep = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("press"), keys: z.string().max(40).regex(LIVE_CHORD) }),
   /** Types into whatever has the keyboard, never into a password field. */
   z.strictObject({ kind: z.literal("type"), text: z.string().min(1).max(2_000) }),
-  /** Brings a running app forward, else starts it by its Start menu name. */
+  /** Brings a running app forward, else starts it by name. */
   z.strictObject({ kind: z.literal("open"), app: z.string().trim().min(1).max(120) }),
   /** Opens a page in a new tab of the browser in front, else of the default browser. */
   z.strictObject({
@@ -56,7 +58,7 @@ export type LiveDriveError =
   | "not_found"
   /** The keyboard is in a password field. */
   | "password"
-  /** Windows refuses input to that window, usually one that runs as administrator. */
+  /** The operating system refuses input to that window. */
   | "blocked"
   | "failed";
 

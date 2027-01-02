@@ -27,7 +27,8 @@ import {
   SENSITIVE_WINDOW_MESSAGE,
   STALE_WINDOW_MESSAGE,
 } from "../computers/screens/host-screen.js";
-import type { LiveDriveResult, LiveStep } from "../computers/screens/live-drive.js";
+import type { LiveDriveResult, LivePlatform, LiveStep } from "../computers/screens/live-drive.js";
+import { livePlatform } from "../computers/screens/live-drive.js";
 import {
   DISCONNECTED_MESSAGE,
   UserDeviceOfflineError,
@@ -130,6 +131,7 @@ export function liveScreenSession(input: {
 
   let handsFree = false;
   let drives = false;
+  let platform: LivePlatform = "win32";
   let direct = false;
   let finalText = "";
 
@@ -486,12 +488,11 @@ export function liveScreenSession(input: {
   const activeApp = z.object({
     handsFree: z.boolean().optional(),
     drive: z.boolean().optional(),
+    platform: livePlatform.optional(),
     app: z.string().min(1).max(200),
     name: z.string().min(1).max(256),
   });
-  const waiting = z.object({
-    handsFree: z.boolean().optional(),
-    drive: z.boolean().optional(),
+  const waiting = activeApp.extend({
     app: z.literal(""),
     name: z.literal(""),
   });
@@ -514,6 +515,7 @@ export function liveScreenSession(input: {
     if (input.onApp) {
       const active = await desktopApp(input.signal);
       drives = active?.drive === true;
+      platform = active?.platform ?? "win32";
       if (!active || (!drives && active.app !== app))
         throw new ClientError("FORBIDDEN", EXPIRED_LIVE_GRANT_MESSAGE);
       handsFree = active.handsFree === true;
@@ -695,6 +697,7 @@ export function liveScreenSession(input: {
 
   return {
     openAudio,
+    platform: () => platform,
     /** The desktop can work the whole screen, so nothing below this is used. */
     drives: () => drives && input.onApp !== undefined,
     drive: (request: { steps?: LiveStep[]; look?: boolean }, signal: AbortSignal) =>
