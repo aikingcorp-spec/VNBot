@@ -87,6 +87,15 @@ it.each([false, true])(
   },
 );
 
+it("keeps a closed private chat out of Run now and shows how to reopen it", async () => {
+  const { onRun } = await render({ routines: [{ ...routine(1), reason: "private_chat" }] });
+  const action = container.querySelector<HTMLButtonElement>('[aria-label="Run now"]')!;
+  expect(action.disabled).toBe(true);
+  action.click();
+  expect(onRun).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("private chat");
+});
+
 it("turns a routine off from its row's switch", async () => {
   const first = routine(1);
   const { onToggle, onEdit } = await render({ routines: [first] });

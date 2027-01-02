@@ -117,13 +117,12 @@ export function routineRowDetail(routine: Routine, deviceTimeZone: string | unde
 
 /** A list row's name for screen readers, with whether its switch is on. */
 export function routineRowLabel(routine: Routine): string {
-  if (routine.reason || routineGroupWarning(routine))
-    return [routine.name, routineReasonText(routine.reason), routineGroupWarning(routine)]
-      .filter(Boolean)
-      .join(", ");
-  return routine.active
+  const state = routine.active
     ? t`${ph({ name: routine.name })}, On`
     : t`${ph({ name: routine.name })}, Off`;
+  return [state, routineReasonText(routine.reason), routineGroupWarning(routine)]
+    .filter(Boolean)
+    .join(", ");
 }
 
 /** The device's IANA time zone, or undefined when the runtime can't tell. */

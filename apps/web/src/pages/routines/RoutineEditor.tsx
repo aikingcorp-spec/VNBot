@@ -128,7 +128,6 @@ export function RoutineEditor({
   if (opened.editing !== editing) setOpened({ editing, runAtLocal: openedRunAt() });
   const dirty = routineDraftDirty(draft, editing, opened.runAtLocal);
   const leave = (exit: () => void) => (dirty ? setLeaving(() => exit) : exit());
-  const group = editing?.postToGroup;
   const { withIdentityConfirmation, identityDialog } = useIdentityConfirmation();
   // Closing the confirmation is a choice, and other failures show as the editor's error.
   const revealWebhook = () => void withIdentityConfirmation(onRevealWebhook).catch(() => undefined);
@@ -142,7 +141,8 @@ export function RoutineEditor({
   // Null when this server receives no email or the bot is another member's, which hides the trigger.
   const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
   const appTriggerCatalog = useAppTriggerCatalog(editing?.editable !== false);
-  const sourceStatus = scheduleStatus.data ?? editing;
+  const sourceStatus = draft.active ? (scheduleStatus.data ?? editing) : editing;
+  const group = sourceStatus?.postToGroup;
   const scheduleDelayed =
     !scheduleStatus.isError &&
     (scheduleStatus.data === undefined
@@ -188,7 +188,8 @@ export function RoutineEditor({
       </>
     );
   };
-  const canTest = Boolean(editing) && editing?.reason !== "private_chat" && !saving && !running;
+  const canTest =
+    Boolean(editing) && sourceStatus?.reason !== "private_chat" && !saving && !running;
   // Only the owner changes another member's routine; anyone may still turn it on or off.
   const readOnly = editing?.editable === false;
   const draftCrons = draft.schedules.map(cronFromPreset);
@@ -226,11 +227,11 @@ export function RoutineEditor({
       </PanelHeader>
 
       <RoutineOwnerNote routine={editing} />
-      {routineGroupWarning(editing) ? (
-        <p className="mb-3 text-body-sm text-warning">{routineGroupWarning(editing)}</p>
+      {routineGroupWarning(sourceStatus) ? (
+        <p className="mb-3 text-body-sm text-warning">{routineGroupWarning(sourceStatus)}</p>
       ) : null}
-      {editing?.reason ? (
-        <p className="mb-3 text-body-sm text-warning">{routineReasonText(editing.reason)}</p>
+      {sourceStatus?.reason ? (
+        <p className="mb-3 text-body-sm text-warning">{routineReasonText(sourceStatus.reason)}</p>
       ) : null}
 
       <div className="mb-5 flex items-center justify-between gap-3">

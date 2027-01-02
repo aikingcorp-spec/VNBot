@@ -80,6 +80,13 @@ describe("routineTriggerRows", () => {
 });
 
 describe("routineRowDetail", () => {
+  it("replaces the timer with the access problem and warns about a group switch", () => {
+    const row = routine({ reason: "creator_access", groupPosting: true, crons: ["0 9 * * *"] });
+    const detail = routineRowDetail(row, "UTC");
+    expect(detail).toContain("creator");
+    expect(detail).toContain("group posts");
+    expect(detail).not.toContain("9:00");
+  });
   it("says until when the routine ends", () => {
     const year = new Date().getUTCFullYear();
     expect(
