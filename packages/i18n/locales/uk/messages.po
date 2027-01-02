@@ -8013,6 +8013,10 @@ msgstr "Змінює підтримку клієнтів"
 msgid "Changing how one customer is treated"
 msgstr "Зміна ставлення до одного клієнта"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Changing this routine stops automatic group posts. Turning it back on won’t restore permission."
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Змінюємо…"
@@ -8088,6 +8092,11 @@ msgstr "Історія чату"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Chat message"
 msgstr "Повідомлення в чаті"
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Chat restored"
+msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Chat restored, but the list could not refresh."
@@ -8904,6 +8913,7 @@ msgstr "Секрет клієнта (необов'язково)"
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/page.tsx
 #: apps/mobile/app/paywall.tsx
+#: apps/mobile/app/routine.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
@@ -15982,6 +15992,10 @@ msgstr "Назва групи"
 msgid "Group not found"
 msgstr "Групу не знайдено"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -16441,6 +16455,11 @@ msgstr "Я перевірив"
 #: apps/mobile/components/bots/bot-avatar-modal.tsx
 msgid "Icon set"
 msgstr "Набір значків"
+
+#: apps/mobile/components/bots/bot-sharing.tsx
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "If someone loses access to this bot, their routines stop running until you give them access again."
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
@@ -20638,6 +20657,11 @@ msgstr "Лише ви"
 msgid "Only you can use this connection. To share it with Space members, disconnect it first and then add it again."
 msgstr "Цим підключенням можете користуватися лише ви. Щоб поділитися ним з учасниками Простору, спочатку від'єднайте його й додайте знову."
 
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines."
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/wallet.tsx
@@ -21496,6 +21520,14 @@ msgstr "Призупинити {name}"
 msgid "Paused"
 msgstr "Призупинено"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Group posts have stopped too. Keep this routine off and ask the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Paused until you turn it on"
 msgstr "Призупинено, доки ви не ввімкнете"
@@ -22138,8 +22170,8 @@ msgstr "Приватний чат із {name}"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private chats stay private."
-msgstr "Приватні чати залишаються приватними."
+msgid "Private chats stay private. Their routines won’t run until you switch back to private chats."
+msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Private Computer"
@@ -23121,6 +23153,7 @@ msgid "Remove access for {0}"
 msgstr "Відкликати доступ для {0}"
 
 #: apps/mobile/app/page-share.tsx
+#: apps/mobile/components/bots/bot-sharing.tsx
 msgid "Remove access?"
 msgstr "Відкликати доступ?"
 
@@ -24009,6 +24042,10 @@ msgstr "Елементи рутини"
 msgid "Routine link is incomplete"
 msgstr "Посилання на рутину неповне"
 
+#: apps/mobile/app/routine.tsx
+msgid "Routine queued"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/web/src/components/pages/use-page-routine-action.tsx
 msgid "Routine started"
@@ -24505,10 +24542,6 @@ msgstr "Збережено."
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "Збереження нотатки в пам'ять"
-
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Saving changes stops group posts. Ask the bot to set them up again."
-msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
@@ -27604,6 +27637,10 @@ msgstr "Групу {names} теж буде видалено, разом із п�
 msgid "The groups {names} will be deleted too, including their messages, files, and pages."
 msgstr "Групи {names} теж буде видалено, разом із повідомленнями, файлами й сторінками."
 
+#: packages/i18n/src/routine-event.ts
+msgid "The last check found something missing. Open the bot’s message to finish setup."
+msgstr ""
+
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
 msgstr "Не вдалося прочитати останній випуск."
@@ -27811,6 +27848,11 @@ msgstr "Залишок вартості поточного тарифу вира
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Їхню власну модель очищено. Ви можете вибрати її знову в кожному боті."
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/spaces/SpaceMembersSettings.tsx
+msgid "Their shared routines will move to the Space owner and pause. The owner should review them before restarting."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Them"
@@ -28409,6 +28451,14 @@ msgstr "Лише ця кімната"
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine can run when a connected app reports an event, such as a new order."
 msgstr "Ця рутина може запускатися, коли під'єднаний застосунок повідомляє про подію, наприклад нове замовлення."
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine can’t run. Give its creator access to the bot again."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine needs a private chat. Switch the bot back to private chats."
+msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -30071,6 +30121,10 @@ msgstr "Переглянути тариф Pro"
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 msgid "View profile"
 msgstr "Переглянути профіль"
+
+#: apps/mobile/app/routine.tsx
+msgid "View run history"
+msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx

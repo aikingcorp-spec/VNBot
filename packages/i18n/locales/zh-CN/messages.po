@@ -8018,6 +8018,10 @@ msgstr "正在修改客服设置"
 msgid "Changing how one customer is treated"
 msgstr "正在更改单个客户的接待方式"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Changing this routine stops automatic group posts. Turning it back on won’t restore permission."
+msgstr ""
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "正在修改…"
@@ -8093,6 +8097,11 @@ msgstr "聊天记录"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Chat message"
 msgstr "聊天消息"
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Chat restored"
+msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Chat restored, but the list could not refresh."
@@ -8909,6 +8918,7 @@ msgstr "客户端密钥（可选）"
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/page.tsx
 #: apps/mobile/app/paywall.tsx
+#: apps/mobile/app/routine.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
@@ -15987,6 +15997,10 @@ msgstr "群组名称"
 msgid "Group not found"
 msgstr "找不到群组"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -16446,6 +16460,11 @@ msgstr "我已检查"
 #: apps/mobile/components/bots/bot-avatar-modal.tsx
 msgid "Icon set"
 msgstr "图标集"
+
+#: apps/mobile/components/bots/bot-sharing.tsx
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "If someone loses access to this bot, their routines stop running until you give them access again."
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
@@ -20643,6 +20662,11 @@ msgstr "仅自己"
 msgid "Only you can use this connection. To share it with Space members, disconnect it first and then add it again."
 msgstr "仅你可以使用此连接。如需与空间成员共享，请先断开连接再重新添加。"
 
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines."
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/wallet.tsx
@@ -21501,6 +21525,14 @@ msgstr "暂停 {name}"
 msgid "Paused"
 msgstr "已暂停"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Group posts have stopped too. Keep this routine off and ask the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Paused until you turn it on"
 msgstr "已暂停，等待你启用"
@@ -22143,8 +22175,8 @@ msgstr "与 {name} 的私聊"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private chats stay private."
-msgstr "私有聊天保持私有。"
+msgid "Private chats stay private. Their routines won’t run until you switch back to private chats."
+msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Private Computer"
@@ -23126,6 +23158,7 @@ msgid "Remove access for {0}"
 msgstr "移除 {0} 的访问权限"
 
 #: apps/mobile/app/page-share.tsx
+#: apps/mobile/components/bots/bot-sharing.tsx
 msgid "Remove access?"
 msgstr "移除访问权限？"
 
@@ -24014,6 +24047,10 @@ msgstr "例程项目"
 msgid "Routine link is incomplete"
 msgstr "例行任务链接不完整"
 
+#: apps/mobile/app/routine.tsx
+msgid "Routine queued"
+msgstr ""
+
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/web/src/components/pages/use-page-routine-action.tsx
 msgid "Routine started"
@@ -24510,10 +24547,6 @@ msgstr "已保存。"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "正在将备注保存至记忆"
-
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Saving changes stops group posts. Ask the bot to set them up again."
-msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
@@ -27609,6 +27642,10 @@ msgstr "群组 {names} 也会被删除，包括其中的消息、文件和页面
 msgid "The groups {names} will be deleted too, including their messages, files, and pages."
 msgstr "群组 {names} 也会被删除，包括其中的消息、文件和页面。"
 
+#: packages/i18n/src/routine-event.ts
+msgid "The last check found something missing. Open the bot’s message to finish setup."
+msgstr ""
+
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
 msgstr "无法读取最新版本。"
@@ -27816,6 +27853,11 @@ msgstr "您当前方案的剩余价值将会抵扣。"
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "将清除它们各自的模型。你可以在每个 Bot 里重新选择。"
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/spaces/SpaceMembersSettings.tsx
+msgid "Their shared routines will move to the Space owner and pause. The owner should review them before restarting."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Them"
@@ -28414,6 +28456,14 @@ msgstr "仅限此房间"
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine can run when a connected app reports an event, such as a new order."
 msgstr "当已连接的应用报告新订单等事件时，此例程可以自动运行。"
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine can’t run. Give its creator access to the bot again."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine needs a private chat. Switch the bot back to private chats."
+msgstr ""
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -30076,6 +30126,10 @@ msgstr "查看 Pro 方案"
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 msgid "View profile"
 msgstr "查看资料"
+
+#: apps/mobile/app/routine.tsx
+msgid "View run history"
+msgstr ""
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx

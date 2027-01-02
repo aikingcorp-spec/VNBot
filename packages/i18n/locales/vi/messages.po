@@ -8018,6 +8018,10 @@ msgstr "Đang đổi cách chăm khách"
 msgid "Changing how one customer is treated"
 msgstr "Đang đổi cách trả lời một khách"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Changing this routine stops automatic group posts. Turning it back on won’t restore permission."
+msgstr "Thay đổi tác vụ sẽ dừng việc tự động đăng vào nhóm. Bật lại tác vụ cũng không khôi phục quyền đăng."
+
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
 msgstr "Đang đổi…"
@@ -8093,6 +8097,11 @@ msgstr "Lịch sử hội thoại"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Chat message"
 msgstr "Tin nhắn hội thoại"
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Chat restored"
+msgstr "Đã khôi phục cuộc trò chuyện"
 
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Chat restored, but the list could not refresh."
@@ -8909,6 +8918,7 @@ msgstr "Client secret (tuỳ chọn)"
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/page.tsx
 #: apps/mobile/app/paywall.tsx
+#: apps/mobile/app/routine.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
@@ -15987,6 +15997,10 @@ msgstr "Tên nhóm"
 msgid "Group not found"
 msgstr "Không tìm thấy nhóm"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group."
+msgstr "Tác vụ đã ngừng đăng vào nhóm. Hãy tắt tác vụ này trước khi nhờ bot tạo tác vụ mới cho nhóm."
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -16446,6 +16460,11 @@ msgstr "Đã kiểm tra"
 #: apps/mobile/components/bots/bot-avatar-modal.tsx
 msgid "Icon set"
 msgstr "Bộ biểu tượng"
+
+#: apps/mobile/components/bots/bot-sharing.tsx
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "If someone loses access to this bot, their routines stop running until you give them access again."
+msgstr "Khi ai đó mất quyền dùng bot này, các tác vụ của họ sẽ ngừng chạy cho đến khi bạn cấp lại quyền."
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
@@ -20647,6 +20666,11 @@ msgstr "Chỉ bạn"
 msgid "Only you can use this connection. To share it with Space members, disconnect it first and then add it again."
 msgstr "Chỉ bạn có thể dùng kết nối này. Để chia sẻ với các thành viên Không gian, hãy gỡ kết nối rồi thêm lại."
 
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines."
+msgstr "Chỉ tác vụ lặp lại của bạn mới có thể tự chạy lại. Hãy xem lại tác vụ một lần và nhắc các thành viên khác kiểm tra tác vụ đang tạm dừng của họ."
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/wallet.tsx
@@ -21505,6 +21529,14 @@ msgstr "Tạm dừng {name}"
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on."
+msgstr "Tác vụ đã tự tạm dừng do lỗi. Hãy xem tin nhắn của bot, khắc phục lỗi rồi bật lại tác vụ."
+
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Group posts have stopped too. Keep this routine off and ask the bot to set up a new one for the group."
+msgstr "Tác vụ đã tạm dừng do lỗi và ngừng đăng vào nhóm. Hãy giữ tác vụ này ở trạng thái tắt và nhờ bot tạo tác vụ mới cho nhóm."
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Paused until you turn it on"
 msgstr "Tạm dừng cho đến khi bạn bật lại"
@@ -22147,8 +22179,8 @@ msgstr "Trò chuyện riêng với {name}"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private chats stay private."
-msgstr "Hội thoại riêng tư vẫn giữ ở chế độ riêng tư."
+msgid "Private chats stay private. Their routines won’t run until you switch back to private chats."
+msgstr "Các cuộc trò chuyện riêng vẫn được giữ kín. Tác vụ trong đó chỉ chạy lại khi bạn chuyển bot về chế độ trò chuyện riêng."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Private Computer"
@@ -23130,6 +23162,7 @@ msgid "Remove access for {0}"
 msgstr "Thu hồi quyền truy cập của {0}"
 
 #: apps/mobile/app/page-share.tsx
+#: apps/mobile/components/bots/bot-sharing.tsx
 msgid "Remove access?"
 msgstr "Thu hồi quyền truy cập?"
 
@@ -24018,6 +24051,10 @@ msgstr "Các mục trong quy trình"
 msgid "Routine link is incomplete"
 msgstr "Liên kết quy trình chưa đầy đủ"
 
+#: apps/mobile/app/routine.tsx
+msgid "Routine queued"
+msgstr "Đã đưa tác vụ vào hàng chờ"
+
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/web/src/components/pages/use-page-routine-action.tsx
 msgid "Routine started"
@@ -24514,10 +24551,6 @@ msgstr "Đã lưu."
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "Đang lưu ghi chú vào trí nhớ"
-
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Saving changes stops group posts. Ask the bot to set them up again."
-msgstr "Khi bạn lưu thay đổi, bot sẽ ngừng gửi vào nhóm. Muốn gửi tiếp, hãy nhờ bot đặt lịch lại."
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
@@ -27618,6 +27651,10 @@ msgstr "Nhóm {names} cũng sẽ bị xóa, bao gồm tin nhắn, tệp và tran
 msgid "The groups {names} will be deleted too, including their messages, files, and pages."
 msgstr "Các nhóm {names} cũng sẽ bị xóa, bao gồm tin nhắn, tệp và trang."
 
+#: packages/i18n/src/routine-event.ts
+msgid "The last check found something missing. Open the bot’s message to finish setup."
+msgstr "Lần kiểm tra vừa rồi cho thấy tác vụ chưa được thiết lập đầy đủ. Hãy mở tin nhắn của bot để hoàn tất."
+
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
 msgstr "Chưa kiểm tra được bản mới nhất."
@@ -27825,6 +27862,11 @@ msgstr "Giá trị thời gian còn lại của gói hiện tại được trừ
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Mô hình riêng của các bot đã được xóa. Bạn có thể chọn lại trong từng bot."
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/spaces/SpaceMembersSettings.tsx
+msgid "Their shared routines will move to the Space owner and pause. The owner should review them before restarting."
+msgstr "Các tác vụ dùng chung của thành viên này sẽ chuyển cho chủ Không gian và tạm dừng. Chủ Không gian nên xem lại trước khi bật lại."
 
 #: packages/i18n/src/phone-call.ts
 msgid "Them"
@@ -28423,6 +28465,14 @@ msgstr "Chỉ trong phòng này"
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "This routine can run when a connected app reports an event, such as a new order."
 msgstr "Quy trình có thể chạy khi ứng dụng đã kết nối báo một sự kiện, chẳng hạn như có đơn hàng mới."
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine can’t run. Give its creator access to the bot again."
+msgstr "Tác vụ chưa thể chạy. Hãy cấp lại quyền dùng bot cho người tạo tác vụ."
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine needs a private chat. Switch the bot back to private chats."
+msgstr "Tác vụ này cần cuộc trò chuyện riêng. Hãy chuyển bot về chế độ trò chuyện riêng."
 
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
@@ -30085,6 +30135,10 @@ msgstr "Xem gói Pro"
 #: apps/mobile/components/thread/header/thread-header-right.tsx
 msgid "View profile"
 msgstr "Xem hồ sơ"
+
+#: apps/mobile/app/routine.tsx
+msgid "View run history"
+msgstr "Xem lịch sử chạy"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
