@@ -17,6 +17,7 @@ export const ZaloErrorSchema = z.enum([
   "outside_free_window",
   "window_closed",
   "unsupported_attachment",
+  "bot_archived",
   "plan_ended",
   "plan_limit",
   "idle",
@@ -38,7 +39,7 @@ export const ZaloConnectionSchema = z.object({
   botId: Id,
   /**
    * "scan": a personal account waits for its code to be scanned, also when reconnecting.
-   * "paused": the plan does not carry it now; it goes on by itself once the plan does.
+   * "paused": the plan does not cover this account or its bot is archived.
    */
   status: z.enum(["setup", "scan", "starting", "connected", "paused", "error"]),
   lastError: ZaloErrorSchema.nullable(),

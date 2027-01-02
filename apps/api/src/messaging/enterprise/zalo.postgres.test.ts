@@ -423,6 +423,18 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
           select: { botId: true },
         }),
       ).toEqual({ botId: replacement.id });
+      await prisma.bot.update({ where: { id: replacement.id }, data: { archivedAt: new Date() } });
+      expect((await rpc.list()).connections.find((row) => row.id === id)).toMatchObject({
+        botId: replacement.id,
+        status: "paused",
+        lastError: "bot_archived",
+      });
+      expect(await channel.isActive(id)).toBe(false);
+      expect(await rpc.changeBot({ connectionId: id, botId: shop.botId })).toMatchObject({
+        botId: shop.botId,
+        status: "connected",
+        lastError: null,
+      });
       await rpc.disconnect({ connectionId: id });
       expect(await prisma.messagingInstallation.count({ where: { id } })).toBe(0);
       expect(await prisma.messagingInstallSession.count({ where: { installationId: id } })).toBe(0);

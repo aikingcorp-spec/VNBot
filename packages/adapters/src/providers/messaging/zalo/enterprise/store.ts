@@ -58,6 +58,8 @@ export type ChannelDeps = {
   remoteOrigin?: () => string | undefined;
 };
 export type Row = MessagingInstallation;
+type ConnectionRow = Row & { bot: { archivedAt: Date | null } };
+const withBot = { bot: { select: { archivedAt: true } } } as const;
 const unavailable = () => new ClientError("NOT_FOUND", "Connection not found");
 const identity = (actor: Pick<Actor, "userId" | "spaceId">) => ({
   userId: actor.userId,
@@ -261,6 +263,7 @@ export class ZaloConnections {
     await requireSpaceOwner(this.deps.prisma, actor);
     const row = await this.deps.prisma.messagingInstallation.findFirst({
       where: { id, provider, ...identity(actor) },
+      include: withBot,
     });
     if (!row) throw unavailable();
     return row;
@@ -277,10 +280,12 @@ export class ZaloConnections {
     });
     if (!bot) throw new ClientError("NOT_FOUND", "Bot not found");
   }
-  private async dto(row: Row, planHold?: ZaloError | null): Promise<ZaloConnection> {
+  private async dto(row: ConnectionRow, planHold?: ZaloError | null): Promise<ZaloConnection> {
     const webhookUrl = row.channelWay === "oa" ? this.address(row.id) : undefined;
     const callbackUrl = webhookUrl;
-    const held = planHold === undefined ? await this.held(row) : planHold;
+    const held =
+      (planHold === undefined ? await this.held(row) : planHold) ??
+      (row.bot.archivedAt ? "bot_archived" : null);
     return ZaloConnectionSchema.parse({
       id: row.id,
       way: row.channelWay,
@@ -313,6 +318,7 @@ export class ZaloConnections {
     });
     const rows = await prisma.messagingInstallation.findMany({
       where: { ...identity(actor), provider },
+      include: withBot,
       orderBy: { createdAt: "asc" },
     });
     const held = await zaloPlanHolds(prisma, actor.spaceId, rows);
@@ -339,10 +345,11 @@ export class ZaloConnections {
     const id = randomUUID();
     const scope = { id, ...identity(actor) };
     const ciphertext = await this.seal(scope, Credentials.parse({ way, audience }));
-    let row: Row;
+    let row: ConnectionRow;
     try {
       row = await this.deps.prisma.$transaction(async (tx) => {
         const created = await tx.messagingInstallation.create({
+          include: withBot,
           data: {
             ...scope,
             botId,

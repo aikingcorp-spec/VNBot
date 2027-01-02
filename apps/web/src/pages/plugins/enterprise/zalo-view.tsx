@@ -201,6 +201,7 @@ function useZaloError(): (error: ZaloError) => string {
     outside_free_window: t`The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message.`,
     window_closed: t`The customer last wrote more than 7 days ago, so Zalo no longer lets the bot write first.`,
     unsupported_attachment: t`Zalo does not accept this kind of file.`,
+    bot_archived: t`The bot that answered here was archived. Choose another bot below or restore it.`,
     plan_ended: t`Your plan has ended, so the bot no longer answers on Zalo. It goes on by itself when you renew.`,
     plan_limit: t`Your plan does not include another personal Zalo. Disconnect one, change your plan, or use Zalo Bot.`,
     idle: t`No customer wrote for a few days, so your trial's Zalo was signed out. Connect it again whenever you need it.`,
