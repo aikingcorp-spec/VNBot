@@ -36,6 +36,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArtifactFileCard } from "../../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../../components/Notice";
 import { formatRelativeTime } from "../../../../lib/locale/relative-time";
@@ -47,6 +48,8 @@ import { ZaloIcon } from "../../../plugins/enterprise/zalo-view";
 import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
 import { customerUploadMaxBytes } from "./customer-attachment-limit";
+
+import { whoAnswers } from "./shop-status";
 
 /** What the owner is writing to one customer; the same nonce never sends twice. */
 export type ReplyDraft = { text: string; files: { id: string; name: string }[]; nonce: string };
@@ -278,6 +281,7 @@ export function CustomerChats({
           <CustomerThread
             key={open.id}
             chat={open}
+            channel={channels.find(({ id }) => id === open.channelId)}
             account={accountLabel(open)}
             onBack={() => onOpen()}
             draft={drafts[open.id]}
@@ -382,11 +386,18 @@ function CustomerRow({
 
 function CustomerThread({
   chat,
+  channel,
   account,
   onBack,
   draft,
   onDraft,
-}: ReplyDraftProps & { chat: CustomerChat; account: ReactNode; onBack: () => void }) {
+}: ReplyDraftProps & {
+  chat: CustomerChat;
+  channel: CustomerChannel | undefined;
+  account: ReactNode;
+  onBack: () => void;
+}) {
+  const answering = whoAnswers(chat, channel);
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const nameOf = useCustomerName();
@@ -445,7 +456,7 @@ function CustomerThread({
             {nameOf(chat)}
           </SectionHeading>
           <p className="truncate text-body-sm text-muted-foreground">{account}</p>
-          {chat.group ? (
+          {chat.group && answering === "auto" ? (
             <p className="truncate text-body-sm text-muted-foreground">
               <Trans>Group. The bot answers when someone calls its name.</Trans>
             </p>
@@ -536,12 +547,29 @@ function CustomerThread({
           />
         )}
         <p role="status" className="min-w-0 flex-1 text-body">
-          {chat.shopOff ? (
+          {answering === "disconnected" ? (
+            <>
+              <Trans>This account is disconnected. Nobody can reply here.</Trans>{" "}
+              <Link
+                to={isZalo(chat) ? "/app?integrations=zalo" : "/app?settings=messaging"}
+                className="underline underline-offset-4"
+              >
+                <Trans>Connect it</Trans>
+              </Link>
+            </>
+          ) : answering === "off" ? (
             <Trans>{botName} is switched off for this account. You answer.</Trans>
-          ) : chat.isNew ? (
+          ) : answering === "new" ? (
             <Trans>New person. {botName} waits until you choose who answers.</Trans>
-          ) : chat.paused ? (
+          ) : answering === "owner" ? (
             <Trans>You are answering. {botName} is resting.</Trans>
+          ) : answering === "review" ? (
+            <>
+              <Trans>{botName} drafts replies. You review and send each one.</Trans>{" "}
+              <Link to="?tab=today" className="underline underline-offset-4">
+                <Trans>Today</Trans>
+              </Link>
+            </>
           ) : (
             <Trans>{botName} is answering.</Trans>
           )}
