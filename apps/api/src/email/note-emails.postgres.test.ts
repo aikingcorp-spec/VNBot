@@ -46,7 +46,9 @@ dbTests("note emails", () => {
     },
   };
   const copyDir = writeEmailCopyDir(
-    Object.fromEntries(LIFECYCLE_EMAIL_KINDS.map((kind) => [kind, true])),
+    Object.fromEntries(
+      LIFECYCLE_EMAIL_KINDS.filter((kind) => kind !== "plan-expiry").map((kind) => [kind, true]),
+    ),
   );
   let db: ReturnType<typeof createDb>;
   let prisma: PrismaClient;

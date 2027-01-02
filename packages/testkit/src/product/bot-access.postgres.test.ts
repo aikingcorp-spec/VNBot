@@ -197,7 +197,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
     });
     expect(registration.status).toBe(201);
     const { client_id: clientId } = (await registration.json()) as { client_id: string };
-    async function authorize({ omitResource = false, account = owner } = {}) {
+    async function authorize({ omitResource = false, account: authorizingAccount = account } = {}) {
       const verifier = "v".repeat(43);
       const request = new URL(endpoints.authorization_endpoint);
       const resourceParameter: Record<string, string> = omitResource ? {} : { resource };
@@ -215,7 +215,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
       expect(authorize.status).toBe(302);
       const consent = new URL(authorize.headers.get("location")!);
       expect(consent.pathname).toBe("/mcp/connect");
-      const approved = await account.call("mcpConsent", {
+      const approved = await authorizingAccount.call("mcpConsent", {
         accept: true,
         query: consent.search.slice(1),
       });

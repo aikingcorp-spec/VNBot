@@ -979,7 +979,7 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
     expect(preview.counts).toMatchObject({
       space_invites: 1,
       page_space_grants: 3,
-      ai_data_declines: 1,
+      ai_data_decisions: 1,
     });
     expect(await source.space.count({ where: { id: seeded.team } })).toBe(1);
 
