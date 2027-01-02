@@ -1,4 +1,4 @@
-import { desktopRelease } from "./distribution.mjs";
+import { CLOUD_COMMERCIAL_ENABLED, desktopRelease } from "./distribution.mjs";
 
 export const viNews = {
   title: "Có gì mới trong VNBot",
@@ -6,6 +6,19 @@ export const viNews = {
   eyebrow: "Có gì mới",
   h1: "Các bản cập nhật VNBot",
   releases: [
+    ...(CLOUD_COMMERCIAL_ENABLED
+      ? [
+          {
+            tag: "Cloud",
+            title: "VNBot Cloud đã mở: dùng ngay trên web",
+            items: [
+              "Mở trình duyệt là dùng được, không cần cài đặt. Bot vẫn làm việc khi bạn tắt máy.",
+              "Dùng thử miễn phí, không cần thẻ. Bạn xác minh số điện thoại qua Zalo để nhận lượt dùng thử.",
+              "Bạn vẫn dùng tài khoản AI đang có, như trên bản cài máy.",
+            ],
+          },
+        ]
+      : []),
     {
       tag: desktopRelease.version,
       title: "VNBot 0.7.2: nói là làm trên Windows, phê duyệt gọn hơn và quy trình theo sự kiện",
@@ -63,6 +76,19 @@ export const enNews = {
   eyebrow: "What's new",
   h1: "VNBot release notes",
   releases: [
+    ...(CLOUD_COMMERCIAL_ENABLED
+      ? [
+          {
+            tag: "Cloud",
+            title: "VNBot Cloud is open: use it on the web",
+            items: [
+              "Open your browser and start, with nothing to install. Bots keep working while your computer is off.",
+              "Try it free with no card. You verify a phone number through Zalo to get the trial.",
+              "You still use the AI account you already have, as in the desktop app.",
+            ],
+          },
+        ]
+      : []),
     {
       tag: desktopRelease.version,
       title: "VNBot 0.7.2: say it and it is done on Windows, simpler approvals and event routines",

@@ -198,6 +198,8 @@ model SignupSurvey {
   businessUrl       String?
   businessNote      String?
   firstDayStartedAt DateTime?
+  /// When the person finished or skipped the first walk through the buttons, on any device.
+  walkEndedAt       DateTime?
   createdAt         DateTime  @default(now())
 
   @@map("signup_surveys")

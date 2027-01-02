@@ -7,6 +7,7 @@ import {
   logoAvatarNeedsAttention,
   unifiedInboxGroups,
 } from "@rakazo/core";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import { captureApiRequestContext, rpc, selectedSpaceId } from "../api/api";
 import { adoptDeletedSpaceFallback, selectSpace } from "../api/api-server";
 import type { MobileBot, MobileGroup, MobileSpace } from "../api/mobile-types";
@@ -263,7 +264,7 @@ export function spaceInboxItems(
         items.push({
           type: "heading",
           key: space.id,
-          title: origin ?? space.name,
+          title: origin ?? spaceDisplayName(space.name),
           space,
           collapsed: folded,
           count: allChats.length,
@@ -271,7 +272,12 @@ export function spaceInboxItems(
         // A folded Space hides its chats and its section headings.
         if (folded) return items;
       } else {
-        items.push({ type: "heading", key: space.id, title: origin ?? space.name, space });
+        items.push({
+          type: "heading",
+          key: space.id,
+          title: origin ?? spaceDisplayName(space.name),
+          space,
+        });
       }
     }
     const sectionRows = chats.map((row) => {

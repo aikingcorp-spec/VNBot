@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, Group, Me, Space } from "@rakazo/contracts";
 import { chatSnoozed, inboxView } from "@rakazo/core";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import type { RefObject } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useDesktopBadge } from "../../../lib/platform/use-desktop-badge";
@@ -63,14 +64,16 @@ export function useSidebarView({
   const sidebarSpaces = useMemo<Space[]>(
     () =>
       spaces.length > 0
-        ? spaces.map((space) =>
-            space.id === bootstrapMe?.spaceId ? { ...space, bots, groups, botSections } : space,
-          )
+        ? spaces.map((space) => ({
+            ...space,
+            name: spaceDisplayName(space.name),
+            ...(space.id === bootstrapMe?.spaceId && { bots, groups, botSections }),
+          }))
         : bootstrapMe
           ? [
               {
                 id: bootstrapMe.spaceId,
-                name: "Personal",
+                name: t`Personal`,
                 isDefault: true,
                 hasContent: true,
                 canRename: false,
@@ -82,7 +85,7 @@ export function useSidebarView({
               },
             ]
           : [],
-    [bootstrapMe, botSections, bots, groups, spaces],
+    [bootstrapMe, botSections, bots, groups, spaces, t],
   );
   const inbox = useMemo(
     () => inboxView(sidebarSpaces, mini ? null : filter),

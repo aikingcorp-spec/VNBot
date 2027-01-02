@@ -105,7 +105,8 @@ export const desktopRelease = {
 const formatUrl = (id) => desktopRelease.formats.find((f) => f.id === id)?.url;
 
 export const landingLinks = {
-  start: "https://app.vnbot.run/sign-up",
+  start: "https://cloud.vnbot.run/sign-up",
+  signIn: "https://cloud.vnbot.run/sign-in",
   help: "https://vnbot.run/help",
   support: "https://vnbot.run/support/",
   catalog: "https://vnbot.run/kho-bot",

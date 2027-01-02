@@ -116,18 +116,31 @@ for (const price of document.querySelectorAll("[data-vat-from]")) {
   update();
 }
 
+// Founding offer: the clock, and list prices once it ends.
+function showPrices() {
+  const yearly =
+    document.querySelector('[data-billing="year"]')?.getAttribute("aria-pressed") === "true";
+  for (const plans of document.querySelectorAll("[data-pricing]")) {
+    const founding = Date.parse(plans.dataset.pricingFounding) > Date.now();
+    const state = yearly ? "year" : founding ? "founding" : "month";
+    for (const el of plans.querySelectorAll("[data-when]")) el.hidden = el.dataset.when !== state;
+  }
+}
 for (const offer of document.querySelectorAll("[data-founding]")) {
   const deadline = Date.parse(offer.dataset.founding);
+  const digits = [...offer.querySelectorAll("[data-clock]")];
   function tick() {
     const seconds = Math.ceil((deadline - Date.now()) / 1000);
     offer.hidden = !(seconds > 0);
-    if (offer.hidden) return;
-    const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
-      .map((n) => String(n).padStart(2, "0"))
-      .join(":");
-    const days = document.documentElement.lang === "vi" ? "ngày" : "days";
-    offer.querySelector("[role=timer]").textContent =
-      `${Math.floor(seconds / 86400)} ${days} ${clock}`;
+    if (offer.hidden) return showPrices();
+    [
+      Math.floor(seconds / 86400),
+      Math.floor(seconds / 3600) % 24,
+      Math.floor(seconds / 60) % 60,
+      seconds % 60,
+    ].forEach((n, i) => {
+      if (digits[i]) digits[i].textContent = String(n).padStart(2, "0");
+    });
     setTimeout(tick, 1000);
   }
   tick();
@@ -146,6 +159,7 @@ for (const button of document.querySelectorAll("[data-billing]")) {
     }
     for (const el of document.querySelectorAll("[data-price-month]")) el.hidden = yearly;
     for (const el of document.querySelectorAll("[data-price-year]")) el.hidden = !yearly;
+    showPrices();
   });
 }
 
@@ -398,3 +412,89 @@ if (guideNav) {
   update();
   narrow.addEventListener("change", update);
 }
+
+// Visit counting, and the source a visitor came from. The app reads the same cookie at sign-up.
+(() => {
+  if (navigator.webdriver) return;
+  const cookieName = "rakazo_signup_attribution";
+  const label = /^[a-zA-Z0-9][a-zA-Z0-9 ._~-]{0,99}$/;
+  const own = location.hostname;
+  let origin = {};
+  try {
+    const saved = document.cookie.split("; ").find((c) => c.startsWith(`${cookieName}=`));
+    if (saved) origin = JSON.parse(decodeURIComponent(saved.slice(cookieName.length + 1)));
+    else {
+      const params = new URLSearchParams(location.search);
+      for (const [field, name] of [
+        ["utmSource", "utm_source"],
+        ["utmMedium", "utm_medium"],
+        ["utmCampaign", "utm_campaign"],
+        ["utmContent", "utm_content"],
+        ["utmTerm", "utm_term"],
+      ]) {
+        const value = params.get(name)?.trim();
+        if (value && label.test(value)) origin[field] = value;
+      }
+      const from = document.referrer ? new URL(document.referrer).hostname : "";
+      if (/^[a-z0-9.-]+\.[a-z]{2,63}$/.test(from) && from !== own && !from.endsWith(`.${own}`))
+        origin.referringDomain = from;
+      if (Object.keys(origin).length) {
+        const value = encodeURIComponent(JSON.stringify(origin));
+        // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is missing in several in-app browsers
+        document.cookie = `${cookieName}=${value}; Path=/; Max-Age=2592000; SameSite=Lax; Secure; Domain=${own}`;
+      }
+    }
+  } catch {}
+
+  let first = false;
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    first = localStorage.getItem("vnbot-visit-day") !== today;
+    localStorage.setItem("vnbot-visit-day", today);
+  } catch {}
+
+  const send = (event, place) => {
+    try {
+      navigator.sendBeacon(
+        "/measure",
+        JSON.stringify({
+          event,
+          path: location.pathname,
+          place,
+          first: event === "view" && first,
+          source: origin.utmSource || origin.referringDomain,
+          campaign: origin.utmCampaign,
+          device: matchMedia("(max-width:760px)").matches ? "phone" : "computer",
+        }),
+      );
+    } catch {}
+  };
+  send("view");
+
+  const placeOf = (link) => {
+    if (link.closest("header")) return "header";
+    if (link.closest(".hero")) return "hero";
+    if (link.closest(".closing")) return "closing";
+    if (link.closest("footer")) return "footer";
+    return link.closest("[id^=plan-]")?.id || link.closest("section[id]")?.id || "page";
+  };
+  const onLink = (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || (event.type === "auxclick" && event.button !== 1)) return;
+    const url = new URL(link.href);
+    if (url.hostname === `cloud.${own}`) {
+      const place = placeOf(link);
+      if (!Object.keys(origin).length) {
+        // Someone who came straight here still tells the app which button brought them.
+        url.searchParams.set("utm_source", own);
+        url.searchParams.set("utm_medium", "landing");
+        url.searchParams.set("utm_content", place);
+        link.href = url.href;
+      }
+      send(url.pathname === "/sign-in" ? "signin" : "start", place);
+    } else if (url.hostname === `dl.${own}` && url.pathname.startsWith("/desktop/"))
+      send("download", url.pathname.split(".").pop());
+  };
+  document.addEventListener("click", onLink);
+  document.addEventListener("auxclick", onLink);
+})();

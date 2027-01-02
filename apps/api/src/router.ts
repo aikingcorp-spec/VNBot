@@ -244,6 +244,8 @@ export interface RouterDeps {
   speechSummary?: VoiceDeps["speechSummary"];
   env: {
     botApi?: AppEnv["botApi"];
+    /** Other web addresses this install is opened at, which app sign-in may return to. */
+    extraAuthOrigins?: AppEnv["extraAuthOrigins"];
     deploymentVoice?: NonNullable<VoiceDeps["env"]>["deploymentVoice"];
     /** Domain of bots' email addresses; unset when this server receives no email. */
     inboundEmailDomain?: string;

@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import { Button, Input } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
@@ -71,7 +72,7 @@ export function SpaceSettingsPanel({
   function save() {
     if (pending || draft === null) return;
     const trimmed = draft.trim();
-    if (!trimmed || trimmed === space.name) {
+    if (!trimmed || trimmed === space.name || trimmed === spaceDisplayName(space.name)) {
       setDraft(null);
       rename.reset();
       return;
@@ -91,7 +92,7 @@ export function SpaceSettingsPanel({
                 id={nameId}
                 className="w-56"
                 maxLength={60}
-                value={draft ?? space.name}
+                value={draft ?? spaceDisplayName(space.name)}
                 disabled={pending}
                 onChange={(event) => {
                   setDraft(event.target.value);

@@ -143,7 +143,7 @@ const texts = {
         ],
         [
           "Làm cùng đồng nghiệp",
-          "Organization quản lý thành viên và quyền. Gói Team cấp quyền theo gói cho Organization. Khi mời người vào Space, chọn đúng Space và tài khoản. Thuê một VPS chỉ cung cấp hạ tầng.",
+          "Organization quản lý thành viên và quyền. Gói Pro cấp quyền theo gói cho Organization. Khi mời người vào Space, chọn đúng Space và tài khoản. Thuê một VPS chỉ cung cấp hạ tầng.",
         ],
       ],
     ],
@@ -306,7 +306,7 @@ const texts = {
         ],
         [
           "Your colleagues",
-          "An Organization manages membership and permissions. The Team plan grants entitlements to that Organization. Invite colleagues to their intended Space. Renting a VPS pays for hosting.",
+          "An Organization manages membership and permissions. The Pro plan grants entitlements to that Organization. Invite colleagues to their intended Space. Renting a VPS pays for hosting.",
         ],
       ],
     ],

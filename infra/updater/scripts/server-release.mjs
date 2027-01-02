@@ -50,7 +50,7 @@ export async function resolveCustomerRelease(rawUrl, request = fetch) {
     url.password ||
     url.search ||
     url.hash ||
-    !/^\/server\/v\d+\.\d+\.\d+\/docker-compose\.yml$/.test(url.pathname)
+    !/^\/server\/v?\d+\.\d+\.\d+\/docker-compose\.yml$/.test(url.pathname)
   ) {
     throw new Error("Expected a versioned Compose release on dl.vnbot.run.");
   }

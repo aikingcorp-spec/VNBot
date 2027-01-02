@@ -122,6 +122,7 @@ export function McpServersOverlay({
       draft.name = preset.name;
       draft.endpoint = preset.url ?? preset.defaultUrl ?? "";
       draft.auth = "oauth";
+      if (preset.url) draft.app = preset.name;
       draft.endpointHint = preset.connectHint;
     }
     if (startAdding?.endpoint) draft.endpoint = startAdding.endpoint;
@@ -662,7 +663,15 @@ export function McpServersOverlay({
             </Button>
           ) : undefined
         }
-        title={toolsServer ? <Trans>Tool permissions</Trans> : <Trans>MCP servers</Trans>}
+        title={
+          toolsServer ? (
+            <Trans>Tool permissions</Trans>
+          ) : draft.app ? (
+            <Trans>Integrations</Trans>
+          ) : (
+            <Trans>MCP servers</Trans>
+          )
+        }
         description={toolsServer?.name}
         headerActions={
           formOpen || accountOf || toolsServer ? null : (

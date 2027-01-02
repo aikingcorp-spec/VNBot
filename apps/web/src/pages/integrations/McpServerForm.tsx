@@ -47,6 +47,8 @@ export type McpServerSeed = {
 
 /** Everything the add or edit form holds until it is saved. */
 export type McpServerDraft = {
+  /** A known app whose address is fixed: signing in is all it takes. */
+  app?: string;
   catalogNote?: string;
   endpointHint?: string;
   spaceIds?: string[];
@@ -245,6 +247,7 @@ export function McpServerForm({
 }) {
   const { t } = useLingui();
   const duplicateNames = duplicateEnvNames(draft.envRows);
+  const app = editing ? undefined : draft.app;
   // An account signs in at its server's address, which only the server edits.
   const account = Boolean(editing?.accountOfId);
   const tokenField = (
@@ -281,6 +284,137 @@ export function McpServerForm({
     setEnvRows((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   }
 
+  const nameField = (
+    <Field>
+      <FieldLabel htmlFor="mcp-name">
+        <Trans>Server name</Trans>
+      </FieldLabel>
+      <Input
+        id="mcp-name"
+        value={draft.name}
+        onChange={(e) => update({ name: e.target.value })}
+        placeholder={t`e.g. Mobbin`}
+      />
+    </Field>
+  );
+  const connectionFields = (
+    <>
+      {account || reviewKey ? null : (
+        <Tabs
+          value={draft.transport}
+          onValueChange={(value) =>
+            update({
+              transport: value as McpTransport,
+              ...(!editing && (draft.transport === "stdio" || value === "stdio")
+                ? { secret: "", headerValue: "", auth: undefined }
+                : {}),
+            })
+          }
+        >
+          <TabsList className="w-full">
+            <TabsTrigger value="streamable_http">HTTP</TabsTrigger>
+            <TabsTrigger value="sse">SSE</TabsTrigger>
+            {stdioEnabled || editing?.transport === "stdio" ? (
+              <TabsTrigger value="stdio">STDIO</TabsTrigger>
+            ) : null}
+          </TabsList>
+        </Tabs>
+      )}
+      {draft.transport === "stdio" ? (
+        <>
+          <Field>
+            <FieldLabel htmlFor="mcp-command">
+              <Trans>Command</Trans>
+            </FieldLabel>
+            <Input
+              id="mcp-command"
+              value={draft.command}
+              onChange={(e) => update({ command: e.target.value })}
+              placeholder="/opt/mcp-server"
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="mcp-args">
+              <Trans>Arguments</Trans>
+            </FieldLabel>
+            <Input
+              id="mcp-args"
+              value={draft.args}
+              onChange={(e) => update({ args: e.target.value })}
+              placeholder={editing?.hasArgs ? t`Stored encrypted` : "--stdio"}
+            />
+          </Field>
+        </>
+      ) : (
+        <Field>
+          <FieldLabel htmlFor="mcp-endpoint">
+            <Trans>Server URL</Trans>
+          </FieldLabel>
+          <Input
+            id="mcp-endpoint"
+            type="url"
+            autoComplete="off"
+            value={draft.endpoint}
+            readOnly={account || reviewKey}
+            aria-describedby={account ? "mcp-endpoint-source" : undefined}
+            className={
+              account
+                ? "border-transparent bg-muted text-muted-foreground dark:bg-muted"
+                : undefined
+            }
+            onChange={(e) => update({ endpoint: e.target.value })}
+            placeholder="https://api.mobbin.com/mcp"
+          />
+          {reviewKey || draft.catalogNote !== undefined ? (
+            <FieldDescription>
+              <Trans>Not reviewed by VNBot. Only add it if you trust this address.</Trans>{" "}
+              {draft.catalogNote}
+            </FieldDescription>
+          ) : null}
+          {draft.endpointHint ? <FieldDescription>{draft.endpointHint}</FieldDescription> : null}
+          {account ? (
+            <FieldDescription id="mcp-endpoint-source">
+              {accountOfName ? (
+                <Trans>Set on {accountOfName}.</Trans>
+              ) : (
+                <Trans>Set on its server.</Trans>
+              )}
+            </FieldDescription>
+          ) : null}
+        </Field>
+      )}
+      {!editing && draft.transport !== "stdio" ? (
+        <Field>
+          <FieldLabel htmlFor="mcp-auth">
+            <Trans>Authentication</Trans>
+          </FieldLabel>
+          <OptionSelect
+            id="mcp-auth"
+            value={draft.auth ?? "none"}
+            onValueChange={(auth) =>
+              update({
+                auth: auth as McpServerDraft["auth"],
+                secret: "",
+                headerName: "x-api-key",
+                headerValue: "",
+              })
+            }
+            options={[
+              { value: "none", label: t`No authentication` },
+              { value: "bearer", label: t`Bearer token` },
+              { value: "header", label: t`API key header` },
+              { value: "oauth", label: t`OAuth` },
+            ]}
+          />
+        </Field>
+      ) : null}
+      {!editing && draft.transport !== "stdio" && draft.auth === "bearer" ? tokenField : null}
+      {!editing && draft.transport !== "stdio" && draft.auth === "header" ? (
+        <McpHeaderFields draft={draft} update={update} />
+      ) : null}
+    </>
+  );
+
   return (
     <div data-mcp-edit={editing?.id} className="space-y-5">
       <div className="flex items-center gap-2">
@@ -298,21 +432,19 @@ export function McpServerForm({
           </Button>
         ) : null}
         <SectionHeading variant="heading">
-          {editing ? editing.name : <Trans>Add server</Trans>}
+          {editing ? editing.name : app ? <Trans>Connect {app}</Trans> : <Trans>Add server</Trans>}
         </SectionHeading>
       </div>
       <FieldGroup className="gap-4">
-        <Field>
-          <FieldLabel htmlFor="mcp-name">
-            <Trans>Server name</Trans>
-          </FieldLabel>
-          <Input
-            id="mcp-name"
-            value={draft.name}
-            onChange={(e) => update({ name: e.target.value })}
-            placeholder={t`e.g. Mobbin`}
-          />
-        </Field>
+        {app ? (
+          <FieldDescription>
+            <Trans>
+              Sign in with your {app} account. Your bot uses it only for what you allow.
+            </Trans>
+          </FieldDescription>
+        ) : (
+          nameField
+        )}
         {!editing && organizationName ? (
           <Field>
             <FieldLabel htmlFor="mcp-owner">
@@ -329,119 +461,7 @@ export function McpServerForm({
             />
           </Field>
         ) : null}
-        {account || reviewKey ? null : (
-          <Tabs
-            value={draft.transport}
-            onValueChange={(value) =>
-              update({
-                transport: value as McpTransport,
-                ...(!editing && (draft.transport === "stdio" || value === "stdio")
-                  ? { secret: "", headerValue: "", auth: undefined }
-                  : {}),
-              })
-            }
-          >
-            <TabsList className="w-full">
-              <TabsTrigger value="streamable_http">HTTP</TabsTrigger>
-              <TabsTrigger value="sse">SSE</TabsTrigger>
-              {stdioEnabled || editing?.transport === "stdio" ? (
-                <TabsTrigger value="stdio">STDIO</TabsTrigger>
-              ) : null}
-            </TabsList>
-          </Tabs>
-        )}
-        {draft.transport === "stdio" ? (
-          <>
-            <Field>
-              <FieldLabel htmlFor="mcp-command">
-                <Trans>Command</Trans>
-              </FieldLabel>
-              <Input
-                id="mcp-command"
-                value={draft.command}
-                onChange={(e) => update({ command: e.target.value })}
-                placeholder="/opt/mcp-server"
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="mcp-args">
-                <Trans>Arguments</Trans>
-              </FieldLabel>
-              <Input
-                id="mcp-args"
-                value={draft.args}
-                onChange={(e) => update({ args: e.target.value })}
-                placeholder={editing?.hasArgs ? t`Stored encrypted` : "--stdio"}
-              />
-            </Field>
-          </>
-        ) : (
-          <Field>
-            <FieldLabel htmlFor="mcp-endpoint">
-              <Trans>Server URL</Trans>
-            </FieldLabel>
-            <Input
-              id="mcp-endpoint"
-              type="url"
-              autoComplete="off"
-              value={draft.endpoint}
-              readOnly={account || reviewKey}
-              aria-describedby={account ? "mcp-endpoint-source" : undefined}
-              className={
-                account
-                  ? "border-transparent bg-muted text-muted-foreground dark:bg-muted"
-                  : undefined
-              }
-              onChange={(e) => update({ endpoint: e.target.value })}
-              placeholder="https://api.mobbin.com/mcp"
-            />
-            {reviewKey || draft.catalogNote !== undefined ? (
-              <FieldDescription>
-                <Trans>Not reviewed by VNBot. Only add it if you trust this address.</Trans>{" "}
-                {draft.catalogNote}
-              </FieldDescription>
-            ) : null}
-            {draft.endpointHint ? <FieldDescription>{draft.endpointHint}</FieldDescription> : null}
-            {account ? (
-              <FieldDescription id="mcp-endpoint-source">
-                {accountOfName ? (
-                  <Trans>Set on {accountOfName}.</Trans>
-                ) : (
-                  <Trans>Set on its server.</Trans>
-                )}
-              </FieldDescription>
-            ) : null}
-          </Field>
-        )}
-        {!editing && draft.transport !== "stdio" ? (
-          <Field>
-            <FieldLabel htmlFor="mcp-auth">
-              <Trans>Authentication</Trans>
-            </FieldLabel>
-            <OptionSelect
-              id="mcp-auth"
-              value={draft.auth ?? "none"}
-              onValueChange={(auth) =>
-                update({
-                  auth: auth as McpServerDraft["auth"],
-                  secret: "",
-                  headerName: "x-api-key",
-                  headerValue: "",
-                })
-              }
-              options={[
-                { value: "none", label: t`No authentication` },
-                { value: "bearer", label: t`Bearer token` },
-                { value: "header", label: t`API key header` },
-                { value: "oauth", label: t`OAuth` },
-              ]}
-            />
-          </Field>
-        ) : null}
-        {!editing && draft.transport !== "stdio" && draft.auth === "bearer" ? tokenField : null}
-        {!editing && draft.transport !== "stdio" && draft.auth === "header" ? (
-          <McpHeaderFields draft={draft} update={update} />
-        ) : null}
+        {app ? null : connectionFields}
         {reviewKey ? tokenField : null}
         <Disclosure
           open={draft.advancedOpen}
@@ -451,6 +471,12 @@ export function McpServerForm({
           summaryClassName="w-full flex items-center justify-between px-3 py-2.5 text-body text-foreground"
         >
           <div className="space-y-4 border-t border-border p-3">
+            {app ? (
+              <>
+                {nameField}
+                {connectionFields}
+              </>
+            ) : null}
             {!reviewKey && (editing || draft.transport === "stdio") ? tokenField : null}
             {draft.transport === "stdio" ? (
               <Field>

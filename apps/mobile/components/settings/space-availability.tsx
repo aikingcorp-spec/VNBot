@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { AvailabilityKind, SpaceAvailability } from "@rakazo/contracts";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import type { QueryKey } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -18,7 +19,10 @@ type Space = { id: string; name: string };
 /** The user's spaces; choosing where something is available only matters with two or more. */
 export function useOwnSpaces(): Space[] {
   const { data } = useQuery(rpcQuery("spaces/list"), queryClient);
-  return useMemo(() => (data?.spaces ?? []).map(({ id, name }) => ({ id, name })), [data]);
+  return useMemo(
+    () => (data?.spaces ?? []).map(({ id, name }) => ({ id, name: spaceDisplayName(name) })),
+    [data],
+  );
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   newBotPreviewIdentity,
   seededVnbotBodyColor,
 } from "@rakazo/core";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import {
   BotAvatar,
   Button,
@@ -145,7 +146,10 @@ export function CreateBotDialog({
                 disabled={submitting}
                 value={spaceId}
                 onValueChange={setSpaceId}
-                options={spaces.map((space) => ({ value: space.id, label: space.name }))}
+                options={spaces.map((space) => ({
+                  value: space.id,
+                  label: spaceDisplayName(space.name),
+                }))}
                 data-testid="create-bot-space"
               />
             </Field>

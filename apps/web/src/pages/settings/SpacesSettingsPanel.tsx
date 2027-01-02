@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import { Button } from "@rakazo/ui-web";
 import { ChevronRight, Plus } from "lucide-react";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
@@ -30,11 +31,13 @@ export function SpacesSettingsPanel({
           <button
             key={option.id}
             type="button"
-            aria-label={t`Manage ${option.name}`}
+            aria-label={t`Manage ${spaceDisplayName(option.name)}`}
             className="flex min-h-15 w-full items-center justify-between gap-4 px-4 py-3 text-start first:rounded-t-xl last:rounded-b-xl hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
             onClick={() => onOpenSpace(option.id)}
           >
-            <span className="min-w-0 break-words text-body text-foreground">{option.name}</span>
+            <span className="min-w-0 break-words text-body text-foreground">
+              {spaceDisplayName(option.name)}
+            </span>
             <ChevronRight
               aria-hidden="true"
               className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"

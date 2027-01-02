@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import { useRouter } from "expo-router";
 import { StyleSheet } from "react-native";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
@@ -50,7 +51,7 @@ export default function SpacesSettings() {
                 key={space.id}
                 accessibilityRole="button"
                 chevron="right"
-                title={only ? t`Settings for this Space` : space.name}
+                title={only ? t`Settings for this Space` : spaceDisplayName(space.name)}
                 onPress={() =>
                   router.push({
                     pathname: "/space",

@@ -159,7 +159,14 @@ for (const width of [390, 1280]) {
       await shotBoth("10b-tour-press");
       await tour.getByRole("button", { name: "Bỏ qua hết" }).click();
       await expect(tour).toHaveCount(0);
+      // Another device knows nothing of this walk, and must not begin it again.
+      await page.evaluate(() => {
+        for (const key of Object.keys(localStorage))
+          if (key.startsWith("rakazo:tour-offered:")) localStorage.removeItem(key);
+      });
+      await page.reload();
       await expect(next).toHaveCount(1);
+      await expect(tour).toHaveCount(0);
       await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
       await expect(
         page.getByText(

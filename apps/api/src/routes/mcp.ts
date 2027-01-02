@@ -500,11 +500,15 @@ export function mcpRoutes(ctx: RouterContext) {
     throw new ORPCError("CONFLICT", { message: "MCP credentials changed; retry" });
   }
 
-  /** Starts a sign-in on the registered web callback; `botId` gets the server once it finishes. */
+  /** Starts a sign-in on a callback this deployment owns; `botId` gets the server once it finishes. */
   async function beginMcpOAuth(actor: Actor, input: RpcInput<"mcp/oauth/begin">) {
-    const expectedRedirect = mcpOAuthCallbackUri(deps.env.webOrigin);
-    // Native clients omit the redirect; the registered web callback is always used.
-    if (input.redirectUri && new URL(input.redirectUri).toString() !== expectedRedirect) {
+    const webRedirect = mcpOAuthCallbackUri(deps.env.webOrigin);
+    // Native clients omit the redirect; the registered web callback is used for them.
+    const redirectUri = input.redirectUri ? new URL(input.redirectUri).toString() : webRedirect;
+    // The operator's other addresses for this install, such as remote access or a LAN name, serve
+    // the same callback page and are already trusted for signing in to VNBot.
+    const callbacks = [deps.env.webOrigin, ...(deps.env.extraAuthOrigins ?? [])];
+    if (!callbacks.some((origin) => redirectUri === mcpOAuthCallbackUri(origin))) {
       throw new ClientError(
         "BAD_REQUEST",
         "The sign-in address does not match this server's configuration.",
@@ -535,7 +539,7 @@ export function mcpRoutes(ctx: RouterContext) {
     try {
       return await mcpOAuth.begin({
         ...input,
-        redirectUri: expectedRedirect,
+        redirectUri,
         spaceId: actor.spaceId,
         userId: actor.userId,
       });

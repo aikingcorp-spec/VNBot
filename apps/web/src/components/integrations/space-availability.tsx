@@ -1,5 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { AvailabilityKind, SpaceAvailability } from "@rakazo/contracts";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import { DropdownMenuCheckboxItem, DropdownMenuSeparator } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -13,7 +14,7 @@ export { reachesOtherSpaces } from "@rakazo/core";
 export function useOwnSpaces(): Array<{ id: string; name: string }> {
   const queries = useSpaceQueries();
   const spaces = useQuery(queries.spaces.list.queryOptions());
-  return spaces.data?.spaces ?? [];
+  return (spaces.data?.spaces ?? []).map(({ id, name }) => ({ id, name: spaceDisplayName(name) }));
 }
 
 /** A muted note for list rows on items that are not available everywhere. */

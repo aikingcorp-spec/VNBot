@@ -272,17 +272,20 @@ test("commercial prices show monthly Founding and scheduled VAT on both billing 
       }),
     );
     runBuild({ LANDING_CLOUD_COMMERCIAL_ENABLED: "true", COMMERCE_CONFIG_PATH: file });
-    const html = readFileSync(join(distDir, "bang-gia/index.html"), "utf8");
-    for (const label of [
-      "giá ưu đãi 3 tháng đầu, chỉ gói tháng",
-      "390.000đ + VAT 8% (31.200đ) = 421.200đ",
-      "5.900.000đ + VAT 10% (590.000đ) = 6.490.000đ",
-    ])
-      assert.ok(html.includes(label), label);
-    const home = readFileSync(join(distDir, "index.html"), "utf8");
-    assert.match(home, /giá ưu đãi 3 tháng đầu, chỉ gói tháng/);
-    assert.match(home, /590\.000đ \+ VAT 8% \(47\.200đ\) = 637\.200đ/);
-    assert.doesNotMatch(html, /đã gồm VAT|3\.900\.000đ/);
+    const shown = (path) => readFileSync(join(distDir, path), "utf8").replace(/<small class="per">.*?<\/small>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const page = shown("bang-gia/index.html");
+    const home = shown("index.html");
+    for (const [where, text] of [["pricing", page], ["home", home]])
+      for (const label of [
+        "390.000đ / tháng",
+        "Giá Founding trong 3 tháng đầu",
+        "5.900.000đ / năm",
+        "Tiết kiệm 1.180.000đ",
+        "Giá chưa gồm VAT (+8%).",
+      ])
+        assert.ok(text.includes(label), `${where}: ${label}`);
+    // Plans are sold in credits; machine hours and sizes are not shown.
+    assert.doesNotMatch(page + home, /giờ máy|vCPU/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -293,7 +296,9 @@ test("Commercial toggle LANDING_CLOUD_COMMERCIAL_ENABLED=true enables Cloud sign
   const worker = await loadWorker("commercial");
 
   const homeVi = await fetchWorkerText(worker, "/");
-  assert.match(homeVi.text, /href="https:\/\/app\.vnbot\.run\/sign-up"/);
+  assert.match(homeVi.text, /href="https:\/\/cloud\.vnbot\.run\/sign-up"/);
+  assert.match(homeVi.text, /href="https:\/\/cloud\.vnbot\.run\/sign-in"/);
+  assert.doesNotMatch(homeVi.text, /[Ss]ắp ra mắt/);
   assert.match(homeVi.text, /id="tai-ve"/);
   assert.doesNotMatch(homeVi.text, /(?:VNBot-|vnbot_)(?:Setup-)?0\.6\.\d/);
   assert.match(homeVi.text, /id="aiking-hostinger"/);
