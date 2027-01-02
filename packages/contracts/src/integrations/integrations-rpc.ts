@@ -286,7 +286,14 @@ export const integrationsRpc = {
         )
         .output(McpServerSchema),
       /** `update` with which agents can use the server, saved in one transaction. */
-      save: oc.input(McpServerEditInput.extend({ access: BotAccessInput })).output(McpServerSchema),
+      save: oc
+        .input(
+          McpServerEditInput.extend({
+            access: BotAccessInput,
+            expectedAccess: BotAccessInput.optional(),
+          }),
+        )
+        .output(McpServerSchema),
       remove: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
       /** Launch the server once (installing a stdio package if needed), list its tools, close it. */
       test: oc.input(z.object({ id: Id })).output(McpServerSchema),
@@ -303,7 +310,9 @@ export const integrationsRpc = {
         .output(z.object({ ok: z.literal(true) })),
       /** Which agents can use the server: all of them, or only `botIds`. */
       agents: oc
-        .input(z.object({ id: Id }).merge(BotAccessInput))
+        .input(
+          z.object({ id: Id, expectedAccess: BotAccessInput.optional() }).merge(BotAccessInput),
+        )
         .output(z.object({ server: McpServerSchema, assignments: z.array(BotMcpServerSchema) })),
     },
     /** Admin-only: OAuth clients every user's remote servers can sign in with. */

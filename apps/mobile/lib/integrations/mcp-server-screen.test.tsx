@@ -321,7 +321,15 @@ it("limits the server to chosen bots without touching its settings", async () =>
   await tap("Scout");
   expect(await save()).toBe(true);
   expect(writes()).toEqual([
-    ["mcp/servers/agents", { id: "srv-1", allBots: false, botIds: ["bot-2"] }],
+    [
+      "mcp/servers/agents",
+      {
+        id: "srv-1",
+        allBots: false,
+        botIds: ["bot-2"],
+        expectedAccess: { allBots: true, botIds: [] },
+      },
+    ],
   ]);
 });
 
@@ -334,7 +342,15 @@ it("lets a stdio server's bots change but not its launch settings", async () => 
   await tap("Chief");
   expect(await save()).toBe(true);
   expect(writes()).toEqual([
-    ["mcp/servers/agents", { id: "srv-1", allBots: false, botIds: ["bot-1"] }],
+    [
+      "mcp/servers/agents",
+      {
+        id: "srv-1",
+        allBots: false,
+        botIds: ["bot-1"],
+        expectedAccess: { allBots: true, botIds: [] },
+      },
+    ],
   ]);
 });
 
@@ -590,6 +606,7 @@ it("saves new settings and bot access in one write", async () => {
         id: "srv-1",
         config: expect.objectContaining({ name: "Issue tracker" }),
         access: { allBots: false, botIds: ["bot-2"] },
+        expectedAccess: { allBots: true, botIds: [] },
       }),
     ],
   ]);

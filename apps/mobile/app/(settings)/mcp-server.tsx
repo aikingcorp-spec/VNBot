@@ -9,6 +9,7 @@ import type {
   RemoteMcpServerEdit,
 } from "@rakazo/core";
 import {
+  errorCode,
   mcpAdvancedInUse,
   mcpHeaderEditValid,
   mcpServerTakesAccounts,
@@ -86,7 +87,7 @@ function McpServerScreen({ id }: { id: string }) {
       )
       .map((bot) => bot.id),
   };
-  const [edits, setEdits] = useState<Partial<Draft>>({});
+  const [edits, setEdits] = useState<Partial<Draft> & { expectedAccess?: McpServerAccess }>({});
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const autoOpenedAdvanced = useRef(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -120,22 +121,30 @@ function McpServerScreen({ id }: { id: string }) {
   const accountOfName = servers.data?.find((item) => item.id === server?.accountOfId)?.name;
   const takesAccounts = Boolean(server && mcpServerTakesAccounts(server, actingSpaceId));
   const configChanged = Boolean(server && remote && remoteMcpServerChanged(server, draft));
-  const accessChanged = !sameMcpServerAccess(draft.access, savedAccess);
+  const accessChanged =
+    edits.expectedAccess && !sameMcpServerAccess(draft.access, edits.expectedAccess);
 
   const saveFailure = (failure: Error) => errorText(failure, t`Could not save`);
   const save = useSave({
     save: async (next: Draft, send) => {
       if (!server) return;
       const config = configChanged ? remoteMcpServerUpdate(server, next) : null;
+      const { expectedAccess } = edits;
       const access = accessChanged ? next.access : undefined;
       // Settings and access go in one save, so neither is ever kept without the other.
-      if (config && access) await send("mcp/servers/save", { id, config, access });
+      if (config && access) await send("mcp/servers/save", { id, config, access, expectedAccess });
       else if (config) await send("mcp/servers/update", { id, config });
-      else if (access) await send("mcp/servers/agents", { id, ...access });
+      else if (access) await send("mcp/servers/agents", { id, ...access, expectedAccess });
     },
     stale: [serversRead.queryKey, assignmentsRead.queryKey],
     onSaved: () => setEdits({}),
-    onFailed: (failure) => announceToScreenReader(saveFailure(failure)),
+    onFailed: (failure) => {
+      announceToScreenReader(saveFailure(failure));
+      if (errorCode(failure) === "CONFLICT") {
+        setEdits(({ access, expectedAccess, ...settings }) => settings);
+        return Promise.all([servers.refetch(), assignments.refetch(), botsQuery.refetch()]);
+      }
+    },
   });
   const test = useSave({
     save: (_, send) => send("mcp/servers/test", { id }),
@@ -195,7 +204,11 @@ function McpServerScreen({ id }: { id: string }) {
     test.reset();
     signIn.reset();
     remove.reset();
-    setEdits((current) => ({ ...current, ...patch }));
+    setEdits((current) => ({
+      ...current,
+      ...patch,
+      expectedAccess: current.expectedAccess ?? (patch.access ? savedAccess : undefined),
+    }));
   }
 
   function toggleBot(botId: string) {

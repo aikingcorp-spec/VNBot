@@ -476,6 +476,59 @@ it.each([
   }
 });
 
+it("sends only the opened revision on rename after a bot is revoked and refreshes a conflicting address", async () => {
+  const original = {
+    ...oauthServer("docs"),
+    slug: "docs",
+    revision: 1,
+    allBots: false,
+    envKeys: [],
+    fileKeys: [],
+    oauthStatus: "none",
+  };
+  mocks.list.mockReset().mockResolvedValue([original]);
+  access.bots.mockResolvedValue([{ id: "bot", name: "Ada" }]);
+  access.all.mockResolvedValue([{ serverId: "docs", botId: "bot" }]);
+  mocks.update
+    .mockReset()
+    .mockRejectedValueOnce(Object.assign(new Error("Changed"), { code: "CONFLICT" }));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(overlay("docs")));
+    await vi.waitFor(() => expect(host.querySelector("#mcp-name")).not.toBeNull());
+    access.all.mockResolvedValue([]);
+    await act(async () => {
+      await client.invalidateQueries();
+    });
+    const endpoint = "https://new.example.test/mcp";
+    mocks.list.mockResolvedValue([{ ...original, endpoint, revision: 2 }]);
+    await act(async () => {
+      const name = host.querySelector("#mcp-name")!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        name,
+        "Renamed",
+      );
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await clickToolButton(host, "Save");
+    expect(mocks.update).toHaveBeenCalledWith({
+      id: "docs",
+      expectedRevision: 1,
+      config: expect.objectContaining({ name: "Renamed" }),
+    });
+    await vi.waitFor(() => expect(host.querySelector("#mcp-name")).toBeNull());
+    await clickToolButton(host, "Edit");
+    await vi.waitFor(() =>
+      expect(Array.from(host.querySelectorAll("input")).map((input) => input.value)).toContain(
+        endpoint,
+      ),
+    );
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("opens a server's form and saves it in place, sending blank values to keep what is stored", async () => {
   const server = {
     id: "srv_1",
@@ -875,7 +928,16 @@ it("waits for one bot access change before taking the next", async () => {
     await vi.waitFor(() => expect(option("Ada")?.getAttribute("aria-checked")).toBe("true"));
     await act(async () => option("Ada")!.click());
     await act(async () => option("Grace")!.click());
-    expect(mocks.agents.mock.calls).toEqual([[{ id: "docs", allBots: false, botIds: ["bot_2"] }]]);
+    expect(mocks.agents.mock.calls).toEqual([
+      [
+        {
+          id: "docs",
+          allBots: false,
+          botIds: ["bot_2"],
+          expectedAccess: { allBots: false, botIds: ["bot_1", "bot_2"] },
+        },
+      ],
+    ]);
   } finally {
     await act(async () => root.unmount());
   }
@@ -933,10 +995,20 @@ it("narrows a server shared with every agent to the ones left selected", async (
     expect(option("Grace")?.getAttribute("aria-checked")).toBe("true");
     mocks.list.mockResolvedValue([{ ...shared, allBots: false }]);
     await act(async () => option("Ada")!.click());
-    expect(mocks.agents).toHaveBeenCalledWith({ id: "docs", allBots: false, botIds: ["bot_2"] });
+    expect(mocks.agents).toHaveBeenCalledWith({
+      id: "docs",
+      allBots: false,
+      botIds: ["bot_2"],
+      expectedAccess: { allBots: true, botIds: [] },
+    });
     await vi.waitFor(() => expect(option("All bots")?.getAttribute("aria-checked")).toBe("false"));
     await act(async () => option("All bots")!.click());
-    expect(mocks.agents).toHaveBeenLastCalledWith({ id: "docs", allBots: true, botIds: [] });
+    expect(mocks.agents).toHaveBeenLastCalledWith({
+      id: "docs",
+      allBots: true,
+      botIds: [],
+      expectedAccess: { allBots: false, botIds: [] },
+    });
   } finally {
     await act(async () => root.unmount());
   }

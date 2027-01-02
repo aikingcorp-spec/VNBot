@@ -292,6 +292,45 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
   );
 
   it(
+    "rejects stale bot lists and sharing modes before changing settings or access",
+    asActor(async () => {
+      const config = {
+        transport: "streamable_http" as const,
+        slug: "private-notes",
+        name: "Private notes",
+        endpoint: "https://private.example.test/mcp",
+        headers: {},
+        enabled: true,
+      };
+      const api = client().mcp.servers;
+      const expectedAccess = { allBots: false, botIds: [botIds.chief] };
+      const { id } = await api.createForBots({ config, botIds: expectedAccess.botIds });
+      const none = { allBots: false, botIds: [] };
+      await api.agents({ id, ...none, expectedAccess });
+      await expect(
+        api.agents({ id, allBots: false, botIds: [botIds.chief, teammateBotId], expectedAccess }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      await expect(
+        api.save({
+          id,
+          config: { ...config, name: "Renamed" },
+          access: { allBots: true, botIds: [] },
+          expectedAccess,
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+      expect(await prisma.botMcpServer.count({ where: { serverId: id } })).toBe(0);
+      expect(await prisma.mcpServer.findUnique({ where: { id } })).toMatchObject({
+        name: config.name,
+        allBots: false,
+      });
+      await api.agents({ id, allBots: true, expectedAccess: none });
+      await expect(api.agents({ id, ...none, expectedAccess: none })).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+    }),
+  );
+
+  it(
     "saves a server's settings and chosen agents in one call",
     asActor(async () => {
       const config = {
