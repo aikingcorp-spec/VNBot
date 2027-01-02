@@ -480,6 +480,22 @@ it("offers creating a replacement order without exposing expired payment instruc
   await unmount();
 });
 
+it("keeps a refunded receipt open and shows the period still covered by a later payment", async () => {
+  mocks.getOrder.mockResolvedValue({
+    ...pendingOrder,
+    status: "paid",
+    refunded: true,
+    refundedPeriodContinues: true,
+    periodEndsAt: "2099-02-01",
+  });
+  const { container, unmount } = await renderPage(
+    "/billing/pay/ord_1?next=%2Fshare%2Fbot%2Ftest-token",
+  );
+  await vi.waitFor(() => expect(container.textContent).toContain("Refunded"));
+  expect(container.textContent).toContain("2099");
+  expect(container.querySelector("#invoice-buyerName")).toBeNull();
+  await unmount();
+});
 it("returns a confirmed order to its share", async () => {
   mocks.getOrder.mockResolvedValue({ ...pendingOrder, status: "paid" });
   const { container, unmount } = await renderPage(

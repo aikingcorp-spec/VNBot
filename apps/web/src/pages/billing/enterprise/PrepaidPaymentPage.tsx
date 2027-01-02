@@ -159,8 +159,9 @@ function PaymentOrder() {
     expiry,
   );
   useEffect(() => {
-    if (next && order?.status === "paid") navigate(next, { replace: true });
-  }, [next, order?.status, navigate]);
+    if (next && order?.status === "paid" && !order.refunded && !order.appliedToUpgrade)
+      navigate(next, { replace: true });
+  }, [next, order?.status, order?.refunded, order?.appliedToUpgrade, navigate]);
   // A read started before the transfer may still be in flight, even on the first visit.
   const refetchOrder = useCallback(() => {
     if (orderId)
@@ -233,7 +234,9 @@ function PaymentOrder() {
   }
 
   const invoiceForm =
-    order && (payable || order.status === "paid") ? (
+    order &&
+    (payable || order.status === "paid") &&
+    (!order.refunded || order.companyInvoice === "issued") ? (
       <CompanyInvoiceForm key={order.id} order={order} />
     ) : null;
   // A part-paid order stays open past its deadline, at the price of the day.
