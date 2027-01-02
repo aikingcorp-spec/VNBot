@@ -1092,6 +1092,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["onboarding/checklist"],
       ["onboarding/guideStatus"],
       ["onboarding/dismissGuide"],
+      ["onboarding/endWalk"],
       ["onboarding/firstBot"],
       ["onboarding/startFirstDay", { botId: "missing-bot", consent: true }],
       ["onboarding/start"],
