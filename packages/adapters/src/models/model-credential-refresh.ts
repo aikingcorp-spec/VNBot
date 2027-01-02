@@ -5,9 +5,15 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import { deadlineSignal } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { advisoryLock, modelCredentialLock, Prisma, retireModelCredential } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import {
+  accountPreferencesChangesScope,
+  advisoryLock,
+  modelCredentialLock,
+  Prisma,
+  retireModelCredential,
+} from "@rakazo/db";
+import { bestEffort, getLogger } from "@rakazo/logging";
 import { REFRESH_REQUEST_TIMEOUT_MS, withRefreshLock } from "../locks/refresh-lock.js";
 import { toOAuthCredential } from "../runtime/pi/models/pi-credentials.js";
 import type { ResolveModelOpts } from "../runtime/pi/models/pi-oauth.js";
@@ -35,6 +41,12 @@ const REFRESH_KICK_TIMEOUT_MS = 30_000;
  * timer that starts after ours: this backstop must not fire first and drop a rotated token.
  */
 const RUNTIME_REFRESH_BACKSTOP_MS = REFRESH_REQUEST_TIMEOUT_MS + 5_000;
+
+type CredentialScope = {
+  userId: string;
+  spaceId: string;
+  events?: Pick<ThreadEvents, "publishSpaceChange">;
+};
 
 /** What a stored sign-in's refresh and retirement read and write, removing copies no row holds. */
 type ModelCredentialDb = Pick<PrismaClient, "$transaction" | "secret"> &
@@ -75,7 +87,7 @@ export async function withModelCredentialLock<T>(key: string, fn: () => Promise<
 export function retireToReconnectMarker(
   prisma: ModelCredentialDb,
   secretStore: ModelCredentialStore,
-  scope: { userId: string; spaceId: string },
+  scope: CredentialScope,
   credential: { id: string; secretId: string },
 ) {
   const readStored = async () =>
@@ -95,11 +107,11 @@ export function retireToReconnectMarker(
     let kept: KeptModelSettings = {};
     if (previous) {
       try {
-        kept = keptModelSettings(
-          parseModelSecret(
-            await readModelCredential(secretStore, previous, credential.secretId, "refresh"),
-          ),
+        const current = parseModelSecret(
+          await readModelCredential(secretStore, previous, credential.secretId, "refresh"),
         );
+        if (current.kind === "oauth" && current.reconnectRequired) return false;
+        kept = keptModelSettings(current);
       } catch {
         // An unreadable copy has no settings to keep.
       }
@@ -148,7 +160,17 @@ export function retireToReconnectMarker(
   ): Promise<boolean> => {
     let previous = await readStored();
     for (let tries = 1; ; tries++) {
-      if (await attempt(previous, failed)) return true;
+      if (await attempt(previous, failed)) {
+        if (scope.events?.publishSpaceChange)
+          await bestEffort(
+            "refresh retired model connection",
+            scope.events.publishSpaceChange(
+              accountPreferencesChangesScope(scope.userId),
+              "preferences",
+            ),
+          );
+        return true;
+      }
       const current = await readStored();
       if (current === previous || tries >= RETIRE_ATTEMPTS) return false;
       previous = current;
@@ -185,7 +207,7 @@ function lockModelCredential(tx: Prisma.TransactionClient, secretId: string): Pr
 export async function resolveStoredModelAuth(
   prisma: ModelCredentialDb,
   secretStore: ModelCredentialStore,
-  scope: { userId: string; spaceId: string },
+  scope: CredentialScope,
   credential: { id?: string; secretId: string },
   plaintext: string,
   provider: string,
@@ -269,7 +291,7 @@ export async function resolveStoredModelAuth(
 export function refreshStoredModelCredential(
   prisma: ModelCredentialDb,
   secretStore: ModelCredentialStore,
-  scope: { userId: string; spaceId: string },
+  scope: CredentialScope,
   credential: { id: string; secretId: string },
   provider: string,
   opts?: Pick<ResolveModelOpts, "oauth">,
