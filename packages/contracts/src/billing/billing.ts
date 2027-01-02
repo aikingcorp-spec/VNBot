@@ -582,6 +582,9 @@ export const BillingOrderSchema = z.object({
   heldAmount: z.number().int().positive().optional(),
   currency: z.string(),
   status: BillingOrderStatusSchema,
+  refunded: z.boolean().optional(),
+  appliedToUpgrade: z.boolean().optional(),
+  refundedPeriodContinues: z.boolean().optional(),
   expiresAt: z.string(),
   /** Server-relative wait until this quote needs one more read. Zero means already elapsed. */
   refreshAfterMs: z.number().int().nonnegative().optional(),
@@ -624,6 +627,7 @@ export const BillingInvoiceSchema = z.object({
   receivedAmount: z.number().int().nonnegative(),
   currency: z.string(),
   status: BillingOrderStatusSchema,
+  refunded: z.boolean().optional(),
   createdAt: z.string(),
   paidAt: z.string().nullable(),
   periodStartsAt: z.string().nullable(),

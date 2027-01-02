@@ -81,7 +81,7 @@ export function BillingSettingsPanel({ client }: { client: RpcClient }) {
                 amountMinor: item.amount,
                 receivedAmount: item.receivedAmount,
                 currency: item.currency,
-                status: item.status,
+                status: item.refunded ? "refunded" : item.status,
               }))
             : null
         }

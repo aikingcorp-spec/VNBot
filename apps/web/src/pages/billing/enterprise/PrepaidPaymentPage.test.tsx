@@ -216,6 +216,26 @@ it.each([
   },
 );
 
+it.each([{ refunded: true }, { appliedToUpgrade: true }])(
+  "does not promise a replaced or refunded renewal %o",
+  async (flags) => {
+    mocks.getOrder.mockResolvedValueOnce({
+      ...pendingOrder,
+      status: "paid",
+      periodStartsAt: "2099-01-01",
+      periodEndsAt: "2099-02-01",
+      ...flags,
+    });
+    const { container, unmount } = await renderPage();
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(
+        "refunded" in flags ? "Refunded" : "went toward your upgrade",
+      ),
+    );
+    expect(container.textContent).not.toContain("2099");
+    await unmount();
+  },
+);
 it("tells a buyer who paid too much how to get it back", async () => {
   const supportUrl = "https://support.example.test/chat";
   const overpaid = { ...pendingOrder, status: "paid" as const, overpaidAmount: 299000 };

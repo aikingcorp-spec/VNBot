@@ -329,7 +329,7 @@ function PaymentOrder() {
             <CheckCircle2 aria-hidden className="mx-auto size-12 text-success" />
             <div className="space-y-1.5">
               <h1 className="text-heading2 font-medium">
-                <Trans>Payment confirmed</Trans>
+                {order.refunded ? <Trans>Refunded</Trans> : <Trans>Payment confirmed</Trans>}
               </h1>
               <div className="flex flex-wrap items-center justify-center gap-2 text-body text-muted-foreground">
                 <Badge variant="outline">{tierName}</Badge>
@@ -344,7 +344,7 @@ function PaymentOrder() {
                 foundingMonths={order.foundingMonths}
               />
               {creditNote}
-              {order.receivedAmount > order.amount && (
+              {!order.refunded && order.receivedAmount > order.amount && (
                 <p role="status" className="text-body-sm text-muted-foreground">
                   {order.credits
                     ? t`The extra amount bought additional credits.`
@@ -366,7 +366,12 @@ function PaymentOrder() {
                   ) : null}
                 </div>
               )}
-              {order.periodStartsAt && new Date(order.periodStartsAt) > new Date() ? (
+              {order.appliedToUpgrade ? (
+                <p className="text-body-sm text-muted-foreground">
+                  <Trans>The remaining value of this plan went toward your upgrade.</Trans>
+                </p>
+              ) : order.refunded && !order.refundedPeriodContinues ? null : order.periodStartsAt &&
+                new Date(order.periodStartsAt) > new Date() ? (
                 <p className="text-body-sm text-muted-foreground">
                   <Trans>
                     Starts {formatBillingDate(order.periodStartsAt, locale)}, when your current plan

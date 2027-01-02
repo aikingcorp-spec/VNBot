@@ -182,7 +182,7 @@ function needsRepricing(order: DbBillingOrder, now: Date) {
 }
 
 function toInvoiceDto(
-  order: DbBillingOrder & { invoiceAmount: number },
+  order: DbBillingOrder & { invoiceAmount: number; refunded: boolean },
   now: Date,
 ): BillingInvoice {
   const tier = orderTier(order.tier);
@@ -198,6 +198,7 @@ function toInvoiceDto(
     receivedAmount: order.receivedMinor,
     currency: order.currency,
     status: effectiveOrderStatus(order, now),
+    ...(order.refunded && { refunded: true }),
     createdAt: order.createdAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
     periodStartsAt: order.periodStartsAt?.toISOString() ?? null,
@@ -622,6 +623,15 @@ export function createPrepaidBilling(
       return {
         ...(await toOrderDto(order)),
         ...(await readOrderInvoice(prisma, organizationId, orderId)),
+        ...(order.refunded
+          ? {
+              refunded: true,
+              refundedPeriodContinues:
+                !order.supersededAt && !!order.periodEndsAt && order.periodEndsAt > new Date(),
+            }
+          : order.supersededAt
+            ? { appliedToUpgrade: true }
+            : {}),
         // The extra money is returned by hand, so say where to send the receipt.
         ...(overpaidAmount ? { overpaidAmount, supportUrl: prepaidConfig()?.supportUrl } : {}),
         ...(order.status !== "paid" && order.heldMinor > 0 ? { heldAmount: order.heldMinor } : {}),
