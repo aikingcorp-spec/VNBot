@@ -763,6 +763,14 @@ export function ModelRoleSettings({
           </li>
         ) : null}
       </SettingsGroup>
+      {organizationId ? (
+        <p className="mt-2 text-body-sm text-muted-foreground">
+          <Trans>
+            Fallbacks don’t take over by themselves while you use the organization’s AI, only after
+            you switch to your own AI.
+          </Trans>
+        </p>
+      ) : null}
       {panel}
       {organizationQuery.error || overridesQuery.error ? (
         <Notice tone="error" className="mt-2">

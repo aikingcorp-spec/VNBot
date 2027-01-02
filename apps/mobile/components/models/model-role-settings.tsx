@@ -440,7 +440,15 @@ export function ModelRoleSettings({
     </Text>
   );
   return (
-    <SettingsGroup accessibilityLabel={title} label={hideHeading ? undefined : title}>
+    <SettingsGroup
+      accessibilityLabel={title}
+      label={hideHeading ? undefined : title}
+      footer={
+        organizationId
+          ? t`Fallbacks don’t take over by themselves while you use the organization’s AI, only after you switch to your own AI.`
+          : undefined
+      }
+    >
       {organizationId && settings ? (
         <View key="organization" style={rowMenuStyles.row}>
           <View style={rowMenuStyles.content}>

@@ -280,6 +280,7 @@ describe("shared role editor", () => {
       expect(trigger("Change Main model")?.textContent).toContain("Team model"),
     );
     expect(api.organizationConnections.select).toHaveBeenCalledWith({ id: "team" });
+    expect(container.textContent).toContain("Fallbacks don’t take over by themselves");
     expect(api.setRole).not.toHaveBeenCalled();
 
     await pick("Change Main model", "Mini");

@@ -35,7 +35,9 @@ backup models; if the main model fails or hits a limit, the bot moves to the nex
 and **Move down** set the order.
 
 A bot with its own model can still use the account’s fallback list. If you choose a specific
-connection for the bot, VNBot keeps that connection and skips account fallbacks.
+connection for the bot, VNBot keeps that connection and skips account fallbacks. While your main
+model is the organization’s, your own fallbacks do not take over by themselves either, so its work is
+never sent to another provider without you; switch to your own main model to use them.
 
 Each model has a **Thinking** level, from **Minimal** to **Max**. Higher thinking is slower and
 costs more, and helps on hard, multi-step work.
