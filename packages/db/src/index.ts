@@ -100,6 +100,7 @@ export {
 } from "./legacy-native-import.js";
 export * from "./machine-owner.js";
 export * from "./messaging/messaging.js";
+export * from "./messaging/messaging-changes.js";
 export * from "./models/model-credentials.js";
 export * from "./models/model-roles.js";
 export * from "./models/voice-credentials.js";

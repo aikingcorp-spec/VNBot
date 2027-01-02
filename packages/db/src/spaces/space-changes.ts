@@ -14,6 +14,19 @@ export const accountPreferencesChangesScope = (userId: string) => `preferences:$
 /** A member's vaults: the account's, and those of the Spaces that keep their own. */
 export const vaultChangesScope = (userId: string) => `vault:${userId}`;
 
+export const messagingChangesScope = (userId: string) => `messaging:${userId}`;
+
+export async function messagingChanged(
+  events: Pick<ThreadEvents, "publishSpaceChange"> | undefined,
+  ...users: string[]
+) {
+  await Promise.all(
+    [...new Set(users)].map((userId) =>
+      events?.publishSpaceChange?.(messagingChangesScope(userId), "messaging"),
+    ),
+  );
+}
+
 export const personalCapabilitiesScope = (userId: string) => `capabilities:${userId}`;
 export function personalCapabilitiesChanged(
   events: Pick<ThreadEvents, "publishSpaceChange"> | undefined,

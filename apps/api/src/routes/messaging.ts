@@ -8,12 +8,15 @@ import { ClientError, ClientRefusal, displayName, messagingProviderName } from "
 import type { PrismaClient } from "@rakazo/db";
 import {
   canViewBot,
+  channelMembersChanged,
+  connectionChanged,
   crossSpaceCommunicationAllowed,
   formatMessagingLinkCode,
   isPrivateBot,
   issueMessagingLinkCode,
   isUniqueViolation,
   lockLinkableBot,
+  messagingChanged,
   messagingLinkableBotsWhere,
   runAsSystem,
   sharedBotMessagingIdentity,
@@ -359,6 +362,8 @@ export function messagingRoutes(ctx: RouterContext) {
                 });
               }),
             );
+            if (identity.botId !== updated.botId || identity.spaceId !== updated.spaceId)
+              await messagingChanged(deps.events, context.actor.userId);
             return messagingIdentityDto(deps.prisma, context.actor.userId, updated);
           } catch (error) {
             // The target chat is already linked elsewhere.
@@ -379,6 +384,7 @@ export function messagingRoutes(ctx: RouterContext) {
             }),
           );
           if (count === 0) throw new MessagingResourceNotFoundError();
+          await messagingChanged(deps.events, context.actor.userId);
           return { ok: true as const };
         }),
       },
@@ -416,6 +422,8 @@ export function messagingRoutes(ctx: RouterContext) {
             // departed member.
             throw new MessagingResourceNotFoundError();
           }
+          if (input.accept) await messagingChanged(deps.events, context.actor.userId);
+          else await channelMembersChanged(deps, [membership.channelId]);
           const updated = await deps.prisma.messagingChannelMember.findUniqueOrThrow({
             where: { id: membership.id },
             include: { channel: { include: { members: ACTIVE_CHANNEL_MEMBERS } } },
@@ -433,10 +441,15 @@ export function messagingRoutes(ctx: RouterContext) {
               })
             : null;
           if (!membership) throw new MessagingResourceNotFoundError();
-          await deps.prisma.messagingChannelMember.update({
-            where: { id: membership.id },
-            data: { status: "left" },
-          });
+          if (membership.status !== "left") {
+            await deps.prisma.messagingChannelMember.update({
+              where: { id: membership.id },
+              data: { status: "left" },
+            });
+            if (membership.status === "declined")
+              await messagingChanged(deps.events, context.actor.userId);
+            else await channelMembersChanged(deps, [membership.channelId]);
+          }
           return { ok: true as const };
         }),
       },
@@ -544,6 +557,7 @@ export function messagingRoutes(ctx: RouterContext) {
               return { updated: row, requesterToNotify: requesterIdentity.id };
             }),
           );
+          await connectionChanged(deps, updated);
           if (requesterToNotify)
             await deps.messagingDelivery?.send([{ identityId: requesterToNotify }]);
           return messagingConnectionDto(deps.prisma, myBotIds, updated);
@@ -587,6 +601,7 @@ export function messagingRoutes(ctx: RouterContext) {
               });
             }),
           );
+          if (connection.status !== "revoked") await connectionChanged(deps, connection);
           return { ok: true as const };
         }),
       },
@@ -604,11 +619,14 @@ export function messagingRoutes(ctx: RouterContext) {
         }),
         save: authed.messaging.personal.save.handler(async ({ context, input }) => {
           if (!deps.personalLinq) throw new MessagingFeatureUnavailableError();
-          return deps.personalLinq.save(context.actor, input);
+          const saved = await deps.personalLinq.save(context.actor, input);
+          await messagingChanged(deps.events, context.actor.userId);
+          return saved;
         }),
         remove: authed.messaging.personal.remove.handler(async ({ context, input }) => {
           if (!deps.personalLinq) throw new MessagingFeatureUnavailableError();
-          await deps.personalLinq.remove(context.actor, input.id);
+          if (await deps.personalLinq.remove(context.actor, input.id))
+            await messagingChanged(deps.events, context.actor.userId);
           return { ok: true as const };
         }),
       },

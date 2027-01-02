@@ -12,8 +12,11 @@ import { parseMessagingCommand } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   accountPreferencesChangesScope,
+  channelMembersChanged,
+  connectionChanged,
   crossSpaceCommunicationAllowed,
   heldMessagingLinkCode,
+  messagingChanged,
   normalizeMessagingLinkCode,
   redeemMessagingLinkCode,
   sharedBotMessagingIdentity,
@@ -127,6 +130,7 @@ export async function tryRedeemLinkCode(
     return true;
   }
   await Promise.all([
+    messagingChanged(deps.events, redeemed.userId),
     deps.delivery.send([{ identityId: redeemed.identityId }]),
     deps.events.publishSpaceChange?.(
       accountPreferencesChangesScope(redeemed.userId),
@@ -300,6 +304,7 @@ export async function applyOwnerCommand(
       return true;
     });
     if (!claimed) return false;
+    await channelMembersChanged(deps, [membership.channelId]);
     await deps.delivery.send([{ identityId: identity.id }]);
     return true;
   }
@@ -338,6 +343,8 @@ export async function applyOwnerCommand(
       return true;
     });
     if (!claimed) return false;
+    if (approved) await messagingChanged(deps.events, identity.userId);
+    else await channelMembersChanged(deps, [target.membership.channelId]);
     await deps.delivery.send([{ identityId: identity.id }]);
     return true;
   }
@@ -392,6 +399,7 @@ export async function applyOwnerCommand(
     return true;
   });
   if (!claimed) return false;
+  await connectionChanged(deps, target.connection);
   await deps.delivery.send([
     { identityId: identity.id },
     ...(requesterIdentity ? [{ identityId: requesterIdentity.id }] : []),

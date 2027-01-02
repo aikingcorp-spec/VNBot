@@ -62,7 +62,10 @@ function fixture(remote = true) {
         return { count: 1 };
       }),
     },
-    messagingIdentity: { deleteMany: vi.fn(async () => ({ count: 1 })) },
+    messagingIdentity: {
+      findMany: vi.fn(async () => [{ userId: "user-b" }]),
+      deleteMany: vi.fn(async () => ({ count: 1 })),
+    },
     externalConversation: { updateMany: vi.fn(async () => ({ count: 2 })) },
     $transaction: vi.fn(async (fn) => {
       const result = await fn(prisma);
@@ -87,7 +90,9 @@ function fixture(remote = true) {
     isRemote: () => remote,
   } as unknown as SecretStore;
   const cleanup = fakeCleanupJobs();
+  const publishSpaceChange = vi.fn(async () => {});
   return {
+    publishSpaceChange,
     cleanup,
     /** The worker's attempt at every queued cleanup. */
     runCleanupJobs: () => cleanup.runQueued({ prisma: prisma as unknown as PrismaClient, secrets }),
@@ -100,6 +105,7 @@ function fixture(remote = true) {
       secrets,
       provider,
       cleanup.jobs,
+      { publishSpaceChange },
     ),
     prisma,
     provider,
@@ -239,6 +245,8 @@ it("moves a workspace and its channels to another of the owner's bots in its spa
 
   await f.manager.setBot(actor, "installation-a", "bot-b");
   expect(f.getInstallation()).toMatchObject({ botId: "bot-b" });
+  await f.manager.setBot(actor, "installation-a", "bot-b");
+  expect(f.publishSpaceChange).toHaveBeenCalledExactlyOnceWith("messaging:user-a", "messaging");
   expect(f.prisma.externalConversation.updateMany).toHaveBeenCalledWith({
     where: {
       provider: "slack",

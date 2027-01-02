@@ -6,8 +6,10 @@ import { displayName, sanitizeMessagingLabel } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   accountDeactivated,
+  channelMembersChanged,
   createThreadMessage,
   isSharedBotIdentity,
+  messagingChanged,
   SendClaimLostError,
   spacePaused,
 } from "@rakazo/db";
@@ -50,7 +52,7 @@ export async function handleChannelEvent(
     });
     // The query includes this channel: its thread id is the chat or one of its topics.
     const channelIds = chatChannels.map((row) => row.id);
-    await deps.prisma.messagingChannelMember.updateMany({
+    const departed = await deps.prisma.messagingChannelMember.updateMany({
       where: event.departures.botLeft
         ? { channelId: { in: channelIds }, status: { in: ["invited", "approved"] } }
         : {
@@ -60,6 +62,7 @@ export async function handleChannelEvent(
           },
       data: { status: "left" },
     });
+    if (departed.count) await channelMembersChanged(deps, channelIds);
     return;
   }
 
@@ -94,6 +97,8 @@ export async function handleChannelEvent(
   const invited: IdentityRow[] = [];
   const invites: OutboundInvite[] = [];
   let hasUnlinked = false;
+  let countChanged = false;
+  const linkedUsers = new Set<string>();
   await deps.prisma.$transaction(async (tx) => {
     // A rejected time distrusts the event's membership entirely; its message content,
     // if any, still flows below as for any message.
@@ -132,11 +137,13 @@ export async function handleChannelEvent(
             where: { id: member.id },
             data: { identityId: identity.id },
           });
+          linkedUsers.add(identity.userId);
           if (member.status === "invited") {
             if (await queueInvite(tx, channel, identity, invites)) invited.push(identity);
           }
         }
         if (member.status === "left") {
+          countChanged = true;
           // Back in the group: restart the approval cycle.
           await tx.messagingChannelMember.update({
             where: { id: member.id },
@@ -149,6 +156,7 @@ export async function handleChannelEvent(
         if (!identity) hasUnlinked = true;
         continue;
       }
+      countChanged = true;
       // Upsert, not create: concurrent group webhooks race on the unique key.
       await tx.messagingChannelMember.upsert({
         where: { channelId_address: { channelId: channel.id, address } },
@@ -169,7 +177,7 @@ export async function handleChannelEvent(
     // A webhook without a participants roster says nothing about membership —
     // never sweep on partial data.
     if (event.participants.length > 0) {
-      await tx.messagingChannelMember.updateMany({
+      const swept = await tx.messagingChannelMember.updateMany({
         where: {
           channelId: channel.id,
           address: { notIn: participants },
@@ -177,6 +185,7 @@ export async function handleChannelEvent(
         },
         data: { status: "left" },
       });
+      if (swept.count) countChanged = true;
     }
     // In one order every writer agrees on, so two groups inviting the same people cannot
     // deadlock on their conversations.
@@ -185,6 +194,8 @@ export async function handleChannelEvent(
         replace: true,
       });
   });
+  if (countChanged) await channelMembersChanged(deps, [channel.id]);
+  else if (linkedUsers.size) await messagingChanged(deps.events, ...linkedUsers);
   for (const identity of invited) await announceInvite(deps, channel, identity);
   if (invites.length > 0)
     await deps.delivery.send(invites.map(({ identityId }) => ({ identityId })));

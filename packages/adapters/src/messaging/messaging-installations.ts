@@ -8,11 +8,12 @@ import type {
 import { MessagingInstallRefusedError } from "@rakazo/adapter-kit";
 import type { Actor, MessagingInstallationSummary } from "@rakazo/contracts";
 import { mintToken } from "@rakazo/core/node/opaque-token";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   IsolationError,
   isSpaceMember,
   isUniqueViolation,
+  messagingChanged,
   ownerStillActive,
   runAsSystem,
 } from "@rakazo/db";
@@ -44,6 +45,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
     private readonly secrets: SecretStore,
     readonly provider: MessagingInstallProvider,
     private readonly cleanupJobs: SecretCleanupDeps["jobs"],
+    private readonly events?: Pick<ThreadEvents, "publishSpaceChange">,
   ) {}
 
   private get cleanup(): SecretCleanupDeps {
@@ -205,6 +207,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
           throw new MessagingInstallRefusedError("Workspace is already connected");
         throw error;
       }
+      await messagingChanged(this.events, session.userId);
       if (replaced) await finishSecretCleanup(this.cleanup, replaced);
     });
   }
@@ -312,6 +315,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
         if (moved.count !== 1) throw new Error("Workspace connection changed; try again");
         await moveChannels(tx, installation, previousBotId, botId);
       });
+      await messagingChanged(this.events, actor.userId);
     });
   }
 
@@ -355,7 +359,22 @@ export class MessagingInstallations implements MessagingInstallationStore {
     ciphertext: string;
   }) {
     const removed = credential(installation.id, installation.ciphertext);
-    await this.prisma.$transaction(async (tx) => {
+    const affected = await this.prisma.$transaction(async (tx) => {
+      const linked = this.events?.publishSpaceChange
+        ? await tx.messagingIdentity.findMany({
+            where: {
+              OR: [
+                { installationId: installation.id },
+                {
+                  spaceId: installation.spaceId,
+                  provider: installation.provider,
+                  dmThreadId: { startsWith: `${installation.provider}~${installation.id}:` },
+                },
+              ],
+            },
+            select: { userId: true },
+          })
+        : [];
       await tx.messagingIdentity.deleteMany({
         where: {
           spaceId: installation.spaceId,
@@ -373,7 +392,13 @@ export class MessagingInstallations implements MessagingInstallationStore {
       });
       if (result.count !== 1) throw new Error("Workspace connection changed; try again");
       await recordSecretCleanup(this.cleanup, tx, removed);
+      return linked;
     });
+    await messagingChanged(
+      this.events,
+      installation.userId,
+      ...affected.map((identity) => identity.userId),
+    );
     await finishSecretCleanup(this.cleanup, removed);
   }
 

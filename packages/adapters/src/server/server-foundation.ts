@@ -228,6 +228,7 @@ export async function createPushDelivery(input: {
  * that registers the inbound sink: Telegram allows a single getUpdates consumer.
  */
 export function configuredMessaging(input: {
+  events?: Pick<ThreadEvents, "publishSpaceChange">;
   channel?: {
     realtime: RealtimeFanout;
     encryptionKey: string;
@@ -277,7 +278,14 @@ export function configuredMessaging(input: {
   const surface = personalLinq
     ? new PersonalLinqMessagingSurface(personalLinq, mountContext, deploymentSurface)
     : deploymentSurface;
-  const installed = installedMessaging(input.prisma, input.secrets, env, surface, input.jobs);
+  const installed = installedMessaging(
+    input.prisma,
+    input.secrets,
+    env,
+    surface,
+    input.jobs,
+    input.events,
+  );
   const channel = input.channel
     ? new ZaloChannel({
         prisma: input.prisma,

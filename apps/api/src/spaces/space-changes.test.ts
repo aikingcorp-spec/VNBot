@@ -4,6 +4,7 @@ import {
   accountPreferencesChangesScope,
   botSharesChangesScope,
   integrationInventoryScope,
+  messagingChangesScope,
   pageChangesScope,
   personalCapabilitiesScope,
   vaultChangesScope,
@@ -102,6 +103,7 @@ describe("notifications.subscribe space change signals", () => {
 
   it.each([
     ["capabilities", personalCapabilitiesScope],
+    ["messaging", messagingChangesScope],
     ["pages", pageChangesScope],
     ["preferences", accountPreferencesChangesScope],
     ["vault", vaultChangesScope],

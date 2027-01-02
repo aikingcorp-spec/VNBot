@@ -244,6 +244,7 @@ async function main() {
     remoteDiskHome: home instanceof RemoteDiskAgentHomeStore ? home : undefined,
   });
   const { messaging, channel, isActive } = configuredMessaging({
+    events,
     channel: {
       realtime,
       encryptionKey: env.encryptionKey,

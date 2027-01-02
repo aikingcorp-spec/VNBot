@@ -204,10 +204,10 @@ export function MessagingSettingsPanel({
     setLinkRequest(null);
     try {
       await action();
-      await refresh();
     } catch {
       setUpdateFailed(true);
     }
+    await bestEffort("refresh messaging after an action", refresh());
   }
 
   // A failed read shows through the queries' error.

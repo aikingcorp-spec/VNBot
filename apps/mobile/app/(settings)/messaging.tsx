@@ -102,6 +102,10 @@ export default function MessagingSettings() {
     save: async (action: (send: SaveSend) => Promise<unknown>, send) => {
       await action(send);
     },
+    onFailed: () => {
+      void channelsRead.refetch();
+      void connectionsRead.refetch();
+    },
     stale: definitions.map((read) => read.queryKey),
   });
   const issue = useSave({

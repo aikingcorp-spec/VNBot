@@ -179,6 +179,7 @@ export const SpaceChangeKind = z.enum([
   "mail",
   "nativeCalendar",
   "preferences",
+  "messaging",
   "scratchpad",
   "memory",
   "messagePins",

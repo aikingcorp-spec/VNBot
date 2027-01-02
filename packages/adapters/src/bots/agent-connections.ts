@@ -10,12 +10,14 @@ import {
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
+  connectionChanged,
   createThreadMessageInTransaction,
   crossSpaceCommunicationAllowed,
   isPrivateBot,
   isSharedBotIdentity,
   isUniqueViolation,
   lockRows,
+  messagingChanged,
   runAsSystem,
   sharedBotMessagingIdentity,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -28,7 +30,7 @@ import { wakeRun } from "../runs/wakeups/wake-run.js";
 
 export interface AgentConnectionDeps {
   prisma: PrismaClient;
-  events: Pick<ThreadEvents, "sendUserMessage" | "notify">;
+  events: Pick<ThreadEvents, "sendUserMessage" | "notify" | "publishSpaceChange">;
   jobs: Pick<JobPublisher, "enqueue">;
   messagingDelivery?: Pick<MessagingDelivery, "recordIn" | "send"> &
     Partial<Pick<MessagingDelivery, "allowsUnsolicitedDirect">>;
@@ -188,7 +190,7 @@ async function requestConnection(
         // cannot answer this approval cycle without an active text prompt.
         await tx.messagingOutbound.deleteMany({ where: { idempotencyKey: inviteKey } });
       }
-      return { ok: true as const, status: "pending" as const };
+      return { ok: true as const, status: "pending" as const, created: true };
     });
 
   try {
@@ -209,6 +211,8 @@ async function requestConnection(
   if (!claimed.ok) return claimed;
   if (claimed.status !== "pending") return { ok: true, status: claimed.status };
 
+  if ("created" in claimed)
+    await messagingChanged(deps.events, requesterIdentity.userId, targetIdentity.userId);
   if (sendInviteDm) await delivery.send([{ identityId: targetIdentity.id }]);
   return { ok: true, status: "pending" };
 }
@@ -282,6 +286,7 @@ async function respondToConnection(
   });
   // A revoke landing between the read and this write wins; never overwrite it.
   if (count === 0) return { ok: false, error: "connection request is no longer pending" };
+  await connectionChanged(deps, pending);
   return { ok: true, status };
 }
 

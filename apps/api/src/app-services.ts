@@ -288,6 +288,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   const messagingSetup: Partial<ReturnType<typeof configuredMessaging>> = messagingOverride
     ? { messaging: messagingOverride }
     : configuredMessaging({
+        events,
         channel: {
           realtime,
           encryptionKey: env.encryptionKey,
