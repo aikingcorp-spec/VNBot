@@ -51,7 +51,7 @@ import {
   offeredFleetTools,
 } from "../tools/run-tool-selection.js";
 import { applyTool } from "../tools/run-tools.js";
-import { announceBackup } from "./backup-status.js";
+import { announceBackup, backupReasonKind } from "./backup-status.js";
 import { responseTiming } from "./response-timing.js";
 import { consumeRunEvents } from "./run-turn.js";
 import { claimRunSteering } from "./run-turn-images.js";
@@ -475,6 +475,13 @@ function modelTurnRequest(
     onBackupSwitch: async (reason) => {
       if (announcedBackupSwitch) return;
       announcedBackupSwitch = true;
+      await bestEffort(
+        "record why a backup model answers",
+        deps.prisma.run.updateMany({
+          where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
+          data: { backupReason: backupReasonKind(reason ?? "") },
+        }),
+      );
       await bestEffort("announce backup model switch", announceBackup(ctx, reason ?? ""));
     },
     onModelChange: async (provider, modelId, computerMode) => {

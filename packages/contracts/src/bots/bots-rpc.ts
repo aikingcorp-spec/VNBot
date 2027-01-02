@@ -15,6 +15,7 @@ import {
   AgentImportSetupStateSchema,
 } from "../integrations/agent-import-setup.js";
 import { VaultImportInput, VaultImportResult } from "../integrations/vault-import.js";
+import { BackupInUseSchema } from "../models/model-backups.js";
 import { MemoryProviderDescriptorSchema } from "../models/provider-settings.js";
 import { botId } from "../rpc/inputs.js";
 import { settingsScopeInput } from "../settings-scope.js";
@@ -165,6 +166,8 @@ export const botsRpc = {
       .input(botId)
       .output(z.object({ available: z.boolean(), setting: BrowserEgressSettings.nullable() })),
     clearBrowserEgress: oc.input(botId).output(z.null()),
+    /** The backup model that answered the caller's latest run with this bot, or null if none did. */
+    backupInUse: oc.input(botId).output(BackupInUseSchema.nullable()),
     archive: oc.input(botId).output(z.object({ ok: z.literal(true) })),
     restore: oc.input(botId).output(z.object({ ok: z.literal(true) })),
     remove: oc

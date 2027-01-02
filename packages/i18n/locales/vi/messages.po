@@ -3882,6 +3882,14 @@ msgstr "Còn {left} / {limit}"
 msgid "{limit, plural, one {Your invite reward has been used} other {All # invite rewards used}}"
 msgstr "{limit, plural, other {Đã dùng hết # lượt thưởng mời bạn}}"
 
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "{model} answered last time because the main AI reached its limit. The next message tries the main AI first."
+msgstr "Lần gần nhất {model} trả lời thay, vì AI chính đã hết lượt. Tin nhắn sau bot vẫn thử AI chính trước."
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "{model} answered last time because the main AI was unavailable. The next message tries the main AI first."
+msgstr "Lần gần nhất {model} trả lời thay, vì AI chính không dùng được. Tin nhắn sau bot vẫn thử AI chính trước."
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "{moreSteps, plural, one {and # more} other {and # more}}"
 msgstr "{moreSteps, plural, other {và # nữa}}"

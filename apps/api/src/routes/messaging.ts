@@ -109,9 +109,12 @@ export function messagingRoutes(ctx: RouterContext) {
       configuration: {
         list: authed.messaging.configuration.list.handler(async ({ context }) => {
           if (!deps.messagingConfiguration) throw new MessagingFeatureUnavailableError();
-          return deps.messagingConfiguration
-            .list(context.actor.userId)
-            .catch(messagingConfigurationError);
+          return deps.messagingConfiguration.list(context.actor.userId).catch((error: unknown) => {
+            // The settings screen asks for everyone; only the computer's owner has any to manage.
+            if (error instanceof MessagingConfigurationDenied)
+              return { canManage: false, connections: [] };
+            return messagingConfigurationError(error);
+          });
         }),
         set: authed.messaging.configuration.set.handler(async ({ context, input }) => {
           if (!deps.messagingConfiguration) throw new MessagingFeatureUnavailableError();

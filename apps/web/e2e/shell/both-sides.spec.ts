@@ -42,9 +42,13 @@ const PLACES = [
   "/app?import=",
   ...SETTINGS.map((section) => `/app?settings=${section}`),
 ];
-/** Words that are the same in Vietnamese, names, and codes. */
-const SAME =
-  /^(?:[\p{Lu}\d][\p{L}\d.&+'’/-]*|[\d\W]+|(?:https?:|www\.|npx|pnpm|docker|curl)\S*.*)(?:\s+(?:[\p{Lu}\d][\p{L}\d.&+'’/-]*|[\d\W]+))*$/u;
+/** Names, codes, addresses and commands read the same in every language. */
+function sameEverywhere(text: string) {
+  return (
+    /^(?:https?:|www\.|npx|pnpm|docker|curl)/u.test(text) ||
+    text.split(" ").every((word) => !/^\p{Ll}/u.test(word))
+  );
+}
 const ENGLISH =
   /\b(?:the|your|you|this|that|with|from|when|for|and|are|is|was|not|can|cannot|could|choose|connect|add|open|settings|available|unavailable|please|try|again|no|yet|when|where|use|used|set)\b/i;
 
@@ -89,7 +93,7 @@ async function visit(page: Page, path: string) {
     english: texts.filter(
       (text) =>
         ENGLISH.test(text) &&
-        !SAME.test(text) &&
+        !sameEverywhere(text) &&
         !/[àáảãạăâđêèéẻẽẹìíỉĩịòóỏõọôơùúủũụưỳýỷỹỵ]/iu.test(text),
     ),
   };

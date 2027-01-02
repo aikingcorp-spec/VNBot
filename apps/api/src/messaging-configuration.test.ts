@@ -166,7 +166,7 @@ it("returns the saved connection to the machine owner without the token", async 
   expect(listed.text).not.toContain(TOKEN);
 });
 
-it("denies a member and a member who owns a personal space", async () => {
+it("lets only the computer's owner change or see the chat app keys", async () => {
   const { runtime, handler, spaceFind } = createRuntime();
   await runtime.start();
   const member = await call(handler, MEMBER, "messaging/configuration/set", {
@@ -177,7 +177,9 @@ it("denies a member and a member who owns a personal space", async () => {
   expect(member.text).not.toContain(TOKEN);
   expect(spaceFind).not.toHaveBeenCalled();
   const ownerSpace = await call(handler, MEMBER, "messaging/configuration/list");
-  expect(ownerSpace.status).toBe(403);
+  expect(ownerSpace.status).toBe(200);
+  expect(ownerSpace.text).toContain('"canManage":false');
+  expect(ownerSpace.text).toContain('"connections":[]');
   expect(ownerSpace.text).not.toContain(TOKEN);
 });
 

@@ -105,6 +105,7 @@ export function ModelRow({
   ids,
   containerRef,
   locked,
+  note,
   choices,
   connectProviders,
   onConnectProvider,
@@ -119,6 +120,8 @@ export function ModelRow({
   containerRef: RefObject<HTMLDivElement | null>;
   /** The model the Space runs every bot on, shown in place of the bot's own. */
   locked?: string;
+  /** What answered in place of the chosen model. */
+  note?: string;
   choices: readonly ChatModelChoice[];
   connectProviders?: readonly ConnectableCliProvider[];
   onConnectProvider?: (provider: string) => void;
@@ -143,6 +146,11 @@ export function ModelRow({
           disabled={locked !== undefined || disabled}
           selectedLabel={locked}
         />
+        {note ? (
+          <p data-testid="backup-in-use" className="pb-3 text-body-sm text-muted-foreground">
+            {note}
+          </p>
+        ) : null}
       </div>
       {thinkingOptions.length && locked === undefined ? (
         <Field orientation="horizontal" className="min-h-12 justify-between gap-3">

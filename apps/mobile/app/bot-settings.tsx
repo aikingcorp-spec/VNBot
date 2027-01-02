@@ -16,6 +16,7 @@ import {
   isServerUnreachable,
   MODEL_SEARCH_THRESHOLD,
 } from "@rakazo/core";
+import { backupInUseText } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { typeScale } from "@rakazo/ui-tokens";
@@ -242,6 +243,10 @@ function BotSettings() {
     pickedModelKey,
     savedThinkingLevel,
   } = modelState;
+  const backupNote = backupInUseText(
+    useScreenQuery(rpcQuery("bots/backupInUse", { botId })).data,
+    catalog.map(localizeModelEntry),
+  );
   const connectChoices = connectableCliChoices(connectableCliProviders);
 
   const lockedModel = memberLimits(useScreenQuery(rpcQuery("spacePolicy/get")).data).model;
@@ -675,7 +680,7 @@ function BotSettings() {
                 canEditBotMemory={canEdit}
               />
             ) : null}
-            <SettingsGroup label={t`Model`} footer={modelMetaError ?? undefined}>
+            <SettingsGroup label={t`Model`} footer={modelMetaError ?? backupNote}>
               {lockedModelLabel ? (
                 // The Space runs every bot on this model.
                 <MenuPicker

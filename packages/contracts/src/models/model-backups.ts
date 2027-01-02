@@ -1,3 +1,4 @@
+import * as z from "zod";
 import type { ModelBackupChoice, ModelCatalogEntry, ModelCredential } from "./model-connections.js";
 import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
@@ -449,3 +450,10 @@ export function sameBackupChoices(left: ModelBackupChoice[], right: ModelBackupC
     )
   );
 }
+
+export const BackupInUseSchema = z.object({
+  provider: z.string(),
+  modelId: z.string(),
+  reason: z.enum(["limit", "unavailable"]),
+});
+export type BackupInUse = z.infer<typeof BackupInUseSchema>;

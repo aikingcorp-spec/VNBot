@@ -3882,6 +3882,14 @@ msgstr "{limit} में से {left} शेष"
 msgid "{limit, plural, one {Your invite reward has been used} other {All # invite rewards used}}"
 msgstr "{limit, plural, one {आपका आमंत्रण इनाम उपयोग किया जा चुका है} other {सभी # आमंत्रण इनाम उपयोग किए जा चुके हैं}}"
 
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "{model} answered last time because the main AI reached its limit. The next message tries the main AI first."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "{model} answered last time because the main AI was unavailable. The next message tries the main AI first."
+msgstr ""
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "{moreSteps, plural, one {and # more} other {and # more}}"
 msgstr "{moreSteps, plural, one {और # अन्य} other {और # अन्य}}"

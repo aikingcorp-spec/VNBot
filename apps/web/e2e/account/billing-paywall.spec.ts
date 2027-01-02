@@ -131,7 +131,9 @@ test("choose your own key or monthly credits, then add a one-time top-up", async
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await page.getByRole("menuitem", { name: "Delete account" }).click();
   const deletion = page.getByRole("dialog", { name: "Delete account" });
-  await expect(deletion.getByLabel("Current password")).toBeVisible();
+  await expect(
+    deletion.getByText("This permanently deletes your account and data.", { exact: true }),
+  ).toBeVisible();
   await captureScreenshot(page, testInfo, "billing-delete-account");
   await page.keyboard.press("Escape");
   await expect(deletion).toHaveCount(0);

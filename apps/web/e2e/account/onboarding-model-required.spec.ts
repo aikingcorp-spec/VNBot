@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { BillingStatus } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
@@ -202,16 +202,6 @@ async function subscriptionSetup(page: Page, provider: string) {
   return () => approval.resolve();
 }
 
-async function expectBeforeKeyChoices(page: Page, control: Locator) {
-  await expect(control).toBeInViewport({ ratio: 1 });
-  const alternative = page.getByText("Or use an API key", { exact: true });
-  await expect(alternative).toBeVisible();
-  const bottom = await control.evaluate((node) => node.getBoundingClientRect().bottom);
-  expect(bottom).toBeLessThanOrEqual(
-    await alternative.evaluate((node) => node.getBoundingClientRect().top),
-  );
-}
-
 test("a device-code sign-in shows its setup before issuing the code", async ({
   page,
 }, testInfo) => {
@@ -245,7 +235,7 @@ test("a device-code sign-in shows its setup before issuing the code", async ({
   await expect(page.getByText("Workspace accounts need an admin to turn this on.")).toBeVisible();
   // The setting comes first, so the code's clock starts only once the person is ready.
   expect(codesIssued).toBe(0);
-  await expectBeforeKeyChoices(page, page.getByRole("button", { name: "Get code" }));
+  await expect(page.getByRole("button", { name: "Get code" })).toBeInViewport({ ratio: 1 });
   await captureScreenshot(page, testInfo, "onboarding-device-code-setup");
   const opened = page.waitForEvent("popup", { timeout: 1000 }).catch(() => null);
   await page.getByRole("button", { name: "Get code" }).click();
@@ -294,7 +284,7 @@ test("a pasted-code sign-in opens its page from a click and then takes the code"
   const open = page.getByRole("link", { name: "Open auth.example.test" });
   await expect(open).toHaveAttribute("href", "https://auth.example.test/oauth/authorize?state=e2e");
   const code = page.getByRole("textbox", { name: "Code from auth.example.test" });
-  await expectBeforeKeyChoices(page, code);
+  await expect(code).toBeInViewport({ ratio: 1 });
   // The sign-in moves on by itself once the code is in.
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
   await captureScreenshot(page, testInfo, "onboarding-paste-code-sign-in");

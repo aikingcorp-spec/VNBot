@@ -3876,6 +3876,14 @@ msgstr "เหลือ {left} จาก {limit}"
 msgid "{limit, plural, one {Your invite reward has been used} other {All # invite rewards used}}"
 msgstr "{limit, plural, other {ใช้รางวัลการเชิญครบแล้ว # ครั้ง}}"
 
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "{model} answered last time because the main AI reached its limit. The next message tries the main AI first."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "{model} answered last time because the main AI was unavailable. The next message tries the main AI first."
+msgstr ""
+
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "{moreSteps, plural, one {and # more} other {and # more}}"
 msgstr "{moreSteps, plural, other {และอีก #}}"

@@ -17,6 +17,7 @@ import {
   withBotUserComputer,
 } from "@rakazo/contracts";
 import { botModelKey, botModelState, composerDraftKey } from "@rakazo/core";
+import { backupInUseText } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
@@ -268,6 +269,7 @@ export function BotSettings({
   const voices = useQuery({ ...queries.voice.voices.queryOptions({ input: {} }), ...refresh }).data;
   const credentialsQuery = useQuery({ ...queries.models.credentials.queryOptions(), ...refresh });
   const catalogQuery = useQuery({ ...queries.models.list.queryOptions(), ...refresh });
+  const backup = useQuery(queries.bots.backupInUse.queryOptions({ input: { botId: bot.id } })).data;
   const canShare = useQuery(queries.botShares.canCreate.queryOptions()).data;
   const meQuery = useQuery({ ...queries.me.queryOptions(), ...refresh });
   const credentials = credentialsQuery.data ?? NO_CREDENTIALS;
@@ -362,6 +364,9 @@ export function BotSettings({
           (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
         )?.label ?? lockedModel.modelId)
     : undefined;
+
+  // The chosen model stays selected; this says what answered in its place.
+  const backupNote = backupInUseText(backup, catalog.map(localizeModelEntry));
 
   async function executeSave(
     patchOverrides?: BotSettingsPatch & { baseDisabledBuiltinTools?: string[] },
@@ -802,6 +807,7 @@ export function BotSettings({
                 ids={ids}
                 containerRef={modelRef}
                 locked={lockedModelLabel}
+                note={backupNote}
                 choices={modelChoices}
                 connectProviders={connectableCliProviders}
                 onConnectProvider={onConnectProvider}

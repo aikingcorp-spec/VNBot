@@ -3,6 +3,7 @@ import { browserEgressBotScope, browserEgressDeviceScope } from "@rakazo/adapter
 import { BrowserEgressSettings } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { runAsSystem } from "@rakazo/db";
+import { backupInUse } from "../models/backup-in-use.js";
 import type { RouterContext } from "./context.js";
 
 export function botDetailsRoutes({ authed, deps, repos }: RouterContext) {
@@ -35,6 +36,10 @@ export function botDetailsRoutes({ authed, deps, repos }: RouterContext) {
         }),
       );
       return { available, setting: paired ? setting : null };
+    }),
+    backupInUse: authed.bots.backupInUse.handler(async ({ context, input }) => {
+      const bot = await repos.getBot(context.actor, input.botId);
+      return backupInUse(deps.prisma, { userId: context.actor.userId, botId: bot.id });
     }),
     clearBrowserEgress: authed.bots.clearBrowserEgress.handler(async ({ context, input }) => {
       const { userId, spaceId } = context.actor;

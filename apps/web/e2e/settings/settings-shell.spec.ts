@@ -141,7 +141,9 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
   await expect(deleteAccount).toBeVisible();
   await captureScreenshot(page, testInfo, "settings-general-delete-account");
   await deleteAccount.click();
-  await expect(settings.getByLabel("Current password", { exact: true })).toBeVisible();
+  await expect(
+    settings.getByText("This permanently deletes your account and data.", { exact: true }),
+  ).toBeVisible();
   await captureScreenshot(page, testInfo, "settings-general-delete-confirmation");
   await deleteAccount.click();
 
