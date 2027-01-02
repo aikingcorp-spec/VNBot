@@ -12,7 +12,12 @@ import {
   prepaidPlanChange,
   spendableCredits,
 } from "@rakazo/contracts";
-import { ownKeySubscriptionCents, subscribedTier, tierPriceCents } from "@rakazo/core";
+import {
+  organizationOfSpace,
+  ownKeySubscriptionCents,
+  subscribedTier,
+  tierPriceCents,
+} from "@rakazo/core";
 import {
   billingDateLabel,
   formatBillingAmount,
@@ -42,6 +47,7 @@ import { formatCredits } from "../../../lib/billing/enterprise/credits";
 import { usePaymentPath } from "../../../lib/billing/enterprise/payment-link";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
+import { useBoundSpaceId } from "../../../lib/query/space-rpc";
 import { errorText } from "../../../lib/query/user-error";
 import { useOrganizations } from "../../../lib/spaces/organizations";
 import { ByokTierSelect } from "../PlanControls";
@@ -294,9 +300,13 @@ function PlanSummary({ status, refresh }: { status: BillingStatus; refresh: () =
   const canChangePlan = status.canPay ?? status.canManage;
   const { organizations, activeOrganizationId } = useOrganizations();
   // Someone in several organizations needs to know which one this plan is for.
+  const spaceId = useBoundSpaceId();
+  const organizationId = spaceId
+    ? organizationOfSpace(organizations, spaceId)?.id
+    : activeOrganizationId;
   const organizationName =
     organizations.length > 1
-      ? organizations.find((organization) => organization.id === activeOrganizationId)?.name
+      ? organizations.find((organization) => organization.id === organizationId)?.name
       : undefined;
   // A trial costs nothing and is not renewed: it leads to the plans instead.
   const freeTrial = Boolean(status.prepaid) && status.state === "trialing";

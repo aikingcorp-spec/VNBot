@@ -18,7 +18,7 @@ vi.mock("@lingui/react/macro", () => {
 
 const organizationsState = vi.hoisted(() => ({
   value: {
-    organizations: [] as Array<{ id: string; name: string }>,
+    organizations: [] as Array<{ id: string; name: string; spaceIds: string[] }>,
     activeOrganizationId: null as string | null,
   },
 }));
@@ -349,10 +349,10 @@ it("B09 opens the order for an underpaid or paid prepaid invoice", async () => {
 it("names the organization a plan belongs to when the account is in several", async () => {
   organizationsState.value = {
     organizations: [
-      { id: "personal", name: "Personal" },
-      { id: "company", name: "Khoa Company" },
+      { id: "personal", name: "Personal", spaceIds: ["space-b"] },
+      { id: "company", name: "Khoa Company", spaceIds: ["space-a"] },
     ],
-    activeOrganizationId: "company",
+    activeOrganizationId: "personal",
   };
   try {
     const { container, unmount } = await render(null);
