@@ -259,6 +259,10 @@ export const ModelConnectionTargetSchema = Id.nullable().optional();
 
 /** Maximum number of affected bots and routines shown in a disconnect confirmation. */
 export const MAX_MODEL_DISCONNECT_NAMES = 3;
+const ModelDisconnectNamesSchema = z.object({
+  names: z.array(z.string()).max(MAX_MODEL_DISCONNECT_NAMES),
+  total: z.number().int().nonnegative(),
+});
 /** What disconnecting one connection takes with it. */
 export const ModelDisconnectPreviewSchema = z.object({
   /** It runs the main model, in the account's models or a Space's own. */
@@ -269,6 +273,17 @@ export const ModelDisconnectPreviewSchema = z.object({
   usedBy: z.array(z.string()).max(MAX_MODEL_DISCONNECT_NAMES),
   /** Total number of those provider pins, whether or not the preview can name them. */
   usedByTotal: z.number().int().nonnegative(),
+  /**
+   * The same bots and routines on a last connection, by what happens to them. Older servers omit it.
+   * A bot that follows its provider falls back to the main model; one on a fixed connection, and a
+   * routine with its own model, stops.
+   */
+  lastConnection: z
+    .object({
+      fallsBack: ModelDisconnectNamesSchema,
+      stops: ModelDisconnectNamesSchema,
+    })
+    .optional(),
 });
 export type ModelDisconnectPreview = z.infer<typeof ModelDisconnectPreviewSchema>;
 

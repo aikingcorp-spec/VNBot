@@ -17,8 +17,16 @@ function fixture(input: {
   accountRoles?: Role[];
   spaceRoles?: Role[];
   bots?: string[];
+  /** Of those bots, the ones on a fixed connection. */
+  pinnedBots?: string[];
   routines?: string[];
 }) {
+  const botsIn = (where: { modelCredentialId?: unknown }) =>
+    (input.bots ?? []).filter(
+      (name) =>
+        !("modelCredentialId" in where) ||
+        (where.modelCredentialId !== null) === Boolean(input.pinnedBots?.includes(name)),
+    );
   const named = (names: string[] = []) => vi.fn(async () => names.map((name) => ({ name })));
   const prisma = {
     userModelCredential: {
@@ -26,7 +34,10 @@ function fixture(input: {
     },
     userModelRoleChoice: { findMany: vi.fn(async () => input.accountRoles ?? []) },
     spaceModelRoleChoice: { findMany: vi.fn(async () => input.spaceRoles ?? []) },
-    bot: { findMany: named(input.bots), count: vi.fn(async () => input.bots?.length ?? 0) },
+    bot: {
+      findMany: vi.fn(async ({ where }) => botsIn(where).map((name) => ({ name }))),
+      count: vi.fn(async ({ where }) => botsIn(where).length),
+    },
     routine: {
       findMany: named(input.routines),
       count: vi.fn(async () => input.routines?.length ?? 0),
@@ -46,6 +57,7 @@ describe("modelDisconnectPreview", () => {
       connections: ["only"],
       accountRoles: [{ role: "main", position: 0 }],
       bots: ["Inbox", "Scout"],
+      pinnedBots: ["Scout"],
       routines: ["Morning digest", "Inbox"],
     });
 
@@ -54,6 +66,10 @@ describe("modelDisconnectPreview", () => {
       otherChoice: false,
       usedBy: ["Inbox", "Scout", "Morning digest"],
       usedByTotal: 4,
+      lastConnection: {
+        fallsBack: { names: ["Inbox"], total: 1 },
+        stops: { names: ["Scout", "Morning digest", "Inbox"], total: 3 },
+      },
     });
     // The legacy rows without a funding pin ran on the last connection, so they count too.
     expect(prisma.userModelRoleChoice.findMany).toHaveBeenCalledWith(

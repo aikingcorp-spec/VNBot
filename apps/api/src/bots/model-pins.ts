@@ -216,28 +216,58 @@ export async function modelDisconnectPreview(
     space: { memberships: { some: { userId: actor.userId } } },
   };
   const bots = { ...pinned, archivedAt: null };
+  const unpinnedBots = { ...bots, modelCredentialId: null };
   const routines = { ...pinned, active: true, bot: { archivedAt: null } };
   // A connection is the account's, so its uses are read in every Space it serves.
-  const [accountRoles, spaceRoles, botNames, routineNames, botCount, routineCount] =
-    await runAsSystem("what disconnecting a model connection takes with it", () =>
-      Promise.all([
-        deps.prisma.userModelRoleChoice.findMany({ where: roles, select: position }),
-        deps.prisma.spaceModelRoleChoice.findMany({ where: roles, select: position }),
-        last ? deps.prisma.bot.findMany({ where: bots, ...named }) : [],
-        last ? deps.prisma.routine.findMany({ where: routines, ...named }) : [],
-        deps.prisma.bot.count({ where: bots }),
-        deps.prisma.routine.count({ where: routines }),
-      ]),
-    );
+  const [
+    accountRoles,
+    spaceRoles,
+    botNames,
+    routineNames,
+    botCount,
+    routineCount,
+    unpinnedNames,
+    pinnedNames,
+    unpinnedCount,
+  ] = await runAsSystem("what disconnecting a model connection takes with it", () =>
+    Promise.all([
+      deps.prisma.userModelRoleChoice.findMany({ where: roles, select: position }),
+      deps.prisma.spaceModelRoleChoice.findMany({ where: roles, select: position }),
+      last ? deps.prisma.bot.findMany({ where: bots, ...named }) : [],
+      last ? deps.prisma.routine.findMany({ where: routines, ...named }) : [],
+      deps.prisma.bot.count({ where: bots }),
+      deps.prisma.routine.count({ where: routines }),
+      last ? deps.prisma.bot.findMany({ where: unpinnedBots, ...named }) : [],
+      last
+        ? deps.prisma.bot.findMany({
+            where: { ...bots, modelCredentialId: { not: null } },
+            ...named,
+          })
+        : [],
+      last ? deps.prisma.bot.count({ where: unpinnedBots }) : 0,
+    ]),
+  );
   const served = [...accountRoles, ...spaceRoles];
   const runsMain = (row: { role: string; position: number }) =>
     row.role === "main" && row.position === 0;
-  const names = [...botNames, ...routineNames].map((row) => row.name);
+  const firstNames = (rows: { name: string }[]) =>
+    rows.slice(0, MAX_MODEL_DISCONNECT_NAMES).map((row) => row.name);
   return {
     mainModel: served.some(runsMain),
     otherChoice: served.some((row) => !runsMain(row)),
-    usedBy: names.slice(0, MAX_MODEL_DISCONNECT_NAMES),
+    usedBy: firstNames([...botNames, ...routineNames]),
     usedByTotal: botCount + routineCount,
+    ...(last
+      ? {
+          lastConnection: {
+            fallsBack: { names: firstNames(unpinnedNames), total: unpinnedCount },
+            stops: {
+              names: firstNames([...pinnedNames, ...routineNames]),
+              total: botCount - unpinnedCount + routineCount,
+            },
+          },
+        }
+      : {}),
   };
 }
 
