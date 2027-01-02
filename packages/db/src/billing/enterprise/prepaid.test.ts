@@ -133,7 +133,10 @@ describe("prepaid plan changes", () => {
   });
 });
 
-it("records a currency mismatch as unmatched even for the right order and recipient", async () => {
+it.each([
+  ["another currency", { currency: "usd" }],
+  ["another receiving account", { accountNumber: "456" }],
+])("records money in %s as unmatched even for the right order", async (_, received) => {
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([]),
     $executeRaw: vi.fn(),
@@ -160,16 +163,17 @@ it("records a currency mismatch as unmatched even for the right order and recipi
       providerEventId: "evt",
       orderCode: "ORDER",
       direction: "in",
-      currency: "usd",
+      currency: "vnd",
       accountNumber: "123",
       amountMinor: 200000,
       content: "ORDER",
+      ...received,
     },
   });
   expect(tx.billingOrder.findUnique).toHaveBeenCalled();
   expect(result).toMatchObject({ outcome: "unmatched", granted: false });
   expect(tx.billingPayment.create).toHaveBeenCalledWith({
-    data: expect.objectContaining({ orderId: null, outcome: "unmatched", currency: "usd" }),
+    data: expect.objectContaining({ orderId: null, outcome: "unmatched", ...received }),
   });
 });
 it("computes the trial deadline from its recorded expiry and respects paid retention", () => {

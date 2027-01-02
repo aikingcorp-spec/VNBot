@@ -9824,6 +9824,174 @@ msgstr "Customer"
 msgid "Customer conversations"
 msgstr "Customer conversations"
 
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Apps running on Cloudflare"
+msgstr "Apps running on Cloudflare"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Ask about code on GitHub"
+msgstr "Ask about code on GitHub"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Ask questions of large data"
+msgstr "Ask questions of large data"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "AWS guides"
+msgstr "AWS guides"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Bank accounts and transactions"
+msgstr "Bank accounts and transactions"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Booking links and appointments"
+msgstr "Booking links and appointments"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Check software packages for risk"
+msgstr "Check software packages for risk"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Cloudflare guides"
+msgstr "Cloudflare guides"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Coding work in T3 Code"
+msgstr "Coding work in T3 Code"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Collect data from websites"
+msgstr "Collect data from websites"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Company spending and bills"
+msgstr "Company spending and bills"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Create forms and read replies"
+msgstr "Create forms and read replies"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Edit your website"
+msgstr "Edit your website"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Email campaigns"
+msgstr "Email campaigns"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Find AI models and data"
+msgstr "Find AI models and data"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Guides for programming libraries"
+msgstr "Guides for programming libraries"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "How people use your product"
+msgstr "How people use your product"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "How your site does on Google Search"
+msgstr "How your site does on Google Search"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Jira tasks and Confluence pages"
+msgstr "Jira tasks and Confluence pages"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Logs of apps on Cloudflare"
+msgstr "Logs of apps on Cloudflare"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Look up paid data"
+msgstr "Look up paid data"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Manage Meta apps"
+msgstr "Manage Meta apps"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Meeting notes"
+msgstr "Meeting notes"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Meeting transcripts"
+msgstr "Meeting transcripts"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Microsoft guides"
+msgstr "Microsoft guides"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Payments and orders"
+msgstr "Payments and orders"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Places and directions"
+msgstr "Places and directions"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Projects and databases"
+msgstr "Projects and databases"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Run tasks across thousands of apps"
+msgstr "Run tasks across thousands of apps"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Sales calls and transcripts"
+msgstr "Sales calls and transcripts"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Schedule and publish social posts"
+msgstr "Schedule and publish social posts"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Search rankings and keywords"
+msgstr "Search rankings and keywords"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Send email to customers"
+msgstr "Send email to customers"
+
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Sign in with your {app} account. Your bot uses it only for what you allow."
+msgstr "Sign in with your {app} account. Your bot uses it only for what you allow."
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Software build results"
+msgstr "Software build results"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Tidy your inbox"
+msgstr "Tidy your inbox"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Turn software features on and off"
+msgstr "Turn software features on and off"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Use tools on your Executor server"
+msgstr "Use tools on your Executor server"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Visitors to your website"
+msgstr "Visitors to your website"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Watch how software runs"
+msgstr "Watch how software runs"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Websites and releases"
+msgstr "Websites and releases"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Your to-do list"
+msgstr "Your to-do list"
+
 #: apps/mobile/app/new-space.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Customer support"
@@ -25935,6 +26103,45 @@ msgstr "Type {name} to confirm"
 #: apps/web/src/pages/shell/point-ask/point-live.tsx
 msgid "Type a request"
 msgstr "Type a request"
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Automatically post to the group {group}"
+msgstr "Automatically post to the group {group}"
+
+#: packages/i18n/src/run-error.ts
+msgid "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group."
+msgstr "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Person in charge"
+msgstr "Person in charge"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Post to {group} on this schedule without asking again?"
+msgstr "Post to {group} on this schedule without asking again?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Report from your data"
+msgstr "Report from your data"
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Saving changes stops group posts. Ask the bot to set them up again."
+msgstr "Saving changes stops group posts. Ask the bot to set them up again."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your group?"
+msgstr "Send this to your group?"
+
+#. placeholder {0}: modelName(control.model)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}"
+msgstr "Using {0}"
+
+#. placeholder {0}: modelName(control.model)
+#. placeholder {1}: seconds(control.ms)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}, acted in {1} s"
+msgstr "Using {0}, acted in {1} s"
 
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"

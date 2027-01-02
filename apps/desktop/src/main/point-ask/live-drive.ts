@@ -24,6 +24,21 @@ export type LivePointer = {
 /** Letters go in one by one, as fast as Notepad takes them. Longer texts are pasted. */
 const PASTE_FROM = 120;
 
+/** The longest a picture waits for the screen to come to rest after a step. */
+const SETTLE_MS = 500;
+/** The share of the screen that may keep moving: a video, a caret or a clock never rests. */
+const MOVING = 0.02;
+
+/** Whether two small pictures show the same screen, apart from what always moves. */
+function still(now: Buffer, before: Buffer): boolean {
+  if (now.length !== before.length) return false;
+  let changed = 0;
+  // Four bytes a pixel; the green one says enough.
+  for (let at = 1; at < now.length; at += 4)
+    if (Math.abs(now[at]! - before[at]!) > 24) changed += 1;
+  return changed <= (now.length / 4) * MOVING;
+}
+
 type DriveRequest = Parameters<NonNullable<HostScreen["drive"]>>[1];
 type Target = { at: Point; pixel: Point };
 
@@ -115,15 +130,15 @@ export function createLiveDrive(deps: {
   }
 
   async function settled(display: PointDisplay, afterOpen: number, signal: AbortSignal) {
-    const deadline = requestDeadline(900, "Display still changing.", signal);
+    const deadline = requestDeadline(SETTLE_MS, "Display still changing.", signal);
     try {
       await abortableDelay(Math.max(0, afterOpen - performance.now()), deadline.signal);
       let last: Buffer | undefined;
       while (!deadline.signal.aborted) {
         const pixels = (await thumbnail(display, 160, deadline.signal))?.toBitmap();
-        if (last && pixels?.equals(last)) return;
+        if (last && pixels && still(pixels, last)) return;
         last = pixels;
-        await abortableDelay(80, deadline.signal);
+        await abortableDelay(40, deadline.signal);
       }
     } catch (error) {
       if (!deadline.signal.aborted) throw error;
@@ -135,7 +150,7 @@ export function createLiveDrive(deps: {
   async function move(from: Point, to: Point, signal: AbortSignal, outline?: Rect) {
     signal.throwIfAborted();
     const distance = Math.hypot(from.x - to.x, from.y - to.y);
-    const duration = deps.motion() ? Math.round(140 + Math.min(120, distance / 6)) : 0;
+    const duration = deps.motion() ? Math.round(60 + Math.min(60, distance / 12)) : 0;
     const frame = { id: ++motionId, from, to, duration, outline };
     deps.show(frame);
     lastPointer = to;

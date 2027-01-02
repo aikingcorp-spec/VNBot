@@ -834,7 +834,7 @@ export class LiveVoiceBridge {
               );
               if (closed) return;
               screen = candidate;
-              const plan =
+              const planner =
                 !setup && candidate.drives()
                   ? await this.deps.planScreen(
                       actor,
@@ -842,10 +842,10 @@ export class LiveVoiceBridge {
                     )
                   : undefined;
               if (closed) return;
-              if (plan)
+              if (planner)
                 driver = new LiveDriver({
                   drive: candidate.drive,
-                  plan,
+                  plan: planner.plan,
                   send: (message) => device.send(message),
                   language: params.language,
                   signal: controller.signal,
@@ -863,6 +863,7 @@ export class LiveVoiceBridge {
                 });
               }
               device.start(params.callId, provider, true);
+              if (planner) device.send({ type: "screen_model", id: planner.model });
             }).catch((error) =>
               cleanup(
                 error instanceof ClientError ? error.message : "Screen control is unavailable.",

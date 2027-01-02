@@ -82,7 +82,9 @@ export async function ownVoiceKey(deps: VoiceDeps, actor: Actor) {
 export type PlanScreen = (
   actor: Actor,
   credentialId?: string,
-) => Promise<((turn: LiveDriveModelTurn) => AsyncIterable<string>) | undefined>;
+) => Promise<
+  { model: string; plan: (turn: LiveDriveModelTurn) => AsyncIterable<string> } | undefined
+>;
 
 /** Streams what a quick model would do next on the screen, on the account that carries the voice. */
 export function createScreenPlanner(deps: {
@@ -97,7 +99,7 @@ export function createScreenPlanner(deps: {
   return async (actor, credentialId) => {
     const first = await runAsTenant(actor, () => deps.resolveModel(actor, credentialId));
     if (!first) return;
-    return async function* (turn) {
+    const plan = async function* (turn: LiveDriveModelTurn) {
       // Asked again for each look: a sign-in can expire, be taken back or be exchanged meanwhile.
       const now = await runAsTenant(actor, () => deps.resolveModel(actor, credentialId));
       if (now?.account !== first.account)
@@ -149,5 +151,6 @@ export function createScreenPlanner(deps: {
         if (event.type === "done" && !streamed && event.text) yield event.text;
       }
     };
+    return { model: first.model.id, plan };
   };
 }

@@ -15,6 +15,7 @@ const displays: PointDisplay[] = [
 
 function liveFixture(
   answer: (request: Record<string, unknown>) => Record<string, unknown> = () => ({ status: "ok" }),
+  bitmap = () => Buffer.alloc(400),
 ) {
   const requests: Record<string, unknown>[] = [];
   let front = secondary;
@@ -82,6 +83,7 @@ function liveFixture(
           isEmpty: () => false,
           getSize: () => size,
           toJPEG: () => Buffer.from("sample"),
+          toBitmap: () => bitmap(),
         } as unknown as Shot["thumbnail"],
       },
     ],
@@ -111,7 +113,8 @@ it("glides before clicking the last picture's scaled display even if focus moves
     const action = drive({ steps: [{ kind: "click", x: 1000, y: 500 }] }, signal);
     await Promise.resolve();
     const frame = frames[0]!;
-    expect(frame.duration).toBeGreaterThanOrEqual(140);
+    expect(frame.duration).toBeGreaterThanOrEqual(60);
+    expect(frame.duration).toBeLessThanOrEqual(120);
     expect(frame.to.x).toBeCloseTo(-2 / 3);
     expect(frame.to.y).toBe(480);
     expect(requests.map(({ op }) => op)).toEqual(["frontInfo"]);
@@ -144,6 +147,30 @@ it.each(["password", "blocked"] as const)(
     expect(requests.map(({ op }) => op)).toEqual(["text", "frontInfo"]);
   },
 );
+
+it.each([
+  ["a blinking caret", 1, 100],
+  ["a page that still loads", 50, 500],
+])("takes the next picture past %s in time", async (_, pixels, within) => {
+  vi.useFakeTimers();
+  try {
+    let shots = 0;
+    const { drive, signal } = liveFixture(undefined, () => {
+      const picture = Buffer.alloc(400);
+      if (++shots % 2) picture.fill(255, 0, pixels * 4);
+      return picture;
+    });
+    const from = Date.now();
+    const look = drive({ steps: [{ kind: "press", keys: "enter" }], look: true }, signal).then(
+      () => Date.now() - from,
+    );
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await look).toBeLessThanOrEqual(within);
+    if (pixels > 2) expect(await look).toBeGreaterThan(100);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it("pastes a long text without keeping the clipboard", async () => {
   vi.useFakeTimers();

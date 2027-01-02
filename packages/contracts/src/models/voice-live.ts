@@ -82,6 +82,8 @@ export type LiveVoiceClientMessage =
   | { type: "speech_started" }
   /** The caller's finished words, from account voice that the server does not hear itself. */
   | { type: "heard"; text: string }
+  /** What account voice has heard of a sentence so far, from its beginning. */
+  | { type: "hearing"; text: string }
   /** Account voice handed over the caller's words for work on the screen. */
   | { type: "screen_request"; id: string; text: string }
   /** Playback is ready even when the caller has muted the microphone. */
@@ -130,6 +132,10 @@ export type LiveVoiceCallMessage =
       code?: LiveWorkCode;
     }
   | { type: "active_app"; name: string }
+  /** The model that works the screen. */
+  | { type: "screen_model"; id: string }
+  /** From the last word to the first thing done on the screen. */
+  | { type: "screen_timing"; ms: number }
   | { type: "text_accepted"; text: string }
   | { type: "approval"; action?: ScreenApproval }
   | { type: "highlight"; label: string; window?: string }

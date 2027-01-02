@@ -108,15 +108,32 @@ function key(rest: string, step: (value: unknown) => LiveDriveLine | undefined) 
   return step({ kind: "press", keys });
 }
 
-/** Cuts a model's streamed text into complete lines as they arrive. */
-export async function* streamedLines(text: AsyncIterable<string>): AsyncGenerator<string> {
+/** A text still being written; an escape at its end is left for the next piece. */
+const WRITING = /^\s*type "((?:[^"\\\n]|\\.)*)/;
+/** A long text is typed in pieces of at least this many characters while it is written. */
+const PIECE = 24;
+
+/**
+ * Cuts a model's streamed text into complete lines as they arrive. A long text to type comes in
+ * pieces that end between two words; `more` says that the same text goes on.
+ */
+export async function* streamedLines(
+  text: AsyncIterable<string>,
+): AsyncGenerator<{ text: string; more: boolean }> {
   let pending = "";
   for await (const piece of text) {
     pending += piece;
     for (let end = pending.indexOf("\n"); end >= 0; end = pending.indexOf("\n")) {
-      yield pending.slice(0, end);
+      yield { text: pending.slice(0, end), more: false };
       pending = pending.slice(end + 1);
     }
+    const written = pending.match(WRITING);
+    const cut =
+      written && pending.length === written[0].length ? written[1]!.lastIndexOf(" ") + 1 : 0;
+    if (written && cut >= PIECE) {
+      yield { text: `type "${written[1]!.slice(0, cut)}"`, more: true };
+      pending = `type "${written[1]!.slice(cut)}`;
+    }
   }
-  if (pending.trim()) yield pending;
+  if (pending.trim()) yield { text: pending, more: false };
 }

@@ -21,6 +21,8 @@ loadRootEnv();
 if (!process.env.VERIFY_PROVIDERS) pinLocalSecretStore();
 
 const integration = process.argv.includes("--integration");
+/** `--rules [args]`, last: breaks the code behind each product rule instead of running the suites. */
+const rules = process.argv.indexOf("--rules");
 const e2e = process.argv.includes("--e2e");
 const headed = process.argv.includes("--headed");
 const sandboxArg = process.argv.find((arg) => arg.startsWith("--sandbox="));
@@ -206,15 +208,17 @@ async function main() {
       const selectedList = [...selected];
       const balancedSuites = shard ? selectBalancedIntegrationShard(selectedList, shard) : null;
       await runProcess(
-        "pnpm",
-        [
-          "exec",
-          "vitest",
-          "run",
-          ...(balancedSuites
-            ? balancedSuites
-            : [...(shard ? ["--shard", shard] : []), ...selectedList]),
-        ],
+        rules < 0 ? "pnpm" : "node",
+        rules < 0
+          ? [
+              "exec",
+              "vitest",
+              "run",
+              ...(balancedSuites
+                ? balancedSuites
+                : [...(shard ? ["--shard", shard] : []), ...selectedList]),
+            ]
+          : ["scripts/invariants/verify.mjs", ...process.argv.slice(rules + 1)],
         {
           ...process.env,
           COPY_TEST_DATABASE: "1",

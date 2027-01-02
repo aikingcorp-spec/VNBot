@@ -12,6 +12,15 @@ import { useQueryUserId } from "../../../lib/query/query";
 import { createSpaceRpc, selectedSpaceId } from "../../../lib/query/rpc";
 import { approvalText } from "./approval-text";
 
+/** "gpt-6.1-terra" as people know it: "GPT-6.1 Terra". */
+function modelName(id: string) {
+  return id
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ")
+    .replace(/^Gpt /, "GPT-");
+}
+
 export function PointLive({
   autoStart,
   autoStarted: startedBefore = false,
@@ -59,6 +68,7 @@ export function PointLive({
   const [approval, setApproval] = useState<ScreenApproval>();
   const [microphoneError, setMicrophoneError] = useState("");
   const [caption, setCaption] = useState("");
+  const [control, setControl] = useState<{ model?: string; ms?: number }>({});
   const [muted, setMuted] = useState(false);
   const client = useRef<LiveVoiceClient | null>(null);
   const active = useRef(false);
@@ -97,6 +107,7 @@ export function PointLive({
     setApproval(undefined);
     setMicrophoneError("");
     setCaption("");
+    setControl({});
     setMuted(false);
     setMicReady(false);
     const spaceId = selectedSpaceId();
@@ -172,6 +183,7 @@ export function PointLive({
           setActiveApp(name);
           setCaption("");
         },
+        onControl: (patch) => setControl((current) => ({ ...current, ...patch })),
         onHighlight,
         isActive: () => active.current,
         isMuted: () => false,
@@ -191,6 +203,9 @@ export function PointLive({
       fail();
     }
   }
+
+  const seconds = (ms: number) =>
+    (ms / 1000).toLocaleString(i18n.locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
   if (phase === "idle" && waits)
     return (
@@ -277,6 +292,13 @@ export function PointLive({
           {microphoneError && (
             <p role="status" className="px-2 text-body-sm">
               {microphoneError}
+            </p>
+          )}
+          {phase === "live" && control.model && (
+            <p className="truncate px-2 text-label text-muted-foreground">
+              {control.ms === undefined
+                ? t`Using ${modelName(control.model)}`
+                : t`Using ${modelName(control.model)}, acted in ${seconds(control.ms)} s`}
             </p>
           )}
           {caption && !approval && (
