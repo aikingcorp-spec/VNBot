@@ -370,6 +370,34 @@ describe("tickRoutineWatch", () => {
     ]);
   });
 
+  it("explains an unreachable website entirely in Vietnamese and keeps the stored reason", async () => {
+    const { deps, routine, messages, updateMany } = setup(
+      {},
+      { kind: "http", url: "https://example.com/status", everyMinutes: 5 },
+    );
+    Object.assign(deps.prisma, { user: { findUnique: async () => ({ locale: "vi" }) } });
+    deps.http = {
+      fetch: async () => {
+        throw new Error("offline");
+      },
+      resolveHostname: async () => [{ address: "203.0.113.10", family: 4 }],
+    };
+    await tickRoutineWatch(deps, routine, target, scheduledAt);
+    expect(messages[0]?.blocks).toEqual([
+      {
+        kind: "meta",
+        text: "Tác vụ **Brain check** chưa kiểm tra được trang web. Không kết nối được với trang web. Tôi sẽ tiếp tục kiểm tra.",
+      },
+    ]);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          watchState: expect.objectContaining({ detail: "Could not check the HTTPS endpoint." }),
+        }),
+      }),
+    );
+  });
+
   it("keeps the status code in a Vietnamese retry notice", async () => {
     const { deps, routine, messages } = setup(
       {},
