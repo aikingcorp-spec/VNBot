@@ -166,6 +166,7 @@ export function mcpServerDto(
           row.healthStatus === "ok"
         ? "none"
         : oauth.status,
+    ...(oauth.codingReadOnly ? { codingReadOnly: true } : {}),
     oauthClientId: oauth.clientId,
     // Only someone who can edit the server needs its issuer, whose query may carry a value.
     oauthAuthorizationServer: manageable ? oauth.authorizationServer : null,

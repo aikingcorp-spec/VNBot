@@ -255,7 +255,13 @@ function McpServerScreen({ id }: { id: string }) {
               key="status"
               title={t`Status`}
               value={test.pending ? t`Checking…` : mcpServerStatusLabel(state)}
-              detail={state === "not_working" ? (server.health.message ?? undefined) : undefined}
+              detail={
+                state === "connected" && server.codingReadOnly
+                  ? t`This connection can read coding tasks but cannot start them.`
+                  : state === "not_working"
+                    ? (server.health.message ?? undefined)
+                    : undefined
+              }
             />
             {showTools ? (
               <SettingsRow

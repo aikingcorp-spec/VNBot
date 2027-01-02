@@ -4,6 +4,7 @@ import type {
   OAuthClientInformationMixed,
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
+import { readOnlyCodingGrant } from "../../providers/cloud-agent/t3code/t3code-scopes.js";
 import type { McpOAuthDefaultClients } from "./mcp-oauth-default-clients.js";
 import { defaultClientApplies } from "./mcp-oauth-default-clients.js";
 
@@ -124,6 +125,7 @@ export type McpOAuthSummary = {
   credential: boolean;
   hasBearerToken: boolean;
   hasRequestHeaders?: boolean;
+  codingReadOnly?: boolean;
   /** An operator default client is configured for this server, so no client needs entering. */
   defaultClient: boolean;
 };
@@ -146,9 +148,15 @@ export function summarize(
   defaults: McpOAuthDefaultClients,
   endpoint: string | null,
 ): McpOAuthSummary {
-  const status = material.oauth?.tokens ? "connected" : material.oauth ? "reconnect" : "none";
+  const tokens = material.oauth?.tokens;
+  const expiresAt = accessTokenExpiresAt(material.oauth);
+  const expired = !tokens?.refresh_token && expiresAt !== undefined && Date.now() >= expiresAt;
+  const status = tokens && !expired ? "connected" : material.oauth ? "reconnect" : "none";
   return {
     status,
+    ...(status === "connected" && readOnlyCodingGrant(tokens?.scope)
+      ? { codingReadOnly: true }
+      : {}),
     clientId: material.oauthClient?.client_id ?? null,
     authorizationServer:
       material.oauthClient?.authorization_server ??

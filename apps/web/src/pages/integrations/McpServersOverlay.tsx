@@ -551,6 +551,11 @@ export function McpServersOverlay({
             </p>
           )}
           <McpServerHealthLine health={server.health} checking={testing} />
+          {server.enabled && server.codingReadOnly && server.health.status !== "error" ? (
+            <p className="text-body-sm text-muted-foreground">
+              <Trans>This connection can read coding tasks but cannot start them.</Trans>
+            </p>
+          ) : null}
           {listsTools ? (
             <Button
               ref={server.id === toolView?.serverId ? toolViewFocus : undefined}
