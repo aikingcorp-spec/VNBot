@@ -2,6 +2,7 @@ import type { ModelCatalogEntry, ModelCredential } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import { connectedModelChoices } from "../models/model-providers.js";
 import {
+  botModelKey,
   botModelPick,
   botModelSelection,
   botModelState,
@@ -295,8 +296,9 @@ describe("botModelState", () => {
         me: { ...me, defaultCredentialId: "a" },
         modelKey,
       });
-      expect(state.shownKey).toBe("acme::fast");
-      expect(state.pickedModelKey(state.shownKey)).toBe(expected);
+      // A removed account's pin is not in use on the remaining one, and picking that row saves.
+      expect(state.shownKey).toBe(modelKey.includes("removed") ? modelKey : "acme::fast");
+      expect(state.pickedModelKey("acme::fast")).toBe(expected);
     },
   );
 
@@ -540,7 +542,8 @@ describe("botModelState", () => {
       me: compatibleMe,
       modelKey: "openai-compatible@removed::shared-enabled",
     });
-    expect(removed.pickedModelKey(removed.shownKey)).toBe("");
+    const remaining = removed.choices.find((row) => row.modelId === "shared-enabled")!;
+    expect(removed.pickedModelKey(remaining.key)).toBe("");
   });
 
   it("keeps compatible endpoints distinct while unpinned models follow provider preference", () => {
@@ -664,6 +667,36 @@ describe("botModelState", () => {
     expect(connected.connectableCliProviders).toEqual([]);
   });
 
+  it("marks no model in use for a pin this person cannot use, and saves whichever row they pick", () => {
+    const modelKey = botModelKey({
+      modelProvider: "acme",
+      modelId: "plain",
+      modelCredentialId: null,
+      modelConnectionUnavailable: true,
+    });
+    for (const ids of [["a"], ["a", "b"]]) {
+      const state = botModelState({
+        credentials: ids.map((id) => ({
+          id,
+          provider: "acme",
+          label: id,
+        })) as unknown as ModelCredential[],
+        catalog,
+        me,
+        modelKey,
+      });
+      expect(state.unavailable).toBe(true);
+      expect(state.selectedName).toBeUndefined();
+      expect(state.choices.map((choice) => choice.key)).not.toContain(state.shownKey);
+      const row = state.choices.find((choice) => choice.modelId === "plain")!;
+      expect(state.pickedModelKey(row.key)).toBe(row.key);
+      expect(botModelPick(row.key)).toMatchObject({
+        modelId: "plain",
+        modelCredentialId: ids.length > 1 ? "a" : null,
+      });
+    }
+  });
+
   it("offers the first usable backup that differs from the active model", () => {
     const offer = fallbackModelOffer({
       backups: [
@@ -691,6 +724,103 @@ describe("botModelState", () => {
         modelKey: "",
       }),
     ).toBeNull();
+  });
+
+  it("never answers a pin on a missing account with the same model on another one", () => {
+    const input = {
+      credentials: [{ id: "other", provider: "acme", label: "Other" }] as ModelCredential[],
+      catalog,
+      me: { defaultProvider: "beta", defaultModel: "main" },
+      modelKey: "",
+    };
+    const gone = { provider: "acme", modelId: "plain", credentialId: "gone" };
+    expect(fallbackModelOffer({ ...input, backups: [gone] })).toBeNull();
+    expect(
+      fallbackModelOffer({ ...input, backups: [gone, { ...gone, credentialId: "other" }] }),
+    ).toEqual({ label: "Plain", key: "acme@other::plain" });
+
+    // A chat open since before the account was removed still holds its id.
+    const state = botModelState({ ...input, modelKey: "acme@gone::plain" });
+    expect(state.unavailable).toBe(true);
+    expect(state.choices.map((choice) => choice.key)).not.toContain(state.shownKey);
+    expect(state.pickedModelKey("acme::plain")).toBe("acme::plain");
+    expect(
+      botModelState({ ...input, credentials: [], modelKey: "acme@gone::plain", loaded: false })
+        .unavailable,
+    ).toBe(false);
+  });
+
+  it("says when the bot's own account has to be signed in to again", () => {
+    const input = {
+      credentials: [
+        { id: "a", provider: "acme", label: "A", reconnectRequired: true },
+        { id: "b", provider: "acme", label: "B" },
+      ] as unknown as ModelCredential[],
+      catalog,
+      me,
+    };
+    const state = botModelState({ ...input, modelKey: "acme@a::fast" });
+    expect(state).toMatchObject({ issue: { kind: "signIn" }, shownKey: "acme@a::fast" });
+    expect(botModelState({ ...input, modelKey: "acme@b::fast" }).issue).toBeUndefined();
+  });
+
+  it("says what answers for a model with no connection, only while that model is the saved one", () => {
+    const missing = { provider: "gone", modelId: "own", status: "missing" as const };
+    const account = { ...me, defaultCredentialId: "a", unconnectedBotModels: [missing] };
+    const input = {
+      credentials: [{ id: "a", provider: "acme", label: "A" }] as ModelCredential[],
+      catalog,
+      me: account,
+      modelKey: "gone::own",
+    };
+    expect(botModelState(input).issue).toEqual({
+      kind: "main",
+      provider: "acme",
+      modelId: "fast",
+    });
+    expect(botModelState({ ...input, modelKey: "acme::plain" }).issue).toBeUndefined();
+    expect(botModelState({ ...input, modelKey: "" }).issue).toBeUndefined();
+    expect(botModelState({ ...input, me: { ...account, needsModel: true } }).issue).toEqual({
+      kind: "nothing",
+    });
+    // The main model waits for a new sign-in too, so it is not promised.
+    expect(
+      botModelState({
+        ...input,
+        credentials: [{ ...input.credentials[0]!, reconnectRequired: true }],
+      }).issue,
+    ).toEqual({ kind: "nothing" });
+    expect(
+      botModelState({
+        ...input,
+        me: { ...account, unconnectedBotModels: [{ ...missing, status: "sign_in" as const }] },
+      }).issue,
+    ).toEqual({ kind: "signIn" });
+  });
+
+  it("skips a backup whose sign-in expired instead of moving the bot to it", () => {
+    const expired = { provider: "beta", modelId: "smart", credentialId: "expired" };
+    const input = {
+      credentials: [
+        ...credentials,
+        { id: "expired", provider: "beta", label: "Old", reconnectRequired: true },
+        { id: "working", provider: "beta", label: "New" },
+      ] as unknown as ModelCredential[],
+      catalog: [
+        ...catalog,
+        { provider: "beta", id: "smart", label: "Smart" },
+      ] as unknown as ModelCatalogEntry[],
+      me,
+      modelKey: "",
+    };
+    // The working account of the same provider was not chosen, so it is not offered in its place.
+    expect(fallbackModelOffer({ ...input, backups: [expired] })).toBeNull();
+    expect(
+      fallbackModelOffer({
+        ...input,
+        backups: [expired, { provider: "acme", modelId: "plain" }],
+      }),
+    ).toEqual({ label: "Plain", key: "acme::plain" });
   });
 
   it("preserves a creditOfferingId backup even when a personal connection offers the same model", () => {

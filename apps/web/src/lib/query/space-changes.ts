@@ -55,6 +55,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["approvalRules", "effective"],
     ["autoReview", "get"],
     ["spaceSettings", "overrides"],
+    ["models", "backups"],
     ["models", "credentials"],
     ["models", "forRole"],
     ["models", "list"],

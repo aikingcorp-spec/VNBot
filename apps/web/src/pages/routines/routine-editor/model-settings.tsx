@@ -23,6 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { RoutineDraftState } from "../../../lib/routines/routine-draft";
+import { lockedModelName, useMemberLimits } from "../../../lib/spaces/space-policy";
 
 /** The advanced popover that picks a model and thinking level for this routine. */
 export function RoutineModelSettings({
@@ -43,6 +44,9 @@ export function RoutineModelSettings({
   const queries = useSpaceQueries();
   const credentials = useQuery(queries.models.credentials.queryOptions()).data ?? [];
   const catalog = (useQuery(queries.models.list.queryOptions()).data ?? []).map(localizeModelEntry);
+  // The Space runs every routine on this model; the saved one applies again once it is unlocked.
+  const locked = useMemberLimits().model;
+  const lockedLabel = lockedModelName(locked, catalog);
   const modelOptions = connectedModelChoices(credentials, catalog, { connectedOnly: true });
   const selectedModel = draft.modelKey ? parseModelOptionKey(draft.modelKey) : null;
   const selectedEntry = selectedModel
@@ -78,7 +82,7 @@ export function RoutineModelSettings({
         }
       >
         <SlidersHorizontal />
-        {draft.modelKey || (!draft.watch && (draft.inChat || draft.useComputer)) ? (
+        {(draft.modelKey && !locked) || (!draft.watch && (draft.inChat || draft.useComputer)) ? (
           <span
             aria-hidden
             className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-muted-foreground"
@@ -92,19 +96,30 @@ export function RoutineModelSettings({
           </FieldLabel>
           <OptionSelect
             id={`${fieldId}-model`}
-            value={draft.modelKey}
+            value={locked ? "locked" : draft.modelKey}
+            disabled={Boolean(locked)}
             onValueChange={(modelKey) => onChange({ ...draft, modelKey, thinkingLevel: "" })}
-            options={[
-              { value: "", label: t`Bot's model` },
-              ...(draft.modelKey && !modelOptions.some((option) => option.key === draft.modelKey)
-                ? [{ value: draft.modelKey, label: selectedModel?.modelId ?? draft.modelKey }]
-                : []),
-              ...modelOptions.map((option) => ({ value: option.key, label: option.label })),
-            ]}
+            options={
+              lockedLabel
+                ? [{ value: "locked", label: lockedLabel }]
+                : [
+                    { value: "", label: t`Bot's model` },
+                    ...(draft.modelKey &&
+                    !modelOptions.some((option) => option.key === draft.modelKey)
+                      ? [{ value: draft.modelKey, label: selectedModel?.modelId ?? draft.modelKey }]
+                      : []),
+                    ...modelOptions.map((option) => ({ value: option.key, label: option.label })),
+                  ]
+            }
           />
+          {locked ? (
+            <p className="text-body-sm text-muted-foreground">
+              <Trans>Set by this Space</Trans>
+            </p>
+          ) : null}
         </Field>
 
-        {thinkingOptions.length ? (
+        {thinkingOptions.length && !locked ? (
           <Field>
             <FieldLabel
               htmlFor={`${fieldId}-thinking`}

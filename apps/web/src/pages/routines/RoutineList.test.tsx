@@ -87,6 +87,13 @@ it.each([false, true])(
   },
 );
 
+it("names the model the Space locks in place of a routine's own", async () => {
+  const own = { ...routine(1), modelProvider: "acme", modelId: "own-model" };
+  await render({ routines: [own], lockedModel: "Space model" });
+  expect(container.textContent).toContain("Space model");
+  expect(container.textContent).not.toContain("own-model");
+});
+
 it("keeps a closed private chat out of Run now and shows how to reopen it", async () => {
   const { onRun } = await render({ routines: [{ ...routine(1), reason: "private_chat" }] });
   const action = container.querySelector<HTMLButtonElement>('[aria-label="Run now"]')!;

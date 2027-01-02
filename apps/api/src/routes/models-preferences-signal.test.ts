@@ -75,6 +75,46 @@ describe("models preference change signals", () => {
     );
   });
 
+  it("signals account preferences after saving only fallbacks", async () => {
+    const publishSpaceChange = vi.fn(async () => {});
+    const roleTable = {
+      findMany: vi.fn(async () => []),
+      deleteMany: vi.fn(async () => ({ count: 1 })),
+      createMany: vi.fn(async () => ({ count: 0 })),
+    };
+    const tables = {
+      userModelRoleChoice: roleTable,
+      spaceModelRoleChoice: roleTable,
+      $queryRaw: vi.fn(async () => [{ locked: 1 }]),
+      $executeRaw: vi.fn(async () => 0),
+    };
+    const client = createRouterClient(
+      createRouter({
+        prisma: {
+          space: unpausedSpace,
+          deploymentSettings: { findUnique: async () => null },
+          userModelPreference: { findMany: async () => [], findFirst: async () => null },
+          userModelCredential: { findMany: async () => [], findFirst: async () => null },
+          spaceMember: { findUnique: async () => null, findFirst: async () => null },
+          ...tables,
+          $transaction: vi.fn(async (work: (client: typeof tables) => Promise<unknown>) =>
+            work(tables),
+          ),
+        },
+        env: {},
+        events: { publishSpaceChange },
+      } as unknown as RouterDeps),
+      { context: { actor } },
+    );
+
+    await client.models.setRole({ role: "approval", scope: "account", backups: [] });
+
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      accountPreferencesChangesScope(actor.userId),
+      "preferences",
+    );
+  });
+
   it("signals account preferences after changing a media model", async () => {
     const publishSpaceChange = vi.fn(async () => {});
     const credential = {

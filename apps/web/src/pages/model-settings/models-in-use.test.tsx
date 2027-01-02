@@ -146,6 +146,50 @@ async function pick(label: string, option: string) {
   );
 }
 
+it("names what answers for bots whose own model is not connected, without asking per bot", async () => {
+  const requests = vi.spyOn(globalThis, "fetch");
+  clients.a.me.mockResolvedValue({
+    defaultProvider: "openrouter",
+    defaultModel: "mini",
+    unconnectedBotModels: [{ provider: "gone", modelId: "own", status: "missing" }],
+  });
+  const gone = { modelProvider: "gone", modelId: "own" };
+  clients.a["bots/list"].mockResolvedValue([
+    bot("one", "Archie", gone),
+    bot("two", "Inbox", gone),
+    bot("three", "Scout", { modelProvider: "openrouter", modelId: "chat" }),
+  ]);
+  await render("space");
+  await open();
+  const notes = [...host.querySelectorAll('[data-testid="models-in-use-note"]')];
+  expect(notes.map((note) => note.textContent)).toEqual([
+    expect.stringContaining("This bot uses Mini for now"),
+    expect.stringContaining("This bot uses Mini for now"),
+  ]);
+  expect(requests.mock.calls.length).toBeGreaterThan(0);
+  const paths = requests.mock.calls.map(([request]) => new URL((request as Request).url).pathname);
+  expect(new Set(paths).size).toBe(paths.length);
+});
+
+it("says when a bot's connection is unavailable and lets its own model be chosen again", async () => {
+  clients.a["bots/list"].mockResolvedValue([
+    bot("one", "Archie", {
+      modelProvider: "openrouter",
+      modelId: "chat",
+      modelConnectionUnavailable: true,
+    }),
+  ]);
+  await render("space");
+  await open();
+  expect(host.querySelector('[data-testid="models-in-use-note"]')?.textContent).toContain(
+    "This bot can’t answer",
+  );
+  await pick("Change model for Archie", "Chat");
+  expect(clients.a["bots/update"]).toHaveBeenCalledWith(
+    expect.objectContaining({ botId: "one", modelProvider: "openrouter", modelId: "chat" }),
+  );
+});
+
 it("keeps an inherited shared model distinct from a personal connection", async () => {
   const provider = "openai-compatible";
   clients.a.me.mockResolvedValue({

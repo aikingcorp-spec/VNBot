@@ -25,10 +25,12 @@ export function isFirstModelConnection(
   return scope === "account" && needsModel === true && connectionCount === 0;
 }
 
+type ModelRolePatch = Partial<ModelRoleSettings> & { expectedBackups?: string[] };
+
 export interface ModelRoleTransport {
   load(): Promise<ModelRoleView>;
   catalog(): Promise<ModelCatalogEntry[]>;
-  save(patch: Partial<ModelRoleSettings>): Promise<ModelRoleView>;
+  save(patch: ModelRolePatch): Promise<ModelRoleView>;
 }
 export type ModelRoleState = {
   settings: ModelRoleView | null;
@@ -83,15 +85,16 @@ export function createModelRoleSettings(
         });
     }
   }
+  function load() {
+    const current = ++generation;
+    publish({ busy: true, error: null });
+    loading = fetchSettings(current);
+    return loading;
+  }
   return {
     subscribe: listeners.subscribe,
     snapshot: () => state,
-    load() {
-      const current = ++generation;
-      publish({ busy: true, error: null });
-      loading = fetchSettings(current);
-      return loading;
-    },
+    load,
     /** A function patch reads the settings as they are once any in-flight load settles. */
     async save(
       update:
@@ -106,16 +109,21 @@ export function createModelRoleSettings(
       if (state.busy || state.stale || !state.settings) return;
       const patch = typeof update === "function" ? update(state.settings) : update;
       if (!Object.keys(patch).length) return;
+      // The list the person saw. An earlier edit's answer can already hold another device's change.
+      const expectedBackups = state.settings.backups.map(modelRoleChoiceKey);
       const current = generation;
       publish({ settings: { ...state.settings, ...patch }, error: null });
       const queue = pendingWrites.get(scopeKey) ?? { tail: Promise.resolve(), failures: 0 };
       const failures = queue.failures;
+      let conflict: string | undefined;
       const write = queue.tail.then(async () => {
         if (failures !== queue.failures) return;
         try {
-          confirmed = await transport.save(patch);
+          confirmed = await transport.save(patch.backups ? { ...patch, expectedBackups } : patch);
         } catch (error) {
           queue.failures += 1;
+          if (error instanceof Error && "code" in error && error.code === "CONFLICT")
+            conflict = error.message;
           if (current === generation)
             publish({
               settings: confirmed,
@@ -130,6 +138,11 @@ export function createModelRoleSettings(
         pendingWrites.delete(scopeKey);
         if (current === generation && failures === queue.failures && confirmed)
           publish({ settings: confirmed });
+      }
+      // The list shown is not the saved one any more: show that, and why the change was not kept.
+      if (conflict !== undefined) {
+        await load();
+        if (!state.error) publish({ error: conflict });
       }
     },
   };

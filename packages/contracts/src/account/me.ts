@@ -76,6 +76,21 @@ export const MeSchema = z.object({
   /** The member's own connection the default model runs on. Absent from older servers. */
   defaultModelSource: z.enum(["personal", "space-owner", "credits", "deployment"]).optional(),
   defaultCredentialId: z.string().nullable().optional(),
+  /**
+   * Models that bots in this Space keep as their own, on no fixed connection, and that cannot run
+   * for this member: with no connection the main model answers, or none does. Listed by model, so
+   * the answer never belongs to a newer choice. Absent when there are none, while the Space locks a
+   * model, and from older servers.
+   */
+  unconnectedBotModels: z
+    .array(
+      z.object({
+        provider: z.string(),
+        modelId: z.string(),
+        status: z.enum(["missing", "sign_in"]),
+      }),
+    )
+    .optional(),
   /** Provider the active default runs on with the server's own credentials, without a key. */
   hostCredentialProvider: z.string().nullable(),
   /** Kind of those credentials, e.g. "AWS IAM"; set with hostCredentialProvider. */

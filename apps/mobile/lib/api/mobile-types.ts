@@ -72,6 +72,7 @@ export type MobileMe = Pick<
   | "defaultProvider"
   | "defaultModel"
   | "defaultCredentialId"
+  | "unconnectedBotModels"
   | "hostCredentialProvider"
   | "hostCredentialSource"
   | "needsModel"

@@ -8,7 +8,8 @@ export async function backupInUse(
   scope: { userId: string; botId: string },
 ): Promise<BackupInUse | null> {
   const run = await prisma.run.findFirst({
-    where: { ...scope, modelId: { not: null } },
+    // A backup is recorded when it takes over, so only finished work proves that it did the job.
+    where: { ...scope, modelId: { not: null }, status: "completed" },
     orderBy: { createdAt: "desc" },
     select: { modelProvider: true, modelId: true, backupReason: true },
   });

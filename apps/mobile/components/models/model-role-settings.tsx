@@ -52,6 +52,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from "react-native";
 import type { RpcArgs } from "../../lib/api/api";
 import { captureApiRequestContext, currentApiBase, rpc } from "../../lib/api/api";
+import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import type { ModelPickerRequest } from "../../lib/models/model-picker-selection";
 import { useLiveModelPicker } from "../../lib/models/model-picker-selection";
@@ -218,6 +219,8 @@ export function ModelRoleSettings({
   useEffect(() => {
     void controller.load();
   }, [controller, credentials, organizationId]);
+  // Another device may have saved this list.
+  useSpaceChanges("preferences", controller.load, true);
   const selectOrganization = useSave({
     target: { scope: "space", spaceId },
     save: (id: string | null, sendSave) =>
@@ -440,7 +443,15 @@ export function ModelRoleSettings({
     </Text>
   );
   return (
-    <SettingsGroup accessibilityLabel={title} label={hideHeading ? undefined : title}>
+    <SettingsGroup
+      accessibilityLabel={title}
+      label={hideHeading ? undefined : title}
+      footer={
+        organizationId
+          ? t`Fallbacks don’t take over by themselves while you use the organization’s AI, only after you switch to your own AI.`
+          : undefined
+      }
+    >
       {organizationId && settings ? (
         <View key="organization" style={rowMenuStyles.row}>
           <View style={rowMenuStyles.content}>

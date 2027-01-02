@@ -17,7 +17,7 @@ import {
   withBotUserComputer,
 } from "@rakazo/contracts";
 import { botModelKey, botModelState, composerDraftKey } from "@rakazo/core";
-import { backupInUseText } from "@rakazo/i18n/backup-in-use";
+import { botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
@@ -43,7 +43,7 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import { rpcForSpace } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
-import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { lockedModelName, useMemberLimits } from "../../../lib/spaces/space-policy";
 import { ROUTINE_PREVIEW_COUNT, RoutineList } from "../../routines/RoutineList";
 import { PanelHeader } from "../panel-header";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
@@ -134,7 +134,7 @@ export function BotSettings({
   onViewChange?: (view: BotPanelView) => void;
   onClose?: () => void;
   computer?: ReactNode;
-  routines?: Omit<ComponentProps<typeof RoutineList>, "preview">;
+  routines?: Omit<ComponentProps<typeof RoutineList>, "preview" | "lockedModel">;
   focusModel?: number;
   onSave: (patch: {
     name?: string;
@@ -341,6 +341,7 @@ export function BotSettings({
       setNotifyOnFinish,
     });
 
+  const localizedCatalog = catalog.map(localizeModelEntry);
   const {
     selectedModel,
     shownKey,
@@ -350,23 +351,22 @@ export function BotSettings({
     defaultThinkingLevel,
     pickedModelKey,
     savedThinkingLevel,
+    issue,
   } = botModelState({
     credentials,
-    catalog: catalog.map(localizeModelEntry),
+    catalog: localizedCatalog,
     me,
     modelKey,
+    loaded: modelMetaReady,
   });
   const lockedModel = useMemberLimits().model;
-  const lockedModelLabel = lockedModel
-    ? (catalog
-        .map(localizeModelEntry)
-        .find(
-          (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
-        )?.label ?? lockedModel.modelId)
-    : undefined;
+  const lockedModelLabel = lockedModelName(lockedModel, localizedCatalog);
 
-  // The chosen model stays selected; this says what answered in its place.
-  const backupNote = backupInUseText(backup, catalog.map(localizeModelEntry));
+  // A model the Space locks is what runs, and a new pick has answered nothing yet.
+  const modelNote =
+    lockedModel || modelKey !== botModelKey(bot)
+      ? undefined
+      : botModelNote({ issue, backup, catalog: localizedCatalog });
 
   async function executeSave(
     patchOverrides?: BotSettingsPatch & { baseDisabledBuiltinTools?: string[] },
@@ -636,7 +636,9 @@ export function BotSettings({
           {headerButtons}
         </PanelHeader>
       ) : null}
-      {view === "routines" && routines ? <RoutineList {...routines} /> : null}
+      {view === "routines" && routines ? (
+        <RoutineList {...routines} lockedModel={lockedModelLabel} />
+      ) : null}
       {view === "pages" ? <PagesList botId={bot.id} /> : null}
       {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}
       <div hidden={view !== "settings"}>
@@ -772,7 +774,12 @@ export function BotSettings({
                 ) : null
               }
             >
-              <RoutineList {...routines} preview previewVisible={view === "settings"} />
+              <RoutineList
+                {...routines}
+                lockedModel={lockedModelLabel}
+                preview
+                previewVisible={view === "settings"}
+              />
             </PanelSection>
           ) : null}
           <PagesList botId={bot.id} preview={{ onOpenAll: () => onViewChange?.("pages") }} />
@@ -807,7 +814,7 @@ export function BotSettings({
                 ids={ids}
                 containerRef={modelRef}
                 locked={lockedModelLabel}
-                note={backupNote}
+                note={modelNote}
                 choices={modelChoices}
                 connectProviders={connectableCliProviders}
                 onConnectProvider={onConnectProvider}

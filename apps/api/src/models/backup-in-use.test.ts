@@ -14,6 +14,8 @@ it("names the backup that answered the person's latest run, and nothing once the
     reason: "limit",
   });
   expect(findFirst.mock.calls[0]?.[0].where).toMatchObject(scope);
+  // A backup that took over and then failed or was stopped did not do the job.
+  expect(findFirst.mock.calls[0]?.[0].where).toMatchObject({ status: "completed" });
 
   findFirst.mockResolvedValue({ modelProvider: "a", modelId: "main", backupReason: null });
   expect(await backupInUse(prisma, scope)).toBeNull();

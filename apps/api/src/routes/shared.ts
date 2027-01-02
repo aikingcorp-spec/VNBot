@@ -46,6 +46,7 @@ import {
   teamComputerConfigured,
 } from "../computers/computer-provider-config.js";
 import { isGuestOnlyUser } from "../local-presence.js";
+import { readUnconnectedBotModels } from "../models/unconnected-bot-models.js";
 import type { RouterDeps } from "../router.js";
 
 export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
@@ -58,42 +59,51 @@ function hostCredentials(active: boolean, provider: string) {
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   const admins = deps.env.adminEmails ?? [];
-  const [user, setup, localMcpAdmin, ownerUserId, guestOnly, meetingsEnabled, configured] =
-    await Promise.all([
-      deps.prisma.user.findUniqueOrThrow({
-        where: { id: actor.userId },
-        select: {
-          ...adminSelect,
-          createdAt: true,
-          dismissedChangelogIds: true,
-          shortReplies: true,
-          name: true,
-          timezone: true,
-          locale: true,
-          botAvatarSet: true,
-          ...chatPreferencesSelect,
-          notificationSounds: true,
-          openLinksWithoutPrompt: true,
-          chatSuggestions: true,
-          unifiedInbox: true,
-          labs: true,
-          guidedOnboarding: true,
-          signupSurvey: { select: { userId: true } },
-          signupSurface: true,
-          billingTrialUsedAt: true,
-        },
-      }),
-      modelSetup(deps, actor),
-      isLocalMcpAdmin(deps, actor.userId),
-      typeof deps.prisma.member?.findFirst === "function"
-        ? machineOwnerUserId(deps.prisma)
-        : Promise.resolve(null),
-      typeof deps.prisma.member?.findMany === "function"
-        ? isGuestOnlyUser(deps.prisma, actor.userId)
-        : Promise.resolve(false),
-      deps.meetings?.visible(actor),
-      hasServerAdmin(deps.prisma, admins),
-    ]);
+  const [
+    user,
+    setup,
+    localMcpAdmin,
+    ownerUserId,
+    guestOnly,
+    meetingsEnabled,
+    configured,
+    unconnectedBotModels,
+  ] = await Promise.all([
+    deps.prisma.user.findUniqueOrThrow({
+      where: { id: actor.userId },
+      select: {
+        ...adminSelect,
+        createdAt: true,
+        dismissedChangelogIds: true,
+        shortReplies: true,
+        name: true,
+        timezone: true,
+        locale: true,
+        botAvatarSet: true,
+        ...chatPreferencesSelect,
+        notificationSounds: true,
+        openLinksWithoutPrompt: true,
+        chatSuggestions: true,
+        unifiedInbox: true,
+        labs: true,
+        guidedOnboarding: true,
+        signupSurvey: { select: { userId: true } },
+        signupSurface: true,
+        billingTrialUsedAt: true,
+      },
+    }),
+    modelSetup(deps, actor),
+    isLocalMcpAdmin(deps, actor.userId),
+    typeof deps.prisma.member?.findFirst === "function"
+      ? machineOwnerUserId(deps.prisma)
+      : Promise.resolve(null),
+    typeof deps.prisma.member?.findMany === "function"
+      ? isGuestOnlyUser(deps.prisma, actor.userId)
+      : Promise.resolve(false),
+    deps.meetings?.visible(actor),
+    hasServerAdmin(deps.prisma, admins),
+    readUnconnectedBotModels(deps, actor),
+  ]);
   const admin = isVerifiedAdmin(admins, user);
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
@@ -137,6 +147,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     defaultCredentialId:
       setup.main?.credential?.userId === actor.userId ? setup.main.credential.id : null,
     defaultModelSource: defaultModelSource(setup, actor),
+    ...(unconnectedBotModels.length ? { unconnectedBotModels } : {}),
     // Set only while the active default is the deployment's own, running on host credentials.
     ...hostCredentials(
       !setup.main &&
@@ -430,6 +441,8 @@ function defaultModelSource(
     if (!setup.hasDeployment || !setup.model) return undefined;
     return setup.settings?.modelCreditsEnabled && setup.creditsAvailable ? "credits" : "deployment";
   }
+  // The organization pays for its own connection, which none of the sources below names.
+  if (setup.main.organizationConnectionId) return undefined;
   const owner = setup.main.credential?.userId;
   if (owner) return owner === actor.userId ? "personal" : "space-owner";
   return !setup.main.credentialId && !setup.main.credential ? "credits" : undefined;

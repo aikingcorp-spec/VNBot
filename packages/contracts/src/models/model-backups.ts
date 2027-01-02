@@ -451,6 +451,7 @@ export function sameBackupChoices(left: ModelBackupChoice[], right: ModelBackupC
   );
 }
 
+/** The backup that did a bot's latest work, and why the main model did not. */
 export const BackupInUseSchema = z.object({
   provider: z.string(),
   modelId: z.string(),

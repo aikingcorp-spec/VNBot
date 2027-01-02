@@ -1,12 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, ThinkingLevel } from "@rakazo/contracts";
+import type { Bot, ModelRoleChoice, ThinkingLevel } from "@rakazo/contracts";
 import {
   botModelKey,
   botModelPick,
   botModelState,
   fallbackModelOffer,
   hasWarmPromptCache,
+  modelMark,
 } from "@rakazo/core";
+import { backupModelName, botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import {
@@ -140,6 +142,7 @@ export function ComposerModelPicker({
       ? restoreModel.input?.key
       : undefined;
   const modelPending = pendingModel !== undefined;
+  const localizedCatalog = catalog.map(localizeModelEntry);
   const {
     shownKey,
     selectedProvider,
@@ -152,12 +155,17 @@ export function ComposerModelPicker({
     pickedModelKey,
     savedThinkingLevel,
     nothingConnected,
+    unavailable,
+    issue,
   } = botModelState({
     credentials,
-    catalog: catalog.map(localizeModelEntry),
+    catalog: localizedCatalog,
     me,
     modelKey: pendingModel ?? savedKey,
   });
+  // The button names what answers now; the list keeps the bot's own model checked.
+  const standIn = issue?.kind === "main" ? issue : undefined;
+  const standInName = standIn && backupModelName(standIn, localizedCatalog);
   // A new model starts on its default level, so the saved one shows only while the model stays.
   const thinking: ThinkingLevel | null = modelPending
     ? null
@@ -195,9 +203,10 @@ export function ComposerModelPicker({
       choices={choices}
       value={shownKey}
       // The button names the model alone; the list keeps each row's full name.
-      selectedLabel={selectedName}
-      mark={selectedMark}
-      detail={shownThinking}
+      selectedLabel={standInName ?? selectedName}
+      mark={standIn ? modelMark({ ...standIn, modelLabel: standInName }) : selectedMark}
+      detail={standIn ? undefined : shownThinking}
+      note={botModelNote({ issue, catalog: localizedCatalog })}
       disabled={busy}
       open={open}
       onOpenChange={onOpenChange}
@@ -217,9 +226,9 @@ export function ComposerModelPicker({
       onChange={(key) => {
         const saved = pickedModelKey(key);
         if (saved !== undefined) {
-          pendingUndo.current = cacheWarm
-            ? { key: savedKey, thinkingLevel: bot.thinkingLevel }
-            : null;
+          // A connection this person cannot use cannot be put back either.
+          pendingUndo.current =
+            cacheWarm && !unavailable ? { key: savedKey, thinkingLevel: bot.thinkingLevel } : null;
           saveModel.run(saved);
         }
       }}
@@ -231,7 +240,7 @@ export function ComposerModelPicker({
       staysOpen={(key) =>
         botModelState({
           credentials,
-          catalog: catalog.map(localizeModelEntry),
+          catalog: localizedCatalog,
           me,
           modelKey: key,
         }).thinkingLevels.length > 0
@@ -291,19 +300,39 @@ export function ModelFallbackButton({
   const credentialsRead = useQuery(queries.models.credentials.queryOptions());
   const catalogRead = useQuery(queries.models.list.queryOptions());
   const accountRead = useQuery(queries.me.queryOptions());
+  const { data: credentials } = credentialsRead;
+  const { data: catalog } = catalogRead;
+  const { data: me } = accountRead;
+  const offerFrom = (backups: ModelRoleChoice[] | undefined) =>
+    backups && credentials && catalog && me
+      ? fallbackModelOffer({
+          backups,
+          credentials,
+          catalog: catalog.map(localizeModelEntry),
+          me,
+          modelKey: botModelKey(bot),
+        })
+      : null;
   const switchAndRetry = useSave({
-    save: (key: string, client) => client.bots.update({ botId: bot.id, ...botModelPick(key) }),
-    stale: [queries.bots.list.key()],
+    // The list is asked again first: a backup removed since must not receive this chat.
+    save: async (key: string, client) =>
+      offerFrom(await client.models.backups())?.key === key
+        ? client.bots.update({ botId: bot.id, ...botModelPick(key) })
+        : null,
+    stale: [queries.bots.list.key(), queries.models.backups.key()],
     onSaved: (updated) => {
+      if (!updated) {
+        toast.error(t`Your backup AIs changed. Check the button, then try again.`);
+        return;
+      }
       onBotSaved(updated);
       onRetryRun();
     },
     onFailed: (error: Error) => toast.error(errorText(error, t`Could not switch model`)),
   });
 
-  const failed = [backupsRead, credentialsRead, catalogRead, accountRead].filter(
-    (read) => read.isError,
-  );
+  const reads = [backupsRead, credentialsRead, catalogRead, accountRead];
+  const failed = reads.filter((read) => read.isError);
   if (failed.length > 0) {
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -324,21 +353,11 @@ export function ModelFallbackButton({
     );
   }
 
-  const { data: backups } = backupsRead;
-  const { data: credentials } = credentialsRead;
-  const { data: catalog } = catalogRead;
-  const { data: me } = accountRead;
+  // While any of them is read again, the offer may name a backup that is already gone.
   const offer =
-    backups && credentials && catalog && me
-      ? fallbackModelOffer({
-          backups,
-          credentials,
-          catalog: catalog.map(localizeModelEntry),
-          me,
-          modelKey: botModelKey(bot),
-        })
-      : null;
-
+    !switchAndRetry.pending && reads.some((read) => read.isFetching)
+      ? null
+      : offerFrom(backupsRead.data);
   if (!offer) return fallback;
   const { label: model } = offer;
   return (

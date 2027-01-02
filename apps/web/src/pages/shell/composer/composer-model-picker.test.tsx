@@ -2,6 +2,8 @@
 
 import { i18n } from "@lingui/core";
 import type { Bot } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
+import { toast } from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -34,6 +36,7 @@ vi.mock("../../../lib/query/rpc", () => {
 });
 
 const { rpc } = await import("../../../lib/query/rpc");
+const { spaceChanged } = await import("../../../lib/query/space-changes");
 const { ComposerModelPicker, ModelFallbackButton } = await import("./composer-model-picker");
 
 const bot = {
@@ -165,11 +168,71 @@ describe("ComposerModelPicker", () => {
     });
   });
 
+  it("stops showing a pin on another account when its own was removed elsewhere", async () => {
+    vi.mocked(rpc.models.credentials).mockResolvedValueOnce([
+      { id: "a", provider: "acme", label: "A" },
+      { id: "b", provider: "acme", label: "B" },
+    ] as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <ComposerModelPicker
+            bot={{ ...bot, modelProvider: "acme", modelId: "smart", modelCredentialId: "a" }}
+            onSaved={vi.fn()}
+            onConnect={vi.fn()}
+            open
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    const name = () => container.querySelector("button")?.getAttribute("aria-label");
+    await vi.waitFor(() => expect(name()).toBe("Model: Smart"));
+    // The signal another device's disconnect sends; the bot this chat holds is not read again.
+    vi.mocked(rpc.models.credentials).mockResolvedValueOnce([
+      { id: "b", provider: "acme", label: "B" },
+    ] as never);
+    await act(async () => spaceChanged("preferences", client));
+    await vi.waitFor(() => expect(name()).toBe("Model: Choose a model"));
+    expect(document.querySelector('[data-testid="model-note"]')?.textContent).toContain(
+      "This bot can’t answer",
+    );
+  });
+
+  it("names the AI that answers while the bot's own has no connection, and says why", async () => {
+    vi.mocked(rpc.me).mockResolvedValueOnce({
+      defaultProvider: "acme",
+      defaultModel: "fast",
+      unconnectedBotModels: [{ provider: "gone", modelId: "own-model", status: "missing" }],
+    } as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <ComposerModelPicker
+            bot={{ ...bot, modelProvider: "gone", modelId: "own-model" }}
+            onSaved={vi.fn()}
+            onConnect={vi.fn()}
+            open
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="model-note"]')?.textContent).toContain(
+        "This bot uses Fast for now because its own AI isn’t connected.",
+      ),
+    );
+    expect(container.querySelector("button")?.getAttribute("aria-label")).toBe("Model: Fast");
+  });
+
   it("saves the offered backup model before retrying the failed reply", async () => {
     const onSaved = vi.fn();
     const onRetryRun = vi.fn();
     const updated = { ...bot, modelProvider: "acme", modelId: "smart" };
-    vi.mocked(rpc.models.backups).mockResolvedValueOnce([{ provider: "acme", modelId: "smart" }]);
+    vi.mocked(rpc.models.backups)
+      .mockResolvedValueOnce([{ provider: "acme", modelId: "smart" }])
+      .mockResolvedValueOnce([{ provider: "acme", modelId: "smart" }]);
     vi.mocked(rpc.bots.update).mockResolvedValueOnce(updated);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     act(() =>
@@ -185,6 +248,38 @@ describe("ComposerModelPicker", () => {
     await vi.waitFor(() => expect(onRetryRun).toHaveBeenCalledOnce());
     expect(onSaved).toHaveBeenCalledWith(updated);
     expect(onSaved).toHaveBeenCalledBefore(onRetryRun);
+  });
+
+  it("does not switch to a backup removed elsewhere, before or after the button refreshes", async () => {
+    vi.mocked(rpc.bots.update).mockClear();
+    const onRetryRun = vi.fn();
+    const smart = [{ provider: "acme", modelId: "smart" }];
+    vi.mocked(rpc.models.backups).mockResolvedValueOnce(smart);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <ModelFallbackButton bot={bot} onBotSaved={vi.fn()} onRetryRun={onRetryRun} />
+        </QueryClientProvider>,
+      ),
+    );
+    const button = () => container.querySelector("button");
+    await vi.waitFor(() => expect(button()).not.toBeNull());
+    // Removed on the phone, and the signal has not arrived: the click asks again and saves nothing.
+    vi.mocked(rpc.models.backups).mockResolvedValueOnce([]).mockResolvedValueOnce(smart);
+    act(() => button()?.click());
+    await vi.waitFor(() => expect(rpc.models.backups).toHaveBeenCalled());
+    await vi.waitFor(() => expect(button()?.disabled).toBe(false));
+    expect(rpc.bots.update).not.toHaveBeenCalled();
+    expect(onRetryRun).not.toHaveBeenCalled();
+    // While the signal's refresh is on its way there is nothing to click.
+    const answer = deferred<never[]>();
+    vi.mocked(rpc.models.backups).mockReturnValueOnce(answer.promise);
+    await act(async () => void spaceChanged("preferences", client));
+    await vi.waitFor(() => expect(button()).toBeNull());
+    await act(async () => answer.resolve([]));
+    expect(button()).toBeNull();
+    toast.dismiss();
   });
 
   it("keeps ordinary retry available when the backup read fails and checks again on request", async () => {

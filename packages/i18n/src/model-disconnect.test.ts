@@ -38,6 +38,22 @@ describe("modelDisconnectWarning", () => {
     ).toBe("Inbox, Morning digest may stop until you reconnect.");
   });
 
+  it("says which bots move to the main AI and which stop when the last connection goes", () => {
+    expect(
+      modelDisconnectWarning({
+        ...unused,
+        usedBy: ["Inbox", "Morning digest"],
+        usedByTotal: 2,
+        lastConnection: {
+          fallsBack: { names: ["Inbox"], total: 1 },
+          stops: { names: ["Digest", "Report", "Scout"], total: 5 },
+        },
+      }),
+    ).toBe(
+      "Inbox will use the main AI instead. Digest, Report, Scout and 2 more may stop until you choose an AI for them again.",
+    );
+  });
+
   it("warns without naming pins when another connection remains", () => {
     expect(modelDisconnectWarning({ ...unused, usedByTotal: 2 })).toBe(
       "Bots and routines that rely on this connection may stop.",

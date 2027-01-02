@@ -98,6 +98,7 @@ function finishedOneShot(routine: Routine): boolean {
 
 export function RoutineList({
   routines,
+  lockedModel,
   loaded,
   runningRoutineId,
   onCreate,
@@ -112,6 +113,8 @@ export function RoutineList({
   preview?: boolean;
   previewVisible?: boolean;
   routines: Routine[];
+  /** The model the Space runs every routine on, named in place of a routine's own. */
+  lockedModel?: string;
   /** False while a bot's routines are still loading for the first time. */
   loaded: boolean;
   runningRoutineId?: string;
@@ -148,6 +151,7 @@ export function RoutineList({
             <RoutineListRow
               key={routine.id}
               routine={routine}
+              lockedModel={lockedModel}
               running={runningRoutineId === routine.id}
               onOpen={() => onEdit(routine)}
               onRun={onRun}
@@ -187,6 +191,7 @@ export function RoutineList({
         <RoutineListRow
           key={routine.id}
           routine={routine}
+          lockedModel={lockedModel}
           running={runningRoutineId === routine.id}
           onOpen={() => onEdit(routine)}
           onRun={onRun}
@@ -212,6 +217,7 @@ export function RoutineList({
 
 function RoutineListRow({
   routine,
+  lockedModel,
   running,
   onOpen,
   onRun,
@@ -219,6 +225,7 @@ function RoutineListRow({
   onToggle,
 }: {
   routine: Routine;
+  lockedModel?: string;
   running: boolean;
   onOpen: () => void;
   onRun: ((routine: Routine) => void) | undefined;
@@ -268,7 +275,7 @@ function RoutineListRow({
               </span>
             ) : null}
             {routine.modelProvider && routine.modelId ? (
-              <span className="truncate">{routine.modelId}</span>
+              <span className="truncate">{lockedModel ?? routine.modelId}</span>
             ) : null}
           </span>
         </span>
