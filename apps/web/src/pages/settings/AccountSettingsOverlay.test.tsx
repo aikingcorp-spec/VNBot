@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { act, useEffect, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
+import { spaceQueries } from "../../lib/query/query";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 
 vi.mock("@rakazo/ui-web", async (importOriginal) => ({
@@ -229,6 +230,28 @@ it.each([undefined, null, "device", "different"])(
     }
   },
 );
+
+it("shows the account timezone read after another browser changed it", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    root.queryClient.setQueryData<{ timezone: string }>(spaceQueries(null, null).me.queryKey(), {
+      timezone: "Asia/Tokyo",
+    });
+    await act(async () =>
+      root.render(
+        <GeneralSettingsPanels name="Lan" timezone="UTC" onTimezoneChange={async () => {}} />,
+      ),
+    );
+    expect(container.querySelector('[data-testid="timezone-select"]')?.textContent).toBe(
+      "Asia/Tokyo",
+    );
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
 
 it("flips the stored tool activity preference from the settings toggle", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
