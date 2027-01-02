@@ -1,6 +1,7 @@
 import type { MenuAction } from "@expo/ui/community/menu";
 import { t } from "@lingui/core/macro";
 import type { OrganizationList } from "@rakazo/contracts";
+import { CHANGE_READS } from "@rakazo/contracts";
 import {
   activeOrganizationForSpace,
   createListeners,
@@ -91,13 +92,7 @@ export async function refreshOrganizationReads(): Promise<void> {
   });
   return refreshQueriesAfterSignal<QueryFilters>(queryClient, {
     predicate: ({ queryKey }) =>
-      queryKey.includes("organizations/list") ||
-      queryKey.includes("organizations/members/list") ||
-      queryKey.includes("billing/benefits") ||
-      queryKey.includes("billing/demoQuote") ||
-      queryKey.includes("billing/status") ||
-      queryKey.includes("cloudComputers/size/get") ||
-      queryKey.includes("models/organizationConnections/available"),
+      CHANGE_READS.organizations.mobile.some((path) => queryKey.includes(path)),
   });
 }
 

@@ -447,3 +447,13 @@ it("keeps reading a shop whose customers write faster than it can be read", asyn
     vi.useRealTimers();
   }
 });
+
+it("matches the whole procedure below the session and Space", async () => {
+  const client = new QueryClient();
+  const direct = key("connections", "list");
+  const nested = key("messaging", "connections", "list");
+  for (const read of [direct, nested]) client.setQueryData(read, []);
+  await spaceChanged("integrations", client);
+  expect(client.getQueryState(direct)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(nested)?.isInvalidated).toBe(false);
+});

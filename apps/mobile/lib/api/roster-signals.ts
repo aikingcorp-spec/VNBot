@@ -1,5 +1,5 @@
 import type { SpaceChangeKind } from "@rakazo/contracts";
-import { affectsAvatarGeneration, CAPABILITY_READ_PATHS } from "@rakazo/contracts";
+import { affectsAvatarGeneration, CHANGE_READS } from "@rakazo/contracts";
 import {
   abortableDelay,
   createListeners,
@@ -22,7 +22,7 @@ import { currentSessionGeneration, subscribeSessionGeneration } from "./session"
 // One stream for the whole app, open while any screen holds it.
 const rosterListeners = createListeners();
 function refreshCapabilities() {
-  for (const path of CAPABILITY_READ_PATHS) void refreshRpcQueriesAfterInFlight(path);
+  for (const path of CHANGE_READS.capabilities.mobile) void refreshRpcQueriesAfterInFlight(path);
 }
 
 const spaceChangeListeners = createListeners<SpaceChangeKind>();
@@ -89,7 +89,9 @@ async function follow(signal: AbortSignal) {
           if (connection.signal.aborted) return;
           opened = true;
           void refreshOrganizationUnread();
-          if (!chatOnly) void refreshRpcQueriesAfterInFlight("spaces/members/list");
+          if (!chatOnly)
+            for (const path of CHANGE_READS.roster.mobile)
+              void refreshRpcQueriesAfterInFlight(path);
           invalidateWatchChat("roster");
           // Each connection opens with a signal, so a reconnect catches up on what it missed.
           rosterListeners.emit();
@@ -99,77 +101,18 @@ async function follow(signal: AbortSignal) {
           if (connection.signal.aborted) return;
           if (affectsAvatarGeneration(kind))
             void refreshRpcQueriesAfterInFlight("botAvatars/generation");
+          if (kind === "computerUpdates") return computerUpdates.signalled();
+          if (kind === "runs") invalidateWatchChat();
           if (kind === "capabilities") refreshCapabilities();
-          if (kind === "browserRouting") void refreshRpcQueries("spaceSettings/browser");
-          if (kind === "runs") {
-            invalidateWatchChat();
-            void refreshRpcQueries("mail/threads");
-            void refreshRpcQueries("dashboard/list");
-          }
-          if (kind === "memory") {
-            void refreshRpcQueries("memory/list");
-            void refreshRpcQueries("memory/budget");
-            void refreshRpcQueries("memory/suggestions");
-          }
-          if (kind === "preferences") {
-            void refreshRpcQueries("me");
-            void refreshRpcQueries("approvalRules/list");
-            void refreshRpcQueries("approvalRules/effective");
-            void refreshRpcQueries("autoReview/get");
-            void refreshRpcQueries("spaceSettings/overrides");
-            void refreshRpcQueries("models/organizationConnections/available");
-            void refreshRpcQueries("models/credentials");
-            void refreshRpcQueries("models/list");
-            void refreshRpcQueries("models/backups");
-          }
-          if (kind === "integrationInventory") void refreshRpcQueries("organizations/integrations");
-          if (kind === "integrations") {
-            void refreshRpcQueries("connections/catalog");
-            void refreshRpcQueries("connections/list");
-            void refreshRpcQueries("connections/tools");
-          }
-          if (kind === "vault") {
-            void refreshRpcQueries("vault/list");
-            void refreshRpcQueries("credentialProviders/status");
-            void refreshRpcQueries("credentialProviders/logins");
-          }
-          if (kind === "deploymentModel") {
-            void refreshRpcQueries("me");
-            void refreshRpcQueries("models/role");
-            void refreshRpcQueries("models/list");
-          }
-          if (kind === "pins") {
-            void refreshRpcQueries("pins/list");
-            void refreshRpcQueries("collections/list");
-            void refreshRpcQueries("collections/get");
-          }
-          if (kind === "pages") void refreshRpcQueries("pins/list");
-          if (kind === "collections") {
-            void refreshRpcQueries("collections/list");
-            void refreshRpcQueries("collections/get");
-            void refreshRpcQueries("collections/records/list");
-            void refreshRpcQueries("calendar/range");
-            void refreshRpcQueries("pins/list");
-          }
-          if (kind === "mail") {
-            void refreshRpcQueries("bots/emailAddress");
-            void refreshRpcQueries("mail/mailboxes");
-            void refreshRpcQueries("mail/threads");
-            void refreshRpcQueries("mail/thread");
-            void refreshRpcQueries("mail/labels/list");
-          }
-          if (kind === "routines" || kind === "meetings" || kind === "meetingCalendar") {
-            void refreshRpcQueries("calendar/range");
-          }
-          if (kind === "computerUpdates") computerUpdates.signalled();
-          else spaceChangeListeners.emit(kind);
+          else for (const path of CHANGE_READS[kind].mobile) void refreshRpcQueries(path);
+          spaceChangeListeners.emit(kind);
         },
         () => {
           if (connection.signal.aborted) return;
           signalSpaceAvailabilityChange();
           rosterListeners.emit();
           void refreshOrganizationReads();
-          void refreshRpcQueriesAfterInFlight("spaces/members/list");
+          for (const path of CHANGE_READS.roster.mobile) void refreshRpcQueriesAfterInFlight(path);
           refreshCapabilities();
         },
         resume,
