@@ -344,3 +344,36 @@ it("stops asking about the button guide once there is nothing to offer", async (
   await spaceChanged("preferences", client);
   expect(client.getQueryState(guide)?.isInvalidated).toBe(false);
 });
+
+it.each(["runs", "integrations"] as const)(
+  "shows a new message in an open customer chat after %s",
+  async (kind) => {
+    const client = new QueryClient();
+    const messages = [
+      ["user:u", "space:s", "messaging", "customers", "messages"],
+      { type: "infinite", input: { chatId: "buyer" } },
+    ];
+    const open = new QueryObserver(client, {
+      queryKey: messages,
+      staleTime: Infinity,
+      initialData: { pages: [{ messages: ["Hello"] }] },
+      queryFn: async () => ({ pages: [{ messages: ["Hello", "Is it available?"] }] }),
+    });
+    const stop = open.subscribe(() => {});
+    const list = key("messaging", "customers", "list");
+    const actions = key("messaging", "customers", "actions");
+    const channels = key("messaging", "customers", "channels");
+    const zalo = key("messaging", "zalo", "list");
+    const other = key("messaging", "identities", "list");
+    for (const read of [list, actions, channels, zalo, other]) client.setQueryData(read, []);
+    await spaceChanged(kind, client);
+    expect(open.getCurrentResult().data?.pages[0]?.messages).toEqual(["Hello", "Is it available?"]);
+    for (const read of [list, actions])
+      expect(client.getQueryState(read)?.isInvalidated).toBe(true);
+    for (const read of [channels, zalo])
+      expect(client.getQueryState(read)?.isInvalidated).toBe(kind === "integrations");
+    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+    stop();
+    client.clear();
+  },
+);

@@ -284,6 +284,8 @@ export async function startMessagingRuntime({
         },
       },
     );
+    // A chat the owner took over has no run to announce the customer's message.
+    await events.publishSpaceChange?.(ownerIdentity.spaceId, "integrations");
   };
   const handleInbound = async (event: MessagingInboundEvent) => {
     if (event.type !== "message") {

@@ -213,6 +213,9 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
       if (kind === "mail" && path[2] === "mail") {
         return true;
       }
+      if (path[2] === "messaging" && procedures.includes(path.slice(2, 4).join("."))) {
+        return kind !== "runs" || ["list", "actions", "messages"].includes(path[4]);
+      }
       return procedures.includes(path.slice(-2).join("."));
     },
   };
