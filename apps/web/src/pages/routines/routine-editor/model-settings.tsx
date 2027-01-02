@@ -23,7 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
 import { useSpaceQueries } from "../../../lib/query/query";
 import type { RoutineDraftState } from "../../../lib/routines/routine-draft";
-import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { lockedModelName, useMemberLimits } from "../../../lib/spaces/space-policy";
 
 /** The advanced popover that picks a model and thinking level for this routine. */
 export function RoutineModelSettings({
@@ -46,11 +46,7 @@ export function RoutineModelSettings({
   const catalog = (useQuery(queries.models.list.queryOptions()).data ?? []).map(localizeModelEntry);
   // The Space runs every routine on this model; the saved one applies again once it is unlocked.
   const locked = useMemberLimits().model;
-  const lockedLabel =
-    locked &&
-    (catalog.find((entry) => entry.provider === locked.provider && entry.id === locked.modelId)
-      ?.label ??
-      locked.modelId);
+  const lockedLabel = lockedModelName(locked, catalog);
   const modelOptions = connectedModelChoices(credentials, catalog, { connectedOnly: true });
   const selectedModel = draft.modelKey ? parseModelOptionKey(draft.modelKey) : null;
   const selectedEntry = selectedModel

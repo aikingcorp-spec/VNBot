@@ -44,7 +44,7 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import { rpcForSpace } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
-import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { lockedModelName, useMemberLimits } from "../../../lib/spaces/space-policy";
 import { ROUTINE_PREVIEW_COUNT, RoutineList } from "../../routines/RoutineList";
 import { PanelHeader } from "../panel-header";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
@@ -342,6 +342,7 @@ export function BotSettings({
       setNotifyOnFinish,
     });
 
+  const localizedCatalog = catalog.map(localizeModelEntry);
   const {
     selectedModel,
     shownKey,
@@ -354,29 +355,18 @@ export function BotSettings({
     unavailable: modelUnavailable,
   } = botModelState({
     credentials,
-    catalog: catalog.map(localizeModelEntry),
+    catalog: localizedCatalog,
     me,
     modelKey,
   });
   const lockedModel = useMemberLimits().model;
-  const lockedModelLabel = lockedModel
-    ? (catalog
-        .map(localizeModelEntry)
-        .find(
-          (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
-        )?.label ?? lockedModel.modelId)
-    : undefined;
+  const lockedModelLabel = lockedModelName(lockedModel, localizedCatalog);
 
-  // The chosen model stays selected; this says what answers in its place. A model the Space locks
-  // is what runs, and a new pick has answered nothing yet.
+  // A model the Space locks is what runs, and a new pick has answered nothing yet.
   const modelNote =
     lockedModel || modelKey !== botModelKey(bot)
       ? undefined
-      : botModelNote({
-          unavailable: modelUnavailable,
-          backup,
-          catalog: catalog.map(localizeModelEntry),
-        });
+      : botModelNote({ unavailable: modelUnavailable, backup, catalog: localizedCatalog });
 
   async function executeSave(
     patchOverrides?: BotSettingsPatch & { baseDisabledBuiltinTools?: string[] },
