@@ -34,6 +34,7 @@ vi.mock("../../../lib/query/rpc", () => {
 });
 
 const { rpc } = await import("../../../lib/query/rpc");
+const { spaceChanged } = await import("../../../lib/query/space-changes");
 const { ComposerModelPicker, ModelFallbackButton } = await import("./composer-model-picker");
 
 const bot = {
@@ -163,6 +164,37 @@ describe("ComposerModelPicker", () => {
       modelCredentialId: null,
       thinkingLevel: null,
     });
+  });
+
+  it("stops showing a pin on another account when its own was removed elsewhere", async () => {
+    vi.mocked(rpc.models.credentials).mockResolvedValueOnce([
+      { id: "a", provider: "acme", label: "A" },
+      { id: "b", provider: "acme", label: "B" },
+    ] as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <ComposerModelPicker
+            bot={{ ...bot, modelProvider: "acme", modelId: "smart", modelCredentialId: "a" }}
+            onSaved={vi.fn()}
+            onConnect={vi.fn()}
+            open
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    const name = () => container.querySelector("button")?.getAttribute("aria-label");
+    await vi.waitFor(() => expect(name()).toBe("Model: Smart"));
+    // The signal another device's disconnect sends; the bot this chat holds is not read again.
+    vi.mocked(rpc.models.credentials).mockResolvedValueOnce([
+      { id: "b", provider: "acme", label: "B" },
+    ] as never);
+    await act(async () => spaceChanged("preferences", client));
+    await vi.waitFor(() => expect(name()).toBe("Model: Choose a model"));
+    expect(document.querySelector('[data-testid="model-note"]')?.textContent).toContain(
+      "This bot can’t answer",
+    );
   });
 
   it("names the AI that answers while the bot's own has no connection, and says why", async () => {

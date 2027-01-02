@@ -233,6 +233,7 @@ function BotSettings() {
     catalog: catalog.map(localizeModelEntry),
     me,
     modelKey,
+    loaded: modelMetaReady,
   });
   const {
     selectedModel,

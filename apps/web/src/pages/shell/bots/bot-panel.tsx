@@ -358,6 +358,7 @@ export function BotSettings({
     catalog: localizedCatalog,
     me,
     modelKey,
+    loaded: modelMetaReady,
   });
   const lockedModel = useMemberLimits().model;
   const lockedModelLabel = lockedModelName(lockedModel, localizedCatalog);

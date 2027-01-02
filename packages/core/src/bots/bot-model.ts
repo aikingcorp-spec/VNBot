@@ -4,7 +4,11 @@ import type {
   ModelRoleChoice,
   ThinkingLevel,
 } from "@rakazo/contracts";
-import { modelRoleConnectionId, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+import {
+  creditOfferingFromConnectionId,
+  modelRoleConnectionId,
+  OPENAI_COMPATIBLE_PROVIDER_ID,
+} from "@rakazo/contracts";
 import { modelMark } from "../models/model-marks.js";
 import type { ChatModelChoice, ConnectedModelChoice } from "../models/model-providers.js";
 import {
@@ -31,9 +35,13 @@ export function botModelConnection(bot: {
   return bot.modelConnectionUnavailable ? UNAVAILABLE_CONNECTION : (bot.modelCredentialId ?? null);
 }
 
-/** Whether a saved model is pinned to a connection this person cannot use. */
-function isUnavailableModelKey(modelKey: string) {
-  return parseModelOptionKey(modelKey)?.credentialId === UNAVAILABLE_CONNECTION;
+/** Whether a pin names a personal connection that the loaded list no longer has. */
+function missingConnection(credentials: readonly ModelCredential[], credentialId?: string | null) {
+  return (
+    Boolean(credentialId) &&
+    !creditOfferingFromConnectionId(credentialId) &&
+    !credentials.some((credential) => credential.id === credentialId)
+  );
 }
 
 /** The picker key of a bot's own model, with the connection it was pinned to; "" when it has none. */
@@ -92,6 +100,7 @@ export function botModelState({
   me,
   modelKey,
   byConnection = true,
+  loaded = true,
 }: {
   credentials: readonly ModelCredential[];
   catalog: readonly ModelCatalogEntry[];
@@ -99,6 +108,8 @@ export function botModelState({
   modelKey: string;
   /** Routines save only a provider and model ID, so they cannot pin a connection. */
   byConnection?: boolean;
+  /** False while the connections are still being read, when none can be called missing. */
+  loaded?: boolean;
 }) {
   const stored = modelKey ? parseModelOptionKey(modelKey) : null;
   const selectedModel = stored
@@ -189,7 +200,11 @@ export function botModelState({
         )
       : "");
   // The model in effect: the bot's, or the Space default's while it follows it.
-  const unavailable = isUnavailableModelKey(modelKey);
+  // A pin runs on its own connection or not at all, so the same model elsewhere is not in use.
+  const unavailable =
+    byConnection &&
+    (stored?.credentialId === UNAVAILABLE_CONNECTION ||
+      (loaded && missingConnection(credentials, stored?.credentialId)));
   const shownKey = unavailable ? selectedModelKey : selectedRowKey || defaultModelKey;
   // The Space default's model is always listed, so a pinned bot can go back to following it.
   const choices = chatModelChoices(connected, defaultModelKey, {
@@ -249,6 +264,10 @@ export function botModelState({
   const thinkingLevels: ThinkingLevel[] =
     onLevels.length && defaultThinkingLevel === "off" ? ["off", ...onLevels] : onLevels;
 
+  const signInRequired =
+    !unavailable &&
+    selectedModel !== null &&
+    connectionForModelChoice(credentials, selectedModel)?.reconnectRequired === true;
   const selectedRow = connected.find((choice) => choice.key === selectedRowKey);
   const pinnedRowKey =
     selectedModel?.credentialId &&
@@ -281,6 +300,8 @@ export function botModelState({
     choices,
     /** The saved connection is not this person's to use, so no row is in use until one is picked. */
     unavailable,
+    /** The bot's own model runs on a connection that has to be signed in to again. */
+    signInRequired,
     /** Local CLI providers the server offers that have not been connected yet. */
     connectableCliProviders,
     /** The model key to save for a pick: "" for the Space default's, so the bot keeps following it. */
@@ -433,7 +454,9 @@ export function fallbackModelOffer({
       const label = sameModel ? baseName : (shortModelName(baseName) ?? resolvedId);
       return { label, key: state.savedModelKey(creditKey) };
     }
-    // A sign-in that expired would fail the retry too. Another account never stands in for it.
+    // A missing account or an expired sign-in would fail the retry too. Another account never
+    // stands in for it.
+    if (missingConnection(credentials, backup.credentialId)) continue;
     const connection = connectionForModelChoice(credentials, { ...backup, modelId: resolvedId });
     if (connection?.reconnectRequired) continue;
     const rowKey = connectionRowKey(
@@ -446,11 +469,22 @@ export function fallbackModelOffer({
     if (rowKey === state.shownKey) continue;
     const choice = state.choices.find((item) => item.key === rowKey);
     if (!choice) continue;
+    const row = parseModelOptionKey(rowKey);
+    if (backup.credentialId && connectionForModelChoice(credentials, row!)?.id !== connection?.id)
+      continue;
     const sameModel = active?.modelId !== undefined && choice.modelId === active.modelId;
     const label = sameModel
       ? choice.label
       : (shortModelName(choice.modelLabel ?? choice.label) ?? choice.modelId ?? choice.label);
-    return { label, key: state.savedModelKey(choice.key) };
+    // The save names the account the backup is on, so it cannot land on another one.
+    const saved = state.savedModelKey(choice.key);
+    return {
+      label,
+      key:
+        saved && backup.credentialId
+          ? modelOptionKey(backup.provider, resolvedId, backup.credentialId)
+          : saved,
+    };
   }
   return null;
 }
