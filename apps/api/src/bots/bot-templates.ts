@@ -27,13 +27,14 @@ import {
   renameRoutineSkillMentions,
   renameSkillMd,
 } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   availableInSpace,
   catalogPermissions,
   installedOfficialPackage,
   JsonColumnMismatchError,
   Prisma,
+  personalCapabilitiesChanged,
   readJsonColumn,
   rememberCatalogVersion,
   reportJsonColumnOnce,
@@ -551,8 +552,9 @@ export async function copyOfficialSkill(
   prisma: PrismaClient,
   actor: Actor,
   input: { botId: string; name: string },
+  events: Pick<ThreadEvents, "publishSpaceChange">,
 ) {
-  return prisma.$transaction(async (tx) => {
+  const { skillId, created } = await prisma.$transaction(async (tx) => {
     const found = await tx.$queryRaw<
       { id: string }[]
     >`SELECT id FROM bots WHERE id=${input.botId} AND "spaceId"=${actor.spaceId} AND "archivedAt" IS NULL ${rowLockClause("update")}`;
@@ -565,7 +567,7 @@ export async function copyOfficialSkill(
       where: { botId: input.botId, skill: { name: { equals: skill.name, mode: "insensitive" } } },
       select: { skillId: true },
     });
-    if (linked) return { skillId: linked.skillId };
+    if (linked) return { skillId: linked.skillId, created: false };
     const row = await tx.agentSkill.create({
       data: {
         spaceId: actor.spaceId,
@@ -579,8 +581,10 @@ export async function copyOfficialSkill(
     await runAsSystemInTransaction(tx, "link a copy of a verified installed skill", () =>
       tx.botSkill.create({ data: { botId: input.botId, skillId: row.id, onlyForBot: true } }),
     );
-    return { skillId: row.id };
+    return { skillId: row.id, created: true };
   });
+  if (created) await personalCapabilitiesChanged(events, actor.userId);
+  return { skillId };
 }
 export async function updateFromTemplate<PreparedKey>(
   services: AgentImportServices<PreparedKey>,

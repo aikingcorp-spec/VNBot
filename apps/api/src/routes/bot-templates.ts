@@ -29,7 +29,7 @@ export function botTemplateRoutes(ctx: RouterContext) {
       ),
     ),
     copyOfficialSkill: authed.bots.copyOfficialSkill.handler(({ context, input }) =>
-      copyOfficialSkill(deps.prisma, context.actor, input),
+      copyOfficialSkill(deps.prisma, context.actor, input, deps.events),
     ),
     updateFromTemplate: authed.bots.updateFromTemplate.handler(async ({ context, input }) => {
       await updateFromTemplate(
