@@ -430,6 +430,8 @@ function defaultModelSource(
     if (!setup.hasDeployment || !setup.model) return undefined;
     return setup.settings?.modelCreditsEnabled && setup.creditsAvailable ? "credits" : "deployment";
   }
+  // The organization pays for its own connection, which none of the sources below names.
+  if (setup.main.organizationConnectionId) return undefined;
   const owner = setup.main.credential?.userId;
   if (owner) return owner === actor.userId ? "personal" : "space-owner";
   return !setup.main.credentialId && !setup.main.credential ? "credits" : undefined;

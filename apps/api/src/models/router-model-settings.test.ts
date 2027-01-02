@@ -197,6 +197,24 @@ describe("model setup gate", () => {
     expect(json.defaultModelSource).toBeUndefined();
   });
 
+  it("does not say credits pay for an organization's own connection", async () => {
+    const { actor, handler, prisma } = modelGateDeps({ agentRuntime: "pi" });
+    Object.assign(prisma, {
+      spaceMember: {
+        findUnique: async () => ({
+          organizationModelConnectionId: "team",
+          organizationModelProvider: "openai",
+          organizationModelId: "shared",
+        }),
+        findFirst: async () => null,
+      },
+    });
+    const response = await call(handler, actor, "me", null);
+    const { json } = await response.json();
+    expect(json).toMatchObject({ defaultModel: "shared", needsModel: false });
+    expect(json.defaultModelSource).toBeUndefined();
+  });
+
   it("does not require a model credential for the scripted test runtime", async () => {
     const { actor, handler } = modelGateDeps({ agentRuntime: "scripted" });
 
