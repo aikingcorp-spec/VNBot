@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { chatAppRead, chatAppSetup, messagingConnectionControl } from "./integrations/messaging";
+import {
+  chatAppRead,
+  chatAppSetup,
+  messagingConnectionControl,
+  needsMessagingLink,
+} from "./integrations/messaging";
 
 const settled = {
   statusReady: true,
@@ -92,4 +97,11 @@ it("shows a token field only before a connection is ready, and Replace only once
     showRemove: false,
     showReplace: false,
   });
+});
+
+it("only requests a link after saving a line when the refreshed bot has no identity", () => {
+  const fresh = { identities: [{ botId: "linked" }] };
+  expect(needsMessagingLink(fresh, "linked")).toBe(false);
+  expect(needsMessagingLink(fresh, "unlinked")).toBe(true);
+  expect(needsMessagingLink(undefined, "unlinked")).toBe(false);
 });

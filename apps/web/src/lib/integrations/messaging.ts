@@ -113,3 +113,11 @@ export function chatAppSetup(read: ChatAppRead): { telegram: ChatAppKind; slack:
     }
   }
 }
+
+/** A bot can have only one identity, even if it belongs to another chat app. */
+export function needsMessagingLink(
+  status: { identities: readonly { botId: string }[] } | undefined,
+  botId: string,
+) {
+  return status !== undefined && !status.identities.some((identity) => identity.botId === botId);
+}

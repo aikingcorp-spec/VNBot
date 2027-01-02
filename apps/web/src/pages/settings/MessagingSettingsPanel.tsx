@@ -43,6 +43,7 @@ import {
   chatAppRead,
   chatAppSetup,
   messagingConnectionControl,
+  needsMessagingLink,
   providerLabel,
 } from "../../lib/integrations/messaging";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query/query";
@@ -865,6 +866,8 @@ export function MessagingSettingsPanel({
         onClose={() => setLinqDialog(null)}
         onSaved={async (saved) => {
           await refresh();
+          if (!needsMessagingLink(queryClient.getQueryData(statusOptions.queryKey), saved.botId))
+            return;
           void startLink(`personal:${saved.id}`, saved.provider, saved.botId);
         }}
       />
