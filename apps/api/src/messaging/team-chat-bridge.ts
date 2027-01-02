@@ -498,6 +498,19 @@ export class TeamChatBridge {
             data: { updatedAt: new Date() },
             select: { channelPaused: true, channelInboundAt: true },
           });
+          if (current.channelPaused === null && this.deps.providerId === "telegram") {
+            const previous = await tx.externalConversation.findFirst({
+              where: {
+                userId: conversation.userId,
+                provider: this.deps.providerId,
+                conversationId: message.conversationId,
+                channelPaused: { not: null },
+              },
+              orderBy: { updatedAt: "desc" },
+              select: { channelPaused: true },
+            });
+            current.channelPaused = previous?.channelPaused ?? false;
+          }
           takeover =
             !quiet &&
             (customer.self ||

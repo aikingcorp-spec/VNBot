@@ -378,6 +378,41 @@ export async function inheritCustomerCare(
   });
 }
 
+/** Telegram Business keeps a separate history for each bot on the same connection. */
+export async function inheritBusinessCare(
+  prisma: CareDb,
+  { userId, spaceId, botId }: Pick<Actor, "userId" | "spaceId"> & { botId: string },
+  workspaceId: string,
+) {
+  const provider = "telegram";
+  const key = { provider, workspaceId };
+  if (
+    await prisma.customerChannel.findUnique({
+      where: { provider_workspaceId: key },
+      select: { id: true },
+    })
+  )
+    return;
+  const previous = await prisma.customerChannel.findFirst({
+    where: { provider, userId, workspaceId: { startsWith: "biz:" } },
+    orderBy: { updatedAt: "desc" },
+    select: { workspaceId: true, spaceId: true },
+  });
+  if (!previous) return;
+  const care = await customerCare(prisma, { provider, workspaceId: previous.workspaceId });
+  const connection = workspaceId.slice(0, -botId.length);
+  const sameShop =
+    previous.spaceId === spaceId &&
+    previous.workspaceId.slice(0, previous.workspaceId.lastIndexOf(":") + 1) === connection;
+  const { replies, repliesWhenOn, newCustomers } = care;
+  await prisma.customerChannel.createMany({
+    data: [
+      { ...key, userId, spaceId, care: sameShop ? care : { replies, repliesWhenOn, newCustomers } },
+    ],
+    skipDuplicates: true,
+  });
+}
+
 /** Refuses care that hands out a file or list which is not this person's. */
 export async function requireOwnedCare(
   prisma: PrismaClient,

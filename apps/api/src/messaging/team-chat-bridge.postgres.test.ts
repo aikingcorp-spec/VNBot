@@ -22,6 +22,7 @@ import {
   createDb,
   createPool,
   createRepos,
+  customerCare,
   heldLeases,
   OUTBOUND_KEY_SCOPE,
   provisionMessagingIdentity,
@@ -691,7 +692,6 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
     await deliver(business("conn-1", "222:21"));
     await deliver(business("conn-1", "222:22"));
     await deliver(business("conn-2", "222:21"));
-    await runtime.stop();
 
     expect(
       (await taken()).map(({ providerEventId, status, externalConversation }) => [
@@ -705,5 +705,57 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
       ["telegram:biz:conn-1:222", "222:22", second!.id, "observed"],
       ["telegram:biz:conn-2:222", "222:21", second!.id, "observed"],
     ]);
+
+    const provider = "telegram";
+    const workspaceId = `biz:conn-1:${second!.id}`;
+    const { userId, spaceId, botId } = identity;
+    await system.customerChannel.create({
+      data: {
+        provider,
+        workspaceId,
+        userId,
+        spaceId,
+        care: { replies: "review", guide: "Shirts only" },
+      },
+    });
+    await system.externalConversation.updateMany({
+      where: { provider, workspaceId, userId },
+      data: { channelPaused: true },
+    });
+    await system.messagingIdentity.update({ where: { id: link.id }, data: { botId } });
+    await deliver(business("conn-1", "222:23"));
+    const moved = { provider, workspaceId: `biz:conn-1:${botId}` };
+    expect(await customerCare(system, moved)).toMatchObject({
+      replies: "review",
+      guide: "Shirts only",
+    });
+    expect(
+      await system.externalMessage.findFirstOrThrow({
+        where: { providerEventId: "222:23", externalConversation: { ...moved, userId } },
+        select: { status: true, externalConversation: { select: { channelPaused: true } } },
+      }),
+    ).toEqual({ status: "ignored", externalConversation: { channelPaused: true } });
+    await system.customerChannel.update({
+      where: { provider_workspaceId: moved },
+      data: {
+        care: {
+          replies: "off",
+          repliesWhenOn: "review",
+          newCustomers: "wait",
+          guide: "Shirts only",
+        },
+      },
+    });
+    await deliver(business("conn-1", "222:24"));
+    await deliver(business("conn-3", "222:25"));
+    await runtime.stop();
+    expect(
+      await customerCare(system, { provider, workspaceId: `biz:conn-3:${botId}` }),
+    ).toMatchObject({
+      replies: "off",
+      repliesWhenOn: "review",
+      newCustomers: "wait",
+      guide: "",
+    });
   });
 });
