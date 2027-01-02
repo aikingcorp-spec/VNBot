@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { AppBootstrap, BillingStatus, Me } from "@rakazo/contracts";
+import { followStream } from "@rakazo/core";
 import { Dialog, DialogContent } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import {
@@ -286,6 +287,21 @@ export function SubscriptionGate({
         if (read === latestRead.current) onFailure?.();
       });
   };
+  const recheckRef = useRef(recheck);
+  recheckRef.current = recheck;
+  const paywall = state.kind === "paywall";
+  const paywallSpace = paywall ? state.spaceId : null;
+  useEffect(() => {
+    if (!paywall) return;
+    const client = createSpaceRpc(paywallSpace);
+    return followStream(
+      (signal) => client.notifications.subscribe(undefined, { signal }),
+      (frame) => {
+        if (frame.type === "organizations" && tabSpaceId.current === paywallSpace)
+          recheckRef.current();
+      },
+    );
+  }, [paywall, paywallSpace]);
   const nextVatAt = state.kind === "loading" ? undefined : state.status?.cloudPricing?.nextVatAt;
   useTimeout(
     () => recheck(),

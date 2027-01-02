@@ -109,6 +109,10 @@ export function spaceInvitee(
 
 export type MemberFilter = OrganizationRole | "guest" | "invited" | "all";
 
+export function invitationIsCurrent(invitation: { expiresAt: string }) {
+  return Date.parse(invitation.expiresAt) > Date.now();
+}
+
 export function filterOrganizationMembers(
   list: OrganizationMembers | undefined | null,
   search: string,
@@ -125,7 +129,9 @@ export function filterOrganizationMembers(
       ) ?? [],
     invitations:
       filter === "all" || filter === "invited"
-        ? (list?.invitations.filter((invite) => matches(invite.email)) ?? [])
+        ? (list?.invitations.filter(
+            (invite) => invitationIsCurrent(invite) && matches(invite.email),
+          ) ?? [])
         : [],
   };
 }

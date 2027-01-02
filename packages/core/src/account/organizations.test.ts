@@ -108,7 +108,12 @@ it("matches names and pending addresses within the selected role or status", () 
       },
     ],
     invitations: [
-      { email: "ada@example.test", id: "i", url: "https://example.test", expiresAt: "later" },
+      {
+        email: "ada@example.test",
+        id: "i",
+        url: "https://example.test",
+        expiresAt: "2099-01-01T00:00:00Z",
+      },
     ],
     canManage: true,
     allowedDomains: [],
@@ -122,6 +127,10 @@ it("matches names and pending addresses within the selected role or status", () 
     invitations: roster.invitations,
   });
   expect(filterOrganizationMembers(roster, "a@", "member").members).toEqual([]);
+  const expired = { ...roster.invitations[0]!, expiresAt: "2000-01-01T00:00:00Z" };
+  expect(
+    filterOrganizationMembers({ ...roster, invitations: [expired] }, "", "all").invitations,
+  ).toEqual([]);
   const guest = {
     ...roster.members[0]!,
     role: "member" as const,
