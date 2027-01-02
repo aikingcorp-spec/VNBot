@@ -12,7 +12,7 @@ import {
   runAsTenant,
   sendUserMessage,
 } from "@rakazo/db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createRunExecutor } from "../runs/executor/executor.js";
 import { routineHandoverInstructions } from "../runs/lifecycle/routine-skills.js";
 import {
@@ -159,11 +159,18 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
         expect(
           await skillReadFromTool(prisma, { ...actor, botId }, { name: "Intake" }),
         ).toHaveProperty("content");
-        await setSkillDestination(prisma, actor, {
+        const publishSpaceChange = vi.fn(async () => {});
+        const destination = {
           botId,
           skillId: String(created.id),
-          destination: "personal",
-        });
+          destination: "personal" as const,
+        };
+        await setSkillDestination(prisma, actor, destination, { publishSpaceChange });
+        await setSkillDestination(prisma, actor, destination, { publishSpaceChange });
+        expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+          `capabilities:${actor.userId}`,
+          "capabilities",
+        );
         expect(
           (await runSkillCatalog(prisma, { ...scope, botId: otherBotId })).find(
             (s) => s.name === "Intake",

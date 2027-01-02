@@ -399,6 +399,7 @@ export const taskTools: ToolHandlers = {
           skillId: args.skillId ? String(args.skillId) : undefined,
         },
         ctx.bot,
+        deps.events,
       ),
     );
   },

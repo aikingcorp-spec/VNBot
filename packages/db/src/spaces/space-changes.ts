@@ -14,6 +14,14 @@ export const accountPreferencesChangesScope = (userId: string) => `preferences:$
 /** A member's vaults: the account's, and those of the Spaces that keep their own. */
 export const vaultChangesScope = (userId: string) => `vault:${userId}`;
 
+export const personalCapabilitiesScope = (userId: string) => `capabilities:${userId}`;
+export function personalCapabilitiesChanged(
+  events: Pick<ThreadEvents, "publishSpaceChange"> | undefined,
+  userId: string,
+) {
+  return events?.publishSpaceChange?.(personalCapabilitiesScope(userId), "capabilities");
+}
+
 export const memberChangesScope = ({ spaceId, userId }: { spaceId: string; userId: string }) =>
   `member:${spaceId}:${userId}`;
 

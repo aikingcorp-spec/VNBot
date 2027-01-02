@@ -435,7 +435,7 @@ export function memoryRoutes(ctx: RouterContext) {
         return skill ? (skill.botLinks.length ? "bot" : "personal") : null;
       }),
       setDestination: authed.agentSkills.setDestination.handler(({ context, input }) =>
-        setSkillDestination(deps.prisma, context.actor, input),
+        setSkillDestination(deps.prisma, context.actor, input, deps.events),
       ),
       list: authed.agentSkills.list.handler(async ({ context }) => agentSkills.list(context.actor)),
       get: authed.agentSkills.get.handler(async ({ context, input }) =>

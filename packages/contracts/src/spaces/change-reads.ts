@@ -42,6 +42,7 @@ export const CHANGE_READS = {
   capabilities: reads([
     "capabilities/list",
     "agentSkills/list",
+    "agentSkills/destination",
     "agentSkills/get",
     "mcp/servers/list",
     "mcp/servers/spaceAccess",

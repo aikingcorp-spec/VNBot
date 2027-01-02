@@ -5,6 +5,7 @@ import {
   botSharesChangesScope,
   integrationInventoryScope,
   pageChangesScope,
+  personalCapabilitiesScope,
   vaultChangesScope,
 } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
@@ -100,6 +101,7 @@ describe("notifications.subscribe space change signals", () => {
   });
 
   it.each([
+    ["capabilities", personalCapabilitiesScope],
     ["pages", pageChangesScope],
     ["preferences", accountPreferencesChangesScope],
     ["vault", vaultChangesScope],

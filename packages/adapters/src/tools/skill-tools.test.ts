@@ -409,7 +409,10 @@ describe("skill tools", () => {
       { skillId: String(created.id), newName: "Renamed" },
       { publishSpaceChange },
     );
-    expect(publishSpaceChange.mock.calls).toEqual([["ws-1", "routines"]]);
+    expect(publishSpaceChange.mock.calls).toEqual([
+      ["capabilities:user-1", "capabilities"],
+      ["ws-1", "routines"],
+    ]);
     expect(prisma._routines.map((row) => row.prompt)).toEqual([
       "Run @Renamed, then @Original tools.",
       "Run @Original here.",
@@ -447,6 +450,7 @@ describe("skill tools", () => {
     expect(prisma._store[0]?.content).toContain("new");
     expect(prisma._routines.map((row) => row.prompt)).toEqual(["Run @Better.", "Run @Better."]);
     expect(publishSpaceChange.mock.calls).toEqual([
+      ["capabilities:user-1", "capabilities"],
       ["ws-1", "routines"],
       ["ws-3", "routines"],
     ]);

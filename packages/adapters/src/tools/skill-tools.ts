@@ -22,6 +22,7 @@ import {
   availableSkillsIn,
   installedOfficialPackage,
   lockOwner,
+  personalCapabilitiesChanged,
   personalOrOrganizationItemIn,
   rowLockClause,
   runAsSystemInTransaction,
@@ -778,6 +779,8 @@ export async function skillUpdateFromTool(
     });
     if (!changed)
       return { error: "Could not update skill. It may have changed; read it and try again." };
+    if (renamed || existing.description !== nextDescription || existing.content !== nextContent)
+      await personalCapabilitiesChanged(events, owner.userId);
     await signalRenamedRoutines(events, changed);
     return { ok: true, id: existing.id, name: nextName, description: nextDescription };
   } catch (error) {
@@ -791,6 +794,7 @@ export async function skillDeleteFromTool(
   owner: SkillOwner,
   input: { name?: string; skillId?: string },
   botScope?: BotSkillScope,
+  events?: Pick<ThreadEvents, "publishSpaceChange">,
 ): Promise<Record<string, unknown>> {
   const existing = await findOwnedSkill(prisma, owner, input, botScope);
   if (!existing) return { error: "Skill not found." };
@@ -801,6 +805,7 @@ export async function skillDeleteFromTool(
     where: { id: existing.id, ...availableInSpace(owner), source: "user" },
   });
   if (deleted.count !== 1) return { error: "Skill not found." };
+  await personalCapabilitiesChanged(events, owner.userId);
   return { ok: true, name: existing.name };
 }
 
@@ -846,8 +851,8 @@ export async function skillManageFromTool(
   botScope?: BotSkillScope,
 ): Promise<Record<string, unknown>> {
   switch (input.action) {
-    case "create":
-      return skillCreateFromTool(prisma, owner, {
+    case "create": {
+      const created = await skillCreateFromTool(prisma, owner, {
         botId: input.botId,
         destination: input.destination,
         name: input.name,
@@ -855,6 +860,9 @@ export async function skillManageFromTool(
         body: input.body,
         content: input.content,
       });
+      if (created.ok) await personalCapabilitiesChanged(events, owner.userId);
+      return created;
+    }
     case "update":
       return skillUpdateFromTool(
         prisma,
@@ -906,6 +914,7 @@ export async function skillManageFromTool(
         const nextFiles = { ...files, [checked.path]: patched.text };
         const failed = await saveSupportingFiles(prisma, owner, row, nextFiles, patched.text);
         if (failed) return failed;
+        if (patched.text !== current) await personalCapabilitiesChanged(events, owner.userId);
         return {
           ok: true,
           id: row.id,
@@ -949,6 +958,8 @@ export async function skillManageFromTool(
       const nextFiles = { ...files, [checked.path]: input.file_content };
       const failed = await saveSupportingFiles(prisma, owner, row, nextFiles, input.file_content);
       if (failed) return failed;
+      if (files[checked.path] !== input.file_content)
+        await personalCapabilitiesChanged(events, owner.userId);
       return { ok: true, id: row.id, name: row.name, file: checked.path };
     }
     case "remove_file": {
@@ -976,6 +987,7 @@ export async function skillManageFromTool(
       delete nextFiles[checked.path];
       const failed = await saveSupportingFiles(prisma, owner, row, nextFiles);
       if (failed) return failed;
+      await personalCapabilitiesChanged(events, owner.userId);
       return { ok: true, id: row.id, name: row.name, removed: checked.path };
     }
     default:

@@ -1,14 +1,20 @@
 import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { availableInSpace, lockRows, runAsSystemInTransaction } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import {
+  availableInSpace,
+  lockRows,
+  personalCapabilitiesChanged,
+  runAsSystemInTransaction,
+} from "@rakazo/db";
 
 /** The same Space-scoped editable bot used by bots.update. The skill remains its author's. */
 export async function setSkillDestination(
   prisma: PrismaClient,
   actor: { spaceId: string; userId: string },
   input: { skillId: string; botId: string; destination: "personal" | "bot" },
+  events?: Pick<ThreadEvents, "publishSpaceChange">,
 ) {
-  return prisma.$transaction(async (tx) => {
+  const changed = await prisma.$transaction(async (tx) => {
     await lockRows(tx, { bots: input.botId }, { spaceId: actor.spaceId });
     const bot = await tx.bot.findFirst({
       where: { id: input.botId, spaceId: actor.spaceId, archivedAt: null },
@@ -22,9 +28,12 @@ export async function setSkillDestination(
     if (!skill) throw new ClientError("NOT_FOUND", "Không tìm thấy kỹ năng của bạn.");
     const key = { botId: input.botId, skillId: input.skillId };
     if (input.destination === "personal") {
-      await runAsSystemInTransaction(tx, "detach the author’s skill from the verified bot", () =>
-        tx.botSkill.deleteMany({ where: key }),
+      const deleted = await runAsSystemInTransaction(
+        tx,
+        "detach the author’s skill from the verified bot",
+        () => tx.botSkill.deleteMany({ where: key }),
       );
+      return deleted.count > 0;
     } else {
       const clash = await tx.botSkill.findFirst({
         where: {
@@ -44,7 +53,9 @@ export async function setSkillDestination(
           }),
         );
       }
+      return !existing?.onlyForBot;
     }
-    return { skillId: skill.id, botId: input.botId, destination: input.destination };
   });
+  if (changed) await personalCapabilitiesChanged(events, actor.userId);
+  return { skillId: input.skillId, botId: input.botId, destination: input.destination };
 }
