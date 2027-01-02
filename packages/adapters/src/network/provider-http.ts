@@ -43,16 +43,16 @@ type ProviderHttpOptions = {
   method?: string;
   /** Sent as `Authorization: Bearer <token>` unless `Authorization` is already in `headers`. */
   bearerToken?: string;
-  headers?: HeadersInit;
+  headers?: RequestInit["headers"];
   /** JSON-serialized when defined; sets `Content-Type: application/json` unless already present. */
   body?: unknown;
   /** Pre-serialized request body passed through to `fetch` as-is. */
-  rawBody?: BodyInit | null;
+  rawBody?: RequestInit["body"];
   /** Request timeout joined with `signal` via `deadlineSignal`. */
   timeoutMs?: number;
   signal?: AbortSignal;
   /** Defaults to `"error"` so provider credentials cannot be forwarded across a redirect. */
-  redirect?: RequestRedirect;
+  redirect?: RequestInit["redirect"];
   /** Maximum response bytes when reading an error or JSON body. Defaults to 1 MB. */
   maxBytes?: number;
   tooLargeMessage?: string;
@@ -122,7 +122,7 @@ async function sendProviderHttp(
   signal: AbortSignal | undefined,
 ): Promise<Response> {
   const headers = buildHeaders(options);
-  const body: BodyInit | null | undefined =
+  const body: RequestInit["body"] =
     options.rawBody !== undefined
       ? options.rawBody
       : options.body !== undefined

@@ -1,5 +1,4 @@
 import type { ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
 import { cancelResponseBody, deadlineSignal, isRecord, readResponseWithin } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createSafeRemoteFetch } from "../../../mcp/remote-mcp.js";
@@ -8,7 +7,7 @@ const WORKSPACE_PATH_HINT =
   'Pass a file path from the bot workspace (for example, "attachments/report.pdf" or a path returned by list_files); the file will be uploaded automatically.';
 
 const MAX_CACHE_ENTRIES = 512;
-const MAX_DOWNLOAD_BYTES = ATTACHMENT_MAX_BYTES;
+const MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT_MS = 30_000;
 
 export type ComposioUploadedFile = {
