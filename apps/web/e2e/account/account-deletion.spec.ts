@@ -4,11 +4,13 @@ import {
   completeOnboarding,
   openUserSettings,
   signup,
+  useMachineOwner,
 } from "../helpers/helpers";
 
 test("linked social accounts use a supported deletion confirmation method", async ({
   page,
 }, testInfo) => {
+  await useMachineOwner(page);
   await signup(
     page,
     `social-confirmation-${Date.now()}@rakazo.test`,

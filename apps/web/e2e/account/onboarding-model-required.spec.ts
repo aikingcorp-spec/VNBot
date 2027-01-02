@@ -177,6 +177,7 @@ async function subscriptionSetup(page: Page, provider: string) {
     const body = (await response.json()) as { json: Record<string, unknown> };
     body.json.needsModel = !finished;
     body.json.needsSignupSurvey = false;
+    body.json.needsGuidedOnboarding = false;
     await route.fulfill({ response, json: body });
   });
   // Release the in-flight status request when the simulated provider approves.

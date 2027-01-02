@@ -1,4 +1,4 @@
-// @vitest-environment ctrl-dom
+// @vitest-environment jsdom
 import type { AuthCapabilities } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

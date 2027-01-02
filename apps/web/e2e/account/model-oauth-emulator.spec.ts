@@ -100,6 +100,7 @@ async function requireOnboardingModelStep(page: Page) {
       const body = (await response.json()) as { json: Record<string, unknown> };
       body.json.needsModel = !finished;
       body.json.needsSignupSurvey = false;
+      body.json.needsGuidedOnboarding = false;
       await route.fulfill({ response, json: body });
     } catch {
       await route.abort().catch(() => {});

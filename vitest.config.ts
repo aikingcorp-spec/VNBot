@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { lingui } from "@lingui/vite-plugin";
@@ -69,7 +69,16 @@ const { isolated, isolatedDom, sharedDom } = partitionTestFiles(
   include.flatMap((pattern) => globSync(pattern, { cwd: root, exclude: skippedSuites })),
   processes,
   (file) => {
-    const source = readFileSync(path.join(root, file), "utf8");
+    const own = readFileSync(path.join(root, file), "utf8");
+    // A mock in a test-support file replaces the module for its whole worker too.
+    const support = [...own.matchAll(/from "(\.[^"]*test-support)(?:\.js)?"/g)].flatMap(
+      ([, name]) =>
+        [".ts", ".tsx"]
+          .map((ending) => path.join(root, path.dirname(file), name + ending))
+          .filter((candidate) => existsSync(candidate))
+          .map((candidate) => readFileSync(candidate, "utf8")),
+    );
+    const source = [own, ...support].join("\n");
     const isCtrlDom = ctrlDomEnvironment.test(source);
     if (mutatesSharedState.test(source)) return isCtrlDom ? "isolated-dom" : "isolated";
     if (copyTestDatabase && mutatesDatabaseSchema.test(source)) return "isolated";
