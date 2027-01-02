@@ -2470,8 +2470,8 @@ msgid "Allow audio for this site and try again."
 msgstr "Cho phép trang này phát âm thanh rồi thử lại."
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
-msgid "Allow clicks and typing."
-msgstr "Cho phép nhấp chuột và gõ phím."
+msgid "Allow VNBot to click and type on this Mac."
+msgstr "Cho phép VNBot nhấp chuột và gõ phím trên máy Mac này."
 
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -2492,8 +2492,8 @@ msgid "Allow in this space"
 msgstr "Cho phép trong không gian này"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
-msgid "Allow Live to see your screen. Restart the app after granting access."
-msgstr "Cho phép Trực tiếp nhìn thấy màn hình. Cấp quyền xong, hãy mở lại ứng dụng."
+msgid "Allow VNBot to see your whole screen during Live, then restart VNBot."
+msgstr "Cho phép VNBot xem toàn bộ màn hình khi điều khiển trực tiếp, rồi mở lại VNBot."
 
 #: packages/i18n/src/user-error.ts
 msgid "Allow microphone access and try again."
@@ -28043,3 +28043,7 @@ msgstr "Chưa xác nhận được tin nhắn đã gửi vào nhóm. Hãy kiểm
 
 msgid "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
 msgstr "Mọi người trong Không gian này đều dùng được {botName}, nên cũng xem và trả lời được các cuộc chat này. Muốn đổi, mở cài đặt của bot rồi chọn Ai được dùng bot."
+
+#: apps/desktop/src/main/point-ask/point-ask.ts
+msgid "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac."
+msgstr "{provider} có thể nhận lệnh dưới dạng văn bản và hình ảnh màn hình. Âm thanh chỉ được xử lý trên máy Mac này."

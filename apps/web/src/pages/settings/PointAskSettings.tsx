@@ -259,10 +259,10 @@ function DesktopPointAskSettings({
               }
               description={
                 kind === "accessibility" ? (
-                  <Trans>Allow clicks and typing.</Trans>
+                  <Trans>Allow VNBot to click and type on this Mac.</Trans>
                 ) : (
                   <Trans>
-                    Allow Live to see your screen. Restart the app after granting access.
+                    Allow VNBot to see your whole screen during Live, then restart VNBot.
                   </Trans>
                 )
               }

@@ -2470,8 +2470,8 @@ msgid "Allow audio for this site and try again."
 msgstr "इस साइट के लिए ऑडियो की अनुमति दें और फिर से कोशिश करें।"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
-msgid "Allow clicks and typing."
-msgstr "क्लिक और टाइपिंग की अनुमति दें।"
+msgid "Allow VNBot to click and type on this Mac."
+msgstr ""
 
 #: apps/mobile/components/bots/bot-permissions-group.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
@@ -2492,8 +2492,8 @@ msgid "Allow in this space"
 msgstr "इस स्पेस में अनुमति दें"
 
 #: apps/web/src/pages/settings/PointAskSettings.tsx
-msgid "Allow Live to see your screen. Restart the app after granting access."
-msgstr "Live को अपनी स्क्रीन देखने की अनुमति दें। एक्सेस देने के बाद ऐप को रीस्टार्ट करें।"
+msgid "Allow VNBot to see your whole screen during Live, then restart VNBot."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "Allow microphone access and try again."
@@ -28033,4 +28033,8 @@ msgid "ZIP or postal code"
 msgstr "ZIP या पिन कोड"
 
 msgid "Everyone in this Space can use {botName}, so they can read and answer these chats too. To change that, open the bot's settings and choose Who can use."
+msgstr ""
+
+#: apps/desktop/src/main/point-ask/point-ask.ts
+msgid "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac."
 msgstr ""

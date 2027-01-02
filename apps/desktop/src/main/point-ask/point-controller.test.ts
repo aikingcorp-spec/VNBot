@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "../i18n.js";
 import type { PointBackend } from "./point-backend.js";
+import { helperBackend, scaled } from "./point-backend.js";
 import type { PointHost } from "./point-controller.js";
 import { createPointController, liveWindowTarget } from "./point-controller.js";
 import type { OverlayFrame } from "./point-overlays.js";
@@ -203,6 +204,40 @@ describe("Point and Ask controller", () => {
     expect(point.phase).toBeNull();
   });
 
+  it.each(["darwin", "win32"] as const)(
+    "grants whole-screen Live only with a capable %s helper",
+    async (platform) => {
+      const { point, backend, confirmLive } = setup({ mac: platform === "darwin" });
+      const native = helperBackend(
+        {
+          starting: () => false,
+          stop() {},
+          request: async ({ op }) =>
+            op === "front" ? { status: "ok", drive: true } : { status: "ok" },
+        },
+        platform === "darwin" ? null : scaled(1),
+      );
+      await native.remember?.();
+      Object.assign(backend, { live: native.live });
+      point.setBots([], null, "me");
+      await point.activate(false, "pointer");
+      const state = point.state()!;
+      expect(state.sources).toHaveLength(0);
+      expect(backend.hit).not.toHaveBeenCalled();
+      const grant = await point.shareWindow(state.session, true);
+      expect(confirmLive).toHaveBeenCalledWith("", true, "me", undefined, platform);
+      const target = liveWindowTarget(grant!)!;
+      const signal = new AbortController().signal;
+      expect(await target.session?.(signal)).toMatchObject({ drive: true, platform });
+      expect(
+        await target.drive?.({ steps: [{ kind: "press", keys: "enter" }] }, signal),
+      ).toMatchObject({ completed: 1 });
+      point.close("locked");
+      expect(target.signal.aborted).toBe(true);
+      expect(liveWindowTarget(grant!)).toBeUndefined();
+    },
+  );
+
   it("launches Live at the top of the display without copying the field under the pointer", async () => {
     const { point, opened, confirmLive, frames, overlays, backend } = setup({ mac: true });
     Object.assign(backend, { focusedApp: async () => cell(100) });
@@ -217,7 +252,7 @@ describe("Point and Ask controller", () => {
     expect(frames.at(-1)?.picks).toEqual([]);
     expect(confirmLive).not.toHaveBeenCalled();
     const grant = await point.shareWindow(state.session, true);
-    expect(confirmLive).toHaveBeenCalledWith("Sheets", true, "me", undefined);
+    expect(confirmLive).toHaveBeenCalledWith("Sheets", true, "me", undefined, undefined);
     const win = opened.at(-1)!;
     point.layout(184);
     expect(win.bounds.x + win.bounds.width / 2).toBe(800);

@@ -41,11 +41,12 @@ export type CoveredWindow = {
 
 export type PointBackend = {
   available?: boolean;
-  live?: WindowsLiveBackend;
+  live?: LiveBackend;
   switchApp?(
     name: ScreenDestination,
     signal: AbortSignal,
     botName?: string,
+    foreground?: boolean,
   ): Promise<{ pid: number; appId: string; name: string; windowId?: string } | undefined>;
   application?: HostScreenScope["application"];
   fill?: HostScreenScope["fill"];
@@ -76,7 +77,8 @@ export type ScreenScale = {
 
 type LiveReply<T = undefined> = { value: T; error?: never } | { error: LiveDriveError };
 
-export type WindowsLiveBackend = {
+export type LiveBackend = {
+  platform: "darwin" | "win32";
   scale: ScreenScale;
   click(
     point: Point,
@@ -205,10 +207,13 @@ function readLiveReply(reply: Record<string, unknown>): LiveReply {
   }
 }
 
-function windowsLiveBackend(helper: LineHelper, scale: ScreenScale): WindowsLiveBackend {
+function liveBackend(helper: LineHelper, deviceScale: ScreenScale | null): LiveBackend {
+  // Both AX and CGEvent use global screen points, including on Retina displays.
+  const scale = deviceScale ?? scaled(1);
   const input = async (message: Record<string, unknown>, signal: AbortSignal) =>
     readLiveReply(await helper.request(message, signal));
   return {
+    platform: deviceScale ? "win32" : "darwin",
     scale,
     click: (point, button, count, signal, windowId) =>
       input({ op: "click", ...point, button, count, windowId }, signal),
@@ -236,12 +241,12 @@ function windowsLiveBackend(helper: LineHelper, scale: ScreenScale): WindowsLive
 export function helperBackend(helper: LineHelper, scale: ScreenScale | null): PointBackend {
   const toDevice = (point: Point) => (scale ? scale.toDevice(point) : point);
   const place = (rect: Rect) => (scale ? scale.fromDeviceRect(rect) : rect);
-  return {
-    ...(scale ? { live: windowsLiveBackend(helper, scale) } : {}),
-    async switchApp(name, signal, botName) {
+  const backend: PointBackend = {
+    live: scale ? liveBackend(helper, scale) : undefined,
+    async switchApp(name, signal, botName, foreground) {
       const reply = await helper.request(
         typeof name === "string"
-          ? { op: "switchApp", name, bot: botName }
+          ? { op: "switchApp", name, bot: botName, ...(foreground ? { foreground } : {}) }
           : { op: "openMaps", route: name.route },
         signal,
       );
@@ -317,10 +322,13 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
     async remember() {
       // Windows compiles the helper before it can answer. The picker opens without waiting for a
       // slow start, and its first read waits instead.
-      await bestEffort(
+      const front = await bestEffort(
         "point.front",
         helper.request({ op: "front" }, deadlineSignal(scale ? 2_000 : 800)),
       );
+      if (!scale)
+        backend.live =
+          front?.status === "ok" && front.drive === true ? liveBackend(helper, null) : undefined;
     },
     ...(scale ? { starting: () => helper.starting() } : {}),
     async restore() {
@@ -331,6 +339,7 @@ export function helperBackend(helper: LineHelper, scale: ScreenScale | null): Po
     },
     stop: () => helper.stop(),
   };
+  return backend;
 }
 
 export function scaled(factor: number): ScreenScale {

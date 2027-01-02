@@ -163,19 +163,19 @@ function registerPointAsk(deps: {
         .filter((win) => win.isVisible() && !win.isMinimized())
         .map((win) => win.getBounds()),
     pointer: () => screen.getCursorScreenPoint(),
-    async confirmLive(app, standalone, owner, consent) {
+    async confirmLive(app, standalone, owner, consent, drivePlatform) {
+      const wholeScreen = drivePlatform !== undefined;
       const win = panel();
       if (!win || win.isDestroyed() || !win.isVisible()) return false;
       const target = pointAskTarget();
       if (!target || !liveDeviceId(target.url)) return false;
-      const wholeScreen = platform === "win32";
       const names = consent?.recipients.map((r) => r.name).join(", ") || t("your voice provider");
       const { key, remembered } = liveApproval(
         prefs,
         new URL(target.url).origin,
         owner,
         standalone ? consent : undefined,
-        wholeScreen,
+        drivePlatform,
       );
       if (remembered) return wholeScreen || prefs.handsFree ? "handsFree" : true;
       const { response, checkboxChecked } = await dialog.showMessageBox(win, {
@@ -195,7 +195,14 @@ function registerPointAsk(deps: {
               "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.",
             ) +
             "\n\n" +
-            t("{provider} may receive your audio and images of your screen.", { provider: names })
+            (supportsLocalSpeech && prefs.localSpeech
+              ? t(
+                  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.",
+                  { provider: names },
+                )
+              : t("{provider} may receive your audio and images of your screen.", {
+                  provider: names,
+                }))
           : (standalone && supportsLocalSpeech && prefs.localSpeech
               ? t(
                   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.",
