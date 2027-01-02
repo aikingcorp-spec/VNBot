@@ -163,7 +163,7 @@ function PagePreview({
           readScroll(event.currentTarget);
           setLastScroll(event.timeStamp);
         }}
-        className="rk-scroll rk-page-preview absolute inset-0 overflow-hidden focus-visible:-outline-offset-2 pointer-fine:pointer-events-auto pointer-fine:overflow-y-auto"
+        className="rk-scroll rk-page-preview absolute inset-0 scroll-mb-(--page-card-footer-height) overflow-hidden focus-visible:-outline-offset-2 pointer-fine:pointer-events-auto pointer-fine:overflow-y-auto"
       >
         <div className="sticky top-0 h-full overflow-clip">
           {live && document !== null ? (
@@ -258,7 +258,7 @@ export function PageCard({
     <div
       data-testid="page-card"
       data-deleted={onOpen === undefined || undefined}
-      className="group/page-card relative w-full max-w-[561px] overflow-hidden pointer-coarse:min-[900px]:max-w-[639px] rounded-[24px] bg-card ring-[0.5px] ring-border has-focus-visible:ring-2 has-focus-visible:ring-ring data-deleted:bg-transparent data-deleted:opacity-70"
+      className="group/page-card relative [--page-card-footer-height:73px] w-full max-w-[561px] overflow-hidden pointer-coarse:min-[900px]:max-w-[639px] rounded-[24px] bg-card ring-[0.5px] ring-border has-focus-visible:ring-2 has-focus-visible:ring-ring data-deleted:bg-transparent data-deleted:opacity-70"
     >
       {onOpen ? (
         <PagePreview
@@ -270,7 +270,7 @@ export function PageCard({
         />
       ) : null}
       <div
-        className={`flex h-[73px] items-center gap-[14px] border-t border-foreground/[0.04] px-5 pointer-fine:group-has-[[data-page-preview-scroll]]/page-card:relative ${onOpen ? "motion-safe:transition-colors pointer-fine:group-hover/page-card:bg-foreground/[0.045] pointer-fine:has-focus-visible:bg-foreground/[0.045]" : ""}`}
+        className={`flex h-(--page-card-footer-height) items-center gap-[14px] border-t border-foreground/[0.04] px-5 pointer-fine:group-has-[[data-page-preview-scroll]]/page-card:relative ${onOpen ? "motion-safe:transition-colors pointer-fine:group-hover/page-card:bg-foreground/[0.045] pointer-fine:has-focus-visible:bg-foreground/[0.045]" : ""}`}
       >
         <PageTileIcon />
         <div className="min-w-0">
