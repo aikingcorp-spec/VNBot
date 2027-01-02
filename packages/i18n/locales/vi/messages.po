@@ -14457,6 +14457,10 @@ msgid "List"
 msgstr "Danh sách"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "List bots"
+msgstr "Xem danh sách bot"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr "Liệt kê sự kiện lịch"
 
@@ -14467,10 +14471,6 @@ msgstr "Liệt kê lịch"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr "Liệt kê tệp"
-
-#: packages/i18n/src/chat/builtin-tool-labels.ts
-msgid "List fleet"
-msgstr "Liệt kê đội bot"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -17946,12 +17946,12 @@ msgstr "OTA {id}"
 msgid "OTA {id}, {date}"
 msgstr "OTA {id}, {date}"
 
-#: packages/i18n/src/account/signup-survey.ts
+#. js-lingui-explicit-id
+#: packages/i18n/src/plugin-category-messages.ts
 msgid "Other"
 msgstr "Khác"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/plugin-category-messages.ts
+#: packages/i18n/src/account/signup-survey.ts
 msgid "Other"
 msgstr "Khác"
 
@@ -20352,6 +20352,10 @@ msgstr "Trả lời {replyToAddress}…"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr "Trả lời agent trên cloud"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Reply to contact"
+msgstr "Trả lời người liên hệ"
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"

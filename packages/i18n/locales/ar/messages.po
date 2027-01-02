@@ -14457,6 +14457,10 @@ msgid "List"
 msgstr "قائمة"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "List bots"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr "عرض أحداث التقويم"
 
@@ -14467,10 +14471,6 @@ msgstr "عرض التقاويم"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr "عرض الملفات"
-
-#: packages/i18n/src/chat/builtin-tool-labels.ts
-msgid "List fleet"
-msgstr "عرض الأسطول"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -17942,14 +17942,14 @@ msgstr "OTA {id}"
 msgid "OTA {id}, {date}"
 msgstr "OTA {id}، {date}"
 
-#: packages/i18n/src/account/signup-survey.ts
-msgid "Other"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Other"
 msgstr "أخرى"
+
+#: packages/i18n/src/account/signup-survey.ts
+msgid "Other"
+msgstr ""
 
 #: packages/i18n/src/approval-action.ts
 msgid "Other actions"
@@ -20348,6 +20348,10 @@ msgstr "الرد على {replyToAddress}…"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr "الرد على الوكيل السحابي"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Reply to contact"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"

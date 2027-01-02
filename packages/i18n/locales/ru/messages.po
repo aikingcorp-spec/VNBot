@@ -14457,6 +14457,10 @@ msgid "List"
 msgstr "Список"
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "List bots"
+msgstr ""
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List calendar events"
 msgstr "Список событий календаря"
 
@@ -14467,10 +14471,6 @@ msgstr "Список календарей"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "List files"
 msgstr "Список файлов"
-
-#: packages/i18n/src/chat/builtin-tool-labels.ts
-msgid "List fleet"
-msgstr "Список устройств"
 
 #: apps/mobile/app/collections/index.tsx
 #: apps/web/src/pages/space/Collections.tsx
@@ -17942,14 +17942,14 @@ msgstr "OTA {id}"
 msgid "OTA {id}, {date}"
 msgstr "OTA {id}, {date}"
 
-#: packages/i18n/src/account/signup-survey.ts
-msgid "Other"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-category-messages.ts
 msgid "Other"
 msgstr "Другое"
+
+#: packages/i18n/src/account/signup-survey.ts
+msgid "Other"
+msgstr ""
 
 #: packages/i18n/src/approval-action.ts
 msgid "Other actions"
@@ -20348,6 +20348,10 @@ msgstr "Ответить на адрес {replyToAddress}…"
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Reply to cloud agent"
 msgstr "Ответить облачному агенту"
+
+#: packages/i18n/src/chat/builtin-tool-labels.ts
+msgid "Reply to contact"
+msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Replying in team chat"
