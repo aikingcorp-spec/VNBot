@@ -81,7 +81,9 @@ function parseModelRelease(rawId: string) {
   const version: number[] = [];
   const date: number[] = [];
   let tagged = tilde || isRoutingTag;
-  const parts = name.match(/\d+(?:\.\d+)?[a-z][a-z\d]*|[a-z]+|\d+/g) ?? [];
+  const parts = [...name.matchAll(/\d+(?:\.\d+)?[a-z][a-z\d]*|[a-z]+|\d+|[^a-z\d]+/gy)]
+    .map(([part]) => part)
+    .filter((part) => /^[a-z\d]/.test(part));
   let wordAfterVersion = false;
   for (const [index, part] of parts.entries()) {
     if (!/^\d+$/.test(part)) {
@@ -260,7 +262,11 @@ function sectionMakerRank(section: { heading?: string; data: readonly ChatModelC
   const vendorPrefix = first?.modelId?.includes("/")
     ? first.modelId.split("/")[0]?.replace(/^~/, "")
     : undefined;
-  const headingVendor = section.heading?.replace(/\s*\([^)]*\)\s*$/, "");
+  const heading = section.heading?.trimEnd();
+  const suffix = heading?.endsWith(")")
+    ? heading.indexOf("(", heading.lastIndexOf(")", heading.length - 2) + 1)
+    : -1;
+  const headingVendor = suffix === -1 ? heading : heading?.slice(0, suffix);
   for (const candidate of [vendorPrefix, headingVendor]) {
     if (!candidate) continue;
     const maker = VENDOR_MAKER_ALIASES[candidate.toLowerCase().replace(/[^a-z0-9]/g, "")];

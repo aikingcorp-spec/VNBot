@@ -323,7 +323,7 @@ it("opens a group run in its group thread", async () => {
   }
 });
 
-it("shows a silent failed run directly without Details, and keeps Details when extra diagnostic exists", async () => {
+it("shows both short and detailed failures with their diagnostics behind Details", async () => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
   const simpleError = "504: request timed out";
   const detailedError =
@@ -341,7 +341,9 @@ it("shows a silent failed run directly without Details, and keeps Details when e
     expect(simpleRow?.textContent).toContain(
       "Your model provider took too long to respond. Try again.",
     );
-    expect(simpleRow?.querySelector("details")).toBeNull();
+    const simpleDetails = simpleRow?.querySelector("details");
+    expect(simpleDetails?.open).toBe(false);
+    expect(simpleDetails?.querySelector("pre")?.textContent).toBe(simpleError);
     expect(simpleRow?.querySelector("a")).toBeNull();
 
     expect(detailedRow?.textContent).toContain("Your OpenRouter key hit its weekly limit.");
@@ -454,10 +456,9 @@ it("keeps credential values out of opened routine diagnostics", async () => {
   const view = await mounted();
   try {
     await view.settled(() => expect(view.rows()).toHaveLength(1));
-    const detail = view.container.querySelector('[data-slot="disclosure"]');
-    const trigger = detail?.querySelector("button");
-    expect(trigger?.getAttribute("aria-expanded")).toBe("false");
-    await act(async () => trigger?.click());
+    const detail = view.container.querySelector("details");
+    expect(detail?.open).toBe(false);
+    expect(detail?.querySelector("summary")?.textContent).toBe("Details");
     expect(detail?.querySelector("pre")?.textContent).toContain("[redacted]");
     expect(view.container.textContent).not.toContain(key);
   } finally {

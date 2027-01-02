@@ -73,6 +73,12 @@ describe("tinyasr", () => {
     );
   });
 
+  it("normalizes separators in a custom model URL", () => {
+    expect(tinyAsrModelUrl("//silero_vad.onnx.gz", "https://models.example.test/tiny///")).toBe(
+      "https://models.example.test/tiny/silero_vad.onnx.gz",
+    );
+  });
+
   it("declares SHA-256 integrity metadata and bounded decompression limits for every artifact", () => {
     expect(TINYASR_ARTIFACTS.length).toBeGreaterThanOrEqual(38);
     for (const artifact of TINYASR_ARTIFACTS) {
