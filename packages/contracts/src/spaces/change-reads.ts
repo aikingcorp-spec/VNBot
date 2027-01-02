@@ -108,7 +108,7 @@ export const CHANGE_READS = {
   deviceWork: reads([]),
   meetingCalendar: reads(["calendar/range"], { web: ["meetingCalendar/upcoming"] }),
   meetings: reads(["calendar/range"], { web: ["meetings/list", "meetings/transcript"] }),
-  artifacts: reads([], { web: ["artifacts/listSpace"] }),
+  artifacts: reads([], { web: ["artifacts/listSpace", "artifacts/listVersions"] }),
   messagePins: reads([], { web: ["threads/pins"] }),
   cart: reads([], { web: ["threads/cart"] }),
   board: reads([]),

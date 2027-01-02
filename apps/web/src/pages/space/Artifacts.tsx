@@ -5,6 +5,7 @@ import type { Artifact, Bot } from "@rakazo/contracts";
 import { ARTIFACT_REMOVE_MANY_MAX, artifactPreviewKind } from "@rakazo/contracts";
 import type { ArtifactDateFilter } from "@rakazo/core";
 import {
+  errorStatus,
   firstDayOfWeek,
   localCalendarDay,
   matchesArtifactDateFilter,
@@ -210,6 +211,12 @@ export function ArtifactsPage() {
 
   // Gone from this list at once, even when reading it again fails.
   function dropFromListing(ids: ReadonlySet<string>) {
+    for (const familyId of ids)
+      void queryClient.invalidateQueries({
+        queryKey: queries.artifacts.listVersions.queryKey({ input: { familyId } }),
+        exact: true,
+        refetchType: "none",
+      });
     return writeSaved(queryClient, listingOptions.queryKey, (current) => ({
       pages: (current?.pages ?? []).map((page) => ({
         ...page,
@@ -749,11 +756,13 @@ function PreviewPane({
       input: { familyId: artifactId },
     }),
   );
-  const versions = versionsQuery.data ?? null;
+  const unavailable = [403, 404].includes(errorStatus(versionsQuery.error) ?? 0);
+  const versions = unavailable ? null : (versionsQuery.data ?? null);
   const [pickedVersionId, setSelectedVersionId] = useState<string | null>(null);
-  const selectedVersionId =
-    pickedVersionId ??
-    (versions ? (versions[0]?.id ?? artifactId) : versionsQuery.isError ? artifactId : null);
+  const selectedVersionId = unavailable
+    ? null
+    : (pickedVersionId ??
+      (versions ? (versions[0]?.id ?? artifactId) : versionsQuery.isError ? artifactId : null));
   const boundSpace = useBoundSpaceId();
   const spaceId = boundSpace === undefined ? selectedSpaceId() : boundSpace;
   const listed = versions?.find((v) => v.id === selectedVersionId);
@@ -787,14 +796,16 @@ function PreviewPane({
   const state:
     | { status: "loading" }
     | { status: "ready"; artifact: Artifact; bytes: Uint8Array }
-    | { status: "error"; message: string } = artifactQuery.data
-    ? { status: "ready", ...artifactQuery.data }
-    : artifactQuery.error
-      ? {
-          status: "error",
-          message: errorText(artifactQuery.error, t`Could not load this artifact.`),
-        }
-      : { status: "loading" };
+    | { status: "error"; message: string } = unavailable
+    ? { status: "error", message: errorText(versionsQuery.error, t`Could not load this artifact.`) }
+    : artifactQuery.data
+      ? { status: "ready", ...artifactQuery.data }
+      : artifactQuery.error
+        ? {
+            status: "error",
+            message: errorText(artifactQuery.error, t`Could not load this artifact.`),
+          }
+        : { status: "loading" };
 
   return (
     <section
