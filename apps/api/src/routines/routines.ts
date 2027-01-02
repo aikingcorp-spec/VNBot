@@ -198,6 +198,7 @@ type RoutineRow = Parameters<typeof mapRoutine>[0] & {
   threadId: string | null;
   computerPromptHash: string | null;
   groupPost?: unknown;
+  memberUserId?: string | null;
 };
 
 type RoutineViewDeps = Pick<RouterDeps, "prisma" | "userDevices">;
@@ -277,15 +278,19 @@ export async function routineViews(
       if (typeof userId === "string" && userId) botOwners.set(botId, userId);
     }
   }
+  const privateBots = new Set<string>();
   const missingBotIds = [
-    ...new Set(rows.map((row) => row.botId).filter((id) => !botOwners.has(id))),
+    ...new Set(
+      rows.filter((row) => row.memberUserId || !botOwners.has(row.botId)).map((row) => row.botId),
+    ),
   ];
   if (missingBotIds.length > 0 && typeof prisma.bot?.findMany === "function") {
     const bots = await prisma.bot.findMany({
-      where: { id: { in: missingBotIds } },
-      select: { id: true, userId: true },
+      where: { spaceId: actor.spaceId, id: { in: missingBotIds } },
+      select: { id: true, userId: true, conversationMode: true },
     });
     for (const bot of bots) {
+      if (isPrivateBot(bot)) privateBots.add(bot.id);
       if (typeof bot.userId === "string" && bot.userId) botOwners.set(bot.id, bot.userId);
     }
   }
@@ -307,8 +312,12 @@ export async function routineViews(
   const views = rows.map((row) => {
     const name = names.get(row.userId);
     const botOwner = botOwners.get(row.botId);
+    const reason: Routine["reason"] =
+      row.memberUserId && !privateBots.has(row.botId) ? "private_chat" : undefined;
     return {
       ...mapRoutine(row),
+      reason,
+      ...(reason && { nextRunAt: null, scheduleDelayed: false }),
       editable: row.userId === actor.userId,
       ...(row.userId === actor.userId &&
         row.groupPost != null && {

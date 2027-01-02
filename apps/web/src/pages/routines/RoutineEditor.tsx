@@ -10,6 +10,7 @@ import {
   wallClock,
 } from "@rakazo/core";
 import { eventContainsText } from "@rakazo/core/routine-presets";
+import { routineReasonText } from "@rakazo/i18n/routine-event";
 import {
   Button,
   Field,
@@ -187,7 +188,7 @@ export function RoutineEditor({
       </>
     );
   };
-  const canTest = Boolean(editing) && !saving && !running;
+  const canTest = Boolean(editing) && editing?.reason !== "private_chat" && !saving && !running;
   // Only the owner changes another member's routine; anyone may still turn it on or off.
   const readOnly = editing?.editable === false;
   const draftCrons = draft.schedules.map(cronFromPreset);
@@ -225,6 +226,9 @@ export function RoutineEditor({
       </PanelHeader>
 
       <RoutineOwnerNote routine={editing} />
+      {editing?.reason ? (
+        <p className="mb-3 text-body-sm text-warning">{routineReasonText(editing.reason)}</p>
+      ) : null}
 
       <div className="mb-5 flex items-center justify-between gap-3">
         <Field orientation="horizontal" className="w-fit">

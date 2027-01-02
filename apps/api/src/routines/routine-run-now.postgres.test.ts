@@ -29,7 +29,7 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
   let threadId: string;
   let routineId: string;
 
-  const runNow = async (userId = ada, clientNonce?: string) => {
+  const client = (userId = ada) => {
     const { routines } = createRouterClient(
       createRouter({
         prisma: app.prisma,
@@ -49,6 +49,10 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
         },
       },
     );
+    return routines;
+  };
+  const runNow = async (userId = ada, clientNonce?: string) => {
+    const routines = client(userId);
     return (await routines.testRun({ routineId, clientNonce })).runId;
   };
   const runCount = () => system.run.count({ where: { routineId } });
@@ -89,6 +93,17 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
       data: { spaceId, botId, userId: ada, name: "Digest", prompt: PROMPT, crons: ["0 9 * * 1"] },
     });
     routineId = routine.id;
+  });
+
+  const listed = async (userId = ada) =>
+    (await client(userId).list({ botId })).find((row) => row.id === routineId);
+  it("hides a closed private chat's schedule from others and explains it to its creator", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: { memberUserId: ada, active: true, nextRunAt: new Date() },
+    });
+    expect(await listed()).toMatchObject({ reason: "private_chat", nextRunAt: null });
+    expect(await listed(bob)).toBeUndefined();
   });
 
   afterAll(async () => {

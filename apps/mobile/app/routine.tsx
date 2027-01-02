@@ -17,7 +17,7 @@ import {
   routineMessagingApp,
   wallClock,
 } from "@rakazo/core";
-import { routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import { routineMessageTriggerLabel, routineReasonText } from "@rakazo/i18n/routine-event";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, ScrollView, Text, View } from "react-native";
@@ -234,7 +234,7 @@ function RoutineView({
                     type: "button" as const,
                     label: t`Run now`,
                     icon: { type: "sfSymbol" as const, name: "play" },
-                    disabled: testRun.pending,
+                    disabled: testRun.pending || routine.reason === "private_chat",
                     onPress: () => testRun.run(),
                   },
                 ],
@@ -245,13 +245,16 @@ function RoutineView({
                     accessibilityLabel={t`Run now`}
                     ios="play"
                     android="play"
-                    disabled={testRun.pending}
+                    disabled={testRun.pending || routine.reason === "private_chat"}
                     onPress={() => testRun.run()}
                   />
                 ),
               }),
         }}
       />
+      {routine.reason ? (
+        <Text style={{ color: tokens.foreground }}>{routineReasonText(routine.reason)}</Text>
+      ) : null}
       <SettingsGroup>
         <SettingsSwitch
           key="active"
@@ -594,6 +597,9 @@ function RoutineEditor({
             : {}),
         }}
       />
+      {base?.reason ? (
+        <Text style={{ color: tokens.foreground }}>{routineReasonText(base.reason)}</Text>
+      ) : null}
       {saveError ? (
         <Text style={{ color: tokens.destructive, fontSize: 15 }}>{saveError}</Text>
       ) : null}

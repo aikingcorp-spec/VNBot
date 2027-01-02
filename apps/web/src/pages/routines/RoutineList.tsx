@@ -9,7 +9,11 @@ import {
   isOneShotRoutineCrons,
 } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
-import { routineEventFilterText, routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import {
+  routineEventFilterText,
+  routineMessageTriggerLabel,
+  routineReasonText,
+} from "@rakazo/i18n/routine-event";
 import { Button, Empty, EmptyHeader, EmptyMedia, EmptyTitle, Switch } from "@rakazo/ui-web";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -31,6 +35,7 @@ export function routineTriggerSummary(
   labels: CronLabels = ENGLISH_CRON_LABELS,
   locale = "en",
 ): string {
+  if (routine.reason) return routineReasonText(routine.reason);
   if (!routine.active) return t`Paused`;
   // Schedules first: they say when it runs, so they matter most when the line is cut off.
   const parts: string[] = routine.crons.map((cron) => formatCron(cron, labels));
@@ -235,7 +240,7 @@ function RoutineListRow({
             {routine.name}
           </span>
           <span className="flex min-w-0 flex-wrap gap-x-2 text-body-sm text-muted-foreground/80">
-            <span className="truncate">
+            <span className={routine.reason ? "text-warning" : "truncate"}>
               {routineTriggerSummary(routine, scheduleLabels, i18n.locale)}
             </span>
             <OwnerLabel routine={routine} />
@@ -275,7 +280,7 @@ function RoutineListRow({
           aria-label={t`Run now`}
           aria-description={routine.name}
           title={t`Run now`}
-          disabled={!onRun}
+          disabled={!onRun || routine.reason === "private_chat"}
           onClick={() => onRun?.(routine)}
         >
           <Play />

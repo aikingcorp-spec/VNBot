@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import type { RoutineEventFilter, RoutineEventTrigger } from "@rakazo/contracts";
+import type { Routine, RoutineEventFilter, RoutineEventTrigger } from "@rakazo/contracts";
 import { messagingProviderName } from "@rakazo/core/messaging-providers";
 import { describeRoutineEventField, routineEventConditionParts } from "./routine-event-messages.js";
 
@@ -28,4 +28,13 @@ export function routineEventFilterText(
 export function routineMessageTriggerLabel(provider: string): string {
   const app = messagingProviderName(provider);
   return t`${app} message`;
+}
+
+export function routineReasonText(reason: Routine["reason"]): string {
+  switch (reason) {
+    case "private_chat":
+      return t`This routine needs a private chat. Switch the bot back to private chats.`;
+    default:
+      return "";
+  }
 }

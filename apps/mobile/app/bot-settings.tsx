@@ -750,7 +750,7 @@ function BotSettings() {
                       mode === "private" ? t`Make chats private?` : t`Make chats shared?`,
                       mode === "private"
                         ? t`Each member gets their own chat and computer.`
-                        : t`Private chats stay private.`,
+                        : t`Private chats stay private. Their routines won’t run until you switch back to private chats.`,
                       [
                         { text: t`Cancel`, style: "cancel" },
                         {

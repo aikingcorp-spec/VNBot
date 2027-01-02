@@ -2,7 +2,11 @@ import { ph, t } from "@lingui/core/macro";
 import type { Routine, RoutineEventTrigger } from "@rakazo/contracts";
 import { formatCron, formatRoutineEnd } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
-import { routineEventFilterText, routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import {
+  routineEventFilterText,
+  routineMessageTriggerLabel,
+  routineReasonText,
+} from "@rakazo/i18n/routine-event";
 import { dateLocaleForUi, getActiveUiLocale } from "../i18n/i18n";
 
 /** Triggers set up on web. Mobile lists them and can remove them; of these it adds only a webhook. */
@@ -91,6 +95,7 @@ export function routineTriggerRows(routine: Routine, deviceTimeZone: string | un
  * and its owner's name only when it is another member's.
  */
 export function routineRowDetail(routine: Routine, deviceTimeZone: string | undefined): string {
+  if (routine.reason) return routineReasonText(routine.reason);
   const appWarning = routine.unavailableAppTriggers?.length
     ? t`No events are arriving`
     : routine.appTriggerReviews?.length
@@ -108,6 +113,7 @@ export function routineRowDetail(routine: Routine, deviceTimeZone: string | unde
 
 /** A list row's name for screen readers, with whether its switch is on. */
 export function routineRowLabel(routine: Routine): string {
+  if (routine.reason) return [routine.name, routineReasonText(routine.reason)].join(", ");
   return routine.active
     ? t`${ph({ name: routine.name })}, On`
     : t`${ph({ name: routine.name })}, Off`;
