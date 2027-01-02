@@ -123,6 +123,26 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
     }
   });
 
+  it("does not report revoked permission when the owner removes the group", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: {
+        groupPost: {
+          chatId: "a",
+          conversationId: "b",
+          installationId: "c",
+          name: "Outside",
+          report: false,
+        },
+      },
+    });
+    await client().update({ routineId, removeGroup: true, name: "Updated digest" });
+    const result = await listed();
+    expect(result).toBeDefined();
+    expect(result?.groupPosting).toBeUndefined();
+    expect(result?.reason).toBeUndefined();
+  });
+
   it("warns before a switch and remembers revoked posting without naming the group to teammates", async () => {
     await system.routine.update({
       where: { id: routineId },
