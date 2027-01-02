@@ -796,66 +796,70 @@ export function mcpRoutes(ctx: RouterContext) {
           return { ok: true as const };
         }),
         replace: authed.mcp.assignments.replace.handler(async ({ context, input }) => {
-          const { rows, seqs } = await withMcpApprovalTransaction(deps.prisma, async (tx) => {
-            const bot = await assertEditableBotInSpace(tx, context.actor, input.botId, {
-              ignorePrivateMode: true,
-            });
-            await lockMcpAssignments(tx, context.actor);
-            const serverIds = input.assignments.map(({ serverId }) => serverId);
-            await lockApprovalServers(tx, context.actor, serverIds);
-            const servers = await tx.mcpServer.findMany({
-              where: {
-                id: { in: serverIds },
-                ...mcpServerIn(context.actor),
-              },
-              select: { id: true },
-            });
-            if (servers.length !== serverIds.length) throw new IsolationError();
-            const previous = await tx.botMcpServer.findMany({
-              where: {
-                botId: bot.id,
-                spaceId: context.actor.spaceId,
-                userId: context.actor.userId,
-              },
-              select: { serverId: true },
-            });
-            const nextIds = new Set(serverIds);
-            const removed = previous
-              .map((row) => row.serverId)
-              .filter((serverId) => !nextIds.has(serverId));
-            const seqs = await revertConnectedMcpApprovals(
-              tx,
-              context.actor,
-              removed.map((serverId) => ({ botId: bot.id, serverId })),
-            );
-            await tx.botMcpServer.deleteMany({
-              where: {
-                botId: bot.id,
-                spaceId: context.actor.spaceId,
-                userId: context.actor.userId,
-              },
-            });
-            if (input.assignments.length)
-              await tx.botMcpServer.createMany({
-                data: input.assignments.map((assignment) => ({
+          const { rows, seqs, changed } = await withMcpApprovalTransaction(
+            deps.prisma,
+            async (tx) => {
+              const bot = await assertEditableBotInSpace(tx, context.actor, input.botId, {
+                ignorePrivateMode: true,
+              });
+              await lockMcpAssignments(tx, context.actor);
+              const serverIds = input.assignments.map(({ serverId }) => serverId);
+              await lockApprovalServers(tx, context.actor, serverIds);
+              const servers = await tx.mcpServer.findMany({
+                where: {
+                  id: { in: serverIds },
+                  ...mcpServerIn(context.actor),
+                },
+                select: { id: true },
+              });
+              if (servers.length !== serverIds.length) throw new IsolationError();
+              const previous = await tx.botMcpServer.findMany({
+                where: {
+                  botId: bot.id,
                   spaceId: context.actor.spaceId,
                   userId: context.actor.userId,
-                  botId: bot.id,
-                  serverId: assignment.serverId,
-                  allowAllTools: assignment.allowAllTools,
-                  allowedTools: assignment.allowedTools as Prisma.InputJsonValue,
-                })),
+                },
+                select: { serverId: true },
               });
-            const rows = await tx.botMcpServer.findMany({
-              where: {
-                botId: bot.id,
-                spaceId: context.actor.spaceId,
-                userId: context.actor.userId,
-              },
-              orderBy: { createdAt: "asc" },
-            });
-            return { rows, seqs };
-          });
+              const nextIds = new Set(serverIds);
+              const removed = previous
+                .map((row) => row.serverId)
+                .filter((serverId) => !nextIds.has(serverId));
+              const seqs = await revertConnectedMcpApprovals(
+                tx,
+                context.actor,
+                removed.map((serverId) => ({ botId: bot.id, serverId })),
+              );
+              await tx.botMcpServer.deleteMany({
+                where: {
+                  botId: bot.id,
+                  spaceId: context.actor.spaceId,
+                  userId: context.actor.userId,
+                },
+              });
+              if (input.assignments.length)
+                await tx.botMcpServer.createMany({
+                  data: input.assignments.map((assignment) => ({
+                    spaceId: context.actor.spaceId,
+                    userId: context.actor.userId,
+                    botId: bot.id,
+                    serverId: assignment.serverId,
+                    allowAllTools: assignment.allowAllTools,
+                    allowedTools: assignment.allowedTools as Prisma.InputJsonValue,
+                  })),
+                });
+              const rows = await tx.botMcpServer.findMany({
+                where: {
+                  botId: bot.id,
+                  spaceId: context.actor.spaceId,
+                  userId: context.actor.userId,
+                },
+                orderBy: { createdAt: "asc" },
+              });
+              return { rows, seqs, changed: previous.length > 0 || rows.length > 0 };
+            },
+          );
+          if (changed) signalPersonalCapabilities(deps.events, context.actor.userId);
           for (const event of seqs) await deps.events.notify(event.threadId, event.seq);
           return rows.map(mcpAssignmentDto);
         }),
@@ -948,13 +952,20 @@ export function mcpRoutes(ctx: RouterContext) {
           });
           // A health check from before the disconnect would otherwise still read as connected.
           // Only this disconnect's revision: a sign-in since then has its own health.
-          if (revision !== undefined)
+          if (revision !== undefined) {
             await recordMcpServerHealth(
               deps.prisma,
               input.serverId,
               { status: "unknown", message: MCP_OAUTH_PENDING_MESSAGE },
               revision,
             );
+            signalCapabilitiesChange(
+              deps.prisma,
+              deps.events,
+              context.actor.userId,
+              server?.organizationId,
+            );
+          }
           return { ok: true as const };
         }),
       },

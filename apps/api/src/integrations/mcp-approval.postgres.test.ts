@@ -617,12 +617,14 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
         },
       },
     }) as PrismaClient;
+    const publish = vi.fn();
     await runAsTenant(actor, () =>
-      client(actor, { enqueue: vi.fn() }, writer).mcp.assignments.replace({
+      client(actor, { enqueue: vi.fn() }, writer, publish).mcp.assignments.replace({
         botId: chat.botId,
         assignments: [],
       }),
     );
+    expect(publish).toHaveBeenCalledWith(`capabilities:${askerId}`, "capabilities");
     expect(scans).toBe(1);
     expect(await statuses([connected.id])).toEqual(["pending"]);
   });

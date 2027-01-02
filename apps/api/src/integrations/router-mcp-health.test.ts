@@ -1116,12 +1116,17 @@ describe("MCP server health", () => {
 
     it("resets health to account-pending for the revision a disconnect committed", async () => {
       const h = harness({ row: baseRow({ revision: 2, healthStatus: "ok" }) });
+      const publishSpaceChange = vi.fn(async () => {});
       Object.assign(h.deps, {
+        events: { ...h.deps.events, publishSpaceChange },
         mcpOAuth: { ...(h.deps.mcpOAuth as object), disconnect: vi.fn(async () => 2) },
       });
 
       await h.clientFor().mcp.oauth.disconnect({ serverId: "server-1" });
-
+      expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+        "capabilities:owner-1",
+        "capabilities",
+      );
       expect(h.row()).toMatchObject({
         healthStatus: "unknown",
         healthMessage: "Connect this server's account to check it.",
