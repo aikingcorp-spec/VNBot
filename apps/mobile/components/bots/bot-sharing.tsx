@@ -45,6 +45,7 @@ export function BotSharing({
     { key: "user", label: t`Can use` },
     { key: "editor", label: t`Can edit` },
   ];
+  const warning = t`If someone loses access to this bot, their routines stop running until you give them access again.`;
   const members = data.members.map(({ userId, role }) => ({ userId, role }));
   const addable = data.spaceMembers.filter(
     (person) => !members.some((member) => member.userId === person.userId),
@@ -63,7 +64,7 @@ export function BotSharing({
           if (access === data.access || (access !== "space" && access !== "selected")) return;
           Alert.alert(
             access === "space" ? t`Share with everyone in this Space?` : t`Limit access to owners?`,
-            undefined,
+            access === "selected" ? warning : undefined,
             [
               { text: t`Cancel`, style: "cancel" },
               {
@@ -106,14 +107,21 @@ export function BotSharing({
               ]}
               onChange={(role) => {
                 if (role !== "remove" && role !== "editor" && role !== "user") return;
-                save.run({
-                  ...base,
-                  access: "selected",
-                  members:
-                    role === "remove"
-                      ? members.filter((m) => m.userId !== person.userId)
-                      : members.map((m) => (m.userId === person.userId ? { ...m, role } : m)),
-                });
+                const apply = () =>
+                  save.run({
+                    ...base,
+                    access: "selected",
+                    members:
+                      role === "remove"
+                        ? members.filter((m) => m.userId !== person.userId)
+                        : members.map((m) => (m.userId === person.userId ? { ...m, role } : m)),
+                  });
+                if (role === "remove")
+                  Alert.alert(t`Remove access?`, warning, [
+                    { text: t`Cancel`, style: "cancel" },
+                    { text: t`Remove`, style: "destructive", onPress: apply },
+                  ]);
+                else apply();
               }}
             />
           ))}
