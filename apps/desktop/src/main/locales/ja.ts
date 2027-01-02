@@ -96,6 +96,8 @@ export const JA_MESSAGES: Record<string, string> = {
   "your voice provider": "音声サービスの提供元",
   "Allow {provider} to control apps when you start Live?":
     "ライブ操作の開始時に、{provider} にアプリの操作を許可しますか？",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} は、あなたの指示のテキストと画面の画像を受け取ることがあります。音声はこの Mac に残ります。",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} には指示がテキストで送信されます。提供元はアプリの内容を読み取って操作でき、ウィンドウの画像も確認できます。ローカル文字起こしをオフにしない限り、音声はこのMacの外に送信されません。この許可は「ライブ操作」の設定で取り消せます。",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

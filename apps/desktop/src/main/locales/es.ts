@@ -367,6 +367,8 @@ export const ES_MESSAGES: Record<string, string> = {
   "your voice provider": "tu proveedor de voz",
   "Allow {provider} to control apps when you start Live?":
     "¿Permitir que {provider} controle aplicaciones al iniciar el control en vivo?",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} puede recibir tus comandos como texto e imágenes de tu pantalla. El audio se queda en este Mac.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} recibe tus comandos como texto y puede leer el contenido de las aplicaciones, controlarlas y ver imágenes de sus ventanas. El audio se queda en esta Mac a menos que desactives la transcripción local. Puedes revocar este permiso en la configuración de Control en vivo.",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

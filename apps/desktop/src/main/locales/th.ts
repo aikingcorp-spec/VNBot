@@ -89,6 +89,8 @@ export const TH_MESSAGES: Record<string, string> = {
   "your voice provider": "ผู้ให้บริการเสียงของคุณ",
   "Allow {provider} to control apps when you start Live?":
     "อนุญาตให้ {provider} ควบคุมแอปเมื่อคุณเริ่มควบคุมแบบเรียลไทม์ไหม",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} อาจได้รับคำสั่งของคุณเป็นข้อความและภาพหน้าจอของคุณ เสียงจะอยู่บน Mac เครื่องนี้เท่านั้น",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} จะได้รับคำสั่งของคุณเป็นข้อความ และสามารถอ่านเนื้อหาและควบคุมแอป รวมถึงดูภาพหน้าต่างแอปได้ ระบบจะไม่ส่งเสียงออกจาก Mac เครื่องนี้ เว้นแต่คุณจะปิดการถอดเสียงในเครื่อง คุณเพิกถอนสิทธิ์นี้ได้ในการตั้งค่าการควบคุมแบบเรียลไทม์",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
