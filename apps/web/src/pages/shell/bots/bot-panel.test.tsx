@@ -2,7 +2,7 @@
 
 import { i18n } from "@lingui/core";
 import { ORPCError } from "@orpc/client";
-import type { Bot, BotAvatarSet } from "@rakazo/contracts";
+import type { BackupInUse, Bot, BotAvatarSet } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type * as UiWeb from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,6 +26,7 @@ vi.mock("../../../lib/query/rpc", () => {
       // Saved instructions mark the roster stale; nothing here reads it.
       list: vi.fn(async () => []),
       // This server receives no email, so the panel offers no address.
+      backupInUse: vi.fn(async (): Promise<BackupInUse | null> => null),
       emailAddress: vi.fn(async () => null),
       claimEmailAddress: vi.fn(async () => ({ address: "ada@bots.test" })),
       setEmailRecipient: vi.fn(),
@@ -543,6 +544,29 @@ describe("BotSettings model choices", () => {
     await render();
     const option = (await openModelPicker()).find((row) => row.dataset.value === "example::model");
     expect(option?.getAttribute("aria-label")).toBe(`Model (${name})`);
+  });
+
+  it("says which backup AI answered last and keeps the chosen model selected", async () => {
+    vi.mocked(rpc.bots.backupInUse).mockResolvedValueOnce({
+      provider: "backup",
+      modelId: "backup-model",
+      reason: "limit",
+    });
+    vi.mocked(rpc.models.list).mockResolvedValueOnce([
+      {
+        provider: "backup",
+        providerName: "Backup",
+        id: "backup-model",
+        label: "Backup Model",
+        billing: "",
+      },
+    ] as never);
+    await render();
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toContain(
+        "Backup Model answered last time because the main AI reached its limit.",
+      ),
+    );
   });
 
   it("submits DeepSeek API ids and does not offer a display label", async () => {

@@ -55,6 +55,7 @@ vi.mock("../../../lib/query/rpc", () => {
     // This server receives no email, so the panel offers no address.
     bots: {
       browserEgress: vi.fn(async () => ({ available: false, setting: null })),
+      backupInUse: vi.fn(async () => null),
       emailAddress: vi.fn(async () => null),
       get: vi.fn(async () => bot),
       update: updateSpeech,
