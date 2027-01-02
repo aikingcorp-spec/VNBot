@@ -32,6 +32,7 @@ import {
   OUTBOUND_KEY_SCOPE,
   provisionMessagingIdentity,
   runAsSystem,
+  runAsTenant,
   saveCustomerCare,
   sendUserMessage as sendUserMessageTo,
 } from "@rakazo/db";
@@ -814,18 +815,23 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
       workspaceId: `biz:${connection}:${botId}`,
     });
     const save = (connection: string, botId: string, change: Partial<CustomerCare>) =>
-      saveCustomerCare(
-        system,
-        actor,
-        `${provider}/${channel(connection, botId).workspaceId}`,
-        change,
+      runAsTenant(actor, () =>
+        saveCustomerCare(
+          db.prisma,
+          actor,
+          `${provider}/${channel(connection, botId).workspaceId}`,
+          change,
+        ),
       );
+    const channels = () => runAsTenant(actor, () => listCustomerChannels(db.prisma, actor));
     const hand = async (connection: string, botId: string, customer: string, paused: boolean) => {
       const { id } = await system.externalConversation.findFirstOrThrow({
         where: { ...channel(connection, botId), externalKey: customer },
         select: { id: true },
       });
-      await system.$transaction((tx) => handCustomerChat(tx, actor, id, paused));
+      await runAsTenant(actor, () =>
+        db.prisma.$transaction((tx) => handCustomerChat(tx, actor, id, paused)),
+      );
     };
     /** What the release before this one left: no account on any channel. */
     const beforeUpgrade = () =>
@@ -882,7 +888,7 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
       expect(await customerCare(system, channel(second, a))).toMatchObject({ replies: "review" });
 
       // The chats of a removed connection reach nobody any more.
-      const connected = (await listCustomerChannels(system, actor)).filter((row) => row.connected);
+      const connected = (await channels()).filter((row) => row.connected);
       expect(connected.map((row) => row.id)).toEqual([
         `${provider}/${channel(second, a).workspaceId}`,
       ]);
@@ -912,9 +918,7 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
 
       await link(me, a);
       // The first bot's screen shows what will happen, before any message and while it is edited.
-      expect(
-        (await listCustomerChannels(system, actor)).map((row) => [row.botId, row.care.replies]),
-      ).toEqual(
+      expect((await channels()).map((row) => [row.botId, row.care.replies])).toEqual(
         expect.arrayContaining([
           [a, "off"],
           [b, "off"],
