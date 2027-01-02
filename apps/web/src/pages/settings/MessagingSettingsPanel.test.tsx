@@ -928,11 +928,15 @@ it("lets the owner save a bot token and then shows that field empty", async () =
   const field = container.querySelector("input");
   expect(field?.getAttribute("type")).toBe("password");
   expect(field?.getAttribute("placeholder")).toBe("Bot token");
+  const save = () =>
+    [...container.querySelectorAll("button")].find((button) => button.textContent === "Save");
+  expect(save()?.disabled).toBe(true);
+  await typeToken("  ");
+  expect(save()?.disabled).toBe(true);
   await typeToken(TOKEN);
+  expect(save()?.disabled).toBe(false);
   await act(async () => {
-    [...container.querySelectorAll("button")]
-      .find((button) => button.textContent === "Save")
-      ?.click();
+    save()?.click();
   });
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
