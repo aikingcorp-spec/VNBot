@@ -102,12 +102,8 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
     kind === "runs" || kind === "preferences" ? refreshGuideStatus(client) : undefined;
   // Every open chat reads the Space's limits, and a busy shop signals faster than it can be read,
   // so these let a read in flight finish.
-  if (
-    kind === "capabilities" ||
-    kind === "runs" ||
-    kind === "integrations" ||
-    kind === "scratchpad"
-  )
+  // A person's own save in the vault or messaging already started the read its signal asks for.
+  if (kind in bursts || kind === "vault" || kind === "messaging")
     await refreshQueriesAfterInFlight(client, filters);
   else await refreshQueriesAfterSignal(client, filters);
   await Promise.all([checklistRefresh, guideRefresh]);
@@ -116,12 +112,14 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
 
 /** How often a shop whose customers keep writing is read again. */
 const BURST_SPACING_MS = 1_000;
-const burst = (kind: "runs" | "integrations" | "scratchpad") =>
+const burst = (kind: ReadChangeKind) =>
   createRefreshCoalescer(async () => {
     await spaceChanged(kind);
     await abortableDelay(BURST_SPACING_MS);
   });
-const bursts = {
+const bursts: Partial<Record<ReadChangeKind, ReturnType<typeof createRefreshCoalescer>>> = {
+  // An open chat reads one card for each skill a bot has saved.
+  capabilities: burst("capabilities"),
   scratchpad: burst("scratchpad"),
   runs: burst("runs"),
   integrations: burst("integrations"),
@@ -132,7 +130,5 @@ const bursts = {
  * first is read at once, and all that come while it is read become one more read after it.
  */
 export function spaceSignalled(kind: ReadChangeKind): Promise<void> {
-  return kind === "runs" || kind === "integrations" || kind === "scratchpad"
-    ? bursts[kind].invalidate()
-    : spaceChanged(kind);
+  return bursts[kind]?.invalidate() ?? spaceChanged(kind);
 }

@@ -22,9 +22,9 @@ import { currentSessionGeneration, subscribeSessionGeneration } from "./session"
 
 // One stream for the whole app, open while any screen holds it.
 const rosterListeners = createListeners();
-function refreshCapabilities() {
-  for (const path of CHANGE_READS.capabilities.mobile) void refreshRpcQueriesAfterInFlight(path);
-}
+const capabilities = createRefreshCoalescer(async () => {
+  await Promise.all(CHANGE_READS.capabilities.mobile.map(refreshRpcQueriesAfterInFlight));
+});
 
 const scratchpad = createRefreshCoalescer(async () => {
   await Promise.all(CHANGE_READS.scratchpad.mobile.map(refreshRpcQueriesAfterInFlight));
@@ -107,7 +107,7 @@ async function follow(signal: AbortSignal) {
             void refreshRpcQueriesAfterInFlight("botAvatars/generation");
           if (kind === "computerUpdates") return computerUpdates.signalled();
           if (kind === "runs") invalidateWatchChat();
-          if (kind === "capabilities") refreshCapabilities();
+          if (kind === "capabilities") void capabilities.invalidate();
           else if (kind === "scratchpad") void scratchpad.invalidate();
           else for (const path of CHANGE_READS[kind].mobile) void refreshRpcQueries(path);
           spaceChangeListeners.emit(kind);
@@ -118,7 +118,7 @@ async function follow(signal: AbortSignal) {
           rosterListeners.emit();
           void refreshOrganizationReads();
           for (const path of CHANGE_READS.roster.mobile) void refreshRpcQueriesAfterInFlight(path);
-          refreshCapabilities();
+          void capabilities.invalidate();
         },
         resume,
       );
