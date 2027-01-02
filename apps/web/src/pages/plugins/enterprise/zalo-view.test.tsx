@@ -5,12 +5,13 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { spaceQueries } from "../../../lib/query/query";
 import { SpaceRpcProvider } from "../../../lib/query/space-rpc";
 import { ZaloView } from "./zalo-view";
 
 it("points a mismatched Zalo Bot login to the available action for another account", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   i18n.load("en", {});
   i18n.activate("en");
   const queries = spaceQueries(null, "shop");
@@ -50,5 +51,6 @@ it("points a mismatched Zalo Bot login to the available action for another accou
   } finally {
     await act(async () => root.unmount());
     client.clear();
+    vi.unstubAllGlobals();
   }
 });
