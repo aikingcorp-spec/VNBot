@@ -212,6 +212,8 @@ describe("useRosterSignals", () => {
   });
 
   it.each([
+    ["dashboard", ["dashboard/list"]],
+    ["scratchpad", ["scratchpad/list"]],
     ["runs", ["bots/backupInUse"]],
     ["messaging", ["messaging/status", "messaging/channels/list", "messaging/connections/list"]],
     ["mail", ["bots/emailAddresses", "bots/emailAddress"]],

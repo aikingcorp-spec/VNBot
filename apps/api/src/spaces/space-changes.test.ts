@@ -1,12 +1,15 @@
 import { createRouterClient } from "@orpc/server";
+import { InMemoryRealtimeFanout } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import {
   accountPreferencesChangesScope,
   botSharesChangesScope,
   integrationInventoryScope,
+  memberChangesScope,
   messagingChangesScope,
   pageChangesScope,
   personalCapabilitiesScope,
+  spaceChangesTopic,
   vaultChangesScope,
 } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
@@ -137,6 +140,58 @@ describe("notifications.subscribe space change signals", () => {
       }
     },
   );
+
+  it("replays only this member's missed notes and waiting cards", async () => {
+    const changes: Array<{ topic: string; payload: string }> = [];
+    const realtime = Object.assign(new InMemoryRealtimeFanout(), {
+      changeCursor: () => String(changes.length),
+      changesSince: (id: string) => changes.slice(Number(id)),
+    });
+    const read = async (cursor: string) => {
+      const controller = new AbortController();
+      const client = createRouterClient(
+        createRouter({
+          prisma: { space: unpausedSpace },
+          events: { followChatAlerts },
+          realtime,
+        } as unknown as RouterDeps),
+        { context: { actor, signal: controller.signal } },
+      );
+      const kinds: string[] = [];
+      try {
+        for await (const frame of await client.notifications.subscribe({ cursor })) {
+          if (frame.type === "heartbeat" && frame.cursor) {
+            controller.abort();
+            return { cursor: frame.cursor, kinds };
+          }
+          kinds.push(frame.type);
+        }
+        throw new Error("Missing notification checkpoint");
+      } finally {
+        controller.abort();
+      }
+    };
+    const initial = await read("");
+    for (const scope of [
+      actor.spaceId,
+      memberChangesScope({ ...actor, userId: "other" }),
+      memberChangesScope({ ...actor, spaceId: "elsewhere" }),
+    ]) {
+      changes.push(
+        { topic: spaceChangesTopic(scope), payload: "scratchpad" },
+        { topic: spaceChangesTopic(scope), payload: "dashboard" },
+      );
+    }
+    const missed = await read(initial.cursor);
+    expect(missed.kinds).toEqual([]);
+    const topic = spaceChangesTopic(memberChangesScope(actor));
+    changes.push(
+      { topic, payload: "dashboard" },
+      { topic, payload: "scratchpad" },
+      { topic, payload: "dashboard" },
+    );
+    expect((await read(missed.cursor)).kinds).toEqual(["dashboard", "scratchpad"]);
+  });
 
   it("ends the stream half a minute after space change signals fail", async () => {
     vi.useFakeTimers();
