@@ -4,7 +4,13 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("./query", () => ({ queryClient: new QueryClient() }));
 
-import { isReadChangeKind, refreshOnboardingChecklist, spaceChanged } from "./space-changes";
+import { queryClient } from "./query";
+import {
+  isReadChangeKind,
+  refreshOnboardingChecklist,
+  spaceChanged,
+  spaceSignalled,
+} from "./space-changes";
 
 const key = (...procedure: string[]) => [
   ["user:user-1", "space:space-1", ...procedure],
@@ -397,3 +403,38 @@ it.each(["runs", "integrations"] as const)(
     client.clear();
   },
 );
+
+it("keeps reading a shop whose customers write faster than it can be read", async () => {
+  vi.useFakeTimers();
+  let written = 0;
+  let cancelled = 0;
+  const read = vi.fn(async ({ signal }: { signal: AbortSignal }) => {
+    signal.addEventListener("abort", () => cancelled++);
+    const seen = written;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return seen;
+  });
+  const seen: unknown[] = [];
+  const observer = new QueryObserver(queryClient, {
+    queryKey: key("messaging", "customers", "list"),
+    queryFn: read,
+  });
+  const stop = observer.subscribe(({ data }) => seen.push(data));
+  try {
+    // Fifty messages in five seconds, each over before the read that it starts could be.
+    for (; written < 50; written++) {
+      void spaceSignalled("integrations");
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    const during = Math.max(...seen.map(Number).filter(Number.isFinite));
+    expect(during).toBeGreaterThan(20);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(observer.getCurrentResult().data).toBe(50);
+    expect(cancelled).toBe(0);
+    expect(read.mock.calls.length).toBeLessThan(10);
+  } finally {
+    stop();
+    queryClient.clear();
+    vi.useRealTimers();
+  }
+});

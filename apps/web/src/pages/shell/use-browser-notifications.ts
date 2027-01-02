@@ -27,6 +27,7 @@ import {
   refreshOnboardingChecklist,
   refreshSpaceMembers,
   spaceChanged,
+  spaceSignalled,
 } from "../../lib/query/space-changes";
 import {
   organizationsChanged,
@@ -308,7 +309,7 @@ export function useBrowserNotifications(
           void spaceChanged("capabilities");
         } else if (frame.type === "computerUpdates") computerUpdates.signalled();
         else if (frame.type === "nativeCalendar") macAppsSignalled();
-        else if (isReadChangeKind(frame.type)) void spaceChanged(frame.type);
+        else if (isReadChangeKind(frame.type)) void spaceSignalled(frame.type);
         else if (frame.alert) show(frame.alert);
       },
     );

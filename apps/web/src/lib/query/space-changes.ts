@@ -1,6 +1,11 @@
 import type { OnboardingChecklist, SpaceChangeKind } from "@rakazo/contracts";
 import { affectsAvatarGeneration, CAPABILITY_READ_PATHS } from "@rakazo/contracts";
-import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@rakazo/core";
+import {
+  abortableDelay,
+  createRefreshCoalescer,
+  refreshQueriesAfterInFlight,
+  refreshQueriesAfterSignal,
+} from "@rakazo/core";
 import type { QueryFilters } from "@tanstack/react-query";
 import { pageInUse } from "../chat/auto-read";
 import { queryClient } from "./query";
@@ -229,9 +234,30 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
     : undefined;
   const guideRefresh =
     kind === "runs" || kind === "preferences" ? refreshGuideStatus(client) : undefined;
-  // Every open chat reads the Space's limits, so a capabilities change lets a read in flight finish.
-  if (kind === "capabilities") await refreshQueriesAfterInFlight(client, filters);
+  // Every open chat reads the Space's limits, and a busy shop signals faster than it can be read,
+  // so these let a read in flight finish.
+  if (kind === "capabilities" || kind === "runs" || kind === "integrations")
+    await refreshQueriesAfterInFlight(client, filters);
   else await refreshQueriesAfterSignal(client, filters);
   await Promise.all([checklistRefresh, guideRefresh]);
   if (kind === "preferences") preferencesChanges.dispatchEvent(new Event("change"));
+}
+
+/** How often a shop whose customers keep writing is read again. */
+const BURST_SPACING_MS = 1_000;
+const burst = (kind: "runs" | "integrations") =>
+  createRefreshCoalescer(async () => {
+    await spaceChanged(kind);
+    await abortableDelay(BURST_SPACING_MS);
+  });
+const bursts = { runs: burst("runs"), integrations: burst("integrations") };
+
+/**
+ * A change the live stream signalled for the open Space. Every customer message signals: the
+ * first is read at once, and all that come while it is read become one more read after it.
+ */
+export function spaceSignalled(kind: ReadChangeKind): Promise<void> {
+  return kind === "runs" || kind === "integrations"
+    ? bursts[kind].invalidate()
+    : spaceChanged(kind);
 }
