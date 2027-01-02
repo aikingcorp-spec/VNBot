@@ -10,6 +10,7 @@ import {
   messagingProviderLabel,
   messagingProviderName,
   messagingProviderNamed,
+  messagingSettingsApps,
 } from "./messaging-providers.js";
 
 describe("messaging provider labels", () => {
@@ -173,4 +174,29 @@ describe("messagingLinkUrl", () => {
     expect(messagingLinkUrl("slack", "#general", "ABCD-2345")).toBeNull();
     expect(messagingLinkUrl("linq", "+15550001111", "   ")).toBeNull();
   });
+});
+
+it("offers the one remaining bot when a workspace's bot was archived", () => {
+  const old = { id: "old", name: "Old" };
+  const other = { id: "other", name: "Other" };
+  const workspace = { id: "work", provider: "slack", workspaceName: "Work", botId: old.id };
+  const { slackInstallations } = messagingSettingsApps(
+    null,
+    {
+      available: true,
+      installations: [
+        { ...workspace, bots: [other] },
+        { ...workspace, bots: [old] },
+        { ...workspace, bots: [] },
+        workspace,
+      ],
+    },
+    [],
+  );
+  expect(slackInstallations).toMatchObject([
+    { botArchived: true, canChangeBot: true },
+    { botArchived: false, canChangeBot: false },
+    { botArchived: true, canChangeBot: false },
+    { botArchived: false, canChangeBot: false },
+  ]);
 });

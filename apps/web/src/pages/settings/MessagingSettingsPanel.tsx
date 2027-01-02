@@ -358,10 +358,10 @@ export function MessagingSettingsPanel({
   }
 
   /** A workspace's actions: link the user's DMs, or move it to another bot in its Space. */
-  function installationActions(installation: MessagingInstallationSummary) {
+  function installationActions(installation: (typeof slackInstallations)[number]) {
     const linkDms = status?.providers.includes(installation.provider);
     const choices = installation.bots ?? [];
-    if (!linkDms && choices.length < 2) return null;
+    if (!linkDms && !installation.canChangeBot) return null;
     return (
       <>
         {linkDms ? (
@@ -378,7 +378,7 @@ export function MessagingSettingsPanel({
             <Trans>Link DMs</Trans>
           </DropdownMenuItem>
         ) : null}
-        {choices.length > 1 ? changeBotMenu(installation, choices) : null}
+        {installation.canChangeBot ? changeBotMenu(installation, choices) : null}
       </>
     );
   }
@@ -733,6 +733,9 @@ export function MessagingSettingsPanel({
                   detail={[
                     installation.workspaceName,
                     installation.botName ?? botName(installation.botId),
+                    installation.botArchived
+                      ? t`This bot is archived and no longer answers.`
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(", ")}
