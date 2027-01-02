@@ -6,6 +6,7 @@ import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   lockRows,
+  storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -211,6 +212,20 @@ export async function executeCloudAgentTool(
   // and could move back a poll that a cancel or follow-up just queued.
   if (agent.nextPollAt && name !== "cloud_agent_status") await enqueueCloudAgent(deps, agent.id);
   const { kind: _kind, agentId, ...snapshot } = cloudAgentBlock(agent);
+  if (name === "cloud_agent_status" && agent.errorCount && agent.messageId) {
+    const card = await deps.prisma.message.findFirst({
+      where: { id: agent.messageId, threadId: agent.threadId },
+      select: { id: true, blocks: true },
+    });
+    if (
+      card &&
+      storedMessageBlocks(card).some(
+        (block) =>
+          block.kind === "cloud_agent" && block.agentId === agentId && block.waitingForAccess,
+      )
+    )
+      snapshot.waitingForAccess = true;
+  }
   return {
     id: agentId,
     ...snapshot,
