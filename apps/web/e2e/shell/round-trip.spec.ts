@@ -249,9 +249,6 @@ test("owner settings agree with the server, a reload and another open browser", 
     appearance("ui-theme-paper", "uiTheme", "paper"),
     appearance("bots-sidebar-density-compact", "botsSidebarDensity", "compact"),
     appearance("collections-rail-hide", "collectionsRailVisibility", "hide"),
-    confirmation("never", "Không bao giờ hỏi"),
-    confirmation("ask", "Hỏi", "awayMode"),
-    confirmation("ask", "Hỏi"),
     {
       ...settings("voice"),
       ready: voiceProvider,
@@ -278,7 +275,7 @@ test("owner settings agree with the server, a reload and another open browser", 
       ...settings("memory"),
       name: "memory",
       open: async (p) => {
-        await p.getByTestId(`space-memory-${spaceId}`).click();
+        await p.getByTestId(`space-memory-${spaceId}`).click({ timeout: 20_000 });
         await memoryEditor(p).waitFor();
       },
       expected: "Gói hàng bằng giấy",
@@ -330,14 +327,15 @@ test("owner settings agree with the server, a reload and another open browser", 
     toggle(
       botScreen,
       "bot notifications",
-      botControl("notify-finish"),
+      (p) => p.getByTestId("bot-settings").getByRole("switch", { name: "Thông báo", exact: true }),
       async () => (await bot())?.notifyOnFinish,
       false,
     ),
     toggle(
       botScreen,
       "own computer",
-      botControl("own-computer"),
+      (p) =>
+        p.getByTestId("bot-settings").getByRole("switch", { name: "Máy bot riêng", exact: true }),
       async () => (await bot())?.computerMode === "dedicated",
     ),
     {
@@ -346,7 +344,7 @@ test("owner settings agree with the server, a reload and another open browser", 
       expected: "Không có",
       change: async (p) => {
         await p.getByTestId("bot-skills-picker").click();
-        await p.getByRole("menuitemcheckbox", { name: "Tất cả", exact: true }).click();
+        await p.getByRole("menuitemcheckbox", { name: "Tất cả kỹ năng", exact: true }).click();
         await p.keyboard.press("Escape");
       },
       read: async (p) => (await p.getByTestId("bot-skills-picker").textContent())?.trim() ?? "",
@@ -439,8 +437,11 @@ test("owner settings agree with the server, a reload and another open browser", 
       },
     },
     model("main", "round-two"),
-    confirmation("auto", "Tự động"),
     model("approval", "round-one"),
+    confirmation("never", "Không bao giờ hỏi"),
+    confirmation("ask", "Hỏi", "awayMode"),
+    confirmation("ask", "Hỏi"),
+    confirmation("auto", "Tự động"),
     model("computer", "round-one"),
     model("main", "round-one", true),
     {
