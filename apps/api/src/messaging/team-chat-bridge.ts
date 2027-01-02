@@ -19,7 +19,7 @@ import {
   voiceTranscriptsFor,
 } from "@rakazo/adapters";
 import { ATTACHMENT_MAX_COUNT, isAttachmentAudioMimeType } from "@rakazo/contracts";
-import { deadlineSignal, errorMessage, withAbort } from "@rakazo/core";
+import { deadlineSignal, errorMessage, isTelegramProvider, withAbort } from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
 import {
   businessChatMember,
@@ -498,7 +498,7 @@ export class TeamChatBridge {
             data: { updatedAt: new Date() },
             select: { channelPaused: true, channelInboundAt: true },
           });
-          if (current.channelPaused === null && this.deps.providerId === "telegram") {
+          if (current.channelPaused === null && isTelegramProvider(this.deps.providerId)) {
             const previous = await tx.externalConversation.findFirst({
               where: {
                 userId: conversation.userId,

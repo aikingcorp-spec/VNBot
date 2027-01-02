@@ -388,9 +388,8 @@ export async function inheritCustomerCare(
 export async function inheritBusinessCare(
   prisma: CareDb,
   { userId, spaceId, botId }: Pick<Actor, "userId" | "spaceId"> & { botId: string },
-  workspaceId: string,
+  { provider, workspaceId }: ChannelKey,
 ) {
-  const provider = "telegram";
   const key = { provider, workspaceId };
   if (
     await prisma.customerChannel.findUnique({

@@ -21,6 +21,7 @@ import {
   toTeamChatInbound,
 } from "@rakazo/adapters";
 import { ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES } from "@rakazo/contracts";
+import { isTelegramProvider } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   accountDeactivated,
@@ -275,8 +276,11 @@ export async function startMessagingRuntime({
     if (taken) return;
     const bridge = bridgeFor(ownerIdentity.botId, undefined, event.provider);
     if (await bridge.paused()) return;
-    if (event.provider === "telegram")
-      await inheritBusinessCare(prisma, ownerIdentity, mapped.workspaceId);
+    if (isTelegramProvider(event.provider))
+      await inheritBusinessCare(prisma, ownerIdentity, {
+        provider: event.provider,
+        workspaceId: mapped.workspaceId,
+      });
     // The people who write to a business account are its customers, as on every other channel.
     await bridge.receive(
       { ...mapped, kind: "ambient" },

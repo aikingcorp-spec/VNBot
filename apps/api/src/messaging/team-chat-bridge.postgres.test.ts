@@ -611,8 +611,8 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
   });
 
   it("keeps a redelivered business message with the bot that took it before a relink", async () => {
-    const [first, second] = await Promise.all(
-      ["First", "Second"].map((name) =>
+    const [first, second, third] = await Promise.all(
+      ["First", "Second", "Third"].map((name) =>
         createRepos(system).createBot(
           {
             userId: identity.userId,
@@ -708,7 +708,8 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
 
     const provider = "telegram";
     const workspaceId = `biz:conn-1:${second!.id}`;
-    const { userId, spaceId, botId } = identity;
+    const { userId, spaceId } = identity;
+    const botId = third!.id;
     await system.customerChannel.create({
       data: {
         provider,
