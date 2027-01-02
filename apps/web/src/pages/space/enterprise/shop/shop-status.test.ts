@@ -18,6 +18,9 @@ it("distinguishes a draft awaiting the owner from an automatic answer or a takeo
   expect(whoAnswers({ ...chat, paused: true }, review)).toBe("owner");
   expect(whoAnswers({ ...chat, shopOff: true }, review)).toBe("off");
   expect(whoAnswers({ ...chat, isNew: true, paused: true }, review)).toBe("new");
+  expect(whoAnswers(chat, { connected: true, botChanged: true, care: { replies: "off" } })).toBe(
+    "changed",
+  );
 });
 
 it("limits the switch to editable accounts but checks the whole shop before saying nobody gets an answer", () => {

@@ -1407,7 +1407,9 @@ describe("adapter refusals answered by type", () => {
     const link = (failure: Error) => {
       const prisma = {
         messagingIdentity: {
-          findFirst: vi.fn().mockResolvedValue({ id: "identity-1", userId: "user-1" }),
+          findFirst: vi
+            .fn()
+            .mockResolvedValue({ id: "identity-1", provider: "linq", userId: "user-1" }),
           update: vi.fn().mockRejectedValue(failure),
         },
         bot: { findFirst: vi.fn().mockResolvedValue({ id: "bot-1" }) },

@@ -587,6 +587,11 @@ function CustomerThread({
                 <Trans>Connect it</Trans>
               </Link>
             </>
+          ) : answering === "changed" ? (
+            <Trans>
+              The bot or its connection was changed, so {botName} does not answer here until replies
+              are turned on. You answer.
+            </Trans>
           ) : answering === "off" ? (
             <Trans>{botName} is switched off for this account. You answer.</Trans>
           ) : answering === "new" ? (

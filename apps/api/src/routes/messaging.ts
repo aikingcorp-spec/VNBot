@@ -17,6 +17,7 @@ import {
   messagingLinkableBotsWhere,
   runAsSystem,
   sharedBotMessagingIdentity,
+  silenceBusinessChannels,
   spaceIsShared,
 } from "@rakazo/db";
 import { ZodError } from "zod";
@@ -348,6 +349,8 @@ export function messagingRoutes(ctx: RouterContext) {
                 };
                 if (!(await lockLinkableBot(tx, target)))
                   throw new MessagingResourceNotFoundError();
+                if (identity.botId !== bot.id)
+                  await silenceBusinessChannels(tx, { ...target, provider: identity.provider });
                 return tx.messagingIdentity.update({
                   where: { id: identity.id },
                   // The identity must live in the bot's space: runs resolve

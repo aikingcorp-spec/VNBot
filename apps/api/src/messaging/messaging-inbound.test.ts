@@ -468,6 +468,7 @@ function createDeps(
         messagingIdentity: prisma.messagingIdentity,
         user: prisma.user,
         messagingLinkCode,
+        externalConversation: { findMany: async () => [] },
         bot: prisma.bot,
       }),
     ),

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createRouterClient } from "@orpc/server";
 import type {
   BackgroundJob,
   MessagingInboundMessage,
@@ -26,11 +27,12 @@ import {
   createPool,
   createRepos,
   customerCare,
-  handCustomerChat,
   heldLeases,
+  issueMessagingLinkCode,
   listCustomerChannels,
   OUTBOUND_KEY_SCOPE,
   provisionMessagingIdentity,
+  redeemMessagingLinkCode,
   runAsSystem,
   runAsTenant,
   saveCustomerCare,
@@ -39,6 +41,7 @@ import {
 import { Hono } from "hono";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { storeInboundAttachment } from "../content/artifacts.js";
+import { createRouter } from "../router.js";
 import { wakeMessageRoutines } from "./messaging-routine-wakes.js";
 import { startMessagingRuntime } from "./messaging-runtime.js";
 import { TeamChatBridge } from "./team-chat-bridge.js";
@@ -618,12 +621,12 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
     }).toEqual({ judged: 1, morning: "ignored", question: "running", run: true });
   });
 
-  async function businessRuntime() {
+  async function businessRuntime(prisma = system) {
     let sink!: (event: MessagingInboundMessage) => Promise<void>;
     const publishSpaceChange = vi.fn(async () => {});
     const runtime = await startMessagingRuntime({
       app: new Hono(),
-      prisma: system,
+      prisma,
       events: { ...events, publishSpaceChange } as never,
       jobs: graphile,
       sandbox: {} as never,
@@ -644,8 +647,8 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
   }
 
   it("keeps a redelivered business message with the bot that took it before a relink", async () => {
-    const [first, second, third] = await Promise.all(
-      ["First", "Second", "Third"].map((name) =>
+    const [first, second] = await Promise.all(
+      ["First", "Second"].map((name) =>
         createRepos(system).createBot(
           {
             userId: identity.userId,
@@ -715,78 +718,24 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
       ]),
     ).toEqual([
       ["telegram:biz:conn-1:222", "222:21", first!.id, "observed"],
-      ["telegram:biz:conn-1:222", "222:22", second!.id, "observed"],
-      ["telegram:biz:conn-2:222", "222:21", second!.id, "observed"],
+      ["telegram:biz:conn-1:222", "222:22", second!.id, "ignored"],
+      ["telegram:biz:conn-2:222", "222:21", second!.id, "ignored"],
     ]);
 
-    const provider = "telegram";
-    const workspaceId = `biz:conn-1:${second!.id}`;
-    const { userId, spaceId } = identity;
-    const botId = third!.id;
-    await system.customerChannel.update({
-      where: { provider_workspaceId: { provider, workspaceId } },
-      data: { care: { replies: "review", guide: "Shirts only" } },
-    });
-    await system.externalConversation.updateMany({
-      where: { provider, workspaceId, userId },
-      data: { channelPaused: true },
-    });
-    await system.messagingIdentity.update({ where: { id: link.id }, data: { botId } });
-    publishSpaceChange.mockClear();
-    await deliver(business("conn-1", "222:23"));
-    expect(publishSpaceChange).toHaveBeenCalledWith(spaceId, "integrations");
-    const moved = { provider, workspaceId: `biz:conn-1:${botId}` };
-    expect(await customerCare(system, moved)).toMatchObject({
-      replies: "review",
-      guide: "Shirts only",
-    });
-    expect(
-      await system.externalMessage.findFirstOrThrow({
-        where: { providerEventId: "222:23", externalConversation: { ...moved, userId } },
-        select: { status: true, externalConversation: { select: { channelPaused: true } } },
-      }),
-    ).toEqual({ status: "ignored", externalConversation: { channelPaused: true } });
-    await system.customerChannel.update({
-      where: { provider_workspaceId: moved },
-      data: {
-        care: {
-          replies: "off",
-          repliesWhenOn: "review",
-          newCustomers: "wait",
-          guide: "Shirts only",
-        },
-      },
-    });
-    await deliver(business("conn-1", "222:24"));
-    await deliver(business("conn-3", "222:25"));
+    // A chat nobody answers by itself has no run to announce the message.
+    expect(publishSpaceChange).toHaveBeenCalledWith(identity.spaceId, "integrations");
     await runtime.stop();
-    expect(
-      await customerCare(system, { provider, workspaceId: `biz:conn-3:${botId}` }),
-    ).toMatchObject({
-      replies: "off",
-      repliesWhenOn: "review",
-      newCustomers: "wait",
-      guide: "",
-    });
   });
 
-  describe("one shop owner's Telegram Business customers", () => {
+  describe("one owner's Telegram Business customers", () => {
     const provider = "telegram";
     let owned: Awaited<ReturnType<typeof provisionMessagingIdentity>>;
     let actor: Parameters<typeof saveCustomerCare>[1];
-    let bots: string[];
-    let shop: Awaited<ReturnType<typeof businessRuntime>>;
-    /** A business account of the owner's: its address, as Telegram names it. */
-    const link = (address: string, botId: string) =>
-      system.messagingIdentity.upsert({
-        where: { provider_address: { provider, address } },
-        create: { provider, address, botId, userId: owned.userId, spaceId: owned.spaceId },
-        update: { botId },
-      });
-    /** What became of a customer's message, and of their chat. */
-    const write = async (address: string, connection: string, customer: string) => {
-      const handle = `${customer}:${randomUUID()}`;
-      await shop.deliver({
+    let bots: [string, string];
+    let runtime: Awaited<ReturnType<typeof businessRuntime>> | undefined;
+
+    const event = (address: string, connection: string, customer: string, handle: string) =>
+      ({
         type: "message",
         provider,
         handle,
@@ -801,15 +750,42 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
         participants: [],
         content: "Do you have this in blue?",
         mediaUrl: null,
-      });
-      const { status, externalConversation } = await system.externalMessage.findFirstOrThrow({
-        where: { providerEventId: handle, externalConversation: { userId: owned.userId } },
-        select: { status: true, externalConversation: { select: { channelPaused: true } } },
-      });
-      return { status, paused: externalConversation.channelPaused };
+      }) satisfies MessagingInboundMessage;
+    /** What the bot does with a customer's message: "observed" is answered, "ignored" is not. */
+    const write = async (address: string, connection: string, customer = "1") => {
+      const handle = `${customer}:${randomUUID()}`;
+      await runtime!.deliver(event(address, connection, customer, handle));
+      const taken = await recorded(handle);
+      expect(taken).toHaveLength(1);
+      return taken[0]!.status;
     };
-    const answers = { status: "observed", paused: false };
-    const leaves = { status: "ignored", paused: true };
+    const recorded = (handle: string) =>
+      system.externalMessage.findMany({
+        where: { providerEventId: handle, externalConversation: { userId: owned.userId } },
+        select: {
+          status: true,
+          externalConversationId: true,
+          externalConversation: { select: { botId: true } },
+        },
+      });
+    /** Links as the person does, by sending the code for a bot from their Telegram. */
+    const sendCode = async (address: string, botId: string) => {
+      const { userId, spaceId } = owned;
+      const { code } = await issueMessagingLinkCode(system, { userId, spaceId, botId });
+      const request = { code, provider, address, dmThreadId: null };
+      // A Telegram account not linked yet is asked to confirm first.
+      if ((await redeemMessagingLinkCode(system, request)) === "held")
+        await redeemMessagingLinkCode(system, { ...request, confirmed: true });
+    };
+    /** Changes the bot in Messaging settings. */
+    const changeBot = async (address: string, botId: string) => {
+      const router = createRouter({ prisma: db.prisma, events, jobs, env: {} } as never);
+      const api = createRouterClient(router, { context: { actor } } as never);
+      const { id } = await system.messagingIdentity.findFirstOrThrow({
+        where: { provider, address },
+      });
+      await api.messaging.identities.setBot({ identityId: id, botId });
+    };
     const channel = (connection: string, botId: string) => ({
       provider,
       workspaceId: `biz:${connection}:${botId}`,
@@ -823,29 +799,6 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
           change,
         ),
       );
-    const channels = () => runAsTenant(actor, () => listCustomerChannels(db.prisma, actor));
-    const hand = async (connection: string, botId: string, customer: string, paused: boolean) => {
-      const { id } = await system.externalConversation.findFirstOrThrow({
-        where: { ...channel(connection, botId), externalKey: customer },
-        select: { id: true },
-      });
-      await runAsTenant(actor, () =>
-        db.prisma.$transaction((tx) => handCustomerChat(tx, actor, id, paused)),
-      );
-    };
-    /** What the release before this one left: no account on any channel. */
-    const beforeUpgrade = () =>
-      system.customerChannel.updateMany({
-        where: { userId: owned.userId },
-        data: { account: null },
-      });
-    const asked = async () =>
-      (
-        await system.customerAction.findMany({
-          where: { userId: owned.userId, kind: "new_customer", status: "pending" },
-          select: { externalConversation: { select: { workspaceId: true } } },
-        })
-      ).map((row) => row.externalConversation.workspaceId);
 
     beforeEach(async () => {
       const email = `shop-${randomUUID()}@example.test`;
@@ -853,160 +806,213 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
         provisionMessagingIdentity(db.prisma, { provider: "email", address: email }),
       );
       actor = { userId: owned.userId, spaceId: owned.spaceId, email, isDeploymentOwner: false };
-      bots = [];
-      for (const name of ["A", "B", "C"]) {
-        const bot = await createRepos(system).createBot(actor, {
-          name,
-          description: "",
-          instructions: "",
-          notifyOnFinish: false,
-        });
-        bots.push(bot!.id);
-      }
-      shop = await businessRuntime();
+      const made = [];
+      for (const name of ["A", "B"])
+        made.push(
+          await createRepos(system).createBot(actor, {
+            name,
+            description: "",
+            instructions: "",
+            notifyOnFinish: false,
+          }),
+        );
+      bots = [made[0]!.id, made[1]!.id];
+      runtime = await businessRuntime();
     });
 
     afterEach(async () => {
-      await shop.runtime.stop();
+      await runtime?.runtime.stop();
       await system.messagingIdentity.deleteMany({ where: { userId: owned.userId } });
       await system.organization.deleteMany({ where: { id: owned.spaceId } });
       await system.user.deleteMany({ where: { id: owned.userId } });
     });
 
-    it("keeps the mode and a taken-over chat when the bot is removed and added again", async () => {
-      const [a] = bots as [string];
-      const me = randomUUID();
-      const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
-      await link(me, a);
-      expect(await write(me, first, "1")).toEqual(answers);
-      expect(await write(me, first, "2")).toEqual(answers);
-      await save(first, a, { replies: "review" });
-      await hand(first, a, "1", true);
-
-      expect(await write(me, second, "1")).toEqual(leaves);
-      expect(await write(me, second, "2")).toEqual(answers);
-      expect(await customerCare(system, channel(second, a))).toMatchObject({ replies: "review" });
-
-      // The chats of a removed connection reach nobody any more.
-      const connected = (await channels()).filter((row) => row.connected);
-      expect(connected.map((row) => row.id)).toEqual([
-        `${provider}/${channel(second, a).workspaceId}`,
-      ]);
-
-      // Given back to the bot, it stays the bot's on the next connection too.
-      await hand(second, a, "1", false);
-      expect(await write(me, third, "1")).toEqual(answers);
+    it("answers on the very first connection, as before", async () => {
+      const [me, connection] = [randomUUID(), randomUUID()];
+      await sendCode(me, bots[0]);
+      expect(await write(me, connection)).toBe("observed");
+      expect(await write(me, connection, "2")).toBe("observed");
+      expect(await customerCare(system, channel(connection, bots[0]))).toEqual(
+        DEFAULT_CUSTOMER_CARE,
+      );
     });
 
-    it("keeps the latest mode and takeovers from one bot to another and back", async () => {
-      const [a, b] = bots as [string, string];
-      const me = randomUUID();
-      const connection = randomUUID();
-      await link(me, a);
-      await write(me, connection, "1");
-      await write(me, connection, "2");
-      await write(me, connection, "3");
-      await save(connection, a, { replies: "auto", guide: "Shirts only" });
-      await hand(connection, a, "3", true);
+    it("changes nothing for a connection in use when the server is upgraded", async () => {
+      const [a, b] = bots;
+      const [shirts, shoes] = [randomUUID(), randomUUID()];
+      const [one, two] = [randomUUID(), randomUUID()];
+      await sendCode(shirts, a);
+      await write(shirts, one);
+      await sendCode(shoes, b);
+      await write(shoes, two);
+      // The release before kept a row only once its owner had saved something.
+      await system.customerChannel.deleteMany({ where: { userId: owned.userId } });
+      await system.customerChannel.create({
+        data: {
+          ...channel(one, a),
+          userId: owned.userId,
+          spaceId: owned.spaceId,
+          care: { replies: "review" },
+        },
+      });
 
-      await link(me, b);
-      expect(await write(me, connection, "1")).toEqual(answers);
-      expect(await write(me, connection, "3")).toEqual(leaves);
-      await hand(connection, b, "1", true);
-      await hand(connection, b, "3", false);
-      await save(connection, b, { replies: "off", guide: "Shoes only" });
+      expect(await write(shirts, one)).toBe("observed");
+      expect(await write(shoes, two)).toBe("observed");
+      expect(await customerCare(system, channel(one, a))).toMatchObject({ replies: "review" });
+      expect(await customerCare(system, channel(two, b))).toEqual(DEFAULT_CUSTOMER_CARE);
+    });
 
-      await link(me, a);
-      // The first bot's screen shows what will happen, before any message and while it is edited.
-      expect((await channels()).map((row) => [row.botId, row.care.replies])).toEqual(
-        expect.arrayContaining([
-          [a, "off"],
-          [b, "off"],
-        ]),
-      );
-      await save(connection, a, { guide: "Shirts and hats" });
-      expect(await write(me, connection, "1")).toEqual(leaves);
-      expect(await write(me, connection, "2")).toEqual({ status: "ignored", paused: false });
+    it("answers nobody after the bot is changed until the owner turns replies on", async () => {
+      const [a, b] = bots;
+      const [me, connection] = [randomUUID(), randomUUID()];
+      await sendCode(me, a);
+      expect(await write(me, connection)).toBe("observed");
+      await sendCode(me, b);
+      expect(await write(me, connection)).toBe("ignored");
+      expect(await write(me, connection, "2")).toBe("ignored");
+      const shown = async () =>
+        (await runAsTenant(actor, () => listCustomerChannels(db.prisma, actor))).find(
+          ({ botId }) => botId === b,
+        );
+      expect(await shown()).toMatchObject({ connected: true, botChanged: true });
+      // Teaching the new bot is not turning it on.
+      await save(connection, b, { guide: "Shirts only" });
+      expect(await shown()).toMatchObject({ botChanged: true, care: { replies: "off" } });
+      expect(await write(me, connection)).toBe("ignored");
+
+      await save(connection, b, { replies: "auto" });
+      expect((await shown())?.botChanged).toBeUndefined();
+      expect(await write(me, connection)).toBe("observed");
+    });
+
+    it("does not bring an earlier bot's own setting back with it", async () => {
+      const [a, b] = bots;
+      const [me, connection] = [randomUUID(), randomUUID()];
+      await sendCode(me, a);
+      await write(me, connection);
+      await save(connection, a, { replies: "review" });
+      await changeBot(me, b);
+      await write(me, connection);
+      // Someone still turns the bot the account has left on again.
+      await save(connection, a, { replies: "auto" });
+
+      await changeBot(me, a);
       expect(await customerCare(system, channel(connection, a))).toMatchObject({
         replies: "off",
         repliesWhenOn: "auto",
-        guide: "Shirts and hats",
+        botChanged: true,
       });
+      expect(await write(me, connection)).toBe("ignored");
       await save(connection, a, { replies: "auto" });
-      expect(await write(me, connection, "3")).toEqual(answers);
-      // A change saved on a bot the account has left never reaches the one that answers.
-      await save(connection, b, { replies: "review" });
-      await write(me, connection, "2");
-      expect(await customerCare(system, channel(connection, a))).toMatchObject({ replies: "auto" });
+      // Choosing the bot it already has is no change.
+      await changeBot(me, a);
+      expect(await write(me, connection)).toBe("observed");
+
+      // Unlinked and linked again through the other bot, and back.
+      await system.messagingIdentity.deleteMany({ where: { provider, address: me } });
+      await sendCode(me, a);
+      expect(await write(me, connection)).toBe("ignored");
     });
 
-    it("leaves a working connection alone on the first message after the upgrade", async () => {
-      const [a, b, c] = bots as [string, string, string];
-      const [me, other] = [randomUUID(), randomUUID()];
-      const [old, working, fresh] = [randomUUID(), randomUUID(), randomUUID()];
-      await link(me, a);
-      await write(me, old, "1");
-      await write(me, old, "2");
-      await save(old, a, { replies: "off", guide: "Shirts only" });
-      await hand(old, a, "1", true);
-      await link(other, b);
-      await write(other, working, "1");
-      await system.customerChannel.deleteMany({ where: channel(working, b) });
-      await beforeUpgrade();
+    it("answers nobody on a new connection until the owner turns replies on", async () => {
+      const [a] = bots;
+      const [me, first, second] = [randomUUID(), randomUUID(), randomUUID()];
+      await sendCode(me, a);
+      expect(await write(me, first)).toBe("observed");
+      await save(first, a, { replies: "auto" });
+      expect(await write(me, second)).toBe("ignored");
+      expect(await write(me, second)).toBe("ignored");
+      // What was removed in Telegram no longer says the bot answers there.
+      const connected = (
+        await runAsTenant(actor, () => listCustomerChannels(db.prisma, actor))
+      ).filter((row) => row.connected);
+      expect(connected).toMatchObject([
+        { id: `${provider}/${channel(second, a).workspaceId}`, botChanged: true },
+      ]);
+      await save(second, a, { replies: "auto" });
+      expect(await write(me, second)).toBe("observed");
+    });
 
-      expect(await write(other, working, "1")).toEqual(answers);
-      expect(await customerCare(system, channel(working, b))).toEqual(DEFAULT_CUSTOMER_CARE);
-      // Nobody can tell yet whose the old connection was, so a new one stays with the owner.
-      await link(me, c);
-      expect(await write(me, fresh, "1")).toEqual(leaves);
-      expect(await customerCare(system, channel(fresh, c))).toMatchObject({
-        replies: "off",
-        guide: "",
+    it("sends at most one reply when a message arrives twice while the bot changes", async () => {
+      const [a, b] = bots;
+      const [me, connection] = [randomUUID(), randomUUID()];
+      await sendCode(me, a);
+      await write(me, connection, "9");
+      // Holds the first delivery after it has read which bot answers, as a slow server would.
+      const reached = held<void>();
+      const release = held<void>();
+      let waits = true;
+      const slow = new Proxy(system, {
+        get(target, key) {
+          const model = Reflect.get(target, key);
+          if (key !== "externalMessage") return model;
+          return new Proxy(model as object, {
+            get(messages, name) {
+              const call = Reflect.get(messages, name);
+              if (name !== "findFirst" || !waits) return call;
+              return async (...args: unknown[]) => {
+                waits = false;
+                const found = await call(...args);
+                reached.resolve();
+                await release.promise;
+                return found;
+              };
+            },
+          });
+        },
       });
-    });
+      const late = await businessRuntime(slow);
+      const handle = `1:${randomUUID()}`;
+      const first = late.deliver(event(me, connection, "1", handle));
+      await reached.promise;
+      await sendCode(me, b);
+      await runtime!.deliver(event(me, connection, "1", handle));
+      release.resolve();
+      await first;
+      await late.runtime.stop();
 
-    it("keeps two business accounts of one owner apart", async () => {
-      const [a, b] = bots as [string, string];
-      const [shirts, shoes] = [randomUUID(), randomUUID()];
-      const [one, two, three] = [randomUUID(), randomUUID(), randomUUID()];
-      await link(shirts, a);
-      await link(shoes, b);
-      await write(shirts, one, "1");
-      await save(one, a, { replies: "off" });
-      await hand(one, a, "1", true);
-
-      expect(await write(shoes, two, "1")).toEqual(answers);
-      await hand(two, b, "1", true);
-      await hand(two, b, "1", false);
-      await save(two, b, { replies: "review" });
-      expect(await write(shirts, one, "1")).toEqual(leaves);
-      expect(await customerCare(system, channel(one, a))).toMatchObject({ replies: "off" });
-      // Each finds its own again on a new connection.
-      expect(await write(shirts, three, "1")).toEqual(leaves);
-      expect(await customerCare(system, channel(three, a))).toMatchObject({ replies: "off" });
-      expect(await write(shoes, two, "1")).toEqual(answers);
-      expect(await customerCare(system, channel(two, b))).toMatchObject({ replies: "review" });
-    });
-
-    it("asks once, where they write now, about a new customer nobody has decided on", async () => {
-      const [a, b] = bots as [string, string];
-      const me = randomUUID();
-      const connection = randomUUID();
-      await link(me, a);
-      expect(await write(me, connection, "1")).toEqual(answers);
-      await save(connection, a, { newCustomers: "wait" });
-      expect(await write(me, connection, "2")).toEqual(leaves);
-      expect(await asked()).toEqual([channel(connection, a).workspaceId]);
-
-      await link(me, b);
-      expect(await write(me, connection, "2")).toEqual(leaves);
-      expect(await asked()).toEqual([channel(connection, b).workspaceId]);
-      // The bot already answered this one before the change.
-      expect(await write(me, connection, "1")).toEqual(answers);
-      await hand(connection, b, "2", true);
-      await link(me, a);
-      expect(await write(me, connection, "2")).toEqual(leaves);
-      expect(await asked()).toEqual([]);
+      const taken = await recorded(handle);
+      expect(
+        taken.map(({ status, externalConversation }) => [externalConversation.botId, status]),
+      ).toEqual(
+        expect.arrayContaining([
+          [a, "observed"],
+          [b, "ignored"],
+        ]),
+      );
+      expect(taken).toHaveLength(2);
+      for (const { externalConversationId } of taken)
+        await teamChat().ambientJob(externalConversationId);
+      const runs = await system.run.findMany({
+        where: { thread: { externalConversation: { userId: owned.userId } } },
+        select: { id: true, threadId: true, botId: true },
+      });
+      // The one answer there can be is the left bot's, and the account is no longer its own.
+      expect(runs.map((run) => run.botId)).toEqual([a]);
+      const { delivery, sent } = replies();
+      const deliver = async () => {
+        for (const { id } of runs)
+          await runAsSystem("deliver business reply", () => delivery().deliverRun(id));
+      };
+      for (const { id, threadId, botId } of runs) {
+        await system.run.update({ where: { id }, data: { status: "completed" } });
+        await system.message.create({
+          data: {
+            threadId: threadId!,
+            seq: 100,
+            role: "bot",
+            botId,
+            runId: id,
+            blocks: [{ kind: "text", text: "Yes, in blue too." }],
+          },
+        });
+      }
+      await deliver();
+      expect(sent).toEqual([]);
+      // Nor does it go out late, once the owner goes back to that bot.
+      await sendCode(me, a);
+      await deliver();
+      expect(sent).toEqual([]);
     });
   });
 });

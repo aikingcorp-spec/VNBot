@@ -119,13 +119,12 @@ describe("startMessagingRuntime", () => {
           };
         }),
         update: vi.fn(async () => ({ channelPaused: null, channelInboundAt: null })),
-        groupBy: vi.fn(async () => []),
-        findMany: vi.fn(async () => []),
+        findFirst: vi.fn(async () => null),
       },
       customerChannel: {
         findUnique: vi.fn(async () => null),
-        findMany: vi.fn(async () => []),
-        upsert: vi.fn(async () => ({})),
+        findFirst: vi.fn(async () => null),
+        createMany: vi.fn(async () => ({ count: 1 })),
       },
       messagingOutbound: { findMany: vi.fn(async () => []) },
       run: { count: vi.fn(async () => 0) },
@@ -150,8 +149,6 @@ describe("startMessagingRuntime", () => {
         })),
       },
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
-      $executeRaw: vi.fn(async () => 0),
-      $queryRaw: vi.fn(async () => []),
     };
     const jobs = { enqueueIn: vi.fn(async () => undefined) };
     const teamChat = {

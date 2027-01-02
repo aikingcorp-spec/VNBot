@@ -14,6 +14,7 @@ import {
 } from "../database/advisory-locks.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
+import { silenceBusinessChannels } from "../spaces/enterprise/customer-care.js";
 import { spaceMemberRole } from "../spaces/space-members.js";
 import { spacePaused } from "../spaces/space-pause.js";
 import { DEFAULT_MESSAGING_BOT_INSTRUCTIONS } from "./messaging-bot.prompt.js";
@@ -428,6 +429,8 @@ export async function redeemMessagingLinkCode(
       let identityId: string;
       if (existing) {
         if (existing.userId !== row.userId) return null;
+        if (existing.botId !== row.botId)
+          await silenceBusinessChannels(tx, { ...row, provider: request.provider });
         await tx.messagingIdentity.update({
           where: { id: existing.id },
           // The identity must follow the bot's space: runs resolve
@@ -443,6 +446,8 @@ export async function redeemMessagingLinkCode(
         await advanceLastInboundAt(tx, existing.id, existing.lastInboundAt, inboundAt);
         identityId = existing.id;
       } else {
+        // Unlinked before, perhaps from another bot.
+        await silenceBusinessChannels(tx, { ...row, provider: request.provider });
         const identity = await tx.messagingIdentity.create({
           data: {
             provider: request.provider,

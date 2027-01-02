@@ -28,6 +28,7 @@ import { Notice } from "../../../components/Notice";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { useQueryUserId, useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useAppRail } from "../../shell/app-rail";
+import { BotChanged } from "./shop/bot-changed";
 import { ShopCare } from "./shop/care";
 import { useChannelNames } from "./shop/channel-names";
 import type { ReplyDraft } from "./shop/customer-chats";
@@ -63,6 +64,7 @@ export function ShopPage() {
   const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>({});
   const nameOf = useChannelNames(channels.data ?? []);
   const { editable, silent, answering, allOff } = shopAnswering(channels.data ?? []);
+  const off = silent.filter(({ botChanged }) => !botChanged);
   const answer = useSave({
     save: (on: boolean, client) => client.messaging.customers.setAnswering({ on }),
     write: (saved, _, set) => set(queries.messaging.customers.channels.queryKey(), () => saved),
@@ -153,10 +155,15 @@ export function ShopPage() {
           </Field>
         ) : null}
       </header>
-      {silent.length ? (
+      {silent
+        .filter(({ botChanged, connected }) => botChanged && connected)
+        .map((channel) => (
+          <BotChanged key={channel.id} channel={channel} name={nameOf(channel)} />
+        ))}
+      {off.length ? (
         <Notice tone="warning" className="mx-4 mt-4">
           {!allOff ? (
-            <Trans>The bot is off only on: {silent.map(nameOf).join(", ")}.</Trans>
+            <Trans>The bot is off only on: {off.map(nameOf).join(", ")}.</Trans>
           ) : (
             <Trans>The bot is off and answers no customers. You answer them yourself.</Trans>
           )}{" "}

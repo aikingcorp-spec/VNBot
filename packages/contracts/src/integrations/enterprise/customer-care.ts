@@ -82,6 +82,8 @@ const CustomerChannelSchema = z.object({
   botName: z.string(),
   connected: z.boolean(),
   canEditCare: z.boolean(),
+  /** Replies are off because the bot or its connection changed, until someone turns them on. */
+  botChanged: z.boolean().optional(),
   chats: z.number().int().nonnegative(),
   care: CustomerCareSchema,
 });
