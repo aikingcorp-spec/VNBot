@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { Id, ThinkingLevelSchema } from "../ids.js";
 import type { ModelCatalogEntry } from "./model-connections.js";
-import { ModelBackupChoiceSchema, modelChoiceListSchema } from "./model-connections.js";
+import {
+  MAX_MODEL_BACKUPS,
+  ModelBackupChoiceSchema,
+  modelChoiceListSchema,
+} from "./model-connections.js";
 
 /** Add purposes here; connections, persistence, pickers and backups stay shared. */
 export const ModelRoleSchema = z.enum(["main", "approval", "computer"]);
@@ -26,7 +30,13 @@ export const ReplaceModelFallbackSchema = z.object({
   choice: ModelRoleChoiceSchema,
 });
 export type ReplaceModelFallback = z.infer<typeof ReplaceModelFallbackSchema>;
-export const ModelRoleUpdateSchema = ModelRoleSettingsSchema.partial();
+export const ModelRoleUpdateSchema = ModelRoleSettingsSchema.partial().extend({
+  /**
+   * The keys of the fallbacks this change was made from, in order. A list another device changed
+   * since is refused, so an old copy cannot bring back a removed fallback. Older apps omit it.
+   */
+  expectedBackups: z.array(z.string().min(1)).max(MAX_MODEL_BACKUPS).optional(),
+});
 /** A member's choices plus what the deployment runs when they chose no model. */
 export const ModelRoleViewSchema = ModelRoleSettingsSchema.extend({
   deploymentPrimary: ModelRoleChoiceSchema.nullable().optional(),

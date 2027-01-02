@@ -513,6 +513,7 @@ export const SERVER_REFUSALS = [
   /*i18n*/ { id: "This fallback changed. Open the picker again." },
   /*i18n*/ { id: "This file is no longer on your list for customers." },
   /*i18n*/ { id: "This file was deleted." },
+  /*i18n*/ { id: "This list changed on another device. Check it, then try again." },
   /*i18n*/ { id: "This helper is no longer working. Check the chat for updates." },
   /*i18n*/ { id: "This integration is not available." },
   /*i18n*/ { id: "This invitation is invalid or has expired" },

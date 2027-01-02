@@ -1,4 +1,5 @@
 import type { ModelRoleSettings, ModelRoleView } from "@rakazo/contracts";
+import { modelRoleChoiceKey } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { deferred } from "../primitives/async.test-support.js";
 import {
@@ -92,7 +93,10 @@ describe("shared model role settings lifecycle", () => {
     };
     const load = deferred<ModelRoleSettings>();
     transport.load.mockReturnValueOnce(load.promise);
-    transport.save.mockImplementation(async (patch) => ({ ...loaded, ...patch }));
+    transport.save.mockImplementation(async ({ primary, backups }) => ({
+      primary: primary ?? loaded.primary,
+      backups: backups ?? loaded.backups,
+    }));
     const loading = controller.load();
     const seen = vi.fn((settings: ModelRoleSettings) => ({
       backups: [...settings.backups, { provider: "openrouter", modelId: "mini" }],
@@ -108,6 +112,7 @@ describe("shared model role settings lifecycle", () => {
         { provider: "openrouter", modelId: "chat" },
         { provider: "openrouter", modelId: "mini" },
       ],
+      expectedBackups: loaded.backups.map(modelRoleChoiceKey),
     });
     expect(controller.snapshot().settings).toEqual({
       primary: saved.primary,
@@ -115,6 +120,30 @@ describe("shared model role settings lifecycle", () => {
         { provider: "openrouter", modelId: "chat" },
         { provider: "openrouter", modelId: "mini" },
       ],
+    });
+  });
+  it("sends the fallbacks a change was made from and shows the saved list when it is refused", async () => {
+    const { transport, controller } = setup();
+    const [kept, removed] = ["kept", "removed"].map((modelId) => ({
+      provider: "openrouter",
+      modelId,
+    })) as [ModelRoleSettings["backups"][number], ModelRoleSettings["backups"][number]];
+    transport.load.mockResolvedValueOnce({ primary: null, backups: [kept, removed] });
+    await controller.load();
+    // Another device removed a fallback since.
+    transport.load.mockResolvedValueOnce({ primary: null, backups: [kept] });
+    transport.save.mockRejectedValueOnce(
+      Object.assign(new Error("list changed"), { code: "CONFLICT" }),
+    );
+    await controller.save({ backups: [removed, kept] });
+    expect(transport.save).toHaveBeenCalledWith({
+      backups: [removed, kept],
+      expectedBackups: [modelRoleChoiceKey(kept), modelRoleChoiceKey(removed)],
+    });
+    expect(controller.snapshot()).toMatchObject({
+      settings: { backups: [kept] },
+      error: "list changed",
+      busy: false,
     });
   });
   it("waits for a newer load that starts while a save is waiting", async () => {
@@ -179,7 +208,10 @@ it("targets the original fallback after a reload and skips obsolete picks", asyn
   transport.load.mockResolvedValue({ primary, backups: [other, target] });
   await controller.load();
   await controller.save((current) => modelRoleFallbackPatch(current, target, choice));
-  expect(transport.save).toHaveBeenCalledExactlyOnceWith({ backups: [other, choice] });
+  expect(transport.save).toHaveBeenCalledExactlyOnceWith({
+    backups: [other, choice],
+    expectedBackups: [other, target].map(modelRoleChoiceKey),
+  });
 
   transport.load.mockResolvedValue({ primary: target, backups: [other] });
   await controller.load();

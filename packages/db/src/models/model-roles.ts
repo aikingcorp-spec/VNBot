@@ -31,7 +31,11 @@ export type ModelRoleWriteTarget = Scope & {
   scope?: SettingsScope;
   requireActiveOverride?: boolean;
 };
-type ModelRoleUpdate = Partial<ModelRoleSettings> & { replaceFallback?: ReplaceModelFallback };
+type ModelRoleUpdate = Partial<ModelRoleSettings> & {
+  replaceFallback?: ReplaceModelFallback;
+  /** The fallbacks' keys the change was made from. */
+  expectedBackups?: string[];
+};
 type RoleClient = Pick<PrismaClient, "spaceModelRoleChoice" | "userModelRoleChoice">;
 type StoredChoice = {
   role: string;
@@ -273,6 +277,15 @@ export async function writeModelRole(
       ? await visibleModelRole(tx, target, role)
       : stored;
   const saved = [...(current.primary ? [current.primary] : []), ...current.backups];
+  if (
+    patch.expectedBackups &&
+    JSON.stringify(patch.expectedBackups) !==
+      JSON.stringify(current.backups.map(modelRoleChoiceKey))
+  )
+    throw new ClientError(
+      "CONFLICT",
+      "This list changed on another device. Check it, then try again.",
+    );
   let requestedBackups = patch.backups ?? current.backups;
   let replacementIndex = -1;
   if (patch.replaceFallback) {

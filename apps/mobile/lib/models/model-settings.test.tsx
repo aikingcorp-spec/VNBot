@@ -138,9 +138,15 @@ vi.mock("../api/api", () => ({
       const {
         role,
         scope: _scope,
+        expectedBackups: _expectedBackups,
         expectedUserId: _user,
         ...patch
-      } = input as ModelRoleView & { role: string; scope: string; expectedUserId: string };
+      } = input as ModelRoleView & {
+        role: string;
+        scope: string;
+        expectedUserId: string;
+        expectedBackups?: string[];
+      };
       // Choosing a main model replaces the organization model, as the server does.
       if (role === "main" && "primary" in patch) saved.organization.selectedId = null;
       saved.roleSettings = { ...saved.roleSettings, ...patch };

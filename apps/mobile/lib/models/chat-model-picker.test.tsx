@@ -1347,6 +1347,7 @@ describe("model role lists", () => {
           role: _role,
           expectedUserId: _user,
           scope: _scope,
+          expectedBackups: _expectedBackups,
           ...patch
         } = input as Record<string, unknown>;
         return patch;
@@ -2035,6 +2036,7 @@ describe("several connections for one provider", () => {
           role: _role,
           expectedUserId: _user,
           scope: _scope,
+          expectedBackups: _expectedBackups,
           ...patch
         } = input as Record<string, unknown>;
         return patch;

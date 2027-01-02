@@ -243,7 +243,7 @@ export function modelsRoutes(ctx: RouterContext) {
       setRole: authed.models.setRole.handler(async ({ context, input }) => {
         if (input.expectedUserId && input.expectedUserId !== context.actor.userId)
           throw new ModelSettingsUserMismatchError();
-        const { role, primary, backups, scope } = input;
+        const { role, primary, backups, expectedBackups, scope } = input;
         const reads: CatalogReads = new Map();
         if (primary) await validateRoleChoices(context.actor, role, [primary], reads);
         if (backups?.length) {
@@ -259,14 +259,14 @@ export function modelsRoutes(ctx: RouterContext) {
             requireActiveOverride: input.requireActiveOverride,
           },
           role,
-          { primary, backups },
+          { primary, backups, expectedBackups },
         );
-        // The save may have replaced this Space's organization model.
-        if (role === "main" && primary !== undefined)
-          await deps.events?.publishSpaceChange?.(
-            accountPreferencesChangesScope(context.actor.userId),
-            "preferences",
-          );
+        // Other open lists and backup offers were read before this save, which may also have
+        // replaced this Space's organization model.
+        await deps.events?.publishSpaceChange?.(
+          accountPreferencesChangesScope(context.actor.userId),
+          "preferences",
+        );
         return withImageInput(context.actor, role, { ...settings, ...deployment }, reads);
       }),
       replaceFallback: authed.models.replaceFallback.handler(async ({ context, input }) => {
