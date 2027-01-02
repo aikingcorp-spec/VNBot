@@ -9719,10 +9719,6 @@ msgid "Find AI models and data"
 msgstr "Tìm mô hình AI và dữ liệu"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
-msgid "Find errors in software"
-msgstr "Tìm lỗi phần mềm"
-
-#: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Guides for programming libraries"
 msgstr "Tài liệu thư viện lập trình"
 
@@ -9733,10 +9729,6 @@ msgstr "Người dùng dùng sản phẩm ra sao"
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "How your site does on Google Search"
 msgstr "Trang web của bạn trên Google Tìm kiếm"
-
-#: apps/web/src/pages/plugins/app-purpose.ts
-msgid "Hundreds of apps through one connection"
-msgstr "Hàng trăm ứng dụng qua một kết nối"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Jira tasks and Confluence pages"
@@ -9797,10 +9789,6 @@ msgstr "Thứ hạng tìm kiếm và từ khóa"
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Send email to customers"
 msgstr "Gửi email cho khách"
-
-#: apps/web/src/pages/plugins/app-purpose.ts
-msgid "Servers and databases"
-msgstr "Máy chủ và cơ sở dữ liệu"
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Sign in with your {app} account. Your bot uses it only for what you allow."

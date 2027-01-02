@@ -9719,10 +9719,6 @@ msgid "Find AI models and data"
 msgstr "Find AI models and data"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
-msgid "Find errors in software"
-msgstr "Find errors in software"
-
-#: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Guides for programming libraries"
 msgstr "Guides for programming libraries"
 
@@ -9733,10 +9729,6 @@ msgstr "How people use your product"
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "How your site does on Google Search"
 msgstr "How your site does on Google Search"
-
-#: apps/web/src/pages/plugins/app-purpose.ts
-msgid "Hundreds of apps through one connection"
-msgstr "Hundreds of apps through one connection"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Jira tasks and Confluence pages"
@@ -9797,10 +9789,6 @@ msgstr "Search rankings and keywords"
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Send email to customers"
 msgstr "Send email to customers"
-
-#: apps/web/src/pages/plugins/app-purpose.ts
-msgid "Servers and databases"
-msgstr "Servers and databases"
 
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Sign in with your {app} account. Your bot uses it only for what you allow."

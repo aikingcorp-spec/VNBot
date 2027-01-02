@@ -9658,6 +9658,174 @@ msgstr "Клиент"
 msgid "Customer conversations"
 msgstr "Диалоги с клиентами"
 
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Apps running on Cloudflare"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Ask about code on GitHub"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Ask questions of large data"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "AWS guides"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Bank accounts and transactions"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Booking links and appointments"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Check software packages for risk"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Cloudflare guides"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Coding work in T3 Code"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Collect data from websites"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Company spending and bills"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Create forms and read replies"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Edit your website"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Email campaigns"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Find AI models and data"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Guides for programming libraries"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "How people use your product"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "How your site does on Google Search"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Jira tasks and Confluence pages"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Logs of apps on Cloudflare"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Look up paid data"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Manage Meta apps"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Meeting notes"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Meeting transcripts"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Microsoft guides"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Payments and orders"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Places and directions"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Projects and databases"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Run tasks across thousands of apps"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Sales calls and transcripts"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Schedule and publish social posts"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Search rankings and keywords"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Send email to customers"
+msgstr ""
+
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Sign in with your {app} account. Your bot uses it only for what you allow."
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Software build results"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Tidy your inbox"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Turn software features on and off"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Use tools on your Executor server"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Visitors to your website"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Watch how software runs"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Websites and releases"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Your to-do list"
+msgstr ""
+
 #: apps/mobile/app/new-space.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Customer support"
