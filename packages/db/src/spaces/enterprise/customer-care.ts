@@ -18,6 +18,7 @@ import {
 import { ClientError } from "@rakazo/core";
 import { z } from "zod";
 import { requireVisibleCollection } from "../../artifacts/collections.js";
+import { zaloPlanHolds } from "../../billing/enterprise/channel-plan.js";
 import { assertEditableBotInSpace, canEditBotRecord } from "../../bots/bot-access.js";
 import { advisoryLock, customerCareLock } from "../../database/advisory-locks.js";
 import type { Prisma, PrismaClient } from "../../database/client.js";
@@ -116,6 +117,11 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
       "way" | "botId" | "connected" | "chats"
     >;
   const channels = new Map<string, Found>();
+  const held = await zaloPlanHolds(
+    prisma,
+    spaceId,
+    installed.filter((row) => row.provider === "zalo"),
+  );
   for (const row of installed) {
     const key = { provider: row.provider, workspaceId: `biz:${row.id}` };
     channels.set(channelId(key), {
@@ -123,7 +129,7 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
       userId: row.userId,
       way: ZaloWaySchema.nullable().catch(null).parse(row.channelWay),
       botId: row.botId,
-      connected: row.channelState === "connected",
+      connected: row.channelState === "connected" && !held.has(row.id),
       chats: 0,
     });
   }
