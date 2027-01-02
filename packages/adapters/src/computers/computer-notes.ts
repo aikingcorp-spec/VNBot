@@ -15,6 +15,10 @@ const catalog = {
   vi: {
     "No computer hours left. The computer was saved and stopped.":
       "Đã hết hạn mức máy bot. Máy bot đã được lưu và dừng lại.",
+    "No computer hours left. The computer was stopped without a new save, so recent changes may be missing.":
+      "Đã hết hạn mức máy bot. Máy bot đã dừng khi chưa lưu được bản mới, nên những thay đổi gần đây có thể bị thiếu.",
+    "No computer hours left. The computer was paused before its latest changes could be saved.":
+      "Đã hết hạn mức máy bot. Máy bot đã tạm dừng khi chưa kịp lưu những thay đổi gần đây.",
     "The computer could not be saved and stopped, so it is still running. Recover it to start again from its last save.":
       "Chưa lưu và dừng được máy bot nên máy vẫn đang chạy. Chọn Khôi phục máy bot để chạy lại từ bản lưu gần nhất.",
     "The computer's files are too large to save. It will keep running unsaved. Remove large files or files you no longer need so it can be saved.":

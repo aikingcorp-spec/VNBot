@@ -2316,6 +2316,48 @@ describe("monthly computer allowance", () => {
   });
 
   it.each([
+    [
+      "damaged",
+      new SandboxDamagedError(),
+      "en",
+      "No computer hours left. The computer was stopped without a new save, so recent changes may be missing.",
+    ],
+    [
+      "damaged",
+      new SandboxDamagedError(),
+      "vi",
+      "Đã hết hạn mức máy bot. Máy bot đã dừng khi chưa lưu được bản mới, nên những thay đổi gần đây có thể bị thiếu.",
+    ],
+    [
+      "paused",
+      new SandboxPausedError("paused"),
+      "en",
+      "No computer hours left. The computer was paused before its latest changes could be saved.",
+    ],
+    [
+      "paused",
+      new SandboxPausedError("paused"),
+      "vi",
+      "Đã hết hạn mức máy bot. Máy bot đã tạm dừng khi chưa kịp lưu những thay đổi gần đây.",
+    ],
+  ])(
+    "does not claim a save for a %s computer (%#, %s)",
+    async (_state, exportError, locale, text) => {
+      const harness = idleHarness({
+        billsWhileRunning: true,
+        runningSince: new Date(now - 60_000),
+        computerHours: 25,
+        exportError,
+        locale,
+      });
+      await sleepComputerIfIdle(harness.deps, harness.computer.id);
+      expect(harness.computer.state).toBe("suspended");
+      const [args] = harness.prisma.message.create.mock.calls[0]!;
+      expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+    },
+  );
+
+  it.each([
     ["in their own chat", { id: "member-thread" }, ["member-thread"]],
     ["nowhere else when that chat is gone", undefined, []],
   ])("tells a member that their own computer ran out, %s", async (_where, memberThread, told) => {

@@ -619,7 +619,7 @@ export async function sleepComputerIfIdle(
       `computer-allowance:${computer.id}:${computer.runningSince?.toISOString() ?? ""}`,
       allowance.prepaidEndsAt
         ? allowance.refusal
-        : `${COMPUTER_ALLOWANCE_USED_ERROR} The computer was saved and stopped.`,
+        : `${COMPUTER_ALLOWANCE_USED_ERROR} ${allowanceStopOutcome(checkpoint, outcome)}`,
     );
 }
 
@@ -685,6 +685,17 @@ async function suspendStoppedComputer(
 export { announceUnsavedHome } from "./computer-notes.js";
 
 type SuspensionCheckpoint = "ready" | "paused" | "damaged" | "skipped";
+
+/** What became of the computer's files, which only a completed checkpoint can call saved. */
+function allowanceStopOutcome(
+  checkpoint: SuspensionCheckpoint,
+  outcome: "paused" | "stopped",
+): string {
+  if (checkpoint === "ready") return "The computer was saved and stopped.";
+  return outcome === "paused"
+    ? "The computer was paused before its latest changes could be saved."
+    : "The computer was stopped without a new save, so recent changes may be missing.";
+}
 
 async function stopAfterCheckpoint(
   checkpoint: SuspensionCheckpoint,
