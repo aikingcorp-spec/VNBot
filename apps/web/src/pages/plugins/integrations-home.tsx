@@ -29,7 +29,7 @@ import type { PluginSelection } from "../../components/integrations/plugin-marke
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
 import { catalogDescription, isForeignProductName } from "../../lib/catalog-text";
 import { useSpaceQueries } from "../../lib/query/query";
-import { appPurpose } from "./app-purpose";
+import { useAppPurpose } from "./app-purpose";
 import { ZaloRow } from "./enterprise/zalo-view";
 import type { TileContext } from "./parts";
 import { AppRow, CatalogTile, ConnectorIcon } from "./parts";
@@ -88,10 +88,7 @@ export function IntegrationsHome({
   const market = useMemo(() => appMarket(i18n.locale, localTimezone()), [i18n.locale]);
   const installed = (entry: PluginMarketplaceEntry) =>
     pluginInstalls.some((row) => row.source === entry.installedSource);
-  const aboutApp = (slug: string, name: string, text?: string) => {
-    const purpose = appPurpose({ slug, name });
-    return purpose ? i18n._(purpose) : (text ?? "");
-  };
+  const aboutApp = useAppPurpose();
   const addedEndpoints = addedMcpEndpoints(state.sources, state.mcpServers);
 
   const own = browse.catalogEntries.filter(

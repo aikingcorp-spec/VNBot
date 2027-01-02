@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
 import { useSpaceQueries } from "../../lib/query/query";
+import { useAppPurpose } from "./app-purpose";
 import { ZaloRow } from "./enterprise/zalo-view";
 import type { TileContext } from "./parts";
 import { CatalogTile } from "./parts";
@@ -52,6 +53,7 @@ export function IntegrationSearch({
   onOpenZalo: () => void;
 }) {
   const { t } = useLingui();
+  const purposeOf = useAppPurpose();
   const { catalogLoaded, catalog, pluginCatalog, pluginInstalls, sourcePresets } = state;
   const {
     query,
@@ -118,7 +120,7 @@ export function IntegrationSearch({
       <PluginRow
         key={entry.id}
         name={entry.displayName}
-        description={entry.description}
+        description={purposeOf(entry.name, entry.displayName, entry.description)}
         logo={entry.logo}
         site={selection.site}
         installed={Boolean(installedPlugin(entry.installedSource))}
@@ -188,7 +190,7 @@ export function IntegrationSearch({
             <PluginRow
               key={preset.id}
               name={preset.name}
-              description={preset.description ?? ""}
+              description={purposeOf(preset.id, preset.name, preset.description)}
               logo={preset.logo}
               site={preset.site}
               installed={Boolean(preset.url && addedEndpoints.has(preset.url))}

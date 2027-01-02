@@ -2,6 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { AccountItem, AvailabilityKind, Bot, BotSection, Space } from "@rakazo/contracts";
 import { chooseSpaceId } from "@rakazo/core";
 import { botRemovalWarning } from "@rakazo/i18n/bot-removal";
+import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import {
   Button,
   Checkbox,
@@ -318,7 +319,10 @@ export function NewBotSectionDialog({
                 value={spaceId}
                 onValueChange={setSpaceId}
                 disabled={saving}
-                options={spaces.map((space) => ({ value: space.id, label: space.name }))}
+                options={spaces.map((space) => ({
+                  value: space.id,
+                  label: spaceDisplayName(space.name),
+                }))}
                 data-testid="new-section-space"
               />
             </Field>
@@ -575,7 +579,7 @@ export function DeleteSpaceDialog({
   onConfirm: () => Promise<void>;
 }) {
   const botCount = space.botCount ?? 0;
-  const name = space.name;
+  const name = spaceDisplayName(space.name);
   return (
     <DeleteItemDialog
       item={space}

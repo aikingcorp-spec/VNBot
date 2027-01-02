@@ -27,3 +27,8 @@ export function identityLabels(): IdentityLabels {
     owner: t`Owner`,
   };
 }
+
+/** Everyone's first Space is stored under its English name until they rename it. */
+export function spaceDisplayName(name: string): string {
+  return name === "Personal" && i18n.locale ? t`Personal` : name;
+}

@@ -1148,6 +1148,52 @@ it("opens a directory result for the active bot and saves its space selection at
   }
 });
 
+it("asks only for a sign-in when the app's address is already known", async () => {
+  const created = server("intercom");
+  mocks.list.mockReset().mockResolvedValue([]);
+  mocks.create.mockReset().mockResolvedValue(created);
+  access.bots.mockResolvedValue([{ id: "bot_1", name: "Ada", color: "#F97316" }]);
+  api.spaces.list.mockResolvedValue({ spaces: [{ id: "space_1", name: "Work" }] });
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <McpServersOverlay
+            onClose={() => {}}
+            stdioEnabled={false}
+            startAdding={{
+              onBack: () => {},
+              preset: {
+                id: "intercom",
+                name: "Intercom",
+                url: "https://mcp.intercom.com/mcp",
+                signIn: true,
+              },
+            }}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    await vi.waitFor(() => expect(host.textContent).toContain("Connect Intercom"));
+    const address = host.querySelector("#mcp-endpoint");
+    expect(address?.closest("details:not([open]), [hidden]") ?? !address).toBeTruthy();
+    await act(async () =>
+      Array.from(host.querySelectorAll("button"))
+        .find((item) => item.textContent === "Save and sign in")!
+        .click(),
+    );
+    await vi.waitFor(() =>
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Intercom", endpoint: "https://mcp.intercom.com/mcp" }),
+      ),
+    );
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("adds a server for chosen bots in one call that an older API refuses", async () => {
   const created = { ...server("docs"), allBots: false } as McpServer;
   mocks.list.mockReset().mockResolvedValue([]);

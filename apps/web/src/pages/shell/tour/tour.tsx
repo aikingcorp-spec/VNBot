@@ -77,7 +77,8 @@ export function Tour({
   const layer = useRef<HTMLDivElement>(null);
   const bubble = useRef<HTMLElement>(null);
   const next = useRef<HTMLButtonElement>(null);
-  const [spot, setSpot] = useState({ left: 12, top: 12 });
+  const [spot, setSpot] = useState({ left: 12, top: 12, moved: false });
+  const pointed = useRef<HTMLElement | null>(null);
 
   const { stand, rect, el, arrived } = useFollow(
     at,
@@ -109,14 +110,16 @@ export function Tour({
   useLayoutEffect(() => {
     const size = bubble.current;
     if (!size) return;
-    setSpot(
-      placeBubble(
-        rect?.title ? null : rect,
-        { width: size.offsetWidth, height: size.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-      ),
+    const place = placeBubble(
+      rect?.title ? null : rect,
+      { width: size.offsetWidth, height: size.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight },
     );
-  }, [rect, stand, at]);
+    // It walks from one button to the next, but never lags behind one that grows or scrolls:
+    // on a phone it would stand on what the person has to press.
+    setSpot({ ...place, moved: pointed.current !== el });
+    pointed.current = el;
+  }, [rect, stand, at, el]);
   // A place that opens takes the focus first; the guide then takes it back for the keyboard.
   const placed = Boolean(rect) || !step;
   useEffect(() => {
@@ -219,8 +222,8 @@ export function Tour({
         role="dialog"
         data-tour={step?.id ?? "end"}
         aria-labelledby={headingId}
-        className="tour-move pointer-events-auto absolute flex w-[min(22rem,calc(100vw-1.5rem))] items-end gap-2 text-popover-foreground"
-        style={spot}
+        className={`${spot.moved ? "tour-move " : ""}pointer-events-auto absolute flex w-[min(22rem,calc(100vw-1.5rem))] items-end gap-2 text-popover-foreground`}
+        style={{ left: spot.left, top: spot.top }}
       >
         <span key={at} className="tour-hop shrink-0" aria-hidden>
           <BotAvatar

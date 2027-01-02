@@ -9658,6 +9658,186 @@ msgstr "Khách"
 msgid "Customer conversations"
 msgstr "Trò chuyện với khách"
 
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Apps running on Cloudflare"
+msgstr "Ứng dụng chạy trên Cloudflare"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Ask about code on GitHub"
+msgstr "Hỏi về mã nguồn trên GitHub"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Ask questions of large data"
+msgstr "Tra cứu dữ liệu lớn"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "AWS guides"
+msgstr "Tài liệu AWS"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Bank accounts and transactions"
+msgstr "Tài khoản ngân hàng và giao dịch"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Booking links and appointments"
+msgstr "Link đặt lịch và lịch hẹn"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Check software packages for risk"
+msgstr "Kiểm tra rủi ro của gói phần mềm"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Cloudflare guides"
+msgstr "Tài liệu Cloudflare"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Coding work in T3 Code"
+msgstr "Giao việc lập trình cho T3 Code"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Collect data from websites"
+msgstr "Thu thập dữ liệu từ trang web"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Company spending and bills"
+msgstr "Chi tiêu và hóa đơn công ty"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Create forms and read replies"
+msgstr "Tạo biểu mẫu và xem câu trả lời"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Edit your website"
+msgstr "Sửa trang web"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Email campaigns"
+msgstr "Chiến dịch email"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Find AI models and data"
+msgstr "Tìm mô hình AI và dữ liệu"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Find errors in software"
+msgstr "Tìm lỗi phần mềm"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Guides for programming libraries"
+msgstr "Tài liệu thư viện lập trình"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "How people use your product"
+msgstr "Người dùng dùng sản phẩm ra sao"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "How your site does on Google Search"
+msgstr "Trang web của bạn trên Google Tìm kiếm"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Hundreds of apps through one connection"
+msgstr "Hàng trăm ứng dụng qua một kết nối"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Jira tasks and Confluence pages"
+msgstr "Việc trên Jira và trang Confluence"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Logs of apps on Cloudflare"
+msgstr "Nhật ký ứng dụng trên Cloudflare"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Look up paid data"
+msgstr "Tra cứu dữ liệu trả phí"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Manage Meta apps"
+msgstr "Quản lý ứng dụng Meta"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Meeting notes"
+msgstr "Ghi chú cuộc họp"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Meeting transcripts"
+msgstr "Bản chép lời cuộc họp"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Microsoft guides"
+msgstr "Tài liệu Microsoft"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Payments and orders"
+msgstr "Thanh toán và đơn hàng"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Places and directions"
+msgstr "Địa điểm và chỉ đường"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Projects and databases"
+msgstr "Dự án và cơ sở dữ liệu"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Run tasks across thousands of apps"
+msgstr "Chạy việc trên hàng nghìn ứng dụng"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Sales calls and transcripts"
+msgstr "Cuộc gọi bán hàng và bản chép lời"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Schedule and publish social posts"
+msgstr "Hẹn giờ và đăng bài mạng xã hội"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Search rankings and keywords"
+msgstr "Thứ hạng tìm kiếm và từ khóa"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Send email to customers"
+msgstr "Gửi email cho khách"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Servers and databases"
+msgstr "Máy chủ và cơ sở dữ liệu"
+
+#: apps/web/src/pages/integrations/McpServerForm.tsx
+msgid "Sign in with your {app} account. Your bot uses it only for what you allow."
+msgstr "Đăng nhập bằng tài khoản {app} của bạn. Bot chỉ dùng trong phạm vi bạn cho phép."
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Software build results"
+msgstr "Kết quả dựng phần mềm"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Tidy your inbox"
+msgstr "Dọn hộp thư"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Turn software features on and off"
+msgstr "Bật tắt tính năng phần mềm"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Use tools on your Executor server"
+msgstr "Dùng công cụ trên máy chủ Executor của bạn"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Visitors to your website"
+msgstr "Lượt khách vào trang web"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Watch how software runs"
+msgstr "Theo dõi phần mềm đang chạy"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Websites and releases"
+msgstr "Trang web và các bản phát hành"
+
+#: apps/web/src/pages/plugins/app-purpose.ts
+msgid "Your to-do list"
+msgstr "Danh sách việc cần làm"
+
 #: apps/mobile/app/new-space.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Customer support"

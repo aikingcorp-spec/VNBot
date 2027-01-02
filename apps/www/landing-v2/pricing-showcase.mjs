@@ -245,5 +245,5 @@ export function pricingStyles() {
     .join(";");
   return `.pricing-showcase{display:grid;${colors}}
 :where(.pricing-showcase) p{margin:0}:where(.pricing-showcase) h1{margin:0}:where(.pricing-showcase) h2{margin:0}:where(.pricing-showcase) h3{margin:0}
-${read("apps/web/src/components/billing/pricing-showcase.css")}`;
+${read("apps/web/src/components/billing/enterprise/pricing-showcase.css")}`;
 }
