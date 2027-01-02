@@ -119,14 +119,23 @@ afterEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
 });
 
-async function render(invoices: readonly BillingInvoice[] | null, shown: BillingStatus = status) {
+async function render(
+  invoices: readonly BillingInvoice[] | null | undefined,
+  shown: BillingStatus = status,
+  retryInvoices?: () => void,
+) {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   await act(async () => {
     root.render(
       <SpaceRpcProvider spaceId="space-a">
-        <BillingOverview status={shown} invoices={invoices} refresh={async () => {}} />
+        <BillingOverview
+          status={shown}
+          invoices={invoices}
+          retryInvoices={retryInvoices}
+          refresh={async () => {}}
+        />
       </SpaceRpcProvider>,
     );
   });
@@ -135,6 +144,17 @@ async function render(invoices: readonly BillingInvoice[] | null, shown: Billing
   return { container, unmount: () => act(() => root.unmount()) };
 }
 
+it("hides prepaid history from members and lets an admin retry a failed read", async () => {
+  const member = await render([], { ...status, prepaid: true, canPay: false });
+  expect(member.container.querySelector("#billing-invoices-heading")).toBeNull();
+  await member.unmount();
+  const retry = vi.fn();
+  const admin = await render(undefined, { ...status, prepaid: true, canPay: true }, retry);
+  expect(admin.container.textContent).not.toContain("No invoices yet");
+  admin.container.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
+  expect(retry).toHaveBeenCalledOnce();
+  await admin.unmount();
+});
 it("B01 shows the trial compute percentage", async () => {
   const { container, unmount } = await render(null, {
     ...status,

@@ -21,10 +21,11 @@ export function BillingSettingsPanel({ client }: { client: RpcClient }) {
   });
   const status = statusRead.data;
   const error = statusRead.isError && !status;
+  const canReadInvoices = Boolean(status?.prepaid && (status.canPay ?? status.canManage));
   const invoicesRead = useQuery({
     ...queries.billing.listInvoices.queryOptions(),
     queryFn: () => client.billing.listInvoices(),
-    enabled: Boolean(status?.prepaid),
+    enabled: canReadInvoices,
   });
   // Desktop opens the URL in the system browser and this page stays, so the button comes back.
   const portal = useSave({
@@ -74,7 +75,7 @@ export function BillingSettingsPanel({ client }: { client: RpcClient }) {
         status={status}
         invoices={
           status.prepaid
-            ? (invoicesRead.data ?? []).map((item) => ({
+            ? invoicesRead.data?.map((item) => ({
                 id: item.id,
                 number: item.code,
                 issuedAt: item.paidAt ?? item.createdAt,
@@ -84,6 +85,9 @@ export function BillingSettingsPanel({ client }: { client: RpcClient }) {
                 status: item.refunded ? "refunded" : item.status,
               }))
             : null
+        }
+        retryInvoices={
+          invoicesRead.isError && !invoicesRead.data ? () => void invoicesRead.refetch() : undefined
         }
         refresh={refresh}
       />

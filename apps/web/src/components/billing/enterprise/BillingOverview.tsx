@@ -82,10 +82,12 @@ export interface BillingInvoice {
 export function BillingOverview({
   status,
   invoices,
+  retryInvoices,
   refresh,
 }: {
   status: BillingStatus;
-  invoices: readonly BillingInvoice[] | null;
+  invoices: readonly BillingInvoice[] | null | undefined;
+  retryInvoices?: () => void;
   refresh: () => Promise<void>;
 }) {
   const { showPlans } = useBilling();
@@ -101,7 +103,19 @@ export function BillingOverview({
         <ComputerAllowance status={status} />
       ) : null}
       {status.friendInvites ? <FriendInvitesSummary invites={status.friendInvites} /> : null}
-      <InvoiceHistory invoices={invoices} />
+      {(!status.prepaid || (status.canPay ?? status.canManage)) &&
+        (invoices !== undefined ? (
+          <InvoiceHistory invoices={invoices} />
+        ) : retryInvoices ? (
+          <div role="alert">
+            <Trans>Could not load invoices.</Trans>{" "}
+            <Button variant="secondary" onClick={retryInvoices}>
+              <Trans>Retry</Trans>
+            </Button>
+          </div>
+        ) : (
+          <Skeleton className="h-16 w-full" />
+        ))}
     </div>
   );
 }
