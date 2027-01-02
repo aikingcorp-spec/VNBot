@@ -11,6 +11,7 @@ import { teamChatEngageJobKey } from "@rakazo/adapter-kit";
 import {
   GraphileJobPublisher,
   MessagingDelivery,
+  migrateJobQueue,
   TeamChat,
   teamChatMirrorLeaseKey,
 } from "@rakazo/adapters";
@@ -52,6 +53,7 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
   const continued: string[] = [];
 
   beforeAll(async () => {
+    await migrateJobQueue(ownerUrl!);
     db = createDb(databaseUrl!, { encryptContent: true });
     owner = createPool(ownerUrl!);
     system = asSystem(db.prisma);
