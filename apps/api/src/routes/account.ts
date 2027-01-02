@@ -664,7 +664,11 @@ export function accountRoutes(ctx: RouterContext) {
           scopes.set(personalCapabilitiesScope(userId), new Set(["capabilities"]));
           separate("messaging", messagingChangesScope(userId));
           local.delete("scratchpad");
-          scopes.set(memberChangesScope(context.actor), new Set(["mail", "scratchpad"]));
+          local.delete("dashboard");
+          scopes.set(
+            memberChangesScope(context.actor),
+            new Set(["mail", "scratchpad", "dashboard", "capabilities"]),
+          );
           separate("preferences", accountPreferencesChangesScope(userId));
           scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
           local.delete("deploymentModel");

@@ -24,8 +24,10 @@ describe("MCP server deletion", () => {
       $queryRaw: vi.fn().mockResolvedValue([]),
       $transaction: vi.fn(async (run: (tx: unknown) => Promise<unknown>) => run(prisma)),
     } as unknown as PrismaClient;
+    const publishSpaceChange = vi.fn();
     const deps = {
       prisma,
+      events: { publishSpaceChange },
       env: {
         defaultProvider: "fake",
         defaultModel: "fake-model",
@@ -54,6 +56,10 @@ describe("MCP server deletion", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "capabilities:user-1",
+      "capabilities",
+    );
     await expect(response.json()).resolves.toEqual({ json: { ok: true } });
     expect(deleteServer).toHaveBeenCalledWith({ where: { id: "server-1" } });
     expect(deleteSecrets).toHaveBeenCalledWith({

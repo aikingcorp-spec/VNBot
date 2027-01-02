@@ -21,18 +21,16 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   answerToolQuestion,
   appendEventInTransaction,
-  businessVisibleWhere,
   cancelRunsInTransaction,
   changeMessageBlocks,
   contentEncryptionOf,
   lockRows,
-  memberVisibleWhere,
   Prisma,
   safeIsSpaceOwner,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   ToolQuestionAnswerError,
-  visibleBotWhere,
+  visibleDashboardThreadsWhere,
 } from "@rakazo/db";
 import { canReadThreadBlocks } from "./thread-message-pages.js";
 
@@ -217,32 +215,6 @@ const RUN_SELECT = {
   userId: true,
   bot: { select: { id: true, name: true, color: true } },
 } as const satisfies Prisma.RunSelect;
-
-function visibleDashboardThreadsWhere(actor: Actor, spaceOwner: boolean): Prisma.ThreadWhereInput {
-  const visibleBot = visibleBotWhere(actor.userId, spaceOwner);
-  return {
-    spaceId: actor.spaceId,
-    externalConversationId: null,
-    sideChatOfMessageId: null,
-    AND: [
-      memberVisibleWhere(actor.userId),
-      businessVisibleWhere(actor.userId),
-      {
-        OR: [
-          { groupId: { not: null }, group: { archivedAt: null } },
-          {
-            memberUserId: null,
-            bot: { archivedAt: null, conversationMode: { not: "private" }, AND: [visibleBot] },
-          },
-          {
-            memberUserId: actor.userId,
-            memberBot: { archivedAt: null, conversationMode: "private", AND: [visibleBot] },
-          },
-        ],
-      },
-    ],
-  };
-}
 
 export async function listDashboardCards(
   prisma: PrismaClient,

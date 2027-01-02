@@ -69,6 +69,7 @@ export const CHANGE_READS = {
     "messaging/connections/list",
     "messaging/personal/list",
   ]),
+  dashboard: reads(["dashboard/list"]),
   scratchpad: reads(["scratchpad/list"]),
   memory: reads(["memory/list", "memory/budget", "memory/suggestions"], {
     web: ["memory/providerConfig"],

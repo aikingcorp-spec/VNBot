@@ -374,7 +374,7 @@ describe("removeMcpServerFromTool", () => {
         },
         $transaction: vi.fn(async (work: (client: typeof tx) => unknown) => work(tx)),
       },
-      events: { notify: vi.fn() },
+      events: { notify: vi.fn(), publishSpaceChange: vi.fn() },
     } as unknown as ExecutorDeps;
     return { deps, tx };
   }
@@ -389,6 +389,10 @@ describe("removeMcpServerFromTool", () => {
     });
     expect(deps.prisma.mcpServer.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ userId: "user-1" }) }),
+    );
+    expect(deps.events.publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "capabilities:user-1",
+      "capabilities",
     );
     expect(tx.mcpServer.delete).toHaveBeenCalledWith({ where: { id: "srv-1" } });
     expect(tx.secret.deleteMany).toHaveBeenCalledWith({

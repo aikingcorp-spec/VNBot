@@ -1,11 +1,15 @@
 import type { Actor, SpaceAvailability } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   AVAILABILITY_SELECT,
+  GUEST_ROLE,
   lockManagedOrganization,
+  lockRows,
   managedOrganizationId,
+  memberChangesScope,
   OrganizationAdminRequiredError,
+  organizationRole,
   organizationServerIn,
   runAsSystemInTransaction,
 } from "@rakazo/db";
@@ -98,4 +102,40 @@ export async function setOrganizationServerAvailability(
       };
     });
   });
+}
+
+// Capture visibility before the server and its Space assignments cascade away.
+export async function serverRemovalScopes(
+  tx: Prisma.TransactionClient,
+  id: string,
+  organizationId: string,
+) {
+  return runAsSystemInTransaction(
+    tx,
+    "find members with access to the removed organization server",
+    async () => {
+      await lockRows(tx, { mcp_servers: [id] });
+      const server = await tx.mcpServer.findFirstOrThrow({
+        where: { id, organizationId },
+        select: { organizationWide: true, organizationSpaces: AVAILABILITY_SELECT },
+      });
+      const spaces = new Set(server.organizationSpaces.map((row) => row.spaceId));
+      const members = await tx.spaceMember.findMany({
+        where: {
+          organizationId,
+          space: { deletingAt: null, pausedAt: null },
+          member: { role: { not: GUEST_ROLE } },
+        },
+        select: { spaceId: true, userId: true, member: { select: { role: true } } },
+      });
+      return members
+        .filter(
+          (row) =>
+            server.organizationWide ||
+            spaces.has(row.spaceId) ||
+            organizationRole(row.member.role) !== "member",
+        )
+        .map(memberChangesScope);
+    },
+  );
 }

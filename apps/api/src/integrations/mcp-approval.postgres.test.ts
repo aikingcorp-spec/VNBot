@@ -35,11 +35,16 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
     email: `${userId}@example.test`,
     isDeploymentOwner: false,
   });
-  const client = (actor: Actor, jobs: { enqueue: () => Promise<void> }, database = prisma) =>
+  const client = (
+    actor: Actor,
+    jobs: { enqueue: () => Promise<void> },
+    database = prisma,
+    publishSpaceChange = vi.fn(),
+  ) =>
     createRouterClient(
       createRouter({
         prisma: database,
-        events: { notify: vi.fn() },
+        events: { notify: vi.fn(), publishSpaceChange },
         jobs,
         env: { webOrigin: "http://localhost:5173", defaultProvider: "fake", defaultModel: "fake" },
         dataDir: "/tmp/mcp-approval-db-test",
@@ -259,6 +264,63 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
     expect(events).toHaveLength(2);
     expect(await statuses(chats.map((chat) => chat.cardId))).toEqual(["pending", "pending"]);
     expect(await statuses([theirs.id])).toEqual(["connected"]);
+  });
+
+  it("refreshes only the waiting member's dashboard and skips Spaces without access", async () => {
+    const chat = await reconnectCard();
+    await cardFrom(chat, askerId, "pending");
+    await runAsSystem("prepare an open group and a restricted server", async () => {
+      const elsewhere = await prisma.space.create({
+        data: { id: randomUUID(), organizationId, name: "Other", createdByUserId: askerId },
+      });
+      await prisma.spaceMember.create({
+        data: {
+          id: randomUUID(),
+          userId: otherId,
+          spaceId: elsewhere.id,
+          organizationId,
+          createdAt: new Date(),
+        },
+      });
+      await prisma.spaceMember.createMany({
+        skipDuplicates: true,
+        data: [askerId, otherId].map((userId) => ({
+          id: randomUUID(),
+          userId,
+          spaceId,
+          organizationId,
+          createdAt: new Date(),
+        })),
+      });
+      const second = await prisma.bot.create({
+        data: { spaceId, userId: askerId, name: "Second", color: "ink" },
+      });
+      await prisma.chatGroup.update({
+        where: {
+          id: (await prisma.thread.findUniqueOrThrow({ where: { id: chat.threadId } })).groupId!,
+        },
+        data: { members: { create: { botId: second.id } } },
+      });
+      await prisma.mcpServer.update({
+        where: { id: chat.serverId },
+        data: { organizationWide: false, organizationSpaces: { create: { spaceId } } },
+      });
+    });
+    const publish = vi.fn();
+    const actor = member(askerId);
+    await runAsTenant(actor, () =>
+      client(actor, { enqueue: vi.fn() }, prisma, publish).mcp.servers.remove({
+        id: chat.serverId,
+      }),
+    );
+    expect(publish.mock.calls).toHaveLength(3);
+    expect(publish.mock.calls).toEqual(
+      expect.arrayContaining([
+        [`member:${spaceId}:${askerId}`, "capabilities"],
+        [`member:${spaceId}:${otherId}`, "capabilities"],
+        [`member:${spaceId}:${askerId}`, "dashboard"],
+      ]),
+    );
   });
 
   it("reads only the surviving legacy card body across pages of dismissed history", async () => {

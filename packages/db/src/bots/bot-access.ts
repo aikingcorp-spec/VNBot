@@ -17,6 +17,7 @@ import {
   addSpaceMemberInTransaction,
   isSpaceOwner,
 } from "../spaces/space-members.js";
+import { businessVisibleWhere } from "./business-chats.js";
 import {
   assertCanChangeBot,
   isPrivateBot,
@@ -473,4 +474,33 @@ export async function setBotAccess(
   });
   void afterCommit?.();
   return details;
+}
+
+export function visibleDashboardThreadsWhere(
+  actor: Pick<Actor, "spaceId" | "userId">,
+  spaceOwner: boolean,
+): Prisma.ThreadWhereInput {
+  const visibleBot = visibleBotWhere(actor.userId, spaceOwner);
+  return {
+    spaceId: actor.spaceId,
+    externalConversationId: null,
+    sideChatOfMessageId: null,
+    AND: [
+      memberVisibleWhere(actor.userId),
+      businessVisibleWhere(actor.userId),
+      {
+        OR: [
+          { groupId: { not: null }, group: { archivedAt: null } },
+          {
+            memberUserId: null,
+            bot: { archivedAt: null, conversationMode: { not: "private" }, AND: [visibleBot] },
+          },
+          {
+            memberUserId: actor.userId,
+            memberBot: { archivedAt: null, conversationMode: "private", AND: [visibleBot] },
+          },
+        ],
+      },
+    ],
+  };
 }

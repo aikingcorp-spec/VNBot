@@ -467,3 +467,13 @@ it("refreshes installed plugins without refreshing a plain catalog", async () =>
   expect(client.getQueryState(plugins)?.isInvalidated).toBe(true);
   expect(client.getQueryState(catalog)?.isInvalidated).toBe(false);
 });
+
+it("refreshes the waiting cards without rereading run history on connector removal", async () => {
+  const client = new QueryClient();
+  const dashboard = key("dashboard", "list");
+  const runs = key("runs", "list");
+  for (const queryKey of [dashboard, runs]) client.setQueryData(queryKey, []);
+  await spaceChanged("dashboard", client);
+  expect(client.getQueryState(dashboard)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(runs)?.isInvalidated).toBe(false);
+});

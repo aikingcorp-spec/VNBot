@@ -5,6 +5,7 @@ import {
   createPluginMarketplace,
   installsInPart,
   isTransientFetchError,
+  notifyMcpDismissals,
   paidServicesProviderId,
   pluginPreviewDto,
   pluginSourceErrorMessage,
@@ -149,7 +150,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
   /** Removes an install and, for a plugin, the servers, secrets and skills it added. */
   const removeInstall = async (actor: Actor, id: string) => {
     const removed = await withMcpApprovalTransaction(deps.prisma, async (tx) => {
-      let notify: Array<{ threadId: string; seq: number }> = [];
+      let notify: Awaited<ReturnType<typeof removeMcpServersInTransaction>> = [];
       // Parts changes hold this lock while adding children; reading them without it could
       // miss a connector committed meanwhile and leave its secret behind.
       const managedId = await managedOrganizationId(tx, actor);
@@ -187,7 +188,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
     if (!removed) return;
     if (removed.organizationId) await onOrganizationChange(removed.organizationId);
     else signalSpaceCapabilities(deps.events, actor.spaceId);
-    for (const event of removed.notify) await deps.events.notify(event.threadId, event.seq);
+    await notifyMcpDismissals(deps, removed.notify);
   };
   const availableSourcePresets = async () => {
     const configured = (await deps.integrationSettings?.configuredIds()) ?? [];
@@ -586,7 +587,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       pluginParts: authed.capabilities.pluginParts.handler(async ({ context, input }) => {
-        let notify: Array<{ threadId: string; seq: number }> = [];
+        let notify: Awaited<ReturnType<typeof removeMcpServersInTransaction>> = [];
         const install = await setPluginParts(
           {
             ...pluginDeps,
@@ -598,7 +599,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
           input,
           context.signal,
         );
-        for (const event of notify) await deps.events.notify(event.threadId, event.seq);
+        await notifyMcpDismissals(deps, notify);
         if (!install) await removeInstall(context.actor, input.id);
         else if (!install.organization) signalSpaceCapabilities(deps.events, context.actor.spaceId);
         return { install };

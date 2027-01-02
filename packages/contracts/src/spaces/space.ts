@@ -181,6 +181,7 @@ export const SpaceChangeKind = z.enum([
   "preferences",
   "messaging",
   "scratchpad",
+  "dashboard",
   "memory",
   "messagePins",
   "cart",
