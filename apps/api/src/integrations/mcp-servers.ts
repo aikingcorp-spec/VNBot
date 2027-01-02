@@ -477,7 +477,7 @@ export function createMcpServers(deps: RouterDeps, mcpOAuth: McpOAuthBroker) {
       return failed;
     } finally {
       if (options?.recordHealth !== false)
-        signalCapabilitiesChange(deps.prisma, deps.events, actor.spaceId, server.organizationId);
+        signalCapabilitiesChange(deps.prisma, deps.events, actor.userId, server.organizationId);
     }
   };
   /**
@@ -699,7 +699,7 @@ export function createMcpServers(deps: RouterDeps, mcpOAuth: McpOAuthBroker) {
         await writeMcpServerHealth(tx, { id: input.id }, { status: "unknown" });
       return organizationId;
     });
-    signalCapabilitiesChange(deps.prisma, deps.events, actor.spaceId, organizationId);
+    signalCapabilitiesChange(deps.prisma, deps.events, actor.userId, organizationId);
     return { ok: true as const };
   }
 

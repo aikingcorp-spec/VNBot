@@ -35,7 +35,6 @@ import {
   mcpServerIn,
   mcpServerToolKeys,
   OrganizationAdminRequiredError,
-  personalCapabilitiesScope,
   personalOrManagedOrganizationItemIn,
   serverSecretIn,
   serverSecretOwner,
@@ -84,7 +83,7 @@ import { organizationServerAccess } from "../integrations/organization-server-sp
 import { assertOwnSpaces, serverAvailability } from "../spaces/name-claims.js";
 import {
   signalCapabilitiesChange,
-  signalSpaceCapabilities,
+  signalPersonalCapabilities,
 } from "../spaces/organization-capabilities.js";
 import type { RouterContext } from "./context.js";
 import * as accounts from "./mcp-server-accounts.js";
@@ -178,10 +177,7 @@ export function mcpRoutes(ctx: RouterContext) {
         throw new ClientError("CONFLICT", "An MCP server with that name already exists.");
       throw error;
     });
-    signalCapabilitiesChange(deps.prisma, deps.events, actor.spaceId, organizationId);
-    for (const spaceId of spaceIds ?? []) {
-      if (spaceId !== actor.spaceId) signalSpaceCapabilities(deps.events, spaceId);
-    }
+    signalCapabilitiesChange(deps.prisma, deps.events, actor.userId, organizationId);
     return announceMcpServer(row, actor);
   }
 
@@ -445,7 +441,12 @@ export function mcpRoutes(ctx: RouterContext) {
         throw error;
       });
       if (row) {
-        if (access) signalSpaceCapabilities(deps.events, actor.spaceId);
+        signalCapabilitiesChange(
+          deps.prisma,
+          deps.events,
+          actor.userId,
+          row.updated.organizationId,
+        );
         for (const event of row.seqs) await deps.events.notify(event.threadId, event.seq);
         await accounts.probeMoved(deps.prisma, row.moved, actor, async (account, owner) =>
           beginMcpProbe(account, owner, await mcpOAuth.summaryFor(account, owner)),
@@ -514,7 +515,7 @@ export function mcpRoutes(ctx: RouterContext) {
           { status: "error", message: error.message },
           error instanceof McpOAuthClientRequiredError ? error.revision : server?.revision,
         );
-        signalCapabilitiesChange(deps.prisma, deps.events, actor.spaceId, server?.organizationId);
+        signalCapabilitiesChange(deps.prisma, deps.events, actor.userId, server?.organizationId);
       }
       throw error;
     }
@@ -711,7 +712,7 @@ export function mcpRoutes(ctx: RouterContext) {
               return { server, assignments, seqs };
             },
           );
-          signalSpaceCapabilities(deps.events, context.actor.spaceId);
+          signalPersonalCapabilities(deps.events, context.actor.userId);
           for (const event of seqs) await deps.events.notify(event.threadId, event.seq);
           const oauth = await mcpOAuth.summaryFor(server, context.actor);
           return {
@@ -743,7 +744,7 @@ export function mcpRoutes(ctx: RouterContext) {
           signalCapabilitiesChange(
             deps.prisma,
             deps.events,
-            personalCapabilitiesScope(context.actor.userId),
+            context.actor.userId,
             server.organizationId,
           );
           await notifyMcpDismissals(deps.events, seqs);
@@ -915,7 +916,7 @@ export function mcpRoutes(ctx: RouterContext) {
             { status: "unknown", message: null },
             revision,
           );
-          signalCapabilitiesChange(deps.prisma, deps.events, context.actor.spaceId);
+          signalCapabilitiesChange(deps.prisma, deps.events, context.actor.userId);
           // The account is connected now: check the server so it shows ok/error.
           void (async () => {
             const server = await deps.prisma.mcpServer.findFirst({

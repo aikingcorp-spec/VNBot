@@ -832,7 +832,7 @@ describe("MCP server health", () => {
       expect(h.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: "server-1", revision: 1 } }),
       );
-      expect(publishSpaceChange).toHaveBeenCalledWith("workspace-1", "capabilities");
+      expect(publishSpaceChange).toHaveBeenCalledWith("capabilities:owner-1", "capabilities");
       (h.deps.prisma.mcpServer as unknown as { findMany: unknown }).findMany = vi.fn(async () => [
         h.row(),
       ]);

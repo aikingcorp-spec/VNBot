@@ -49,11 +49,11 @@ it("refreshes connected apps after a failed background check, but skips a previe
     { summaryFor: async () => ({ status: "connected" }) } as never,
   );
   const server = { id: "remote", endpoint: "https://example.test/mcp" } as never;
-  const actor = { spaceId: "space" } as never;
+  const actor = { spaceId: "space", userId: "owner" } as never;
   await probeMcpServer(server, actor, { recordHealth: false });
   expect(publishSpaceChange).not.toHaveBeenCalled();
   await probeMcpServer(server, actor);
-  expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("space", "capabilities");
+  expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("capabilities:owner", "capabilities");
 });
 
 describe("mcpServerDto", () => {

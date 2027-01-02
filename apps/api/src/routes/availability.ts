@@ -16,7 +16,7 @@ export function availabilityRoutes(ctx: RouterContext) {
         signalCapabilitiesChange(
           deps.prisma,
           deps.events,
-          context.actor.spaceId,
+          context.actor.userId,
           shared.organizationId,
         );
         return shared.availability;

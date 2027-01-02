@@ -1,23 +1,26 @@
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { retryWhileDatabaseUnavailable, runAsSystem } from "@rakazo/db";
+import { personalCapabilitiesScope, retryWhileDatabaseUnavailable, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 
-export function signalSpaceCapabilities(
+export function signalPersonalCapabilities(
   events: Pick<ThreadEvents, "publishSpaceChange"> | undefined,
-  spaceId: string,
+  userId: string,
 ) {
   if (!events?.publishSpaceChange) return;
-  void bestEffort("publish capability change", events.publishSpaceChange(spaceId, "capabilities"));
+  void bestEffort(
+    "publish capability change",
+    events.publishSpaceChange(personalCapabilitiesScope(userId), "capabilities"),
+  );
 }
 
 export function signalCapabilitiesChange(
   prisma: PrismaClient,
   events: Pick<ThreadEvents, "publishSpaceChange"> | undefined,
-  spaceId: string,
+  userId: string,
   organizationId?: string | null,
 ) {
   if (organizationId) void signalOrganizationCapabilities(prisma, events, organizationId);
-  else signalSpaceCapabilities(events, spaceId);
+  else signalPersonalCapabilities(events, userId);
 }
 
 export async function signalOrganizationCapabilities(

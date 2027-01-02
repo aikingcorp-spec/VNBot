@@ -327,7 +327,7 @@ export function mcpServerAccountRoutes(ctx: RouterContext) {
         throw new ClientError("CONFLICT", "An MCP server with that name already exists.");
       throw error;
     });
-    signalCapabilitiesChange(deps.prisma, deps.events, actor.spaceId);
+    signalCapabilitiesChange(deps.prisma, deps.events, actor.userId);
     if (event && input.card)
       await bestEffort("notify account card", deps.events.notify(input.card.threadId, event.seq));
     return announceMcpServer(row, actor);

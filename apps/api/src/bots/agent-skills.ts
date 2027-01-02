@@ -29,7 +29,6 @@ import {
   lockOwner,
   managedOrganizationId,
   Prisma,
-  personalCapabilitiesScope,
   personalOrManagedOrganizationItemIn,
   personalOrOrganizationItemIn,
   readJsonColumn,
@@ -43,7 +42,7 @@ import { z } from "zod";
 import { userAddedAvailability } from "../spaces/name-claims.js";
 import {
   signalCapabilitiesChange,
-  signalSpaceCapabilities,
+  signalPersonalCapabilities,
 } from "../spaces/organization-capabilities.js";
 
 type AgentSkillRow = {
@@ -283,13 +282,7 @@ export function createAgentSkillsService(
         };
       }),
     );
-    if (changed)
-      signalCapabilitiesChange(
-        prisma,
-        events,
-        personalCapabilitiesScope(actor.userId),
-        organizationId,
-      );
+    if (changed) signalCapabilitiesChange(prisma, events, actor.userId, organizationId);
     return skill;
   }
 
@@ -387,12 +380,7 @@ export function createAgentSkillsService(
             },
           });
         });
-        signalCapabilitiesChange(
-          prisma,
-          events,
-          personalCapabilitiesScope(actor.userId),
-          row.organizationId,
-        );
+        signalCapabilitiesChange(prisma, events, actor.userId, row.organizationId);
         return mapAgentSkill(row, row.organizationId);
       } catch (error) {
         if (isUniqueViolation(error)) {
@@ -494,12 +482,7 @@ export function createAgentSkillsService(
         existing.content !== resolved.content ||
         existing.description !== resolved.description
       )
-        signalCapabilitiesChange(
-          prisma,
-          events,
-          personalCapabilitiesScope(actor.userId),
-          existing.organizationId,
-        );
+        signalCapabilitiesChange(prisma, events, actor.userId, existing.organizationId);
       return view(actor, await visible(actor, existing.id));
     },
 
@@ -523,7 +506,7 @@ export function createAgentSkillsService(
           });
           return true;
         });
-        if (hidden) signalSpaceCapabilities(events, personalCapabilitiesScope(actor.userId));
+        if (hidden) signalPersonalCapabilities(events, actor.userId);
         return { ok: true };
       }
       const existing = await visible(actor, skillId);
@@ -543,12 +526,7 @@ export function createAgentSkillsService(
         });
       });
       if (deleted.count !== 1) throw new IsolationError();
-      signalCapabilitiesChange(
-        prisma,
-        events,
-        personalCapabilitiesScope(actor.userId),
-        existing.organizationId,
-      );
+      signalCapabilitiesChange(prisma, events, actor.userId, existing.organizationId);
       return { ok: true };
     },
   };
