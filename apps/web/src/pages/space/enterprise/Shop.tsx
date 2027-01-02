@@ -33,6 +33,7 @@ import { useChannelNames } from "./shop/channel-names";
 import type { ReplyDraft } from "./shop/customer-chats";
 import { CustomerChats } from "./shop/customer-chats";
 import { ShopPages } from "./shop/pages";
+import { shopAnswering } from "./shop/shop-status";
 import { ShopTour, shopTourSeen } from "./shop/shop-tour";
 import type { Answer } from "./shop/today";
 import { ShopToday } from "./shop/today";
@@ -61,9 +62,7 @@ export function ShopPage() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>({});
   const nameOf = useChannelNames(channels.data ?? []);
-  const editable = channels.data?.filter((channel) => channel.canEditCare) ?? [];
-  const silent = editable.filter(({ care }) => care.replies === "off");
-  const answering = silent.length < editable.length;
+  const { editable, silent, answering, allOff } = shopAnswering(channels.data ?? []);
   const answer = useSave({
     save: (on: boolean, client) => client.messaging.customers.setAnswering({ on }),
     write: (saved, _, set) => set(queries.messaging.customers.channels.queryKey(), () => saved),
@@ -156,7 +155,7 @@ export function ShopPage() {
       </header>
       {silent.length ? (
         <Notice tone="warning" className="mx-4 mt-4">
-          {answering ? (
+          {!allOff ? (
             <Trans>The bot is off only on: {silent.map(nameOf).join(", ")}.</Trans>
           ) : (
             <Trans>The bot is off and answers no customers. You answer them yourself.</Trans>

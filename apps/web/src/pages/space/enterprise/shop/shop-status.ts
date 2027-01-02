@@ -11,3 +11,16 @@ export function whoAnswers(
   if (chat.paused) return "owner";
   return channel.care.replies;
 }
+
+export function shopAnswering<
+  T extends { canEditCare: boolean; care: Pick<CustomerChannel["care"], "replies"> },
+>(channels: readonly T[]) {
+  const editable = channels.filter((channel) => channel.canEditCare);
+  const silent = editable.filter(({ care }) => care.replies === "off");
+  return {
+    editable,
+    silent,
+    answering: silent.length < editable.length,
+    allOff: channels.every(({ care }) => care.replies === "off"),
+  };
+}
