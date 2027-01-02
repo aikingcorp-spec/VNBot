@@ -74,13 +74,15 @@ it("marks applied main-role reads stale after a preferences signal, but not scop
     ["user:user-1", "space:space-1", "models", "role"],
     { type: "query", input },
   ];
+  const trusted = key("trustedLinkSites", "list");
   const applied = role({ role: "main", expectedUserId: "user-1" });
   const scoped = role({ role: "main", expectedUserId: "user-1", scope: "account" });
   const bots = key("bots", "list");
-  for (const queryKey of [applied, scoped, bots]) client.setQueryData(queryKey, {});
+  for (const queryKey of [applied, scoped, bots, trusted]) client.setQueryData(queryKey, {});
 
   await spaceChanged("preferences", client);
 
+  expect(client.getQueryState(trusted)?.isInvalidated).toBe(true);
   expect(client.getQueryState(applied)?.isInvalidated).toBe(true);
   expect(client.getQueryState(scoped)?.isInvalidated).toBe(false);
   expect(client.getQueryState(bots)?.isInvalidated).toBe(false);

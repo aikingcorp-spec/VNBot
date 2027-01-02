@@ -578,16 +578,18 @@ export function accountRoutes(ctx: RouterContext) {
         // The server names the site, so the list only ever holds sites.
         const site = urlSite(input.url);
         if (!site) throw new ORPCError("BAD_REQUEST", { message: "Not a web link." });
-        await deps.prisma.trustedLinkSite.createMany({
+        const { count } = await deps.prisma.trustedLinkSite.createMany({
           data: { userId: context.actor.userId, site },
           skipDuplicates: true,
         });
+        if (count) await preferencesChanged(context.actor.userId);
         return { site };
       }),
       remove: authed.trustedLinkSites.remove.handler(async ({ context, input }) => {
-        await deps.prisma.trustedLinkSite.deleteMany({
+        const { count } = await deps.prisma.trustedLinkSite.deleteMany({
           where: { userId: context.actor.userId, site: input.site },
         });
+        if (count) await preferencesChanged(context.actor.userId);
         return { ok: true as const };
       }),
     },

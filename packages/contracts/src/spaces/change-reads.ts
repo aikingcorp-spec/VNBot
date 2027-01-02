@@ -76,6 +76,7 @@ export const CHANGE_READS = {
   }),
   preferences: reads(
     [
+      "trustedLinkSites/list",
       "approvalRules/list",
       "approvalRules/effective",
       "autoReview/get",
