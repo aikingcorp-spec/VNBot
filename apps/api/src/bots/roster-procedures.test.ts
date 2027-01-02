@@ -14,6 +14,19 @@ const actor: Actor = {
 };
 
 describe("rosterChangeFor", () => {
+  it.each(["create", "cancel"])(
+    "refreshes only the owner's open invitations after %s",
+    (action) => {
+      expect(
+        rosterChangeFor(
+          ["spaces", "invites", action],
+          actor,
+          { spaceId: actor.spaceId },
+          undefined,
+        ),
+      ).toEqual({ userIds: [actor.userId] });
+    },
+  );
   it("names only real procedures", () => {
     for (const procedure of Object.keys(ROSTER_PROCEDURES)) {
       const found = procedure
