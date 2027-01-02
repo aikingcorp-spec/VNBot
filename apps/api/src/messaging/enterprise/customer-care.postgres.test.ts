@@ -306,6 +306,25 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     };
   }
 
+  it("returns an extra waiting request when the shop has more than 200", async () => {
+    const { owner, chat } = await shop();
+    await prisma.customerAction.createMany({
+      data: Array.from({ length: 202 }, (_, index) => ({
+        spaceId: chat.spaceId,
+        userId: chat.userId,
+        botId: chat.botId,
+        externalConversationId: chat.id,
+        kind: "question",
+        status: "pending",
+        summary: String(index),
+        createdAt: new Date(1_000_000 + index),
+      })),
+    });
+    const waiting = await owner.customers.actions();
+    expect(waiting).toHaveLength(201);
+    expect(waiting.at(-1)?.summary).toBe("200");
+  });
+
   it("looks up only the linked chat and keeps the same shop access checks", async () => {
     const { owner, chat, twin } = await shop();
     await twin("Mai");
