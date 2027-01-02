@@ -751,11 +751,10 @@ function PreviewPane({
   const { t } = useLingui();
   const [copied, copy, copyFailed, resetCopy, copyFailedText] = useCopyText();
   const queries = useSpaceQueries();
-  const versionsQuery = useQuery(
-    queries.artifacts.listVersions.queryOptions({
-      input: { familyId: artifactId },
-    }),
-  );
+  const versionsOptions = queries.artifacts.listVersions.queryOptions({
+    input: { familyId: artifactId },
+  });
+  const versionsQuery = useQuery(versionsOptions);
   const unavailable = [403, 404].includes(errorStatus(versionsQuery.error) ?? 0);
   const versions = unavailable ? null : (versionsQuery.data ?? null);
   const [pickedVersionId, setSelectedVersionId] = useState<string | null>(null);
@@ -767,12 +766,7 @@ function PreviewPane({
   const spaceId = boundSpace === undefined ? selectedSpaceId() : boundSpace;
   const listed = versions?.find((v) => v.id === selectedVersionId);
   const artifactQuery = useQuery({
-    queryKey: [
-      ...queries.artifacts.listVersions.queryKey({ input: { familyId: artifactId } }),
-      "preview",
-      selectedVersionId,
-      listed?.mimeType,
-    ],
+    queryKey: [...versionsOptions.queryKey, "preview", selectedVersionId, listed?.mimeType],
     gcTime: 0,
     queryFn: selectedVersionId
       ? async ({ signal }) => {
@@ -793,19 +787,16 @@ function PreviewPane({
         }
       : skipToken,
   });
-  const state:
-    | { status: "loading" }
-    | { status: "ready"; artifact: Artifact; bytes: Uint8Array }
-    | { status: "error"; message: string } = unavailable
-    ? { status: "error", message: errorText(versionsQuery.error, t`Could not load this artifact.`) }
-    : artifactQuery.data
-      ? { status: "ready", ...artifactQuery.data }
-      : artifactQuery.error
+  const failure = unavailable ? versionsQuery.error : artifactQuery.error;
+  const state =
+    !unavailable && artifactQuery.data
+      ? { status: "ready" as const, ...artifactQuery.data }
+      : failure
         ? {
-            status: "error",
-            message: errorText(artifactQuery.error, t`Could not load this artifact.`),
+            status: "error" as const,
+            message: errorText(failure, t`Could not load this artifact.`),
           }
-        : { status: "loading" };
+        : { status: "loading" as const };
 
   return (
     <section
