@@ -321,7 +321,7 @@ export async function routineViews(
     where: { spaceId: actor.spaceId, userId: { in: [...new Set(rows.map((row) => row.userId))] } },
     select: {
       userId: true,
-      role: true,
+      ...(restricted.size > 0 && { role: true }),
       member: { select: { user: { select: { name: true, email: true } } } },
     },
   });
