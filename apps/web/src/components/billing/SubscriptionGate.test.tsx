@@ -5,7 +5,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ me: vi.fn(), status: vi.fn(), refresh: vi.fn() }));
+const api = vi.hoisted(() => ({
+  subscribe: vi.fn(),
+  me: vi.fn(),
+  status: vi.fn(),
+  refresh: vi.fn(),
+}));
 const space = vi.hoisted(() => ({ selected: null as string | null, reads: [] as unknown[] }));
 const bootstrapMock = vi.hoisted(() => ({
   peekInitialBootstrap: vi.fn<() => Promise<{ me: Record<string, unknown> }> | undefined>(
@@ -16,6 +21,7 @@ vi.mock("../../lib/query/rpc", () => ({
   rpc: { me: api.me, billing: { status: api.status } },
   createSpaceRpc: (spaceId: string | null) => ({
     spaceId,
+    notifications: { subscribe: api.subscribe },
     me: api.me,
     billing: {
       refresh: api.refresh,
@@ -109,6 +115,27 @@ it("skips the billing request for users billing does not apply to", async () => 
   act(() => root.unmount());
 });
 
+it("opens the waiting member's app when the owner pays elsewhere", async () => {
+  api.me.mockResolvedValue({ billingEnabled: true, spaceId: "home" });
+  api.status.mockResolvedValue({ access: false });
+  const paid = deferred<void>();
+  api.subscribe.mockResolvedValueOnce(
+    (async function* () {
+      await paid.promise;
+      yield { type: "organizations" };
+    })(),
+  );
+  const { container, root } = await renderGate(true);
+  expect(container.textContent).toBe("paywall home");
+  api.status.mockResolvedValue({ access: true });
+  await act(async () => {
+    paid.resolve();
+    await flush();
+  });
+  expect(container.textContent).toBe("app");
+  expect(api.subscribe.mock.calls[0]?.[1].signal.aborted).toBe(true);
+  act(() => root.unmount());
+});
 it("shows the paywall without access and opens once a recheck finds access", async () => {
   api.me.mockResolvedValue({ billingEnabled: true });
   api.status.mockResolvedValue({ access: false });

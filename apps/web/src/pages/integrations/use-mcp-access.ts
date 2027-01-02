@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { AgentAccess } from "../../components/integrations/agent-access";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
-import { errorDetails } from "../../lib/query/user-error";
+import { errorCode, errorDetails } from "../../lib/query/user-error";
 
 export function useMcpAccess() {
   const { t } = useLingui();
@@ -28,7 +28,7 @@ export function useMcpAccess() {
   const loadFailed = botsQuery.isError || assignmentsQuery.isError;
   // A change sends the whole list of bots, so the next one waits until this one is shown.
   const agentsSave = useSave({
-    save: async (input: AgentAccess & { id: string }, client) => {
+    save: async (input: AgentAccess & { id: string; expectedAccess: AgentAccess }, client) => {
       const updated = await client.mcp.servers.agents(input);
       await Promise.all([
         writeSaved(queryClient, serversOptions.queryKey, (current) =>
@@ -40,6 +40,14 @@ export function useMcpAccess() {
         ]),
       ]);
     },
+    onFailed: (error) => {
+      if (errorCode(error) === "CONFLICT")
+        return Promise.all(
+          [serversOptions, assignmentsOptions, botsOptions].map(({ queryKey }) =>
+            queryClient.invalidateQueries({ queryKey }),
+          ),
+        );
+    },
   });
   const accessError = agentsSave.error
     ? errorDetails(agentsSave.error, t`Could not update bot access`)
@@ -47,7 +55,7 @@ export function useMcpAccess() {
   function setServerAgents(server: McpServer, access: AgentAccess) {
     if (!assignmentsReady) return;
     agentsSave.reset();
-    agentsSave.run({ id: server.id, ...access });
+    agentsSave.run({ id: server.id, ...access, expectedAccess: accessOf(server) });
   }
 
   function accessOf(server: McpServer): AgentAccess {

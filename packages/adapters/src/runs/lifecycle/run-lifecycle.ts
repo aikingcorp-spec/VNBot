@@ -9,7 +9,6 @@ import {
   assertTransition,
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
-  displayName,
   isConversationalRun,
   isTerminal,
   MODEL_SIGN_IN_EXPIRED_ERROR,
@@ -62,7 +61,13 @@ import {
   isWaitingForFirstChatTurn,
   startNextRunWaitingOnChat,
 } from "./chat-wait.js";
-import { delegatedRequestFailedText, notifyRun, readUserLocale } from "./run-notifications.js";
+import { runErrorNotificationBody } from "./run-error-copy.js";
+import {
+  delegatedRequestFailedText,
+  notifyRun,
+  readUserLocale,
+  runNotificationTitle,
+} from "./run-notifications.js";
 import { RunOriginUnauthorizedError } from "./run-origin.js";
 
 /**
@@ -205,10 +210,11 @@ export async function failRunBeforeTurn(
       getLogger().error("background helper failure return", error),
     );
   } else if (!failed.continuationRunId) {
+    const userLocale = await readUserLocale(deps.prisma, run.userId, "failed run user locale");
     await notifyRun(deps, run, {
       kind: "failure",
-      title: `${displayName(botName, "Bot")} failed`,
-      body: message,
+      title: runNotificationTitle(userLocale, "{botName} failed", botName),
+      body: runErrorNotificationBody(userLocale, message),
       botId: run.botId,
       threadId: run.threadId,
     });

@@ -268,6 +268,37 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
     }
   });
 
+  it("lists a lapsed personal account but not a sign-in that never created one", async () => {
+    const common = {
+      spaceId: main,
+      userId: user("member"),
+      connectorId: "fixture",
+      provider: "notes",
+    };
+    await runAsSystem("seed personal sign-ins", () =>
+      prisma.connection.createMany({
+        data: [
+          { ...common, displayName: "Working", status: "connected", providerRef: "active" },
+          { ...common, displayName: "Expired", status: "error", providerRef: "expired" },
+          { ...common, displayName: "Never connected", status: "error", providerRef: null },
+        ],
+      }),
+    );
+    try {
+      const accounts = await client("member").list();
+      expect(
+        accounts
+          .filter((row) => row.provider === "notes")
+          .map((row) => row.displayName)
+          .sort(),
+      ).toEqual(["Expired", "Working"]);
+    } finally {
+      await runAsSystem("remove personal sign-in fixtures", () =>
+        prisma.connection.deleteMany({ where: common }),
+      );
+    }
+  });
+
   it("limits app grants to managers and visible bots, and removes grants with the bot", async () => {
     const { personal, shared, allowed, another, hidden, foreign } = await runAsSystem(
       "seed app access",
@@ -320,6 +351,19 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
         connectionId: shared.id,
         botIds: [hidden.id, allowed.id],
       });
+      for (const expectedAccess of [
+        { allBots: true, botIds: [allowed.id, another.id, hidden.id] },
+        { allBots: false, botIds: [allowed.id] },
+      ]) {
+        await expect(
+          owner.setAccess({
+            connectionId: shared.id,
+            expectedAccess,
+            allBots: !expectedAccess.allBots,
+            botIds: expectedAccess.allBots ? [another.id] : [],
+          }),
+        ).rejects.toMatchObject({ code: "CONFLICT" });
+      }
       expect(await member.list()).toContainEqual(
         expect.objectContaining({ id: shared.id, allBots: false, botIds: [allowed.id] }),
       );

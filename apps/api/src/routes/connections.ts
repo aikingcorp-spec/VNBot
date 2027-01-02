@@ -320,20 +320,22 @@ export function connectionsRoutes(ctx: RouterContext) {
             if (unhealthy) reconnect.set(connectorId, unhealthy);
           }),
         );
-        return rows.map((row) => {
-          const needsReconnect =
-            row.organizationId &&
-            row.status === "connected" &&
-            reconnect.get(row.connectorId)?.(row);
-          const connection = connectionDto(
-            needsReconnect ? { ...row, status: "error" } : row,
-            managed,
-          );
-          const chatApp =
-            row.organizationId &&
-            isAvailableChatApp({ slug: row.provider, name: row.provider }, chatApps);
-          return chatApp ? { ...connection, chatApp: true } : connection;
-        });
+        return rows
+          .filter((row) => row.organizationId || row.status !== "error" || row.providerRef)
+          .map((row) => {
+            const needsReconnect =
+              row.organizationId &&
+              row.status === "connected" &&
+              reconnect.get(row.connectorId)?.(row);
+            const connection = connectionDto(
+              needsReconnect ? { ...row, status: "error" } : row,
+              managed,
+            );
+            const chatApp =
+              row.organizationId &&
+              isAvailableChatApp({ slug: row.provider, name: row.provider }, chatApps);
+            return chatApp ? { ...connection, chatApp: true } : connection;
+          });
       }),
       begin: authed.connections.begin.handler(({ context, input }) =>
         beginConnection(deps, context, input),

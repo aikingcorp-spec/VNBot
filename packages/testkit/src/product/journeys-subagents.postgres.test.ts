@@ -4,6 +4,7 @@ import {
   loadRunOrigin,
   returnHelperOutcome,
   startBackgroundHelper,
+  stoppedByMessageNote,
 } from "@rakazo/adapters";
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import {
@@ -1007,7 +1008,7 @@ describeJourneys("required product journeys: subagents and chat flow", () => {
     );
     const afterStop = await rpc<Snap>(app, cookie, "threads/get", { botId: bot.id });
     expect(afterStop.run).toBeNull();
-    expect(notes(afterStop)).toEqual(["Stopped. Anything already done stays done."]);
+    expect(notes(afterStop)).toEqual([stoppedByMessageNote(null)]);
     expect(await prisma.steeringMessage.count({ where: { botId: bot.id } })).toBe(0);
 
     // A retried stop is the same send: it leaves newer work alone.

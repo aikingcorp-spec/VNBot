@@ -14,6 +14,21 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr "Quyền dùng tài khoản đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr "Quyền sử dụng máy chủ đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr "Máy chủ này đã thay đổi. Hãy xem lại cài đặt mới nhất rồi thử lại."
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Hãy xin phép trước khi ghi âm. Mọi người trong Không gian này đều đọc được bản chép lời."
@@ -2742,11 +2757,6 @@ msgstr "Quy trình này không thể dùng máy tính của bạn."
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
 msgstr "Máy chủ này không dùng được tài khoản đám mây đó."
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
-msgstr "Máy chủ này đã thay đổi. Hãy mở lại để chỉnh các tệp thông tin đăng nhập."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
@@ -7079,6 +7089,10 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr "Quyền dùng tài khoản đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Thao tác bot"
@@ -7248,6 +7262,10 @@ msgstr "Các bot có thể dùng từng thông tin đăng nhập đã nhập cho
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "Bot trong mọi không gian chưa có nhà cung cấp riêng sẽ ngừng dùng nhà cung cấp này."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr "Bot trong Không gian này"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7944,6 +7962,14 @@ msgstr "Thay đổi cài đặt của {name}?"
 msgid "Change {title}"
 msgstr "Đổi {title}"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr "Đổi quyền sử dụng"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr "Đổi quyền sử dụng ở tất cả Không gian?"
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Change bot"
@@ -8017,6 +8043,10 @@ msgstr "Đang đổi cách chăm khách"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing how one customer is treated"
 msgstr "Đang đổi cách trả lời một khách"
+
+#: packages/i18n/src/routine-event.ts
+msgid "Changing this routine stops automatic group posts. Turning it back on won’t restore permission."
+msgstr "Thay đổi tác vụ sẽ dừng việc tự động đăng vào nhóm. Bật lại tác vụ cũng không khôi phục quyền đăng."
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -8093,6 +8123,11 @@ msgstr "Lịch sử hội thoại"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Chat message"
 msgstr "Tin nhắn hội thoại"
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Chat restored"
+msgstr "Đã khôi phục cuộc trò chuyện"
 
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Chat restored, but the list could not refresh."
@@ -8909,6 +8944,7 @@ msgstr "Client secret (tuỳ chọn)"
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/page.tsx
 #: apps/mobile/app/paywall.tsx
+#: apps/mobile/app/routine.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
@@ -11058,6 +11094,10 @@ msgstr "Không thể tải các gói kỹ năng đã cài."
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
 msgstr "Không thể tải các tích hợp"
+
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr "Không tải được hóa đơn."
 
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
@@ -14852,6 +14892,10 @@ msgstr "Mọi tài khoản"
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "Mọi bot trong một không gian đều đọc bộ nhớ của không gian đó và luôn cập nhật nó."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr "Tất cả bot ở mọi Không gian trong tổ chức đều sẽ dùng được tài khoản này. Danh sách bot đã chọn ở từng Không gian sẽ bị xóa."
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "Mọi bot đều đọc bộ nhớ này và luôn cập nhật nó."
@@ -15983,6 +16027,10 @@ msgstr "Tên nhóm"
 msgid "Group not found"
 msgstr "Không tìm thấy nhóm"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group."
+msgstr "Tác vụ đã ngừng đăng vào nhóm. Hãy tắt tác vụ này trước khi nhờ bot tạo tác vụ mới cho nhóm."
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -16442,6 +16490,11 @@ msgstr "Đã kiểm tra"
 #: apps/mobile/components/bots/bot-avatar-modal.tsx
 msgid "Icon set"
 msgstr "Bộ biểu tượng"
+
+#: apps/mobile/components/bots/bot-sharing.tsx
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "If someone loses access to this bot, their routines stop running until you give them access again."
+msgstr "Khi ai đó mất quyền dùng bot này, các tác vụ của họ sẽ ngừng chạy cho đến khi bạn cấp lại quyền."
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
@@ -19796,6 +19849,10 @@ msgstr "Không tìm thấy địa chỉ IP mạng cục bộ. Hãy kết nối m
 msgid "No longer active"
 msgstr "Không còn hoạt động"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr "Không còn chờ duyệt"
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20598,6 +20655,10 @@ msgstr "Chỉ người tạo bot được xem khóa webhook của bot."
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Chỉ người tạo bot được đặt khóa webhook cho bot."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr "Chỉ những bot được chọn ở đây mới tiếp tục dùng được tài khoản này. Các bot còn lại, kể cả bot bạn không thấy ở đây và bot ở các Không gian khác, sẽ mất quyền sử dụng cho đến khi có người chọn lại trong Không gian của bot đó."
+
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
 msgstr "Chỉ chủ tài khoản này mới có thể chọn gói."
@@ -20642,6 +20703,11 @@ msgstr "Chỉ bạn"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Only you can use this connection. To share it with Space members, disconnect it first and then add it again."
 msgstr "Chỉ bạn có thể dùng kết nối này. Để chia sẻ với các thành viên Không gian, hãy gỡ kết nối rồi thêm lại."
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines."
+msgstr "Chỉ tác vụ lặp lại của bạn mới có thể tự chạy lại. Hãy xem lại tác vụ một lần và nhắc các thành viên khác kiểm tra tác vụ đang tạm dừng của họ."
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -21501,6 +21567,14 @@ msgstr "Tạm dừng {name}"
 msgid "Paused"
 msgstr "Đã tạm dừng"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on."
+msgstr "Tác vụ đã tự tạm dừng do lỗi. Hãy xem tin nhắn của bot, khắc phục lỗi rồi bật lại tác vụ."
+
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Group posts have stopped too. Keep this routine off and ask the bot to set up a new one for the group."
+msgstr "Tác vụ đã tạm dừng do lỗi và ngừng đăng vào nhóm. Hãy giữ tác vụ này ở trạng thái tắt và nhờ bot tạo tác vụ mới cho nhóm."
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Paused until you turn it on"
 msgstr "Tạm dừng cho đến khi bạn bật lại"
@@ -22143,8 +22217,8 @@ msgstr "Trò chuyện riêng với {name}"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private chats stay private."
-msgstr "Hội thoại riêng tư vẫn giữ ở chế độ riêng tư."
+msgid "Private chats stay private. Their routines won’t run until you switch back to private chats."
+msgstr "Các cuộc trò chuyện riêng vẫn được giữ kín. Tác vụ trong đó chỉ chạy lại khi bạn chuyển bot về chế độ trò chuyện riêng."
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Private Computer"
@@ -22895,6 +22969,7 @@ msgstr "Đang làm mới…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "Đã hoàn tiền"
 
@@ -23125,6 +23200,7 @@ msgid "Remove access for {0}"
 msgstr "Thu hồi quyền truy cập của {0}"
 
 #: apps/mobile/app/page-share.tsx
+#: apps/mobile/components/bots/bot-sharing.tsx
 msgid "Remove access?"
 msgstr "Thu hồi quyền truy cập?"
 
@@ -23783,6 +23859,7 @@ msgstr "Bật lại thông báo"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -24011,6 +24088,10 @@ msgstr "Các mục trong quy trình"
 #: apps/mobile/app/routine.tsx
 msgid "Routine link is incomplete"
 msgstr "Liên kết quy trình chưa đầy đủ"
+
+#: apps/mobile/app/routine.tsx
+msgid "Routine queued"
+msgstr "Đã đưa tác vụ vào hàng chờ"
 
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/web/src/components/pages/use-page-routine-action.tsx
@@ -24508,10 +24589,6 @@ msgstr "Đã lưu."
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "Đang lưu ghi chú vào trí nhớ"
-
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Saving changes stops group posts. Ask the bot to set them up again."
-msgstr "Khi bạn lưu thay đổi, bot sẽ ngừng gửi vào nhóm. Muốn gửi tiếp, hãy nhờ bot đặt lịch lại."
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
@@ -27612,6 +27689,10 @@ msgstr "Nhóm {names} cũng sẽ bị xóa, bao gồm tin nhắn, tệp và tran
 msgid "The groups {names} will be deleted too, including their messages, files, and pages."
 msgstr "Các nhóm {names} cũng sẽ bị xóa, bao gồm tin nhắn, tệp và trang."
 
+#: packages/i18n/src/routine-event.ts
+msgid "The last check found something missing. Open the bot’s message to finish setup."
+msgstr "Lần kiểm tra vừa rồi cho thấy tác vụ chưa được thiết lập đầy đủ. Hãy mở tin nhắn của bot để hoàn tất."
+
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
 msgstr "Chưa kiểm tra được bản mới nhất."
@@ -27707,6 +27788,10 @@ msgstr "Dịch vụ từ chối thông tin đăng nhập hoặc báo đã hết 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "The proxy at this address could not reach your computer"
 msgstr "Máy chủ trung gian ở địa chỉ này không kết nối được với máy tính của bạn"
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
+msgstr "Phần giá trị còn lại của gói này đã được trừ vào tiền nâng cấp gói."
 
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
@@ -27815,6 +27900,11 @@ msgstr "Giá trị thời gian còn lại của gói hiện tại được trừ
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Mô hình riêng của các bot đã được xóa. Bạn có thể chọn lại trong từng bot."
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/spaces/SpaceMembersSettings.tsx
+msgid "Their shared routines will move to the Space owner and pause. The owner should review them before restarting."
+msgstr "Các tác vụ dùng chung của thành viên này sẽ chuyển cho chủ Không gian và tạm dừng. Chủ Không gian nên xem lại trước khi bật lại."
 
 #: packages/i18n/src/phone-call.ts
 msgid "Them"
@@ -28063,6 +28153,13 @@ msgstr "Máy đã ghép nối này sẽ ngừng chạy bot cho tài khoản củ
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "Hệ thống của máy bot đã bị hỏng. Chọn Khôi phục máy bot để tạo lại."
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr "Kết nối này chỉ xem được các công việc lập trình, không thể bắt đầu công việc mới."
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
@@ -28414,6 +28511,14 @@ msgstr "Chỉ trong phòng này"
 msgid "This routine can run when a connected app reports an event, such as a new order."
 msgstr "Quy trình có thể chạy khi ứng dụng đã kết nối báo một sự kiện, chẳng hạn như có đơn hàng mới."
 
+#: packages/i18n/src/routine-event.ts
+msgid "This routine can’t run. Give its creator access to the bot again."
+msgstr "Tác vụ chưa thể chạy. Hãy cấp lại quyền dùng bot cho người tạo tác vụ."
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine needs a private chat. Switch the bot back to private chats."
+msgstr "Tác vụ này cần cuộc trò chuyện riêng. Hãy chuyển bot về chế độ trò chuyện riêng."
+
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
 msgstr "Quy trình này không còn tồn tại"
@@ -28430,6 +28535,10 @@ msgstr "Cần có bot để gán máy chủ này."
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "Máy chủ này đã thay đổi. Huỷ để xem lại quyền truy cập công cụ mới nhất."
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr "Máy chủ này không yêu cầu đăng nhập. Hãy mở phần cài đặt của máy chủ và chọn Kiểm tra kết nối."
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30076,6 +30185,10 @@ msgstr "Xem gói Pro"
 msgid "View profile"
 msgstr "Xem hồ sơ"
 
+#: apps/mobile/app/routine.tsx
+msgid "View run history"
+msgstr "Xem lịch sử chạy"
+
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -30238,6 +30351,11 @@ msgstr "Đang chờ"
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "Đang chờ kết nối mạng để kiểm tra số tiền cần chuyển."
 
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr "đang chờ cấp quyền"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Waiting for admission"
@@ -30362,6 +30480,10 @@ msgstr "VNBot đang kiểm tra khoản tiền bạn chuyển"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "Đã nhận {0} trên tổng {1}."
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr "Đã nhận đủ số tiền bạn chuyển."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

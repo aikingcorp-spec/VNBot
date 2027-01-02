@@ -33,6 +33,7 @@ export function cloudAgentBlockFromPayload(
       status === "finished" || status === "failed" || status === "cancelled" || status === "expired"
         ? status
         : "running",
+    ...(payload.waitingForAccess === true ? { waitingForAccess: true } : {}),
     url: cloudAgentHttpsUrl(String(payload.url ?? "")) ?? "",
     ...(payload.branch ? { branch: String(payload.branch) } : {}),
     ...(cloudAgentHttpsUrl(String(payload.prUrl ?? "")) ? { prUrl: String(payload.prUrl) } : {}),

@@ -189,6 +189,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("keeps the next run and delay warning when group posting stops", async () => {
+  state.useBotRoutines.mockReturnValue({ routines: [{ ...routine, reason: "group_permission" }] });
+  await act(async () => root.render(createElement(RoutineDetail)));
+  expect(container.textContent).toContain("Group posts have stopped");
+  expect(container.textContent).toContain("Next run");
+  expect(container.textContent).toContain("Schedule delayed");
+});
+
 it("refreshes recovered and newly delayed status while the detail stays open", async () => {
   expect(container.textContent).toContain("Schedule delayed");
   state.useBotRoutines.mockReturnValue({ routines: [{ ...routine, scheduleDelayed: false }] });

@@ -32,6 +32,7 @@ import {
   isAbortError,
   READ_ONLY_GIT_ENVIRONMENT,
   resolveActionApprovalDetail,
+  serverCopyLocale,
   translateServerCopy,
   watchToolRefusal,
 } from "@rakazo/core";
@@ -106,6 +107,7 @@ import {
   toolResultText,
 } from "./routine-watch-reading.js";
 import { CHECK_TIMEOUT_MS } from "./routine-watch-sleep.js";
+import { WATCH_CATALOGS, watchFailureText } from "./routine-watch-words.js";
 
 export {
   RoutineWatchError,
@@ -133,14 +135,6 @@ const WORKSPACE = "/home/aiking";
 /** A busy or still-booting computer is tried again this soon, not counted as a failure. */
 const RETRY_AFTER_MS = 60_000;
 const MAX_REMOTE_RETRY_MINUTES = 6 * 60;
-const APP_ACCESS_CATALOGS = {
-  vi: {
-    "This bot needs access to the app. Ask the person who manages the app to give it access.":
-      "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này.",
-    "I paused the **{name}** routine. {reason}": "Tôi đã tạm dừng tác vụ **{name}**. {reason}",
-  },
-};
-
 export type RoutineWatchDeps = {
   prisma: PrismaClient;
   sandbox: SandboxProvider;
@@ -632,6 +626,12 @@ export async function tickRoutineWatch(
   target: { threadId: string; botId: string; sharedComputerOff?: boolean },
   scheduledAt: Date,
 ): Promise<RoutineWatchTick> {
+  const ownerLocale = () =>
+    readUserLocale(
+      deps.prisma,
+      routine.memberUserId ?? routine.userId,
+      "routine watch user locale",
+    );
   const watch = parseRoutineWatch(routine.watch);
   const previous = StoredRoutineWatchStateSchema.safeParse(routine.watchState).data;
   const now = new Date();
@@ -681,17 +681,11 @@ export async function tickRoutineWatch(
       watch?.kind === "tool" && !corruptState ? storedRoutineWatchState(routine) : undefined;
     const accessDenied =
       error instanceof RoutineWatchToolFailure && error.message === APP_ACCESS_REFUSAL;
-    const locale = accessDenied
-      ? await readUserLocale(
-          deps.prisma,
-          routine.memberUserId ?? routine.userId,
-          "routine watch user locale",
-        )
-      : undefined;
+    const locale = await ownerLocale();
     const refusal = accessDenied
       ? translateServerCopy(
           locale,
-          APP_ACCESS_CATALOGS,
+          WATCH_CATALOGS,
           "This bot needs access to the app. Ask the person who manages the app to give it access.",
         )
       : undefined;
@@ -745,7 +739,16 @@ export async function tickRoutineWatch(
             spaceId: routine.spaceId,
             ...target,
             role: "system",
-            text: `The **${routine.name}** routine's ${label} check failed: ${error.message} I'll keep checking.`,
+            text: translateServerCopy(
+              locale,
+              WATCH_CATALOGS,
+              "The **{name}** routine's {label} check failed: {reason} I'll keep checking.",
+              {
+                name: routine.name,
+                label: translateServerCopy(locale, WATCH_CATALOGS, label),
+                reason: watchFailureText(locale, error.message, watch),
+              },
+            ),
           });
         }
       }
@@ -758,6 +761,8 @@ export async function tickRoutineWatch(
       data: {
         active: false,
         nextRunAt: null,
+        failurePaused: true,
+        failurePausedAt: null,
         watchState: {
           checkedAt: now.toISOString(),
           outcome: "failed",
@@ -780,11 +785,16 @@ export async function tickRoutineWatch(
         text: refusal
           ? translateServerCopy(
               locale,
-              APP_ACCESS_CATALOGS,
+              WATCH_CATALOGS,
               "I paused the **{name}** routine. {reason}",
               { name: routine.name, reason },
             )
-          : `I paused the **${routine.name}** routine because its change check failed: ${reason}\n\nReply here and I'll help fix it.`,
+          : translateServerCopy(
+              locale,
+              WATCH_CATALOGS,
+              "I paused the **{name}** routine because its change check failed: {reason}\n\nReply here and I'll help fix it.",
+              { name: routine.name, reason: watchFailureText(locale, reason, watch) },
+            ),
       });
     }
     return { run: false };
@@ -827,10 +837,14 @@ export async function tickRoutineWatch(
       spaceId: routine.spaceId,
       ...target,
       role: "system",
-      text:
+      text: translateServerCopy(
+        await ownerLocale(),
+        WATCH_CATALOGS,
         outcome.state.outcome === "baseline"
-          ? `${routine.name} routine: watching for changes`
-          : `${routine.name} routine: no changes`,
+          ? "{name} routine: watching for changes"
+          : "{name} routine: no changes",
+        { name: routine.name },
+      ),
     });
   }
   await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));

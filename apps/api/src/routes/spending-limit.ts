@@ -1,4 +1,9 @@
-import { recentPayments, saveSpendingLimit, spendingStatus } from "@rakazo/db";
+import {
+  accountPreferencesChangesScope,
+  recentPayments,
+  saveSpendingLimit,
+  spendingStatus,
+} from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 
 /** The account's spending limit. Only the user sets it; bots have no tool for it. */
@@ -11,6 +16,10 @@ export function spendingLimitRoutes(ctx: RouterContext) {
       ),
       set: authed.spendingLimit.set.handler(async ({ context, input }) => {
         await saveSpendingLimit(deps.prisma, context.actor.userId, input.limit);
+        await deps.events.publishSpaceChange?.(
+          accountPreferencesChangesScope(context.actor.userId),
+          "preferences",
+        );
         return spendingStatus(deps.prisma, context.actor.userId);
       }),
       payments: authed.spendingLimit.payments.handler(({ context }) =>

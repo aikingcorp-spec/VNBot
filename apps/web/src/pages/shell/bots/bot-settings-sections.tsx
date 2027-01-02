@@ -252,7 +252,7 @@ export function ConversationModeRow({
           description={
             confirming === "private"
               ? t`Each member gets their own chat and computer.`
-              : t`Private chats stay private.`
+              : t`Private chats stay private. Their routines won’t run until you switch back to private chats.`
           }
           confirmLabel={confirming === "private" ? t`Make private` : t`Make shared`}
           onConfirm={() => {

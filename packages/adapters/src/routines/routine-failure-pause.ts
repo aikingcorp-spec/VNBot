@@ -200,7 +200,7 @@ export async function failurePausedRunErrors(
   const errors = new Map<string, string>();
   // One at a time: a bot can keep any number of paused routines.
   for (const { id, userId, active, failurePaused, failurePausedAt, updatedAt } of routines) {
-    if (active || (!failurePaused && !failurePausedAt)) continue;
+    if (active || failurePausedAt === null || (!failurePaused && !failurePausedAt)) continue;
     const last = await prisma.run.findFirst({
       where: {
         routineId: id,
@@ -247,6 +247,8 @@ export async function resumeCreditPausedRoutines(
         where: {
           active: false,
           failurePaused: true,
+          // A failed watch has no run pause timestamp. Its last run may be unrelated.
+          failurePausedAt: { not: null },
           space: { organizationId },
           bot: { archivedAt: null },
         },
@@ -294,7 +296,12 @@ export async function resumeCreditPausedRoutines(
 
     const updated = await runAsSystem("resume credit-paused routine", () =>
       deps.prisma.routine.updateMany({
-        where: { id: routine.id, active: false, failurePaused: true },
+        where: {
+          id: routine.id,
+          active: false,
+          failurePaused: true,
+          failurePausedAt: { not: null },
+        },
         data: { active: true, failurePaused: false, failurePausedAt: null, nextRunAt },
       }),
     );

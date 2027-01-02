@@ -40,6 +40,33 @@ export function isSettledApproval(block: AskMessageBlock): boolean {
   return isSettledApprovalBlock(block);
 }
 
+export function dashboardApprovalResult(
+  block: AskMessageBlock,
+  resolved: boolean,
+  tokens: ReturnType<typeof withUserBubble>,
+) {
+  if (isSettledApproval(block))
+    return (
+      <SettledApprovalRow
+        askBlock={block}
+        statusLabel={formatApprovalAnswer(block.answer, block.actions, true)}
+        tokens={tokens}
+        actionProps={{}}
+      />
+    );
+  if (!resolved || !isSettledApprovalBlock(block, true)) return null;
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={{ color: tokens.foreground, ...typeScale.secondary }}>
+        {settledApprovalTitle(block.text)}
+      </Text>
+      <Text
+        style={{ color: tokens.mutedForeground, ...typeScale.secondary }}
+      >{t`No longer waiting for approval`}</Text>
+    </View>
+  );
+}
+
 export function SettledApprovalRow({
   askBlock,
   statusLabel,

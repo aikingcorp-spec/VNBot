@@ -311,6 +311,33 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
     expect(await h.wakes()).toHaveLength(1);
   });
 
+  it("shows a credential refusal once while retrying and clears it when launch succeeds", async () => {
+    const h = await setup();
+    const id = await h.launch();
+    const provider = h.connection.provider;
+    h.connection.provider = new CursorCloudAgentProvider({
+      apiKey: "fake-key",
+      fetch: async () => new Response(null, { status: 403 }),
+    });
+    h.deps.events.notify.mockClear();
+    await h.poll(id);
+    await h.poll(id);
+    expect(h.deps.events.notify).toHaveBeenCalledTimes(1);
+    expect(await h.tool("status", { id })).toMatchObject({ waitingForAccess: true });
+    expect(await h.state(id)).toMatchObject({ remoteId: null, errorCount: 2 });
+    h.connection.provider = provider;
+    await h.poll(id);
+    expect(h.deps.events.notify).toHaveBeenCalledTimes(2);
+    const status = await h.tool("status", { id });
+    expect(status).toMatchObject({ status: "running" });
+    expect(status).not.toHaveProperty("waitingForAccess");
+    const message = await asSystem(prisma).message.findUniqueOrThrow({
+      where: { id: (await h.state(id)).messageId! },
+    });
+    expect(message.blocks).toMatchObject([{ kind: "cloud_agent", agentId: id, status: "running" }]);
+    expect(message.blocks).not.toHaveProperty("0.waitingForAccess");
+  });
+
   it("recovers an accepted launch whose response was lost without creating a second remote agent", async () => {
     const h = await setup();
     const id = await h.launch();

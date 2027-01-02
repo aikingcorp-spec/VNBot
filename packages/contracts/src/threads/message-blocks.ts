@@ -423,6 +423,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     agentId: z.string(),
     title: z.string(),
     status: z.enum(["running", "finished", "failed", "cancelled", "expired"]),
+    waitingForAccess: z.boolean().optional(),
     url: z.string(),
     branch: z.string().optional(),
     prUrl: z.string().optional(),

@@ -27,6 +27,7 @@ function spendingDeps({ card = false, payments = [] as Array<typeof paid> } = {}
   let limit: Record<string, unknown> | null = null;
   // The fake runs a transaction on itself.
   let self: unknown;
+  const changed = vi.fn(async () => undefined);
   const prisma = {
     space: { findUnique: vi.fn(async () => null) },
     spendingLimit: {
@@ -65,6 +66,7 @@ function spendingDeps({ card = false, payments = [] as Array<typeof paid> } = {}
       screenProxySecret: "fake-test-secret",
       sandboxProvider: "fake",
     },
+    events: { publishSpaceChange: changed },
     dataDir: "/tmp/rakazo-router-test",
   } as unknown as RouterDeps;
   const handler = new RPCHandler(createRouter(deps));
@@ -80,7 +82,7 @@ function spendingDeps({ card = false, payments = [] as Array<typeof paid> } = {}
     if (!response) throw new Error("Procedure did not match");
     return { status: response.status, body: (await response.json()) as { json: unknown } };
   }
-  return { prisma, call };
+  return { prisma, call, changed };
 }
 
 describe("spendingLimit routes", () => {
@@ -119,9 +121,11 @@ describe("spendingLimit routes", () => {
   });
 
   it("sets, reads and removes the user's own limit", async () => {
-    const { call, prisma } = spendingDeps();
+    const { call, prisma, changed } = spendingDeps();
     const limit = { amount: 20_000, currency: "usd", period: "month" };
     expect((await call("set", { limit })).body.json).toEqual({ limit, spent: 1_250, shown: true });
+    // The person's other open screens hear of it.
+    expect(changed).toHaveBeenCalledWith(expect.stringContaining("user-1"), "preferences");
     expect(prisma.spendingLimit.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: "user-1" } }),
     );

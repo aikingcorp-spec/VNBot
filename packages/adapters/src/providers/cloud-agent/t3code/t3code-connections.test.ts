@@ -10,6 +10,7 @@ import {
   executeCloudAgentTool,
 } from "../../../cloud-agents/cloud-agent-service.js";
 import type { McpOAuthBroker } from "../../../mcp/oauth/mcp-oauth.js";
+import { summarize } from "../../../mcp/oauth/mcp-oauth-material.js";
 import { T3CodeConnections } from "./t3code-connections.js";
 import { T3_TOKEN, T3McpEmulator } from "./t3code-mcp-emulator.test-support.js";
 
@@ -28,6 +29,33 @@ async function preferred(
   return cloudAgentAccess(await connections.listForActor(target)).cloudAgent;
 }
 const OPERATE = "orchestration:read orchestration:operate";
+it("distinguishes read-only coding access from an expired or renewable sign-in", () => {
+  const summary = (scope: string, expires_in: number, refresh_token?: string) =>
+    summarize(
+      {
+        oauth: {
+          obtainedAt: Date.now() - 10000,
+          tokens: {
+            access_token: "placeholder",
+            token_type: "Bearer",
+            scope,
+            expires_in,
+            refresh_token,
+          },
+        },
+      },
+      {},
+      "https://example.test/mcp",
+    );
+  expect(summary("orchestration:read", 60)).toMatchObject({
+    status: "connected",
+    codingReadOnly: true,
+  });
+  expect(summary(OPERATE, 60).codingReadOnly).toBeUndefined();
+  expect(summary("orchestration:read", 1)).toMatchObject({ status: "reconnect" });
+  expect(summary("orchestration:read", 1).codingReadOnly).toBeUndefined();
+  expect(summary(OPERATE, 1, "renew")).toMatchObject({ status: "connected" });
+});
 const ctx: AdapterContext = {
   operationId: "operation",
   traceId: "trace",
