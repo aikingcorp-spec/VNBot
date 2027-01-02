@@ -18,6 +18,8 @@ loadRootEnv();
 if (!process.env.VERIFY_PROVIDERS) pinLocalSecretStore();
 
 const integration = process.argv.includes("--integration");
+/** `--rules [args]`, last: breaks the code behind each product rule instead of running the suites. */
+const rules = process.argv.indexOf("--rules");
 const e2e = process.argv.includes("--e2e");
 const sandboxArg = process.argv.find((arg) => arg.startsWith("--sandbox="));
 const specs = process.argv
@@ -183,8 +185,10 @@ async function main() {
       }
       // Files run in parallel, each on its own copy of the migrated database (pin-test-env.ts).
       await runProcess(
-        "pnpm",
-        ["exec", "vitest", "run", ...(shard ? ["--shard", shard] : []), ...selected],
+        rules < 0 ? "pnpm" : "node",
+        rules < 0
+          ? ["exec", "vitest", "run", ...(shard ? ["--shard", shard] : []), ...selected]
+          : ["scripts/invariants/verify.mjs", ...process.argv.slice(rules + 1)],
         {
           ...process.env,
           COPY_TEST_DATABASE: "1",

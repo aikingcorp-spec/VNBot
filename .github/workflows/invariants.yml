@@ -1,0 +1,42 @@
+name: Product rules
+
+# Breaks the code behind each rule in scripts/invariants/rules.mjs on purpose and expects its test
+# to notice. A pull request checks the rules it can affect; the weekly run checks them all.
+on:
+  pull_request:
+    paths:
+      - "apps/api/src/**"
+      - "packages/adapters/src/**"
+      - "packages/core/src/**"
+      - "packages/db/src/**"
+      - "scripts/invariants/**"
+      - ".github/workflows/invariants.yml"
+  schedule:
+    - cron: "17 19 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: invariants-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Product rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup-workspace
+      - run: bash .github/actions/start-postgres/wait.sh
+      - name: Check the rules
+        env:
+          # A pull request's merge commit has the base as its first parent.
+          SCOPE: ${{ github.event_name == 'pull_request' && '--changed HEAD^1' || '' }}
+        run: pnpm test:integration --rules $SCOPE
