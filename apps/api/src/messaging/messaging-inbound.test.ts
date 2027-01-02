@@ -473,6 +473,17 @@ function createDeps(
       }),
     ),
   };
+  Object.assign(prisma.messagingChannelMember, {
+    updateManyAndReturn: vi.fn(
+      async ({ where, data }: Parameters<typeof prisma.messagingChannelMember.updateMany>[0]) => {
+        const active = members.filter((row) => row.status !== "left");
+        await prisma.messagingChannelMember.updateMany({ where, data });
+        return active
+          .filter((row) => row.status === "left")
+          .map(({ channelId }) => ({ channelId }));
+      },
+    ),
+  });
   return {
     prisma,
     events: { sendUserMessage, notify },
@@ -4190,7 +4201,16 @@ describe("createMessagingInboundHandler channel routing", () => {
       status: "approved",
     };
     const deps = createDeps({ members: [aliceGroup, aliceTopic, bobTopic, otherChat] });
-    const findMany = vi.fn(async () => [{ id: "ch-1" }, { id: "ch-topic" }]);
+    const publishSpaceChange = vi.fn();
+    Object.assign(deps.events, { publishSpaceChange });
+    const findMany = vi.fn(async () => [
+      { id: "ch-1" },
+      { id: "ch-topic" },
+      { id: "unaffected-topic" },
+    ]);
+    Object.assign(deps.prisma.messagingIdentity, {
+      findMany: vi.fn(async () => [{ userId: "user-a" }, { userId: "user-b" }]),
+    });
     Object.assign(deps.prisma.messagingChannel, { findMany });
     await createMessagingInboundHandler(deps)({
       type: "message",
@@ -4213,6 +4233,15 @@ describe("createMessagingInboundHandler channel routing", () => {
       },
       select: { id: true },
     });
+    expect(deps.prisma.messagingChannelMember.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ channelId: { in: ["ch-1", "ch-topic"] } }),
+      }),
+    );
+    expect(publishSpaceChange.mock.calls).toEqual([
+      ["messaging:user-a", "messaging"],
+      ["messaging:user-b", "messaging"],
+    ]);
     expect(aliceGroup.status).toBe("left");
     expect(aliceTopic.status).toBe("left");
     expect(bobTopic.status).toBe("approved");

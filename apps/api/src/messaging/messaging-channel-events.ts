@@ -52,7 +52,8 @@ export async function handleChannelEvent(
     });
     // The query includes this channel: its thread id is the chat or one of its topics.
     const channelIds = chatChannels.map((row) => row.id);
-    const departed = await deps.prisma.messagingChannelMember.updateMany({
+    const departed = await deps.prisma.messagingChannelMember.updateManyAndReturn({
+      select: { channelId: true },
       where: event.departures.botLeft
         ? { channelId: { in: channelIds }, status: { in: ["invited", "approved"] } }
         : {
@@ -62,7 +63,7 @@ export async function handleChannelEvent(
           },
       data: { status: "left" },
     });
-    if (departed.count) await channelMembersChanged(deps, channelIds);
+    await channelMembersChanged(deps, [...new Set(departed.map((row) => row.channelId))]);
     return;
   }
 
