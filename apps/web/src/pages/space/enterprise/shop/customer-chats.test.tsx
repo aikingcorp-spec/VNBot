@@ -58,8 +58,10 @@ it("shows a new customer message in an open linked chat outside the recent list"
     },
   ];
   let focused = true;
+  let offline = false;
   vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
   vi.stubGlobal("fetch", async (request: Request) => {
+    if (offline) return new Response(null, { status: 403 });
     const path = new URL(request.url).pathname;
     if (path === "/rpc/bots/list") return Response.json({ json: [] });
     const { json } = await request.json();
@@ -71,6 +73,8 @@ it("shows a new customer message in an open linked chat outside the recent list"
   });
   const host = document.createElement("div");
   const root = createQueryRoot(host);
+  const defaults = root.queryClient.getDefaultOptions();
+  root.queryClient.setDefaultOptions({ queries: { ...defaults.queries, retry: false } });
   const transcript = () => host.querySelector('[data-testid="customer-messages"]');
   try {
     await act(async () =>
@@ -129,6 +133,18 @@ it("shows a new customer message in an open linked chat outside the recent list"
       await act(flush);
       expect(transcript()?.textContent).toContain("Size M please");
     });
+
+    offline = true;
+    await act(async () => {
+      await spaceChanged("integrations", root.queryClient).catch(() => {});
+      await flush();
+    });
+    await vi.waitFor(async () => {
+      await act(flush);
+      expect(host.querySelector('section [role="alert"]')).toBeTruthy();
+    });
+    expect(transcript()?.textContent).toContain("Size M please");
+    expect(transcript()?.closest("section")?.classList).not.toContain("hidden");
   } finally {
     await act(async () => root.unmount());
     root.queryClient.clear();

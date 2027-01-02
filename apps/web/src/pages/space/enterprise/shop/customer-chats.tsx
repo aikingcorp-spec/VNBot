@@ -87,11 +87,9 @@ export function CustomerChats({
     enabled: Boolean(openId && chats.isSuccess && !recent),
     refetchOnWindowFocus: "always",
   });
-  const open =
-    recent ??
-    (openId && chats.isSuccess && lookup.isSuccess
-      ? lookup.data.find(({ id }) => id === openId)
-      : undefined);
+  const open = recent ?? lookup.data?.find(({ id }) => id === openId);
+  // A chat already on screen stays there when reading the list again fails.
+  const inChat = Boolean(open || (openId && !chats.isError));
   const nameOf = useChannelNames(channels);
   const all = chats.data ?? [];
   const people = new Map(
@@ -137,10 +135,10 @@ export function CustomerChats({
       <section
         className={cn(
           "rk-scroll min-h-0 overflow-y-auto border-e border-border bg-sidebar px-2 py-3",
-          openId && !chats.isError && "hidden md:block",
+          inChat && "hidden md:block",
         )}
       >
-        {openId && chats.isError ? (
+        {openId && !inChat ? (
           <Button variant="ghost" size="sm" className="mb-2 md:hidden" onClick={() => onOpen()}>
             <ChevronLeft />
             <Trans>Back to customers</Trans>
@@ -290,12 +288,7 @@ export function CustomerChats({
           </>
         )}
       </section>
-      <section
-        className={cn(
-          "min-h-0 min-w-0 flex-col",
-          openId && !chats.isError ? "flex" : "hidden md:flex",
-        )}
-      >
+      <section className={cn("min-h-0 min-w-0 flex-col", inChat ? "flex" : "hidden md:flex")}>
         {open ? (
           <CustomerThread
             key={open.id}
@@ -308,7 +301,7 @@ export function CustomerChats({
           />
         ) : (
           <div className="grid flex-1 place-items-center p-6 text-body text-muted-foreground">
-            {openId && !chats.isError ? (
+            {inChat ? (
               <div className="space-y-3">
                 <Button variant="ghost" size="sm" className="md:hidden" onClick={() => onOpen()}>
                   <ChevronLeft />
@@ -539,7 +532,7 @@ function CustomerThread({
           <div className="grid place-items-center py-10">
             <Spinner className="size-5" aria-label={t`Loading messages…`} />
           </div>
-        ) : pages.isError ? (
+        ) : pages.isLoadingError ? (
           <p role="alert" className="text-body text-muted-foreground">
             <Trans>Could not load this chat.</Trans>{" "}
             <Button variant="link" size="xs" onClick={() => void pages.refetch()}>
