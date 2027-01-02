@@ -266,46 +266,9 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
     expect(await statuses([theirs.id])).toEqual(["connected"]);
   });
 
-  it("refreshes only the waiting member's dashboard and skips Spaces without access", async () => {
-    const chat = await reconnectCard();
+  it("groups dismissed cards into one dashboard update after removal", async () => {
+    const chat = await reconnectCard("personal");
     await cardFrom(chat, askerId, "pending");
-    await runAsSystem("prepare an open group and a restricted server", async () => {
-      const elsewhere = await prisma.space.create({
-        data: { id: randomUUID(), organizationId, name: "Other", createdByUserId: askerId },
-      });
-      await prisma.spaceMember.create({
-        data: {
-          id: randomUUID(),
-          userId: otherId,
-          spaceId: elsewhere.id,
-          organizationId,
-          createdAt: new Date(),
-        },
-      });
-      await prisma.spaceMember.createMany({
-        skipDuplicates: true,
-        data: [askerId, otherId].map((userId) => ({
-          id: randomUUID(),
-          userId,
-          spaceId,
-          organizationId,
-          createdAt: new Date(),
-        })),
-      });
-      const second = await prisma.bot.create({
-        data: { spaceId, userId: askerId, name: "Second", color: "ink" },
-      });
-      await prisma.chatGroup.update({
-        where: {
-          id: (await prisma.thread.findUniqueOrThrow({ where: { id: chat.threadId } })).groupId!,
-        },
-        data: { members: { create: { botId: second.id } } },
-      });
-      await prisma.mcpServer.update({
-        where: { id: chat.serverId },
-        data: { organizationWide: false, organizationSpaces: { create: { spaceId } } },
-      });
-    });
     const publish = vi.fn();
     const actor = member(askerId);
     await runAsTenant(actor, () =>
@@ -313,14 +276,10 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
         id: chat.serverId,
       }),
     );
-    expect(publish.mock.calls).toHaveLength(3);
-    expect(publish.mock.calls).toEqual(
-      expect.arrayContaining([
-        [`member:${spaceId}:${askerId}`, "capabilities"],
-        [`member:${spaceId}:${otherId}`, "capabilities"],
-        [`member:${spaceId}:${askerId}`, "dashboard"],
-      ]),
-    );
+    expect(publish.mock.calls).toEqual([
+      [`capabilities:${askerId}`, "capabilities"],
+      [spaceId, "dashboard"],
+    ]);
   });
 
   it("reads only the surviving legacy card body across pages of dismissed history", async () => {

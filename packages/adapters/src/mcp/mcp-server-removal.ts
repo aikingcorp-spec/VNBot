@@ -1,27 +1,22 @@
 import type { MessageBlock } from "@rakazo/contracts";
-import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   changeMessageBlocks,
   IsolationError,
-  isOwnerRole,
   lockApprovalMessages,
   lockOwner,
   lockRows,
   memberChangesScope,
   organizationItemIn,
   Prisma,
-  runAsSystem,
   runAsSystemInTransaction,
-  visibleDashboardThreadsWhere,
 } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
 
 type Dismissal = {
   threadId: string;
   seq: number;
-  dashboard?: { spaceId: string; runId: string | null };
+  dashboard?: string;
 };
 type OwnerScope = { spaceId: string; userId: string };
 type ApprovalBlock = Extract<MessageBlock, { kind: "mcp_approval" }>;
@@ -98,9 +93,8 @@ async function dismissMcpServerApprovals(
         id: true,
         botId: true,
         blocks: true,
-        runId: true,
         threadId: true,
-        thread: { select: { botId: true, spaceId: true } },
+        thread: { select: { botId: true, spaceId: true, memberUserId: true } },
       },
     });
     for (const message of messages) {
@@ -121,11 +115,15 @@ async function dismissMcpServerApprovals(
         type: "thread.message.updated",
         payload: { messageId: message.id, role: "bot", blocks: next.blocks },
       });
-      const dashboard =
-        pending && !next.blocks.some((b) => b.kind === "app_connect")
-          ? { spaceId: message.thread.spaceId, runId: message.runId }
-          : undefined;
-      seqs.push({ threadId: message.threadId, seq: event.seq, dashboard });
+      const { spaceId, memberUserId } = message.thread;
+      const dashboard = memberUserId
+        ? memberChangesScope({ spaceId, userId: memberUserId })
+        : spaceId;
+      seqs.push({
+        threadId: message.threadId,
+        seq: event.seq,
+        dashboard: pending ? dashboard : undefined,
+      });
     }
   }
   return seqs;
@@ -160,70 +158,14 @@ export async function removeMcpServersInTransaction(
   return seqs;
 }
 
-/** Only a run's owner sees its waiting card. Older cards without a run are visible to the chat. */
-async function dashboardViewers(prisma: PrismaClient, events: Dismissal[]) {
-  const cards = events.flatMap(({ threadId, dashboard }) =>
-    dashboard ? [{ threadId, ...dashboard }] : [],
-  );
-  if (!cards.length) return [];
-  const runs = await prisma.run.findMany({
-    where: { id: { in: cards.flatMap((card) => (card.runId ? [card.runId] : [])) } },
-    select: { id: true, userId: true, spaceId: true },
-  });
-  const owners = new Map(runs.map((run) => [run.id, run]));
-  const members = await prisma.spaceMember.findMany({
-    where: {
-      spaceId: { in: [...new Set(cards.map((card) => card.spaceId))] },
-      space: { deletingAt: null, pausedAt: null },
-    },
-    select: { spaceId: true, userId: true, role: true },
-  });
-  const scopes: string[] = [];
-  for (const member of members) {
-    const threads = cards
-      .filter((card) => {
-        if (card.spaceId !== member.spaceId) return false;
-        const owner = card.runId ? owners.get(card.runId) : null;
-        return !owner || (owner.spaceId === member.spaceId && owner.userId === member.userId);
-      })
-      .map((card) => card.threadId);
-    if (!threads.length) continue;
-    const visible = await prisma.thread.findMany({
-      where: {
-        ...visibleDashboardThreadsWhere(member, isOwnerRole(member.role)),
-        id: { in: threads },
-      },
-      select: {
-        groupId: true,
-        group: {
-          select: { _count: { select: { members: { where: { bot: { archivedAt: null } } } } } },
-        },
-      },
-    });
-    if (
-      visible.some(
-        (thread) =>
-          thread.groupId === null || (thread.group?._count.members ?? 0) >= GROUP_MEMBER_MIN,
-      )
-    )
-      scopes.push(memberChangesScope(member));
-  }
-  return scopes;
-}
-
 export async function notifyMcpDismissals(
-  deps: { prisma: PrismaClient; events: Pick<ThreadEvents, "notify" | "publishSpaceChange"> },
-  events: Dismissal[],
+  events: Pick<ThreadEvents, "notify" | "publishSpaceChange">,
+  dismissed: Dismissal[],
 ) {
-  if (!events.length) return;
-  if (deps.events.publishSpaceChange) {
-    const scopes = await bestEffort(
-      "read waiting card viewers",
-      runAsSystem("find members who can see dismissed MCP cards", () =>
-        dashboardViewers(deps.prisma, events),
-      ),
-    );
-    for (const scope of scopes ?? []) await deps.events.publishSpaceChange(scope, "dashboard");
+  const scopes = new Set<string>();
+  for (const { threadId, seq, dashboard } of dismissed) {
+    await events.notify(threadId, seq);
+    if (dashboard) scopes.add(dashboard);
   }
-  for (const event of events) await deps.events.notify(event.threadId, event.seq);
+  for (const scope of scopes) await events.publishSpaceChange?.(scope, "dashboard");
 }

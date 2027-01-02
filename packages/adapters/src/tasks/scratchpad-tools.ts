@@ -1,5 +1,5 @@
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { canViewBotRecord, isOwnerRole, isPrivateBot, memberChangesScope } from "@rakazo/db";
+import { botAccessOf, isOwnerRole, isPrivateBot, memberChangesScope } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 
 export const SCRATCHPAD_STATUSES = ["open", "parked", "done"] as const;
@@ -33,30 +33,23 @@ export async function scratchpadChanged(
         userId: true,
         conversationMode: true,
         members: { select: { userId: true } },
-        space: {
-          select: {
-            memberships: {
-              where: memberUserId ? { userId: memberUserId } : undefined,
-              select: { userId: true, role: true },
-            },
-          },
-        },
       },
     }),
   );
   if (!bot || isPrivateBot(bot) !== (memberUserId != null)) return;
-  const selected = new Set(bot.members.map((m) => m.userId));
-  for (const { userId, role } of bot.space.memberships) {
-    if (memberUserId != null && memberUserId !== userId) continue;
-    if (
-      !canViewBotRecord(
-        { ...bot, members: selected.has(userId) ? [userId] : [] },
-        userId,
-        isOwnerRole(role),
-      )
-    )
-      continue;
-    await events.publishSpaceChange(memberChangesScope({ spaceId, userId }), "scratchpad");
+  if (!memberUserId && botAccessOf(bot) === "space")
+    return events.publishSpaceChange(spaceId, "scratchpad");
+  const members = await bestEffort(
+    "read restricted note viewers",
+    prisma.spaceMember.findMany({
+      where: { spaceId, userId: memberUserId ?? undefined },
+      select: { userId: true, role: true },
+    }),
+  );
+  const selected = new Set([bot.userId, ...bot.members.map((m) => m.userId)]);
+  for (const { userId, role } of members ?? []) {
+    if (botAccessOf(bot) === "space" || selected.has(userId) || isOwnerRole(role))
+      await events.publishSpaceChange(memberChangesScope({ spaceId, userId }), "scratchpad");
   }
 }
 

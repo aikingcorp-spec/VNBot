@@ -141,7 +141,7 @@ describe("notifications.subscribe space change signals", () => {
     },
   );
 
-  it("replays only this member's missed notes and waiting cards", async () => {
+  it("replays shared and private notes and waiting cards only in the right Space", async () => {
     const changes: Array<{ topic: string; payload: string }> = [];
     const realtime = Object.assign(new InMemoryRealtimeFanout(), {
       changeCursor: () => String(changes.length),
@@ -173,7 +173,7 @@ describe("notifications.subscribe space change signals", () => {
     };
     const initial = await read("");
     for (const scope of [
-      actor.spaceId,
+      "other-space",
       memberChangesScope({ ...actor, userId: "other" }),
       memberChangesScope({ ...actor, spaceId: "elsewhere" }),
     ]) {
@@ -187,7 +187,7 @@ describe("notifications.subscribe space change signals", () => {
     const topic = spaceChangesTopic(memberChangesScope(actor));
     changes.push(
       { topic, payload: "dashboard" },
-      { topic, payload: "scratchpad" },
+      { topic: spaceChangesTopic(actor.spaceId), payload: "scratchpad" },
       { topic, payload: "dashboard" },
     );
     expect((await read(missed.cursor)).kinds).toEqual(["dashboard", "scratchpad"]);

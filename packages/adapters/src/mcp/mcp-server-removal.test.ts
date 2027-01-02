@@ -42,9 +42,7 @@ describe("removeMcpServersInTransaction", () => {
       { spaceId: "space", userId: "user" },
       [{ id: "srv-a", secretId: "sec-a" }],
     );
-    expect(seqs).toEqual([
-      { threadId: "group-thread", seq: 7, dashboard: { spaceId: "space", runId: "run" } },
-    ]);
+    expect(seqs).toEqual([{ threadId: "group-thread", seq: 7, dashboard: "space" }]);
     expect(tx.message.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ thread: { spaceId: "space" } }) }),
     );

@@ -80,10 +80,7 @@ import {
   mcpViewer,
   newMcpServerOwner,
 } from "../integrations/mcp-servers.js";
-import {
-  organizationServerAccess,
-  serverRemovalScopes,
-} from "../integrations/organization-server-spaces.js";
+import { organizationServerAccess } from "../integrations/organization-server-spaces.js";
 import { assertOwnSpaces, serverAvailability } from "../spaces/name-claims.js";
 import {
   signalCapabilitiesChange,
@@ -740,17 +737,16 @@ export function mcpRoutes(ctx: RouterContext) {
           if (!server) throw new IsolationError();
           // Assignments cascade; the encrypted credential must go with the server.
           // Cards are closed first, including ones that were never assigned.
-          const { scopes, seqs } = await withMcpApprovalTransaction(deps.prisma, async (tx) => {
-            const scopes = server.organizationId
-              ? await serverRemovalScopes(tx, server.id, server.organizationId)
-              : [personalCapabilitiesScope(context.actor.userId)];
-            return {
-              scopes,
-              seqs: await removeMcpServersInTransaction(tx, context.actor, [server]),
-            };
-          });
-          for (const scope of scopes) await deps.events.publishSpaceChange?.(scope, "capabilities");
-          await notifyMcpDismissals(deps, seqs);
+          const seqs = await withMcpApprovalTransaction(deps.prisma, (tx) =>
+            removeMcpServersInTransaction(tx, context.actor, [server]),
+          );
+          signalCapabilitiesChange(
+            deps.prisma,
+            deps.events,
+            personalCapabilitiesScope(context.actor.userId),
+            server.organizationId,
+          );
+          await notifyMcpDismissals(deps.events, seqs);
           return { ok: true as const };
         }),
       },

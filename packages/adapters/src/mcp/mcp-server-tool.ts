@@ -493,6 +493,6 @@ export async function removeMcpServerFromTool(
     removeMcpServersInTransaction(tx, run, [server]),
   );
   await personalCapabilitiesChanged(deps.events, run.userId);
-  await notifyMcpDismissals(deps, seqs);
+  await notifyMcpDismissals(deps.events, seqs);
   return { ok: true, removed: server.name };
 }

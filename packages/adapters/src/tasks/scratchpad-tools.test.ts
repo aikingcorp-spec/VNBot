@@ -214,11 +214,20 @@ it("limits open work to current bot viewers and private work to its member", asy
     },
   };
   const publishSpaceChange = vi.fn(async () => {});
+  const findMany = vi.fn(async ({ where }: { where: { userId?: string } }) =>
+    bot.space.memberships.filter((m) => !where.userId || where.userId === m.userId),
+  );
   const deps = {
-    prisma: { bot: { findFirst: async () => bot } } as never,
+    prisma: { bot: { findFirst: async () => bot }, spaceMember: { findMany } } as never,
     events: { publishSpaceChange },
   };
   const input = { spaceId: "s", botId: "b" };
+  bot.access = "space";
+  await scratchpadChanged(deps, input);
+  expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("s", "scratchpad");
+  expect(findMany).not.toHaveBeenCalled();
+  publishSpaceChange.mockClear();
+  bot.access = "selected";
   await scratchpadChanged(deps, input);
   expect(publishSpaceChange.mock.calls).toEqual(
     ["creator", "viewer", "owner"].map((id) => [`member:s:${id}`, "scratchpad"]),
