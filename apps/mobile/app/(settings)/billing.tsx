@@ -528,7 +528,9 @@ export default function BillingScreen() {
           ) : null}
         </SettingsGroup>
       ) : null}
-      {(canBuy || (status.storeManaged && status.canManage)) && status.hasCustomer ? (
+      {!status.prepaid &&
+      (canBuy || (status.storeManaged && status.canManage)) &&
+      status.hasCustomer ? (
         <SettingsGroup>
           <SettingsRow
             title={t`Manage billing`}

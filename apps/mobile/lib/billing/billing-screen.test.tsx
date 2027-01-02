@@ -215,6 +215,7 @@ it.each([true, false])("keeps prepaid export when web checkout is %s", async (al
   await render();
   await vi.waitFor(() => expect(container.textContent).toContain("Đưa bot về máy của bạn"));
   expect(container.textContent).toContain("Hạn giữ dữ liệu");
+  expect(container.textContent).not.toContain("Manage billing");
   expect(container.textContent?.includes("Tiếp tục với VNBot Cloud")).toBe(allowed);
 });
 
