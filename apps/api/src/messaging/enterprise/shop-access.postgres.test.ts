@@ -300,17 +300,6 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     expect(decided).toMatchObject({ status: "sent" });
   });
 
-  it("looks up only the linked chat and keeps the same shop access checks", async () => {
-    const seller = await person();
-    const account = await connected(seller);
-    const older = await wrote(seller, account, "older", "Earlier");
-    await wrote(seller, account, "recent", "Later");
-    const target = { chatId: older.id };
-    expect(await api(seller).customers.list(target)).toMatchObject([{ id: older.id }]);
-    expect(await api(stranger).customers.list(target)).toEqual([]);
-    expect(await api(seller).customers.list({ chatId: randomUUID() })).toEqual([]);
-  });
-
   it("holds the same line in the database itself for every table new in this release", async () => {
     const zalo = await connected(shop);
     const chat = await wrote(shop, zalo, "c2", "Hi");

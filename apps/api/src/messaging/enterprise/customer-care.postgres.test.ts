@@ -306,6 +306,15 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     };
   }
 
+  it("looks up only the linked chat and keeps the same shop access checks", async () => {
+    const { owner, chat, twin } = await shop();
+    await twin("Mai");
+    const target = { chatId: chat.id };
+    expect(await owner.customers.list(target)).toMatchObject([{ id: chat.id }]);
+    expect(await (await person()).customers.list(target)).toEqual([]);
+    expect(await owner.customers.list({ chatId: randomUUID() })).toEqual([]);
+  });
+
   it("does not offer to resend text that went out when its file failed", async () => {
     const { owner, chat, file, save } = await shop();
     const attachment = await file("refused.pdf");
