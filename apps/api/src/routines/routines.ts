@@ -201,6 +201,7 @@ type RoutineRow = Parameters<typeof mapRoutine>[0] & {
   computerPromptHash: string | null;
   groupPost?: unknown;
   groupPostRevoked?: boolean;
+  requirementEpisode?: string | null;
   failurePaused?: boolean;
   memberUserId?: string | null;
 };
@@ -346,16 +347,13 @@ export async function routineViews(
         row.userId,
         spaceOwners.has(row.userId),
       );
-    const reason: Routine["reason"] =
-      row.memberUserId && !privateBots.has(row.botId)
-        ? "private_chat"
-        : lostAccess
-          ? "creator_access"
-          : !row.active && row.failurePaused && row.userId === actor.userId
-            ? "failure"
-            : row.groupPostRevoked && row.userId === actor.userId
-              ? "group_permission"
-              : undefined;
+    let reason: Routine["reason"];
+    if (row.memberUserId && !privateBots.has(row.botId)) reason = "private_chat";
+    else if (lostAccess) reason = "creator_access";
+    else if (row.userId === actor.userId && !row.active && row.failurePaused)
+      reason = row.groupPostRevoked ? "failure_group_permission" : "failure";
+    else if (row.userId === actor.userId && row.groupPostRevoked) reason = "group_permission";
+    else if (row.active && row.requirementEpisode) reason = "requirements";
     return {
       ...mapRoutine(row),
       reason,
