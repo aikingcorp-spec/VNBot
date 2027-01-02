@@ -44,7 +44,7 @@ import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
 import { selectedSpaceId } from "../../lib/api/api";
 import { errorText } from "../../lib/api/user-error";
-import { signInToMcpServer } from "../../lib/integrations/mcp-oauth";
+import { signInToSavedMcpServer } from "../../lib/integrations/mcp-oauth";
 import { announceToScreenReader } from "../../lib/native/announce";
 import { useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
@@ -151,7 +151,7 @@ function McpServerScreen({ id }: { id: string }) {
     stale: [serversRead.queryKey],
   });
   const signIn = useSave({
-    save: (_: undefined, send) => signInToMcpServer(send, id),
+    save: (_: undefined, send) => signInToSavedMcpServer(send, id),
     stale: [serversRead.queryKey],
   });
   const remove = useSave({

@@ -19,7 +19,7 @@ import { rpc } from "../../lib/api/api";
 import { errorText } from "../../lib/api/user-error";
 import { captureSessionScope } from "../../lib/api/verified-scope";
 import { loadLastBotId } from "../../lib/inbox/last-bot";
-import { signInToMcpServer } from "../../lib/integrations/mcp-oauth";
+import { signInToSavedMcpServer } from "../../lib/integrations/mcp-oauth";
 import { queryClient, useSave } from "../../lib/query/query";
 
 type ConnectInput = { item: ConnectionCatalogItem; target: CatalogConnectionTarget };
@@ -210,7 +210,7 @@ export function useConnectionActions({
     save: async (serverId: string, send) => {
       const focused = captureFocus();
       try {
-        await signInToMcpServer(send, serverId);
+        await signInToSavedMcpServer(send, serverId);
       } catch (error) {
         if (errorCode(error) !== MCP_OAUTH_CLIENT_REQUIRED) throw error;
         return { serverId, focused };

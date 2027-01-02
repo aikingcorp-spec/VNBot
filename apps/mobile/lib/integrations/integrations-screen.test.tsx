@@ -1426,6 +1426,22 @@ it("keeps an MCP sign-in that needed no browser when the following refresh fails
   expect(container.textContent).not.toContain("Could not start MCP OAuth");
 });
 
+it("explains how to check a saved server that did not ask for sign-in", async () => {
+  const fallback = state.rpc.getMockImplementation();
+  state.rpc.mockImplementation((proc: string, args: unknown) => {
+    if (proc === "mcp/servers/list") return Promise.resolve([expiredServer]);
+    if (proc === "mcp/oauth/begin")
+      return Promise.resolve({ status: "authorization_not_requested" });
+    return fallback?.(proc, args);
+  });
+  await render();
+  await act(async () => catalog.resolve([]));
+  await settle();
+  await press("Reconnect");
+  expect(container.textContent).toContain("Test connection");
+  expect(state.openURL).not.toHaveBeenCalled();
+});
+
 it("reports an MCP sign-in that could not start", async () => {
   const fallback = state.rpc.getMockImplementation();
   state.rpc.mockImplementation((proc: string, args: unknown) => {
