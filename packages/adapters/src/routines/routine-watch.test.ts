@@ -370,6 +370,22 @@ describe("tickRoutineWatch", () => {
     ]);
   });
 
+  it("keeps the status code in a Vietnamese retry notice", async () => {
+    const { deps, routine, messages } = setup(
+      {},
+      { kind: "http", url: "https://example.com/status", everyMinutes: 5 },
+    );
+    Object.assign(deps.prisma, { user: { findUnique: async () => ({ locale: "vi" }) } });
+    deps.http = {
+      fetch: async () => new Response("", { status: 503 }),
+      resolveHostname: async () => [{ address: "203.0.113.10", family: 4 }],
+    };
+    await tickRoutineWatch(deps, routine, target, scheduledAt);
+    expect(messages[0]?.blocks).toEqual([
+      { kind: "meta", text: expect.stringContaining("Trang web báo lỗi 503.") },
+    ]);
+  });
+
   it("posts one chat notice while an MCP event check keeps failing", async () => {
     const { deps, routine, messages } = setup(
       {},

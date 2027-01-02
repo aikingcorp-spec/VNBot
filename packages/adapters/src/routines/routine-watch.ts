@@ -32,6 +32,7 @@ import {
   isAbortError,
   READ_ONLY_GIT_ENVIRONMENT,
   resolveActionApprovalDetail,
+  serverCopyLocale,
   translateServerCopy,
   watchToolRefusal,
 } from "@rakazo/core";
@@ -164,6 +165,20 @@ const WATCH_CATALOGS = {
     "I paused the **{name}** routine. {reason}": "Tôi đã tạm dừng tác vụ **{name}**. {reason}",
   },
 };
+
+function watchFailureText(locale: unknown, reason: string): string {
+  if (serverCopyLocale(locale) !== "vi") return reason;
+  const status = /^HTTPS check returned status (\d{3})\.$/.exec(reason)?.[1];
+  if (status) return `Trang web báo lỗi ${status}.`;
+  if (reason.startsWith("No connected integration has a tool named "))
+    return "Không tìm thấy công cụ này trong các ứng dụng đã kết nối.";
+  if (reason.startsWith("Could not list the integration's tools: "))
+    return "Không đọc được danh sách công cụ của ứng dụng.";
+  if (reason.startsWith("The check command is refused by the desktop-protection guard: "))
+    return "Máy tính đã chặn lệnh kiểm tra để bảo vệ thiết bị.";
+  if (reason.includes(" failed: ")) return "Ứng dụng không thực hiện được yêu cầu kiểm tra.";
+  return translateServerCopy(locale, WATCH_CATALOGS, reason);
+}
 
 export type RoutineWatchDeps = {
   prisma: PrismaClient;
@@ -776,7 +791,7 @@ export async function tickRoutineWatch(
               {
                 name: routine.name,
                 label: translateServerCopy(locale, WATCH_CATALOGS, label),
-                reason: translateServerCopy(locale, WATCH_CATALOGS, error.message),
+                reason: watchFailureText(locale, error.message),
               },
             ),
           });
@@ -823,7 +838,7 @@ export async function tickRoutineWatch(
               locale,
               WATCH_CATALOGS,
               "I paused the **{name}** routine because its change check failed: {reason}\n\nReply here and I'll help fix it.",
-              { name: routine.name, reason: translateServerCopy(locale, WATCH_CATALOGS, reason) },
+              { name: routine.name, reason: watchFailureText(locale, reason) },
             ),
       });
     }
