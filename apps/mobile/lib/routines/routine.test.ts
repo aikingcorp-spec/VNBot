@@ -80,6 +80,23 @@ describe("routineTriggerRows", () => {
 });
 
 describe("routineRowDetail", () => {
+  it("keeps the timer, delay and teammate alongside group notices", () => {
+    const runsAs = { name: "Mai", isViewer: false };
+    const base = { runsAs, crons: ["0 9 * * *"], scheduleDelayed: true };
+    for (const row of [
+      routine({ ...base, groupPosting: true }),
+      routine({ ...base, reason: "group_permission" }),
+    ]) {
+      const detail = routineRowDetail(row, "UTC");
+      expect(detail).toContain("9:00");
+      expect(detail).toContain("Schedule delayed");
+      expect(detail).toContain("Mai");
+      expect(detail.toLowerCase()).toContain("group posts");
+    }
+    expect(routineRowDetail(routine({ ...base, reason: "creator_access" }), "UTC")).toContain(
+      "Mai",
+    );
+  });
   it("replaces the timer with the access problem and warns about a group switch", () => {
     const row = routine({ reason: "creator_access", groupPosting: true, crons: ["0 9 * * *"] });
     const detail = routineRowDetail(row, "UTC");
