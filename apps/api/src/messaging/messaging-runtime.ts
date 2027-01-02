@@ -277,10 +277,16 @@ export async function startMessagingRuntime({
     const bridge = bridgeFor(ownerIdentity.botId, undefined, event.provider);
     if (await bridge.paused()) return;
     if (isTelegramProvider(event.provider))
-      await inheritBusinessCare(prisma, ownerIdentity, {
-        provider: event.provider,
-        workspaceId: mapped.workspaceId,
-      });
+      await inheritBusinessCare(
+        prisma,
+        {
+          provider: event.provider,
+          workspaceId: mapped.workspaceId,
+          spaceId: ownerIdentity.spaceId,
+          userId: ownerIdentity.userId,
+        },
+        event.businessOwnerAddress,
+      );
     // The people who write to a business account are its customers, as on every other channel.
     await bridge.receive(
       { ...mapped, kind: "ambient" },

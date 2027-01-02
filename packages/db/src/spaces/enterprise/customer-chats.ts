@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import type { Actor, CustomerAction, CustomerChat } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, isTelegramProvider } from "@rakazo/core";
 import { safeIsSpaceOwner, visibleBotWhere } from "../../bots/bot-access.js";
+import { businessConnection } from "../../bots/business-chats.js";
 import type { Prisma, PrismaClient } from "../../database/client.js";
-import { runAsSystem, runAsTenant } from "../../database/row-security.js";
+import { runAsSystem, runAsSystemInTransaction, runAsTenant } from "../../database/row-security.js";
 import { contentEncryptionOf } from "../../encryption/content-encryption.js";
 import { storedMessageBlocks } from "../../threads/message-blocks.js";
 import { loadMessageAuthors } from "../../threads/messages.js";
@@ -333,7 +334,17 @@ export async function aboutCustomer(
 async function ownChatIn(tx: Prisma.TransactionClient, actor: Actor, id: string) {
   const chat = await tx.externalConversation.findFirst({
     where: { ...(await customerChatWhere(tx, actor)), id },
-    select: { id: true, spaceId: true, userId: true, botId: true, conversationId: true },
+    select: {
+      id: true,
+      spaceId: true,
+      userId: true,
+      botId: true,
+      provider: true,
+      workspaceId: true,
+      externalKey: true,
+      conversationId: true,
+      channelInboundAt: true,
+    },
   });
   if (!chat) throw new ClientError("NOT_FOUND", "Chat not found");
   return chat;
@@ -365,6 +376,66 @@ export async function setAboutCustomer(
   });
 }
 
+/** Which business account each Telegram connection is, as far as a message has told. */
+export function businessAccounts(rows: readonly { workspaceId: string; account: string | null }[]) {
+  return new Map(
+    rows.flatMap(({ workspaceId, account }) =>
+      account ? [[businessConnection(workspaceId), account] as const] : [],
+    ),
+  );
+}
+
+/**
+ * The same customer's chats with this Telegram Business account through other bots or connections:
+ * `same` for sure, `unsure` where no message has told yet whose account it was. Read as system,
+ * for the account may have moved between its owner's Spaces.
+ */
+export async function otherBusinessChats(
+  tx: Prisma.TransactionClient,
+  chat: {
+    id: string;
+    userId: string;
+    provider: string;
+    workspaceId: string;
+    externalKey: string;
+  },
+) {
+  const { id, userId, provider, workspaceId, externalKey } = chat;
+  if (!isTelegramProvider(provider)) return { same: [], unsure: [] };
+  const business = { provider, userId, workspaceId: { startsWith: "biz:" } };
+  const [channels, chats] = await Promise.all([
+    tx.customerChannel.findMany({
+      where: { ...business, account: { not: null } },
+      select: { workspaceId: true, account: true },
+    }),
+    tx.externalConversation.findMany({
+      where: { ...business, externalKey, id: { not: id } },
+      select: {
+        id: true,
+        workspaceId: true,
+        channelPaused: true,
+        channelInboundAt: true,
+        updatedAt: true,
+        // Nobody has said yet who answers them, so their pause is not a choice.
+        customerActions: { where: { kind: NEW_CUSTOMER, reason: null }, select: { id: true } },
+      },
+    }),
+  ]);
+  const accounts = businessAccounts(channels);
+  const connection = businessConnection(workspaceId);
+  const account = accounts.get(connection);
+  const isSame = (row: { workspaceId: string }) => {
+    const other = businessConnection(row.workspaceId);
+    return other === connection || (account !== undefined && accounts.get(other) === account);
+  };
+  return {
+    same: chats.filter(isSame),
+    unsure: chats.filter(
+      (row) => !isSame(row) && !accounts.has(businessConnection(row.workspaceId)),
+    ),
+  };
+}
+
 /**
  * Gives the chat to a person or to the bot. What waited for the bot is the person's from then on,
  * except for a new customer nobody has answered: letting the bot answer them starts with what they
@@ -381,6 +452,12 @@ export async function handCustomerChat(
   const isNew = await tx.customerAction.deleteMany({
     where: { externalConversationId: id, kind: NEW_CUSTOMER },
   });
+  if (isTelegramProvider(chat.provider))
+    await runAsSystemInTransaction(
+      tx,
+      "hand over the customer's other chats with the account",
+      () => handOtherChats(tx, actor, chat, paused),
+    );
   if (paused) {
     await dropBotTurns(tx, chat);
     return false;
@@ -398,6 +475,32 @@ export async function handCustomerChat(
     data: { status: "observed", judgedAt: null },
   });
   return waiting.count > 0;
+}
+
+/** The choice is about the customer, so a later change of bot or connection finds it made. */
+async function handOtherChats(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  chat: Awaited<ReturnType<typeof ownChatIn>>,
+  paused: boolean,
+) {
+  const { same } = await otherBusinessChats(tx, chat);
+  // A teammate can reach this bot only, so they decide nothing where a later bot answers.
+  const ids = same
+    .filter(
+      (row) =>
+        actor.userId === chat.userId ||
+        (chat.channelInboundAt && (row.channelInboundAt ?? new Date(0)) < chat.channelInboundAt),
+    )
+    .map((row) => row.id);
+  if (ids.length === 0) return;
+  await tx.customerAction.deleteMany({
+    where: { externalConversationId: { in: ids }, kind: NEW_CUSTOMER },
+  });
+  await tx.externalConversation.updateMany({
+    where: { id: { in: ids }, channelPaused: !paused },
+    data: { channelPaused: paused },
+  });
 }
 
 async function customerNotes(

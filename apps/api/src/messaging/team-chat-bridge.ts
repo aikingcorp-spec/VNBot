@@ -19,7 +19,7 @@ import {
   voiceTranscriptsFor,
 } from "@rakazo/adapters";
 import { ATTACHMENT_MAX_COUNT, isAttachmentAudioMimeType } from "@rakazo/contracts";
-import { deadlineSignal, errorMessage, isTelegramProvider, withAbort } from "@rakazo/core";
+import { deadlineSignal, errorMessage, withAbort } from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
 import {
   businessChatMember,
@@ -29,6 +29,7 @@ import {
   dropBotTurns,
   isUniqueViolation,
   LeaseHeldError,
+  otherBusinessChats,
   spacePaused,
   withLease,
 } from "@rakazo/db";
@@ -498,19 +499,24 @@ export class TeamChatBridge {
             data: { updatedAt: new Date() },
             select: { channelPaused: true, channelInboundAt: true },
           });
-          if (current.channelPaused === null && isTelegramProvider(this.deps.providerId)) {
-            const previous = await tx.externalConversation.findFirst({
-              where: {
-                userId: conversation.userId,
-                provider: this.deps.providerId,
-                conversationId: message.conversationId,
-                channelPaused: { not: null },
-              },
-              orderBy: { updatedAt: "desc" },
-              select: { channelPaused: true },
-            });
-            current.channelPaused = previous?.channelPaused ?? false;
-          }
+          // Who answers this customer is the business account's, whatever bot or connection served
+          // it before. A chat in use keeps its own flag unless the person took over there since.
+          const { same, unsure } = await otherBusinessChats(tx, {
+            ...conversation,
+            provider: this.deps.providerId,
+            externalKey: message.conversationKey,
+          });
+          const before = same.length > 0 || current.channelPaused !== null ? same : unsure;
+          const lastInbound = current.channelPaused === null ? null : current.channelInboundAt;
+          if (
+            before.some(
+              (row) =>
+                row.channelPaused &&
+                row.customerActions.length === 0 &&
+                (!lastInbound || row.updatedAt > lastInbound),
+            )
+          )
+            current.channelPaused = true;
           takeover =
             !quiet &&
             (customer.self ||
@@ -523,6 +529,7 @@ export class TeamChatBridge {
             // A chat this message has just started carries no flag yet.
             !current.channelPaused &&
             current.channelInboundAt === null &&
+            !same.some((row) => row.channelInboundAt && row.customerActions.length === 0) &&
             (await waitsForOwner(tx, conversation, this.deps.providerId, message, this.deps.jobs));
           const paused = Boolean(current.channelPaused || takeover || isNew);
           if (!quiet && !paused) {
@@ -547,7 +554,21 @@ export class TeamChatBridge {
                   : customer.time,
             },
           });
+          // The owner is asked where the customer writes now; an answer there counts for all.
+          if (isNew || takeover)
+            await tx.customerAction.updateMany({
+              where: {
+                externalConversationId: { in: same.map((row) => row.id) },
+                kind: "new_customer",
+                status: "pending",
+              },
+              data: { status: "skipped" },
+            });
           if (takeover) {
+            await tx.externalConversation.updateMany({
+              where: { id: { in: same.map((row) => row.id) }, channelPaused: false },
+              data: { channelPaused: true },
+            });
             await dropBotTurns(tx, {
               id: conversation.id,
               conversationId: message.conversationId,

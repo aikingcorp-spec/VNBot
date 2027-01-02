@@ -14,6 +14,11 @@ export function businessChatMember(conversation: Conversation | null | undefined
     : null;
 }
 
+/** The `biz:<connection>` of a Telegram Business workspace `biz:<connection>:<bot>`. */
+export function businessConnection(workspaceId: string): string {
+  return workspaceId.split(":", 2).join(":");
+}
+
 /** Business chats of anyone but this member, whatever their role in the Space; all without one. */
 export function othersBusinessChatWhere(userId: string | undefined) {
   return {
