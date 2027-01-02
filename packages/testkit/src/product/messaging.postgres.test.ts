@@ -6,6 +6,7 @@ import {
   ChatSdkMessagingSurface,
   createEmulatedSendbluePlatform,
   MessagingDelivery,
+  nothingRunningNote,
   ScriptedAgentRuntime,
   SendBlueEmulator,
   stoppedByMessageNote,
@@ -609,7 +610,7 @@ describeMessaging("messaging surface journeys", () => {
   it("stops the owner's work on a direct STOP and answers an idle one; media and group stops stay messages", async () => {
     const owner = uniqueNumber();
     const groupId = `grp-stop-${stamp}`;
-    const note = "Stopped. Anything already done stays done.";
+    const note = stoppedByMessageNote(null);
     const text = (content: string, handle: string, extra: Record<string, unknown> = {}) =>
       app.request(emulator.buildInboundRequest({ fromNumber: owner, content, handle, ...extra }));
     const runStatus = async (id: string) =>
@@ -627,8 +628,7 @@ describeMessaging("messaging surface journeys", () => {
       ).filter((row) => row.body === note).length;
     const notes = async () =>
       (await prisma.message.findMany({ where: { threadId: thread.id, role: "system" } })).filter(
-        (message: { blocks: unknown }) =>
-          JSON.stringify(message.blocks).includes(stoppedByMessageNote(null)),
+        (message: { blocks: unknown }) => JSON.stringify(message.blocks).includes(note),
       ).length;
 
     await text("keep working until I stop you", `stop-work-${stamp}`);
@@ -663,7 +663,7 @@ describeMessaging("messaging surface journeys", () => {
     await text("stop", `stop-idle-${stamp}`);
     await waitForDatabase(async () =>
       emulator.sent.some(
-        (send) => send.kind === "dm" && send.to === owner && send.body === "Nothing is running.",
+        (send) => send.kind === "dm" && send.to === owner && send.body === nothingRunningNote(null),
       ),
     );
     expect(await prisma.run.count({ where: { botId: identity.botId } })).toBe(runs);

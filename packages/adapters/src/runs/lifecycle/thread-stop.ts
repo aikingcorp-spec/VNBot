@@ -43,17 +43,23 @@ export function isStopMessage(input: {
   );
 }
 
-export const STOPPED_BY_MESSAGE_NOTE = "Stopped. Anything already done stays done.";
+const STOPPED_BY_MESSAGE_NOTE = "Stopped. Anything already done stays done.";
 
 const catalog = {
   vi: {
     [STOPPED_BY_MESSAGE_NOTE]: "Đã dừng. Những việc đã làm xong vẫn được giữ nguyên.",
+    "Nothing is running.": "Hiện không có việc nào đang chạy.",
     'Stopped the routine "{name}".': 'Đã dừng tác vụ "{name}".',
   },
 };
 
 export function stoppedByMessageNote(savedLocale: unknown) {
   return translateServerCopy(savedLocale, catalog, STOPPED_BY_MESSAGE_NOTE);
+}
+
+/** Answers a stop sent when there was nothing to stop. */
+export function nothingRunningNote(savedLocale: unknown) {
+  return translateServerCopy(savedLocale, catalog, "Nothing is running.");
 }
 
 export function stoppedRoutineNote(routineName: string, savedLocale?: unknown) {

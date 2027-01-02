@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { MessagingInboundMessage } from "@rakazo/adapter-kit";
-import { MessagingDelivery, STOPPED_BY_MESSAGE_NOTE, stoppedByMessageNote } from "@rakazo/adapters";
+import { MessagingDelivery, nothingRunningNote, stoppedByMessageNote } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -191,9 +191,25 @@ describe.skipIf(!enabled)("a linked owner's stop command (PostgreSQL)", () => {
     const running = await work();
     await text("stop", "h-stop");
     expect(await status(running.id)).toBe("cancelled");
-    expect([await replies(), await notes()]).toEqual([[STOPPED_BY_MESSAGE_NOTE], 1]);
+    expect([await replies(), await notes()]).toEqual([[stoppedByMessageNote(null)], 1]);
     // The stop locks the thread row, which snapshot reads hold for up to 15s.
     expect(transaction).toHaveBeenCalledWith(expect.any(Function), { timeout: 20_000 });
+  });
+
+  it.each([
+    [
+      "vi",
+      "Đã dừng. Những việc đã làm xong vẫn được giữ nguyên.",
+      "Hiện không có việc nào đang chạy.",
+    ],
+    ["en", "Stopped. Anything already done stays done.", "Nothing is running."],
+  ])("answers a stop in the owner's language (%s)", async (locale, stopped, idle) => {
+    await system.user.update({ where: { id: identity.userId }, data: { locale } });
+    await work();
+    await text("stop", "h-language");
+    expect(await replies()).toEqual([stopped]);
+    await text("stop", "h-language-idle");
+    expect((await replies()).sort()).toEqual([stopped, idle].sort());
   });
 
   it("tears down the stopped run's computer work, as Stop does", async () => {
@@ -252,7 +268,7 @@ describe.skipIf(!enabled)("a linked owner's stop command (PostgreSQL)", () => {
     });
     await text("Stop now!", "h-idle");
     expect([await runs(), await userMessages(), await notes()]).toEqual([0, 0, 0]);
-    expect(await replies()).toEqual(["Nothing is running."]);
+    expect(await replies()).toEqual([nothingRunningNote(null)]);
   });
 
   it("leaves work started after a stop alone when that stop is delivered again", async () => {
@@ -262,7 +278,7 @@ describe.skipIf(!enabled)("a linked owner's stop command (PostgreSQL)", () => {
     const newer = await work();
     await text("stop", "h-again");
     expect(await status(newer.id)).toBe("running");
-    expect(await replies()).toEqual([STOPPED_BY_MESSAGE_NOTE]);
+    expect(await replies()).toEqual([stoppedByMessageNote(null)]);
   });
 
   it("leaves work started after an idle stop alone when it is delivered again", async () => {
@@ -270,14 +286,14 @@ describe.skipIf(!enabled)("a linked owner's stop command (PostgreSQL)", () => {
     const newer = await work();
     await text("stop", "h-idle-again");
     expect(await status(newer.id)).toBe("running");
-    expect(await replies()).toEqual(["Nothing is running."]);
+    expect(await replies()).toEqual([nothingRunningNote(null)]);
   });
 
   it("stops once when two copies arrive together", async () => {
     const running = await work();
     await Promise.all([text("stop", "h-twice"), text("stop", "h-twice")]);
     expect(await status(running.id)).toBe("cancelled");
-    expect([await replies(), await notes()]).toEqual([[STOPPED_BY_MESSAGE_NOTE], 1]);
+    expect([await replies(), await notes()]).toEqual([[stoppedByMessageNote(null)], 1]);
   });
 
   it("delivers a stop that carries a file as a message", async () => {
@@ -305,7 +321,7 @@ describe.skipIf(!enabled)("a linked owner's stop command (PostgreSQL)", () => {
     });
     expect(await status(running.id)).toBe("running");
     // The group is new, so its only DM is the invitation to join it.
-    expect(await replies()).not.toContain(STOPPED_BY_MESSAGE_NOTE);
-    expect(await replies()).not.toContain("Nothing is running.");
+    expect(await replies()).not.toContain(stoppedByMessageNote(null));
+    expect(await replies()).not.toContain(nothingRunningNote(null));
   });
 });
