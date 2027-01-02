@@ -4,6 +4,7 @@ import {
   modelHeadersInput,
   modelRoutingInput,
   OPENAI_COMPATIBLE_PROVIDER_ID,
+  OPENAI_COMPATIBLE_PROVIDER_NAME,
   openAiCompatibleConnectReady,
   providerDisplayName,
 } from "@rakazo/contracts";
@@ -11,8 +12,10 @@ import type { ModelProviderAuth } from "@rakazo/core";
 import {
   connectionFormFields,
   MAIN_MODEL_PROVIDER_OPTIONS,
+  modelOptionKey,
   pickCatalogModelId,
   popularModelProvidersFirst,
+  recommendedModelIds,
 } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { useMemo, useState } from "react";
@@ -26,7 +29,7 @@ import { rpc } from "../../lib/query/rpc";
 import { useModelConnectionForm } from "../model-settings/use-model-connection-form";
 
 /** The included-AI plan sits among the providers as the one choice that needs no account of its own. */
-const CREDITS_OPTION = "__rakazo_credits__";
+export const CREDITS_OPTION = "__rakazo_credits__";
 /** Select value for a hosted compatible service; the rest of the value is its base URL. */
 const ENDPOINT_PRESET_OPTION = "endpoint-preset:";
 
@@ -119,13 +122,22 @@ export function useOnboardingModel({
     return popularModelProvidersFirst(
       [...seen.values()],
       (entry) => entry.provider,
-      (entry) => entry.providerName ?? entry.provider,
+      (entry) =>
+        entry.provider === OPENAI_COMPATIBLE_PROVIDER_ID
+          ? OPENAI_COMPATIBLE_PROVIDER_NAME
+          : (entry.providerName ?? entry.provider),
     );
   }, [catalog]);
 
   const subscriptionSignIn = selected?.signIn !== undefined && providerAuth !== "key";
   const acceptsKey = selected?.auth !== "oauth" && providerAuth !== "sign-in";
-  const signInLabel = selected?.oauthLabel ?? t`Sign in`;
+
+  const signInLabel =
+    selected?.signIn !== "auth-url" && (providerAuth === "sign-in" || provider === "openai-codex")
+      ? selected?.signInSetup
+        ? t`Get code`
+        : t`Try again`
+      : (selected?.oauthLabel ?? t`Sign in`);
   const openAiCompatibleReady = openAiCompatibleConnectReady({
     apiKey,
     baseUrl,
@@ -143,7 +155,7 @@ export function useOnboardingModel({
           headers: modelHeadersInput(headerRows),
           modelId: modelId.trim(),
           apiKey: apiKey.trim() || undefined,
-          label: selected?.providerName ?? provider,
+          label: OPENAI_COMPATIBLE_PROVIDER_NAME,
           surface: analyticsSurface(),
         });
       } else if (apiKey) {
@@ -178,17 +190,21 @@ export function useOnboardingModel({
   const providerOptions = useMemo(() => {
     const byId = new Map(providers.map((entry) => [entry.provider, entry]));
     const main = [
-      ...MAIN_MODEL_PROVIDER_OPTIONS.filter((option) => byId.has(option.provider)).map(
-        (option) => ({
+      ...MAIN_MODEL_PROVIDER_OPTIONS.filter((option) => byId.has(option.provider)).map((option) => {
+        const entry = byId.get(option.provider);
+        const signIn = option.auth !== "key" && entry?.signIn !== undefined;
+        return {
           value: providerOptionValue(option.provider, option.auth),
+          signIn,
           label:
             option.apiLabel ??
+            (signIn && entry.signIn !== "auth-url" ? entry.oauthLabel : undefined) ??
             providerDisplayName(
-              localizeModelEntry(byId.get(option.provider) ?? { provider: option.provider }),
+              localizeModelEntry(entry ?? { provider: option.provider }),
               option.auth,
             ),
-        }),
-      ),
+        };
+      }),
       ...(offerCredits ? [{ value: CREDITS_OPTION, label: t`VNBot credits` }] : []),
     ];
     const rest = popularModelProvidersFirst(
@@ -198,7 +214,13 @@ export function useOnboardingModel({
             !MAIN_MODEL_PROVIDER_OPTIONS.some((option) => option.provider === entry.provider),
         )
         .flatMap((entry) => {
-          const item = { value: entry.provider, label: entry.providerName ?? entry.provider };
+          const item = {
+            value: entry.provider,
+            label:
+              entry.provider === OPENAI_COMPATIBLE_PROVIDER_ID
+                ? OPENAI_COMPATIBLE_PROVIDER_NAME
+                : (entry.providerName ?? entry.provider),
+          };
           return [
             item,
             ...(entry.endpointPresets ?? []).map((preset) => ({
@@ -217,9 +239,22 @@ export function useOnboardingModel({
     () => [...providerOptions.main, ...providerOptions.rest],
     [providerOptions],
   );
-  const modelItems = useMemo(
-    () => modelsForProvider.map((entry) => ({ value: entry.id, label: entry.label })),
+  const modelChoices = useMemo(
+    () =>
+      modelsForProvider.map((entry) => ({
+        key: modelOptionKey(entry.provider, entry.id),
+        label: entry.label,
+        modelLabel: entry.label,
+        provider: entry.provider,
+        providerLabel: entry.providerName ?? entry.provider,
+        modelId: entry.id,
+        images: entry.images,
+      })),
     [modelsForProvider],
+  );
+  const recommendedModels = useMemo(
+    () => recommendedModelIds(catalog, provider).map((id) => modelOptionKey(provider, id)),
+    [catalog, provider],
   );
 
   const providerValue = credits
@@ -231,6 +266,7 @@ export function useOnboardingModel({
         : null;
 
   function chooseProvider(value: string) {
+    if (value === providerValue) return;
     if (value === CREDITS_OPTION) {
       cancelOAuthAttempt("replaced");
       setProvider("");
@@ -243,6 +279,22 @@ export function useOnboardingModel({
     if (value.startsWith(ENDPOINT_PRESET_OPTION))
       selectProvider(OPENAI_COMPATIBLE_PROVIDER_ID, value.slice(ENDPOINT_PRESET_OPTION.length));
     else selectProvider(value);
+    // Let people compare subscriptions before starting a browser sign-in.
+    const [id, auth] = value.split(":");
+    const entry = catalog.find(
+      (item) => item.provider === id && item.id === pickCatalogModelId(catalog, item.provider),
+    );
+    if (
+      entry?.auth !== "cli" &&
+      entry?.signIn === "device-code" &&
+      auth === "sign-in" &&
+      !entry.signInSetup
+    )
+      void startSubscriptionSignIn({
+        provider: entry.provider,
+        modelId: entry.id,
+        label: entry.providerName ?? entry.provider,
+      });
   }
 
   function selectProvider(option: string, presetBaseUrl?: string) {
@@ -320,7 +372,8 @@ export function useOnboardingModel({
     savingModel: connect.pending,
     providerOptions,
     providerItems,
-    modelItems,
+    modelChoices,
+    recommendedModels,
     providerValue,
     chooseProvider,
     saveModel,

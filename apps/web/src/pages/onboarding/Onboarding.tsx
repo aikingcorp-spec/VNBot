@@ -216,7 +216,10 @@ export function OnboardingPage() {
   const keyService = MODEL_SIGNUP_OPTIONS.find((option) => offered.has(option.value));
 
   return (
-    <div className="min-h-full bg-background px-6 py-12" data-rakazo-surface="onboarding">
+    <div
+      className="flex min-h-full items-center justify-center bg-background px-6 py-12"
+      data-rakazo-surface="onboarding"
+    >
       <AccountMenu signingOut={signingOut} onLogOut={() => void logOut()} />
       <div className="mx-auto w-full max-w-[560px]">
         {step === "survey" && surveyUser ? (

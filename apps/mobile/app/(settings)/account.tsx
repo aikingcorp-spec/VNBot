@@ -51,6 +51,7 @@ import {
 import { SpendingLimitRow, useSpendingStatus } from "../../components/settings/spending-limit-row";
 import { AccountInitial } from "../../components/ui/account-initial";
 import { AppMark } from "../../components/ui/app-mark";
+import { ErrorText } from "../../components/ui/error-text";
 import { RowMenu } from "../../components/ui/row-menu";
 import { currentApiBase, rpc } from "../../lib/api/api";
 import { displaySavedServer } from "../../lib/api/endpoint";
@@ -72,7 +73,6 @@ import { errorText } from "../../lib/api/user-error";
 import { signOut } from "../../lib/auth/api-auth";
 import { replaceWithSignIn } from "../../lib/auth/auth-routing";
 import { selfHosted, showSelfHostedSupport } from "../../lib/billing/self-hosted-support";
-import { endCallBeforeSessionEnd } from "../../lib/calls/call-session";
 import { appUsageSupported } from "../../lib/devices/app-usage";
 import { dateLocaleForUi, useUiLocale } from "../../lib/i18n/i18n";
 import { useSideInsets } from "../../lib/layout/side-insets";
@@ -375,7 +375,6 @@ export default function Account() {
     setSignOutError(null);
     try {
       // Hang up while the session still exists, so the server records the call's end.
-      await endCallBeforeSessionEnd();
       await signOut({ allAccounts: severalAccounts });
       replaceWithSignIn();
     } catch (err) {
@@ -713,11 +712,7 @@ export default function Account() {
             onPress={() => void handleSignOut()}
             prominence="secondary"
           />
-          {signOutError ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {signOutError}
-            </Text>
-          ) : null}
+          {signOutError ? <ErrorText>{signOutError}</ErrorText> : null}
         </View>
 
         <View style={styles.about}>

@@ -1,4 +1,4 @@
-import { Prisma } from "@rakazo/db";
+import { Prisma, rowLockClause } from "@rakazo/db";
 
 export function personalIntegrationRecordId(userId: string, provider: string, revision: string) {
   return `integration-provider:user:${userId}:${provider}:${revision}`;
@@ -27,7 +27,7 @@ export async function lockPersonalIntegrationRefs(
   const key = personalIntegrationKey(userId_provider);
   if (upsert && key) {
     // Two first saves can both see a missing row. Lock its existing owner before checking.
-    await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${key.userId} FOR NO KEY UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${key.userId} ${rowLockClause("noKeyUpdate")}`;
   }
   const keys = await tx.userIntegrationProviderConfig.findMany({
     where: key ? { ...filter, ...key } : where,
@@ -38,7 +38,7 @@ export async function lockPersonalIntegrationRefs(
   const rows = await tx.$queryRaw<
     { userId: string; provider: string; revision: string; ciphertext: string }[]
   >`SELECT "userId", provider, revision, ciphertext FROM user_integration_provider_configs
-    WHERE ("userId", provider) IN (${Prisma.join(pairs)}) ORDER BY "userId", provider FOR UPDATE`;
+    WHERE ("userId", provider) IN (${Prisma.join(pairs)}) ORDER BY "userId", provider ${rowLockClause("update")}`;
   return rows.map((row) => ({
     id: personalIntegrationRecordId(row.userId, row.provider, row.revision),
     ciphertext: row.ciphertext,

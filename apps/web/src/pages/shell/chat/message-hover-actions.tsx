@@ -39,7 +39,7 @@ import {
   Square,
   Volume2,
 } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
@@ -62,7 +62,9 @@ type MessageHoverActionsProps = {
   speech?: { speaking: boolean; disabled: boolean; onSpeak: () => void };
 };
 
-export function MessageHoverActions(props: MessageHoverActionsProps) {
+export const MessageHoverActions = memo(function MessageHoverActions(
+  props: MessageHoverActionsProps,
+) {
   const { message, skipImageTarget } = props;
   const images = skippableMessageImages(message, Boolean(skipImageTarget));
   return skipImageTarget && images.length ? (
@@ -70,7 +72,7 @@ export function MessageHoverActions(props: MessageHoverActionsProps) {
   ) : (
     <MessageActions {...props} />
   );
-}
+});
 
 function MessageHoverActionsWithSkip({
   target,
@@ -222,20 +224,22 @@ function MessageActions({
               className="w-auto flex-row gap-0 rounded-2xl p-1.5"
               aria-label={t`Reactions`}
             >
-              {MESSAGE_REACTIONS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-label={emoji}
-                  className="grid h-11 w-11 place-items-center rounded-xl text-heading1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-                  onClick={() => {
-                    setReactionsOpen(false);
-                    void onReact(message, emoji);
-                  }}
-                >
-                  {emoji}
-                </button>
-              ))}
+              {reactionsOpen
+                ? MESSAGE_REACTIONS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      aria-label={emoji}
+                      className="grid h-11 w-11 place-items-center rounded-xl text-heading1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                      onClick={() => {
+                        setReactionsOpen(false);
+                        void onReact(message, emoji);
+                      }}
+                    >
+                      {emoji}
+                    </button>
+                  ))
+                : null}
             </PopoverContent>
           </Popover>
         ) : null}

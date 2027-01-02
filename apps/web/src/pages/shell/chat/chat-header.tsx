@@ -21,6 +21,7 @@ import { useBilling } from "../../../components/billing/SubscriptionGate";
 import { lazyOverlay } from "../../../components/ErrorBoundary";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { WindowChrome } from "../../../components/WindowChrome";
+import { chatWorkingState } from "../../../lib/chat/chat-activity-label";
 import { compactRosterStatusLabel } from "../../../lib/chat/roster-status";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { usePreloadRecoveryState } from "../../../lib/platform/preload-recovery";
@@ -42,7 +43,8 @@ export function ChatHeader({
   activeGroup,
   activeSnapshot,
   running,
-  activityLabel,
+  showToolActivity = false,
+  workingRoutine,
   meetingsEnabled,
   panelOpen,
   onTemplateUpdate,
@@ -56,7 +58,8 @@ export function ChatHeader({
   activeGroup: Group | undefined;
   activeSnapshot: ThreadSnapshot | null;
   running?: boolean;
-  activityLabel?: string;
+  showToolActivity?: boolean;
+  workingRoutine?: string;
   meetingsEnabled?: boolean;
   panelOpen: boolean;
   onTemplateUpdate?: (id: string) => void;
@@ -74,6 +77,11 @@ export function ChatHeader({
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
   const waiting = !inGroup && Boolean(active && isRunWaitingOnUser(active.status));
   const failed = !inGroup && active?.status === "failed";
+  const activityLabel =
+    !inGroup && running
+      ? chatWorkingState(activeSnapshot?.messages ?? [], showToolActivity, workingRoutine)
+          .workingLabel
+      : undefined;
   const headerStatusText =
     !inGroup && active
       ? running && activityLabel

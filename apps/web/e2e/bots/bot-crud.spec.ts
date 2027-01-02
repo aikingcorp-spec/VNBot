@@ -34,7 +34,7 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   });
   await openNewBot(page);
   const dialog = page.getByTestId("create-bot-dialog");
-  await dialog.getByPlaceholder("Name your Bot").fill("New Bot");
+  await dialog.getByPlaceholder("Name your bot").fill("New Bot");
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await createAborted;
   await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
@@ -293,7 +293,15 @@ test("bot creation, editing, and deletion persist", async ({ page }, testInfo) =
   await editName("Atlas");
   await openBotSettings(page);
   await descriptionInput.fill("Builds durable, source-backed research briefs.");
+  // Saves queue up, so this one can still be waiting behind the name; reloading would drop it.
+  const descriptionSaved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/rpc/bots/update") &&
+      Boolean(response.request().postData()?.includes("source-backed")) &&
+      response.ok(),
+  );
   await descriptionInput.blur();
+  await descriptionSaved;
   await expect(botList.getByRole("button", { name: /^Atlas/ })).toBeVisible();
   await expect(page.getByPlaceholder("Message Atlas")).toBeVisible();
   await captureScreenshot(page, testInfo, "28-edited-bot-profile");

@@ -88,6 +88,8 @@ describe("computer screen url", () => {
       computer: { updateMany, findUnique: vi.fn().mockResolvedValue(null) },
       $executeRaw: endRun,
       computerExecutionLease: { findUnique: vi.fn().mockResolvedValue(null) },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback({ ...prisma })),
     } as unknown as PrismaClient;
     const deps = {
       prisma,
@@ -426,6 +428,9 @@ describe("computer terminal and file transfer", () => {
       },
       run: { findFirst: vi.fn().mockResolvedValue(null) },
       taughtSkill: { findFirst: vi.fn().mockResolvedValue(null) },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      $executeRaw: vi.fn().mockResolvedValue(1),
+      $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback({ ...prisma })),
     } as unknown as PrismaClient;
     const deps = {
       prisma,
@@ -647,7 +652,7 @@ describe("computer terminal and file transfer", () => {
     const { prisma, call } = setup({ ...controlled, controlUserId: "user-1" });
     const held = (await prisma.bot.findFirst({} as never)) as unknown as { computer: object };
     // The lease lapsed meanwhile: the renew finds nothing live, and the computer is free again.
-    vi.mocked(prisma.computer.updateMany).mockResolvedValueOnce({ count: 0 });
+    vi.mocked(prisma.$executeRaw).mockResolvedValueOnce(0);
     vi.mocked(prisma.bot.findFirst)
       .mockResolvedValueOnce(held as never)
       .mockResolvedValue({
@@ -663,7 +668,7 @@ describe("computer terminal and file transfer", () => {
     const response = await call("takeover", {});
     expect(response).toMatchObject({ status: 200 });
     expect((response.body as { json: { leaseId: string } }).json.leaseId).not.toBe("lease-1");
-    expect(vi.mocked(prisma.computer.updateMany).mock.calls[1]?.[0].data).toMatchObject({
+    expect(vi.mocked(prisma.computer.updateMany).mock.calls[0]?.[0].data).toMatchObject({
       controlHolder: "user",
       controlUserId: "user-1",
     });
@@ -691,16 +696,16 @@ describe("computer terminal and file transfer", () => {
       controlLeaseExpiresAt: soon,
     });
     await expect(call("heartbeat", {})).resolves.toMatchObject({ status: 200 });
-    expect(prisma.computer.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: "computer-1",
-        controlHolder: "user",
-        controlLeaseId: "lease-1",
-        // Only a live lease renews; a lapsed one is on its way to revocation.
-        controlLeaseExpiresAt: { gt: expect.any(Date) },
-      },
-      data: { controlLeaseExpiresAt: expect.any(Date) },
-    });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    const [sqlStrings, expiresAt, computerId, leaseId, now] = vi.mocked(prisma.$executeRaw).mock
+      .calls[0]!;
+    expect((sqlStrings as unknown as string[]).join("?")).toContain(
+      `CASE WHEN state = 'booting' THEN "updatedAt" ELSE NOW() END`,
+    );
+    expect(expiresAt).toBeInstanceOf(Date);
+    expect(computerId).toBe("computer-1");
+    expect(leaseId).toBe("lease-1");
+    expect(now).toBeInstanceOf(Date);
   });
 
   it("records input only for the current controller and the lease that saw it", async () => {
@@ -1028,7 +1033,7 @@ describe("computer terminal and file transfer", () => {
       expect.anything(),
       "bots/bot-1/notes.txt",
       expect.anything(),
-      { maxBytes: 10 * 1024 * 1024 },
+      { maxBytes: 250 * 1024 * 1024 },
     );
     const stopped = setup({ state: "stopped" });
     await expect(stopped.call("downloadFile", { path: "notes.txt" })).resolves.toMatchObject({

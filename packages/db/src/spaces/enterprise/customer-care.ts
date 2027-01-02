@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type {
   Actor,
   CustomerAction,
@@ -18,6 +19,7 @@ import { ClientError } from "@rakazo/core";
 import { z } from "zod";
 import { requireVisibleCollection } from "../../artifacts/collections.js";
 import { assertEditableBotInSpace, canEditBotRecord } from "../../bots/bot-access.js";
+import { advisoryLock, customerCareLock } from "../../database/advisory-locks.js";
 import type { Prisma, PrismaClient } from "../../database/client.js";
 import { readJsonColumn } from "../../database/json-column.js";
 import { runAsSystem, runAsTenant } from "../../database/row-security.js";
@@ -236,7 +238,7 @@ export async function lockCustomerChannel(
   tx: Prisma.TransactionClient,
   { provider, workspaceId }: ChannelKey,
 ) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shop:${provider}/${workspaceId}`}, 0))`;
+  await advisoryLock(tx, customerCareLock(provider, workspaceId));
 }
 
 type EditableChannel = Awaited<ReturnType<typeof editableCustomerChannel>>;

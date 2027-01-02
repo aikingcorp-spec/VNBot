@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { computerCreditMicros } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { getLogger } from "@rakazo/logging";
 import type { Prisma } from "../../database/client.js";
+import { rowLockClause } from "../../database/row-locks.js";
 import { grantComputerCredits, orderMoneyKept } from "./credit-wallet.js";
 
 /** Referral outcomes that already gave the inviter what a friend's trial is worth. */
@@ -46,7 +48,7 @@ async function gift(
 
 /** Holds the inviter's place while one friend is counted, so two friends cannot share the last. */
 export async function lockReferrer(tx: Prisma.TransactionClient, inviterId: string) {
-  await tx.$queryRaw`SELECT code FROM referral_codes WHERE "organizationId" = ${inviterId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT code FROM referral_codes WHERE "organizationId" = ${inviterId} ${rowLockClause("update")}`;
 }
 
 /**
@@ -118,7 +120,7 @@ export async function rewardFriendPlan(
     const orderId = first.id;
     if (orderId !== input.orderId) {
       // A refund holds the same row, so it is either seen here or sees the gifts.
-      await tx.$queryRaw`SELECT id FROM billing_orders WHERE id = ${orderId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM billing_orders WHERE id = ${orderId} ${rowLockClause("update")}`;
       const kept = await orderMoneyKept(tx, { id: orderId, code: first.orderCode });
       if (kept <= 0) return undefined;
     }

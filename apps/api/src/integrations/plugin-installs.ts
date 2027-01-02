@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
-import { ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
-import type { PluginMcpServerEntry, PluginRepoFetcher } from "@rakazo/adapters";
+import type { McpOAuthBroker, PluginMcpServerEntry, PluginRepoFetcher } from "@rakazo/adapters";
 import {
   buildMcpCredentialBlob,
   isPluginLoadFault,
-  MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
+  mcpOAuthRequirementMessage,
   persistPreparedSecret,
   pluginPreviewDto,
   pluginSourceErrorMessage,
@@ -70,7 +69,7 @@ type PreparedServer = {
   server: PluginMcpServerEntry;
   stored: Awaited<ReturnType<SecretStore["put"]>> | null;
   index: number;
-  oauth: PluginInstallOAuthInspection;
+  oauth: Awaited<ReturnType<McpOAuthBroker["inspectOAuthRequirements"]>>;
 };
 
 /**
@@ -100,9 +99,7 @@ async function loadPlugin(
     );
   }
   if (digest !== undefined && plugin.digest !== digest && plugin.legacyDigest !== digest) {
-    throw new ORPCError("CONFLICT", {
-      message: "Plugin content changed; preview and confirm again",
-    });
+    throw new ClientError("CONFLICT", "Plugin content changed; preview and confirm again");
   }
   return plugin;
 }
@@ -315,7 +312,7 @@ async function addServerRows(
         ...(oauth.oauthClientRequired
           ? {
               healthStatus: "error",
-              healthMessage: MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
+              healthMessage: mcpOAuthRequirementMessage(oauth.unsupportedAuthMethods),
               healthCheckedAt: new Date(),
             }
           : {}),
@@ -448,14 +445,13 @@ export async function installPlugin(
   signal?: AbortSignal,
 ): Promise<CapabilityInstall> {
   if (input.credential || Object.keys(input.config).length) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "Plugin credentials must be configured per MCP server after installation",
-    });
+    throw new ClientError(
+      "BAD_REQUEST",
+      "Plugin credentials must be configured per MCP server after installation",
+    );
   }
   if (!input.pluginDigest) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "Preview and confirm the plugin before installing",
-    });
+    throw new ClientError("BAD_REQUEST", "Preview and confirm the plugin before installing");
   }
   const organizationId = input.organization
     ? await requireManagedOrganizationId(deps.prisma, actor)
@@ -464,13 +460,9 @@ export async function installPlugin(
   const policy = await deps.previewPolicy?.(plugin);
   const parts = availableParts(plugin, input.pluginParts ?? ["connector", "skills"]);
   if (plugin.workflow?.server && parts.includes("skills") && !parts.includes("connector"))
-    throw new ORPCError("BAD_REQUEST", {
-      message: "Connect the workflow server before adding its skills.",
-    });
+    throw new ClientError("BAD_REQUEST", "Connect the workflow server before adding its skills.");
   if (!parts.length) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "Plugin has no supported skills or MCP servers",
-    });
+    throw new ClientError("BAD_REQUEST", "Plugin has no supported skills or MCP servers");
   }
   const servers = parts.includes("connector") ? plugin.mcpServers : [];
   await requirePluginPartsAllowed(deps.prisma, actor, organizationId, parts);
@@ -506,7 +498,7 @@ export async function installPlugin(
               }),
           );
           if (installed) {
-            throw new ORPCError("CONFLICT", { message: "This plugin is already installed" });
+            throw new ClientError("CONFLICT", "This plugin is already installed");
           }
           const everywhere = {
             spaceId: scope.spaceId,
@@ -782,7 +774,7 @@ export async function setPluginParts(
     (existing.organizationId &&
       existing.organizationId !== (await managedOrganizationId(deps.prisma, actor)))
   )
-    throw new ORPCError("NOT_FOUND", { message: "Plugin is not installed" });
+    throw new ClientError("NOT_FOUND", "Plugin is not installed");
   if (!input.parts.length) return null;
   const existingConfig = installConfig(existing, "reject");
   const current = installedPluginParts(existingConfig);
@@ -799,9 +791,10 @@ export async function setPluginParts(
   const parts = [...current.filter((part) => !removing.includes(part)), ...added];
   const workflow = plugin?.workflow ?? PluginPreviewSchema.safeParse(existingConfig).data?.workflow;
   if (workflow?.server && parts.includes("skills") && !parts.includes("connector"))
-    throw new ORPCError("BAD_REQUEST", {
-      message: "This workflow needs its connector. Remove its skills first.",
-    });
+    throw new ClientError(
+      "BAD_REQUEST",
+      "This workflow needs its connector. Remove its skills first.",
+    );
   if (!parts.length) return null;
   const servers = plugin && added.includes("connector") ? plugin.mcpServers : [];
   return withPreparedServers(deps, actor, servers, signal, async (prepared) => {
@@ -818,7 +811,7 @@ export async function setPluginParts(
           where: { ...personalOrManagedOrganizationItemIn(actor, managedId), id: existing.id },
           include: { availableIn: AVAILABILITY_SELECT },
         });
-        if (!install) throw new ORPCError("NOT_FOUND", { message: "Plugin is not installed" });
+        if (!install) throw new ClientError("NOT_FOUND", "Plugin is not installed");
         // A Space that allows the plugin allows its servers, so new ones need each such owner.
         if (servers.length) {
           const key = spaceToolKey("capability", install.id);
@@ -831,7 +824,7 @@ export async function setPluginParts(
         const config = installConfig(install, "reject");
         const locked = installedPluginParts(config);
         if (locked.length !== current.length || locked.some((part) => !current.includes(part)))
-          throw new ORPCError("CONFLICT", { message: "Plugin changed. Reload and try again" });
+          throw new ClientError("CONFLICT", "Plugin changed. Reload and try again");
         const skillsToAdd = added.includes("skills") ? plugin?.skills : null;
         if (skillsToAdd) await assertSkillNamesFree(tx, actor, skillsToAdd, install);
         if (removing.includes("connector")) {

@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import { errorMessage } from "@rakazo/core";
 import { Client, escapeIdentifier, escapeLiteral } from "pg";
 import { appliedMigrations } from "./deferred-migrations.js";
 
@@ -87,7 +88,7 @@ export async function withUpdateCopy(
         if (error instanceof Error && Reflect.get(error, "code") === DISK_FULL)
           throw new UpdateNeedsDiskSpaceError({ cause: error });
         // Nothing a person could fix, so refusing would lock them out: update without the copy.
-        const reason = error instanceof Error ? error.message : "unknown error";
+        const reason = errorMessage(error, "unknown error");
         process.stderr.write(`WARNING: updating without a copy of the data: ${reason}\n`);
       }
     }

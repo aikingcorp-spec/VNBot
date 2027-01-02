@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+
+import { createHmac, randomBytes, randomInt } from "node:crypto";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import {
   readRateLimit,
   reserveRateLimit,
@@ -9,6 +11,7 @@ import {
 } from "../../account/rate-limit.js";
 import type { PrismaClient } from "../../database/client.js";
 import { Prisma } from "../../database/client.js";
+import { rowLockClause } from "../../database/row-locks.js";
 import { runAsSystem, runAsSystemInTransaction } from "../../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "../billing.js";
 import { eligibleTrialIdentity, trialGrantHashesEnabled } from "./trial-identity.js";
@@ -74,7 +77,7 @@ export function verifyPhoneVerificationCodeHash(
   const actual = Buffer.from(actualHex, "hex");
   const expected = Buffer.from(expectedHash, "hex");
   if (actual.length === 0 || actual.length !== expected.length) return false;
-  return timingSafeEqual(actual, expected);
+  return secretEquals(actual, expected);
 }
 
 type TrialLimitRefusal = { ok: false; reason: "trial_limited"; reference: string };
@@ -387,7 +390,7 @@ export async function verifyPhoneAndGrantTrial(
           AND "verifiedAt" IS NULL
         ORDER BY "createdAt" DESC
         LIMIT 1
-        FOR UPDATE
+        ${rowLockClause("update")}
       `);
 
       const challengeId = locked[0]?.id;

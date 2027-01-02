@@ -766,7 +766,7 @@ describe("createJobReconciler", () => {
       { id: "bot-1", name: "Researcher" },
       "Finished.",
       "result",
-      { forceUnread: false },
+      { failed: false },
     );
     expect(prisma.run.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -847,7 +847,7 @@ describe("createJobReconciler", () => {
       { id: "bot-1", name: "Researcher" },
       "Tuesday afternoon works.",
       "result",
-      { forceUnread: false },
+      { failed: false },
     );
   });
 
@@ -892,7 +892,7 @@ describe("createJobReconciler", () => {
       { id: "bot-1", name: "Researcher" },
       stuckText,
       "result",
-      { forceUnread: true },
+      { failed: false },
     );
   });
 
@@ -942,7 +942,7 @@ describe("createJobReconciler", () => {
       { id: "bot-1", name: "Researcher" },
       "Tuesday afternoon works.",
       "result",
-      { forceUnread: false },
+      { failed: false },
     );
   });
 
@@ -988,7 +988,7 @@ describe("createJobReconciler", () => {
       { id: "bot-1", name: "Researcher" },
       "Checking calendars…",
       "status",
-      { forceUnread: false },
+      { failed: false },
     );
   });
 
@@ -1040,7 +1040,7 @@ describe("createJobReconciler", () => {
         ? delegatedRequestFailedText(locale, stuckWorkStatusMessages()[0] ?? "")
         : stuckWorkStatusMessages()[0],
       "status",
-      status === "failed" ? { forceUnread: true, failed: true } : { forceUnread: true },
+      { failed: status === "failed" },
     );
     expect(prisma.message.findMany).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ runId: expect.anything() }) }),

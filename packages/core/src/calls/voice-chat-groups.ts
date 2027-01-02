@@ -1,5 +1,6 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import { isSecretAskBlock } from "../asks/ask-kind.js";
+import { isToolQuestionOpen } from "../messages/interactive-card-state.js";
 import { sliceWellFormed } from "../primitives/utf8.js";
 import { isApprovalAskBlock } from "../runs/action-approval.js";
 import { speechFromBlocks } from "./speech-text.js";
@@ -141,12 +142,14 @@ function needsOwnPlace(message: VoiceChatMessage, ended: boolean): boolean {
     if (block.kind === "ask")
       return (
         block.status !== "answered" &&
+        !block.expired &&
+        !block.dismissed &&
         (ended || isApprovalAskBlock(block) || isSecretAskBlock(block))
       );
     if (block.kind === "choice") return ended && block.answerId === undefined;
     if (block.kind === "app_connect") return block.status === "pending";
     if (block.kind === "mcp_approval") return (block.status ?? "pending") === "pending";
-    return block.kind === "tool_question" && block.status === "pending";
+    return isToolQuestionOpen(block);
   });
 }
 

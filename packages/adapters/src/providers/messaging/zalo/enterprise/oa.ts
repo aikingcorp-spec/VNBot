@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { createHash, timingSafeEqual } from "node:crypto";
+
+import { createHash } from "node:crypto";
 import { retry } from "@rakazo/core";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import { fields, media, responseFields, str, timestamp, upload } from "./common.js";
 import type { Credentials, Emit, Send } from "./protocol.js";
 import { ChannelFailure, Inbound, splitText } from "./protocol.js";
@@ -26,7 +28,7 @@ export function verifyWebhook(raw: Buffer, signature: string, account: Account, 
     .update(str(body.timestamp))
     .update(account.oaSecret)
     .digest();
-  if (!timingSafeEqual(expected, Buffer.from(hex, "hex"))) return;
+  if (!secretEquals(expected, Buffer.from(hex, "hex"))) return;
   const name = str(body.event_name);
   const self = name.startsWith("oa_send_");
   if (!self && !name.startsWith("user_send_")) return null;

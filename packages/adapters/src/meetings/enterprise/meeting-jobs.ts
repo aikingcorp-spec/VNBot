@@ -23,7 +23,7 @@ export const SESSION_ACTIONS = [
 export function workJob(scope: SessionScope, action: JobAction, availableAt = new Date()): Job {
   const { id: sessionId, connectionId, spaceId } = scope;
   return {
-    // A worker from the previous release only handles deployment meetings.
+    // compat-shim(after v0.7.2): older workers only handle deployment meetings.
     name: connectionId ? "meeting.connection-work" : "meeting.work",
     payload: { sessionId, action, ...(connectionId && { connectionId, spaceId }) },
     availableAt,

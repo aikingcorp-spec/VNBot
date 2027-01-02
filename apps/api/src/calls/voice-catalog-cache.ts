@@ -19,7 +19,9 @@ export function createVoiceCatalogCache(ttlMs = VOICE_CATALOG_TTL_MS) {
   async function get<T>(
     actor: Pick<Actor, "userId" | "spaceId">,
     catalogId: string | null,
-    selection: ["voices", string, string, string | undefined, string?] | ["models", string],
+    selection:
+      | ["voices", string, string, string | undefined, string?, string?]
+      | ["models", string],
     load: () => Promise<T>,
   ): Promise<T> {
     // Reconnecting replaces the backing record. Only the router's deployment voice has no record.

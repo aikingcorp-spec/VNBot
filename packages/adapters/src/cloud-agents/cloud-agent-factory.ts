@@ -17,6 +17,8 @@ export interface CloudAgentConnection {
   provider: CloudAgentProvider;
   /** Opaque credential binding. Rotation fails closed for existing agents. */
   key: string;
+  /** Opaque per-session grant digest for connections whose idempotency keys are scoped to one OAuth session. */
+  grant?: string;
   /** A user's own environment, disclosed for consent; a new one asks again. */
   baseUrl?: string;
   /** Only the offline emulator may be available in every Space. */

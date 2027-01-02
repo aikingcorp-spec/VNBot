@@ -11,6 +11,7 @@ import {
   BACKGROUND_HELPER_TRIGGER,
   containsSecret,
   MISSING_TOOL_FINAL_RESPONSE_ERROR,
+  MODEL_CREDITS_EXHAUSTED_ERROR,
   MODEL_SIGN_IN_EXPIRED_ERROR,
   normalizeRunError,
   parseModelFallbackFailure,
@@ -258,7 +259,7 @@ export async function failRun(
       { id: bot.id, name: bot.name },
       delegatedRequestFailedText(userLocale, message),
       "status",
-      { forceUnread: true, failed: true },
+      { failed: true },
     ).catch((returnError) => getLogger().error("bot message failure return", returnError));
   }
   if (run.trigger === BACKGROUND_HELPER_TRIGGER) {
@@ -288,8 +289,9 @@ export async function failRun(
   // A chat continuation answers steering; it does not rerun the scheduled task.
   const retrying = await scheduleRoutineRetry(deps, run, error);
   if (!failed.continuationRunId && !retrying) await finishFailedRun(ctx, message);
-  // The user's own model connection failing, or a spent allowance, is theirs to fix; a retry
-  // still due gets its chance first.
+  // The user's own model connection failing, a spent allowance or their own computer provider
+  // account being refused is theirs to fix; a retry still due gets its chance first. Only the
+  // account the person connected pauses a routine: the deployment's own account is not theirs.
   if (
     run.trigger === "routine" &&
     run.routineId &&
@@ -299,6 +301,8 @@ export async function failRun(
         error instanceof ModelAccountError ||
         error instanceof ModelOutputError)) ||
       error instanceof SandboxAllowanceUsedError ||
+      message === MODEL_CREDITS_EXHAUSTED_ERROR ||
+      (error instanceof SandboxProviderAccountError && error.ownAccount) ||
       error instanceof SandboxDiskTooLargeError ||
       computerNeedsRecovery(error))
   ) {

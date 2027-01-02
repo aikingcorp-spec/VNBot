@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { BillingOrder, CompanyInvoiceRequest, SavedInvoiceDetails } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { orderFullyRefunded, Prisma, runAsSystem } from "@rakazo/db";
+import { orderFullyRefunded, Prisma, rowLockClause, runAsSystem } from "@rakazo/db";
 
 export async function saveInvoiceDetails(
   prisma: PrismaClient,
@@ -18,7 +19,7 @@ export async function saveInvoiceDetails(
         SELECT status FROM billing_orders
         WHERE id = ${orderId} AND "organizationId" = ${organizationId}
           AND (status IN ('paid', 'underpaid') OR (status = 'pending' AND "expiresAt" > CURRENT_TIMESTAMP))
-        FOR UPDATE`;
+        ${rowLockClause("update")}`;
       if (!order) throw unavailable();
       const [closed] = await tx.$queryRaw<{ orderId: string }[]>`
         SELECT "orderId" FROM billing_accounting_records a
@@ -70,11 +71,11 @@ export function markInvoiceIssued(prisma: PrismaClient, orderCode: string, actor
       const [live] = await tx.$queryRaw<{ id: string; organizationId: string }[]>`
         SELECT id, "organizationId" FROM billing_orders
         WHERE "orderCode" = ${orderCode} AND status = 'paid'
-        FOR UPDATE`;
+        ${rowLockClause("update")}`;
       // Keep the invoice-edit lock order, including when the original order was deleted.
       const [record] = await tx.$queryRaw<{ orderId: string; issuedAt: Date | null }[]>`
         SELECT "orderId", "issuedAt" FROM billing_accounting_records
-        WHERE "orderCode" = ${orderCode} FOR UPDATE`;
+        WHERE "orderCode" = ${orderCode} ${rowLockClause("update")}`;
       if (!record) return undefined;
       if (record.issuedAt) return { organizationId: live?.organizationId, changed: false };
       // Recording a refund holds the same accounting record.

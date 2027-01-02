@@ -13,6 +13,7 @@ import {
   createLifecycleEmailSender,
   createMediaGenerationProvider,
   createMeetingServices,
+  createModelOAuthLogin,
   createPaymentWalletProvider,
   createPluginMarketplace,
   createPushDelivery,
@@ -40,6 +41,7 @@ import {
   RunStarter,
   remoteConnectorHostname,
   resolveDeploymentModel,
+  resumeCreditPausedRoutines,
   runHostingMode,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
@@ -47,6 +49,7 @@ import {
   UserDevices,
   verifyModelServesAgents,
 } from "@rakazo/adapters";
+import type { AuthEnv } from "@rakazo/auth";
 import {
   createAuth,
   emailCopyAvailable,
@@ -94,6 +97,7 @@ import { createScreenControl, createScreenPlanner, ownVoiceKey } from "./calls/s
 import { createSpeechSummarizer } from "./calls/speech-summary.js";
 import { startHomeCleanup } from "./computers/home-cleanup.js";
 import { localSignupAdmitter } from "./computers/local-settings.js";
+import { sweepExpiredArtifactUploadParts } from "./content/artifact-chunked-uploads.js";
 import { appUserDevices, botUserDevicesFor } from "./devices/app-user-devices.js";
 import { apiEmail, emailErrorLogger, verifiedEmailRequired } from "./email/email.js";
 import { lifecycleEmailScheduler } from "./email/lifecycle-email.js";
@@ -122,6 +126,7 @@ import { createAppTriggerService } from "./webhooks/webhook.js";
 export type CreateAppOverrides = Partial<AppEnv> &
   AppTestOverrides &
   Omit<ConnectorRuntimeOverrides, "network" | "connectors" | "personalIntegrationKey"> & {
+    passwordHasher?: AuthEnv["passwordHasher"];
     phoneVerification?: PhoneVerificationSender;
   };
 
@@ -137,6 +142,8 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     phoneVerification: phoneVerificationOverride,
     remoteConnectors,
     modelConnectionFetch,
+    passwordHasher,
+    modelOAuthFetch,
     pluginRepoFetcher,
     pluginMarketplaceRead,
     logger: loggerOverride,
@@ -245,9 +252,16 @@ export async function startApiServices(overrides: CreateAppOverrides) {
       unreferencedMachines: machineCleanupRecords(jobs),
       remoteDiskHome: home instanceof RemoteDiskAgentHomeStore ? home : undefined,
     }));
-  const memoryProviders = new SpaceMemoryProviderResolver(prisma, secrets);
-  const oauthLogins = new PiOAuthLogins<ModelCredential>(undefined, { prisma, secrets }, (ended) =>
-    recordSignInEnded(analytics, ended),
+  const memoryProviders = new SpaceMemoryProviderResolver(
+    prisma,
+    secrets,
+    env.mcpAllowPrivateEndpoint,
+    events,
+  );
+  const oauthLogins = new PiOAuthLogins<ModelCredential>(
+    modelOAuthFetch ? createModelOAuthLogin({ fetch: modelOAuthFetch }) : undefined,
+    { prisma, secrets },
+    (ended) => recordSignInEnded(analytics, ended),
   );
   const artifacts = createArtifactStore(env.dataDir, prisma);
   const memory = new MarkdownMemoryStore(prisma);
@@ -304,6 +318,17 @@ export async function startApiServices(overrides: CreateAppOverrides) {
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider();
   const outbox = { prisma, jobs, email: email === localEmailEmulator ? undefined : email };
+  const scheduleLifecycleEmail =
+    lifecycleEmailKinds.length > 0
+      ? lifecycleEmailScheduler({
+          kinds: lifecycleEmailKinds,
+          prisma,
+          jobs,
+          webOrigin: env.webOrigin,
+          origin: env.authUrl,
+          secret: env.authSecret,
+        })
+      : undefined;
   const accountingNotices = createAccountingNotices(outbox, env.billingAccountingEmail);
   const billing = billingProvider
     ? createBillingService({
@@ -321,17 +346,11 @@ export async function startApiServices(overrides: CreateAppOverrides) {
         partnerProgram,
         jobs,
         accountingNotices,
-        scheduleLifecycleEmail:
-          lifecycleEmailKinds.length > 0
-            ? lifecycleEmailScheduler({
-                kinds: lifecycleEmailKinds,
-                prisma,
-                jobs,
-                webOrigin: env.webOrigin,
-                origin: env.authUrl,
-                secret: env.authSecret,
-              })
-            : undefined,
+        scheduleLifecycleEmail,
+        onCreditsAdded: (organizationId) =>
+          resumeCreditPausedRoutines({ prisma, events, jobs }, organizationId).then(
+            () => undefined,
+          ),
       })
     : undefined;
   const modelCreditsEnabled = billing?.modelCreditsEnabled ?? false;
@@ -373,6 +392,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: env.expoAccessToken,
+    pushPreviewsEnabled: env.pushPreviewsEnabled,
     apnsVoip: env.apnsVoip,
     notifications: notificationsOverride,
   });
@@ -431,6 +451,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     analytics,
     partnerProgram,
     passwordAuth: env.passwordAuth,
+    passwordHasher,
     emailCodeOnly: env.emailCodeOnly,
     breachedPasswordCheck: env.breachedPasswordCheck,
     oidc: env.oidc,
@@ -471,6 +492,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
                 email,
                 origin: env.authUrl,
                 secret: env.authSecret,
+                schedule: scheduleLifecycleEmail,
                 onError: emailErrorLogger("welcome email delivery failed"),
               },
               userId,
@@ -689,6 +711,12 @@ export async function startApiServices(overrides: CreateAppOverrides) {
       await remoteRegistry.revokeMember(subject);
     };
   }
+  const stopExpiredUploadPartCleanup = startPeriodicSweep(
+    async (signal) => {
+      await sweepExpiredArtifactUploadParts({ prisma, artifacts })(signal);
+    },
+    (error) => getLogger().error("expired artifact upload part sweep failed", error),
+  );
   const stopExpiringSignInNotices = startPeriodicSweep(
     notifyExpiringModelSignIns({ prisma, secretStore: secrets, events, notifications }),
     (error) => getLogger().error("expiring model sign-in notice sweep failed", error),
@@ -884,6 +912,7 @@ export async function startApiServices(overrides: CreateAppOverrides) {
     stopBillingSweeps,
     stopOrganizationDeletions,
     stopExpiringSignInNotices,
+    stopExpiredUploadPartCleanup,
     reconciler,
     oauthTokenUpgrade,
     mcpArgsMove,

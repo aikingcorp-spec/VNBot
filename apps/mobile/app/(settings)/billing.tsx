@@ -262,7 +262,13 @@ export default function BillingScreen() {
         )}
         {endsAt ? (
           <SettingsRow
-            title={status.cancelAtPeriodEnd ? t`Ends` : t`Free until`}
+            title={
+              status.cancelAtPeriodEnd
+                ? t`Ends`
+                : status.state === "trialing"
+                  ? t`Trial ends`
+                  : t`Free until`
+            }
             value={formatDate(endsAt)}
           />
         ) : status.access && status.currentPeriodEndsAt ? (
@@ -332,6 +338,7 @@ export default function BillingScreen() {
           {endTrial ? (
             <SettingsRow
               title={t`Start plan now`}
+              chevron="right"
               disabled={pending}
               onPress={() =>
                 Alert.alert(

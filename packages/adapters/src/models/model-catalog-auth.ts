@@ -18,10 +18,7 @@ import type {
   CodexLiveCatalog,
   CodexLiveReadOptions,
 } from "../runtime/pi/models/pi-codex-catalog.js";
-import {
-  codexLiveAvailability,
-  codexLiveListsModel,
-} from "../runtime/pi/models/pi-codex-catalog.js";
+import { codexLiveAuthError, codexLiveListsModel } from "../runtime/pi/models/pi-codex-catalog.js";
 import type { CatalogReads } from "../runtime/pi/models/pi-live-catalog.js";
 import {
   liveCatalogEntry,
@@ -575,20 +572,12 @@ export async function prepareStoredModelAuth(
     // A secret that decrypts but does not parse is as unreadable as a corrupt one.
     return { ref: secret.ciphertext, auth: { status: "unreadable" } };
   }
-  if (
-    live &&
-    provider === CHATGPT_OAUTH_PROVIDER &&
-    (message || isCatalogModelChoice(provider, modelId))
-  ) {
-    const available = await codexLiveAvailability(
+  if (live && (message || isCatalogModelChoice(provider, modelId))) {
+    message = await codexLiveAuthError(
       live,
-      userId,
-      parseModelSecret(plaintext),
-      modelId,
+      { userId, provider, secret: parseModelSecret(plaintext), modelId, staticError: message },
       liveOpts,
     );
-    if (available !== undefined)
-      message = available ? undefined : UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE;
   }
   return {
     ref: secret.ciphertext,

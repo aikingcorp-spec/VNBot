@@ -20,6 +20,7 @@ import {
   composerDraftKey,
   isPeerReceiptBlocks,
   isPendingSendMessage,
+  isRunningHelperCard,
   isToolActivityBlock,
   messageAuthorName,
   otherAuthor,
@@ -283,7 +284,9 @@ export const MessageView = memo(function MessageView({
     firstTextIndex !== -1 ||
     message.blocks.some((block) => block.kind === "feedback_receipt" || block.kind === "products");
   const hoverAnchorIndex =
-    firstTextIndex === -1 ? blocks.findIndex((block) => block.kind === "ask") : firstTextIndex;
+    firstTextIndex === -1
+      ? blocks.findIndex((block) => block.kind === "ask")
+      : blocks.findLastIndex((block) => block.kind === "text");
   const peerReceipt = isPeerReceiptBlocks(message.blocks);
   const markdown = useUserMarkdown(message.role === "user" && !pointPanel ? blocks : undefined);
   const hoverActions =
@@ -322,12 +325,14 @@ export const MessageView = memo(function MessageView({
               size={22}
             />
           </AvatarDownloadMenu>
-          {speakerName}
+          {/* The outer span keeps wrapped lines on the side of the avatar. */}
+          <span className="wrap-anywhere">
+            <span dir="auto">{speakerName}</span>
+          </span>
         </div>
       ) : author && person ? (
         <div
           className="mb-1.5 flex items-center gap-2 text-body-sm font-semibold tracking-tight"
-          dir="auto"
           style={{ color: person.name }}
         >
           <span
@@ -337,7 +342,9 @@ export const MessageView = memo(function MessageView({
           >
             {accountDisplay(author, author.name).initial}
           </span>
-          {author.name}
+          <span className="wrap-anywhere">
+            <span dir="auto">{author.name}</span>
+          </span>
         </div>
       ) : null}
       {quotesOnly ? (
@@ -506,12 +513,16 @@ export const MessageView = memo(function MessageView({
               )
             )
               return null;
-            const peer = peerExchange?.peerBotName ?? (sent ? block.toBotName : block.fromBotName);
             const peerBotId = sent ? block.toBotId : block.fromBotId;
+            const peer =
+              peerBot(peerBotId)?.name ??
+              memberName?.(peerBotId) ??
+              peerExchange?.peerBotName ??
+              (sent ? block.toBotName : block.fromBotName);
             const count = peerExchange?.count ?? 1;
             const label =
               count > 1
-                ? t`${plural(count, { one: `# message with ${peer}`, other: `# messages with ${peer}` })}`
+                ? plural(count, { one: `# message with ${peer}`, other: `# messages with ${peer}` })
                 : sent
                   ? t`Messaged ${peer}`
                   : t`Message from ${peer}`;
@@ -575,11 +586,9 @@ export const MessageView = memo(function MessageView({
             );
           }
           if (block.kind === "subagent") {
-            const { botId } = message;
-            // A saved running card is a background helper's; a live one belongs to this turn.
             const onStop =
-              botId && !message.id.startsWith("subagent:")
-                ? () => rpc.threads.stopHelper({ botId, messageId: message.id })
+              message.botId && isRunningHelperCard(message)
+                ? () => rpc.threads.stopHelper({ ...artifactTarget, messageId: message.id })
                 : undefined;
             return <SubagentCard key={i} message={message} block={block} onStop={onStop} />;
           }

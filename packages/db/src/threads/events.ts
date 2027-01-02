@@ -22,6 +22,7 @@ import { draftRecordingsOfLease } from "../bots/teaching-recordings.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { createRowId } from "../database/row-id.js";
+import { lockRows } from "../database/row-locks.js";
 import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
@@ -47,7 +48,12 @@ import {
 } from "../spaces/organization-changes.js";
 import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.js";
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
-import { appendEventInTransaction, isActivityEvent } from "./append-event.js";
+import type { AppendEventInput } from "./append-event.js";
+import {
+  appendEventInTransaction,
+  isActivityEvent,
+  transientRunEventsWhere,
+} from "./append-event.js";
 import type { ChatAlerts } from "./chat-alerts.js";
 import { createChatAlerts } from "./chat-alerts.js";
 import { completedRunBlocks, pinRoutineReplyFromRun } from "./completed-reply.js";
@@ -60,7 +66,6 @@ import {
   notifyRealtime,
 } from "./event-stream.js";
 import { readMessageBlocks } from "./message-blocks.js";
-import type { RunLease } from "./messages.js";
 import {
   assertRunCanWriteHistory,
   createThreadMessageInTransaction,
@@ -92,31 +97,12 @@ import {
   releaseUserControl,
 } from "./thread-takeover.js";
 
-export { appendEventInTransaction, THREAD_LOCK_TRANSACTION_OPTIONS };
-
-export interface AppendEventInput {
-  spaceId: string;
-  threadId: string;
-  botId: string;
-  type: ProductEvent["type"];
-  payload: Record<string, unknown>;
-  runId?: string;
-  /** Terminal echo after the run is already cancelled. Every other event stays rejected. */
-  allowCancelledRun?: boolean;
-  /** The executing attempt's lease; a superseded attempt cannot write. Never serialized. */
-  lease?: RunLease;
-}
-
-/** Exact transient lifecycle payloads only: unrelated thread metadata must survive. */
-export function transientRunEventsWhere(): Prisma.EventWhereInput {
-  return {
-    OR: [
-      { type: "thread.progress" },
-      { type: "thread.meta", payload: { equals: { activity: { thinking: true } } } },
-      { type: "thread.meta", payload: { equals: { activity: { thinking: false } } } },
-    ],
-  };
-}
+export {
+  type AppendEventInput,
+  appendEventInTransaction,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
+  transientRunEventsWhere,
+};
 
 export interface ThreadEvents {
   notifyIncomingCalls?(userId: string): Promise<void>;
@@ -226,8 +212,6 @@ export interface SendUserMessageInput {
   prompt: string;
   trigger: "user" | "follow_up" | "webhook" | "messaging";
   clientNonce?: string;
-  /** Other nonces an earlier delivery of the same message may have been stored under. */
-  replayClientNonces?: string[];
   linkMessageToRun?: boolean;
   /** Internal bot sender: enforce both bots' cross-space policy in the write transaction. */
   crossSpaceSenderBotId?: string;
@@ -340,14 +324,12 @@ export async function sendUserMessage(
 ): Promise<SendUserMessageResult> {
   const replay = async (): Promise<SendUserMessageResult | null> => {
     if (!input.clientNonce) return null;
-    const keys = [input.clientNonce, ...(input.replayClientNonces ?? [])].map((clientNonce) => ({
-      threadId_clientNonce: { threadId: input.threadId, clientNonce },
-    }));
-    let message = null;
-    for (const where of keys) message ??= await prisma.message.findUnique({ where });
+    const where = {
+      threadId_clientNonce: { threadId: input.threadId, clientNonce: input.clientNonce },
+    };
+    const message = await prisma.message.findUnique({ where });
     if (!message) {
-      let pruned = null;
-      for (const where of keys) pruned ??= await prisma.prunedMessageNonce.findUnique({ where });
+      const pruned = await prisma.prunedMessageNonce.findUnique({ where });
       return pruned
         ? {
             messageId: pruned.messageId,
@@ -713,7 +695,7 @@ async function finalizeRunOnce(
   );
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const itemScope = routineItems ? await lockRoutineItemScope(tx, input.runId) : undefined;
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: input.threadId });
     let writableRun: Awaited<ReturnType<typeof assertRunCanWriteHistory>>;
     try {
       writableRun = await assertRunCanWriteHistory(tx, input.runId);

@@ -7,6 +7,8 @@ const ERROR_GUIDES: Readonly<Record<string, string>> = {
   [MCP_OAUTH_REDIRECT_MISMATCH]: VNBOT_HELP.mcpRedirect,
 };
 
+export { errorMessage } from "./error-message.js";
+
 /** The `code` an error or response body carries, if any. */
 export function errorCode(error: unknown): unknown {
   return error && typeof error === "object" && "code" in error ? error.code : undefined;

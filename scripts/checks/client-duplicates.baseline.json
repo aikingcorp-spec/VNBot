@@ -2,6 +2,6 @@
   "apps/mobile/app/(settings)/plugin.tsx ↔ apps/web/src/components/integrations/plugin-marketplace.tsx d1e6b7f44890c40d",
   "apps/mobile/components/bots/bot-email.tsx ↔ apps/web/src/components/BotEmailAddressField.tsx 3f07efbe6bd80bd0",
   "apps/mobile/components/cards/OutgoingDraftCard.tsx ↔ apps/web/src/components/messages/OutgoingDraftCard.tsx ad88c42fc5f4adc0",
-  "apps/mobile/components/inbox/inbox-activity.tsx ↔ apps/web/src/pages/space/ActivityList.tsx 8d67d2f4d6d3bd2c",
+  "apps/mobile/components/inbox/inbox-activity.tsx ↔ apps/web/src/pages/space/ActivityList.tsx a3b1190f7b444d87",
   "apps/mobile/components/models/model-role-settings.tsx ↔ apps/web/src/pages/model-settings/ModelRoleSettings.tsx e0f0552d6f5a9558"
 ]

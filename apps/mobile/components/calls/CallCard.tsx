@@ -33,7 +33,7 @@ const START_ATTEMPTS = 20;
 
 /** Fallback until the native call service owns the call. */
 function KeepCallAwake() {
-  useKeepAwake("rakazo-call");
+  useKeepAwake("rakazo-call", { suppressDeactivateWarnings: true });
   return null;
 }
 

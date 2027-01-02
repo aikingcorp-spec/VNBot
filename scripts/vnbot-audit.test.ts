@@ -167,7 +167,7 @@ it("updates the Mac helper binary, packaging check and both ends of its availabi
     'binary: "vnbot-mac-apps"',
   );
   assert.equal(
-    renameProductLine("apps/desktop/scripts/verify-mac-helpers.cjs", "`rakazo-${helper}`"),
-    "`vnbot-${helper}`",
+    renameProductLine("apps/desktop/scripts/verify-mac-helpers.cjs", `\`rakazo-\${helper}\``),
+    `\`vnbot-\${helper}\``,
   );
 });

@@ -11,6 +11,16 @@ set `WEB_PROVIDER=parallel` in `.env` and restart both the API and worker. The s
 then return search excerpts and extracted page markdown through HTTPS MCP at
 `https://search.parallel.ai/mcp`. Search uses Fast mode without an account or API key.
 
+| `WEB_PROVIDER` | Search configuration                                                                                                                                                                 | Page reading      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| `keyless-http` | Default. No key required.                                                                                                                                                            | Local Readability |
+| `parallel`     | [Parallel MCP](https://docs.parallel.ai/integrations/mcp/quickstart) in Fast mode. Set `PARALLEL_API_KEY` for account rate limits and billing. Anonymous requests have lower limits. | Parallel          |
+| `keenable`     | [Keenable MCP](https://docs.keenable.ai). Set `KEENABLE_API_KEY` for higher limits.                                                                                                  | Keenable          |
+| `brave`        | [Brave LLM Context](https://api-dashboard.search.brave.com/documentation/services/llm-context). Set `WEB_SEARCH_API_KEY` to a Brave key.                                             | Local Readability |
+| `exa`          | [Exa Search](https://exa.ai/docs/reference/search). Set `WEB_SEARCH_API_KEY` to an Exa key.                                                                                          | Local Readability |
+| `octen`        | [Octen Search](https://docs.octen.ai/introduction/getting-started/quickstart). Set `WEB_SEARCH_API_KEY` to an Octen key.                                                             | Local Readability |
+| `json`         | Set `WEB_SEARCH_URL` to the exact public HTTPS endpoint and `WEB_SEARCH_API_KEY` to a dedicated search key.           | Local Readability |
+| `searxng`      | [SearXNG](https://docs.searxng.org/dev/search_api.html). Set `WEB_SEARCH_URL` to the instance's exact `/search` URL and enable the JSON response format in SearXNG.                  | Local Readability |
 This option sends search queries and requested page URLs to Parallel, which retrieves pages
 on its servers. Conversation accounting uses an HMAC of internal IDs keyed by
 `ENCRYPTION_KEY` (shared by the API and worker), so deployments with distinct secrets send
@@ -19,13 +29,20 @@ encryption-key fallback also applies here. Anonymous access has service limits; 
 to the bot without switching providers. Per-bot disabled web tools remain disabled. Set
 `WEB_PROVIDER=keyless-http` (or remove the setting) to return to the default.
 
+Choose `json` only for an endpoint that accepts a Bearer-authenticated POST with
+`{"query":"example"}` and returns `{"results":[{"url":"https://example.com/"}]}` or
+`{"results":[]}`. VNBot sends only the query, applies the result limit locally and refuses
+redirects. Leave credentials, query parameters and fragments out of the URL. Model connections
+never supply the key or endpoint.
+
 Use a comma-separated list to try backups in order. For example, set
 `WEB_PROVIDER=parallel,brave,keyless-http` and configure a Brave key in `WEB_SEARCH_API_KEY`.
 Search moves to the next provider after rate limits, temporary HTTP errors, or provider timeouts.
 It also moves on when SearXNG finds nothing and reports that some of its engines failed.
 Page reading follows the configured readers in the same order, with local Readability available
 as a final fallback. Brave uses local Readability for page reading. Each list can include only
-one of Brave, Exa, or Octen because those providers use the same key setting.
+one of Brave, Exa, Octen or JSON because those providers use the same key setting.
+JSON and SearXNG also share one URL setting, so choose only one of them.
 
 Each attempted search service receives the query. Each attempted remote page reader receives
 the URL. A successful empty result ends the search, as do cancellation and permanent errors.
@@ -70,6 +87,9 @@ creates a bank per bot and, for the Shared scope, one per Space. Bank names use 
 Set extraction missions in Hindsight if you want them. To use **Sessions**, enable document text
 storage on Hindsight 1.4 or newer. Leave **Use Sessions** off for banks that only store facts.
 VNBot sends each finished turn when **Learn from conversations** is on.
+On a server with [Session thoughts](https://hindsight.ai/oss/developer/sessions), enabling
+**Use Sessions** also enables **Live thoughts** by default. You can turn suggestions off separately.
+[Review what the session stores](./memory.md) before enabling tool excerpts.
 Bots can still save individual facts when **Learn from conversations** is off.
 Banks under **Recall from banks** are only read. A bank under **Recall from banks**
 must be on the same Hindsight server or Cloud account; an app that runs Hindsight embedded on its
@@ -137,6 +157,7 @@ clients** with the issuer and servers below.
 | Slack                                                       | `https://mcp.slack.com`       | `https://mcp.slack.com`                                                                           | [Slack apps](https://api.slack.com/apps): an app internal to your workspace, with the redirect URL under **OAuth & Permissions** and the user scopes for the tools you want ([guide](https://docs.slack.dev/ai/slack-mcp-server))                                                                                                                                                                                                                                         |
 | HubSpot                                                     | `https://mcp.hubspot.com`     | `https://mcp.hubspot.com`                                                                         | [MCP connectors](https://app.hubspot.com/l/mcp-auth-apps/): **Create MCP connector** ([guide](https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-a-custom-mcp-connector))                                                                                                                                                                                                                                                                      |
 | Asana                                                       | `https://app.asana.com`       | `https://mcp.asana.com`                                                                           | [My apps](https://app.asana.com/0/my-apps): **Create new app**, type **MCP app**, and under **Manage distribution** allow your workspace ([guide](https://developers.asana.com/docs/integrating-with-asanas-mcp-server))                                                                                                                                                                                                                                                  |
+| X                                                           | `https://api.x.com`           | `https://api.x.com`                                                                               | [X Developer Console](https://developer.x.com): create a **Native App** (public PKCE client; leave the secret blank) enrolled in **Pay-per-use** + **Production**, and register the redirect URL ([guide](https://docs.x.com/tools/mcp))                                                                                                                                                                                                                                  |
 
 #### Use one Google client for several services
 
@@ -192,6 +213,13 @@ exact redirect URI shown in VNBot, including the scheme and port. Even on mobile
 callback above. Enter the **App ID** as the client ID and leave the secret blank. For a server
 default, use issuer `https://www.facebook.com/ads` and server `https://mcp.facebook.com`.
 The issuer path matters because other Meta tools use different issuers.
+
+VNBot names the MCP server in each sign-in request (the OAuth `resource` parameter), as the MCP
+specification requires. Some authorization servers take the target from the scopes and refuse a
+`resource` that differs from it, usually with `invalid_target`; Microsoft Entra ID shows
+`AADSTS9010010`. If the MCP server's operator cannot correct the address it advertises, add
+`resource=` with nothing after it to **Authorization parameters** to leave the parameter out.
+The scopes then decide which service the token is for, so check they belong to that MCP server.
 
 Some providers restrict access to approved clients. Check the provider's eligibility rules
 before creating an app. A registration endpoint alone does not guarantee that a provider

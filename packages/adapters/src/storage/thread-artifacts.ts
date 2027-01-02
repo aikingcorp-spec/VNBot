@@ -21,6 +21,7 @@ import {
 import {
   attachmentComputerPath,
   attachmentStoredName,
+  errorMessage,
   inferAttachmentMimeType,
   messageBlockForArtifact,
   validateAttachmentMimeType,
@@ -232,8 +233,12 @@ export function turnMediaLoader(
     if (!selected.length || !store.getBounded) return [];
     context.signal.throwIfAborted();
     const rows = await attachedArtifacts(deps.prisma, selected, context);
-    // One normal upload's worth of data across the entire request, before base64 expansion.
-    let remaining = Math.min(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_BYTES);
+    // Inline audio/video sent directly to a model stays bounded at 10 MiB even when larger uploads are allowed.
+    const INLINE_MODEL_MEDIA_MAX_BYTES = 10 * 1024 * 1024;
+    let remaining = Math.min(
+      deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES,
+      INLINE_MODEL_MEDIA_MAX_BYTES,
+    );
     const media = [];
     for (const file of selected) {
       const row = rows.get(file.artifactId);
@@ -326,6 +331,7 @@ async function materializeThreadFiles(
     // others to copy and the computer's tools working.
     if (fileLimit !== undefined && row.size > fileLimit) {
       materialized.push({ ...metadata, chatOnly: true });
+      getLogger().warn("thread attachment is too large for the computer");
       continue;
     }
     const workspacePath = resolveBotWorkspacePath(
@@ -443,7 +449,7 @@ export async function materializeEarlierFiles(
     } catch (error) {
       if (input.context.signal.aborted) throw error;
       getLogger().warn("earlier thread attachment was not copied to the computer", {
-        reason: error instanceof Error ? error.message : String(error),
+        reason: errorMessage(error),
       });
     }
   }

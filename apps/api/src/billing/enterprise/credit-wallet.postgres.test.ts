@@ -63,6 +63,7 @@ dbTests("gifted and bought computer credits", () => {
   let db: ReturnType<typeof createDb>;
   let prisma: PrismaClient;
   let service: ReturnType<typeof createBillingService>;
+  const onCreditsAdded = vi.fn<(organizationId: string) => void>();
   let dir: string;
   let tenants = 0;
 
@@ -103,6 +104,7 @@ dbTests("gifted and bought computer credits", () => {
     dir = await mkdtemp(join(tmpdir(), "credit-wallet-"));
     service = createBillingService({
       prisma,
+      onCreditsAdded,
       provider: sepay,
       sandbox,
       webOrigin: "https://app.vnbot.test",
@@ -330,6 +332,7 @@ dbTests("gifted and bought computer credits", () => {
     expect(await balance(id)).toMatchObject({ bought: 0 });
     expect(await pay(order.code, 400, 42)).toMatchObject({ outcome: "credits", credits: 100 });
     expect(await pay(order.code, 400, 42)).toMatchObject({ granted: false });
+    expect(onCreditsAdded.mock.calls.filter(([org]) => org === id)).toHaveLength(1);
     expect(await balance(id)).toEqual({ plan: 200, gift: 0, bought: 100 });
     const after = await prisma.billingAccount.findUniqueOrThrow({ where: { organizationId: id } });
     expect(after).toEqual(before);

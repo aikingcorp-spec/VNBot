@@ -5,6 +5,7 @@ import {
   TemplateCatalogSchema,
 } from "@rakazo/contracts";
 import { catalogDependencyErrors } from "../src/bots/validate-template-release.js";
+import { errorMessage } from "../src/primitives/user-error.js";
 import { hasMixedOneShotSchedule, nextCronDateAcrossStrict } from "../src/routines/schedule.js";
 
 function validate(path: string) {
@@ -83,9 +84,7 @@ try {
     detail ??
       (error instanceof SyntaxError
         ? "JSON sai cú pháp."
-        : error instanceof Error
-          ? error.message
-          : "Không đọc được dữ liệu."),
+        : errorMessage(error, "Không đọc được dữ liệu.")),
   );
   process.exitCode = 1;
 }

@@ -121,7 +121,7 @@ async function buildBotExport(
       deps.prisma.routine.findMany({
         where: { ...where, id: { in: ids }, AND: [routineActorVisibleWhere(actor.userId)] },
         orderBy: { id: "asc" },
-        select: { name: true, prompt: true, crons: true, timezone: true },
+        select: { name: true, prompt: true, crons: true, timezone: true, endsAt: true },
       }),
     budget.spend,
     signal,
@@ -137,7 +137,10 @@ async function buildBotExport(
       avatarSet: resolveBotAvatarSet(bot.avatarSet),
     },
     memory,
-    routines,
+    routines: routines.map(({ endsAt, ...routine }) => ({
+      ...routine,
+      endsAt: endsAt?.toISOString() ?? null,
+    })),
   };
   // The import sends only these fields. Files and history can only add leftOut markers.
   const projection = RakazoBotImportSchema.safeParse({ ...setup, leftOut: [] });

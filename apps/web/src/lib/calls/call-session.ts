@@ -48,8 +48,18 @@ import { errorText, runErrorSummary } from "../query/user-error";
 import { callAutoLanguage } from "./call-language-preference.js";
 import { pickUp } from "./call-pickup.js";
 import { replyFinished, thenSay } from "./call-reply.js";
+import { callIdentity, isLeavingSession, registerCallRuntimeHooks } from "./call-runtime-hooks";
 import type { CallApproval, StartCallOptions } from "./call-state.js";
-import { approvalUpdate, latestCallReply } from "./call-thread.js";
+
+export {
+  endCallBeforeSignOut,
+  forgetSignedInUser,
+  isLeavingSession,
+  sessionChangedUnderPage,
+  syncCallIdentity,
+} from "./call-runtime-hooks";
+
+import { approvalUpdate, latestCallReply, secretAskPrompt } from "./call-thread.js";
 import {
   dictation as composerDictation,
   callDictation as dictation,
@@ -58,17 +68,12 @@ import {
 } from "./dictation.js";
 import type { LiveVoiceClient } from "./live-voice-client.js";
 import { claimVoiceMicrophone } from "./meeting-microphone.js";
-import { publishSignedInUser, watchOtherTabs } from "./signed-in-user.js";
 import { speaker } from "./tts.js";
 import { consentDeclined, ensureVoiceConsent } from "./voice-consent";
 
 let native: NativeVoice | null = null;
 let nativeLease: ReturnType<typeof setInterval> | null = null;
 let nativeLeaseController: AbortController | null = null;
-/** The signed-in user this page belongs to; undefined until the session first resolves. */
-let identity: string | null | undefined;
-/** The page is being left for a new session: an answer arriving before it unloads starts nothing. */
-let leaving = false;
 /** Shared by every message this call sends, so the thread can group one call's exchange. */
 let callId = "";
 /** The Space the call's chat is in and its pinned RPC client, set by `startCall`. */
@@ -96,10 +101,7 @@ type CallTurnReceipt =
   | Awaited<ReturnType<RpcClient["threads"]["send"]>>;
 /** The chat the call began in; a turn is refused once the bot moves this person to another. */
 let callThread = createCallThreadGuard({ onFeedLost: () => undefined });
-let feed: {
-  controller: AbortController;
-  load: () => Promise<ThreadSnapshot | null>;
-} | null = null;
+let feed: ReturnType<typeof watchCallThread>["feed"] | null = null;
 /** Every bot message already spoken this call: a streaming message updates many times. */
 const spokenMessageIds = new Set<string>();
 /** The reply's sentences already said while its run was still writing it. */
@@ -160,7 +162,7 @@ export const callClock = {
 };
 
 export function startCall(call: StartCallOptions): void {
-  if (leaving) return;
+  if (isLeavingSession()) return;
   endCall();
   if (composerDictation.state.status === "listening") composerDictation.stop("cancel");
   prepareCallAudio();
@@ -397,8 +399,18 @@ export function startCall(call: StartCallOptions): void {
               onUpdate: ({ exchange, ...patch }) => {
                 if (!state) return;
                 if (patch.connectedAt) settleAnswered(true);
+                const waitingSecret = pendingCallSecretAsk(thread);
+                const caption =
+                  waitingSecret &&
+                  (patch.connectedAt !== undefined ||
+                    patch.phase === "listening" ||
+                    patch.caption === "")
+                    ? secretAskPrompt()
+                    : patch.caption;
                 set({
                   ...patch,
+                  ...(caption !== undefined ? { caption } : {}),
+                  ...(waitingSecret ? { heard: "" } : {}),
                   ...(exchange ? { exchanges: [...state.exchanges, exchange] } : {}),
                 });
                 // The bot hung up while the live voice was still talking.
@@ -410,7 +422,7 @@ export function startCall(call: StartCallOptions): void {
           })
           .catch(() => fallback());
       // Nothing listens, answers or connects until the voice's service is agreed to.
-      void ensureVoiceConsent(spaceId, undefined, signal, identity ?? undefined, "live").then(
+      void ensureVoiceConsent(spaceId, undefined, signal, callIdentity() ?? undefined, "live").then(
         connect,
         (error) => {
           if (!signal.aborted && !consentDeclined(error)) toast.error(t`Could not start the call`);
@@ -512,12 +524,6 @@ function dropCall(): void {
   }
 }
 
-/** Set once the session changed under this page; a pending sign-out then reloads instead. */
-let sessionChangedHere = false;
-export function sessionChangedUnderPage(): boolean {
-  return sessionChangedHere;
-}
-
 /** The session is already gone: end the call without a hang-up the old user can no longer send. */
 function endCallSignedOut(): void {
   sessionEpoch += 1;
@@ -526,51 +532,15 @@ function endCallSignedOut(): void {
 }
 
 /**
- * The session changed under this page: end the call here, then load a fresh page so nothing
- * from the old session, such as a pending call start or a queued request, survives.
- */
-function reloadForNewSession(): void {
-  endCallSignedOut();
-  // A sign-out still waiting to send must not send it with the new session's cookie.
-  sessionChangedHere = true;
-  // Already leaving, for example signing out: that page load is fresh too.
-  if (leaving) return;
-  leaving = true;
-  window.location.reload();
-}
-
-/**
  * Hangs up while the session still exists, waiting at most `CALL_HANG_UP_WAIT_MS` for pending
  * sends and hang-ups. Hang-ups still queued after that are dropped: by the time they run, the
  * cookie they send may belong to no one or to another user. The page is left right after.
  */
-export async function endCallBeforeSignOut(): Promise<void> {
-  leaving = true;
+async function hangUpBeforeSignOut(): Promise<void> {
   composerDictation.stop("cancel");
   endCall();
   await callSends.closesSettled();
   sessionEpoch += 1;
-}
-
-/** The page is being left for a new session: nothing more may be sent for the old one. */
-export function isLeavingSession(): boolean {
-  return leaving;
-}
-
-/** A call belongs to the signed-in user: when that user changes or signs out, the page reloads. */
-export function syncCallIdentity(userId: string | null): void {
-  const previous = identity;
-  if (previous === userId) return;
-  identity = userId;
-  publishSignedInUser(userId);
-  if (typeof previous === "string") reloadForNewSession();
-  else if (userId !== null) watchOtherTabs(() => identity, reloadForNewSession);
-}
-
-/** This page signed out and leaves on its own: other tabs reload, this one does not. */
-export function forgetSignedInUser(): void {
-  identity = null;
-  publishSignedInUser(null);
 }
 
 export function toggleMute(): void {
@@ -582,7 +552,7 @@ export function toggleMute(): void {
     return;
   }
   if (liveMode) {
-    liveClient?.setMuted(muted);
+    liveClient?.setMuted(Boolean(muted || pendingCallSecretAsk(thread)));
     return;
   }
   if (muted) {
@@ -611,7 +581,7 @@ function watchThread(botId: string) {
     onEvent: (event) => {
       // The bot hung up: speak the farewell it wrote and stop there — the rest of its
       // work lands in the thread as chat, which the caller is no longer listening to.
-      if (event.type !== "thread.call.ended" || event.payload.callId !== callId) return;
+      if (event.type !== "thread.call.ended" || event.payload.callId !== feedCallId) return;
       if (ending.current.kind === "bot_ended") return;
       ending.botEnded();
       if (liveMode && liveOnly) {
@@ -657,7 +627,8 @@ function speakFarewell(payload: Record<string, unknown>) {
 }
 
 export async function answerCallApproval(approval: CallApproval, answer: CardAnswer["answer"]) {
-  if (!identity || state?.approval !== approval) throw new Error(t`Could not submit this answer`);
+  if (!callIdentity() || state?.approval !== approval)
+    throw new Error(t`Could not submit this answer`);
   const { botId } = state;
   const { runId, messageId } = approval;
   const { approvalEffectId } = approval.block;
@@ -683,7 +654,7 @@ function commit(next: ThreadSnapshot | null) {
   callThread.recordThreadId(next.threadId);
   recordFinishedRuns(thread, next, finishedRunIds);
   thread = next;
-  const approval = approvalUpdate(state?.approval, next, identity);
+  const approval = approvalUpdate(state?.approval, next, callIdentity());
   if (approval) set(approval);
   reactToThread();
   return next;
@@ -717,9 +688,15 @@ async function listen() {
   if (guardTimer || (autoLanguage && replyStillWritten())) return;
   const final = pendingTranscript;
   pendingTranscript = undefined;
-  set({ phase: "listening", heard: "" });
+  const waitingSecret = pendingCallSecretAsk(thread);
+  const prompt = secretAskPrompt();
+  set({
+    phase: "listening",
+    heard: "",
+    ...(waitingSecret ? { caption: prompt } : state.caption === prompt ? { caption: "" } : {}),
+  });
   speaker.stop();
-  if (state.muted || pendingCallSecretAsk(thread)) {
+  if (state.muted || waitingSecret) {
     dictation.stop("cancel");
     micOpen = false;
     return;
@@ -795,7 +772,7 @@ async function handleTranscript(text: string) {
   streamRunId = null;
   const turn = callTurn(thread, text);
   if (turn.kind === "enter_code") {
-    set({ heard: "", caption: t`Hang up, then enter the code on screen.` });
+    set({ heard: "", caption: secretAskPrompt() });
     return;
   }
   const { botId, exchanges } = state;
@@ -866,8 +843,16 @@ async function handleTranscript(text: string) {
 
 /** Speak the latest reply, leaving tool activity to the call card. */
 function reactToThread() {
-  // Nothing is spoken before the call picks up, during a live realtime session, or over the bot's opening.
-  if (!state || liveMode || state.phase === "ringing" || openingPending) return;
+  if (!state) return;
+  if (liveMode) {
+    const waitingSecret = pendingCallSecretAsk(thread);
+    liveClient?.setMuted(Boolean(state.muted || waitingSecret));
+    const prompt = secretAskPrompt();
+    if (waitingSecret && state.phase !== "ringing") set({ caption: prompt, heard: "" });
+    else if (!waitingSecret && state.caption === prompt) set({ caption: "" });
+    return;
+  }
+  if (state.phase === "ringing" || openingPending) return;
   if (native) {
     native.mute(state.muted || Boolean(pendingCallSecretAsk(thread)));
     replyToNativeTurns(native, thread, finishedRunIds, (message) => replyFinished(thread, message));
@@ -875,11 +860,16 @@ function reactToThread() {
   }
   // The bot already said goodbye: neither its marker nor the work it files after it is spoken.
   if (ending.current.kind === "bot_ended") return;
-  if (pendingCallSecretAsk(thread)) {
+  const waitingSecret = pendingCallSecretAsk(thread);
+  const prompt = secretAskPrompt();
+  if (waitingSecret) {
     pendingTranscript = undefined;
     dictation.stop("cancel");
     micOpen = false;
-    set({ heard: "" });
+    set({ heard: "", ...(state.phase === "listening" ? { caption: prompt } : {}) });
+  } else if (state.caption === prompt) {
+    set({ caption: "" });
+    if (state.phase === "listening" && !micOpen && !state.muted) void listen();
   }
   // A turn sent back to listening mid-flight must not drop the reply it is waiting for.
   if (state.phase === "listening" && !awaitingReply) return;
@@ -998,3 +988,5 @@ const replyStillWritten = () => streamRunId !== null && runWorking(streamRunId);
 
 const runWorking = (runId: string) =>
   !finishedRunIds.has(runId) && isRunWorking(callRunStatus(thread, runId));
+
+registerCallRuntimeHooks({ endCallSignedOut, endCallBeforeSignOut: hangUpBeforeSignOut });

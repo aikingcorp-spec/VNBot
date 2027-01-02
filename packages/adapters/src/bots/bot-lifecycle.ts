@@ -13,6 +13,7 @@ import {
   deletePageShareSecrets,
   expireComputerExecutionLeases,
   pageImageStorageKeys,
+  rowLockClause,
   runAsSystemInTransaction,
 } from "@rakazo/db";
 import type { MeetingCalendarService } from "../meetings/calendar/calendar-service.js";
@@ -115,7 +116,7 @@ export async function detachBotFromGroups(tx: Prisma.TransactionClient, botId: s
     INNER JOIN chat_group_members AS members ON members."groupId" = groups.id
     WHERE members."botId" = ${botId}
     ORDER BY groups.id
-    FOR UPDATE OF groups
+    ${rowLockClause("update", { of: ["groups"] })}
   `;
   const affectedGroups = await tx.chatGroup.findMany({
     where: { members: { some: { botId } } },

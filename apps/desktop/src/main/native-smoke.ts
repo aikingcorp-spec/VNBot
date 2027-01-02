@@ -2,6 +2,7 @@ import { appendFileSync, mkdtempSync } from "node:fs";
 import { access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { errorMessage } from "@rakazo/core/error-message";
 
 const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d{4,5}$/;
 
@@ -137,7 +138,7 @@ export async function runNativeSmoke(input: {
   try {
     state = await input.stack.start();
   } catch (error) {
-    printError(`RAKAZO_DESKTOP_SMOKE reason=${error instanceof Error ? error.message : "unknown"}`);
+    printError(`RAKAZO_DESKTOP_SMOKE reason=${errorMessage(error, "unknown")}`);
     return fail("startup");
   }
   if (state.phase !== "ready") {

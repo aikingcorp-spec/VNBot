@@ -7,9 +7,9 @@ import { writeSaved } from "@rakazo/core/query";
 import * as Clipboard from "expo-clipboard";
 import type { ReactElement } from "react";
 import { useEffect, useState } from "react";
-import { Alert, Text } from "react-native";
+import { Alert } from "react-native";
 import { errorText } from "../../lib/api/user-error";
-import { native, useMobileTokens } from "../../lib/native/native";
+import { native } from "../../lib/native/native";
 import {
   accountRpcQuery,
   queryClient,
@@ -20,6 +20,7 @@ import {
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { NativeSymbol } from "../native/native-symbol";
 import { SettingsGroup, SettingsInputRow, SettingsRow } from "../settings/settings-group";
+import { ErrorText } from "../ui/error-text";
 
 const COPY_CONFIRMATION_MS = 1500;
 
@@ -68,7 +69,6 @@ export function useBotEmailRows({
   email: BotEmail;
 }): ReactElement[] {
   const { t } = useLingui();
-  const tokens = useMobileTokens();
   const [name, setName] = useState(() => suggestedEmailName(botName));
   const [edited, setEdited] = useState(false);
   // The bot's real name can arrive after the screen opens; follow it until the owner types.
@@ -208,13 +208,9 @@ export function useBotEmailRows({
             />,
             ...(change.error
               ? [
-                  <Text
-                    key="recipientError"
-                    accessibilityRole="alert"
-                    style={{ color: tokens.destructive, padding: 16 }}
-                  >
+                  <ErrorText key="recipientError" style={{ padding: 16 }}>
                     {errorText(change.error, t`Could not update email recipients`)}
-                  </Text>,
+                  </ErrorText>,
                 ]
               : []),
           ]
@@ -248,13 +244,9 @@ export function useBotEmailRows({
     />,
     ...(claimError
       ? [
-          <Text
-            key="error"
-            accessibilityRole="alert"
-            style={{ color: tokens.destructive, fontSize: 15, padding: 16 }}
-          >
+          <ErrorText key="error" style={{ padding: 16 }}>
             {claimError}
-          </Text>,
+          </ErrorText>,
         ]
       : []),
   ];

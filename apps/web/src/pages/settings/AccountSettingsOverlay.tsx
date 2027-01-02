@@ -76,8 +76,9 @@ import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { ComputerModeSetting } from "../shell/host-computer-prompt";
 import { AppearancePicker } from "./AppearancePicker";
-import { PointAskSettings } from "./PointAskSettings";
+import { PointAskSettings } from "./point-ask/PointAskSettings";
 import { ServerAdminRow } from "./ServerAdminRow";
+import { ThemePicker } from "./ThemePicker";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
@@ -356,7 +357,7 @@ export function GeneralSettingsPanels({
             }
           />
         ) : null}
-        {/* VNBot: no App icon picker; its icon set is Rakazo's mascot and the installer ships none. */}
+        <SettingsRow label={<Trans>Theme</Trans>} control={<ThemePicker />} />
         <SettingsRow
           label={
             <span id={sidebarDensityLabelId}>

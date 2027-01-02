@@ -8,6 +8,7 @@ import {
   MODEL_ACCESS_REQUIRED_RUN_ERROR,
   MODEL_CREDITS_EXHAUSTED_ERROR,
   normalizeRunError,
+  runErrorDisplay,
   runErrorFixBy,
   runErrorOffersModelFallback,
   runErrorOffersRetry,
@@ -350,6 +351,16 @@ export function ComposerError({
     ) : null;
   const notice = Boolean(expiring) || Boolean(creditsOut);
   const warning = notice || (Boolean(sendError) && imageConfirmation);
+  const displayRunError = !sendError ? runErrorDisplay(normalizedRunError) : null;
+  const showRunErrorDetails = Boolean(
+    !sendError &&
+      runError &&
+      !signInSummary &&
+      !expiringSummary &&
+      !creditsOutSummary &&
+      !hoursOutSummary &&
+      displayRunError?.hasMoreDetails,
+  );
   return sendError || runError || notice ? (
     <div
       ref={runErrorRef}
@@ -380,7 +391,7 @@ export function ComposerError({
           expiringSummary ??
           creditsOutSummary ??
           hoursOutSummary ??
-          normalizedRunError?.summary ??
+          displayRunError?.headline ??
           null)
         )}
         {hoursOut && !canPay && <> {t`Ask your organization owner or an admin.`}</>}
@@ -442,7 +453,7 @@ export function ComposerError({
             {secondaryAction.label}
           </Button>
         ) : null}
-        {!sendError && normalizedRunError ? (
+        {showRunErrorDetails && normalizedRunError ? (
           <RunErrorDetails key={runErrorId ?? runError} details={normalizedRunError.details} />
         ) : null}
       </div>

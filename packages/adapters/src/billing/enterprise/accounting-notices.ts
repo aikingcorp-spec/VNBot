@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { BackgroundJob, JobPublisher, TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import { prepaidTierTerms, vatBreakdown } from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
+import { DAY_MS, deadlineSignal } from "@rakazo/core";
 import type { BillingAccountingRecord, HeldLease, PrismaClient } from "@rakazo/db";
 import {
   assertLeaseHeld,
   LeaseHeldError,
   orderFullyRefunded,
   Prisma,
+  rowLockClause,
   runAsSystem,
   withLease,
 } from "@rakazo/db";
@@ -22,7 +24,6 @@ const BACKUP_DELAY_MS = 20_000;
 const SAFE_REPLAY_MS = 23 * 60 * 60_000;
 const REPEAT_LINE = "Có thể trùng với email trước.";
 const DAILY = "billing-accounting:daily:";
-const DAY_MS = 86_400_000;
 /** Today and the days before it a stopped worker may have missed. */
 const SUMMARY_DAYS = 7;
 /** 08:00 in Vietnam. */
@@ -114,7 +115,7 @@ export function createAccountingNotices(
       SELECT * FROM billing_accounting_records a
       WHERE "orderId" = ${orderId} AND "erasedAt" IS NULL AND NOT ${refunded}
         AND revision > COALESCE("notifiedRevision", -1)
-      FOR UPDATE`;
+      ${rowLockClause("update")}`;
     if (!row) return undefined;
     const key = `billing-accounting:${orderId}:${row.revision}`;
     const { subject, text } = orderNotice(row);

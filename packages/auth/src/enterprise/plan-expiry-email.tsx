@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { Text } from "react-email";
 import { Button, emailText, greeting, message } from "../email.js";
+import { Text } from "../email-elements.js";
 
 /** Opens Billing settings, through sign-in when the browser has no session. */
 export function planExpiryRenewUrl(webOrigin: string): string {

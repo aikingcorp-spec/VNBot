@@ -16,7 +16,11 @@ export function createBillingAnalytics(deps: {
 }) {
   const { prisma, analytics, provider, ownerUserId } = deps;
 
-  async function reportCancellation(previous: BillingAccount, live: BillingSubscriptionSnapshot) {
+  async function reportCancellation(
+    previous: BillingAccount,
+    live: BillingSubscriptionSnapshot,
+    billingProvider: string,
+  ) {
     if (
       !analytics ||
       !(live.cancellationReason || live.cancellationComment) ||
@@ -28,6 +32,7 @@ export function createBillingAnalytics(deps: {
     if (!owner) return;
     analytics.capture(owner, {
       name: "subscription_cancel_feedback",
+      billingProvider,
       billingCustomerId: previous.customerId,
       ...(live.cancellationReason ? { reason: live.cancellationReason } : {}),
       commented: Boolean(live.cancellationComment),
@@ -42,7 +47,11 @@ export function createBillingAnalytics(deps: {
    * Concurrent syncs can both see the change, so each event carries the subscription and a time
    * from its snapshot, which the analytics provider deduplicates on.
    */
-  async function reportPlanChange(previous: BillingAccount, live: BillingSubscriptionSnapshot) {
+  async function reportPlanChange(
+    previous: BillingAccount,
+    live: BillingSubscriptionSnapshot,
+    billingProvider: string,
+  ) {
     const same = live.subscriptionId === previous.subscriptionId;
     const started = subscriptionStarted(previous, live);
     const outcome = same ? trialOutcome(previous, live) : null;
@@ -51,12 +60,13 @@ export function createBillingAnalytics(deps: {
     if (!analytics || !terms || !(started || outcome || firstPaidAt)) return;
     const owner = await ownerUserId(previous.organizationId);
     if (!owner) return;
-    const billing = { ...terms, billingCustomerId: previous.customerId };
+    const billing = { ...terms, billingProvider, billingCustomerId: previous.customerId };
     const id = live.subscriptionId;
     if (firstPaidAt) {
-      const firstPaymentAt = provider.firstPaymentAt
-        ? await bestEffort("first subscription payment date", provider.firstPaymentAt(id))
-        : firstPaidAt;
+      const firstPaymentAt =
+        billingProvider === provider.describe().id && provider.firstPaymentAt
+          ? await bestEffort("first subscription payment date", provider.firstPaymentAt(id))
+          : firstPaidAt;
       analytics.capture(
         owner,
         {

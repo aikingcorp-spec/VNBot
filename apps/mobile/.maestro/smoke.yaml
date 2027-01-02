@@ -24,7 +24,7 @@ name: VNBot mobile smoke
     timeout: 30000
 - tapOn: "Create"
 - tapOn: "New bot"
-- tapOn: "Name your Bot"
+- tapOn: "Name your bot"
 - inputText: "Smoke"
 - tapOn: "Create"
 

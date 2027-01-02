@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { VoiceUsage } from "@rakazo/adapter-kit";
 import { ClientError, sanitizeJsonValue } from "@rakazo/core";
 import { speechAllowancePlan } from "../billing/sandbox-allowance.js";
+import { advisoryLock, speechAllowanceLock } from "../database/advisory-locks.js";
 import type { PrismaClient } from "../database/client.js";
 import { currentDbContext, runAsSystem } from "../database/row-security.js";
 import { storedText } from "../database/text-sanitization.js";
@@ -63,8 +64,11 @@ export async function admitSpeech(
   await runAsSystem("Admit operator-funded speech for the authenticated account", () =>
     prisma.$transaction(async (tx) => {
       // One organization's admissions run one at a time, so concurrent requests cannot overspend.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(
-        'speech:' || (SELECT "organizationId" FROM spaces WHERE id = ${scope.spaceId}), 0))::text`;
+      const space = await tx.space.findUnique({
+        where: { id: scope.spaceId },
+        select: { organizationId: true },
+      });
+      if (space) await advisoryLock(tx, speechAllowanceLock(space.organizationId));
       const remaining = await remainingSpeechAllowance(tx, scope.spaceId);
       if (remaining !== null && remaining < BigInt(price.maxRequestMicros))
         throw new ClientError("TOO_MANY_REQUESTS", "Speech allowance unavailable.");

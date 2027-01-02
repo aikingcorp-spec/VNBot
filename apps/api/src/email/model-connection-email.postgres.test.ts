@@ -9,7 +9,6 @@ import {
 } from "@rakazo/adapters";
 import { writeEmailCopyDir } from "@rakazo/auth/test-email-copy";
 import type { Actor } from "@rakazo/contracts";
-import { LIFECYCLE_EMAIL_KINDS } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, billingAccountForOrganization, claimProductEmail, createDb } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +21,8 @@ import {
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 const WEB_ORIGIN = "https://app.example.test";
+/** The mails this file covers; note-emails.postgres.test.ts has the others. */
+const KINDS = ["model-credit", "agent-import"] as const;
 type LifecycleJob = BackgroundJobPayloads["email.lifecycle"];
 
 dbTests("model connection email", () => {
@@ -56,7 +57,7 @@ dbTests("model connection email", () => {
       store: new GooglePlayBillingProvider(play.config()),
       webOrigin: WEB_ORIGIN,
       scheduleLifecycleEmail: lifecycleEmailScheduler({
-        kinds: LIFECYCLE_EMAIL_KINDS,
+        kinds: KINDS,
         prisma,
         jobs,
         webOrigin: WEB_ORIGIN,
@@ -65,7 +66,7 @@ dbTests("model connection email", () => {
       }),
     });
     send = createLifecycleEmailSender({
-      kinds: LIFECYCLE_EMAIL_KINDS,
+      kinds: KINDS,
       prisma,
       email,
       jobs,

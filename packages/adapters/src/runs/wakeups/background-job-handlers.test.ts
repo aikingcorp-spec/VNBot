@@ -44,21 +44,30 @@ const owned = () => ({ findUnique: vi.fn(async () => owner) });
 const unpaused = () => ({ findUnique: vi.fn(async () => ({ pausedAt: null })) });
 const missing = () => ({ findUnique: vi.fn(async () => null) });
 
-it("keeps a picture if an in-memory removal job outlives a rolled-back deletion", async () => {
-  const remove = vi.fn(async () => undefined);
-  const pageImage = {
-    findFirst: vi.fn().mockResolvedValueOnce({ id: "image" }).mockResolvedValue(null),
-  };
-  const handlers = createBackgroundJobHandlers({
-    prisma: { artifact: { findFirst: async () => null }, pageImage },
-    artifacts: { remove },
-  } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
-  const job = { ...owner, key: "picture" };
-  await handlers["artifact.remove"](job);
-  expect(remove).not.toHaveBeenCalled();
-  await handlers["artifact.remove"](job);
-  expect(remove).toHaveBeenCalledOnce();
-});
+it.each(["pageImage", "artifactUploadPart"])(
+  "keeps a blob referenced by %s after a removal rolls back",
+  async (kind) => {
+    const remove = vi.fn(async () => undefined);
+    const missing = { findFirst: async () => null };
+    const reference = {
+      findFirst: vi.fn().mockResolvedValueOnce({ id: "reference" }).mockResolvedValue(null),
+    };
+    const handlers = createBackgroundJobHandlers({
+      prisma: {
+        artifact: missing,
+        pageImage: missing,
+        artifactUploadPart: missing,
+        [kind]: reference,
+      },
+      artifacts: { remove },
+    } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
+    const job = { ...owner, key: "picture" };
+    await handlers["artifact.remove"](job);
+    expect(remove).not.toHaveBeenCalled();
+    await handlers["artifact.remove"](job);
+    expect(remove).toHaveBeenCalledOnce();
+  },
+);
 
 it("runs post-clear memory purge as its captured tenant after source rows are deleted", async () => {
   const purgeHistory = vi.fn(async () => {

@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import {
   isSpeechModelId,
   modelConnectionVoiceSecret,
@@ -51,9 +50,7 @@ export function voiceCredentialPlaintext(input: {
     const key = input.plaintext.trim();
     if (entry?.modelConnectionOnly) {
       if (key) {
-        throw new ORPCError("BAD_REQUEST", {
-          message: "Connect this provider using Models settings.",
-        });
+        throw new ClientError("BAD_REQUEST", "Connect this provider using Models settings.");
       }
       return modelConnectionVoiceSecret(input.modelCredentialId);
     }
@@ -61,7 +58,7 @@ export function voiceCredentialPlaintext(input: {
       return modelConnectionVoiceSecret(input.modelCredentialId);
     }
     if (key.length < MIN_VOICE_API_KEY_LENGTH) {
-      throw new ORPCError("BAD_REQUEST", { message: "Enter an API key." });
+      throw new ClientError("BAD_REQUEST", "Enter an API key.");
     }
     return input.plaintext;
   }
@@ -91,7 +88,7 @@ export function speechModelValue(speechModel: string): string | null {
   const trimmed = speechModel.trim();
   if (!trimmed) return null;
   if (!isSpeechModelId(trimmed)) {
-    throw new ORPCError("BAD_REQUEST", { message: "That speech model id is not valid." });
+    throw new ClientError("BAD_REQUEST", "That speech model id is not valid.");
   }
   return trimmed;
 }

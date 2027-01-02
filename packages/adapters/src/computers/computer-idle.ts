@@ -58,6 +58,7 @@ import { checkpointComputerWorkspace, sleepDeferReason } from "./computer-worksp
 
 export {
   BACKGROUND_WORK_LAUNCH,
+  BACKGROUND_WORK_MARKER_PREFIX,
   BACKGROUND_WORK_PROBE,
   CANCEL_COMPUTER_RUN_WORK,
   CANCEL_PRIMARY_BROWSER_WORK,
@@ -420,12 +421,11 @@ export async function sleepComputerIfIdle(
     const cleared = await deps.prisma.$transaction(async (tx) =>
       tx.computer.updateMany({
         where: ownClaim,
-        data: await lostComputerDiskUpdate(
-          tx,
-          computer,
-          checkpoint === "ready",
-          ignoreOwnPending ? checkpointedAt : undefined,
-        ),
+        data: await lostComputerDiskUpdate(tx, computer, {
+          control: "release",
+          checkpointSaved: checkpoint === "ready",
+          ignorePendingAt: ignoreOwnPending ? checkpointedAt : undefined,
+        }),
       }),
     );
     if (cleared.count === 1) {

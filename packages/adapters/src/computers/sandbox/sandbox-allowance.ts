@@ -1,5 +1,5 @@
 import type { ComputerRef, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
-import { computerAllowanceCheckJob } from "@rakazo/adapter-kit";
+import { computerAllowanceCheckJob, SandboxAllowanceUsedError } from "@rakazo/adapter-kit";
 import {
   COMPUTER_ALLOWANCE_USED_ERROR,
   ComputerSizeSchema,
@@ -14,6 +14,7 @@ import {
   computerCreditWallet,
   MICROS_PER_DOLLAR,
   runAsSystem,
+  runAsSystemInTransaction,
   sandboxAllowancePlan,
   sandboxRunHours,
   sandboxRuns,
@@ -160,6 +161,25 @@ export async function computerAllowance(
           ? PREPAID_COMPUTER_EXPIRED
           : PREPAID_COMPUTER_EXHAUSTED;
   return { ...allowance, organizationId: space.organizationId, refusal };
+}
+
+/** Provisioning can outlast a prepaid balance. Recheck under the organization's slot lock. */
+export async function checkActivationAllowance(
+  tx: Prisma.TransactionClient,
+  sandbox: SandboxProvider,
+  spaceId: string,
+  ref: ComputerRef,
+) {
+  const current = await runAsSystemInTransaction(
+    tx,
+    "check shared credits before computer activation",
+    () =>
+      computerAllowance(
+        { prisma: tx, sandbox },
+        { spaceId, kind: ref.kind, ownConnection: ref.ownConnection },
+      ),
+  );
+  if (current?.refusal) throw new SandboxAllowanceUsedError(current.refusal);
 }
 
 export async function sandboxAllowanceUsedUp(

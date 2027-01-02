@@ -149,7 +149,10 @@ export const areas = [
       {
         id: "search",
         name: "Search chats and messages",
-        web: ["pages/shell/sidebar/use-sidebar-search.ts", "pages/shell/chat/chat-find-bar.tsx"],
+        web: [
+          "pages/shell/sidebar/use-sidebar-search.ts",
+          "pages/shell/chat/find/chat-find-bar.tsx",
+        ],
         mobile: ["search"],
         exact: [
           "route:inbox",
@@ -732,7 +735,7 @@ export const areas = [
       {
         id: "live-settings",
         name: "Live settings",
-        web: ["pages/settings/PointAskSettings.tsx"],
+        web: ["pages/settings/point-ask/PointAskSettings.tsx"],
         mobile: [],
         exact: [],
         status: "missing",

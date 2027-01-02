@@ -38,14 +38,15 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArtifactFileCard } from "../../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../../components/Notice";
-import { getMaxUploadSizeBytes } from "../../../../lib/bootstrap";
 import { formatRelativeTime } from "../../../../lib/locale/relative-time";
 import { uploadArtifactFile } from "../../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../../lib/query/query";
 import { selectedSpaceId } from "../../../../lib/query/rpc";
+import { useBoundSpaceId } from "../../../../lib/query/space-rpc";
 import { ZaloIcon } from "../../../plugins/enterprise/zalo-view";
 import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
+import { customerUploadMaxBytes } from "./customer-attachment-limit";
 
 /** What the owner is writing to one customer; the same nonce never sends twice. */
 export type ReplyDraft = { text: string; files: { id: string; name: string }[]; nonce: string };
@@ -628,7 +629,8 @@ function ReplyBox({
   const { text, files } = kept ?? { text: "", files: [] };
   const change = (next: (draft: ReplyDraft) => Partial<ReplyDraft>) =>
     onDraft((now = emptyDraft()) => ({ ...now, ...next(now) }));
-  const maxBytes = getMaxUploadSizeBytes();
+  const maxBytes = customerUploadMaxBytes();
+  const boundSpaceId = useBoundSpaceId();
   const picker = useRef<HTMLInputElement>(null);
   const name = useCustomerName()(chat);
   const upload = useSave({
@@ -641,7 +643,7 @@ function ReplyBox({
           mimeType: file.type || "application/octet-stream",
           clientNonce: crypto.randomUUID(),
         },
-        selectedSpaceId(),
+        boundSpaceId === undefined ? selectedSpaceId() : boundSpaceId,
       );
       return { id, name: file.name };
     },

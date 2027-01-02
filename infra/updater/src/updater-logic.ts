@@ -198,7 +198,7 @@ export function truncateOutput(value: string): string {
  */
 export class UpdateRefused extends Error {}
 
-/** Old releases wrote these upstream names into .env. Preserve custom operator mirrors. */
+/** Recognize historical environment names and preserve custom operator mirrors. */
 export function checkImagePublishers(...images: (string | null | undefined)[]): void {
   if (
     images.some((image) => image && /^ghcr\.io\/(elie222|rakazobot)\/rakazo\//i.test(image.trim()))

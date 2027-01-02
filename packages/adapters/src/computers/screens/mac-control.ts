@@ -7,6 +7,7 @@ import {
   HostScreenError,
   LIVE_SCREEN_ACTION_MS,
 } from "./host-screen.js";
+import { FOREGROUND_UNANSWERED } from "./host-screen.prompt.js";
 
 type ControlHelper = {
   lifetime: AbortSignal;
@@ -59,8 +60,10 @@ export function macControl(start: (pid: number, windowId: number) => ControlHelp
       }
       if (reply.status === "element_outside_target_window") throw new HostScreenError(reply.status);
       if (reply.status === "uncertain") throw new HostScreenError(uncertain);
-      if (reply.status !== "ok")
-        throw new HostScreenError(step === "approve" ? FOREGROUND_DECLINED_MESSAGE : stale);
+      if (reply.status === "unanswered") throw new HostScreenError(FOREGROUND_UNANSWERED);
+      if (step === "approve" && reply.status === "denied")
+        throw new HostScreenError(FOREGROUND_DECLINED_MESSAGE);
+      if (reply.status !== "ok") throw new HostScreenError(stale);
     }
     function bind(tree: string, snapshot: string) {
       // Keep only the action labels. Field values stay out of the input monitor.

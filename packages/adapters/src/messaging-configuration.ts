@@ -7,6 +7,9 @@ import type {
   MessagingSurface,
   SecretStore,
 } from "@rakazo/adapter-kit";
+import { errorMessage } from "@rakazo/core";
+import { createListeners } from "@rakazo/core/listeners";
+import { mintToken } from "@rakazo/core/node/opaque-token";
 import { isVitestRuntime } from "@rakazo/core/node/test-runtime";
 import type { PrismaClient } from "@rakazo/db";
 import { machineOwnerUserId } from "@rakazo/db";
@@ -648,7 +651,7 @@ export class MessagingConnectionRuntime {
   }
 
   private logFailure(error: unknown, secrets: string[]): void {
-    const detail = error instanceof Error ? error.message : "messaging connection failed";
+    const detail = errorMessage(error, "messaging connection failed");
     getLogger().error("messaging connection failed to start", undefined, {
       detail: redact(detail, secrets),
     });
@@ -699,7 +702,7 @@ function defaultSchedule(delayMs: number, run: () => void): () => void {
 }
 
 function defaultWebhookSecret(): string {
-  return randomBytes(32).toString("base64url");
+  return mintToken();
 }
 
 function secretContext(userId: string): AdapterContext {
@@ -740,7 +743,7 @@ function redact(text: string, secrets: string[]): string {
 
 function localLeadership(): MessagingInboundLeadership {
   const held = new Set<string>();
-  const notifyListeners = new Set<(payload: string) => void>();
+  const notifyListeners = createListeners<string>();
   const lostListeners = new Map<string, Set<() => void>>();
   return {
     async tryAcquire(connectionId) {
@@ -751,11 +754,10 @@ function localLeadership(): MessagingInboundLeadership {
       held.delete(connectionId);
     },
     async notify(connectionId) {
-      for (const listener of notifyListeners) listener(connectionId);
+      notifyListeners.emit(connectionId);
     },
     onNotify(listener) {
-      notifyListeners.add(listener);
-      return () => notifyListeners.delete(listener);
+      return notifyListeners.subscribe(listener);
     },
     onLost(connectionId, listener) {
       const listeners = lostListeners.get(connectionId) ?? new Set();

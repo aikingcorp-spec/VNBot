@@ -4,6 +4,7 @@ import {
   authErrorMessage,
   credentialIssue,
   errorHelpUrl,
+  errorMessage,
   isAbandonedRequest,
   isConnectionFailure,
   isNetworkFailure,
@@ -262,4 +263,16 @@ it("rejects long malformed domains without rescanning every dot", () => {
   const email = `user@${".".repeat(100_000)}@`;
   expectLinearTime(() => expect(credentialIssue({ email })).toBe("email"));
   expect(credentialIssue({ email: "user@sub.example.org" })).toBeNull();
+});
+
+describe("errorMessage", () => {
+  it("returns an Error's message and falls back for empty messages or non-Errors", () => {
+    expect(errorMessage(new Error("boom"))).toBe("boom");
+    expect(errorMessage(new Error(""))).toBe("");
+    expect(errorMessage(new Error(""), "fallback")).toBe("fallback");
+    expect(errorMessage("plain text")).toBe("plain text");
+    expect(errorMessage("plain text", "fallback")).toBe("fallback");
+    expect(errorMessage(null)).toBe("null");
+    expect(errorMessage(null, "")).toBe("");
+  });
 });

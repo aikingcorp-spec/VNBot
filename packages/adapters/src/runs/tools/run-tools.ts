@@ -26,7 +26,10 @@ import { customerToolHandlers } from "../../messaging/customers/enterprise/custo
 import { SHOP_OVERVIEW } from "../../messaging/customers/enterprise/customer-tools.tool-definition.js";
 import { OWN_WORDS_TOOLS } from "../../messaging/customers/enterprise/shop-setup.js";
 import { teamChatTools } from "../../messaging/team-chat/team-chat-tools.js";
-import { BROADCAST_TEAM_CHAT_REPLY } from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
+import {
+  BROADCAST_TEAM_CHAT_REPLY,
+  REPLY_BUSINESS_CHAT,
+} from "../../messaging/team-chat/team-chat-tools.tool-definition.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "../../models/model-vision.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { personalCalendarTools } from "../../personal-calendar/personal-calendar.tool-definition.js";
@@ -48,6 +51,7 @@ import { recordOutsideText } from "../assembly/run-context.js";
 import { noteComputerTaskStep } from "../lifecycle/run-progress.js";
 import { logToolRefusal } from "../turn/tool-completion-audit.js";
 import { locationInputRefusal, refusal, refusalCode } from "../turn/tool-refusal.js";
+import { toolResultError } from "../turn/tool-result-error.js";
 import { FIRST_DAY_PROPOSALS_TOOL } from "./first-day-proposals.tool-definition.js";
 import { pageTools } from "./pages/run-tools-pages.js";
 import { auditToolCall } from "./run-tool-audit.js";
@@ -426,18 +430,6 @@ async function dispatchTimedTool(
       ),
     );
   }
-  if (Object.hasOwn(memoryTools, name) && !ctx.tools.offered.some((tool) => tool.name === name)) {
-    return refuse(
-      refusal("memory_tool_unavailable", "This memory tool is unavailable in this run."),
-    );
-  }
-  // Calls belong to the owner's own chat; a run not offered them never places or reads one.
-  if (
-    Object.hasOwn(phoneCallTools, name) &&
-    !ctx.tools.offered.some((tool) => tool.name === name)
-  ) {
-    return refuse(refusal("phone_calls_unavailable", `${name} is not available in this run.`));
-  }
   if (COMPUTER_TOOL_NAMES.has(name) && ctx.computer?.available === false) {
     return refuse(refusal("computer_unavailable", computerUnavailableToolReason(name)));
   }
@@ -477,7 +469,11 @@ async function dispatchTimedTool(
   ) {
     return { sent: false, next: EMAIL_ADDRESS_SETUP };
   }
-  const refused = await prepareToolRequest(ctx, request);
+  const refused = await prepareToolRequest(
+    ctx,
+    request,
+    toolHandler(request.name) !== connectorTool,
+  );
   if (refused) return refuse(refused, request.name);
   noteComputerTaskStep(ctx.state.reply, request.name);
   advance("gate");
@@ -499,6 +495,8 @@ async function dispatchTimedTool(
         ? appendOutsideText(ctx.state.groupReportData ?? "", result)
         : false;
   };
+  if (request.resolvedTool && ("call" in gate || gate.replayed))
+    observer?.onConnectorToolResolved?.(request.name);
   if ("result" in gate) {
     advance("short_circuit");
     if (gate.replayed) {
@@ -507,7 +505,7 @@ async function dispatchTimedTool(
     // A replayed broadcast already answered in the channel, as a fresh one does.
     if (
       gate.replayed &&
-      request.name === BROADCAST_TEAM_CHAT_REPLY &&
+      (request.name === BROADCAST_TEAM_CHAT_REPLY || request.name === REPLY_BUSINESS_CHAT) &&
       (gate.result as { ok?: unknown } | null)?.ok === true
     )
       ctx.state.teamChatBroadcastSent = true;
@@ -531,7 +529,7 @@ async function dispatchTimedTool(
   let outcome: "success" | "failure" = "failure";
   try {
     const result = await runHandler();
-    if (!isToolError(result)) outcome = "success";
+    if (!isToolError(result) && toolResultError(result) === undefined) outcome = "success";
     return result;
   } finally {
     advance("audit");

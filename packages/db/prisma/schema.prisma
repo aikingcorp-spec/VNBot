@@ -1,6 +1,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // Half the size of the default build; a new query shape takes about a millisecond longer to plan once.
+  compilerBuild = "small"
 }
 
 datasource db {
@@ -1589,6 +1591,7 @@ model Space {
   agentHomes                  AgentHome[]
   browserProfiles             BrowserProfile[]
   artifacts                   Artifact[]
+  artifactUploadParts         ArtifactUploadPart[]
   pages                       Page[]
   sidebarPins                 SidebarPin[]
   collections                 Collection[]
@@ -1998,6 +2001,9 @@ model Bot {
   modelCredentialId String?
   thinkingLevel     String?
   disabledBuiltinTools String[] @default([])
+  /// When true (default), the bot sees every visible skill in the Space. When false, only `allowedSkillIds`.
+  allSkills            Boolean  @default(true)
+  allowedSkillIds      String[] @default([])
   webhookSecretId   String?
   teamChatAmbientEnabled Boolean @default(false)
   teamChatRules          String  @default("")
@@ -2475,6 +2481,8 @@ model CloudAgent {
   prUrl               String?
   launchRequest       Json
   launchDispatched    Boolean  @default(false)
+  /// Opaque OAuth grant digest used when `launchDispatched` was recorded, to prevent duplicate replays after reconnect.
+  launchGrant         String?
   followup            Json?
   followupDispatchedAt DateTime?
   cancelRequested     Boolean  @default(false)
@@ -3468,6 +3476,24 @@ model Artifact {
   @@map("artifacts")
 }
 
+model ArtifactUploadPart {
+  id         String   @id @default(cuid())
+  uploadId   String
+  spaceId    String
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId     String
+  partNumber Int
+  storageKey String
+  size       Int
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([uploadId, partNumber])
+  @@index([expiresAt])
+  @@index([spaceId])
+  @@map("artifact_upload_parts")
+}
+
 model Page {
   id             String        @id @default(cuid())
   spaceId        String
@@ -3868,6 +3894,8 @@ model Secret {
   ciphertext        String
   /// Display-only settings for model connections. Never used to authorize or send requests.
   modelDisplay      Json?
+  /// Set when a memory provider rejects this connection's credentials or quota; cleared on save.
+  accountRefusedAt  DateTime?
   createdAt         DateTime           @default(now())
   mcpServers        McpServer[]
   spaceMemoryConfig SpaceMemoryConfig?

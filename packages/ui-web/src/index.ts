@@ -67,3 +67,4 @@ export { ModelSettingsFields } from "./model-settings-fields.js";
 export { SectionHeading } from "./section-heading.js";
 export type { VnbotShape } from "./vnbot-avatar.js";
 export { VNBOT_SHAPES, VnbotAvatar, vnbotShape } from "./vnbot-avatar.js";
+export { WorkspaceAppIllustration } from "./workspace-app-illustration.js";

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,6 +87,26 @@ describe("deployMigrations", () => {
     });
     await expect(deploy()).resolves.toBeUndefined();
     expect(prisma).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries each new upload, bot-skill and attempts migration after a lock timeout", async () => {
+    const realMigrations = path.join(dbPackageDir, "prisma/migrations");
+    const files = readdirSync(realMigrations).filter((name) =>
+      /^20270404.*(?:artifact_upload_parts|bot_skill_scope|attempts_(?:row_security|tenant_policy|system_policy))/.test(
+        name,
+      ),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      prisma.mockClear();
+      writeFileSync(migration, readFileSync(path.join(realMigrations, file, "migration.sql")));
+      database.query.mockImplementation(answering(failedMigration("ERROR: 55P03 lock timeout")));
+      prisma.mockImplementationOnce(() => {
+        throw migrateFailed;
+      });
+      await expect(deploy(), file).resolves.toBeUndefined();
+      expect(prisma, file).toHaveBeenCalledTimes(2);
+    }
   });
 
   it.each([

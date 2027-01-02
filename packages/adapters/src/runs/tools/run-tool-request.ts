@@ -30,6 +30,7 @@ import {
   withAllowedConnections,
 } from "../../integrations/connection-context.js";
 import { sanitizeConnectorError } from "../../integrations/connector-safety.js";
+import { McpServerUnavailableError } from "../../mcp/sessions/mcp-connection-errors.js";
 import {
   MESSAGE_CUSTOMER,
   SHOP_CUSTOMER,
@@ -68,6 +69,7 @@ import { assertConnectorToolArgs, CATALOG_EXECUTE } from "../../tools/lazy-tool-
 import { SCHEDULE_TOOL_NAMES } from "../../tools/schedule-tools.js";
 import { SKILL_TOOL_NAMES } from "../../tools/skill-tools.js";
 import type { RunContext } from "../assembly/run-context.js";
+import { recordOutsideText } from "../assembly/run-context.js";
 import {
   approvalReplayEffectToolName,
   CATALOG_APPROVAL_TOOL,
@@ -228,7 +230,9 @@ export async function resolveToolRequest(
         connectorCall = resolved.call;
       }
     } catch (error) {
-      return { error: sanitizeConnectorError(error) };
+      const message = sanitizeConnectorError(error);
+      if (error instanceof McpServerUnavailableError) recordOutsideText(ctx, message);
+      return { error: message };
     }
   }
   if (approvedReplay.args && !catalogRemapped) {
@@ -452,6 +456,7 @@ function archivesItself(
 export async function prepareToolRequest(
   ctx: RunContext,
   request: ToolRequest,
+  localTool = false,
 ): Promise<PrepareRefusal | undefined> {
   const { deps, run, bot } = ctx;
   const { name, executionId, nextApprovedTool } = request;
@@ -525,6 +530,101 @@ export async function prepareToolRequest(
     args = prepared;
     request.effectRequest = args;
   }
+  // A bot passing its own id is working on its own routines, which need no bot management. A
+  // name may be shared, so it goes through the lookup below.
+  if (reachesManagedRoutines(name, args) && String(args.bot_id ?? "").trim() === bot.id) {
+    const { bot_id: _id, bot_name: _name, ...rest } = args;
+    args = rest;
+  }
+  const managedRoutines = reachesManagedRoutines(name, args);
+  if (
+    ctx.privateMemberUserId &&
+    !isOwnAssistantChat(bot, ctx.privateMemberUserId) &&
+    (managedRoutines || (name === "update_bot" && argumentGiven(args.bot_id)))
+  )
+    return refusal("private_chat_other_bot", "A private chat reaches only this bot.");
+  const offeredLocalTool = localTool
+    ? ctx.tools.offered.find((tool) => tool.name === name)
+    : undefined;
+  const fleetWrite =
+    FLEET_WRITE_TOOL_NAMES_SET.has(name) ||
+    name === "archive_bot" ||
+    (name === "update_bot" && argumentGiven(args.bot_id)) ||
+    (managedRoutines && name !== "schedule_list");
+  if (fleetWrite || name === "list_bots" || managedRoutines) {
+    if (isSubagentToolExecution(executionId))
+      return refusal("helper_bot_management", "Helpers cannot use bot management tools.");
+    // The run-start snapshot is not enough: the owner can turn the switch off mid-run.
+    const live = await deps.prisma.bot.findUnique({
+      where: { id: bot.id },
+      select: { fleetManagement: true },
+    });
+    if (!live?.fleetManagement)
+      return refusal(
+        "tool_disabled",
+        managedRoutines
+          ? "Bot management is off for this bot, so it reaches only its own routines."
+          : "This tool is disabled for this bot.",
+      );
+    const unattended = !ctx.source.ownerStartedRun && approvalCardExpires(run.trigger);
+    if (!ctx.source.ownerStartedRun && !unattended)
+      return refusal("run_not_owner_started", "Bot management tools need a run you started.");
+    if (localTool && !offeredLocalTool) {
+      return refusal("tool_unavailable", `${name} is not available in this run.`);
+    }
+    if (localTool && offeredLocalTool) {
+      const normalized = normalizeLocalToolArgs(name, offeredLocalTool.inputSchema, args);
+      if ("error" in normalized) return refusal("invalid_tool_arguments", normalized.error);
+      if (normalized.args !== args) {
+        args = normalized.args;
+        request.args = args;
+        request.effectRequest = args;
+      }
+    }
+    // Reading another bot's instructions or routine prompts waits in unattended runs: a run nobody
+    // is watching may answer a bot from another Space.
+    const readsPrivateText =
+      unattended &&
+      ((name === "list_bots" && argumentGiven(args.bot_id)) || name === "schedule_list");
+    if (readsPrivateText || (fleetWrite && unattended)) {
+      request.heldForApproval = true;
+    }
+    // The card names the bot, and an approved replay acts on its id, not a name another bot
+    // could take by then.
+    if (managedRoutines && nextApprovedTool !== name) {
+      const target = await resolveBot(deps.prisma, ctx.fleetRun, args);
+      if ("error" in target) return refusal("bot_management_request_invalid", target.error);
+      // Whether an edit's text is found would tell a run nobody is watching what another bot's
+      // prompt holds, before any card.
+      if (target.id !== bot.id && unattended && textEditsGiven(args.promptEdits))
+        return refusal(
+          "bot_management_request_invalid",
+          "promptEdits needs a run the owner started. Send the whole prompt instead.",
+        );
+      const { bot_id: _id, bot_name: _name, ...rest } = args;
+      args = target.id === bot.id ? rest : { ...rest, bot_id: target.id, bot_name: target.name };
+    }
+  } else if (localTool) {
+    // Every local handler must be explicitly offered to this run by selectRunTools; a runtime
+    // emitting an unoffered local tool name cannot reach tool-specific lookups, approval cards,
+    // or handlers.
+    if (!offeredLocalTool) {
+      return refusal("tool_unavailable", `${name} is not available in this run.`);
+    }
+    const normalized = normalizeLocalToolArgs(name, offeredLocalTool.inputSchema, args);
+    if ("error" in normalized) return refusal("invalid_tool_arguments", normalized.error);
+    if (normalized.args !== args) {
+      args = normalized.args;
+      request.args = args;
+      request.effectRequest = args;
+    }
+  }
+  // Creating a bot runs freely when the owner asks; SMS or RCS cannot prove it was the owner.
+  if (
+    name === "spawn_bot" &&
+    (ctx.source.senderUnverified || (await ctx.trust.receivedUnverifiedText()))
+  )
+    request.heldForApproval = true;
   // The card shows and the effect stores the events in their short form, so padding can't hide one.
   if ((name === "schedule_create" || name === "schedule_update") && "on" in args) {
     const events = canonicalToolEvents(args.on);
@@ -544,66 +644,6 @@ export async function prepareToolRequest(
       args = group.args;
       request.fleetSummary = group.summary;
       request.heldForApproval = true;
-    }
-  }
-  // A bot passing its own id is working on its own routines, which need no bot management. A
-  // name may be shared, so it goes through the lookup below.
-  if (reachesManagedRoutines(name, args) && String(args.bot_id ?? "").trim() === bot.id) {
-    const { bot_id: _id, bot_name: _name, ...rest } = args;
-    args = rest;
-  }
-  const managedRoutines = reachesManagedRoutines(name, args);
-  if (
-    ctx.privateMemberUserId &&
-    !isOwnAssistantChat(bot, ctx.privateMemberUserId) &&
-    (managedRoutines || (name === "update_bot" && argumentGiven(args.bot_id)))
-  )
-    return refusal("private_chat_other_bot", "A private chat reaches only this bot.");
-  const fleetWrite =
-    FLEET_WRITE_TOOL_NAMES_SET.has(name) ||
-    name === "archive_bot" ||
-    (name === "update_bot" && argumentGiven(args.bot_id)) ||
-    (managedRoutines && name !== "schedule_list");
-  if (fleetWrite || name === "list_fleet" || managedRoutines) {
-    if (isSubagentToolExecution(executionId))
-      return refusal("helper_bot_management", "Helpers cannot use bot management tools.");
-    // The run-start snapshot is not enough: the owner can turn the switch off mid-run.
-    const live = await deps.prisma.bot.findUnique({
-      where: { id: bot.id },
-      select: { fleetManagement: true },
-    });
-    if (!live?.fleetManagement)
-      return refusal(
-        "tool_disabled",
-        managedRoutines
-          ? "Bot management is off for this bot, so it reaches only its own routines."
-          : "This tool is disabled for this bot.",
-      );
-    const unattended = !ctx.source.ownerStartedRun && approvalCardExpires(run.trigger);
-    if (!ctx.source.ownerStartedRun && !unattended)
-      return refusal("run_not_owner_started", "Bot management tools need a run you started.");
-    // Reading another bot's instructions or routine prompts waits in unattended runs: a run nobody
-    // is watching may answer a bot from another Space.
-    const readsPrivateText =
-      unattended &&
-      ((name === "list_fleet" && argumentGiven(args.bot_id)) || name === "schedule_list");
-    if (readsPrivateText || (fleetWrite && unattended)) {
-      request.heldForApproval = true;
-    }
-    // The card names the bot, and an approved replay acts on its id, not a name another bot
-    // could take by then.
-    if (managedRoutines && nextApprovedTool !== name) {
-      const target = await resolveBot(deps.prisma, ctx.fleetRun, args);
-      if ("error" in target) return refusal("bot_management_request_invalid", target.error);
-      // Whether an edit's text is found would tell a run nobody is watching what another bot's
-      // prompt holds, before any card.
-      if (target.id !== bot.id && unattended && textEditsGiven(args.promptEdits))
-        return refusal(
-          "bot_management_request_invalid",
-          "promptEdits needs a run the owner started. Send the whole prompt instead.",
-        );
-      const { bot_id: _id, bot_name: _name, ...rest } = args;
-      args = target.id === bot.id ? rest : { ...rest, bot_id: target.id, bot_name: target.name };
     }
   }
   // Only a persisted approval may supply the before-values the save checks against.
@@ -838,6 +878,73 @@ export async function prepareScheduleUpdateApproval(ctx: RunContext, request: To
   if ("error" in prepared) return refusal("schedule_update_refused", prepared.error);
   request.fleetSummary = prepared.summary;
   if (prepared.pinned) request.effectRequest = { ...request.args, expected: prepared.pinned };
+}
+
+function matchesJsonType(value: unknown, expected: string): boolean {
+  switch (expected) {
+    case "string":
+      return typeof value === "string";
+    case "number":
+    case "integer":
+      return typeof value === "number" && Number.isFinite(value);
+    case "boolean":
+      return typeof value === "boolean";
+    case "array":
+      return Array.isArray(value);
+    case "object":
+      return typeof value === "object" && value !== null && !Array.isArray(value);
+    case "null":
+      return value === null;
+    default:
+      return true;
+  }
+}
+
+function declaredTypes(schema: unknown): readonly string[] | undefined {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return undefined;
+  const raw = (schema as { type?: unknown }).type;
+  if (typeof raw === "string") return [raw];
+  if (Array.isArray(raw) && raw.every((entry): entry is string => typeof entry === "string")) {
+    return raw;
+  }
+  return undefined;
+}
+
+/**
+ * Normalize shell aliases and enforce declared JSON types for every present property of a local
+ * tool call once before preparation, gating, or execution.
+ */
+function normalizeLocalToolArgs(
+  name: string,
+  inputSchema: Record<string, unknown> | undefined,
+  args: Record<string, unknown>,
+): { args: Record<string, unknown> } | { error: string } {
+  let normalized = args;
+  if (
+    (name === "shell" || name === "user_computer_shell") &&
+    normalized.command === undefined &&
+    normalized.cmd !== undefined
+  ) {
+    const { cmd, ...rest } = normalized;
+    normalized = { ...rest, command: cmd };
+  }
+  const properties = inputSchema?.properties;
+  if (!properties || typeof properties !== "object" || Array.isArray(properties)) {
+    return { args: normalized };
+  }
+
+  for (const [key, propSchema] of Object.entries(properties as Record<string, unknown>)) {
+    const value = normalized[key];
+    if (value === undefined || value === null) continue;
+    const types = declaredTypes(propSchema);
+    if (!types?.length) continue;
+    if (!types.some((expected) => matchesJsonType(value, expected))) {
+      return {
+        error: `Invalid argument "${key}" for ${name}: expected ${types.join(" or ")}.`,
+      };
+    }
+  }
+  return { args: normalized };
 }
 
 /** What the model is told when a press could not be checked for a payment, so nothing was pressed. */

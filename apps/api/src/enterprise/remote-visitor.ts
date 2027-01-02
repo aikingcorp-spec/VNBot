@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { PrismaClient } from "@rakazo/db";
 import {
   acceptOrganizationInvitation,
   acceptSpaceInvite,
+  hasAccountSpaceMembership,
   machineOwnerUserId,
   organizationInvitationIsOpen,
   runAsSystem,
@@ -93,10 +95,7 @@ export async function admitRemoteVisitor(
         .updateMany({ where: { id: account.id, scope: null }, data: { scope: input.subject } })
         .catch(() => undefined);
     }
-    const member = await db.spaceMember.findFirst({
-      where: { userId: account.userId },
-      select: { id: true },
-    });
+    const member = await hasAccountSpaceMembership(db, account.userId);
     if (member) return account.userId;
     const invite = input.inviteToken;
     if (!invite || !(await inviteIsOpen(invite))) return null;

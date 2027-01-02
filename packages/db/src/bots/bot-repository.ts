@@ -19,7 +19,6 @@ import {
 } from "@rakazo/contracts";
 import { ClientError, displayName, phoneCallSettings, ringingCall } from "@rakazo/core";
 import { personalOrganizationSlug } from "../account/bootstrap-user.js";
-import { isOwnerRole } from "../billing/billing.js";
 import type { ComputerMode } from "../computers/computers.js";
 import {
   ensureComputerRecord,
@@ -30,7 +29,7 @@ import {
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { BotSectionNameConflictError, IsolationError } from "../database/scope.js";
-import { withTransactionRetry } from "../database/transaction-retry.js";
+import { transaction } from "../database/transaction-retry.js";
 import { computerKindForActor, isSpaceOrganizationOwner } from "../guest-access.js";
 import {
   BotCreationLockedError,
@@ -38,6 +37,7 @@ import {
   mayCreateBots,
   readSpacePolicy,
 } from "../spaces/space-policy.js";
+import { partitionUserSpaceRoles } from "../spaces/space-roles.js";
 import { lockSpaceForContentCreation } from "../spaces/spaces.js";
 import { createThreadMessageInTransaction } from "../threads/messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
@@ -143,6 +143,8 @@ function mapBot(
     fleetManagement?: boolean;
     replyMode?: string;
     disabledBuiltinTools?: string[];
+    allSkills?: boolean;
+    allowedSkillIds?: string[];
     webhookSecretId?: string | null;
     primaryForUserId?: string | null;
     proactiveEnabled?: boolean;
@@ -203,6 +205,8 @@ function mapBot(
     replyMode: bot.replyMode === "messages" ? "messages" : "chat",
     // Preserve unknown slugs written by newer releases so rolling deploys never wipe settings.
     disabledBuiltinTools: storedDisabledBuiltinTools(bot.disabledBuiltinTools),
+    allSkills: bot.allSkills ?? true,
+    allowedSkillIds: bot.allowedSkillIds ?? [],
     webhookConfigured: Boolean(bot.webhookSecretId),
     spawnKey: bot.spawnKey ?? null,
     conversationMode: conversationModeOf(bot),
@@ -241,16 +245,13 @@ export function createRepos(
 
   async function listSpaceBotsForSpaces(spaceIds: string[], userId: string): Promise<SpaceBot[]> {
     if (spaceIds.length === 0) return [];
-    const memberships =
-      typeof prisma.spaceMember?.findMany === "function"
-        ? await prisma.spaceMember.findMany({
-            where: { spaceId: { in: spaceIds }, userId },
-            select: { spaceId: true, role: true },
-          })
-        : spaceIds.map((spaceId) => ({ spaceId, role: "member" }));
-    const ownerSpaceIds = memberships.filter((m) => isOwnerRole(m.role)).map((m) => m.spaceId);
+    const { ownerSpaceIds, memberSpaceIds } = await partitionUserSpaceRoles(
+      prisma,
+      spaceIds,
+      userId,
+      "member",
+    );
     const ownerSpaceSet = new Set(ownerSpaceIds);
-    const memberSpaceIds = memberships.filter((m) => !isOwnerRole(m.role)).map((m) => m.spaceId);
     if (ownerSpaceIds.length === 0 && memberSpaceIds.length === 0) return [];
     const where: Prisma.BotWhereInput = {
       archivedAt: null,
@@ -671,6 +672,8 @@ export function createRepos(
         modelCredentialId?: string | null;
         thinkingLevel?: string | null;
         disabledBuiltinTools?: string[];
+        allSkills?: boolean;
+        allowedSkillIds?: string[];
         initialMessage?: {
           role: "user" | "bot" | "system";
           blocks: MessageBlock[];
@@ -678,7 +681,7 @@ export function createRepos(
         };
         /** Adds content in the creation transaction, after the bot and its MEMORY.md exist. */
         seed?: (tx: Prisma.TransactionClient, botId: string) => Promise<void>;
-        isolationLevel?: Prisma.TransactionIsolationLevel;
+        serializable?: boolean;
       },
     ): Promise<Bot> {
       // A reserved preview identity is also an idempotency key if the response is lost.
@@ -688,6 +691,8 @@ export function createRepos(
       let modelCredentialId = modelId ? (input.modelCredentialId ?? null) : null;
       let thinkingLevel = input.thinkingLevel ?? null;
       let disabledBuiltinTools = input.disabledBuiltinTools ?? [];
+      let allSkills = input.allSkills ?? true;
+      let allowedSkillIds = input.allowedSkillIds ?? [];
       if (input.parentBotId) {
         const spaceOwner = await safeIsSpaceOwner(prisma, actor);
         const parent = await prisma.bot.findFirst({
@@ -707,6 +712,12 @@ export function createRepos(
         if (input.disabledBuiltinTools === undefined) {
           disabledBuiltinTools = parent.disabledBuiltinTools;
         }
+        if (input.allSkills === undefined) {
+          allSkills = parent.allSkills;
+        }
+        if (input.allowedSkillIds === undefined) {
+          allowedSkillIds = parent.allowedSkillIds;
+        }
       }
       const computerMode = input.computerMode ?? resolveDefaultComputerMode();
       const settings = await prisma.deploymentSettings.findUnique({ where: { id: "default" } });
@@ -718,8 +729,8 @@ export function createRepos(
         organizationOwner,
       });
       const inTransaction = <T>(run: (tx: Prisma.TransactionClient) => Promise<T>) =>
-        input.isolationLevel
-          ? prisma.$transaction(run, { isolationLevel: input.isolationLevel })
+        input.serializable
+          ? transaction(prisma, run, { serializable: true })
           : prisma.$transaction(run);
       const insertBot = () =>
         inTransaction(async (tx) => {
@@ -805,6 +816,8 @@ export function createRepos(
                   }
                 : { modelProvider, modelId, modelCredentialId, thinkingLevel }),
               disabledBuiltinTools,
+              allSkills,
+              allowedSkillIds,
             },
           });
           const thread = await tx.thread.create({
@@ -899,43 +912,42 @@ export function createRepos(
     },
 
     async reorderBots(actor: Actor, botIds: string[], expectedBotIds?: string[]): Promise<void> {
-      await withTransactionRetry(() =>
-        prisma.$transaction(
-          async (tx) => {
-            const spaceOwner = await safeIsSpaceOwner(tx, actor);
-            const bots = await tx.bot.findMany({
-              where: {
-                spaceId: actor.spaceId,
-                archivedAt: null,
-                AND: [visibleBotWhere(actor.userId, spaceOwner)],
-              },
-              orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
-              select: { id: true, position: true },
-            });
-            if (
-              expectedBotIds &&
-              (expectedBotIds.length !== bots.length ||
-                bots.some(({ id }, index) => id !== expectedBotIds[index]))
-            ) {
-              throw new ClientError("CONFLICT", "The bot order changed. Refresh and try again.");
-            }
-            const existing = new Set(bots.map((bot) => bot.id));
-            if (existing.size !== botIds.length || botIds.some((id) => !existing.has(id))) {
-              throw new IsolationError();
-            }
-            // Reuse the visible bots' existing sorted position slots so hidden bots do not shift.
-            const sortedSlots = bots.map((bot) => bot.position).sort((a, b) => a - b);
-            const hasDistinctSlots = new Set(sortedSlots).size === sortedSlots.length;
-            const positions = hasDistinctSlots ? sortedSlots : botIds.map((_, index) => index);
-            // Rosters are small. Write every position together so a partial list cannot be saved.
-            await Promise.all(
-              botIds.map((id, index) =>
-                tx.bot.update({ where: { id }, data: { position: positions[index]! } }),
-              ),
-            );
-          },
-          { isolationLevel: "Serializable" },
-        ),
+      await transaction(
+        prisma,
+        async (tx) => {
+          const spaceOwner = await safeIsSpaceOwner(tx, actor);
+          const bots = await tx.bot.findMany({
+            where: {
+              spaceId: actor.spaceId,
+              archivedAt: null,
+              AND: [visibleBotWhere(actor.userId, spaceOwner)],
+            },
+            orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
+            select: { id: true, position: true },
+          });
+          if (
+            expectedBotIds &&
+            (expectedBotIds.length !== bots.length ||
+              bots.some(({ id }, index) => id !== expectedBotIds[index]))
+          ) {
+            throw new ClientError("CONFLICT", "The bot order changed. Refresh and try again.");
+          }
+          const existing = new Set(bots.map((bot) => bot.id));
+          if (existing.size !== botIds.length || botIds.some((id) => !existing.has(id))) {
+            throw new IsolationError();
+          }
+          // Reuse the visible bots' existing sorted position slots so hidden bots do not shift.
+          const sortedSlots = bots.map((bot) => bot.position).sort((a, b) => a - b);
+          const hasDistinctSlots = new Set(sortedSlots).size === sortedSlots.length;
+          const positions = hasDistinctSlots ? sortedSlots : botIds.map((_, index) => index);
+          // Rosters are small. Write every position together so a partial list cannot be saved.
+          await Promise.all(
+            botIds.map((id, index) =>
+              tx.bot.update({ where: { id }, data: { position: positions[index]! } }),
+            ),
+          );
+        },
+        { serializable: true },
       );
     },
 
@@ -955,32 +967,30 @@ export function createRepos(
       // both steps (a computer row alone does not count until a live bot refs it).
       // A private computer stays with the bot's creator, whoever in the space changes the mode;
       // the team one is the Space's.
-      const updated = await withTransactionRetry(() =>
-        prisma.$transaction(async (tx) => {
-          const computer = await ensureComputerRecord(tx, {
-            mode,
-            spaceId: actor.spaceId,
-            userId:
-              mode === "team"
-                ? await teamComputerUserId(tx, { spaceId: actor.spaceId, userId: bot.userId })
-                : bot.userId,
-            botId,
-            kind,
-          });
-          const locked = await assertCanChangeLockedBot(tx, actor, botId);
-          if (mode === "team" && botAccessOf(locked) === "selected") {
-            throw new ClientError(
-              "CONFLICT",
-              "Bots with restricted access cannot use the Team Computer.",
-            );
-          }
-          return tx.bot.update({
-            where: { id: botId },
-            data: { computerId: computer.id },
-            include: { thread: { include: { reads: readStateFor(actor.userId) } }, computer: true },
-          });
-        }),
-      );
+      const updated = await transaction(prisma, async (tx) => {
+        const computer = await ensureComputerRecord(tx, {
+          mode,
+          spaceId: actor.spaceId,
+          userId:
+            mode === "team"
+              ? await teamComputerUserId(tx, { spaceId: actor.spaceId, userId: bot.userId })
+              : bot.userId,
+          botId,
+          kind,
+        });
+        const locked = await assertCanChangeLockedBot(tx, actor, botId);
+        if (mode === "team" && botAccessOf(locked) === "selected") {
+          throw new ClientError(
+            "CONFLICT",
+            "Bots with restricted access cannot use the Team Computer.",
+          );
+        }
+        return tx.bot.update({
+          where: { id: botId },
+          data: { computerId: computer.id },
+          include: { thread: { include: { reads: readStateFor(actor.userId) } }, computer: true },
+        });
+      });
       if (isPrivateBot(updated)) return viewerBot(actor, updated.id);
       return viewerBot(actor, updated.id);
     },

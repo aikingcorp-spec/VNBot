@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import {
+  advisoryLock,
+  cloudOperationsAccessLock,
+  cloudOperationsIdentityLock,
+  runAsSystem,
+} from "@rakazo/db";
 import { parse, serialize } from "hono/utils/cookie";
 
 const IDLE_MS = 30 * 60_000;
@@ -9,7 +15,6 @@ const MAX_MS = 8 * 60 * 60_000;
 const CODE_MS = 24 * 60 * 60_000;
 export const CLOUD_CODE_FAILURES = 5;
 const COOKIE = "vnbot-cloud-confirmation";
-const ACCESS_LOCK = "cloud-operations-access";
 
 export type OperationsBrowser = {
   sessionId: string;
@@ -35,18 +40,18 @@ export function operationsConfirmationCookie(token: string, secure: boolean) {
 }
 
 function operationsAccessLock(tx: Prisma.TransactionClient) {
-  return tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended(${ACCESS_LOCK}, 0))`;
+  return advisoryLock(tx, cloudOperationsAccessLock(), { mode: "shared" });
 }
 
 export async function operationsIdentityLock(tx: Prisma.TransactionClient, email: string) {
   await operationsAccessLock(tx);
-  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${`cloud-operations-identity:${email}`}, 0))`;
+  await advisoryLock(tx, cloudOperationsIdentityLock(email));
 }
 
 export function closeCloudOperations(prisma: PrismaClient) {
   return runAsSystem("server command revokes Cloud operations access devices and sessions", () =>
     prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${ACCESS_LOCK}, 0))`;
+      await advisoryLock(tx, cloudOperationsAccessLock());
       await tx.cloudOperationsIdentity.deleteMany();
       await tx.cloudOperationsEvent.create({
         data: { actorEmail: "server-cli", action: "operationsClosed", target: "cloud-operations" },

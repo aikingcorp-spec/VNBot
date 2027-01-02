@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@rakazo/db";
+import { isSpaceMember } from "@rakazo/db";
 
 /**
  * Whether an API key may still act for its person in a Space: the key is enabled and unexpired,
@@ -20,14 +21,7 @@ export async function apiKeyStillGrants(
       },
       select: { botId: true },
     }),
-    prisma.spaceMember.findFirst({
-      where: {
-        userId: grant.userId,
-        spaceId: grant.spaceId,
-        space: { deletingAt: null, pausedAt: null },
-      },
-      select: { userId: true },
-    }),
+    isSpaceMember(prisma, grant, { notPaused: true }),
   ]);
   return Boolean(key && member && (key.botId === null || key.botId === grant.botId));
 }

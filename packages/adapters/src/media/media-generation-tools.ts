@@ -43,6 +43,24 @@ const savedCharge = z.object({
   charge: z.object({ organizationId: z.string(), micros: z.number().int().positive() }).optional(),
 });
 
+function formatSupportedDurations(durations: readonly number[]): string {
+  const sorted = [...new Set(durations.filter((n) => Number.isInteger(n) && n > 0))].sort(
+    (a, b) => a - b,
+  );
+  const parts: string[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let end = i;
+    while (end + 1 < sorted.length && sorted[end + 1] === sorted[end]! + 1) end++;
+    if (end - i >= 2) {
+      parts.push(`${sorted[i]}–${sorted[end]}`);
+    } else {
+      for (let j = i; j <= end; j++) parts.push(String(sorted[j]));
+    }
+    i = end + 1;
+  }
+  return parts.join(", ");
+}
+
 /** A finished hosted generation's charge, committed with its stored output. */
 export type StoredMediaCharge = { organizationId: string; kind: string; amountMicros: number };
 
@@ -205,8 +223,15 @@ export async function generateMediaFromTool(options: {
           video &&
           (provider.quoteVideo || durationSeconds !== undefined) &&
           videoMicros === undefined
-        )
-          return { error: "The selected video model does not support that duration." };
+        ) {
+          const supported = await provider.videoDurations?.();
+          const formatted = supported?.length ? formatSupportedDurations(supported) : "";
+          return {
+            error: formatted
+              ? `The selected video model does not support that duration. Supported durations: ${formatted} seconds.`
+              : "The selected video model does not support that duration.",
+          };
+        }
         const priced = options.price
           ? await options.price(video ? "video" : "image", undefined, images.length, videoMicros)
           : { charge: null };

@@ -1,4 +1,5 @@
 import { SettingsScopeSchema } from "@rakazo/contracts";
+import { cancelResponseBody } from "@rakazo/core";
 import { nextAutoSpeakAction } from "@rakazo/core/call-client";
 import { toUtterances } from "@rakazo/core/speech-text";
 import { isNoveltyVoice, pickUnusedVoice } from "@rakazo/core/voice-assignment";
@@ -263,8 +264,7 @@ export const readAloudSources: Pick<
       const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
       const extension = Object.hasOwn(EXTENSIONS, mimeType) ? EXTENSIONS[mimeType] : undefined;
       if (!extension || !samePlayback(playback, store)) {
-        if (response.body)
-          await bestEffort("discard unused Exact speech response", response.body.cancel());
+        cancelResponseBody(response);
         if (!extension) throw new Refusal("Could not play the voice recording.");
         return;
       }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { randomBytes } from "node:crypto";
+import { mintToken } from "@rakazo/core/node/opaque-token";
 import type { IdentityExchangeConfig } from "../identity-exchange-config.js";
 
 const AGE = 60;
@@ -10,7 +10,7 @@ export async function issueRemoteEnterTicket(
   config: Extract<IdentityExchangeConfig, { kind: "issuer" }>,
   binding: { subject: string; device: string; email?: string },
 ): Promise<string> {
-  const nonce = randomBytes(32).toString("base64url");
+  const nonce = mintToken();
   const { importPKCS8, SignJWT } = await import("jose");
   const issuedAt = Math.floor(Date.now() / 1000) - CLOCK_SKEW_SECONDS;
   return new SignJWT({

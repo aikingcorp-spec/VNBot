@@ -37,7 +37,10 @@ import { FIND_TOOL, USE_TOOL } from "../../../tools/builtin.tool-definition.js";
 import { findTools, partitionTools } from "../../../tools/builtin-tool-bridge.js";
 import { CATALOG_EXECUTE } from "../../../tools/lazy-tool-catalog.js";
 import { positiveIntegerArg } from "../../../tools/workspace-file-tools.js";
-import { VERBATIM_TOOL_RESULTS } from "../../context/replayed-tool-results.js";
+import {
+  supportsResultRecovery,
+  VERBATIM_TOOL_RESULTS,
+} from "../../context/replayed-tool-results.js";
 import { ToolResultRecovery } from "../../context/tool-result-recovery.js";
 import {
   READ_TOOL_RESULT,
@@ -51,11 +54,15 @@ import type { RunChecklist } from "./checklist.js";
 import { checklistTool } from "./checklist.tool-definition.js";
 import { codeModeAgentTool, codeModeRuntime } from "./code-mode/code-mode.js";
 import { codeModeTool } from "./code-mode/code-mode.tool-definition.js";
-import { COMPUTER_MODE_TOOLS } from "./pi-runtime-computer-mode.js";
+import { COMPUTER_MODE_TOOLS, computerModeFindTools } from "./pi-runtime-computer-mode.js";
 import { canonicalTools, normalizeAgentToolNames } from "./pi-runtime-tool-names.js";
 import { runsInOrder } from "./pi-runtime-tool-order.js";
 import { parametersFor, prepareFleetArguments } from "./pi-runtime-tool-parameters.js";
-import { boundAgentToolResult, serializeToolResult } from "./pi-runtime-tool-result.js";
+import {
+  boundAgentToolResult,
+  markSoftFailure,
+  serializeToolResult,
+} from "./pi-runtime-tool-result.js";
 import { isBridgeTarget, useToolAgentTool } from "./pi-runtime-use-tool.js";
 import {
   TOOL_CALL_BUDGET_SKIPPED,
@@ -89,15 +96,6 @@ export function maxToolCallsPerTurn(env: NodeJS.ProcessEnv = process.env): numbe
       `MAX_TOOL_CALLS_PER_TURN must be a whole number of 0 or more (0 or unset means unlimited), got "${raw}"`,
     );
   return Number(raw);
-}
-
-function supportsResultRecovery(tool: ConnectorTool) {
-  return (
-    !!tool.route ||
-    tool.name === "read_note" ||
-    tool.name === "read_mac_mail" ||
-    tool.name === "read_mac_messages"
-  );
 }
 
 export function toAgentTools(toolDefs: readonly ConnectorTool[], host: ToolHost): AgentTool[] {
@@ -434,6 +432,9 @@ function toAgentTool(
               : toolCallBudgetRefusal(host.toolCallBudget.limit);
             return { content: [{ type: "text", text }], details: { skipped: true } };
           }
+          // Pi reports the outer use_tool name. Only the dispatcher knows a catalog's target.
+          const liveToolNames = host.scriptExecution ? undefined : host.liveToolNames;
+          if (tool.route?.toolName !== CATALOG_EXECUTE) liveToolNames?.set(toolCallId, tool.name);
           host.queue.push({
             type: "tool",
             name: tool.name,
@@ -563,15 +564,16 @@ function toAgentTool(
                 };
               }
               if (tool.name === FIND_TOOL) {
-                // Outside computer mode, screen tools are reached by entering it, not by search.
-                const findable =
-                  host.computerModeAllowed && !host.computerModeAllowed()
-                    ? deferred.filter((candidate) => !COMPUTER_MODE_TOOLS.has(candidate.name))
-                    : deferred;
-                const { hits, result } = await findTools(
-                  { deferred: findable, listed, search: host.request.searchTools },
-                  args,
+                const scoped = computerModeFindTools(
+                  deferred,
+                  listed,
                   host.request.unavailableToolReasons,
+                  host.computerModeAllowed,
+                );
+                const { hits, result } = await findTools(
+                  { deferred: scoped.deferred, listed, search: host.request.searchTools },
+                  args,
+                  scoped.unavailableToolReasons,
                 );
                 host.findToolCalls = (host.findToolCalls ?? 0) + 1;
                 for (const hit of hits) {
@@ -592,6 +594,10 @@ function toAgentTool(
                   executionId,
                   tool.route,
                   {
+                    ...(liveToolNames && {
+                      onConnectorToolResolved: (name: string) =>
+                        liveToolNames.set(toolCallId, name),
+                    }),
                     onShellStillRunning: (completion) => {
                       host.pendingShells.push(completion);
                     },
@@ -771,6 +777,8 @@ export interface ToolHost {
   toolCallSeq: { value: number };
   /** Transcript tool call ids renamed for uniqueness, mapped to the id the provider sent. */
   providerToolCallIds: Map<string, string>;
+  /** Executed names for the current batch, keyed by Pi's unique transcript call IDs. */
+  liveToolNames?: Map<string, string>;
   abortTurn(): void;
   signal: AbortSignal;
   agentNamespace?: string;
@@ -986,14 +994,4 @@ export function createQueue(): EventQueue {
       }
     },
   };
-}
-
-/**
- * A tool that returns `{ error }` or `isError: true` instead of throwing has failed. Mark the
- * result so the model gets a failed call, as for a thrown error, rather than ordinary output.
- */
-function markSoftFailure(result: AgentToolResult<unknown>): AgentToolResult<unknown> {
-  return result.isError !== true && toolResultError(result) !== undefined
-    ? { ...result, isError: true }
-    : result;
 }

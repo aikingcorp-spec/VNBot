@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import type { LinkFavicons } from "@rakazo/chat-ui/markdown-context";
-import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/markdown-context";
+import type { LinkFavicons } from "@rakazo/chat-ui/web-context";
+import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web-context";
 import {
   ACCOUNT_EXPORT_PAGE_PATH,
   ACCOUNT_IMPORT_PAGE_PATH,
@@ -65,7 +65,8 @@ import { syncLogOutFailure, useSignOut } from "./lib/auth/sign-out";
 import { releaseSsoAutoStart } from "./lib/auth/sso-auto-start";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
-import { syncCallIdentity } from "./lib/calls/call-session";
+import { syncCallIdentity } from "./lib/calls/call-runtime-hooks";
+import { claimComposerDrafts } from "./lib/composer/composer-draft";
 import { machinePath, remoteFramePage, startRemoteEntry } from "./lib/enterprise/remote-frame";
 import { useRemotePortal } from "./lib/enterprise/remote-portal-capability";
 import { analyticsSurface } from "./lib/platform/desktop";
@@ -586,6 +587,7 @@ function SessionApp() {
   }
 
   const user = session.data?.user;
+  if (user) claimComposerDrafts(user.id);
   if (user && webAppIsRefused && !allowsRefusedWebUserRoute(pathname)) {
     return <DesktopOnlyPage />;
   }

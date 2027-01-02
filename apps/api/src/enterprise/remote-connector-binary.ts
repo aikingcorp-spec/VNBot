@@ -15,7 +15,7 @@ const PROBE_TIMEOUT_MS = 15_000;
 
 type Asset = { file: string; sha256: string; archive?: "tgz" };
 
-/** Release files by `platform-arch`, with the SHA-256 each download must match. */
+/** Release files and their expected SHA-256 digests, by `platform-arch`. */
 export const CONNECTOR_ASSETS: Readonly<Record<string, Asset>> = {
   "darwin-arm64": {
     file: "cloudflared-darwin-arm64.tgz",

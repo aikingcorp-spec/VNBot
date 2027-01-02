@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { createHash } from "node:crypto";
 import type { DemoQuoteInput } from "@rakazo/contracts";
 import { prepaidPlanChange } from "@rakazo/contracts";
@@ -7,8 +8,11 @@ import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   addBillingPeriod,
+  advisoryLock,
+  billingOfferLock,
   PREPAID_ORDER_TTL_MS,
   remainingPrepaidPeriodValue,
+  rowLockClause,
   runAsSystem,
   runAsSystemInTransaction,
 } from "@rakazo/db";
@@ -243,7 +247,7 @@ export async function simulateDemoOrder(
     runAsSystemInTransaction(tx, "simulate demo order", async () => {
       const [order] = await tx.$queryRaw<
         Receipt[]
-      >`SELECT * FROM demo_launch_orders WHERE code=${code} FOR UPDATE`;
+      >`SELECT * FROM demo_launch_orders WHERE code=${code} ${rowLockClause("update")}`;
       if (!order) throw new ClientError("NOT_FOUND", "Không tìm thấy đơn mẫu.");
       if (amount !== undefined && amount !== order.totalVnd)
         throw new ClientError("BAD_REQUEST", "Số tiền mô phỏng phải khớp đơn mẫu.");
@@ -255,12 +259,11 @@ export async function simulateDemoOrder(
           paid: Boolean(order.paidAt),
           demo: true,
         };
-      await tx.$queryRaw`SELECT id FROM organization WHERE id=${order.organizationId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM organization WHERE id=${order.organizationId} ${rowLockClause("update")}`;
       const config = await readCommerceConfig(true);
       const offer = config.launchOffers.find((o) => o.id === order.campaign);
       if (!offer) return unavailable();
-      if (offer.redemptionLimit !== null)
-        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${offer.id}, 0))`;
+      if (offer.redemptionLimit !== null) await advisoryLock(tx, billingOfferLock(offer.id));
       const rows = await history(tx, order.organizationId);
       const now = new Date();
       if (order.expiresAt <= now || (rows.at(-1)?.code ?? "") !== order.previous)

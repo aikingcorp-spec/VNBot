@@ -4,6 +4,7 @@ import { ClientError } from "@rakazo/core";
 import {
   appendEventInTransaction,
   changeMessageBlocks,
+  rowLockClause,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
@@ -48,7 +49,7 @@ export async function sendChoiceOption(
     throw new ClientError("NOT_FOUND", "Choice not found.");
   const claimed = await withTransactionRetry(() =>
     deps.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
+      await tx.$executeRaw`SELECT id FROM threads WHERE id = ${target.threadId} ${rowLockClause("update")}`;
       const message = await tx.message.findFirst({
         where: { id: input.messageId, threadId: target.threadId, role: "bot" },
       });
@@ -131,7 +132,7 @@ export async function sendChoiceOption(
       "rollback choice button claim after send failure",
       withTransactionRetry(() =>
         deps.prisma.$transaction(async (tx) => {
-          await tx.$executeRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR UPDATE`;
+          await tx.$executeRaw`SELECT id FROM threads WHERE id = ${target.threadId} ${rowLockClause("update")}`;
           const message = await tx.message.findFirst({
             where: { id: input.messageId, threadId: target.threadId, role: "bot" },
           });

@@ -24,6 +24,8 @@ import {
   changeMessageBlocks,
   createThreadMessageInTransaction,
   loadRunSourceAttachmentMessages,
+  lockRows,
+  ownerStillActive,
   reportJsonColumnOnce,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -179,11 +181,12 @@ export async function startBackgroundHelper(
     // Every start goes through this chat, so its lock makes the replay check and the cap exact
     // even when one turn starts several helpers at once.
     if (thread.groupId)
-      await tx.$queryRaw`SELECT id FROM chat_groups WHERE id = ${thread.groupId} FOR NO KEY UPDATE`;
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${thread.id} FOR UPDATE`;
+      await lockRows(tx, { chat_groups: thread.groupId }, { mode: "noKeyUpdate" });
+    await lockRows(tx, { threads: thread.id });
+    await lockRows(tx, { runs: runId }, { mode: "share" });
     // The cap belongs to the bot, including starts in different conversations. A helper waiting
     // on a question does no work and may wait for days, so it takes no place.
-    await tx.$queryRaw`SELECT id FROM bots WHERE id = ${bot.id} FOR UPDATE`;
+    await lockRows(tx, { bots: bot.id });
     const earlier = await tx.run.findFirst({
       where: { spaceId: run.spaceId, clientNonce },
       select: { sourceMessageId: true },
@@ -395,7 +398,7 @@ export async function returnHelperOutcome(deps: HelperDeps, run: HelperRun, outc
     : null;
   const scope = { spaceId: run.spaceId, botId: run.botId, userId: run.userId };
   const committed = await deps.prisma.$transaction(async (tx) => {
-    if (source) await tx.$queryRaw`SELECT id FROM threads WHERE id = ${source.threadId} FOR UPDATE`;
+    if (source) await lockRows(tx, { threads: source.threadId });
     const where = {
       ...scope,
       id: run.id,
@@ -512,17 +515,7 @@ export async function returnHelperOutcome(deps: HelperDeps, run: HelperRun, outc
       (!card.thread.group || card.thread.group.archivedAt || !card.thread.group.members.length)
     )
       return discard();
-    const [member, bot] = await Promise.all([
-      tx.spaceMember.findUnique({
-        where: { spaceId_userId: { spaceId: run.spaceId, userId: run.userId } },
-        select: { id: true },
-      }),
-      tx.bot.findFirst({
-        where: { id: run.botId, spaceId: run.spaceId, archivedAt: null },
-        select: { id: true },
-      }),
-    ]);
-    if (!member || !bot) return discard();
+    if (!(await ownerStillActive(tx, run))) return discard();
     if (parentId) {
       const parent = await tx.run.findFirst({
         where: { id: parentId, ...scope, threadId: card.threadId },

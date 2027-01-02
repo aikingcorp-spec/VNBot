@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { i18n } from "@lingui/core";
 import { deferred } from "@rakazo/core/test-async";
@@ -46,6 +46,7 @@ vi.mock("../../lib/query/rpc", () => {
     }),
     models: {
       connect: vi.fn(),
+      beginOAuth: vi.fn(() => new Promise(() => {})),
       list: vi.fn(async () => [
         {
           provider: "openai-compatible",
@@ -867,4 +868,44 @@ it("does not create Chief or start a job when account eligibility cannot be read
   );
   expect(host.querySelector("h1")?.textContent).toContain("taking most of your time");
   expect(host.textContent).not.toContain("Start from a link");
+});
+
+it("starts browser sign-in only when requested after choosing a subscription", async () => {
+  vi.mocked(rpc.models.list).mockResolvedValueOnce([
+    {
+      provider: "anthropic",
+      providerName: "Anthropic",
+      id: "claude-haiku-5-5",
+      label: "Claude Haiku 5.5",
+      billing: "",
+      signIn: "auth-url",
+      subscriptionName: "Claude subscription",
+      oauthLabel: "Sign in with Claude",
+      recommended: true,
+    },
+  ] as never);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = mountRoot(host);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  await act(async () =>
+    account.resolve({ needsModel: true, needsSignupSurvey: false, billingEnabled: false }),
+  );
+  const choice = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent === "Claude subscription",
+  )!;
+  await act(async () => choice.click());
+  expect(rpc.models.beginOAuth).not.toHaveBeenCalled();
+  const signIn = [...host.querySelectorAll("button")].find(
+    (button) => button.textContent === "Sign in with Claude",
+  )!;
+  await act(async () => signIn.click());
+  expect(rpc.models.beginOAuth).toHaveBeenCalledTimes(1);
 });

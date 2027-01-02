@@ -12,6 +12,7 @@ const settingsScreens = new Set([
   "agent-import",
   "ai-data-sharing",
   "app-icon",
+  "appearance",
   "approval-rule-add",
   "approvals",
   "archived-bots",

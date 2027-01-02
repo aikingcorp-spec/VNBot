@@ -4,16 +4,16 @@ import {
   ATTACHMENT_ARCHIVE_MIME_TYPES,
   ATTACHMENT_AUDIO_MIME_TYPES,
   ATTACHMENT_IMAGE_MIME_TYPES,
-  ATTACHMENT_MAX_BYTES,
-  appContract,
   artifactPreviewKind,
   attachmentMaxCount,
   isAllowedAttachmentMimeType,
   isAttachmentArchiveMimeType,
   isAttachmentAudioMimeType,
+  LEGACY_RPC_ATTACHMENT_MAX_BYTES,
   MessageBlock,
   preloadsAttachmentVideo,
 } from "../index.js";
+import { appContract } from "../rpc/app-contract.js";
 
 describe("attachment contracts", () => {
   it("falls back to four attachments for older servers", () => {
@@ -96,8 +96,8 @@ describe("attachment contracts", () => {
 describe("preloadsAttachmentVideo", () => {
   it("loads a clip up to the upload limit on view, and a bigger or bot-rendered one on Play", () => {
     expect(preloadsAttachmentVideo(undefined)).toBe(true);
-    expect(preloadsAttachmentVideo(ATTACHMENT_MAX_BYTES)).toBe(true);
-    expect(preloadsAttachmentVideo(ATTACHMENT_MAX_BYTES + 1)).toBe(false);
+    expect(preloadsAttachmentVideo(LEGACY_RPC_ATTACHMENT_MAX_BYTES)).toBe(true);
+    expect(preloadsAttachmentVideo(LEGACY_RPC_ATTACHMENT_MAX_BYTES + 1)).toBe(false);
     expect(preloadsAttachmentVideo(40 * 1024 * 1024)).toBe(false);
   });
 });

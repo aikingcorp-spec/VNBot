@@ -31,3 +31,14 @@ export function chatHistoryRetentionDays(source: NodeJS.ProcessEnv = process.env
     null,
   );
 }
+
+/** Deletes rows whose `createdAt` is older than `retentionDays` before `now`. */
+export async function pruneOlderThanRetentionDays(
+  table: { deleteMany(args: { where: { createdAt: { lt: Date } } }): Promise<{ count: number }> },
+  retentionDays: number,
+  now = new Date(),
+): Promise<number> {
+  const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000);
+  const { count } = await table.deleteMany({ where: { createdAt: { lt: cutoff } } });
+  return count;
+}

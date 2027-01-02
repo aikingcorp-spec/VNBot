@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+
+import { createHash, randomUUID } from "node:crypto";
 import type { JobPublisher, RealtimeFanout, SecretStore } from "@rakazo/adapter-kit";
 import type {
   Actor,
@@ -20,6 +21,7 @@ import {
   ZaloWaySchema,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { mintToken } from "@rakazo/core/node/opaque-token";
 import type { HeldLease, MessagingInstallation, Prisma, PrismaClient } from "@rakazo/db";
 import {
   accountDeactivated,
@@ -393,8 +395,8 @@ export class ZaloConnections {
             appId: input.appId,
             appSecret: input.appSecret,
             oaSecret: input.oaSecret,
-            verifier: randomBytes(32).toString("base64url"),
-            state: randomBytes(32).toString("base64url"),
+            verifier: mintToken(),
+            state: mintToken(),
             deadline: Date.now() + 600000,
           },
       input.way === "bot" ? "starting" : "setup",

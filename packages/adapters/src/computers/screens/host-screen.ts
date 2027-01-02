@@ -253,7 +253,8 @@ export const EXPIRED_LIVE_GRANT_MESSAGE = "Select the app again to start live co
 export const SENSITIVE_WINDOW_MESSAGE =
   "This window may contain a password or key. Hide it before starting live control.";
 export const PRIVATE_WINDOW_MESSAGE = "Private window.";
-export const FOREGROUND_DECLINED_MESSAGE = "Foreground control declined or unavailable.";
+export const FOREGROUND_DECLINED_MESSAGE =
+  "Foreground control declined or unavailable. Click Allow on the Mac prompt to grant access.";
 export const STALE_WINDOW_MESSAGE = "The window changed.";
 
 export function checkLiveWindow(appId: string, title?: string) {

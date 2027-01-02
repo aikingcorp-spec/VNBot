@@ -130,9 +130,7 @@ export async function serviceCallFromTool(
     return { error: "query is too large." };
   const service = await deps.provider.describe(serviceId, context).catch((error: unknown) => {
     context.signal.throwIfAborted();
-    getLogger().warn("paid_services.describe_failed", {
-      error: error instanceof Error ? error.message : String(error),
-    });
+    getLogger().warn("paid_services.describe_failed", { error });
     return undefined;
   });
   if (service === undefined) return { error: "Service search is unavailable right now." };
@@ -178,7 +176,7 @@ export async function serviceCallFromTool(
   } catch (error) {
     getLogger().warn("paid_services.call_unfinished", {
       service: service.id,
-      error: error instanceof Error ? error.message : String(error),
+      error,
     });
     context.signal.throwIfAborted();
     return {
@@ -206,7 +204,7 @@ export async function serviceCallFromTool(
       } catch (error) {
         getLogger().error("paid_services.receipt_unrecorded", {
           service: service.id,
-          error: error instanceof Error ? error.message : String(error),
+          error,
         });
       }
     }
@@ -231,7 +229,7 @@ export async function serviceCallFromTool(
     } catch (error) {
       getLogger().error("paid_services.usage_unrecorded", {
         service: service.id,
-        error: error instanceof Error ? error.message : String(error),
+        error,
       });
     }
   }
