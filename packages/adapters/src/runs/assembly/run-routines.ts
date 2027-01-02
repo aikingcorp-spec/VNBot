@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import {
   routineJobKey,
@@ -257,6 +257,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       )
     : [];
   if (missing.length) {
+    const requirementEpisode = routine.requirementEpisode ?? randomUUID();
     const nextRunAt = runBeforeEnd(nextSkippedAt(), routine.endsAt);
     const threadId = thread.id;
     const event = await deps.prisma.$transaction(async (tx) => {
@@ -269,13 +270,15 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
           memberUserId: routine.memberUserId,
           bot: { archivedAt: null },
         },
-        data: { nextRunAt, ...(nextRunAt ? {} : { active: false }) },
+        data: { requirementEpisode, nextRunAt, ...(nextRunAt ? {} : { active: false }) },
       });
       if (!claimed.count) return;
       await assertBotChatOpen(tx, threadId);
       const clientNonce =
         "routine-needs:" +
         routine.id +
+        ":" +
+        requirementEpisode +
         ":" +
         createHash("sha256")
           .update(
@@ -313,6 +316,16 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
     if (event) await deps.events.notify(threadId, event.seq);
     return;
+  }
+  if (routine.requirementEpisode) {
+    await deps.prisma.routine.updateMany({
+      where: {
+        ...occurrence(),
+        requirementEpisode: routine.requirementEpisode,
+        prompt: routine.prompt,
+      },
+      data: { requirementEpisode: null },
+    });
   }
   const now = deps.now?.() ?? new Date();
   if (

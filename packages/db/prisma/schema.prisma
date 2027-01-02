@@ -2699,6 +2699,7 @@ model Routine {
   /// another when the owner pairs or unpairs a computer.
   computerPromptHash String?
   /// Approved destination for one text post per recurring timer tick. Cleared on edit.
+  requirementEpisode String?
   groupPost      Json?
   /// Canonical event subscriptions (`RoutineSubscriptionsSchema`).
   subscriptions  Json      @default("[]")
