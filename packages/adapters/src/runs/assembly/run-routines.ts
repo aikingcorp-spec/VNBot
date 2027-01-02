@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import {
   routineJobKey,
@@ -10,9 +10,10 @@ import {
 import { providerRateLimitResetAt, ROUTINE_WATCH_DEFAULT_MINUTES } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
-  displayName,
   isOneShotRoutineCrons,
   nextRoutineRunDateAcross,
+  normalizeRunError,
+  serverCopyLocale,
 } from "@rakazo/core";
 import {
   accountDeactivated,
@@ -49,7 +50,7 @@ import {
 } from "../../routines/routine-watch.js";
 import { runSkillCatalog } from "../../tools/skill-tools.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import { notifyRun } from "../lifecycle/run-notifications.js";
+import { notifyRun, readUserLocale, runNotificationTitle } from "../lifecycle/run-notifications.js";
 import { enqueueCurrentRoutineWake } from "../wakeups/routine-wakeup.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 import { missingCatalogRequirements, selectedRequirements } from "./catalog-requirements.js";
@@ -124,6 +125,16 @@ export async function scheduleRoutineRetry(
   }
 }
 
+function routineRetryFailure(error: string): string {
+  const { kind, recovery, retryMayHelp } = normalizeRunError(error);
+  if (kind === "rate") return "Có quá nhiều yêu cầu cùng lúc. Hãy thử lại sau ít phút.";
+  if (kind === "credit") return "Không đủ tín dụng để chạy tác vụ. Hãy kiểm tra mục Thanh toán.";
+  if (kind === "auth" || recovery === "signIn")
+    return "Hãy kết nối lại tài khoản AI rồi chạy lại tác vụ.";
+  if (retryMayHelp) return "Dịch vụ AI đang bận. Hãy thử lại sau ít phút.";
+  return "Tác vụ chưa chạy xong. Hãy xem lịch sử chạy để biết thêm chi tiết.";
+}
+
 async function notifyFailedRoutineRun(
   deps: ExecutorDeps,
   failed: Parameters<typeof notifyRun>[1] & { error: string | null },
@@ -133,13 +144,15 @@ async function notifyFailedRoutineRun(
     where: { id: failed.botId },
     select: { name: true },
   });
+  const locale = await readUserLocale(deps.prisma, failed.userId, "routine retry user locale");
+  const body = failed.error ?? "";
   await notifyRun(
     deps,
     failed,
     {
       kind: "failure",
-      title: `${displayName(bot.name, "Bot")} failed`,
-      body: failed.error ?? "",
+      title: runNotificationTitle(locale, "{botName} failed", bot.name),
+      body: body && serverCopyLocale(locale) === "vi" ? routineRetryFailure(body) : body,
       botId: failed.botId,
       threadId: failed.threadId,
     },
@@ -257,6 +270,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       )
     : [];
   if (missing.length) {
+    const requirementEpisode = routine.requirementEpisode ?? randomUUID();
     const nextRunAt = runBeforeEnd(nextSkippedAt(), routine.endsAt);
     const threadId = thread.id;
     const event = await deps.prisma.$transaction(async (tx) => {
@@ -269,13 +283,15 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
           memberUserId: routine.memberUserId,
           bot: { archivedAt: null },
         },
-        data: { nextRunAt, ...(nextRunAt ? {} : { active: false }) },
+        data: { requirementEpisode, nextRunAt, ...(nextRunAt ? {} : { active: false }) },
       });
       if (!claimed.count) return;
       await assertBotChatOpen(tx, threadId);
       const clientNonce =
         "routine-needs:" +
         routine.id +
+        ":" +
+        requirementEpisode +
         ":" +
         createHash("sha256")
           .update(
@@ -313,6 +329,16 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
       await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
     if (event) await deps.events.notify(threadId, event.seq);
     return;
+  }
+  if (routine.requirementEpisode) {
+    await deps.prisma.routine.updateMany({
+      where: {
+        ...occurrence(),
+        requirementEpisode: routine.requirementEpisode,
+        prompt: routine.prompt,
+      },
+      data: { requirementEpisode: null },
+    });
   }
   const now = deps.now?.() ?? new Date();
   if (

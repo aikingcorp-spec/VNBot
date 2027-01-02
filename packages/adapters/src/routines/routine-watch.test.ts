@@ -242,6 +242,7 @@ describe("tickRoutineWatch", () => {
     Object.assign(tx, leasePrisma);
     const deps = {
       prisma: {
+        user: { findUnique: async () => ({ locale: "en" }) },
         routine: { updateMany, findUnique: async () => ({ id: "routine-1" }) },
         space: {
           findFirst: vi.fn(async () => null),
@@ -360,6 +361,59 @@ describe("tickRoutineWatch", () => {
     );
   });
 
+  it("explains a failed private check in Vietnamese while keeping its original reason", async () => {
+    const { deps, routine, messages } = setup({}, { kind: "command", command: "ls" });
+    Object.assign(deps.prisma, { user: { findUnique: async () => ({ locale: "vi" }) } });
+    await tickRoutineWatch(deps, routine, { ...target, sharedComputerOff: true }, scheduledAt);
+    expect(messages[0]?.blocks).toEqual([
+      { kind: "text", text: expect.stringContaining("máy tính chung") },
+    ]);
+  });
+
+  it("explains an unreachable website entirely in Vietnamese and keeps the stored reason", async () => {
+    const { deps, routine, messages, updateMany } = setup(
+      {},
+      { kind: "http", url: "https://example.com/status", everyMinutes: 5 },
+    );
+    Object.assign(deps.prisma, { user: { findUnique: async () => ({ locale: "vi" }) } });
+    deps.http = {
+      fetch: async () => {
+        throw new Error("offline");
+      },
+      resolveHostname: async () => [{ address: "203.0.113.10", family: 4 }],
+    };
+    await tickRoutineWatch(deps, routine, target, scheduledAt);
+    expect(messages[0]?.blocks).toEqual([
+      {
+        kind: "meta",
+        text: "Tác vụ **Brain check** chưa kiểm tra được trang web. Không kết nối được với trang web. Tôi sẽ tiếp tục kiểm tra.",
+      },
+    ]);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          watchState: expect.objectContaining({ detail: "Could not check the HTTPS endpoint." }),
+        }),
+      }),
+    );
+  });
+
+  it("keeps the status code in a Vietnamese retry notice", async () => {
+    const { deps, routine, messages } = setup(
+      {},
+      { kind: "http", url: "https://example.com/status", everyMinutes: 5 },
+    );
+    Object.assign(deps.prisma, { user: { findUnique: async () => ({ locale: "vi" }) } });
+    deps.http = {
+      fetch: async () => new Response("", { status: 503 }),
+      resolveHostname: async () => [{ address: "203.0.113.10", family: 4 }],
+    };
+    await tickRoutineWatch(deps, routine, target, scheduledAt);
+    expect(messages[0]?.blocks).toEqual([
+      { kind: "meta", text: expect.stringContaining("Trang web báo lỗi 503.") },
+    ]);
+  });
+
   it("posts one chat notice while an MCP event check keeps failing", async () => {
     const { deps, routine, messages } = setup(
       {},
@@ -409,6 +463,8 @@ describe("tickRoutineWatch", () => {
       expect.objectContaining({
         data: {
           active: false,
+          failurePaused: true,
+          failurePausedAt: null,
           nextRunAt: null,
           watchState: {
             outcome: "failed",
@@ -592,6 +648,7 @@ describe("tickRoutineWatch", () => {
       ]
     )[0].data;
     expect(paused.active).toBe(false);
+    expect(paused).toMatchObject({ failurePaused: true, failurePausedAt: null });
     expect(paused.watchState).not.toHaveProperty("retrying");
     expect(messages).toHaveLength(1);
     expect(messages[0]?.role).toBe("bot");

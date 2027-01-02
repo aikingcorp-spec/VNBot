@@ -417,6 +417,17 @@ describe("bot settings device voice menu", () => {
   };
   const menu = () => container.querySelector('[data-menu="Device voice"]');
 
+  it("warns about interrupted routines before restricting bot access", async () => {
+    mocks.saved = { canManageAccess: true, conversationMode: "private" };
+    await render();
+    const options = container.querySelectorAll<HTMLButtonElement>(
+      '[data-menu="Who can use"] button[data-state]',
+    );
+    await act(async () => options[1]!.click());
+    expect(mocks.alert.mock.calls.at(-1)?.[1]).toContain("routines");
+    expect(mocks.rpc).not.toHaveBeenCalledWith("bots/setAccess", expect.anything());
+  });
+
   it("adds a colleague only after confirming the Space and email", async () => {
     mocks.saved = { canManageAccess: true, conversationMode: "private" };
     await render();

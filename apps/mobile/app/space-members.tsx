@@ -148,16 +148,20 @@ export default function SpaceMembersScreen() {
   }
 
   function confirmRemove(member: SpaceMember, label: string) {
-    Alert.alert(t`Remove ${ph({ name: label })}?`, undefined, [
-      { text: t`Cancel`, style: "cancel" },
-      {
-        text: t`Remove`,
-        style: "destructive",
-        onPress: () => {
-          change.run({ kind: "remove", userId: member.userId });
+    Alert.alert(
+      t`Remove ${ph({ name: label })}?`,
+      t`Their shared routines will move to the Space owner and pause. The owner should review them before restarting.`,
+      [
+        { text: t`Cancel`, style: "cancel" },
+        {
+          text: t`Remove`,
+          style: "destructive",
+          onPress: () => {
+            change.run({ kind: "remove", userId: member.userId });
+          },
         },
-      },
-    ]);
+      ],
+    );
   }
 
   function confirmLeave() {

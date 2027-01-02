@@ -156,7 +156,7 @@ describe("routines.list", () => {
     watch: null,
     watchState: null,
     lastRunAt: null,
-    nextRunAt: null,
+    nextRunAt: null as Date | null,
     createdAt: new Date("2026-09-01T00:00:00.000Z"),
   });
   const list = async (
@@ -186,6 +186,55 @@ describe("routines.list", () => {
     );
     return { routines: await client.routines.list({ botId: "bot-1" }), findOwners };
   };
+
+  it("preserves a blocked one-time date so an edit cannot re-arm it", async () => {
+    const nextRunAt = new Date("2026-09-02T00:00:00.000Z");
+    const blocked = {
+      ...row("blocked", actor.userId),
+      crons: ["@once"],
+      nextRunAt,
+      requirementEpisode: "episode",
+    };
+    const { routines } = await list([blocked], {});
+    expect(routines[0]).toMatchObject({
+      reason: "requirements",
+      nextRunAt: nextRunAt.toISOString(),
+    });
+  });
+
+  it("does not present a missing requirement as an upcoming run or expose the notice key", async () => {
+    const blocked = {
+      ...row("blocked", actor.userId),
+      nextRunAt: new Date("2026-09-02T00:00:00.000Z"),
+      requirementEpisode: "episode-1",
+      groupPostRevoked: true,
+    };
+    const { routines } = await list([blocked], {});
+    expect(routines[0]).toMatchObject({ reason: "requirements", nextRunAt: null });
+    expect(routines[0]).not.toHaveProperty("requirementEpisode");
+  });
+
+  it("keeps the delayed schedule when only group posting stopped", async () => {
+    const nextRunAt = new Date(0);
+    const revoked = { ...row("revoked", actor.userId), groupPostRevoked: true, nextRunAt };
+    const { routines } = await list([revoked], {});
+    expect(routines[0]).toMatchObject({
+      reason: "group_permission",
+      nextRunAt: nextRunAt.toISOString(),
+      scheduleDelayed: true,
+    });
+  });
+
+  it("keeps a failed group routine off while the owner replaces it", async () => {
+    const paused = {
+      ...row("paused", actor.userId),
+      active: false,
+      groupPostRevoked: true,
+      failurePaused: true,
+    };
+    const { routines } = await list([paused], {});
+    expect(routines[0]?.reason).toBe("failure_group_permission");
+  });
 
   it("lists a full legacy event list plus a webhook without dropping the routine", async () => {
     const subscriptions = [

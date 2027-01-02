@@ -195,6 +195,18 @@ describePostgres("pausing a routine whose runs keep failing (PostgreSQL)", () =>
     expect(await lastRunErrors()).toEqual(new Map());
   });
 
+  it("does not resume a failed watch because of an earlier credit failure", async () => {
+    const { routine, deps, fail, read } = await fixture();
+    await fail(MODEL_CREDITS_EXHAUSTED_ERROR);
+    await system.routine.update({
+      where: { id: routine.id },
+      data: { failurePaused: true, failurePausedAt: null },
+    });
+    const space = await system.space.findUniqueOrThrow({ where: { id: routine.spaceId } });
+    await resumeCreditPausedRoutines(deps, space.organizationId);
+    expect((await read()).active).toBe(false);
+  });
+
   it("pauses on the first failure when the model sign-in expired", async () => {
     const { deps, fail, read, pauseMessages } = await fixture();
     await fail(MODEL_SIGN_IN_EXPIRED_ERROR);

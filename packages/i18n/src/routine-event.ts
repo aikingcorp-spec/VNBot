@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
-import type { RoutineEventFilter, RoutineEventTrigger } from "@rakazo/contracts";
+import type { Routine, RoutineEventFilter, RoutineEventTrigger } from "@rakazo/contracts";
 import { messagingProviderName } from "@rakazo/core/messaging-providers";
 import { describeRoutineEventField, routineEventConditionParts } from "./routine-event-messages.js";
 
@@ -28,4 +28,29 @@ export function routineEventFilterText(
 export function routineMessageTriggerLabel(provider: string): string {
   const app = messagingProviderName(provider);
   return t`${app} message`;
+}
+
+export function routineReasonText(reason: Routine["reason"]): string {
+  switch (reason) {
+    case "private_chat":
+      return t`This routine needs a private chat. Switch the bot back to private chats.`;
+    case "creator_access":
+      return t`This routine can’t run. Give its creator access to the bot again.`;
+    case "group_permission":
+      return t`Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group.`;
+    case "requirements":
+      return t`The last check found something missing. Open the bot’s message to finish setup.`;
+    case "failure_group_permission":
+      return t`Paused after a failure. Group posts have stopped too. Keep this routine off and ask the bot to set up a new one for the group.`;
+    case "failure":
+      return t`Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on.`;
+    default:
+      return "";
+  }
+}
+
+export function routineGroupWarning(routine: Routine | null | undefined) {
+  return routine?.groupPosting || routine?.postToGroup
+    ? t`Changing this routine stops automatic group posts. Turning it back on won’t restore permission.`
+    : "";
 }
