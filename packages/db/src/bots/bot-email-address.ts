@@ -9,6 +9,7 @@ export async function claimBotEmailName(
   prisma: PrismaClient,
   botId: string,
   name: string,
+  onCreated?: () => Promise<void> | undefined,
 ): Promise<"claimed" | "taken" | "has-another"> {
   const existing = await prisma.botEmailAddress.findUnique({
     where: { botId },
@@ -17,7 +18,6 @@ export async function claimBotEmailName(
   if (existing) return existing.name === name ? "claimed" : "has-another";
   try {
     await prisma.botEmailAddress.create({ data: { name, botId } });
-    return "claimed";
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     // The name went to another bot, or a concurrent claim for this bot won, with any name.
@@ -28,4 +28,6 @@ export async function claimBotEmailName(
     if (current) return current.name === name ? "claimed" : "has-another";
     return "taken";
   }
+  await onCreated?.();
+  return "claimed";
 }

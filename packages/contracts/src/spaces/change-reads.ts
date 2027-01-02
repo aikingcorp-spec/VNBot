@@ -139,6 +139,7 @@ export const CHANGE_READS = {
   ),
   mail: reads([
     "bots/emailAddress",
+    "bots/emailAddresses",
     "mail/mailboxes",
     "mail/threads",
     "mail/thread",

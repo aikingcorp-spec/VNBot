@@ -34,6 +34,7 @@ import {
   listAuditEvents,
   listVoicePreferences,
   machineOwnerUserId,
+  memberChangesScope,
   newestVoiceCredentialOrder,
   organizationForMember,
   pageChangesScope,
@@ -658,6 +659,7 @@ export function accountRoutes(ctx: RouterContext) {
           );
           // A person can still disconnect a vault after a deployment disables its provider.
           separate("vault", vaultChangesScope(userId));
+          scopes.set(memberChangesScope(context.actor), new Set(["mail"]));
           separate("preferences", accountPreferencesChangesScope(userId));
           scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
           local.delete("deploymentModel");

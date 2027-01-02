@@ -5,7 +5,12 @@ import {
 } from "@rakazo/contracts";
 import { abortableDelay, attachmentComputerPath, redactSecrets } from "@rakazo/core";
 import { emailHtmlFromMarkdown } from "@rakazo/core/email-markdown";
-import { botEmailApprovalRecipients, claimBotEmailName, storedEmailAttachments } from "@rakazo/db";
+import {
+  botEmailApprovalRecipients,
+  claimBotEmailName,
+  memberChangesScope,
+  storedEmailAttachments,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
@@ -239,7 +244,9 @@ async function claimEmailAddress(ctx: RunContext, call: ToolCall) {
   if (!parsed.success) {
     return call.finish({ error: parsed.error.issues[0]?.message ?? "Choose another name." });
   }
-  const result = await claimBotEmailName(deps.prisma, bot.id, parsed.data);
+  const result = await claimBotEmailName(deps.prisma, bot.id, parsed.data, () =>
+    deps.events.publishSpaceChange?.(memberChangesScope(run), "mail"),
+  );
   if (result === "taken")
     return call.finish({ error: `${BOT_EMAIL_NAME_TAKEN}. Ask for another.` });
   if (result === "has-another") {
