@@ -28,6 +28,8 @@ export interface ScreenCapabilityScope {
   botGeneration: number;
   computerGeneration: number;
   controlLeaseId: string | null;
+  /** Who the link was given to; absent on links from before it was kept. */
+  viewerId?: string;
 }
 
 export interface ScreenProxyTarget {
@@ -226,7 +228,8 @@ export function openScreenCapability(
       typeof scope.computerId !== "string" ||
       !Number.isSafeInteger(scope.botGeneration) ||
       !Number.isSafeInteger(scope.computerGeneration) ||
-      (scope.controlLeaseId !== null && typeof scope.controlLeaseId !== "string")
+      (scope.controlLeaseId !== null && typeof scope.controlLeaseId !== "string") ||
+      (scope.viewerId !== undefined && typeof scope.viewerId !== "string")
     )
       return null;
     const target = new URL(payload.url);
