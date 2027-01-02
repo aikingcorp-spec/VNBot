@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { userInfo } from "node:os";
 import { prepaidPeriodJob } from "@rakazo/adapter-kit";
 import {
@@ -19,8 +20,10 @@ import {
   orderMoneyKept,
   PREPAID_RETENTION_MS,
   prepaidRetentionEndsAt,
+  prepaidTopUpCredits,
   recordAuditEvent,
   refundSurplusMinutes,
+  rowLockClause,
   runAsSystem,
   withdrawOrderCredits,
 } from "@rakazo/db";
@@ -436,9 +439,9 @@ async function returnOrderMoney(
   // A payment that settles an invite holds the account before an earlier paid order, so do the same.
   await tx.$queryRaw`
     SELECT 1 FROM billing_accounts a JOIN billing_orders o USING ("organizationId")
-    WHERE o.id = ${payment.orderId} AND o.status = 'paid' FOR UPDATE OF a`;
+    WHERE o.id = ${payment.orderId} AND o.status = 'paid' ${rowLockClause("update", { of: ["a"] })}`;
   const [order] = await tx.$queryRaw<{ status: string; receivedMinor: number }[]>`
-    SELECT status, "receivedMinor" FROM billing_orders WHERE id = ${payment.orderId} FOR UPDATE`;
+    SELECT status, "receivedMinor" FROM billing_orders WHERE id = ${payment.orderId} ${rowLockClause("update")}`;
   if (order && order.status !== "paid") {
     const receivedMinor = Math.max(0, order.receivedMinor - amountVnd);
     await tx.billingOrder.update({
@@ -460,7 +463,7 @@ async function returnOrderMoney(
   if (!orderId) return null;
   // Without an order row to hold, two refunds of one order take turns on its accounting record.
   await tx.$queryRaw`
-    SELECT "orderId" FROM billing_accounting_records WHERE "orderId" = ${orderId} FOR UPDATE`;
+    SELECT "orderId" FROM billing_accounting_records WHERE "orderId" = ${orderId} ${rowLockClause("update")}`;
   const kept = await orderMoneyKept(tx, { id: orderId, code });
   await tx.billingAccountingRecord.updateMany({
     where: { orderId, issuedAt: null },
@@ -495,7 +498,7 @@ async function refundSurplusCredits(
   returned: number,
 ) {
   const credits = (money: number) =>
-    Math.floor((Math.max(order.amountMinor, money) * order.credits!) / order.amountMinor);
+    prepaidTopUpCredits(Math.max(order.amountMinor, money), order.credits!, order.amountMinor);
   const reduction = credits(kept + returned) - credits(kept);
   if (!reduction) return null;
   const { organizationId, id } = order;
@@ -564,7 +567,7 @@ export const billingRefundRecordCommand: AdminCommand = {
           >`
             SELECT id, "amountMinor", outcome, "orderId", "matchedCode" FROM billing_payments
             WHERE (id=${id} OR "orderId"=${id}) AND outcome <> 'duplicate_event' AND direction='in' AND lower(currency)='vnd'
-            ORDER BY id FOR UPDATE`;
+            ORDER BY id ${rowLockClause("update")}`;
           const candidates =
             payments.length > 1
               ? payments.filter((p) => p.outcome === "duplicate_order")

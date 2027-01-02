@@ -31,6 +31,7 @@ import {
   sandboxNotFoundError,
 } from "../../../computers/sandbox/sandbox-errors.js";
 import { shellQuote } from "../../../computers/screens/computer-support.js";
+import { providerSdkFetch } from "../../../network/provider-http.js";
 
 /** instabox's stock desktop image; the shared prepare step installs the rest. */
 export const INSTABOX_COMPUTER_TEMPLATE = "agent-browser";
@@ -127,11 +128,7 @@ export async function nativeInstaboxApi(apiKey: string): Promise<InstaboxApi> {
     deleteSnapshot: (id) =>
       Sandbox.deleteSnapshot(id, {
         apiKey,
-        fetch: (url, init) => {
-          const headers = new Headers(init?.headers);
-          headers.set("X-Confirm-Delete", id);
-          return fetch(url, { ...init, headers });
-        },
+        fetch: (url, init) => providerSdkFetch(url, init, { headers: { "X-Confirm-Delete": id } }),
       }),
     findRestores: async (tag) =>
       (await Sandbox.list({ apiKey, metadata: { restoreTag: tag } }))

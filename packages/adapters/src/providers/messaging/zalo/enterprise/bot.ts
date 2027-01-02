@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { randomBytes, timingSafeEqual } from "node:crypto";
+
 import { abortableDelay } from "@rakazo/core";
+import { mintToken } from "@rakazo/core/node/opaque-token";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import { fields, media, responseFields, str, timestamp, upload } from "./common.js";
 import type { Credentials, Emit, Send } from "./protocol.js";
 import { ChannelFailure, failure, Inbound, splitText } from "./protocol.js";
@@ -16,7 +18,7 @@ export function pastedToken(text: string): string {
 export function fromZalo(sent: string | null, secret: string | undefined) {
   if (!sent || !secret) return false;
   const [a, b] = [Buffer.from(sent), Buffer.from(secret)];
-  return a.length === b.length && timingSafeEqual(a, b);
+  return a.length === b.length && secretEquals(a, b);
 }
 
 export function botMessage(update: unknown) {
@@ -114,7 +116,7 @@ export class Bot {
   }
   /** Asks for messages at `address`; false when Zalo cannot reach it. */
   private async subscribe(address: string) {
-    const secret = randomBytes(32).toString("base64url");
+    const secret = mintToken();
     // Saved first: Zalo tries the address before it answers this.
     const credentials: Account = { ...this.credentials, address, secret };
     await this.emit({ type: "credentials-changed", credentials });

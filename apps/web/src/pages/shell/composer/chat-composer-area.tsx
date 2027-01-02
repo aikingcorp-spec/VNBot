@@ -7,11 +7,16 @@ import type {
   ThreadSnapshot,
 } from "@rakazo/contracts";
 import type { SlashActionId } from "@rakazo/core";
-import { isDiagnoseCommand, messageAuthorName, sideChatQuestion } from "@rakazo/core";
+import {
+  isDiagnoseCommand,
+  lastAssistantReplyAt,
+  messageAuthorName,
+  sideChatQuestion,
+} from "@rakazo/core";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
-import { Suspense, useEffect, useState } from "react";
+import { memo, Suspense, useCallback, useEffect, useState } from "react";
 import { ErrorBoundary } from "../../../components/ErrorBoundary";
 import {
   appendComposerDraftText,
@@ -43,7 +48,7 @@ const GROUP_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat"];
 const POINT_HIDDEN_SLASH_ACTIONS: readonly SlashActionId[] = ["side-chat", "diagnose"];
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
-export function ChatComposerArea({
+export const ChatComposerArea = memo(function ChatComposerArea({
   above,
   historyFailure,
   composer,
@@ -67,6 +72,7 @@ export function ChatComposerArea({
   artifactTarget,
   mentionTargets,
   agentSkills,
+  onMentionOpen,
   onSlashOpen,
   openSettings,
   openChatSettings,
@@ -95,7 +101,7 @@ export function ChatComposerArea({
   /** The model picker's keyboard state, or null when the composer shows no model. */
   modelPicker: Omit<
     ComponentProps<typeof ComposerModelPicker>,
-    "bot" | "disabled" | "onSaved" | "onConnect" | "onConnectProvider"
+    "bot" | "disabled" | "lastReplyAt" | "onSaved" | "onConnect" | "onConnectProvider"
   > | null;
   onBotSaved: (bot: Bot) => void;
   phoneCallsEnabled: boolean;
@@ -104,6 +110,7 @@ export function ChatComposerArea({
   artifactTarget: ArtifactTarget;
   mentionTargets: ComposerProps["mentionTargets"];
   agentSkills: AgentSkillCatalogEntry[];
+  onMentionOpen?: () => void;
   onSlashOpen: () => void;
   openSettings: (
     section: SettingsSection,
@@ -122,11 +129,15 @@ export function ChatComposerArea({
   const creditsNotice = useComposerCreditsNotice();
   const lockedModel = useMemberLimits().model;
   const failedRun = activeSnapshot?.run;
+  const openModelsProvider = useCallback(
+    (provider: string) => openSettings("models", null, provider),
+    [openSettings],
+  );
   const modelSignIn = useModelSignInRecovery(
     composer.displayedRunError,
     // Only the run's owner can renew the sign-in it used.
     meId && failedRun?.userId === meId ? composer.displayedRunErrorId : null,
-    (provider) => openSettings("models", null, provider),
+    openModelsProvider,
   );
   const showModelPicker = Boolean(
     modelPicker && active && !inGroup && !composer.pointAsk && !lockedModel,
@@ -222,6 +233,7 @@ export function ChatComposerArea({
               <ComposerModelPicker
                 bot={active}
                 disabled={recordingSkill}
+                lastReplyAt={lastAssistantReplyAt(activeSnapshot)}
                 {...modelPicker}
                 onConnect={() => openSettings("models")}
                 onConnectProvider={(provider) => openSettings("models", null, provider)}
@@ -275,6 +287,7 @@ export function ChatComposerArea({
       onClearReply={composer.clearReply}
       mentionTargets={mentionTargets}
       agentSkills={agentSkills}
+      onMentionOpen={onMentionOpen}
       onSlashOpen={onSlashOpen}
       hiddenSlashActions={
         point ? POINT_HIDDEN_SLASH_ACTIONS : !startSideChat ? GROUP_HIDDEN_SLASH_ACTIONS : undefined
@@ -344,7 +357,7 @@ export function ChatComposerArea({
       {composerNode}
     </div>
   );
-}
+});
 
 function FirstTemplateTask({
   botId,

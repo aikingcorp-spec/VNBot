@@ -1,3 +1,4 @@
+import type { BackupInUse } from "@rakazo/contracts";
 import { normalizeRunError, translateServerCopy } from "@rakazo/core";
 import type { RunContext } from "../assembly/run-context.js";
 import { showNarrationStatus } from "../lifecycle/run-progress.js";
@@ -11,6 +12,14 @@ const catalog = {
   },
 };
 
+/** Whether the main model ran out or could not answer at all, as its failure tells it. */
+export function backupReasonKind(reason: string): BackupInUse["reason"] {
+  const { kind } = normalizeRunError(reason);
+  return kind === "credit" || kind === "spending" || /usage[_ ]limit/i.test(reason)
+    ? "limit"
+    : "unavailable";
+}
+
 export async function announceBackup(ctx: RunContext, reason: string) {
   const { run, bot, thread } = ctx;
   if (run.trigger !== "user" || thread.groupId || bot.userId !== run.userId) return;
@@ -21,14 +30,12 @@ export async function announceBackup(ctx: RunContext, reason: string) {
       : (await ctx.deps.prisma.spaceMember.count({ where: { spaceId: run.spaceId } })) !== 1
   )
     return;
-  const kind = normalizeRunError(reason).kind;
-  const limited = kind === "credit" || kind === "spending" || /usage[_ ]limit/i.test(reason);
   await showNarrationStatus(
     ctx,
     translateServerCopy(
       ctx.userLocale,
       catalog,
-      limited
+      backupReasonKind(reason) === "limit"
         ? "The main AI reached its limit. Using your backup AI."
         : "The main AI is unavailable. Using your backup AI.",
     ),

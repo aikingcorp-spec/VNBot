@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { McpServer } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import type { McpToolDraft } from "@rakazo/core";
+import { MCP_OAUTH_CLIENT_REQUIRED, mcpServerSignInUnsupported } from "@rakazo/contracts";
+import type { McpServerAccess, McpToolDraft } from "@rakazo/core";
 import {
   canShareWithOrganization,
   connectionSharingOrganization,
@@ -100,7 +100,9 @@ export function McpServersOverlay({
   stdioEnabled: boolean;
 }) {
   const { t } = useLingui();
-  const [editing, setEditing] = useState<McpServer | null>(null);
+  const [editing, setEditing] = useState<(McpServer & { initialAccess: McpServerAccess }) | null>(
+    null,
+  );
   const [toolView, setToolView] = useState<{ serverId: string; open: boolean } | null>(null);
   const toolViewFocus = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(Boolean(startAdding));
@@ -257,8 +259,9 @@ export function McpServersOverlay({
   function startEditing(server: McpServer, showOAuthClient = needsOAuthClient(server)) {
     resetForm();
     clearError();
-    setEditing(server);
-    setDraft(mcpServerDraftFor(server, accessOf(server), showOAuthClient));
+    const initialAccess = accessOf(server);
+    setEditing({ ...server, initialAccess });
+    setDraft(mcpServerDraftFor(server, initialAccess, showOAuthClient));
     if (showOAuthClient) setFocusOAuthClient(true);
   }
 
@@ -299,6 +302,7 @@ export function McpServersOverlay({
       if (editing) {
         const update = {
           id: editing.id,
+          expectedRevision: editing.revision,
           config: {
             ...config,
             slug: editing.slug,
@@ -306,9 +310,13 @@ export function McpServersOverlay({
             enabled: editing.enabled,
           },
         };
-        await (sameMcpServerAccess(draft.access, accessOf(editing))
+        await (sameMcpServerAccess(draft.access, editing.initialAccess)
           ? rpc.mcp.servers.update(update)
-          : rpc.mcp.servers.save({ ...update, access: draft.access }));
+          : rpc.mcp.servers.save({
+              ...update,
+              access: draft.access,
+              expectedAccess: editing.initialAccess,
+            }));
         await refresh();
         resetForm();
         if (editing.id === reviewId) onClose();
@@ -338,6 +346,10 @@ export function McpServersOverlay({
       if (created.health.status === "unknown" && !created.health.checkedAt)
         void testServer(created, false);
     } catch (err) {
+      if (editing && errorCode(err) === "CONFLICT") {
+        await Promise.allSettled([refresh()]);
+        resetForm();
+      }
       setError(errorDetails(err, editing ? t`Could not save` : t`Could not add MCP server`));
     } finally {
       setSaving(false);
@@ -491,7 +503,9 @@ export function McpServersOverlay({
 
   function renderServer(server: McpServer, account = false) {
     const oauth =
-      (server.transport !== "stdio" || server.oauthClientId) && !needsOAuthClient(server);
+      (server.transport !== "stdio" || server.oauthClientId) &&
+      !needsOAuthClient(server) &&
+      !mcpServerSignInUnsupported(server);
     // A working server does not need signing in up front, so the action waits in its menu.
     const signInFirst =
       oauth &&
@@ -537,6 +551,11 @@ export function McpServersOverlay({
             </p>
           )}
           <McpServerHealthLine health={server.health} checking={testing} />
+          {server.enabled && server.codingReadOnly && server.health.status !== "error" ? (
+            <p className="text-body-sm text-muted-foreground">
+              <Trans>This connection can read coding tasks but cannot start them.</Trans>
+            </p>
+          ) : null}
           {listsTools ? (
             <Button
               ref={server.id === toolView?.serverId ? toolViewFocus : undefined}

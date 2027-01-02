@@ -4,7 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useMemberBudget } from "@rakazo/chat-ui/settings";
 import type { OrganizationInvitation, OrganizationMember } from "@rakazo/contracts";
 import type { MemberFilter } from "@rakazo/core";
-import { accountDisplay, invitationAddresses } from "@rakazo/core";
+import { accountDisplay, invitationAddresses, invitationIsCurrent } from "@rakazo/core";
 import { organizationMemberView } from "@rakazo/i18n/member-usage";
 import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -147,6 +147,10 @@ export default function OrganizationMembersScreen() {
     if (!domains.pending) domains.run({ remove: removed });
   }
 
+  function shareInvitation(invitation: OrganizationInvitation) {
+    if (!invitationIsCurrent(invitation)) return void query.refetch();
+    void shareLink(invitation.url);
+  }
   async function shareLink(url: string) {
     // iOS shares a URL as a link; Android only takes text.
     await Share.share(Platform.OS === "ios" ? { url } : { message: url }).catch((err: unknown) =>
@@ -324,7 +328,7 @@ export default function OrganizationMembersScreen() {
               ]}
               onPressAction={({ nativeEvent }) => {
                 if (nativeEvent.event === "cancel") change.run({ kind: "cancel", invitation });
-                else void shareLink(invitation.url);
+                else shareInvitation(invitation);
               }}
             >
               <SettingsRow
@@ -337,7 +341,7 @@ export default function OrganizationMembersScreen() {
                 onAccessibilityAction={({ nativeEvent }) => {
                   if (nativeEvent.actionName === "cancel")
                     change.run({ kind: "cancel", invitation });
-                  else void shareLink(invitation.url);
+                  else shareInvitation(invitation);
                 }}
               />
             </MenuView>

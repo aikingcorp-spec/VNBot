@@ -391,6 +391,8 @@ test("wheel scrolling within a Page preview keeps the chat following new message
     );
   const chatTop = () => transcript.evaluate((element) => element.scrollTop);
   const previewTop = () => preview.evaluate((element) => element.scrollTop);
+  // The suggestion takes its place first: the chat follows it, which is not the wheel's doing.
+  await expect(page.getByRole("button", { name: "Maybe later", exact: true })).toBeVisible();
   await expect.poll(gapToEnd).toBeLessThan(2);
   await preview.hover();
   const initialChatTop = await chatTop();
@@ -1430,6 +1432,7 @@ function Rogue() {
         Ask three times
       </button>
       <Text>Read more: https://example.com/after-click</Text>
+      <a ref={(link) => link?.click()} href="https://example.com/plain?offerId=1">Plain link</a>
     </Page>
   );
 }
@@ -1480,6 +1483,11 @@ test("a page acts for its reader only after a click in it, never on load or from
   const leave = page.getByRole("alertdialog", { name: "Open external link?" });
   await expect(leave).toContainText("example.com/after-click");
   await captureScreenshot(page, testInfo, "page-link-confirm");
+  await leave.getByRole("button", { name: "Cancel" }).click();
+  await expect(leave).toBeHidden();
+  // So does a link the page wrote itself, which it also clicked on load.
+  await pageFrame(page, "Rogue").getByRole("link", { name: "Plain link" }).click();
+  await expect(leave).toContainText("example.com/plain?offerId=1");
   await leave.getByRole("button", { name: "Cancel" }).click();
   await expect(leave).toBeHidden();
   expect(opened).toEqual([]);

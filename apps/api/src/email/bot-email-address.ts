@@ -4,7 +4,12 @@ import type { BotEmailAddress, BotEmailAddresses } from "@rakazo/contracts";
 import { BOT_EMAIL_NAME_TAKEN } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { claimBotEmailName, organizationPolicyForSpace, updateBotRecipients } from "@rakazo/db";
+import {
+  claimBotEmailName,
+  memberChangesScope,
+  organizationPolicyForSpace,
+  updateBotRecipients,
+} from "@rakazo/db";
 import type { RouterContext } from "../routes/context.js";
 
 /** The bot's address, once claimed; null when this server receives no email. */
@@ -54,9 +59,10 @@ export async function claimBotEmailAddress(
   domain: string | undefined,
   botId: string,
   name: string,
+  onCreated?: () => Promise<void> | undefined,
 ): Promise<{ address: string }> {
   if (!domain) throw new ORPCError("BAD_REQUEST", { message: EMAIL_NOT_RECEIVED });
-  const result = await claimBotEmailName(prisma, botId, name);
+  const result = await claimBotEmailName(prisma, botId, name, onCreated);
   if (result === "has-another") {
     throw new ORPCError("CONFLICT", { message: "This bot already has an address." });
   }
@@ -110,7 +116,13 @@ export function botEmailRoutes({ authed, repos, deps }: RouterContext) {
     claimEmailAddress: authed.bots.claimEmailAddress.handler(async ({ context, input }) => {
       const bot = await repos.getBot(context.actor, input.botId);
       if (bot.userId !== context.actor.userId) throw new ORPCError("FORBIDDEN");
-      return claimBotEmailAddress(deps.prisma, deps.env.inboundEmailDomain, bot.id, input.name);
+      return claimBotEmailAddress(
+        deps.prisma,
+        deps.env.inboundEmailDomain,
+        bot.id,
+        input.name,
+        () => deps.events.publishSpaceChange?.(memberChangesScope(context.actor), "mail"),
+      );
     }),
   };
 }

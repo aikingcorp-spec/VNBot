@@ -3,7 +3,7 @@ import { AgentImportCreateInput } from "@rakazo/contracts";
 import { findBotTemplate } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import { managedAppCatalog } from "../account/onboarding.js";
-import { templateAppCards } from "./bot-templates.js";
+import { copyOfficialSkill, templateAppCards } from "./bot-templates.js";
 
 const entry = (connectorId: string, slug: string, name: string, connected: boolean) =>
   ({ connectorId, slug, name, logo: null, connected, noAuth: false }) as ConnectionCatalogItem;
@@ -83,4 +83,48 @@ it("refuses install and update RPC services before writing an unavailable editio
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   }
+});
+
+it("signals only the first copy of a template skill, after its link commits", async () => {
+  const template = findBotTemplate("morning-briefing")!;
+  const pack = {
+    template,
+    reference: { kind: "official", ref: template.id, version: template.version, access: "free" },
+    skillRequirements: {},
+    routineRequirements: {},
+  };
+  let linked = false;
+  const tx = {
+    $queryRaw: async () => [{ id: "bot" }],
+    capabilityInstall: { findFirst: async () => ({ id: "pack", config: pack }) },
+    agentSkill: { create: async () => ({ id: "skill" }) },
+    botSkill: {
+      findFirst: async () => (linked ? { skillId: "skill" } : null),
+      create: async () => {
+        linked = true;
+      },
+    },
+  };
+  let committed = false;
+  const db = {
+    $transaction: async (work: (db: typeof tx) => Promise<unknown>) => {
+      const value = await work(tx);
+      committed = true;
+      return value;
+    },
+  };
+  const events = {
+    publishSpaceChange: vi.fn(async () => {
+      expect(committed).toBe(true);
+    }),
+  };
+  const actor = { userId: "owner", spaceId: "space" } as never;
+  const copy = () =>
+    copyOfficialSkill(db as never, actor, { botId: "bot", name: template.skills[0]!.name }, events);
+  await copy();
+  await copy();
+  expect(events.publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+    "capabilities:owner",
+    "capabilities",
+  );
 });

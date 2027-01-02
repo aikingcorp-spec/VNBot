@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { reorderRtlTables, separateTablesFromParagraphs } from "./rtl-tables";
 
+it("preserves long pipe-only lines as plain text", () => {
+  const markdown = "|".repeat(100_000);
+  expect(separateTablesFromParagraphs(markdown)).toBe(markdown);
+  expect(reorderRtlTables(markdown, true)).toBe(markdown);
+});
+
 describe("reorderRtlTables", () => {
   it("reverses columns and right-aligns unspecified columns for a Persian table", () => {
     const markdown = [

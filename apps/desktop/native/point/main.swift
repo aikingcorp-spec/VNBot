@@ -131,9 +131,9 @@ func overlayCovers(_ pid: pid_t, _ point: CGPoint) -> (covers: Bool, code: Int) 
   return (shown.contains(point), code)
 }
 
-func topWindow(at point: CGPoint) -> (pid: pid_t, number:CGWindowID, bounds: CGRect, title: String?, over: [String: Any]?)? {
+func topWindow(at point: CGPoint, includeDesktop: Bool = false) -> (pid: pid_t, number:CGWindowID, bounds: CGRect, title: String?, over: [String: Any]?)? {
   guard
-    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+    let list = CGWindowListCopyWindowInfo(includeDesktop ? .optionOnScreenOnly : [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
       as? [[String: Any]]
   else { return nil }
   var asked: [pid_t: (covers: Bool, code: Int)] = [:]
@@ -170,20 +170,20 @@ func rectInfo(_ rect: CGRect) -> [String: Double] {
 }
 
 // A shortcut targets the active app even when a menu or overlay covers the pointer.
-func focusedApp(_ id: Int) {
+func focusedApp(_ id: Int, live: Bool = false) {
   if screenLocked() { return emit(["id": id, "status": "locked"]) }
   guard AXIsProcessTrusted() else { return emit(["id": id, "status": "denied"]) }
   guard let app = NSWorkspace.shared.frontmostApplication,
     let appId = app.bundleIdentifier, !appId.isEmpty
   else { return emit(["id": id, "status": "none"]) }
   let pid = app.processIdentifier
-  if pid == ownPid { return emit(["id": id, "status": "own"]) }
+  if pid == ownPid || (live && isLiveOwner(pid)) { return emit(["id": id, "status": "own"]) }
   let ax = AXUIElementCreateApplication(pid)
   AXUIElementSetMessagingTimeout(ax, 0.2)
   guard let window: AXUIElement = attribute(ax, kAXFocusedWindowAttribute),
     let bounds = frame(of: window), app.isActive
   else { return emit(["id": id, "status": "none"]) }
-  let focused: AXUIElement? = attribute(ax, kAXFocusedUIElementAttribute)
+  let focused: AXUIElement? = live ? nil : attribute(ax, kAXFocusedUIElementAttribute)
   let title: String? = attribute(window, kAXTitleAttribute)
   let info: [String: Any] = [
     "pid": Int(pid), "appId": appId, "app": app.localizedName ?? appId,
@@ -511,10 +511,10 @@ func openMaps(_ request: [String: Any]) -> NSRunningApplication? {
   return launch(chrome, opening: url)
 }
 
-func launch(_ application: URL, opening url: URL? = nil) -> NSRunningApplication? {
+func launch(_ application: URL, opening url: URL? = nil, foreground: Bool = false) -> NSRunningApplication? {
   guard !screenLocked() else { return nil }
   let config = NSWorkspace.OpenConfiguration()
-  config.activates = false
+  config.activates = foreground
   var result: NSRunningApplication?
   var done = false
   let completion: (NSRunningApplication?, Error?) -> Void = { app, _ in
@@ -532,13 +532,13 @@ func launch(_ application: URL, opening url: URL? = nil) -> NSRunningApplication
 }
 
 // Resolve an exact app name locally. Never pass dictated text to a shell or use it as a path.
-func switchApp(_ name: String, bot: String) -> NSRunningApplication? {
+func switchApp(_ name: String, bot: String, foreground: Bool) -> NSRunningApplication? {
   guard !screenLocked(), !name.isEmpty, name.count <= 120 else { return nil }
   func matches(_ value: String?) -> Bool {
     value?.localizedCaseInsensitiveCompare(name) == .orderedSame
   }
   // Notes is a command in a menu-bar app, not a separate application bundle.
-  if matches("Raycast Notes") {
+  if !foreground && matches("Raycast Notes") {
     // The deep link toggles Notes. Keep an existing editor in place.
     if let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.raycast.macos").first {
       let ax = AXUIElementCreateApplication(running.processIdentifier)
@@ -555,8 +555,12 @@ func switchApp(_ name: String, bot: String) -> NSRunningApplication? {
       let command = URL(string: "raycast://extensions/raycast/raycast-notes/raycast-notes")
     else { return nil }
     _ = NSApplication.shared
-    guard allowForeground(bot: bot, target: name, valid: { !screenLocked() }) else { return nil }
+    guard allowForeground(bot: bot, target: name, valid: { !screenLocked() }) == "ok" else { return nil }
     return launch(app, opening: command)
+  }
+  if foreground && matches("Finder"),
+    let finder = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder") {
+    return launch(finder, foreground: true)
   }
   let running = NSWorkspace.shared.runningApplications.filter {
     $0.activationPolicy == .regular && !$0.isTerminated &&
@@ -565,7 +569,10 @@ func switchApp(_ name: String, bot: String) -> NSRunningApplication? {
   if !running.isEmpty {
     guard running.count == 1, let app = running.first, app.processIdentifier != ownPid,
       app.bundleIdentifier != nil, app.bundleURL != nil else { return nil }
-    // Leave the current Space, key window and hidden state alone.
+    if foreground {
+      guard !isLiveOwner(app.processIdentifier), !screenLocked(),
+        app.isActive || app.activate(options: [.activateIgnoringOtherApps]) else { return nil }
+    }
     return app
   }
   let roots = ["/Applications", "/System/Applications", "/System/Applications/Utilities",
@@ -579,7 +586,7 @@ func switchApp(_ name: String, bot: String) -> NSRunningApplication? {
     // The accessory exception below is only for the explicit Notes command.
     bundle != "com.raycast.macos",
     bundle != NSRunningApplication(processIdentifier: ownPid)?.bundleIdentifier else { return nil }
-  return launch(url)
+  return launch(url, foreground: foreground)
 }
 
 func canSelect(_ app: NSRunningApplication) -> Bool {
@@ -588,7 +595,7 @@ func canSelect(_ app: NSRunningApplication) -> Bool {
 }
 
 while let line = readLine(strippingNewline: true) {
-  guard line.utf8.count <= 4096,
+  guard line.utf8.count <= 16_384,
     let data = line.data(using: .utf8),
     let request = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
     let id = request["id"] as? Int,
@@ -599,9 +606,15 @@ while let line = readLine(strippingNewline: true) {
   // querying it, or a relaunched app can still have its previous process ID.
   CFRunLoopRunInMode(.defaultMode, 0, false)
   switch op {
+  case "frontInfo":
+    focusedApp(id, live: true)
+  case "click", "drag", "wheel", "keys", "text", "named", "openUrl":
+    liveInput(id, op, request)
   case "switchApp", "openMaps":
+    let foreground = request["foreground"] as? Bool == true
+    if foreground && !canDrive() { emit(["id": id, "status": "blocked"]); continue }
     let selected = op == "openMaps" ? openMaps(request) : (request["name"] as? String).flatMap {
-      switchApp($0, bot: controlBotLabel(request["bot"] as? String))
+      switchApp($0, bot: controlBotLabel(request["bot"] as? String), foreground: foreground)
     }
     guard let app = selected, !screenLocked(),
       app.processIdentifier != ownPid, !app.isTerminated,
@@ -640,9 +653,9 @@ while let line = readLine(strippingNewline: true) {
   case "front":
     let front = NSWorkspace.shared.frontmostApplication
     previousApp = front?.processIdentifier == ownPid ? nil : front
-    emit(["id": id, "status": "ok"])
+    emit(["id": id, "status": "ok", "drive": true])
   case "restore":
-    if let app = previousApp, !app.isTerminated { app.activate(options: []) }
+    if let app = previousApp, !app.isTerminated, !screenLocked() { app.activate(options: []) }
     previousApp = nil
     emit(["id": id, "status": "ok"])
   default:

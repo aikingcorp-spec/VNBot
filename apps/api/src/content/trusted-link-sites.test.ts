@@ -1,7 +1,7 @@
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";
 
@@ -40,7 +40,9 @@ function fakeTable() {
 
 function setup() {
   const table = fakeTable();
+  const publishSpaceChange = vi.fn();
   const deps = {
+    events: { publishSpaceChange },
     prisma: {
       trustedLinkSite: table.trustedLinkSite,
       space: { findUnique: async () => null },
@@ -65,7 +67,7 @@ function setup() {
         } satisfies Actor,
       } as never,
     }).trustedLinkSites;
-  return { rows: table.rows, client };
+  return { rows: table.rows, client, publishSpaceChange };
 }
 
 describe("trusted link sites", () => {
@@ -89,14 +91,16 @@ describe("trusted link sites", () => {
   });
 
   it("lists and removes only the signed-in user's sites, in any space", async () => {
-    const { rows, client } = setup();
+    const { rows, client, publishSpaceChange } = setup();
     await client("user-a").trust({ url: "https://example.com" });
     await client("user-b").trust({ url: "https://example.com" });
     await client("user-b").trust({ url: "https://example.org" });
 
+    publishSpaceChange.mockClear();
     await expect(client("user-a", "space-2").list()).resolves.toEqual(["example.com"]);
     await expect(client("user-a").remove({ site: "example.org" })).resolves.toEqual({ ok: true });
     await expect(client("user-a").remove({ site: "example.com" })).resolves.toEqual({ ok: true });
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("preferences:user-a", "preferences");
     await expect(client("user-a").list()).resolves.toEqual([]);
     expect(rows).toEqual([
       { userId: "user-b", site: "example.com" },

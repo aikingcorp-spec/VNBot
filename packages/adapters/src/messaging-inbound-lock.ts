@@ -1,3 +1,4 @@
+import { createListeners } from "@rakazo/core/listeners";
 import type { Pool } from "@rakazo/db";
 import type { PoolClient } from "pg";
 
@@ -32,7 +33,7 @@ export function createMessagingInboundLeadership(
   pool: Pick<Pool, "connect">,
 ): MessagingInboundLeadership {
   const sessions = new Map<string, HeldSession>();
-  const notifyListeners = new Set<(payload: string) => void>();
+  const notifyListeners = createListeners<string>();
   const lostListeners = new Map<string, Set<() => void>>();
 
   const detach = (session: HeldSession) => {
@@ -69,7 +70,7 @@ export function createMessagingInboundLeadership(
         onError = () => dropSession(connectionId, candidate);
         onNotification = (message) => {
           if (message.channel !== NOTIFY_CHANNEL || !message.payload) return;
-          for (const listener of notifyListeners) listener(message.payload);
+          notifyListeners.emit(message.payload);
         };
         candidate.once("error", onError);
         candidate.on("notification", onNotification);
@@ -117,8 +118,7 @@ export function createMessagingInboundLeadership(
     },
 
     onNotify(listener) {
-      notifyListeners.add(listener);
-      return () => notifyListeners.delete(listener);
+      return notifyListeners.subscribe(listener);
     },
 
     onLost(connectionId, listener) {

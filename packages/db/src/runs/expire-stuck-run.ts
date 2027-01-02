@@ -1,9 +1,10 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ExpirableWaitStatus } from "@rakazo/core";
-import { stuckWorkStatusMessage, waitExpireAfterMs } from "@rakazo/core";
+import { stuckWorkStatusMessage, stuckWorkStatusText, waitExpireAfterMs } from "@rakazo/core";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import { lockRows } from "../database/row-locks.js";
 import { TransactionConflictError, withTransactionRetry } from "../database/transaction-retry.js";
 import { publishSpaceChange } from "../spaces/space-changes.js";
 import { notifyRealtime } from "../threads/event-stream.js";
@@ -45,7 +46,7 @@ export async function expireStuckRun(
 ): Promise<ExpireStuckRunResult | null> {
   // Serialize thread writers without blocking a page action referencing this thread
   // while it waits for the routine claimed by the expiring tick.
-  await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR NO KEY UPDATE`;
+  await lockRows(tx, { threads: input.threadId }, { mode: "noKeyUpdate" });
   const current = await tx.run.findUnique({
     where: { id: input.runId },
     select: { status: true, updatedAt: true, wakeAt: true, spaceId: true, botId: true },
@@ -109,9 +110,20 @@ export async function expireStuckRun(
 
   const run = await tx.run.findUniqueOrThrow({
     where: { id: input.runId },
-    select: { spaceId: true, threadId: true, botId: true },
+    select: {
+      spaceId: true,
+      threadId: true,
+      botId: true,
+      bot: { select: { userId: true } },
+      thread: { select: { memberUserId: true } },
+    },
   });
-  const text = stuckWorkStatusMessage(input.status);
+  // One note serves everyone in a shared chat, so it is in the bot owner's language.
+  const reader = await tx.user.findUnique({
+    where: { id: run.thread.memberUserId ?? run.bot.userId },
+    select: { locale: true },
+  });
+  const text = stuckWorkStatusText(input.status, reader?.locale);
   const blocks: MessageBlock[] = [{ kind: "meta", text }];
   // This notice belongs to the transcript even when the cancelled run is hidden.
   const message = await createThreadMessageInTransaction(tx, {

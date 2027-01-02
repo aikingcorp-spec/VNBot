@@ -35,11 +35,16 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
     email: `${userId}@example.test`,
     isDeploymentOwner: false,
   });
-  const client = (actor: Actor, jobs: { enqueue: () => Promise<void> }, database = prisma) =>
+  const client = (
+    actor: Actor,
+    jobs: { enqueue: () => Promise<void> },
+    database = prisma,
+    publishSpaceChange = vi.fn(),
+  ) =>
     createRouterClient(
       createRouter({
         prisma: database,
-        events: { notify: vi.fn() },
+        events: { notify: vi.fn(), publishSpaceChange },
         jobs,
         env: { webOrigin: "http://localhost:5173", defaultProvider: "fake", defaultModel: "fake" },
         dataDir: "/tmp/mcp-approval-db-test",
@@ -259,6 +264,22 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
     expect(events).toHaveLength(2);
     expect(await statuses(chats.map((chat) => chat.cardId))).toEqual(["pending", "pending"]);
     expect(await statuses([theirs.id])).toEqual(["connected"]);
+  });
+
+  it("groups dismissed cards into one dashboard update after removal", async () => {
+    const chat = await reconnectCard("personal");
+    await cardFrom(chat, askerId, "pending");
+    const publish = vi.fn();
+    const actor = member(askerId);
+    await runAsTenant(actor, () =>
+      client(actor, { enqueue: vi.fn() }, prisma, publish).mcp.servers.remove({
+        id: chat.serverId,
+      }),
+    );
+    expect(publish.mock.calls).toEqual([
+      [`capabilities:${askerId}`, "capabilities"],
+      [spaceId, "dashboard"],
+    ]);
   });
 
   it("reads only the surviving legacy card body across pages of dismissed history", async () => {
@@ -596,12 +617,14 @@ describe.skipIf(!enabled)("approving an organization MCP server's card (PostgreS
         },
       },
     }) as PrismaClient;
+    const publish = vi.fn();
     await runAsTenant(actor, () =>
-      client(actor, { enqueue: vi.fn() }, writer).mcp.assignments.replace({
+      client(actor, { enqueue: vi.fn() }, writer, publish).mcp.assignments.replace({
         botId: chat.botId,
         assignments: [],
       }),
     );
+    expect(publish).toHaveBeenCalledWith(`capabilities:${askerId}`, "capabilities");
     expect(scans).toBe(1);
     expect(await statuses([connected.id])).toEqual(["pending"]);
   });

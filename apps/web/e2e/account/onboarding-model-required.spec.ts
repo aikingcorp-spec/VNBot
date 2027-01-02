@@ -1,5 +1,7 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { BillingStatus } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import { captureScreenshot, exploreAfterInterview, signup } from "../helpers/helpers";
 
 test.afterEach(async ({ page }) => {
@@ -162,4 +164,131 @@ test("Included AI is chosen like a provider, with nothing else to fill in", asyn
   await captureScreenshot(page, testInfo, "onboarding-vnbot-credits");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect.poll(() => funding).toEqual({ funding: "credits", surface: "web" });
+});
+
+// Exercise the first screen users see after choosing an account. Playwright can
+// click offscreen controls, so check their position before interacting with them.
+async function subscriptionSetup(page: Page, provider: string) {
+  await page.setViewportSize({ width: 390, height: 740 });
+  const approval = deferred<void>();
+  let finished = false;
+  await page.route("**/rpc/me", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { json: Record<string, unknown> };
+    body.json.needsModel = !finished;
+    body.json.needsSignupSurvey = false;
+    body.json.needsGuidedOnboarding = false;
+    await route.fulfill({ response, json: body });
+  });
+  // Release the in-flight status request when the simulated provider approves.
+  await page.route("**/rpc/models/completeOAuth", async (route) => {
+    await approval.promise;
+    await route.fulfill({ json: { json: { status: "ready" } } });
+  });
+  await page.route("**/rpc/models/finishOAuth", (route) => {
+    finished = true;
+    return route.fulfill({
+      json: {
+        json: {
+          id: "test-account",
+          provider,
+          label: "Test account",
+          hasKey: true,
+          isDefault: true,
+        },
+      },
+    });
+  });
+  return () => approval.resolve();
+}
+
+test("a device-code sign-in shows its setup before issuing the code", async ({
+  page,
+}, testInfo) => {
+  const stamp = Date.now();
+  const authorize = await subscriptionSetup(page, "openai-codex");
+  let codesIssued = 0;
+  await page.route("**/rpc/models/beginOAuth", (route) => {
+    codesIssued += 1;
+    return route.fulfill({
+      json: {
+        json: {
+          mode: "device-code",
+          loginId: "login-e2e",
+          provider: "openai-codex",
+          verificationUri: "https://auth.example.test/device",
+          userCode: "TI9B-J5KAM",
+          expiresInSeconds: 900,
+        },
+      },
+    });
+  });
+  await signup(page, `device-code-${stamp}@rakazo.test`, "password12", "Device Code Preview");
+  await page.getByRole("button", { name: "Sign in with ChatGPT", exact: true }).click();
+  await expect(
+    page.getByText("Turn on device code sign-in in ChatGPT security settings"),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open settings" })).toHaveAttribute(
+    "href",
+    "https://chatgpt.com/#settings/Security",
+  );
+  await expect(page.getByText("Workspace accounts need an admin to turn this on.")).toBeVisible();
+  // The setting comes first, so the code's clock starts only once the person is ready.
+  expect(codesIssued).toBe(0);
+  await expect(page.getByRole("button", { name: "Get code" })).toBeInViewport({ ratio: 1 });
+  await captureScreenshot(page, testInfo, "onboarding-device-code-setup");
+  const opened = page.waitForEvent("popup", { timeout: 1000 }).catch(() => null);
+  await page.getByRole("button", { name: "Get code" }).click();
+  await expect(page.getByText("TI9B-J5KAM")).toBeVisible();
+  // The page opens only when the person asks, so they never land there without the code.
+  expect(await opened).toBeNull();
+  await expect(page.getByRole("link", { name: "Copy code and open" })).toHaveAttribute(
+    "href",
+    "https://auth.example.test/device",
+  );
+  await captureScreenshot(page, testInfo, "onboarding-device-code-sign-in");
+  expect(codesIssued).toBe(1);
+  authorize();
+  await expect(page).toHaveURL(/\/app\//, { timeout: 20_000 });
+});
+
+test("a pasted-code sign-in opens its page from a click and then takes the code", async ({
+  page,
+}, testInfo) => {
+  const stamp = Date.now();
+  const authorize = await subscriptionSetup(page, "anthropic");
+  await page.route("**/rpc/models/submitOAuthCode", (route) => {
+    expect(route.request().postDataJSON().json).toEqual({
+      loginId: "login-e2e",
+      code: "test-code",
+    });
+    authorize();
+    return route.fulfill({ json: { json: { ok: true } } });
+  });
+  await page.route("**/rpc/models/beginOAuth", (route) =>
+    route.fulfill({
+      json: {
+        json: {
+          mode: "auth-url",
+          loginId: "login-e2e",
+          provider: "anthropic",
+          verificationUri: "https://auth.example.test/oauth/authorize?state=e2e",
+          expiresInSeconds: 900,
+        },
+      },
+    }),
+  );
+  await signup(page, `paste-code-${stamp}@rakazo.test`, "password12", "Paste Code Preview");
+  await page.getByRole("button", { name: "Claude subscription", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in with Claude", exact: true }).click();
+  const open = page.getByRole("link", { name: "Open auth.example.test" });
+  await expect(open).toHaveAttribute("href", "https://auth.example.test/oauth/authorize?state=e2e");
+  const code = page.getByRole("textbox", { name: "Code from auth.example.test" });
+  await expect(code).toBeInViewport({ ratio: 1 });
+  // The sign-in moves on by itself once the code is in.
+  await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  await captureScreenshot(page, testInfo, "onboarding-paste-code-sign-in");
+  await code.fill("test-code");
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\//, { timeout: 20_000 });
 });

@@ -16,6 +16,17 @@ export const FR_MESSAGES: Record<string, string> = {
   "Hide {name}": "Masquer {name}",
   "Hide Others": "Masquer les autres",
   "Show All": "Tout afficher",
+  "Menu bar chat": "Discussion dans la barre des menus",
+  "Show message previews in menu bar": "Afficher un aperçu des messages dans la barre des menus",
+  Expand: "Développer",
+  "No messages yet": "Aucun message pour l'instant",
+  Reply: "Répondre",
+  "Loading…": "Chargement…",
+  "Load more": "Charger plus",
+  Unread: "Non lus",
+  "Working…": "En cours…",
+  "Could not send the message": "Impossible d'envoyer le message",
+  "Couldn't load conversation": "Impossible de charger la conversation",
   "Quick Ask": "Question rapide",
   "Open VNBot": "Ouvrir VNBot",
   "Recent Bots": "Bots récents",
@@ -88,6 +99,8 @@ export const FR_MESSAGES: Record<string, string> = {
   "your voice provider": "votre fournisseur vocal",
   "Allow {provider} to control apps when you start Live?":
     "Autoriser {provider} à contrôler les applications au démarrage du contrôle en direct ?",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} peut recevoir vos commandes sous forme de texte et des images de votre écran. L’audio reste sur ce Mac.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} reçoit vos commandes sous forme de texte, peut lire le contenu des applications, les contrôler et voir des images de leurs fenêtres. Votre audio reste sur ce Mac, sauf si vous désactivez la transcription locale. Vous pouvez révoquer cette autorisation dans les paramètres du contrôle en direct.",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

@@ -42,7 +42,7 @@ import { z } from "zod";
 import { userAddedAvailability } from "../spaces/name-claims.js";
 import {
   signalCapabilitiesChange,
-  signalSpaceCapabilities,
+  signalPersonalCapabilities,
 } from "../spaces/organization-capabilities.js";
 
 type AgentSkillRow = {
@@ -214,7 +214,7 @@ export function createAgentSkillsService(
     skillId: string,
     file: NonNullable<UpdateAgentSkillInput["file"]>,
   ): Promise<AgentSkill> {
-    const { skill, organizationId } = await withTransactionRetry(() =>
+    const { skill, organizationId, changed } = await withTransactionRetry(() =>
       prisma.$transaction(async (tx) => {
         const existing = await tx.agentSkill.findFirst({
           where: { id: skillId, ...personalOrOrganizationItemIn(actor) },
@@ -239,6 +239,7 @@ export function createAgentSkillsService(
               );
         if (Object.hasOwn(current, file.path) && current[file.path] === file.content) {
           return {
+            changed: false,
             skill: mapAgentSkill(existing, managedId),
             organizationId: existing.organizationId,
           };
@@ -275,12 +276,13 @@ export function createAgentSkillsService(
           throw new TransactionConflictError("The skill changed while saving its file. Try again.");
         }
         return {
+          changed: true,
           skill: mapAgentSkill(await visible(actor, skillId, tx), managedId),
           organizationId: existing.organizationId,
         };
       }),
     );
-    signalCapabilitiesChange(prisma, events, actor.spaceId, organizationId);
+    if (changed) signalCapabilitiesChange(prisma, events, actor.userId, organizationId);
     return skill;
   }
 
@@ -378,7 +380,7 @@ export function createAgentSkillsService(
             },
           });
         });
-        signalCapabilitiesChange(prisma, events, actor.spaceId, row.organizationId);
+        signalCapabilitiesChange(prisma, events, actor.userId, row.organizationId);
         return mapAgentSkill(row, row.organizationId);
       } catch (error) {
         if (isUniqueViolation(error)) {
@@ -475,7 +477,12 @@ export function createAgentSkillsService(
         throw error;
       }
       await signalRenamedRoutines(events, renamedRoutineSpaces);
-      signalCapabilitiesChange(prisma, events, actor.spaceId, existing.organizationId);
+      if (
+        previousName !== resolved.name ||
+        existing.content !== resolved.content ||
+        existing.description !== resolved.description
+      )
+        signalCapabilitiesChange(prisma, events, actor.userId, existing.organizationId);
       return view(actor, await visible(actor, existing.id));
     },
 
@@ -499,7 +506,7 @@ export function createAgentSkillsService(
           });
           return true;
         });
-        if (hidden) signalSpaceCapabilities(events, actor.spaceId);
+        if (hidden) signalPersonalCapabilities(events, actor.userId);
         return { ok: true };
       }
       const existing = await visible(actor, skillId);
@@ -519,7 +526,7 @@ export function createAgentSkillsService(
         });
       });
       if (deleted.count !== 1) throw new IsolationError();
-      signalCapabilitiesChange(prisma, events, actor.spaceId, existing.organizationId);
+      signalCapabilitiesChange(prisma, events, actor.userId, existing.organizationId);
       return { ok: true };
     },
   };

@@ -9,7 +9,12 @@ import {
   isOneShotRoutineCrons,
 } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
-import { routineEventFilterText, routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import {
+  routineEventFilterText,
+  routineGroupWarning,
+  routineMessageTriggerLabel,
+  routineReasonText,
+} from "@rakazo/i18n/routine-event";
 import { Button, Empty, EmptyHeader, EmptyMedia, EmptyTitle, Switch } from "@rakazo/ui-web";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -31,6 +36,8 @@ export function routineTriggerSummary(
   labels: CronLabels = ENGLISH_CRON_LABELS,
   locale = "en",
 ): string {
+  if (routine.reason && routine.reason !== "group_permission")
+    return routineReasonText(routine.reason);
   if (!routine.active) return t`Paused`;
   // Schedules first: they say when it runs, so they matter most when the line is cut off.
   const parts: string[] = routine.crons.map((cron) => formatCron(cron, labels));
@@ -71,7 +78,11 @@ export const ROUTINE_PREVIEW_COUNT = 3;
 /** On routines first, soonest next run first; the rest keep their order. */
 function upcomingRoutines(routines: Routine[]): Routine[] {
   const next = (routine: Routine) =>
-    routine.active && routine.nextRunAt ? Date.parse(routine.nextRunAt) : Number.POSITIVE_INFINITY;
+    (!routine.reason || routine.reason === "group_permission") &&
+    routine.active &&
+    routine.nextRunAt
+      ? Date.parse(routine.nextRunAt)
+      : Number.POSITIVE_INFINITY;
   return [...routines].sort((a, b) => next(a) - next(b));
 }
 
@@ -87,6 +98,7 @@ function finishedOneShot(routine: Routine): boolean {
 
 export function RoutineList({
   routines,
+  lockedModel,
   loaded,
   runningRoutineId,
   onCreate,
@@ -101,6 +113,8 @@ export function RoutineList({
   preview?: boolean;
   previewVisible?: boolean;
   routines: Routine[];
+  /** The model the Space runs every routine on, named in place of a routine's own. */
+  lockedModel?: string;
   /** False while a bot's routines are still loading for the first time. */
   loaded: boolean;
   runningRoutineId?: string;
@@ -137,6 +151,7 @@ export function RoutineList({
             <RoutineListRow
               key={routine.id}
               routine={routine}
+              lockedModel={lockedModel}
               running={runningRoutineId === routine.id}
               onOpen={() => onEdit(routine)}
               onRun={onRun}
@@ -176,6 +191,7 @@ export function RoutineList({
         <RoutineListRow
           key={routine.id}
           routine={routine}
+          lockedModel={lockedModel}
           running={runningRoutineId === routine.id}
           onOpen={() => onEdit(routine)}
           onRun={onRun}
@@ -201,6 +217,7 @@ export function RoutineList({
 
 function RoutineListRow({
   routine,
+  lockedModel,
   running,
   onOpen,
   onRun,
@@ -208,6 +225,7 @@ function RoutineListRow({
   onToggle,
 }: {
   routine: Routine;
+  lockedModel?: string;
   running: boolean;
   onOpen: () => void;
   onRun: ((routine: Routine) => void) | undefined;
@@ -228,11 +246,22 @@ function RoutineListRow({
           <TriggerIcon size={16} strokeWidth={1.6} className="text-muted-foreground" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-lg font-medium text-foreground" dir="auto">
+          <span
+            className="block w-fit max-w-full truncate text-body-lg font-medium text-foreground"
+            dir="auto"
+          >
             {routine.name}
           </span>
+          {routine.reason === "group_permission" ? (
+            <span className="block text-body-sm text-warning">
+              {routineReasonText(routine.reason)}
+            </span>
+          ) : null}
+          {routineGroupWarning(routine) ? (
+            <span className="block text-body-sm text-warning">{routineGroupWarning(routine)}</span>
+          ) : null}
           <span className="flex min-w-0 flex-wrap gap-x-2 text-body-sm text-muted-foreground/80">
-            <span className="truncate">
+            <span className={routine.reason ? "text-warning" : "truncate"}>
               {routineTriggerSummary(routine, scheduleLabels, i18n.locale)}
             </span>
             <OwnerLabel routine={routine} />
@@ -246,7 +275,7 @@ function RoutineListRow({
               </span>
             ) : null}
             {routine.modelProvider && routine.modelId ? (
-              <span className="truncate">{routine.modelId}</span>
+              <span className="truncate">{lockedModel ?? routine.modelId}</span>
             ) : null}
           </span>
         </span>
@@ -272,7 +301,7 @@ function RoutineListRow({
           aria-label={t`Run now`}
           aria-description={routine.name}
           title={t`Run now`}
-          disabled={!onRun}
+          disabled={!onRun || routine.reason === "private_chat"}
           onClick={() => onRun?.(routine)}
         >
           <Play />

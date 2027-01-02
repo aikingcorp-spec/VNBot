@@ -1,34 +1,40 @@
-import { Suspense } from "react";
-import { useCallSession } from "../../lib/calls/call-session";
+import type { ComponentProps } from "react";
+import { Suspense, useSyncExternalStore } from "react";
+import { hasActiveCall, subscribeActiveCall } from "../../lib/calls/call-runtime-hooks";
 import { lazyComponent } from "../../lib/platform/preload-recovery";
 import { ErrorBoundary } from "../ErrorBoundary";
+import type { CallCard } from "./CallCard";
 
-const CallCard = lazyComponent(() => import("./CallCard").then((module) => module.CallCard));
-const CallReturnBar = lazyComponent(() =>
+const CallCardOverlay = lazyComponent(() => import("./CallCard").then((module) => module.CallCard));
+const CallReturnBarOverlay = lazyComponent(() =>
   import("./CallCard").then((module) => module.CallReturnBar),
 );
 
-/** Active call window; stays out of the initial chat chunk until a call starts. */
-export function LazyCallCard({ onSettings }: { onSettings: () => void }) {
-  const call = useCallSession();
-  if (!call) return null;
+function useHasActiveCall(): boolean {
+  return useSyncExternalStore(subscribeActiveCall, hasActiveCall, hasActiveCall);
+}
+
+/**
+ * Loads `CallCard` only once a call is active, keeping voice and card dependencies off the initial
+ * entry graph.
+ */
+export function LazyCallCard(props: ComponentProps<typeof CallCard>) {
+  if (!useHasActiveCall()) return null;
   return (
     <ErrorBoundary fallback={null}>
       <Suspense fallback={null}>
-        <CallCard onSettings={onSettings} />
+        <CallCardOverlay {...props} />
       </Suspense>
     </ErrorBoundary>
   );
 }
 
-/** Minimized call bar; loads only while a call is minimized. */
 export function LazyCallReturnBar() {
-  const call = useCallSession();
-  if (!call?.minimized) return null;
+  if (!useHasActiveCall()) return null;
   return (
     <ErrorBoundary fallback={null}>
       <Suspense fallback={null}>
-        <CallReturnBar />
+        <CallReturnBarOverlay />
       </Suspense>
     </ErrorBoundary>
   );

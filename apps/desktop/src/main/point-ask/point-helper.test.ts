@@ -391,6 +391,15 @@ describe("helper backend scaling", () => {
     }
   });
 
+  it("keeps a Mac with an older helper on the window path", async () => {
+    const { helper } = fakeHelper(() => ({ status: "ok" }));
+    const backend = helperBackend(helper, null);
+    await backend.remember?.();
+    expect(backend.live).toBeUndefined();
+    expect(backend.focusedApp).toBeDefined();
+    backend.stop();
+  });
+
   it("returns focus through the Windows helper on one long-lived process", async () => {
     const { helper, started } = fakeHelper(() => ({ status: "ok" }));
     const backend = helperBackend(helper, layoutScale([], []));

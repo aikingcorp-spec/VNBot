@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type {
   BillingByokCatalog,
   BillingPrepaidTransfer,
@@ -44,6 +45,7 @@ import type {
   RecordPrepaidTransferResult,
 } from "@rakazo/db";
 import {
+  advisoryLock,
   billingAccountForOrganization,
   createPrepaidOrder,
   createPrepaidOrderPricer,
@@ -60,6 +62,8 @@ import {
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
   PHONE_CODE_TTL_MS,
+  prepaidCampaignLock,
+  prepaidTopUpCredits,
   publishOrganizationChange,
   quotePrepaidPlan,
   reserveRateLimit,
@@ -179,7 +183,7 @@ function needsRepricing(order: DbBillingOrder, now: Date) {
 }
 
 function toInvoiceDto(
-  order: DbBillingOrder & { invoiceAmount: number },
+  order: DbBillingOrder & { invoiceAmount: number; refunded: boolean },
   now: Date,
 ): BillingInvoice {
   const tier = orderTier(order.tier);
@@ -195,6 +199,7 @@ function toInvoiceDto(
     receivedAmount: order.receivedMinor,
     currency: order.currency,
     status: effectiveOrderStatus(order, now),
+    ...(order.refunded && { refunded: true }),
     createdAt: order.createdAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
     periodStartsAt: order.periodStartsAt?.toISOString() ?? null,
@@ -221,6 +226,7 @@ export function createPrepaidBilling(
     provider: BillingProvider;
     realtime?: RealtimeFanout;
     analytics?: ProductAnalytics;
+    onCreditsAdded?: (organizationId: string) => Promise<void> | void;
     scheduleLifecycleEmail?: ScheduleLifecycleEmail;
     accountingNotices?: AccountingNotices;
     jobs?: Pick<JobPublisher, "enqueueIn">;
@@ -454,7 +460,7 @@ export function createPrepaidBilling(
       if (!campaign) return createPrepaidOrder(prisma, input);
       return prisma.$transaction((tx) =>
         runAsSystemInTransaction(tx, "reserve founding price", async () => {
-          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${campaign.id},0))`;
+          await advisoryLock(tx, prepaidCampaignLock(campaign.id));
           const checkedAt = new Date();
           if (
             !expiresBy ||
@@ -618,6 +624,24 @@ export function createPrepaidBilling(
       return {
         ...(await toOrderDto(order)),
         ...(await readOrderInvoice(prisma, organizationId, orderId)),
+        ...(order.status === "paid" &&
+        order.credits !== null &&
+        order.receivedMinor > order.amountMinor
+          ? {
+              extraCredits:
+                prepaidTopUpCredits(order.receivedMinor, order.credits, order.amountMinor) -
+                order.credits,
+            }
+          : {}),
+        ...(order.refunded
+          ? {
+              refunded: true,
+              refundedPeriodContinues:
+                !order.supersededAt && !!order.periodEndsAt && order.periodEndsAt > new Date(),
+            }
+          : order.supersededAt
+            ? { appliedToUpgrade: true }
+            : {}),
         // The extra money is returned by hand, so say where to send the receipt.
         ...(overpaidAmount ? { overpaidAmount, supportUrl: prepaidConfig()?.supportUrl } : {}),
         ...(order.status !== "paid" && order.heldMinor > 0 ? { heldAmount: order.heldMinor } : {}),

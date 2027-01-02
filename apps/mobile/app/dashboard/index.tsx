@@ -42,6 +42,7 @@ import { ChoiceCard } from "../../components/cards/ChoiceCard";
 import { McpApprovalCard } from "../../components/cards/McpApprovalCard";
 import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
 import { RoutineApprovalDetail } from "../../components/cards/routine-approval-detail";
+import { dashboardApprovalResult } from "../../components/cards/SettledApprovalRow";
 import { ThreadCard } from "../../components/cards/ThreadCard";
 import { ToolQuestionCard } from "../../components/cards/ToolQuestionCard";
 import { AskBlock } from "../../components/thread/ask-block";
@@ -49,6 +50,7 @@ import { EmailApprovalDetail } from "../../components/thread/email-approval-deta
 import { EmptyState } from "../../components/ui/empty-state";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
+import { WorkspaceAppIllustration } from "../../components/ui/workspace-app-illustration";
 import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import { formatActivityRelativeTime } from "../../lib/inbox/activity";
@@ -202,11 +204,12 @@ function DashboardQueue() {
         />
       ) : items.length === 0 ? (
         <EmptyState
+          media={<WorkspaceAppIllustration app="dashboard" />}
           title={status === "pending" ? t`All caught up` : t`No resolved cards yet`}
           message={
             status === "pending"
-              ? t`Pending approval cards from your bots will appear here.`
-              : t`Cards you approve or answer will appear here.`
+              ? t`Nothing waiting on you. Bot approvals and questions will land here.`
+              : t`Cards you approve, answer, or dismiss will show up here.`
           }
         />
       ) : (
@@ -341,6 +344,21 @@ function DashboardDetailView({
     },
   });
 
+  const dismissSave = useSave({
+    save: async (_: undefined, send) => {
+      await send("dashboard/dismiss", {
+        messageId: item.messageId,
+        blockIndex: item.blockIndex,
+      });
+    },
+    onSaved: () => {
+      void onAnswered();
+    },
+    onFailed: (error) => {
+      Alert.alert(t`Could not dismiss card`, errorText(error, t`Please try again.`));
+    },
+  });
+
   const answerAsk = (
     answer: CardAnswer["answer"],
     fields?: readonly LoginFieldInput[],
@@ -366,14 +384,29 @@ function DashboardDetailView({
             </Pressable>
           ),
           headerRight: () => (
-            <Pressable
-              onPress={onOpenChat}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t`Open chat`}
-            >
-              <Text style={[styles.headerAction, { color: tokens.foreground }]}>{t`Chat`}</Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              {item.status === "pending" ? (
+                <Pressable
+                  onPress={() => dismissSave.run(undefined)}
+                  disabled={dismissSave.pending}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t`Dismiss`}
+                >
+                  <Text style={[styles.headerAction, { color: tokens.mutedForeground }]}>
+                    {t`Dismiss`}
+                  </Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                onPress={onOpenChat}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t`Open chat`}
+              >
+                <Text style={[styles.headerAction, { color: tokens.foreground }]}>{t`Chat`}</Text>
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -460,26 +493,39 @@ function MobileDashboardCard({
   const { block, botId, threadId, messageId, runId, canAnswer } = item;
 
   if (block.kind === "choice") {
-    return (
-      <ChoiceCard
-        messageId={messageId}
-        botId={botId}
-        block={block}
-        onDismissed={() => void onDone()}
-      />
-    );
+    return <ChoiceCard messageId={messageId} botId={botId} block={block} onDone={onDone} />;
   }
   if (block.kind === "mcp_approval") {
     return (
-      <McpApprovalCard botId={botId} threadId={threadId} messageId={messageId} block={block} />
+      <McpApprovalCard
+        botId={botId}
+        threadId={threadId}
+        messageId={messageId}
+        block={block}
+        onDone={onDone}
+      />
     );
   }
   if (block.kind === "app_connect") {
-    return <AppConnectCard botId={botId} threadId={threadId} messageId={messageId} block={block} />;
+    return (
+      <AppConnectCard
+        botId={botId}
+        threadId={threadId}
+        messageId={messageId}
+        block={block}
+        onDone={onDone}
+      />
+    );
   }
   if (block.kind === "tool_question") {
     return (
-      <ToolQuestionCard block={block} messageId={messageId} target={target} canAnswer={canAnswer} />
+      <ToolQuestionCard
+        block={block}
+        messageId={messageId}
+        target={target}
+        canAnswer={canAnswer}
+        onDone={onDone}
+      />
     );
   }
   if (block.kind !== "ask") return null;
@@ -510,6 +556,13 @@ function MobileDashboardCard({
       />
     );
   }
+  const result = dashboardApprovalResult(block, item.status === "resolved", tokens);
+  if (result)
+    return (
+      <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
+        {result}
+      </ThreadCard>
+    );
   return (
     <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
       <AskTitle
@@ -613,6 +666,11 @@ const styles = StyleSheet.create({
   },
   meta: {
     ...typeScale.caption,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
   },
   headerAction: {
     ...typeScale.body,

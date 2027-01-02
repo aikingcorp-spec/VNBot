@@ -1,6 +1,13 @@
+import { mcpOAuthRequirementMessage } from "@rakazo/adapters";
 import { MCP_OAUTH_CLIENT_REQUIRED, McpServerSchema, mcpServerConnection } from "@rakazo/contracts";
-import { describe, expect, it } from "vitest";
-import { assertMcpRemoteEndpoint, filterValidMcpServerDtos, mcpServerDto } from "./mcp-servers.js";
+import { pluginServerSetup } from "@rakazo/core";
+import { describe, expect, it, vi } from "vitest";
+import {
+  assertMcpRemoteEndpoint,
+  createMcpServers,
+  filterValidMcpServerDtos,
+  mcpServerDto,
+} from "./mcp-servers.js";
 
 describe("assertMcpRemoteEndpoint", () => {
   const withLookup = (code: string) =>
@@ -30,6 +37,23 @@ describe("assertMcpRemoteEndpoint", () => {
       assertMcpRemoteEndpoint("https://tools.example.test/mcp", withLookup("EAI_AGAIN")),
     ).rejects.toThrow("getaddrinfo EAI_AGAIN");
   });
+});
+
+it("refreshes connected apps after a failed background check, but skips a preview", async () => {
+  const publishSpaceChange = vi.fn().mockResolvedValue(undefined);
+  const { probeMcpServer } = createMcpServers(
+    {
+      events: { publishSpaceChange },
+      mcp: { probe: async () => ({ status: "error", message: "Unavailable" }) },
+    } as never,
+    { summaryFor: async () => ({ status: "connected" }) } as never,
+  );
+  const server = { id: "remote", endpoint: "https://example.test/mcp" } as never;
+  const actor = { spaceId: "space", userId: "owner" } as never;
+  await probeMcpServer(server, actor, { recordHealth: false });
+  expect(publishSpaceChange).not.toHaveBeenCalled();
+  await probeMcpServer(server, actor);
+  expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("capabilities:owner", "capabilities");
 });
 
 describe("mcpServerDto", () => {
@@ -244,6 +268,26 @@ describe("filterValidMcpServerDtos", () => {
         mcpServerDto({ ...server, endpoint: "https://public.example.test" }, unsigned, viewer),
       ),
     ).toBe("connected");
+  });
+
+  it("gives the reason instead of a sign-in no client can complete", () => {
+    const message = mcpOAuthRequirementMessage(["private_key_jwt"]);
+    const failed = { ...row("money", "streamable_http"), healthStatus: "error" };
+    const setupOf = (healthMessage: string, clientId: string | null) => {
+      const server = { ...failed, healthMessage };
+      // A refused sign-in leaves its saved details behind, which reads as "reconnect".
+      const account = { ...oauth, status: "reconnect" as const, clientId };
+      return pluginServerSetup(mcpServerDto(server, account, viewer), null, null, new Set());
+    };
+    expect(setupOf(message, null)).toMatchObject({
+      state: "not_working",
+      showSetup: false,
+      showSignIn: false,
+      blocked: message,
+    });
+    // A client entered by hand may still work, and so may another failure.
+    expect(setupOf(message, "client")).toMatchObject({ showSignIn: true, blocked: null });
+    expect(setupOf("connect ETIMEDOUT", null)).toMatchObject({ showSignIn: true, blocked: null });
   });
 
   it("offers sign-in after a failed account probe only when its own server can supply the client", () => {

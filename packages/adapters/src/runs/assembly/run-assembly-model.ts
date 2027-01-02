@@ -151,7 +151,13 @@ export async function startTurnModel(
     ? deps.prisma.run
         .updateMany({
           where: { id: runId, status: "running", leaseOwner: workerId, leaseFence: fence },
-          data: { modelProvider: runModelProvider, modelId: runModelId },
+          data: {
+            modelProvider: runModelProvider,
+            modelId: runModelId,
+            // A fresh start drops what an earlier attempt's backup left; a start on a backup
+            // records its reason again, and a restored turn keeps the one it was saved with.
+            ...(run.backupReason && !pinnedTurnModels ? { backupReason: null } : {}),
+          },
         })
         .then(() => undefined)
     : Promise.resolve();

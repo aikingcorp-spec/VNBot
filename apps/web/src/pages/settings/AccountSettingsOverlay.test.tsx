@@ -1,14 +1,15 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { AccountSecurity, BotAvatarSet } from "@rakazo/contracts";
 import { APP_LOCALE_LABELS, localTimezone } from "@rakazo/core";
 import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import type * as UiWeb from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { act, useEffect, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
+import { spaceQueries } from "../../lib/query/query";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 
 vi.mock("@rakazo/ui-web", async (importOriginal) => ({
@@ -230,6 +231,28 @@ it.each([undefined, null, "device", "different"])(
   },
 );
 
+it("shows the account timezone read after another browser changed it", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    root.queryClient.setQueryData<{ timezone: string }>(spaceQueries(null, null).me.queryKey(), {
+      timezone: "Asia/Tokyo",
+    });
+    await act(async () =>
+      root.render(
+        <GeneralSettingsPanels name="Lan" timezone="UTC" onTimezoneChange={async () => {}} />,
+      ),
+    );
+    expect(container.querySelector('[data-testid="timezone-select"]')?.textContent).toBe(
+      "Asia/Tokyo",
+    );
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
 it("flips the stored tool activity preference from the settings toggle", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
@@ -425,6 +448,7 @@ async function renderNameEditor(name = "Alex Rivera") {
   const input = card.querySelector("input")!;
   return {
     card,
+    queryClient: root.queryClient,
     input,
     button,
     onNameSaved,
@@ -450,6 +474,24 @@ async function renderNameEditor(name = "Alex Rivera") {
     },
   };
 }
+
+it("keeps a name draft until cancelled, then shows the latest account name", async () => {
+  const editor = await renderNameEditor();
+  try {
+    await editor.change("Draft");
+    await act(async () => {
+      editor.queryClient.setQueryData<{ name: string }>(spaceQueries(null, null).me.queryKey(), {
+        name: "Changed",
+      });
+      await flush();
+    });
+    expect(editor.input.value).toBe("Draft");
+    await act(async () => editor.button("Cancel").click());
+    expect(editor.card.textContent).toContain("Changed");
+  } finally {
+    await editor.cleanup();
+  }
+});
 
 it("saves a trimmed name and refreshes the account data", async () => {
   vi.mocked(authClient.updateUser).mockResolvedValue({ data: { status: true }, error: null });

@@ -57,7 +57,7 @@ Native file reads and workspace exports are limited to 8 MiB per file. A larger 
   production deployments. VNBot checkpoints the portable workspace and browser-profile directory to
   `DATA_DIR`; the E2B disk is a runtime cache, not the durable source of truth.
 - **Daytona** provides the same remote-computer contract through Daytona sandboxes. Configure
-  `DAYTONA_API_KEY` and optionally `DAYTONA_API_URL` / `DAYTONA_TARGET` / `DAYTONA_SNAPSHOT`.
+  `DAYTONA_API_KEY` and optionally `DAYTONA_TARGET` / `DAYTONA_SNAPSHOT`.
 - **CreateOS** provides the same remote-computer contract through CreateOS desktop sandboxes.
   Configure `CREATEOS_SANDBOX_API_KEY` and optionally `CREATEOS_SANDBOX_BASE_URL`,
   `CREATEOS_SANDBOX_SHAPE`, or `CREATEOS_SANDBOX_ROOTFS`. VNBot defaults to
@@ -154,8 +154,10 @@ The API and worker talk to the Kubernetes API with their own service account (or
 | `KUBERNETES_SANDBOX_COMPUTER_IMAGE`                  | `ghcr.io/aikingcorp-spec/vnbot/computer:edge` | Pin a digest in production                                            |
 | `KUBERNETES_SANDBOX_RUNTIME_CLASS_NAME`              | unset                                         | For example `kata` or `gvisor` for a VM or user-space kernel boundary |
 | `KUBERNETES_SANDBOX_CPU_LIMIT` / `_MEMORY_LIMIT`     | unset                                         | Container limits, such as `2` and `4Gi`                               |
+| `KUBERNETES_SANDBOX_EPHEMERAL_STORAGE_LIMIT`         | unset                                         | Files a pod may write, such as `8Gi`; see below                       |
 | `KUBERNETES_SANDBOX_POD_LABELS` / `_POD_ANNOTATIONS` | unset                                         | JSON objects of strings, merged into every pod                        |
 | `KUBERNETES_SANDBOX_READY_TIMEOUT_MS`                | `120000`                                      | How long a new pod has to become ready                                |
+| `KUBERNETES_SANDBOX_NETWORK_CHECK`                   | unset                                         | `host:allowed port:blocked port`; see below                           |
 
 Each pod runs the image's own user (uid 1000) with no service account token and no service links,
 with all Linux capabilities dropped, privilege escalation off and the runtime's default seccomp
@@ -174,6 +176,15 @@ Kubernetes evicts a pod that writes more than its storage limit, and files chang
 save are lost. The home, temporary files and caches all count, except a mounted home. VNBot warns
 the bot at 85% of the limit and you at 90%, whether the limit comes from this setting or from the
 namespace's `LimitRange`.
+
+Some network plugins apply a pod's network policies a moment after it starts. Until then the pod can
+reach what they block, such as a cloud's metadata address, and a connection it opens can outlast that
+moment. With `KUBERNETES_SANDBOX_NETWORK_CHECK` set, a computer runs nothing, not even a program saved in
+its home, until its policies let it reach the first port of that host and not the second. If that takes a
+minute, the computer does not start. Name a service that always answers on both ports, and whose own pods
+no network policy selects: some plugins close such a port before the new pod's policies apply. The cluster's
+DNS often fits: `kube-dns.kube-system.svc.cluster.local:53:9153`. The computer image must be from a release
+that has this setting; older images ignore it.
 
 When a node stops answering, Kubernetes removes its computers one minute after marking the node lost.
 The next start uses another node and the last saved files. A computer with a mounted home waits for its
@@ -415,6 +426,10 @@ Each start creates a VM and a network of its own, both named `rakazo-<uuid>`, la
 start command and every command run as uid 1000 with no capabilities and no privilege escalation.
 As with Incus, VMs are removed when they stop: the saved workspace is copied in when a computer
 starts and saved back when it stops. The API, worker and web reach the screen on the VM's address.
+When the VMs that are up or starting and the one about to start would need all of the Mac's memory
+or more, and another bot's VM is among them, the start is refused: the computer stays as it was and
+the run tries again later. The API and the worker each know only their own starts in progress, so
+two at the same moment, one in each, can both go ahead.
 
 Before a computer is used, VNBot loads an nftables firewall into the VM as root and checks it is
 in place; if that fails, the VM is removed and the start fails. The firewall allows the public
@@ -469,17 +484,18 @@ Runs API/web without provisioning bot computers.
 
 Set `SANDBOX_PROVIDER` to exactly one of:
 
-| Value      | Credential                                       | Notes                                                                                                                                                                                                                                                   |
-| ---------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `e2b`      | `E2B_API_KEY`                                    | Hosted sandboxes                                                                                                                                                                                                                                        |
-| `novita`   | `NOVITA_API_KEY`                                 | Build the desktop template first; optional `SANDBOX_TEMPLATE`                                                                                                                                                                                           |
-| `daytona`  | `DAYTONA_API_KEY`                                | Optional `DAYTONA_API_URL`, `DAYTONA_TARGET`, `DAYTONA_SNAPSHOT`                                                                                                                                                                                        |
-| `boat`     | `BOAT_API_KEY`                                   | Optional `BOAT_API_URL` (see `.env.example`)                                                                                                                                                                                                            |
-| `boxd`     | `BOXD_API_KEY`                                   | Optional `BOXD_ORG` to create computers in a boxd organization                                                                                                                                                                                          |
-| `instabox` | `INSTABOX_API_KEY`                               | Computers start in the key's organization; see [instabox computers](#instabox-computers)                                                                                                                                                                |
-| `createos` | `CREATEOS_SANDBOX_API_KEY`                       | Optional `CREATEOS_SANDBOX_BASE_URL`, `CREATEOS_SANDBOX_SHAPE`, `CREATEOS_SANDBOX_ROOTFS`                                                                                                                                                               |
-| `railway`  | `RAILWAY_API_TOKEN` and `RAILWAY_ENVIRONMENT_ID` | Optional `RAILWAY_SANDBOX_REGION`; `RAILWAY_MAX_WORKSPACE_FILE_BYTES` (default 64 MiB) caps each workspace file VNBot reads or saves. Railway supplies the environment ID when VNBot runs there; see the [Railway template](../infra/railway/README.md) |
-| `wuying`   | `WUYING_*` (below)                               | One existing Wuying cloud computer (Windows)                                                                                                                                                                                                            |
+| Value          | Credential                                       | Notes                                                                                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2b`          | `E2B_API_KEY`                                    | Hosted sandboxes                                                                                                                                                                                                                                        |
+| `novita`       | `NOVITA_API_KEY`                                 | Build the desktop template first; optional `SANDBOX_TEMPLATE`                                                                                                                                                                                           |
+| `daytona`      | `DAYTONA_API_KEY`                                | Optional `DAYTONA_TARGET`, `DAYTONA_SNAPSHOT`                                                                                                                                                                                                           |
+| `boat`         | `BOAT_API_KEY`                                   | Optional `BOAT_API_URL` (see `.env.example`)                                                                                                                                                                                                            |
+| `boxd`         | `BOXD_API_KEY`                                   | Optional `BOXD_ORG` to create computers in a boxd organization                                                                                                                                                                                          |
+| `instabox`     | `INSTABOX_API_KEY`                               | Computers start in the key's organization; see [instabox computers](#instabox-computers)                                                                                                                                                                |
+| `createos`     | `CREATEOS_SANDBOX_API_KEY`                       | Optional `CREATEOS_SANDBOX_BASE_URL`, `CREATEOS_SANDBOX_SHAPE`, `CREATEOS_SANDBOX_ROOTFS`                                                                                                                                                               |
+| `digitalocean` | `DIGITALOCEAN_TOKEN`                             | DigitalOcean Harness Runtime sandboxes; see [DigitalOcean computers](#digitalocean-computers)                                                                                                                                                           |
+| `railway`      | `RAILWAY_API_TOKEN` and `RAILWAY_ENVIRONMENT_ID` | Optional `RAILWAY_SANDBOX_REGION`; `RAILWAY_MAX_WORKSPACE_FILE_BYTES` (default 64 MiB) caps each workspace file VNBot reads or saves. Railway supplies the environment ID when VNBot runs there; see the [Railway template](../infra/railway/README.md) |
+| `wuying`       | `WUYING_*` (below)                               | One existing Wuying cloud computer (Windows)                                                                                                                                                                                                            |
 
 Remote paths still need a working API/worker; they do not replace Postgres or
 the web UI. They require egress to the provider. For air-gapped hosts prefer

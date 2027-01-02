@@ -3,6 +3,7 @@ import { SpaceChangeKind } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
 import { retryWhileDatabaseUnavailable } from "../database/database-outage.js";
 import { ChangeLatch } from "../threads/event-stream.js";
+import type { ThreadEvents } from "../threads/events.js";
 
 const IDLE_WAIT_MS = 60_000;
 
@@ -12,6 +13,37 @@ export const integrationInventoryScope = (userId: string) => `inventory:${userId
 export const accountPreferencesChangesScope = (userId: string) => `preferences:${userId}`;
 /** A member's vaults: the account's, and those of the Spaces that keep their own. */
 export const vaultChangesScope = (userId: string) => `vault:${userId}`;
+
+export const messagingChangesScope = (userId: string) => `messaging:${userId}`;
+
+export async function messagingChanged(
+  events: Pick<ThreadEvents, "publishSpaceChange"> | undefined,
+  ...users: string[]
+) {
+  await Promise.all(
+    [...new Set(users)].map((userId) =>
+      events?.publishSpaceChange?.(messagingChangesScope(userId), "messaging"),
+    ),
+  );
+}
+
+export const personalCapabilitiesScope = (userId: string) => `capabilities:${userId}`;
+export function personalCapabilitiesChanged(
+  events: Pick<ThreadEvents, "publishSpaceChange"> | undefined,
+  userId: string,
+) {
+  return events?.publishSpaceChange?.(personalCapabilitiesScope(userId), "capabilities");
+}
+
+export const memberChangesScope = ({ spaceId, userId }: { spaceId: string; userId: string }) =>
+  `member:${spaceId}:${userId}`;
+
+export function vaultChanged(
+  deps: { events?: Pick<ThreadEvents, "publishSpaceChange"> },
+  userId: string,
+) {
+  return deps.events?.publishSpaceChange?.(vaultChangesScope(userId), "vault");
+}
 
 export const spaceChangesTopic = (spaceId: string) => `space-changes:${spaceId}`;
 

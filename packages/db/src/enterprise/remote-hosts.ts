@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { createHash, randomBytes } from "node:crypto";
 import type {
   RemoteAccessProvider,
@@ -17,8 +18,8 @@ import {
   remotePortal,
   remotePresence,
 } from "@rakazo/core";
-import type { PrismaClient } from "../database/client.js";
-import { Prisma } from "../database/client.js";
+import { advisoryLock, remoteSeatLock } from "../database/advisory-locks.js";
+import type { Prisma, PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
 import { runAsSystem } from "../database/row-security.js";
 
@@ -52,8 +53,6 @@ export interface RemoteHostCommand {
   holders?: string[];
   portal: RemotePortal;
 }
-
-const LOCK = Prisma.sql`SELECT pg_advisory_xact_lock(hashtext('rakazo:remote-seats'))`;
 
 export function remoteLogicalHost(deviceId: string): string {
   return `h${createHash("sha256").update(deviceId).digest("hex").slice(0, 32)}`;
@@ -380,7 +379,7 @@ export async function registerRemoteHost(
 ): Promise<RemoteHostCommand> {
   return runAsSystem("register a computer without remote access", () =>
     db.$transaction(async (tx) => {
-      await tx.$executeRaw(LOCK);
+      await advisoryLock(tx, remoteSeatLock());
       const rows = await rowsOf(tx);
       const result = registerRemoteDevice(rows.map(deviceOf), input);
       let updated = false;
@@ -445,7 +444,7 @@ export async function setRemoteHost(
 ): Promise<RemoteHostCommand> {
   const decided = await runAsSystem("change one computer's remote seat", () =>
     db.$transaction(async (tx) => {
-      await tx.$executeRaw(LOCK);
+      await advisoryLock(tx, remoteSeatLock());
       const rows = await rowsOf(tx);
       const devices = rows.map(deviceOf);
       let result: RemoteSeatResult = input.enabled

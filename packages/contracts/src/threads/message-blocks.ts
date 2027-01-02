@@ -269,7 +269,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     name: z.string(),
     description: z.string(),
     logo: z.string().nullable(),
-    status: z.enum(["pending", "connected"]),
+    status: z.enum(["pending", "connected", "dismissed"]),
   }),
   z.object({
     kind: z.literal("connect"),
@@ -423,6 +423,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     agentId: z.string(),
     title: z.string(),
     status: z.enum(["running", "finished", "failed", "cancelled", "expired"]),
+    waitingForAccess: z.boolean().optional(),
     url: z.string(),
     branch: z.string().optional(),
     prUrl: z.string().optional(),

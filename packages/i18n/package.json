@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./agent-import-errors": "./src/bots/agent-import-errors.ts",
+    "./backup-in-use": "./src/bots/backup-in-use.ts",
     "./signup-survey": "./src/account/signup-survey.ts",
     "./activity": "./src/activity.ts",
     "./activity-preview": "./src/activity-preview.ts",
@@ -40,6 +41,7 @@
     "./thinking-level": "./src/thinking-level.ts",
     "./tool-activity": "./src/chat/tool-activity.ts",
     "./working-label": "./src/chat/working-label.ts",
+    "./ui-theme": "./src/account/ui-theme.ts",
     "./user-error": "./src/user-error.ts",
     "./vault": "./src/vault.ts",
     "./workspace-apps": "./src/workspace-apps.ts",
@@ -62,10 +64,11 @@
   "dependencies": {
     "@lingui/core": "6.13.0",
     "@rakazo/contracts": "workspace:*",
-    "@rakazo/core": "workspace:*"
+    "@rakazo/core": "workspace:*",
+    "@rakazo/ui-tokens": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

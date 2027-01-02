@@ -28,7 +28,6 @@ import {
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
 import { ClientError, displayName } from "@rakazo/core";
-import type { Prisma } from "@rakazo/db";
 import {
   assertCanChangeBot,
   assertCanRestoreLockedBot,
@@ -48,6 +47,7 @@ import {
   setBotAccess,
   setBotNotifyFor,
   settingsTarget,
+  vaultChanged,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
@@ -65,7 +65,13 @@ import { validateBotModelUpdate } from "../bots/bot-model-update.js";
 import { loadBotForRemoval, memberComputersOnModeSwitch } from "../bots/bot-removal.js";
 import { anySharedAsTemplate } from "../bots/bot-template-shares.js";
 import { botUpdateAccess } from "../bots/bot-update-access.js";
-import { botUpdateData, expectedModelFor, ownMuteWrite } from "../bots/bot-update-data.js";
+import {
+  botUpdateData,
+  copyBotMcpAssignments,
+  expectedModelFor,
+  ownMuteWrite,
+  shouldEmitBotUpdated,
+} from "../bots/bot-update-data.js";
 import {
   createBotShare,
   importBotFile,
@@ -205,28 +211,12 @@ export function botsRoutes(ctx: RouterContext) {
           computerMode: source.computer?.scope === "dedicated" ? "dedicated" : "team",
           ...carriedBotModelPin(source),
           disabledBuiltinTools: source.disabledBuiltinTools,
+          allSkills: source.allSkills,
+          allowedSkillIds: source.allowedSkillIds,
           replyMode: source.replyMode,
           conversationMode: conversationModeOf(source),
         });
-        const assignments = await deps.prisma.botMcpServer.findMany({
-          where: {
-            botId: source.id,
-            spaceId: context.actor.spaceId,
-            userId: context.actor.userId,
-          },
-        });
-        if (assignments.length) {
-          await deps.prisma.botMcpServer.createMany({
-            data: assignments.map((assignment) => ({
-              spaceId: context.actor.spaceId,
-              userId: context.actor.userId,
-              botId: duplicate.id,
-              serverId: assignment.serverId,
-              allowAllTools: assignment.allowAllTools,
-              allowedTools: assignment.allowedTools as Prisma.InputJsonValue,
-            })),
-          });
-        }
+        await copyBotMcpAssignments(deps.prisma, context.actor, source.id, duplicate.id);
         deps.analytics?.capture(context.actor.userId, { name: "bot_created", origin: "duplicate" });
         return duplicate;
       }),
@@ -340,16 +330,11 @@ export function botsRoutes(ctx: RouterContext) {
             botId: input.botId,
             isPrimary: input.isPrimary,
             proactiveEnabled: input.proactiveEnabled,
-            emitBotUpdated:
-              input.isPrimary !== undefined ||
-              input.proactiveEnabled !== undefined ||
-              botProfileLabelsChanged({ ...input, avatarSet }) ||
-              input.expectedSettings !== undefined ||
-              input.dailyCheckIns !== undefined ||
-              input.speakInInternalMeetings !== undefined ||
-              input.speakInExternalMeetings !== undefined ||
-              input.replyMode !== undefined ||
+            emitBotUpdated: shouldEmitBotUpdated(
+              input,
+              botProfileLabelsChanged({ ...input, avatarSet }),
               modeChange,
+            ),
             expectedInstructions: input.expectedInstructions,
             expectedModel,
             expectedSettings: {
@@ -781,10 +766,10 @@ export function botsRoutes(ctx: RouterContext) {
         listAgentSecrets({ prisma: deps.prisma, secrets: deps.secrets }, context.actor),
       ),
       put: authed.agentSecrets.put.handler(async ({ context, input }) =>
-        putAgentSecret({ prisma: deps.prisma, secrets: deps.secrets }, context.actor, input),
+        putAgentSecret(deps, context.actor, input),
       ),
       remove: authed.agentSecrets.remove.handler(async ({ context, input }) =>
-        deleteAgentSecret({ prisma: deps.prisma, secrets: deps.secrets }, context.actor, input.id),
+        deleteAgentSecret(deps, context.actor, input.id),
       ),
     },
     vault: {
@@ -859,6 +844,7 @@ export function botsRoutes(ctx: RouterContext) {
           vaultScope(context.actor, input.scope),
           input.name,
         );
+        if (removed) await vaultChanged(deps, context.actor.userId);
         return { ok: true as const, removed };
       }),
     },
@@ -881,6 +867,7 @@ export function botsRoutes(ctx: RouterContext) {
           vaultScope(context.actor),
           input.name,
         );
+        if (removed) await vaultChanged(deps, context.actor.userId);
         return { ok: true as const, removed };
       }),
     },

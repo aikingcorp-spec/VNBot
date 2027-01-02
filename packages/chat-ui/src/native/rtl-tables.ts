@@ -253,6 +253,10 @@ function parseTableAt(
   return { headerCells, delimiterCells, bodyRows, end };
 }
 
+function hasTableDelimiter(lines: readonly string[]): boolean {
+  return lines.some((line) => line.includes("|") && line.includes("-"));
+}
+
 /**
  * Inserts a blank line before a GFM table header that immediately follows a
  * paragraph line. `react-native-enriched-markdown` (md4c) only recognizes a
@@ -260,10 +264,10 @@ function parseTableAt(
  * the table renders as raw pipe text.
  */
 export function separateTablesFromParagraphs(markdown: string): string {
-  if (!markdown.includes("|")) return markdown;
+  const lines = markdown.split(/\r?\n/);
+  if (!hasTableDelimiter(lines)) return markdown;
 
   const eol = markdown.includes("\r\n") ? "\r\n" : "\n";
-  const lines = markdown.split(/\r?\n/);
   const output: string[] = [];
   let fence: FenceState | null = null;
   let inParagraph = false;
@@ -339,11 +343,11 @@ export function separateTablesFromParagraphs(markdown: string): string {
  * Fenced code blocks are skipped unchanged.
  */
 export function reorderRtlTables(markdown: string, nativeLayoutRtl: boolean): string {
-  if (!markdown.includes("|")) return markdown;
   if (!nativeLayoutRtl && !containsRtlLetter(markdown)) return markdown;
+  const lines = markdown.split(/\r?\n/);
+  if (!hasTableDelimiter(lines)) return markdown;
 
   const eol = markdown.includes("\r\n") ? "\r\n" : "\n";
-  const lines = markdown.split(/\r?\n/);
   const output: string[] = [];
   let fence: FenceState | null = null;
   let changed = false;

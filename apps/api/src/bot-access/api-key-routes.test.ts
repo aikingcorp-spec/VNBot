@@ -36,7 +36,7 @@ function setup({
   }));
   const prisma = {
     $queryRaw: vi.fn(async () => [{ id: actor.userId }]),
-    spaceMember: { findFirst: vi.fn(async () => ({ id: "member-1" })) },
+    spaceMember: { findUnique: vi.fn(async () => ({ id: "member-1" })) },
     bot: { findFirst: vi.fn(async () => ({ id: "bot-1" })) },
     apiKey: {
       findMany: vi.fn(async () => []),

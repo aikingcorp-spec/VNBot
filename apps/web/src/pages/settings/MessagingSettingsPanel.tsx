@@ -36,13 +36,15 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ChevronLeft, ChevronRight, EllipsisIcon, PlusIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
-import { cloneElement, useEffect, useState } from "react";
+import { cloneElement, useEffect, useRef, useState } from "react";
 import { Notice } from "../../components/Notice";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import {
   chatAppRead,
   chatAppSetup,
   messagingConnectionControl,
+  messagingStartup,
+  needsMessagingLink,
   providerLabel,
 } from "../../lib/integrations/messaging";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query/query";
@@ -104,7 +106,21 @@ export function MessagingSettingsPanel({
   const spacesQuery = useQuery(spacesOptions);
   const installationsQuery = useQuery(installationsOptions);
   const personalQuery = useQuery(personalOptions);
-  const configurationQuery = useQuery(configurationOptions);
+  const configurationQuery = useQuery({
+    ...configurationOptions,
+    refetchInterval: ({ state }) => messagingStartup(state.data?.connections).interval,
+  });
+  const configuration = configurationQuery.data;
+  const previous = useRef(configuration);
+  useEffect(() => {
+    const { refreshStatus } = messagingStartup(
+      configuration?.connections,
+      previous.current?.connections,
+    );
+    previous.current = configuration;
+    if (refreshStatus)
+      void bestEffort("refresh chat apps after startup", fetchFresh(queryClient, statusOptions));
+  }, [configuration, queryClient, statusOptions]);
   const personalLinqAvailable = Boolean(personalQuery.data?.available);
   const personalLinqConnections = personalQuery.data?.connections ?? [];
   const status = statusQuery.data ?? null;
@@ -188,10 +204,10 @@ export function MessagingSettingsPanel({
     setLinkRequest(null);
     try {
       await action();
-      await refresh();
     } catch {
       setUpdateFailed(true);
     }
+    await bestEffort("refresh messaging after an action", refresh());
   }
 
   // A failed read shows through the queries' error.
@@ -230,7 +246,6 @@ export function MessagingSettingsPanel({
       slackInstallationCount: slackInstallations.length,
     }),
   );
-  const configuration = configurationQuery.data;
   const managedIds = new Set(configuration?.connections.map((connection) => connection.id) ?? []);
   const absentChatApps = isMachineOwner
     ? (["telegram", "slack"] as const).filter(
@@ -358,10 +373,9 @@ export function MessagingSettingsPanel({
   }
 
   /** A workspace's actions: link the user's DMs, or move it to another bot in its Space. */
-  function installationActions(installation: MessagingInstallationSummary) {
+  function installationActions(installation: (typeof slackInstallations)[number]) {
     const linkDms = status?.providers.includes(installation.provider);
-    const choices = installation.bots ?? [];
-    if (!linkDms && choices.length < 2) return null;
+    if (!linkDms && !installation.canChangeBot) return null;
     return (
       <>
         {linkDms ? (
@@ -378,22 +392,19 @@ export function MessagingSettingsPanel({
             <Trans>Link DMs</Trans>
           </DropdownMenuItem>
         ) : null}
-        {choices.length > 1 ? changeBotMenu(installation, choices) : null}
+        {installation.canChangeBot ? changeBotMenu(installation) : null}
       </>
     );
   }
 
-  function changeBotMenu(
-    installation: MessagingInstallationSummary,
-    choices: { id: string; name: string }[],
-  ) {
+  function changeBotMenu(installation: MessagingInstallationSummary) {
     return (
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <Trans>Change bot</Trans>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
-          {choices.map((bot) => (
+          {installation.bots?.map((bot) => (
             <DropdownMenuItem
               key={bot.id}
               onClick={() =>
@@ -675,6 +686,7 @@ export function MessagingSettingsPanel({
                       />
                       <Button
                         size="sm"
+                        disabled={!credentialDraft[connection.id]?.trim()}
                         onClick={() =>
                           void act(async () => {
                             const saved = await rpc.messaging.configuration.set({
@@ -733,6 +745,9 @@ export function MessagingSettingsPanel({
                   detail={[
                     installation.workspaceName,
                     installation.botName ?? botName(installation.botId),
+                    installation.botArchived
+                      ? t`This bot is archived and no longer answers.`
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(", ")}
@@ -862,6 +877,8 @@ export function MessagingSettingsPanel({
         onClose={() => setLinqDialog(null)}
         onSaved={async (saved) => {
           await refresh();
+          if (!needsMessagingLink(queryClient.getQueryData(statusOptions.queryKey), saved.botId))
+            return;
           void startLink(`personal:${saved.id}`, saved.provider, saved.botId);
         }}
       />

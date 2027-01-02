@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { ChatMarkdown, useNativeLinkConfirm } from "@rakazo/chat-ui/native";
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock, RpcInput } from "@rakazo/contracts";
 import { cloudAgentHttpsUrl, helperCardState, displayName as safeDisplayName } from "@rakazo/core";
 import { typeScale } from "@rakazo/ui-tokens";
 import { useEffect, useRef, useState } from "react";
@@ -53,7 +53,7 @@ type SpecialMessageCardProps = {
   onHelperToggle?: MessageRowActions["helperToggle"];
   userBubble?: UserBubble;
   /** A background helper's card: the bot chat and card message that Stop names. */
-  stopHelper?: { botId: string; messageId: string };
+  stopHelper?: RpcInput<"threads/stopHelper">;
 };
 
 function HelperMessageCard({
@@ -98,7 +98,7 @@ function HelperMessageCard({
       ref={helperCard}
       collapsable={false}
       style={{
-        width: "90%",
+        width: "100%",
         borderRadius: 18,
         backgroundColor: tokens.card,
       }}
@@ -226,8 +226,9 @@ export function SpecialMessageCard(props: SpecialMessageCardProps) {
   if (special.kind === "phone_call") return <PhoneCallCard block={special} />;
   if (special.kind === "cloud_agent") {
     const title = special.title || t`Cloud agent`;
-    const statusLabel =
-      special.status === "running"
+    const statusLabel = special.waitingForAccess
+      ? t`waiting for access`
+      : special.status === "running"
         ? t`running`
         : special.status === "finished"
           ? t`finished`
@@ -251,7 +252,7 @@ export function SpecialMessageCard(props: SpecialMessageCardProps) {
         accessibilityLabel={`${title}: ${statusLabel}`}
         disabled={!href}
         style={{
-          width: "90%",
+          width: "100%",
           borderRadius: 18,
           backgroundColor: tokens.card,
           paddingHorizontal: 16,

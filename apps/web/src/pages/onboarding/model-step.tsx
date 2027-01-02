@@ -1,5 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { isUnlistedCompatibleModel, modelMark } from "@rakazo/core";
+import {
+  isUnlistedCompatibleModel,
+  modelMark,
+  modelOptionKey,
+  parseModelOptionKey,
+} from "@rakazo/core";
 import {
   Button,
   Disclosure,
@@ -20,7 +25,9 @@ import { ModelMarkIcon } from "../../components/models/ModelMarkIcon";
 import { SubscriptionSignInSteps } from "../../components/models/SubscriptionSignInSteps";
 import { CompatibleKeyField } from "../model-settings/compatible-key-field";
 import { ModelApiKeyAdvice } from "../model-settings/ModelApiKeyAdvice";
+import { ChatModelPicker } from "../shell/chat/chat-model-picker";
 import type { OnboardingModel } from "./use-onboarding-model";
+import { CREDITS_OPTION } from "./use-onboarding-model";
 
 const CUSTOM_MODEL_OPTION = "__rakazo_custom_model__";
 
@@ -62,8 +69,7 @@ export function ModelStep({
     region,
     isOpenAiCompatible,
     modelId,
-    modelItems,
-    modelsForProvider,
+    modelChoices,
     needsGateway,
     needsProject,
     needsRouting,
@@ -71,6 +77,7 @@ export function ModelStep({
     providerItems,
     providerOptions,
     providerValue,
+    recommendedModels,
     saveModel,
     selected,
     setAccountId,
@@ -113,7 +120,7 @@ export function ModelStep({
           <div className="grid grid-cols-2 gap-2.5">
             {providerOptions.main.map((option) => {
               const active = providerValue === option.value;
-              const isCredits = option.value === "__rakazo_credits__";
+              const isCredits = option.value === CREDITS_OPTION;
               const baseProvider = option.value.split(":")[0] ?? option.value;
               const mark = isCredits ? undefined : modelMark({ provider: baseProvider });
               return (
@@ -303,35 +310,20 @@ export function ModelStep({
             />
           ) : null}
           {isOpenAiCompatible ? <CompatibleModelSelection model={model} /> : null}
-          {!isOpenAiCompatible && acceptsKey && modelItems.length ? (
-            <div className="mt-6 block text-body text-foreground">
-              <span className="font-medium">
-                <Trans>Model</Trans>
-              </span>
-              <Select
-                value={selected?.id ?? modelId}
-                onValueChange={(value) => {
-                  if (typeof value !== "string" || !value) return;
-                  if (value === modelId) return;
+          {!isOpenAiCompatible && acceptsKey && modelChoices.length ? (
+            <div className="mt-6 rounded-xl border border-border px-3.5">
+              <ChatModelPicker
+                choices={modelChoices}
+                recommended={recommendedModels}
+                value={modelOptionKey(provider, selected?.id ?? modelId)}
+                onChange={(key) => {
+                  const next = parseModelOptionKey(key)?.modelId;
+                  if (!next || next === modelId) return;
                   cancelOAuthAttempt("replaced");
-                  setModelId(value);
+                  setModelId(next);
                   setThinkingLevel(null);
                 }}
-                items={modelItems}
-              >
-                <SelectTrigger aria-label={t`Model`} className="mt-2 w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {modelsForProvider.map((entry) => (
-                      <SelectItem key={`${entry.provider}:${entry.id}`} value={entry.id}>
-                        {entry.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              />
             </div>
           ) : null}
         </>
@@ -341,13 +333,16 @@ export function ModelStep({
           {error}
         </p>
       ) : null}
-      <Button
-        className="mt-6"
-        disabled={!credits && !canSaveModel}
-        onClick={() => void (credits ? fundWithCredits() : saveModel())}
-      >
-        <Trans>Continue</Trans>
-      </Button>
+      {/* A sign-in moves on by itself once it finishes. */}
+      {subscriptionSignIn && !acceptsKey ? null : (
+        <Button
+          className="mt-6"
+          disabled={!credits && !canSaveModel}
+          onClick={() => void (credits ? fundWithCredits() : saveModel())}
+        >
+          <Trans>Continue</Trans>
+        </Button>
+      )}
       {onSkip ? (
         <Button
           variant="ghost"
@@ -500,6 +495,7 @@ function SubscriptionSignIn({ model }: { model: OnboardingModel }) {
     setPasteCode,
     signInLabel,
     submitOAuthCode,
+    submittingCode,
   } = model;
 
   return (
@@ -517,6 +513,7 @@ function SubscriptionSignIn({ model }: { model: OnboardingModel }) {
         codeCopied={codeCopied}
         onCopyCode={copyOAuthCode}
         pasteCode={pasteCode}
+        submittingCode={submittingCode}
         onPasteCodeChange={setPasteCode}
         onSubmitCode={() => void submitOAuthCode()}
         onReopenPage={reopenOAuthPage}

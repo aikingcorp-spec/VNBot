@@ -20,9 +20,11 @@ import {
   messagingAddresses,
   toTeamChatInbound,
 } from "@rakazo/adapters";
+import { ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES } from "@rakazo/contracts";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   accountDeactivated,
+  openBusinessChannel,
   provisionMessagingIdentity,
   runAsSystem,
   spacePaused,
@@ -273,6 +275,12 @@ export async function startMessagingRuntime({
     if (taken) return;
     const bridge = bridgeFor(ownerIdentity.botId, undefined, event.provider);
     if (await bridge.paused()) return;
+    await openBusinessChannel(prisma, {
+      provider: event.provider,
+      workspaceId: mapped.workspaceId,
+      spaceId: ownerIdentity.spaceId,
+      userId: ownerIdentity.userId,
+    });
     // The people who write to a business account are its customers, as on every other channel.
     await bridge.receive(
       { ...mapped, kind: "ambient" },
@@ -283,6 +291,8 @@ export async function startMessagingRuntime({
         },
       },
     );
+    // A chat the owner took over has no run to announce the customer's message.
+    await events.publishSpaceChange?.(ownerIdentity.spaceId, "integrations");
   };
   const handleInbound = async (event: MessagingInboundEvent) => {
     if (event.type !== "message") {
@@ -389,12 +399,13 @@ export function createInboundAttachmentStores(deps: {
   artifacts: ArtifactStore;
   maxUploadSizeBytes: number;
 }): { direct: InboundAttachmentStore; teamChat: InboundAttachmentStore } {
-  const downloadBudget = createDownloadBudget(DOWNLOAD_BUDGET_FILES * deps.maxUploadSizeBytes);
+  const maxUploadSizeBytes = Math.min(deps.maxUploadSizeBytes, ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES);
+  const downloadBudget = createDownloadBudget(DOWNLOAD_BUDGET_FILES * maxUploadSizeBytes);
   const store =
     (budget?: typeof downloadBudget): InboundAttachmentStore =>
     ({ spaceId, userId, ...input }) =>
       storeInboundAttachment(
-        { ...deps, ...(budget ? { downloadBudget: budget } : {}) },
+        { ...deps, maxUploadSizeBytes, ...(budget ? { downloadBudget: budget } : {}) },
         { spaceId, userId },
         input,
       );

@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";
+import { ErrorText } from "../ui/error-text";
 import { ConnectionOwnerPicker } from "./connection-owner-picker";
 import { ConnectorIcon } from "./connector-icon";
 import { createIntegrationsStyles, LOGO_SIZE } from "./integrations-styles";
@@ -54,7 +55,8 @@ export function IntegrationDetail({
   const { t } = useLingui();
   const [owner, setOwner] = useState<ConnectionOwnerChoice>("me");
   const shared = accounts.some((row) => row.organization);
-  const adding = !accounts.length && !item.connected;
+  const adding =
+    !item.connected && accounts.every((row) => !row.organization && row.status === "error");
   const key = catalogItemKey(item);
   const connecting = pending === key;
   const uninstalling = pending === `uninstall:${key}`;
@@ -93,7 +95,7 @@ export function IntegrationDetail({
         {accounts.map((row) => (
           <View key={row.id} style={styles.accountRow}>
             <View style={styles.grow}>
-              {row.manageable === false ? (
+              {row.manageable === false || (!row.organization && row.status === "error") ? (
                 <Text style={styles.title}>{row.displayName}</Text>
               ) : (
                 <TextInput
@@ -109,6 +111,9 @@ export function IntegrationDetail({
               )}
               {row.organization ? <Text style={styles.secondary}>{t`Organization`}</Text> : null}
             </View>
+            {!row.organization && row.status === "error" ? (
+              <Text style={styles.secondary}>{t`Needs sign-in`}</Text>
+            ) : null}
             {row.organization && row.status !== "connected" ? (
               row.manageable !== false ? (
                 <NativeActionButton
@@ -155,9 +160,7 @@ export function IntegrationDetail({
       </View>
 
       {toolsFailed ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {t`Could not load permissions`}
-        </Text>
+        <ErrorText>{t`Could not load permissions`}</ErrorText>
       ) : toolsLoading ? (
         <ActivityIndicator
           accessible

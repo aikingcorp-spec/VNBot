@@ -4,6 +4,8 @@ import type { AgentUsage, BillingCreditPurchase } from "@rakazo/adapter-kit";
 import { MODEL_CREDITS_EXHAUSTED_ERROR, MODEL_UNPRICED_FOR_CREDITS_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
 import { isUniqueViolation } from "../database/prisma-errors.js";
+import { lockRows } from "../database/row-locks.js";
+import { CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { FREE_BYOK_ACCOUNT_SELECT } from "./billing.js";
 import { enforceMemberBudget } from "./member-budget.js";
@@ -213,7 +215,7 @@ export async function reconcileCreditPurchase(
     );
     await expireCreditLots(tx, organizationId, now);
     return existing ? 0 : Number(amountMicros);
-  });
+  }, CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS);
 }
 
 /** Atomic debit prevents concurrent calls from reserving the same available funds. */
@@ -290,7 +292,7 @@ export async function reserveModelCredits(
         },
       })
     ).id;
-  });
+  }, CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS);
 }
 
 /** The caller can combine usage insertion and settlement in the same transaction. */
@@ -305,8 +307,8 @@ export async function settleModelCreditsTx(
   if (!Number.isFinite(costUsd) || costUsd < 0) throw new Error("Invalid model cost");
   const scope = await tx.modelCreditEntry.findUnique({ where: { id: reservationId } });
   if (!scope) return;
-  await tx.$queryRaw`SELECT "organizationId" FROM model_credit_accounts WHERE "organizationId"=${scope.organizationId} FOR UPDATE`;
-  await tx.$queryRaw`SELECT id FROM model_credit_entries WHERE id=${reservationId} FOR UPDATE`;
+  await lockRows(tx, { model_credit_accounts: scope.organizationId });
+  await lockRows(tx, { model_credit_entries: reservationId });
   const withheldMicros = await prepareCreditLots(tx, scope.organizationId, now);
   await expireCreditLots(tx, scope.organizationId, now);
   const entry = await tx.modelCreditEntry.findUnique({ where: { id: reservationId } });
@@ -341,7 +343,10 @@ export function settleModelCredits(
   costUsd: number | null,
   now = new Date(),
 ) {
-  return prisma.$transaction((tx) => settleModelCreditsTx(tx, reservationId, costUsd, false, now));
+  return prisma.$transaction(
+    (tx) => settleModelCreditsTx(tx, reservationId, costUsd, false, now),
+    CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS,
+  );
 }
 
 /** A provider cost, the reconciler's last resort, or a proven pre-generation stop is final. */
@@ -385,7 +390,7 @@ export async function recordModelCreditReceipt(
         where: { id, reconciliationState: "pending" },
         data: { nextReconcileAt: new Date() },
       });
-    });
+    }, CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS);
 }
 
 /** The background reconciler calls this when no new invoice arrives. */
@@ -395,12 +400,12 @@ export async function expireModelCredits(
   now = new Date(),
 ) {
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "organizationId" FROM model_credit_accounts WHERE "organizationId"=${organizationId} FOR UPDATE`;
+    await lockRows(tx, { model_credit_accounts: organizationId });
     const account = await tx.modelCreditAccount.findUnique({ where: { organizationId } });
     if (!account) return;
     await prepareCreditLots(tx, organizationId, now);
     await expireCreditLots(tx, organizationId, now);
-  });
+  }, CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS);
 }
 
 /** Reconciles every purchase the provider lists; true when a new one added credits. */

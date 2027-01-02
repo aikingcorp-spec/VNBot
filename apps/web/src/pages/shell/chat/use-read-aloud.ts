@@ -81,13 +81,20 @@ export function useReadAloud({
 
   useEffect(() => {
     if (!active || !snapshot || snapshot.botId !== active.id) return;
-    const lastBot = [...snapshot.messages].reverse().find((message) => message.role === "bot");
+    const findLastBot = () => {
+      for (let i = snapshot.messages.length - 1; i >= 0; i -= 1) {
+        const message = snapshot.messages[i]!;
+        if (message.role === "bot") return message;
+      }
+      return undefined;
+    };
     if (autoSpokenBotId.current !== active.id) {
       hiddenReplyAwaitingReceipt.current = null;
       autoSpokenBotId.current = active.id;
-      autoSpoken.current = lastBot?.id ?? null;
+      autoSpoken.current = findLastBot()?.id ?? null;
       return;
     }
+    const lastBot = findLastBot();
     const spoken =
       Boolean(voice?.speaks) &&
       spokenAsk.answeredBy(lastBot?.runId ?? undefined, pendingSendBotId === active.id);

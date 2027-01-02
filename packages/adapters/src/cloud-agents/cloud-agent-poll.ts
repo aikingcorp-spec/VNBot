@@ -12,6 +12,8 @@ import {
   assertLeaseHeld,
   changeMessageBlocks,
   LeaseHeldError,
+  lockRows,
+  ownerStillActive,
   Prisma,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withLease,
@@ -42,14 +44,19 @@ export async function pollCloudAgent(
     // Changed since the read: whatever changed it scheduled its own poll.
     const current = await deps.prisma.cloudAgent.findUnique({ where: { id: stored.id } });
     if (current?.version === stored.version)
-      await reconcile(deps, { ...current, lease }, connection.provider);
+      await reconcile(deps, { ...current, lease }, connection.provider, connection.grant);
   }).catch((error: unknown) => {
     // Another worker is reconciling it and schedules the next poll itself.
     if (!(error instanceof LeaseHeldError)) throw error;
   });
 }
 
-async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAgentProvider) {
+async function reconcile(
+  deps: CloudAgentDeps,
+  agent: Polled,
+  provider: CloudAgentProvider,
+  grant?: string,
+) {
   const context: AdapterContext = {
     operationId: agent.id,
     traceId: agent.id,
@@ -59,20 +66,14 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
     signal: deadlineSignal(60_000, agent.lease.signal),
   };
   try {
-    const [card, member, bot] = await Promise.all([
+    const [card, active] = await Promise.all([
       deps.prisma.message.findFirst({
         where: { id: agent.messageId ?? "", threadId: agent.threadId },
         select: { id: true },
       }),
-      deps.prisma.spaceMember.findUnique({
-        where: { spaceId_userId: { spaceId: agent.spaceId, userId: agent.userId } },
-        select: { id: true },
-      }),
-      deps.prisma.bot.findFirst({
-        where: { id: agent.botId, spaceId: agent.spaceId, archivedAt: null },
-      }),
+      ownerStillActive(deps.prisma, agent),
     ]);
-    const abandoned = !card || !member || !bot;
+    const abandoned = !card || !active;
     if (!agent.remoteId) {
       // A refused launch created nothing remote, so a later cancel has nothing to stop.
       if (agent.status !== "running") {
@@ -88,8 +89,22 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
         );
         return;
       }
+      // T3 Code scopes idempotency to the OAuth session. Replaying after a reconnect (or
+      // on a legacy row with no recorded grant) would create a duplicate remote thread.
+      if (agent.launchDispatched && grant && agent.launchGrant !== grant) {
+        await finishPoll(
+          deps,
+          agent,
+          { status: "expired", cancelRequested: false, launchRequest: {} },
+          abandoned,
+        );
+        return;
+      }
       // Write dispatch intent before I/O; a crash replays the same idempotent create.
-      const marked = await fenced(deps, agent, { launchDispatched: true });
+      const marked = await fenced(deps, agent, {
+        launchDispatched: true,
+        launchGrant: agent.launchGrant ?? grant ?? null,
+      });
       if (!marked.count) return;
       const request = cloudAgentLaunchSchema.parse(agent.launchRequest);
       try {
@@ -109,7 +124,7 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
         if (error instanceof CloudAgentPermissionDenied) {
           // A blocked replay cannot tell us whether the first dispatch was accepted.
           // A cleared chat still needs the remote id to cancel the accepted launch.
-          if (agent.launchDispatched && member && bot)
+          if (agent.launchDispatched && active)
             await retryPoll(deps, agent, undefined, {
               cancelRequested: abandoned || agent.cancelRequested,
             });
@@ -214,7 +229,7 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
             await retryPoll(
               deps,
               agent,
-              error instanceof CloudAgentRetryLater ? error.retryAfterMs : undefined,
+              error instanceof CloudAgentRetryLater ? error : undefined,
               { followupDispatchedAt: null },
             );
             return;
@@ -250,11 +265,7 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
     if (error instanceof CloudAgentRetryLater && error.reason === "credential")
       getLogger().warn("cloud agent credential rejected; check the provider connection");
     else getLogger().warn("cloud agent operation deferred to reconciliation");
-    await retryPoll(
-      deps,
-      agent,
-      error instanceof CloudAgentRetryLater ? error.retryAfterMs : undefined,
-    );
+    await retryPoll(deps, agent, error instanceof CloudAgentRetryLater ? error : undefined);
   }
 }
 
@@ -267,8 +278,10 @@ function fenced(
   deps: CloudAgentDeps,
   agent: Polled,
   data: Prisma.CloudAgentUpdateManyMutationInput,
+  waitingForAccess = false,
 ) {
   return deps.prisma.$transaction(async (tx) => {
+    const message = waitingForAccess ? await lockCard(tx, agent) : null;
     await assertLeaseHeld(tx, agent.lease);
     const updated = await tx.cloudAgent.updateMany({ where: fence(agent), data });
     // Cancellation can advance the version while this lease holder is refused a send.
@@ -278,8 +291,15 @@ function fenced(
         where: { id: agent.id, cancelRequested: true, remoteId: agent.remoteId },
         data: { followupDispatchedAt: null },
       });
-    return updated;
-  });
+    const seq =
+      updated.count && message && (await ownerStillActive(tx, agent))
+        ? await updateCard(tx, agent, message, {
+            ...cloudAgentBlock(agent),
+            waitingForAccess: true,
+          })
+        : undefined;
+    return { ...updated, seq };
+  }, THREAD_LOCK_TRANSACTION_OPTIONS);
 }
 
 function snapshotData(snapshot: CloudAgentSnapshot): Prisma.CloudAgentUpdateManyMutationInput {
@@ -300,20 +320,67 @@ function rejectedStatus(error: CloudAgentRequestRejected) {
 async function retryPoll(
   deps: CloudAgentDeps,
   agent: Polled,
-  retryAfterMs?: number,
+  refusal?: CloudAgentRetryLater,
   data: Prisma.CloudAgentUpdateManyMutationInput = {},
 ) {
+  const retryAfterMs = refusal?.retryAfterMs;
   const backoff = Math.min(60_000, 5_000 * 2 ** Math.min(agent.errorCount, 4));
   // Honor a provider's Retry-After, bounded so one response cannot park an agent for long.
   const delay =
     retryAfterMs === undefined ? backoff : Math.min(15 * 60_000, Math.max(backoff, retryAfterMs));
   const nextPollAt = new Date(Date.now() + delay);
-  const saved = await fenced(deps, agent, {
-    ...data,
-    nextPollAt,
-    errorCount: { increment: 1 },
-  });
+  const saved = await fenced(
+    deps,
+    agent,
+    {
+      ...data,
+      nextPollAt,
+      errorCount: { increment: 1 },
+    },
+    refusal?.reason === "credential",
+  );
   if (saved.count) await enqueueCloudAgent(deps, agent.id, nextPollAt);
+  if (saved.seq !== undefined) await deps.events.notify(agent.threadId, saved.seq);
+}
+
+async function lockCard(tx: Prisma.TransactionClient, agent: CloudAgent) {
+  const [thread] = await lockRows(tx, { threads: agent.threadId }, { spaceId: agent.spaceId });
+  return thread
+    ? await tx.message.findFirst({
+        where: {
+          id: agent.messageId ?? "",
+          threadId: agent.threadId,
+        },
+      })
+    : null;
+}
+
+async function updateCard(
+  tx: Prisma.TransactionClient,
+  agent: CloudAgent,
+  message: { id: string; blocks: unknown },
+  nextBlock: ReturnType<typeof cloudAgentBlock>,
+) {
+  const next = changeMessageBlocks(message, (block) =>
+    block.kind === "cloud_agent" &&
+    block.agentId === agent.id &&
+    (nextBlock.waitingForAccess
+      ? !block.waitingForAccess
+      : JSON.stringify(block) !== JSON.stringify(nextBlock))
+      ? nextBlock
+      : block,
+  );
+  if (next) {
+    await tx.message.update({ where: { id: message.id }, data: { blocks: next.stored } });
+    const event = await appendEventInTransaction(tx, {
+      spaceId: agent.spaceId,
+      threadId: agent.threadId,
+      botId: agent.botId,
+      type: "thread.cloud_agent",
+      payload: { messageId: message.id, ...nextBlock },
+    });
+    return event.seq;
+  }
 }
 
 async function finishPoll(
@@ -323,33 +390,9 @@ async function finishPoll(
   abandoned = false,
 ) {
   const committed = await deps.prisma.$transaction(async (tx) => {
-    // Same lock order as clearing chat: thread first, then message/run changes.
-    const thread = await tx.thread.updateMany({
-      where: {
-        id: agent.threadId,
-        spaceId: agent.spaceId,
-      },
-      data: { nextEventSeq: { increment: 0 } },
-    });
-    const message = thread.count
-      ? await tx.message.findFirst({
-          where: {
-            id: agent.messageId ?? "",
-            threadId: agent.threadId,
-          },
-        })
-      : null;
-    const [member, bot] = await Promise.all([
-      tx.spaceMember.findUnique({
-        where: { spaceId_userId: { spaceId: agent.spaceId, userId: agent.userId } },
-        select: { id: true },
-      }),
-      tx.bot.findFirst({
-        where: { id: agent.botId, spaceId: agent.spaceId, archivedAt: null },
-        select: { id: true },
-      }),
-    ]);
-    const detached = abandoned || !message || !member || !bot;
+    const message = await lockCard(tx, agent);
+    const active = await ownerStillActive(tx, agent);
+    const detached = abandoned || !message || !active;
     const status = typeof data.status === "string" ? data.status : agent.status;
     const terminal = status !== "running";
     const cancelRequested =
@@ -380,25 +423,7 @@ async function finishPoll(
     let seq: number | undefined;
     let wakeRunId: string | undefined;
     if (message && !detached) {
-      const nextBlock = cloudAgentBlock(saved);
-      const next = changeMessageBlocks(message, (block) =>
-        block.kind === "cloud_agent" &&
-        block.agentId === agent.id &&
-        JSON.stringify(block) !== JSON.stringify(nextBlock)
-          ? nextBlock
-          : block,
-      );
-      if (next) {
-        await tx.message.update({ where: { id: message.id }, data: { blocks: next.stored } });
-        const event = await appendEventInTransaction(tx, {
-          spaceId: agent.spaceId,
-          threadId: agent.threadId,
-          botId: agent.botId,
-          type: "thread.cloud_agent",
-          payload: { messageId: message.id, ...nextBlock },
-        });
-        seq = event.seq;
-      }
+      seq = await updateCard(tx, agent, message, cloudAgentBlock(saved));
       if (terminal && saved.wakeGeneration < saved.generation) {
         // Provider text is untrusted. Wake with local identity and status only.
         const run = await tx.run.create({

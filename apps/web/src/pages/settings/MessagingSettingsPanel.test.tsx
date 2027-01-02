@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -187,6 +187,7 @@ async function renderOverlay(props?: ComponentProps<typeof MessagingSettingsPane
 beforeEach(() => {
   vi.useFakeTimers();
   messaging.installations.list.mockResolvedValue({ available: false, installations: [] });
+  messaging.personal.list.mockResolvedValue({ available: false, connections: [] });
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.append(container);
@@ -927,11 +928,15 @@ it("lets the owner save a bot token and then shows that field empty", async () =
   const field = container.querySelector("input");
   expect(field?.getAttribute("type")).toBe("password");
   expect(field?.getAttribute("placeholder")).toBe("Bot token");
+  const save = () =>
+    [...container.querySelectorAll("button")].find((button) => button.textContent === "Save");
+  expect(save()?.disabled).toBe(true);
+  await typeToken("  ");
+  expect(save()?.disabled).toBe(true);
   await typeToken(TOKEN);
+  expect(save()?.disabled).toBe(false);
   await act(async () => {
-    [...container.querySelectorAll("button")]
-      .find((button) => button.textContent === "Save")
-      ?.click();
+    save()?.click();
   });
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
@@ -1178,4 +1183,36 @@ it("opens Slack installation in a fresh tab instead of reusing a named cross-ori
   expect(open).toHaveBeenCalledWith("about:blank", "_blank");
   expect(popup.opener).toBeNull();
   expect(popup.location.href).toBe("https://slack.example/oauth");
+});
+
+it("keeps the Linq dialog as filled in when the settings are read again", async () => {
+  messaging.status.mockResolvedValue(statusWith([]));
+  messaging.personal.list.mockResolvedValue({ available: true, connections: [] });
+  const bots = ["bot-1", "bot-2", "bot-3"].map((id) => ({ id, name: `Bot ${id}` }));
+  api.bots.list.mockResolvedValue(bots);
+  await renderOverlay();
+  await act(async () => rowButton("WhatsApp", "Connect").click());
+
+  const phone = () => container.querySelector<HTMLInputElement>('input[id$="-phone"]')!;
+  const bot = () => container.querySelector("select")!;
+  const enter = (element: HTMLElement, value: string, event: "input" | "change") =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value")!.set!.call(
+        element,
+        value,
+      );
+      element.dispatchEvent(new Event(event, { bubbles: true }));
+    });
+  await enter(phone(), "+15550008888", "input");
+  await enter(bot(), "bot-2", "change");
+
+  api.bots.list.mockResolvedValue(bots.toReversed());
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  await act(async () => vi.advanceTimersByTimeAsync(0));
+  expect([...bot().options].at(-1)?.value).toBe("bot-1");
+  expect(phone().value).toBe("+15550008888");
+  expect(bot().value).toBe("bot-2");
+
+  // A second preparation would change the webhook address already copied into Linq.
+  expect(messaging.personal.prepare).toHaveBeenCalledTimes(1);
 });

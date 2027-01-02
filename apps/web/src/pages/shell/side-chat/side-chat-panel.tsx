@@ -11,7 +11,7 @@ import {
 import { Button, Spinner, toast } from "@rakazo/ui-web";
 import { ArrowLeft, X } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { endReply } from "../../../lib/platform/reply-timing";
 import { prependThreadMessagePage } from "../../../lib/query/thread-events";
 import { errorText } from "../../../lib/query/user-error";
@@ -30,6 +30,9 @@ export type SideChatProps = {
   transcriptProps: ComponentProps<typeof Transcript>;
 };
 
+const EMPTY_ARCHIVED_BOTS: Bot[] = [];
+const NOOP = () => {};
+
 export function SideChatPanel({
   bot,
   sideThreadId,
@@ -43,7 +46,7 @@ export function SideChatPanel({
   const { rpc } = composerOptions;
   const thread = useThreadState(true);
   const { snapshot, snapshotRef, commitSnapshot } = thread;
-  const target = { botId: bot.id, sideThreadId };
+  const target = useMemo(() => ({ botId: bot.id, sideThreadId }), [bot.id, sideThreadId]);
   const [unavailable, setUnavailable] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [jump, setJump] = useState<{ messageId: string; nonce: number } | null>(null);
@@ -94,7 +97,7 @@ export function SideChatPanel({
     active: bot,
     activeGroup: undefined,
     bots: composerOptions.botsRef.current,
-    archivedBots: [],
+    archivedBots: EMPTY_ARCHIVED_BOTS,
     meId: transcriptProps.meId,
   });
   const composer = useComposerActions({
@@ -105,27 +108,47 @@ export function SideChatPanel({
     activeSnapshot: snapshot,
     refreshThreadRef,
     updateSnapshot: thread.updateSnapshot,
-    clearReadBoundary: () => {},
+    clearReadBoundary: NOOP,
   });
 
-  async function older(until?: string) {
-    if (loadingOlder || snapshot?.olderCursor == null) return;
-    setLoadingOlder(true);
-    try {
-      let before: number | null | undefined = snapshot.olderCursor;
-      do {
-        const page = await rpc.threads.messages({ ...target, before });
-        thread.updateSnapshot((prev) => prependThreadMessagePage(prev, page));
-        if (!until || page.messages.some((message) => message.id === until)) break;
-        if (page.olderCursor == null || page.olderCursor >= before) return;
-        before = page.olderCursor;
-      } while (before != null);
-    } catch (error) {
-      toast.error(errorText(error, t`Couldn’t load older messages.`));
-    } finally {
-      setLoadingOlder(false);
-    }
-  }
+  const older = useCallback(
+    async (until?: string) => {
+      const current = snapshotRef.current;
+      if (loadingOlder || current?.olderCursor == null) return;
+      setLoadingOlder(true);
+      try {
+        let before: number | null | undefined = current.olderCursor;
+        do {
+          const page = await rpc.threads.messages({ ...target, before });
+          thread.updateSnapshot((prev) => prependThreadMessagePage(prev, page));
+          if (!until || page.messages.some((message) => message.id === until)) break;
+          if (page.olderCursor == null || page.olderCursor >= before) return;
+          before = page.olderCursor;
+        } while (before != null);
+      } catch (error) {
+        toast.error(errorText(error, t`Couldn’t load older messages.`));
+      } finally {
+        setLoadingOlder(false);
+      }
+    },
+    [loadingOlder, rpc, snapshotRef, t, target, thread],
+  );
+  const handleScrollRequestHandled = useCallback(() => setJump(null), []);
+  const handleLoadOlder = useCallback(() => older(), [older]);
+  const viewBackRef = useRef(view.back);
+  viewBackRef.current = view.back;
+  const handleJumpToMessage = useCallback(
+    async (messageId: string) => {
+      viewBackRef.current?.();
+      if (!snapshotRef.current?.messages.some((message) => message.id === messageId))
+        await older(messageId);
+      setJump({ messageId, nonce: Date.now() });
+    },
+    [older, snapshotRef],
+  );
+  const handleRefresh = useCallback(async () => {
+    await refreshThreadRef.current();
+  }, []);
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PanelHeader>
@@ -171,27 +194,20 @@ export function SideChatPanel({
             sideChats={undefined}
             scrollRef={thread.messageScroll}
             scrollRequest={jump}
-            onScrollRequestHandled={() => setJump(null)}
+            onScrollRequestHandled={handleScrollRequestHandled}
             markedUnreadMessageId={undefined}
             unreadAfterSeq={null}
             onMarkUnread={undefined}
             loadingOlder={loadingOlder}
-            onLoadOlder={() => older()}
+            onLoadOlder={handleLoadOlder}
             onLoadNewer={undefined}
             onShowLatest={undefined}
             {...view.chainPaging}
             onReply={composer.replyToMessage}
             onQuote={composer.addQuote}
             onQuoteShortcutChange={undefined}
-            onJumpToMessage={async (messageId) => {
-              view.back?.();
-              if (!snapshot.messages.some((message) => message.id === messageId))
-                await older(messageId);
-              setJump({ messageId, nonce: Date.now() });
-            }}
-            onRefresh={async () => {
-              await refresh();
-            }}
+            onJumpToMessage={handleJumpToMessage}
+            onRefresh={handleRefresh}
           />
           <ChatComposerArea
             {...composerProps}

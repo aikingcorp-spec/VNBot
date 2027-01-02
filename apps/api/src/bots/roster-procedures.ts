@@ -29,6 +29,7 @@ export const ROSTER_PROCEDURES: Record<string, RosterScope> = {
   "bots.importMany": actorSpace,
   "bots.importGroups": actorSpace,
   "bots.createFromTemplate": actorSpace,
+  "bots.updateFromTemplate": actorSpace,
   "botShares.importFile": actorSpace,
   "botShares.import": actorSpace,
   "bots.duplicate": actorSpace,
@@ -90,6 +91,8 @@ export const ROSTER_PROCEDURES: Record<string, RosterScope> = {
     spaceIds: ids(field(input, "spaceId")),
     userIds: ids(actor.userId, field(input, "userId")),
   }),
+  "spaces.invites.create": actorOnly,
+  "spaces.invites.cancel": actorOnly,
   "spaces.invites.accept": (actor, _input, output) => ({
     spaceIds: ids(field(output, "spaceId")),
     userIds: [actor.userId],

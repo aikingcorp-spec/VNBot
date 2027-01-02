@@ -24,8 +24,10 @@ describe("MCP server deletion", () => {
       $queryRaw: vi.fn().mockResolvedValue([]),
       $transaction: vi.fn(async (run: (tx: unknown) => Promise<unknown>) => run(prisma)),
     } as unknown as PrismaClient;
+    const publishSpaceChange = vi.fn();
     const deps = {
       prisma,
+      events: { publishSpaceChange },
       env: {
         defaultProvider: "fake",
         defaultModel: "fake-model",
@@ -54,6 +56,10 @@ describe("MCP server deletion", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "capabilities:user-1",
+      "capabilities",
+    );
     await expect(response.json()).resolves.toEqual({ json: { ok: true } });
     expect(deleteServer).toHaveBeenCalledWith({ where: { id: "server-1" } });
     expect(deleteSecrets).toHaveBeenCalledWith({
@@ -468,6 +474,33 @@ describe("MCP pre-registered OAuth client", () => {
     });
 
     expect(updated.headerKeys).toEqual([]);
+  });
+
+  it("stores no blank header credential when editing a server whose secret is gone", async () => {
+    const { client, server, secrets } = harness();
+    const remote = {
+      transport: "streamable_http" as const,
+      slug: "tracker",
+      name: "Tracker",
+      endpoint: "http://localhost:3100/mcp",
+      headers: { Authorization: "Bearer stored-token" },
+    };
+    await client.mcp.servers.create(remote);
+    // A removed secret row sets secretId null via FK while the header keys remain.
+    const row = server();
+    if (!row) throw new Error("expected created server");
+    Object.assign(row, { secretId: null });
+    secrets.put.mockClear();
+
+    const updated = await client.mcp.servers.update({
+      id: "server-1",
+      config: { ...remote, headers: { Authorization: "" }, secret: undefined },
+    });
+
+    expect(server()).toMatchObject({ secretId: null, headers: {} });
+    expect(updated.headerKeys).toEqual([]);
+    expect(updated.hasSecret).toBe(false);
+    expect(secrets.put).not.toHaveBeenCalled();
   });
 
   it("refuses to replace a credential it cannot load on an ordinary edit", async () => {

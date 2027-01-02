@@ -12,17 +12,13 @@ export class Room {
   private taken = 0;
   private groups = new Map<object, number>();
   private waiting = new Set<() => boolean>();
-  private idle = new Set<() => void>();
+  private idle: (() => void)[] = [];
   constructor(private places: () => number) {}
 
   private admit() {
     for (const turn of this.waiting) {
       if (!turn()) {
-        const [rest] = this.idle;
-        if (rest) {
-          this.idle.delete(rest);
-          rest();
-        }
+        this.idle.shift()?.();
         break;
       }
       this.waiting.delete(turn);
@@ -67,9 +63,10 @@ export class Room {
   /** `rest` stops a program that waits for its next work: at once when another needs the place. */
   idles(rest: () => void) {
     if (this.waiting.size) rest();
-    else this.idle.add(rest);
+    else if (!this.idle.includes(rest)) this.idle.push(rest);
   }
   works(rest: () => void) {
-    this.idle.delete(rest);
+    const index = this.idle.indexOf(rest);
+    if (index >= 0) this.idle.splice(index, 1);
   }
 }

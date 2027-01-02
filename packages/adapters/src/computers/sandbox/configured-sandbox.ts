@@ -27,6 +27,7 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { credentialCacheDigest } from "../../secrets/credential-digest.js";
+import { matchesSecretRef } from "../../secrets/secret-changes.js";
 import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
 import {
   computerProviderDescriptor,
@@ -260,7 +261,7 @@ export class ConfiguredSandbox implements SandboxProvider {
     this.noBaseProvider = options.baseKind === "none" || primary.describe().id === "none";
     options.onSecretChange?.((ref) => {
       for (const [key, entry] of this.providers)
-        if (entry.ciphertext === ref) this.providers.delete(key);
+        if (matchesSecretRef(ref, entry.ciphertext)) this.providers.delete(key);
       // Evict cached owner settings so a revoked account connection stops immediately.
       this.owners.clear();
     });

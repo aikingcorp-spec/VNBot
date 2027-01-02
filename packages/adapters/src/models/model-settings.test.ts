@@ -263,13 +263,16 @@ describe("retiring a rejected sign-in", () => {
       ...client,
       $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(client)),
     };
+    const publishSpaceChange = vi.fn(async () => {});
     const retire = retireToReconnectMarker(
       prisma as never,
       secretStore as never,
-      { userId: "user-1", spaceId: "space-1" },
+      { userId: "user-1", spaceId: "space-1", events: { publishSpaceChange } },
       { id: "credential-1", secretId: "secret-1" },
     );
     expect(await retire("refresh_rejected" as never, undefined)).toBe(true);
+    expect(await retire("refresh_rejected" as never, undefined)).toBe(false);
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("preferences:user-1", "preferences");
     expect(parseModelSecret(plaintexts.get(row.ciphertext)!)).toMatchObject({
       kind: "oauth",
       reconnectRequired: true,

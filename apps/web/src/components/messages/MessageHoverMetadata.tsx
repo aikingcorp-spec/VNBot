@@ -31,7 +31,7 @@ export function MessageHoverMetadata({
     <div
       data-testid="message-hover-rail"
       className={cn(
-        "pointer-events-none absolute top-1/2 z-10 flex -translate-y-1/2 items-center opacity-0 transition-opacity",
+        "pointer-events-none absolute top-[max(50%,calc(100%_-_1.3125rem))] z-10 flex -translate-y-1/2 items-center opacity-0 transition-opacity",
         MOUSE,
         TAP,
         FLOATING,

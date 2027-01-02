@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Client } from "pg";
 import pg from "pg";
+import { advisoryLockSql, nativeLegacyImportLock } from "./database/advisory-locks.js";
 
 export type LegacyMigrationClient = Pick<Client, "query">;
 type Row = Record<string, unknown>;
@@ -119,7 +120,8 @@ export async function importLegacyNativeDatabase(input: {
       throw new Error("Pending legacy jobs need a verified queue migration.");
     await destination.query("BEGIN");
     try {
-      await destination.query("SELECT pg_advisory_xact_lock(hashtext('native-legacy-import'))");
+      const lock = advisoryLockSql(nativeLegacyImportLock());
+      await destination.query(lock.text, lock.values);
       await destination.query(
         `CREATE TABLE IF NOT EXISTS ${quote(RECEIPT_TABLE)} (source_digest TEXT PRIMARY KEY, tables JSONB NOT NULL, source_tables JSONB NOT NULL, verified_at TIMESTAMPTZ, imported_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
       );

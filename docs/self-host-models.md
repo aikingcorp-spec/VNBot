@@ -185,8 +185,213 @@ Anthropic's terms; see [Legal and compliance](https://code.claude.com/docs/en/le
 The CLI runs in an empty private temporary directory with an allowlisted environment. API keys and
 other server secrets, including `ANTHROPIC_API_KEY`, are never passed to it, so it always uses its
 own sign-in. `RAKAZO_CLAUDE_CODE_SETUP_TOKEN=1` adds only `CLAUDE_CODE_OAUTH_TOKEN`, which the CLI
-reads and VNBot does not. Only the deployment model runs on Claude Code; it is not offered as a
+reads and VNBot does not. When configured as the deployment model, every Anthropic catalog model
+is offered under Claude Code for main, fallback, approval, and per-bot pickers. On a personal local
+install running natively on this computer, **Claude Code (CLI)** can also be connected directly in
+**Settings → Models → Add provider**.
+
+## OpenCode CLI
+
+A server that only you use can run its bots through the official OpenCode CLI, so models and plans
+that OpenCode offers only in its own app, such as its free models, work for your bots. For each
+turn VNBot starts `opencode acp` on the server and talks to it over the Agent Client Protocol, the
+same way an editor does. OpenCode runs the bot's turn itself, and VNBot keeps the chat, memory and
+approvals: OpenCode gets the bot's instructions as its system prompt and VNBot's tools through a
+private connection on this machine, and every tool call goes through VNBot's approvals as usual.
+OpenCode's own tools, plugins, MCP servers, skills and instruction files are turned off, and a turn
+in which OpenCode tries to use one of its own tools is stopped. VNBot never reads, stores or
+refreshes your OpenCode sign-in.
+
+What it needs:
+
+- The API and worker running from a source checkout on your own computer, as the same OS user as
+  the CLI. OpenCode can reach that computer's files and network, so this is only for your own
+  machine: the official Docker images and hosted servers do not include it.
+- OpenCode on that user's `PATH`. Its free models need no sign-in; for a plan or provider, sign in
+  once in a terminal as that user with `opencode auth login`.
+- One account on the server. The CLI's sign-in and plan are one person's, and the CLI runs with
+  that person's access to the computer, so VNBot refuses OpenCode runs while the server has more
+  than one account (people who only message bots from chat apps do not count) or bills for model
+  usage.
+
+The desktop app's **This computer** server is not covered yet: it has no setting for a
+deployment model, and it looks for commands only in a few standard folders, which do not include
+where OpenCode's own installer puts it. Run from a source checkout instead.
+
+On a personal local install running natively on this computer, connect **OpenCode (CLI)** in
+**Settings → Models → Add provider**, or set it as the deployment model:
+
+```env
+PI_DEFAULT_PROVIDER=opencode-cli
+PI_DEFAULT_CREDENTIALS=host
+PI_DEFAULT_MODEL=opencode/big-pickle
+```
+
+Use a model id from `opencode models`. Each chat continues OpenCode's session from its previous
+turn, so OpenCode keeps its context and prompt cache; after a restart, the next turn starts a new
+session with the recent chat. Bots on OpenCode can use their computer's screen and see the images
+people send, through the same tools and approvals as any bot, when the model OpenCode runs takes
+images. VNBot goes by its own model list where it knows the model, so a text-only model gets
+neither. Usage counts against your OpenCode plan or provider, and VNBot shows no cost
+for these runs. Your use of OpenCode and of the models it reaches is covered by their own terms.
+
+The CLI runs in a private working folder with an allowlisted environment: API keys and other server
+secrets are never passed to it. Only the deployment model runs on OpenCode; it is not offered as a
 connection in **Settings → Models**.
+
+## Antigravity CLI
+
+A server that only you use can run its bots through Google's official Antigravity CLI (`agy`), so
+a Google plan that covers Antigravity works for your bots. For each turn VNBot starts `agy acp`
+on the server and talks to it over the Agent Client Protocol, as described for
+[OpenCode](#opencode-cli): the CLI runs the bot's turn with VNBot's tools and approvals, and
+VNBot keeps the chat and memory. Every session turns off all of the CLI's built-in tools, and a
+turn in which it tries to use one is stopped. The CLI adds the bot's instructions to its own
+system prompt rather than replacing it. VNBot never reads or refreshes your Google sign-in.
+
+What it needs:
+
+- The API and worker running directly on your own computer as the same OS user as the CLI — either
+  the desktop app's native **This computer** stack on Apple Silicon macOS or a source checkout. As
+  with OpenCode, this is only for your own machine: hosted VNBot, multi-account servers, and
+  Docker-based stacks do not include or offer it.
+- A current `agy` on that user's `PATH` (including `~/.local/bin`, `~/.antigravity/antigravity/bin`,
+  `/opt/homebrew/bin`, or `/usr/local/bin`). Its `agy acp --help` must list `--gemini-dir` and
+  `--process-per-session`.
+- One account on the server, as with the other CLI routes.
+
+Sign in as the user that runs VNBot. If you previously signed in to the default Antigravity
+profile for VNBot, run this once for the new profile. If `.rakazo-antigravity` already exists,
+check that it is a private directory owned by that user before signing in. Use mode `700` on
+macOS and Linux and replace any symlink with a directory. On macOS or Linux, run:
+
+```sh
+mkdir -p -m 700 "$HOME/.rakazo-antigravity"
+agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login
+```
+
+On Windows, run the same `agy` command in PowerShell. VNBot starts the CLI with this profile
+and lets the CLI manage its own sign-in, settings and sessions. The profile keeps your everyday
+Antigravity hooks, MCP servers and skills separate from the bots.
+
+Once signed in, open **Settings → Models**, choose **Add provider → Gemini (Antigravity CLI)**,
+pick a model from the list the CLI offers, and choose **Connect**. VNBot verifies the CLI and
+lists its models without sending a prompt or enabling any CLI tools.
+
+For a source-checkout deployment default, you can also configure it in `.env`:
+
+```env
+PI_DEFAULT_PROVIDER=antigravity-cli
+PI_DEFAULT_CREDENTIALS=host
+PI_DEFAULT_MODEL=<a model the CLI offers>
+```
+
+If the model id is not one the CLI offers, the run's error lists the ones it does. Bots on
+Antigravity can use their computer's screen and see the images people send, as on OpenCode. Usage
+counts against your Google plan, and VNBot shows no cost for these runs. Your use is covered by
+[Google's Antigravity terms](https://antigravity.google/terms).
+
+## Kimi Code CLI
+
+A server that only you use can run its bots through Moonshot AI's official Kimi Code CLI (`kimi`),
+so a Kimi Code membership, or any provider you add to Kimi Code, works for your bots. For each turn
+VNBot starts `kimi acp` on the server and talks to it over the Agent Client Protocol, as described
+for [OpenCode](#opencode-cli). Kimi Code gets the bot's instructions as its whole system prompt
+and only VNBot's tools: its own tools, MCP servers and skills are off, and a turn in which it
+tries to use one is stopped. VNBot never reads or refreshes your Kimi sign-in.
+
+What it needs:
+
+- The API and worker running from a source checkout on your own computer, as the same OS user as
+  the CLI. As with OpenCode, this is only for your own machine.
+- Kimi Code on that user's `PATH`.
+- One account on the server, as with the other CLI routes.
+
+VNBot runs Kimi Code with its own profile, `.vnbot-kimi-code` in that user's home, so your
+everyday Kimi Code settings stay out of the bots. Sign in to it once as that user. If
+`.vnbot-kimi-code` already exists, check that it is a private directory owned by that user before
+signing in: use mode `700` on macOS and Linux and replace any symlink with a directory. On macOS or
+Linux, run:
+
+```sh
+mkdir -p -m 700 "$HOME/.vnbot-kimi-code"
+KIMI_CODE_HOME="$HOME/.vnbot-kimi-code" kimi login
+```
+
+On Windows, in PowerShell:
+
+```powershell
+$env:KIMI_CODE_HOME = "$HOME\.vnbot-kimi-code"; kimi login
+```
+
+To use an API key instead, add a provider and model to `.vnbot-kimi-code/config.toml` as
+[Kimi Code's provider docs](https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/providers.html)
+describe, with the key written in the file: the CLI gets no environment variables from VNBot.
+
+Then connect **Kimi Code (CLI)** in **Settings → Models → Add provider**, or set it as the
+deployment model:
+
+```env
+PI_DEFAULT_PROVIDER=kimi-code-cli
+PI_DEFAULT_CREDENTIALS=host
+PI_DEFAULT_MODEL=<a model alias from the profile, such as kimi-code/k3>
+```
+
+Each turn takes only the profile's model settings (its providers, models and thinking), so hooks
+and other settings in the profile do not run in a bot's turn, and the chat continues Kimi Code's session from its previous turn. If the model id is not one the profile
+defines, the run's error lists the ones it does. Bots on Kimi Code can use their computer's screen
+and see the images people send when the model takes images. Usage counts against your Kimi plan or
+provider, and VNBot shows no cost for these runs. Your use is covered by Kimi's own terms.
+
+## Mistral Vibe CLI
+
+A personal local install (macOS **This computer** running natively, or a single-account source
+checkout on your own computer) can run bots through Mistral's official Mistral Vibe CLI
+(`vibe-acp`), so a Mistral Vibe account or API key configured in Vibe works for your bots. For each
+turn VNBot starts `vibe-acp` on the host and talks to it over the Agent Client Protocol, as
+described for [OpenCode](#opencode-cli). Mistral Vibe gets the bot's instructions as its system
+prompt and only VNBot's tools: its own tools, connectors, subagents, skills and plugins are off,
+and a turn in which it tries to use one is stopped. VNBot never reads or refreshes your Mistral
+sign-in.
+
+What it needs:
+
+- VNBot running natively on your own computer as the same OS user as `vibe-acp` (not hosted
+  VNBot, multi-account servers, or Docker containers).
+- `vibe-acp` on that user's `PATH`.
+- One account on the server, as with the other CLI routes.
+
+VNBot runs Mistral Vibe with its own profile, `.vnbot-mistral-vibe` in that user's home, so your
+everyday Vibe settings stay out of the bots. Sign in to it once as that user. If
+`.vnbot-mistral-vibe` already exists, check that it is a private directory owned by that user
+before signing in: use mode `700` on macOS and Linux and replace any symlink with a directory. On
+macOS or Linux, run:
+
+```sh
+mkdir -p -m 700 "$HOME/.vnbot-mistral-vibe"
+VIBE_HOME="$HOME/.vnbot-mistral-vibe" vibe-acp --setup
+```
+
+On Windows, in PowerShell:
+
+```powershell
+$env:VIBE_HOME = "$HOME\.vnbot-mistral-vibe"; vibe-acp --setup
+```
+
+Then connect **Mistral Vibe (CLI)** in **Settings → Models → Add provider**, or set it as the
+deployment model:
+
+```env
+PI_DEFAULT_PROVIDER=mistral-vibe-cli
+PI_DEFAULT_CREDENTIALS=host
+PI_DEFAULT_MODEL=<a model alias from the profile, such as devstral-2>
+```
+
+Each turn takes only the profile's model and provider settings, so personal MCP servers, connectors
+and plugins in the profile do not run in a bot's turn, and the chat continues Mistral Vibe's
+session from its previous turn. Bots on Mistral Vibe can use their computer's screen and see the
+images people send when the model takes images. Usage counts against your Mistral account or
+provider, and VNBot shows no cost for these runs. Your use is covered by Mistral's own terms.
 
 ## Ollama Cloud
 

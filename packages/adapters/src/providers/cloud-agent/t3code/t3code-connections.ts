@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { AdapterContext, ConnectorTool } from "@rakazo/adapter-kit";
 import { CloudAgentRequestRejected, CloudAgentRetryLater } from "@rakazo/adapter-kit";
 import type { McpServer, Prisma, PrismaClient } from "@rakazo/db";
@@ -24,6 +25,7 @@ import { listRemoteMcpTools } from "../../../mcp/remote-mcp.js";
 import { mcpCacheKey } from "../../../mcp/sessions/mcp-session-fingerprint.js";
 import type { T3CodeCloudAgentOptions } from "./t3code-cloud-agent.js";
 import { T3CodeCloudAgentProvider } from "./t3code-cloud-agent.js";
+import { OPERATE_SCOPE, READ_SCOPE } from "./t3code-scopes.js";
 
 /**
  * T3 Code environments that users connected as remote MCP servers, as cloud-agent connections.
@@ -210,9 +212,7 @@ export class T3CodeConnections implements UserCloudAgents {
       }
       if (
         resource?.scopes_supported &&
-        !["orchestration:read", OPERATE_SCOPE].every((scope) =>
-          resource.scopes_supported!.includes(scope),
-        )
+        ![READ_SCOPE, OPERATE_SCOPE].every((scope) => resource.scopes_supported!.includes(scope))
       ) {
         this.markNonT3(server);
         return null;
@@ -255,6 +255,11 @@ export class T3CodeConnections implements UserCloudAgents {
     };
     return {
       key: `${USER_CLOUD_AGENT_KEY_PREFIX}${server.id}`,
+      grant: token?.trim()
+        ? createHash("sha256")
+            .update(JSON.stringify([server.id, token.trim()]))
+            .digest("hex")
+        : undefined,
       baseUrl: server.endpoint!,
       spaceId: actor.spaceId,
       provider: {
@@ -336,8 +341,6 @@ export class T3CodeConnections implements UserCloudAgents {
     return result;
   }
 }
-
-const OPERATE_SCOPE = "orchestration:operate";
 
 function nonT3Key(server: Pick<McpServer, "id" | "revision" | "endpoint" | "secretId">) {
   return `${server.id}\0${server.revision}\0${server.endpoint ?? ""}\0${server.secretId ?? ""}`;

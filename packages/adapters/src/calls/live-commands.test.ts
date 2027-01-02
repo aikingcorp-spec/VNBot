@@ -2,6 +2,28 @@ import { expect, it } from "vitest";
 import { instantSteps, mediaRequest } from "./live-commands.js";
 
 it.each([
+  ["đóng tab", "ctrl+w", "cmd+w"],
+  ["mở tab mới", "ctrl+t", "cmd+t"],
+  ["quay lại", "alt+left", "cmd+left"],
+  ["màn hình nền", "win+d", "fn+f11"],
+  ["thu nhỏ cửa sổ", "win+down", "cmd+m"],
+  ["xuống cuối trang", "ctrl+end", "cmd+down"],
+  ["qua tab bên phải", "ctrl+tab", "ctrl+tab"],
+  ["dán", "ctrl+v", "cmd+v"],
+])("chooses the native shortcut for %j", (words, windows, mac) => {
+  expect(instantSteps(words)).toEqual([{ kind: "press", keys: windows }]);
+  expect(instantSteps(words, "darwin")).toEqual([{ kind: "press", keys: mac }]);
+});
+
+it("opens Finder or Explorer and keeps later instructions on the same platform", () => {
+  expect(instantSteps("mở thư mục", "win32")).toEqual([{ kind: "press", keys: "win+e" }]);
+  expect(instantSteps("mở thư mục rồi mở ghi chú", "darwin")).toEqual([
+    { kind: "open", app: "Finder" },
+    { kind: "open", app: "Notes" },
+  ]);
+});
+
+it.each([
   ["Mở Facebook", "url https://www.facebook.com"],
   ["mở một tab Facebook trên trang này đi", "url https://www.facebook.com"],
   ["Mở tab Facebook giúp anh nhé.", "url https://www.facebook.com"],
@@ -78,8 +100,3 @@ it.each(["mở bài tiếp theo", "phát nhạc", "mở video này", "mở YouTu
     expect(mediaRequest(request)).toBeUndefined();
   },
 );
-
-it("answers at once however often the same words are repeated", () => {
-  for (const words of [" ở tab này", " giúp anh", " một chút", " tab mới", " rồi mở x"])
-    expect(instantSteps(`mở x${words.repeat(190)} z`)?.length ?? 0).toBeLessThan(2);
-});

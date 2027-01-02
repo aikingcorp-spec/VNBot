@@ -5,6 +5,7 @@ import {
   createPluginMarketplace,
   installsInPart,
   isTransientFetchError,
+  notifyMcpDismissals,
   paidServicesProviderId,
   pluginPreviewDto,
   pluginSourceErrorMessage,
@@ -72,7 +73,7 @@ import {
 import { searchSkillDirectory } from "../integrations/skill-directory.js";
 import {
   signalOrganizationCapabilities,
-  signalSpaceCapabilities,
+  signalPersonalCapabilities,
 } from "../spaces/organization-capabilities.js";
 import type { RouterContext } from "./context.js";
 
@@ -149,7 +150,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
   /** Removes an install and, for a plugin, the servers, secrets and skills it added. */
   const removeInstall = async (actor: Actor, id: string) => {
     const removed = await withMcpApprovalTransaction(deps.prisma, async (tx) => {
-      let notify: Array<{ threadId: string; seq: number }> = [];
+      let notify: Awaited<ReturnType<typeof removeMcpServersInTransaction>> = [];
       // Parts changes hold this lock while adding children; reading them without it could
       // miss a connector committed meanwhile and leave its secret behind.
       const managedId = await managedOrganizationId(tx, actor);
@@ -186,8 +187,8 @@ export function capabilitiesRoutes(ctx: RouterContext) {
     });
     if (!removed) return;
     if (removed.organizationId) await onOrganizationChange(removed.organizationId);
-    else signalSpaceCapabilities(deps.events, actor.spaceId);
-    for (const event of removed.notify) await deps.events.notify(event.threadId, event.seq);
+    else signalPersonalCapabilities(deps.events, actor.userId);
+    await notifyMcpDismissals(deps.events, removed.notify);
   };
   const availableSourcePresets = async () => {
     const configured = (await deps.integrationSettings?.configuredIds()) ?? [];
@@ -254,7 +255,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         await allowConnectedTool(tx, actor, [spaceToolKey("capability", install.id)]);
       return install;
     });
-    signalSpaceCapabilities(deps.events, actor.spaceId);
+    signalPersonalCapabilities(deps.events, actor.userId);
     return {
       id: row.id,
       kind: row.kind as "skill" | "plugin" | "mcp" | "api" | "connection",
@@ -425,7 +426,7 @@ export function capabilitiesRoutes(ctx: RouterContext) {
       install: authed.capabilities.install.handler(async ({ context, input }) => {
         if (input.kind === "plugin") {
           const installed = await installPlugin(pluginDeps, context.actor, input, context.signal);
-          if (!input.organization) signalSpaceCapabilities(deps.events, context.actor.spaceId);
+          if (!input.organization) signalPersonalCapabilities(deps.events, context.actor.userId);
           return installed;
         }
         if (input.organization)
@@ -578,15 +579,18 @@ export function capabilitiesRoutes(ctx: RouterContext) {
           context.signal,
         ),
       ),
-      updatePlugin: authed.capabilities.updatePlugin.handler(({ context, input }) =>
-        updatePlugin(pluginDeps, context.actor, input, context.signal),
-      ),
+      updatePlugin: authed.capabilities.updatePlugin.handler(async ({ context, input }) => {
+        const updated = await updatePlugin(pluginDeps, context.actor, input, context.signal);
+        if (updated.version !== input.currentVersion || updated.digest !== input.currentDigest)
+          signalPersonalCapabilities(deps.events, context.actor.userId);
+        return updated;
+      }),
       remove: authed.capabilities.remove.handler(async ({ context, input }) => {
         await removeInstall(context.actor, input.id);
         return { ok: true as const };
       }),
       pluginParts: authed.capabilities.pluginParts.handler(async ({ context, input }) => {
-        let notify: Array<{ threadId: string; seq: number }> = [];
+        let notify: Awaited<ReturnType<typeof removeMcpServersInTransaction>> = [];
         const install = await setPluginParts(
           {
             ...pluginDeps,
@@ -598,9 +602,10 @@ export function capabilitiesRoutes(ctx: RouterContext) {
           input,
           context.signal,
         );
-        for (const event of notify) await deps.events.notify(event.threadId, event.seq);
+        await notifyMcpDismissals(deps.events, notify);
         if (!install) await removeInstall(context.actor, input.id);
-        else if (!install.organization) signalSpaceCapabilities(deps.events, context.actor.spaceId);
+        else if (!install.organization)
+          signalPersonalCapabilities(deps.events, context.actor.userId);
         return { install };
       }),
     },

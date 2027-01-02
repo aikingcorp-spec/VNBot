@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { i18n } from "@lingui/core";
 import { deferred, flush } from "@rakazo/core/test-async";
@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
+import { spaceChanged } from "../../lib/query/space-changes";
 
 const api = vi.hoisted(() => ({
   listSpace: vi.fn(),
@@ -637,6 +638,22 @@ it("reads a listed version as bytes without requesting base64 JSON", async () =>
       ),
     );
     expect(api.versionBytes).toHaveBeenCalledWith(file.id, null, expect.anything());
+    api.versionBytes.mockClear();
+    await act(async () => spaceChanged("artifacts", queryClient));
+    expect(api.versionBytes).not.toHaveBeenCalled();
+    api.listVersions.mockResolvedValue([{ ...file, id: "second", version: 2 }, file]);
+    api.versionBytes.mockResolvedValue(new TextEncoder().encode("newer"));
+    await act(async () => spaceChanged("artifacts", queryClient));
+    await vi.waitFor(() =>
+      expect(page.container.querySelector("[data-file-preview-body]")?.textContent).toContain(
+        "newer",
+      ),
+    );
+    api.listVersions.mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 404 }));
+    await act(async () => spaceChanged("artifacts", queryClient));
+    await vi.waitFor(() =>
+      expect(page.container.querySelector("[data-file-preview-body]")).toBeNull(),
+    );
     expect(api.getById).not.toHaveBeenCalled();
   } finally {
     await page.cleanup();

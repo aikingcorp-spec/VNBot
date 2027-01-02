@@ -9,6 +9,7 @@ import {
   availableInSpace,
   isUniqueViolation,
   organizationServerAt,
+  personalCapabilitiesChanged,
   ToolNotAllowedError,
   withMcpApprovalTransaction,
 } from "@rakazo/db";
@@ -17,7 +18,7 @@ import { toStringRecord } from "../memory/memory-provider-factory.js";
 import { persistMessageInTransaction, runLeaseFor } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
 import { isNpxCommand, parseNpxLaunch } from "./mcp-package-installer.js";
-import { removeMcpServersInTransaction } from "./mcp-server-removal.js";
+import { notifyMcpDismissals, removeMcpServersInTransaction } from "./mcp-server-removal.js";
 import { mcpStdioAvailable, mcpStdioRefusal } from "./mcp-transport.js";
 import { assertNoMcpEndpointCredential, assertSafeRemoteUrl } from "./remote-mcp.js";
 
@@ -491,8 +492,7 @@ export async function removeMcpServerFromTool(
   const seqs = await withMcpApprovalTransaction(deps.prisma, (tx) =>
     removeMcpServersInTransaction(tx, run, [server]),
   );
-  for (const event of seqs) {
-    await deps.events.notify(event.threadId, event.seq);
-  }
+  await personalCapabilitiesChanged(deps.events, run.userId);
+  await notifyMcpDismissals(deps.events, seqs);
   return { ok: true, removed: server.name };
 }

@@ -9,6 +9,7 @@ import type { AutomatedSenderPolicies } from "@rakazo/contracts";
 import { ATTACHMENT_MAX_COUNT, AutomatedSenderPoliciesSchema } from "@rakazo/contracts";
 import {
   customerChatPrompt,
+  isRecord,
   messageBlockForArtifact,
   promptTextForAttachments,
   teamChatAmbientPrompt,
@@ -16,10 +17,12 @@ import {
 } from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  advisoryLock,
   assertLeaseHeld,
   runAsSystem,
   SendClaimLostError,
   SpaceDeletionInProgressError,
+  teamChatAmbientLock,
   teamChatRunClientNonce,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -128,7 +131,6 @@ const CONVERSATION = {
 const AMBIENT_CONVERSATION = {
   ...CONVERSATION,
   teamChatAmbientEnabled: true,
-  teamChatRules: true,
   automatedSenderPolicies: true,
 } as const;
 
@@ -171,7 +173,7 @@ async function lockAmbientSchedule(
   tx: Prisma.TransactionClient,
   conversationId: string,
 ): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`team_chat.ambient:${conversationId}`}, 0))`;
+  await advisoryLock(tx, teamChatAmbientLock(conversationId));
 }
 
 /** A send claim that commits only while `lease` is still held. */
@@ -984,11 +986,8 @@ function readBatchContext(
   try {
     const batch: unknown = JSON.parse(value);
     if (
-      batch !== null &&
-      typeof batch === "object" &&
-      "prompt" in batch &&
+      isRecord(batch) &&
       typeof batch.prompt === "string" &&
-      "messageIds" in batch &&
       Array.isArray(batch.messageIds) &&
       batch.messageIds.every((id): id is string => typeof id === "string")
     )

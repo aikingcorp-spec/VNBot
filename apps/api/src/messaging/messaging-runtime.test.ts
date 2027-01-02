@@ -119,8 +119,13 @@ describe("startMessagingRuntime", () => {
           };
         }),
         update: vi.fn(async () => ({ channelPaused: null, channelInboundAt: null })),
+        findFirst: vi.fn(async () => null),
       },
-      customerChannel: { findUnique: vi.fn(async () => null) },
+      customerChannel: {
+        findUnique: vi.fn(async () => null),
+        findFirst: vi.fn(async () => null),
+        createMany: vi.fn(async () => ({ count: 1 })),
+      },
       messagingOutbound: { findMany: vi.fn(async () => []) },
       run: { count: vi.fn(async () => 0) },
       externalMessage: {

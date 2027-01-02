@@ -11,6 +11,9 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - **Kết nối ứng dụng khi mở từ xa:** mở VNBot qua app.vnbot.run, hoặc qua địa chỉ phụ mà người tự cài đã khai báo, thì bấm **Kết nối OAuth** đăng nhập được. Trước đây bị từ chối với dòng "The sign-in address does not match".
 - **Live làm ngay khi bạn đang nói:** câu như "mở Chrome rồi vào Facebook" thì Chrome mở trước khi bạn nói hết. Việc cần AI nhìn màn hình cũng được chuẩn bị sớm, và chuột, bàn phím chạy nhanh hơn giữa các bước.
 - **Live cho biết đang dùng AI nào** và lần vừa rồi mất bao lâu.
+- **Live điều khiển cả màn hình trên máy Mac**, nhanh như trên Windows. VNBot hỏi riêng quyền này trước lần dùng đầu.
+- **Lần đầu mở VNBot:** xem một đội bot của cửa hàng trả lời khách, hỏi bạn một lần rồi làm tiếp, chưa cần nối AI. Vào chat, một lần bấm là Chief đề xuất đội bot hợp với việc của bạn.
+- **Câu báo lỗi bằng tiếng Việt:** hơn 600 câu từ máy chủ trước đây hiện tiếng Anh, nay có bản tiếng Việt.
 - **Hướng dẫn người mới chỉ chạy một lần:** xem xong hoặc bỏ qua rồi thì mở bằng máy khác cũng không hiện lại trong chat riêng.
 - **Lần đầu trên điện thoại:** thẻ hướng dẫn không còn đè lên gợi ý khi nội dung vừa dài ra. Trước đó gợi ý cuối có lúc bị che.
 - **Kết nối ứng dụng dễ hơn:** ứng dụng đã biết sẵn, như Intercom hay Stripe, chỉ cần bấm đăng nhập. Địa chỉ và kiểu xác thực nằm trong **Nâng cao**. Trước đó bấm vào là ra ngay form máy chủ MCP.

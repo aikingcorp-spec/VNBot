@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConnectionCatalogItem } from "@rakazo/contracts";
 import { CONNECTION_LABEL_MAX_LENGTH } from "@rakazo/contracts";
 import type { ConnectionOwnerChoice } from "@rakazo/core";
-import { catalogItemAccounts, catalogItemKey } from "@rakazo/core";
+import { catalogAccountsForManagement, catalogItemKey } from "@rakazo/core";
 import { Button, Input, Spinner } from "@rakazo/ui-web";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useState } from "react";
@@ -52,10 +52,11 @@ export function ConnectorDetail({
     setAccess,
   } = state;
   const [owner, setOwner] = useState<ConnectionOwnerChoice>("me");
-  const accounts = catalogItemAccounts(connections, item);
+  const accounts = catalogAccountsForManagement(connections, item);
   const shared = accounts.some((row) => row.organization);
   const managed = accounts.filter((row) => row.manageable !== false && row.status === "connected");
-  const adding = !accounts.length && !item.connected;
+  const adding =
+    !item.connected && accounts.every((row) => !row.organization && row.status === "error");
   const key = catalogItemKey(item);
   const connecting = pending === key;
   const uninstalling = pending === `uninstall:${key}`;
@@ -143,7 +144,7 @@ export function ConnectorDetail({
             {accounts.map((row) => (
               <div key={row.id} className="group/account flex items-center gap-2 px-4 py-2.5">
                 <div className="min-w-0 flex-1">
-                  {row.manageable === false ? (
+                  {row.manageable === false || (!row.organization && row.status === "error") ? (
                     <div className="truncate text-body">{row.displayName}</div>
                   ) : (
                     <Input
@@ -176,6 +177,11 @@ export function ConnectorDetail({
                     </div>
                   ) : null}
                 </div>
+                {!row.organization && row.status === "error" ? (
+                  <span className="text-body-sm text-muted-foreground">
+                    <Trans>Needs sign-in</Trans>
+                  </span>
+                ) : null}
                 {row.organization && row.status !== "connected" ? (
                   row.manageable !== false ? (
                     <Button

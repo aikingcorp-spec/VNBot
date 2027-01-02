@@ -53,6 +53,9 @@ export function ArchivedChats({
       try {
         await restore();
         restored = true;
+        toast.success(t`Chat restored`, {
+          description: t`Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines.`,
+        });
         await refreshBots(true);
       } catch {
         toast.error(
@@ -68,8 +71,10 @@ export function ArchivedChats({
       <ContextMenu key={key}>
         <ContextMenuTrigger className="group/shelf flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-sidebar-accent">
           {avatar}
-          <span className="min-w-0 flex-1 truncate text-body text-foreground/75" dir="auto">
-            {name}
+          <span className="min-w-0 flex-1 text-body text-foreground/75">
+            <span className="block w-fit max-w-full truncate" dir="auto">
+              {name}
+            </span>
           </span>
           {canManage ? (
             <Button

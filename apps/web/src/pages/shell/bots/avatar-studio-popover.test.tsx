@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { BotAvatarSet } from "@rakazo/contracts";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/ui-web";
@@ -100,7 +100,7 @@ describe("selectable bot icon sets", () => {
       expect(changed).not.toHaveBeenCalled();
       await click("Reset");
       expect(changed).toHaveBeenCalledExactlyOnceWith(
-        DEFAULT_BOT_AVATAR_COLOR + "::shape_0",
+        `${DEFAULT_BOT_AVATAR_COLOR}::shape_0`,
         "vnbot",
       );
       expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();

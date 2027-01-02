@@ -1,8 +1,8 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { i18n } from "@lingui/core";
 import { ORPCError } from "@orpc/client";
-import type { Bot, BotAvatarSet } from "@rakazo/contracts";
+import type { BackupInUse, Bot, BotAvatarSet } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type * as UiWeb from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,11 +26,13 @@ vi.mock("../../../lib/query/rpc", () => {
       // Saved instructions mark the roster stale; nothing here reads it.
       list: vi.fn(async () => []),
       // This server receives no email, so the panel offers no address.
+      backupInUse: vi.fn(async (): Promise<BackupInUse | null> => null),
       emailAddress: vi.fn(async () => null),
       claimEmailAddress: vi.fn(async () => ({ address: "ada@bots.test" })),
       setEmailRecipient: vi.fn(),
     },
     botAvatars: { generation: vi.fn(async () => ({ available: false })) },
+    agentSkills: { list: vi.fn(async () => []) },
     voice: { voices: vi.fn().mockResolvedValue([]) },
     models: {
       credentials: vi.fn().mockResolvedValue([]),
@@ -109,6 +111,23 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
       variant: _variant,
       ...props
     }: ComponentProps<"button"> & { variant?: string }) => <button type="button" {...props} />,
+    DropdownMenuCheckboxItem: ({
+      checked,
+      onCheckedChange,
+      ...props
+    }: ComponentProps<"button"> & {
+      checked?: boolean;
+      onCheckedChange?: (checked: boolean) => void;
+    }) => (
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={checked}
+        onClick={() => onCheckedChange?.(!checked)}
+        {...props}
+      />
+    ),
+    DropdownMenuSeparator: () => <hr />,
     Popover: ({
       onOpenChange,
       children,
@@ -360,7 +379,7 @@ it("shows the profile and folds the settings away", async () => {
     [...card.querySelectorAll('label, button[id$="-model"]')].map(
       (node) => node.firstChild?.textContent,
     ),
-  ).toEqual(["Model", "Notifications", "Own computer", "Reply in short texts"]);
+  ).toEqual(["Model", "Notifications", "Own computer", "Reply in short texts", "Skills"]);
   const permissionsCard = settings.children[1]!;
   expect(permissionsCard.textContent).toContain("Permissions");
   expect(
@@ -487,6 +506,8 @@ describe("BotSettings model choices", () => {
     await act(async () =>
       document.querySelector<HTMLFormElement>('[data-testid="bot-email"] form')!.requestSubmit(),
     );
+    // The query cache notifies the panel on the next turn after the claim.
+    await act(flush);
     expect(recipient()).not.toBeNull();
 
     vi.mocked(rpc.bots.emailAddress).mockResolvedValueOnce({
@@ -523,6 +544,75 @@ describe("BotSettings model choices", () => {
     await render();
     const option = (await openModelPicker()).find((row) => row.dataset.value === "example::model");
     expect(option?.getAttribute("aria-label")).toBe(`Model (${name})`);
+  });
+
+  it("says which backup AI answered last and keeps the chosen model selected", async () => {
+    vi.mocked(rpc.bots.backupInUse).mockResolvedValueOnce({
+      provider: "backup",
+      modelId: "backup-model",
+      reason: "limit",
+    });
+    vi.mocked(rpc.models.list).mockResolvedValueOnce([
+      {
+        provider: "backup",
+        providerName: "Backup",
+        id: "backup-model",
+        label: "Backup Model",
+        billing: "",
+      },
+    ] as never);
+    await render();
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toContain(
+        "Backup Model did this bot’s latest work because the main AI had reached its limit.",
+      ),
+    );
+  });
+
+  it("names the main AI that answers while the bot's own has no connection", async () => {
+    vi.mocked(rpc.me).mockResolvedValueOnce({
+      defaultProvider: "backup",
+      defaultModel: "main-model",
+      unconnectedBotModels: [{ provider: "example", modelId: "model", status: "missing" }],
+    } as never);
+    await render("Billing", { modelProvider: "example", modelId: "model" });
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toBe(
+        "This bot uses main-model for now because its own AI isn’t connected. Connect it again or choose another AI.",
+      ),
+    );
+  });
+
+  it("asks to choose again when the bot's connection is unavailable, and saves the same model", async () => {
+    vi.mocked(rpc.models.credentials).mockResolvedValueOnce([
+      { id: "other", provider: "example", label: "Example", authKind: "api_key", hasKey: true },
+    ] as never);
+    vi.mocked(rpc.models.list).mockResolvedValueOnce([
+      { provider: "example", providerName: "Example", id: "model", label: "Model", billing: "" },
+    ] as never);
+    await render("Billing", {
+      modelProvider: "example",
+      modelId: "model",
+      modelCredentialId: null,
+      modelConnectionUnavailable: true,
+    });
+    await act(() => flush());
+    expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toContain(
+      "This bot can’t answer",
+    );
+    const options = await openModelPicker();
+    expect(options.some((option) => option.dataset.checked === "true")).toBe(false);
+    expect(onSave).not.toHaveBeenCalled();
+    const row = options.find((option) => option.dataset.value === "example::model");
+    await act(async () => row?.click());
+    await vi.waitFor(() =>
+      expect(onSave.mock.lastCall?.[0]).toMatchObject({
+        modelProvider: "example",
+        modelId: "model",
+        modelCredentialId: null,
+      }),
+    );
+    expect(document.querySelector('[data-testid="backup-in-use"]')).toBeNull();
   });
 
   it("submits DeepSeek API ids and does not offer a display label", async () => {
@@ -1221,20 +1311,40 @@ describe("BotSettings cached data", () => {
     expect(rpc.voice.voices).toHaveBeenCalledTimes(1);
   });
 
-  it("follows a newer bot in fields not edited and keeps the ones that were", async () => {
+  it("follows a bot changed elsewhere in fields not edited and keeps the ones that were", async () => {
     await render("Billing", { computerMode: "team" });
     await setDescription("Invoices");
     await render("Remote edit", {
       name: "Grace",
       computerMode: "dedicated",
-      updatedAt: "2026-09-02T00:00:00.000Z",
     });
     expect(container.querySelector('[aria-label="Edit name"]')?.textContent).toBe("Grace");
     expect(descriptionField().value).toBe("Invoices");
+    expect(
+      container.querySelector('button[id$="-own-computer"]')?.getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("sends only what was changed, so a setting changed elsewhere is not put back", async () => {
+    await render("Billing");
+    await setDescription("Invoices");
+    await act(async () =>
+      descriptionField().dispatchEvent(new FocusEvent("focusout", { bubbles: true })),
+    );
+    expect(onSave.mock.lastCall?.[0]).toEqual({ description: "Invoices" });
+  });
+
+  it("keeps a description put back while its save is still out", async () => {
+    await render("Billing");
+    const hold = deferred<undefined>();
+    onSave.mockReturnValueOnce(hold.promise);
+    await setDescription("Invoices");
     await saveProfile();
-    const patch = onSave.mock.lastCall?.[0];
-    expect(patch).toMatchObject({ description: "Invoices", computerMode: "dedicated" });
-    expect(patch).not.toHaveProperty("name");
+    await setDescription("Billing");
+    await render("Invoices");
+    hold.resolve(undefined);
+    await act(flush);
+    expect(descriptionField().value).toBe("Billing");
   });
 });
 

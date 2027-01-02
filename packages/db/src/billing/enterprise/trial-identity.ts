@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { createHmac, randomUUID } from "node:crypto";
 import { resolveAuthSecret } from "@rakazo/core/node/secrets-guard";
+import { advisoryLock, trialEmailLock } from "../../database/advisory-locks.js";
 import type { Prisma, PrismaClient } from "../../database/client.js";
+import { rowLockClause } from "../../database/row-locks.js";
 import { runAsSystem, runAsSystemInTransaction } from "../../database/row-security.js";
 import { byokFreeUntil, organizationOwnerHadTrial } from "../billing.js";
 
@@ -63,7 +66,7 @@ export async function eligibleTrialIdentity(
   const [identity] = lock
     ? await tx.$queryRaw<
         { email: string }[]
-      >`SELECT trial_email_key(email) AS email FROM "user" WHERE id=${userId} FOR UPDATE`
+      >`SELECT trial_email_key(email) AS email FROM "user" WHERE id=${userId} ${rowLockClause("update")}`
     : await trialEmail(tx, userId);
   if (!identity) return null;
   const { email } = identity;
@@ -71,7 +74,7 @@ export async function eligibleTrialIdentity(
   const hashedPhone = identityKey("phone", phone);
   if (lock) {
     // The previous API takes this same lock when it writes in the legacy format.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`trial-email:${email}`}, 0))`;
+    await advisoryLock(tx, trialEmailLock(email));
   }
   const [account, credits, ownerHadTrial, grant] = await Promise.all([
     tx.billingAccount.findUnique({ where: { organizationId }, select: { subscribedAt: true } }),
@@ -102,7 +105,7 @@ export async function scrubLegacyTrialGrants(prisma: PrismaClient) {
       if (!(await trialGrantHashesEnabled(tx))) return;
       const rows = await tx.$queryRaw<{ phoneNumber: string; normalizedEmail: string | null }[]>`
         SELECT "phoneNumber", "normalizedEmail" FROM phone_trial_grants
-        WHERE "phoneNumber" LIKE '+%' ORDER BY "phoneNumber" LIMIT 200 FOR UPDATE SKIP LOCKED
+        WHERE "phoneNumber" LIKE '+%' ORDER BY "phoneNumber" LIMIT 200 ${rowLockClause("update", { wait: "skipLocked" })}
       `;
       for (const { phoneNumber, normalizedEmail } of rows) {
         const hashed = identityKey("phone", phoneNumber);

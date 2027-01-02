@@ -12,7 +12,7 @@ import {
   CUSTOMER_REPLY_FILES_MAX,
   CUSTOMER_REPLY_MAX,
 } from "@rakazo/contracts";
-import { copyableMessageText, formatFileSize } from "@rakazo/core";
+import { copyableMessageText, formatFileSize, refreshQueriesAfterInFlight } from "@rakazo/core";
 import {
   Badge,
   BotAvatar,
@@ -32,20 +32,26 @@ import {
   ToggleGroupItem,
   toast,
 } from "@rakazo/ui-web";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { QueryFilters } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Hand, Paperclip, Store, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArtifactFileCard } from "../../../../components/messages/ArtifactFileCard";
 import { Notice } from "../../../../components/Notice";
-import { getMaxUploadSizeBytes } from "../../../../lib/bootstrap";
+import { pageInUse } from "../../../../lib/chat/auto-read";
 import { formatRelativeTime } from "../../../../lib/locale/relative-time";
 import { uploadArtifactFile } from "../../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../../lib/query/query";
 import { selectedSpaceId } from "../../../../lib/query/rpc";
+import { useBoundSpaceId } from "../../../../lib/query/space-rpc";
+import { useEventListener } from "../../../../lib/use-event-listener";
 import { ZaloIcon } from "../../../plugins/enterprise/zalo-view";
 import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
+import { customerUploadMaxBytes } from "./customer-attachment-limit";
+import { decideCustomers, whoAnswers } from "./shop-status";
 
 /** What the owner is writing to one customer; the same nonce never sends twice. */
 export type ReplyDraft = { text: string; files: { id: string; name: string }[]; nonce: string };
@@ -75,7 +81,17 @@ export function CustomerChats({
     ...queries.messaging.customers.list.queryOptions(),
     refetchOnWindowFocus: "always",
   });
-  const open = chats.data?.find(({ id }) => id === openId);
+  const recent = chats.data?.find(({ id }) => id === openId);
+  const lookup = useQuery({
+    ...queries.messaging.customers.list.queryOptions({
+      input: openId ? { chatId: openId } : undefined,
+    }),
+    enabled: Boolean(openId && chats.isSuccess && !recent),
+    refetchOnWindowFocus: "always",
+  });
+  const open = recent ?? lookup.data?.find(({ id }) => id === openId);
+  // A chat already on screen stays there when reading the list again fails.
+  const inChat = Boolean(open || (openId && !chats.isError));
   const nameOf = useChannelNames(channels);
   const all = chats.data ?? [];
   const people = new Map(
@@ -87,7 +103,7 @@ export function CustomerChats({
   const accountLabel = (chat: CustomerChat) =>
     people.size > 1 ? (
       <span className="flex min-w-0 gap-2">
-        <span className="truncate font-medium">{people.get(chat.accountOwner.id)}</span>
+        <span className="truncate font-medium">{chat.accountOwner.name || t`Shop`}</span>
         <span className="truncate">{accountOf(chat)}</span>
       </span>
     ) : (
@@ -105,24 +121,26 @@ export function CustomerChats({
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const picked = fresh.filter(({ id, shopOff }) => !left.has(id) && !shopOff);
   const decide = useSave({
-    save: async (paused: boolean, client) => {
-      for (const { id } of picked)
-        await client.messaging.customers.setPaused({ chatId: id, paused });
-    },
+    save: (paused: boolean, client) =>
+      decideCustomers(picked, (chatId) => client.messaging.customers.setPaused({ chatId, paused })),
     stale: [queries.messaging.customers.key()],
-    onSaved: () => setLeft(new Set()),
-    failed: t`Could not change who answers`,
+    onSaved: ({ changed, total }) => {
+      if (changed === total) setLeft(new Set());
+      else
+        toast.error(
+          t`Confirmed changes for ${changed} of ${total} customers. Check who still needs an answer.`,
+        );
+    },
   });
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_minmax(0,1fr)]">
       <section
         className={cn(
           "rk-scroll min-h-0 overflow-y-auto border-e border-border bg-sidebar px-2 py-3",
-          open && "hidden md:block",
+          inChat && "hidden md:block",
         )}
       >
-        {openId ? (
-          // A chat still loading, or gone: on a phone nothing else leads out of here.
+        {openId && !inChat ? (
           <Button variant="ghost" size="sm" className="mb-2 md:hidden" onClick={() => onOpen()}>
             <ChevronLeft />
             <Trans>Back to customers</Trans>
@@ -272,11 +290,12 @@ export function CustomerChats({
           </>
         )}
       </section>
-      <section className={cn("min-h-0 min-w-0 flex-col", open ? "flex" : "hidden md:flex")}>
+      <section className={cn("min-h-0 min-w-0 flex-col", inChat ? "flex" : "hidden md:flex")}>
         {open ? (
           <CustomerThread
             key={open.id}
             chat={open}
+            channel={channels.find(({ id }) => id === open.channelId)}
             account={accountLabel(open)}
             onBack={() => onOpen()}
             draft={drafts[open.id]}
@@ -284,7 +303,30 @@ export function CustomerChats({
           />
         ) : (
           <div className="grid flex-1 place-items-center p-6 text-body text-muted-foreground">
-            <Trans>Choose a customer to read the chat.</Trans>
+            {inChat ? (
+              <div className="space-y-3">
+                <Button variant="ghost" size="sm" className="md:hidden" onClick={() => onOpen()}>
+                  <ChevronLeft />
+                  <Trans>Back to customers</Trans>
+                </Button>
+                {chats.isPending || lookup.isPending ? (
+                  <Spinner className="size-5" aria-label={t`Loading customers…`} />
+                ) : lookup.isError ? (
+                  <p role="alert">
+                    <Trans>Could not load this chat.</Trans>{" "}
+                    <Button variant="link" size="xs" onClick={() => void lookup.refetch()}>
+                      <Trans>Retry</Trans>
+                    </Button>
+                  </p>
+                ) : (
+                  <p role="status">
+                    <Trans>This customer chat is no longer available.</Trans>
+                  </p>
+                )}
+              </div>
+            ) : (
+              <Trans>Choose a customer to read the chat.</Trans>
+            )}
           </div>
         )}
       </section>
@@ -381,11 +423,18 @@ function CustomerRow({
 
 function CustomerThread({
   chat,
+  channel,
   account,
   onBack,
   draft,
   onDraft,
-}: ReplyDraftProps & { chat: CustomerChat; account: ReactNode; onBack: () => void }) {
+}: ReplyDraftProps & {
+  chat: CustomerChat;
+  channel: CustomerChannel | undefined;
+  account: ReactNode;
+  onBack: () => void;
+}) {
+  const answering = whoAnswers(chat, channel);
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const nameOf = useCustomerName();
@@ -399,12 +448,23 @@ function CustomerThread({
       }),
       initialPageParam: undefined as number | undefined,
       getNextPageParam: (page) => page.olderCursor ?? undefined,
+      refetchOnWindowFocus: "always",
       // A slow send settles without a new message to announce it.
       refetchInterval: ({ state }) =>
-        state.data?.pages[0]?.messages.some(({ delivery }) => delivery === "sending")
+        pageInUse() && state.data?.pages[0]?.messages.some(({ delivery }) => delivery === "sending")
           ? 5_000
           : false,
     }),
+  );
+  // What arrived while another window had the focus was left unread.
+  const queryClient = useQueryClient();
+  useEventListener(
+    window,
+    "focus",
+    () =>
+      void refreshQueriesAfterInFlight<QueryFilters>(queryClient, {
+        queryKey: queries.messaging.customers.messages.key(),
+      }),
   );
   const pause = useSave({
     save: (paused: boolean, client) =>
@@ -418,14 +478,6 @@ function CustomerThread({
   useLayoutEffect(() => {
     if (newest) end.current?.scrollIntoView({ block: "end" });
   }, [newest]);
-  // A new message re-reads the open page, which also marks it read.
-  const { refetch, isPending } = pages;
-  const seen = useRef(chat.updatedAt);
-  useLayoutEffect(() => {
-    if (isPending || seen.current === chat.updatedAt) return;
-    seen.current = chat.updatedAt;
-    void refetch();
-  }, [chat.updatedAt, isPending, refetch]);
 
   return (
     <>
@@ -444,7 +496,7 @@ function CustomerThread({
             {nameOf(chat)}
           </SectionHeading>
           <p className="truncate text-body-sm text-muted-foreground">{account}</p>
-          {chat.group ? (
+          {chat.group && answering === "auto" ? (
             <p className="truncate text-body-sm text-muted-foreground">
               <Trans>Group. The bot answers when someone calls its name.</Trans>
             </p>
@@ -490,10 +542,10 @@ function CustomerThread({
           <div className="grid place-items-center py-10">
             <Spinner className="size-5" aria-label={t`Loading messages…`} />
           </div>
-        ) : pages.isError ? (
+        ) : pages.isLoadingError ? (
           <p role="alert" className="text-body text-muted-foreground">
             <Trans>Could not load this chat.</Trans>{" "}
-            <Button variant="link" size="xs" onClick={() => void refetch()}>
+            <Button variant="link" size="xs" onClick={() => void pages.refetch()}>
               <Trans>Retry</Trans>
             </Button>
           </p>
@@ -517,6 +569,14 @@ function CustomerThread({
           </div>
         )}
       </div>
+      {pages.isError && !pages.isLoadingError ? (
+        <Notice tone="warning" className="mx-4 mb-3">
+          <Trans>Some messages could not be loaded.</Trans>{" "}
+          <Button variant="link" size="xs" onClick={() => void pages.refetch()}>
+            <Trans>Retry</Trans>
+          </Button>
+        </Notice>
+      ) : null}
       <footer
         data-testid="customer-answering"
         className="flex flex-wrap items-center gap-3 border-t border-border bg-sidebar px-4 py-3"
@@ -535,12 +595,34 @@ function CustomerThread({
           />
         )}
         <p role="status" className="min-w-0 flex-1 text-body">
-          {chat.shopOff ? (
+          {answering === "disconnected" ? (
+            <>
+              <Trans>This account is disconnected. Nobody can reply here.</Trans>{" "}
+              <Link
+                to={isZalo(chat) ? "/app?integrations=zalo" : "/app?settings=messaging"}
+                className="underline underline-offset-4"
+              >
+                <Trans>Connect it</Trans>
+              </Link>
+            </>
+          ) : answering === "changed" ? (
+            <Trans>
+              The bot or its connection was changed, so {botName} does not answer here until replies
+              are turned on. You answer.
+            </Trans>
+          ) : answering === "off" ? (
             <Trans>{botName} is switched off for this account. You answer.</Trans>
-          ) : chat.isNew ? (
+          ) : answering === "new" ? (
             <Trans>New person. {botName} waits until you choose who answers.</Trans>
-          ) : chat.paused ? (
+          ) : answering === "owner" ? (
             <Trans>You are answering. {botName} is resting.</Trans>
+          ) : answering === "review" ? (
+            <>
+              <Trans>{botName} drafts replies. You review and send each one.</Trans>{" "}
+              <Link to="?tab=today" className="underline underline-offset-4">
+                <Trans>Today</Trans>
+              </Link>
+            </>
           ) : (
             <Trans>{botName} is answering.</Trans>
           )}
@@ -628,7 +710,8 @@ function ReplyBox({
   const { text, files } = kept ?? { text: "", files: [] };
   const change = (next: (draft: ReplyDraft) => Partial<ReplyDraft>) =>
     onDraft((now = emptyDraft()) => ({ ...now, ...next(now) }));
-  const maxBytes = getMaxUploadSizeBytes();
+  const maxBytes = customerUploadMaxBytes();
+  const boundSpaceId = useBoundSpaceId();
   const picker = useRef<HTMLInputElement>(null);
   const name = useCustomerName()(chat);
   const upload = useSave({
@@ -641,7 +724,7 @@ function ReplyBox({
           mimeType: file.type || "application/octet-stream",
           clientNonce: crypto.randomUUID(),
         },
-        selectedSpaceId(),
+        boundSpaceId === undefined ? selectedSpaceId() : boundSpaceId,
       );
       return { id, name: file.name };
     },

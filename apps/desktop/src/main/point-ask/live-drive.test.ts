@@ -13,9 +13,10 @@ const displays: PointDisplay[] = [
   { id: 2, bounds: secondary, workArea: secondary, scaleFactor: 1.5 },
 ];
 
-function liveFixture(
+async function liveFixture(
   answer: (request: Record<string, unknown>) => Record<string, unknown> = () => ({ status: "ok" }),
   bitmap = () => Buffer.alloc(400),
+  mac = false,
 ) {
   const requests: Record<string, unknown>[] = [];
   let front = secondary;
@@ -26,11 +27,12 @@ function liveFixture(
     height: rect.height * factor,
   });
   const signal = new AbortController().signal;
-  const { live } = helperBackend(
+  const backend = helperBackend(
     {
       starting: () => false,
       stop() {},
       async request(request) {
+        if (request.op === "front") return { status: "ok", drive: mac };
         requests.push(request);
         if (request.op === "frontInfo")
           return {
@@ -40,24 +42,27 @@ function liveFixture(
               appId: "editor",
               app: "Editor",
               title: "Draft",
-              frame: front === secondary ? scale(front, 1.5) : front,
+              frame: !mac && front === secondary ? scale(front, 1.5) : front,
             },
           };
         return answer(request);
       },
     },
-    {
-      toDevice: ({ x, y }) => (x < 0 ? { x: x * 1.5, y: y * 1.5 } : { x, y }),
-      toDeviceRect: (rect) => (rect.x < 0 ? scale(rect, 1.5) : rect),
-      fromDeviceRect: (rect) => (rect.x < 0 ? scale(rect, 1 / 1.5) : rect),
-    },
+    mac
+      ? null
+      : {
+          toDevice: ({ x, y }) => (x < 0 ? { x: x * 1.5, y: y * 1.5 } : { x, y }),
+          toDeviceRect: (rect) => (rect.x < 0 ? scale(rect, 1.5) : rect),
+          fromDeviceRect: (rect) => (rect.x < 0 ? scale(rect, 1 / 1.5) : rect),
+        },
   );
 
   const frames: LivePointer[] = [];
   const clipboard: string[] = [];
   const kept = { fails: false };
+  if (mac) await backend.remember?.();
   const drive = createLiveDrive({
-    native: live!,
+    native: backend.live!,
     signal,
     locked: () => false,
     pointer: () => ({ x: 80, y: 120 }),
@@ -104,7 +109,7 @@ function liveFixture(
 it("glides before clicking the last picture's scaled display even if focus moves", async () => {
   vi.useFakeTimers();
   try {
-    const { drive, frames, requests, signal, changeFront } = liveFixture();
+    const { drive, frames, requests, signal, changeFront } = await liveFixture();
     await expect(drive({ look: true }, signal)).resolves.toMatchObject({
       completed: 0,
       image: { width: 1366, height: 1025 },
@@ -129,24 +134,26 @@ it("glides before clicking the last picture's scaled display even if focus moves
   }
 });
 
-it.each(["password", "blocked"] as const)(
-  "stops the batch on a Windows %s refusal",
-  async (status) => {
-    const { drive, requests, signal } = liveFixture(() => ({ status }));
-    await expect(
-      drive(
-        {
-          steps: [
-            { kind: "type", text: "Xin chào" },
-            { kind: "press", keys: "enter" },
-          ],
-        },
-        signal,
-      ),
-    ).resolves.toMatchObject({ completed: 0, error: status, app: "Editor", title: "Draft" });
-    expect(requests.map(({ op }) => op)).toEqual(["text", "frontInfo"]);
-  },
-);
+it.each([
+  ["password", true],
+  ["blocked", true],
+  ["password", false],
+  ["blocked", false],
+] as const)("stops the batch on a %s refusal (Mac %s)", async (status, mac) => {
+  const { drive, requests, signal } = await liveFixture(() => ({ status }), undefined, mac);
+  await expect(
+    drive(
+      {
+        steps: [
+          { kind: "type", text: "Xin chào" },
+          { kind: "press", keys: "enter" },
+        ],
+      },
+      signal,
+    ),
+  ).resolves.toMatchObject({ completed: 0, error: status, app: "Editor", title: "Draft" });
+  expect(requests.map(({ op }) => op)).toEqual(["text", "frontInfo"]);
+});
 
 it.each([
   ["a blinking caret", 1, 100],
@@ -155,7 +162,7 @@ it.each([
   vi.useFakeTimers();
   try {
     let shots = 0;
-    const { drive, signal } = liveFixture(undefined, () => {
+    const { drive, signal } = await liveFixture(undefined, () => {
       const picture = Buffer.alloc(400);
       if (++shots % 2) picture.fill(255, 0, pixels * 4);
       return picture;
@@ -175,7 +182,7 @@ it.each([
 it("pastes a long text without keeping the clipboard", async () => {
   vi.useFakeTimers();
   try {
-    const { drive, clipboard, requests, signal } = liveFixture();
+    const { drive, clipboard, requests, signal } = await liveFixture();
     const text = "Chào chị, em gửi báo giá. ".repeat(8);
     const typed = drive({ steps: [{ kind: "type", text }] }, signal);
     await vi.advanceTimersByTimeAsync(10);
@@ -190,7 +197,7 @@ it("pastes a long text without keeping the clipboard", async () => {
 });
 
 it("types a long text when what is on the clipboard cannot be kept", async () => {
-  const { drive, clipboard, kept, requests, signal } = liveFixture();
+  const { drive, clipboard, kept, requests, signal } = await liveFixture();
   kept.fails = true;
   const text = "Chào chị, em gửi báo giá. ".repeat(8);
   await expect(drive({ steps: [{ kind: "type", text }] }, signal)).resolves.toMatchObject({
@@ -198,4 +205,38 @@ it("types a long text when what is on the clipboard cannot be kept", async () =>
   });
   expect(clipboard).toEqual([]);
   expect(requests[0]).toMatchObject({ op: "text", text });
+});
+
+it("uses screen points on a Retina display left of the main display and Command to paste", async () => {
+  vi.useFakeTimers();
+  try {
+    const { drive, signal, requests, frames, clipboard, changeFront } = await liveFixture(
+      undefined,
+      undefined,
+      true,
+    );
+    await drive({ look: true }, signal);
+    changeFront();
+    const pending = drive(
+      {
+        steps: [
+          { kind: "click", x: 500, y: 500, button: "right", count: 2 },
+          { kind: "drag", x: 0, y: 0, toX: 1000, toY: 1000 },
+          { kind: "type", text: "Xin chào ".repeat(20) },
+        ],
+      },
+      signal,
+    );
+    await vi.advanceTimersByTimeAsync(1500);
+    await expect(pending).resolves.toMatchObject({ completed: 3 });
+    expect(requests.slice(1, 4)).toMatchObject([
+      { op: "click", x: -640, y: 480, button: "right", count: 2 },
+      { op: "drag", x: -1280, y: 0, toX: -1, toY: 959 },
+      { op: "keys", keys: "cmd+v" },
+    ]);
+    expect(frames[0]?.to).toEqual({ x: -640, y: 480 });
+    expect(clipboard.at(-1)).toBe("restored");
+  } finally {
+    vi.useRealTimers();
+  }
 });

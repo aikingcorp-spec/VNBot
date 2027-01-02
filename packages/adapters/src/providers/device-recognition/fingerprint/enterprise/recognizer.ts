@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { DeviceRecognizer } from "@rakazo/adapter-kit";
 import { DeviceRecognitionError } from "@rakazo/adapter-kit";
 import { z } from "zod";
+import { ProviderHttpError, providerHttpJson } from "../../../../network/provider-http.js";
 import type { DeviceRecognitionSettings } from "./settings.js";
 import { apiOrigin, SCRIPT_ORIGIN } from "./settings.js";
 
@@ -39,19 +41,17 @@ export function createDeviceRecognizer(
     async read(eventId, signal) {
       if (!eventId || eventId === "." || eventId === "..")
         throw new Error("Invalid device recognition event ID");
-      const response = await fetchImpl(
-        `${apiOrigin(settings.region)}/v4/events/${encodeURIComponent(eventId)}`,
-        {
-          headers: { accept: "application/json", authorization: `Bearer ${settings.secretKey}` },
-          redirect: "error",
-          signal,
-        },
-      );
-      if (!response.ok) {
-        await response.body?.cancel();
-        throw new DeviceRecognitionError(response.status);
-      }
-      const event = EventSchema.parse(await response.json());
+      const result = await providerHttpJson({
+        url: `${apiOrigin(settings.region)}/v4/events/${encodeURIComponent(eventId)}`,
+        headers: { accept: "application/json" },
+        bearerToken: settings.secretKey,
+        signal,
+        fetch: fetchImpl,
+      }).catch((error: unknown) => {
+        if (error instanceof ProviderHttpError) throw new DeviceRecognitionError(error.status);
+        throw error;
+      });
+      const event = EventSchema.parse(result);
       if (event.event_id !== eventId)
         throw new Error("Device recognition returned a different event");
       return {

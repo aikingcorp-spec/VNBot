@@ -34,9 +34,12 @@ import {
   listAuditEvents,
   listVoicePreferences,
   machineOwnerUserId,
+  memberChangesScope,
+  messagingChangesScope,
   newestVoiceCredentialOrder,
   organizationForMember,
   pageChangesScope,
+  personalCapabilitiesScope,
   readEffectiveApprovalRules,
   removeApprovalRule,
   reserveRateLimit,
@@ -575,16 +578,18 @@ export function accountRoutes(ctx: RouterContext) {
         // The server names the site, so the list only ever holds sites.
         const site = urlSite(input.url);
         if (!site) throw new ORPCError("BAD_REQUEST", { message: "Not a web link." });
-        await deps.prisma.trustedLinkSite.createMany({
+        const { count } = await deps.prisma.trustedLinkSite.createMany({
           data: { userId: context.actor.userId, site },
           skipDuplicates: true,
         });
+        if (count) await preferencesChanged(context.actor.userId);
         return { site };
       }),
       remove: authed.trustedLinkSites.remove.handler(async ({ context, input }) => {
-        await deps.prisma.trustedLinkSite.deleteMany({
+        const { count } = await deps.prisma.trustedLinkSite.deleteMany({
           where: { userId: context.actor.userId, site: input.site },
         });
+        if (count) await preferencesChanged(context.actor.userId);
         return { ok: true as const };
       }),
     },
@@ -658,11 +663,20 @@ export function accountRoutes(ctx: RouterContext) {
           );
           // A person can still disconnect a vault after a deployment disables its provider.
           separate("vault", vaultChangesScope(userId));
+          scopes.set(personalCapabilitiesScope(userId), new Set(["capabilities"]));
+          separate("messaging", messagingChangesScope(userId));
+          scopes.set(
+            memberChangesScope(context.actor),
+            new Set(["mail", "scratchpad", "dashboard"]),
+          );
           separate("preferences", accountPreferencesChangesScope(userId));
           scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
           local.delete("deploymentModel");
           local.delete("botTemplates");
-          scopes.set(deploymentModelChangesScope, new Set(["deploymentModel", "botTemplates"]));
+          scopes.set(
+            deploymentModelChangesScope,
+            new Set(["deploymentModel", "botTemplates", "messaging"]),
+          );
         }
 
         const changes = async function* (signal: AbortSignal) {
@@ -675,7 +689,8 @@ export function accountRoutes(ctx: RouterContext) {
               throw error;
             }
           }
-          if (input?.cursor !== undefined && deps.realtime?.changesSince) {
+          // Even without history, the full replay combines overlapping topics into one signal per kind.
+          if (input?.cursor !== undefined && deps.realtime) {
             yield* guarded(
               resumeChanges(deps.realtime, scopes, userId, input.cursor, signal, {
                 clientAttempt: input.resume?.attempt,
@@ -915,14 +930,23 @@ export function accountRoutes(ctx: RouterContext) {
         if (!row) return [];
         const { provider, speechModel, realtimeModel } = row.cred;
         const language = input.language?.trim().toLowerCase() || undefined;
+        const standardOnly = input.standardOnly === true;
         return withVoiceConnection(provider, row.linked, () =>
           voiceCatalogCache.get(
             context.actor,
             row.catalogId,
-            ["voices", provider, speechModel ?? "", language, realtimeModel ?? ""],
+            [
+              "voices",
+              provider,
+              speechModel ?? "",
+              language ?? "",
+              realtimeModel ?? "",
+              standardOnly ? "standard" : "",
+            ],
             () =>
               listConnectionVoices(deps, context.actor, row, {
                 language: input.language,
+                standardOnly,
                 signal: AbortSignal.timeout(20_000),
               }),
           ),
@@ -966,5 +990,5 @@ function requireBilling(deps: RouterDeps): BillingService {
 async function requireGrantAdmin(deps: RouterDeps, actor: Actor) {
   await requireAdmin(deps, actor.userId);
   if (!deps.billing?.modelCreditsEnabled)
-    throw new ORPCError("NOT_FOUND", { message: "Model credits are not enabled" });
+    throw new ClientError("NOT_FOUND", "Model credits are not enabled");
 }

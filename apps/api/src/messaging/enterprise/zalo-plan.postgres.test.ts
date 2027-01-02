@@ -13,7 +13,13 @@ import {
 import type { Emit } from "@rakazo/adapters/channel-test-support";
 import { ChannelRelay, ChannelWorker, deferred } from "@rakazo/adapters/channel-test-support";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, provisionMessagingIdentity, runAsSystem } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  listCustomerChannels,
+  provisionMessagingIdentity,
+  runAsSystem,
+} from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const url = process.env.DATABASE_URL;
@@ -759,9 +765,19 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
       way: "personal",
       unavailableReason: "plan_limit",
     });
-    await begin("bot");
-
+    const bot = await begin("bot");
+    const connected = async (id: string) =>
+      (await listCustomerChannels(channel.deps.prisma, actor)).find(
+        (row) => row.id === `zalo/biz:${id}`,
+      )?.connected;
+    await prisma.messagingInstallation.updateMany({
+      where: { id: { in: [first.id, bot.id] } },
+      data: { channelState: "connected" },
+    });
+    expect(await connected(first.id)).toBe(true);
     await plan({ status: "trialing", endsAt: new Date(Date.now() - 1000) });
+    expect(await connected(first.id)).toBe(false);
+    expect(await connected(bot.id)).toBe(false);
     expect(await channel.isActive(first.id)).toBe(false);
     expect(await connections()).toContainEqual({
       id: first.id,
@@ -778,6 +794,13 @@ describe.skipIf(!url || !process.env.VERIFY_DATABASE)("Zalo and the plan that pa
     await plan({ status: "active", byokTier: "standard", endsAt: later() });
     expect(await channel.isActive(first.id)).toBe(true);
     expect(await channel.isActive(second.id)).toBe(false);
+    await prisma.messagingInstallation.update({
+      where: { id: second.id },
+      data: { channelState: "connected" },
+    });
+    expect(await connected(first.id)).toBe(true);
+    expect(await connected(second.id)).toBe(false);
+    expect(await connected(bot.id)).toBe(true);
   });
 
   it("signs out a trial's personal account nobody writes to, and no other", async () => {

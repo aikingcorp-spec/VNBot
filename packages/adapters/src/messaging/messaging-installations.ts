@@ -7,8 +7,16 @@ import type {
 } from "@rakazo/adapter-kit";
 import { MessagingInstallRefusedError } from "@rakazo/adapter-kit";
 import type { Actor, MessagingInstallationSummary } from "@rakazo/contracts";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { IsolationError, isUniqueViolation, runAsSystem } from "@rakazo/db";
+import { mintToken } from "@rakazo/core/node/opaque-token";
+import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import {
+  IsolationError,
+  isSpaceMember,
+  isUniqueViolation,
+  messagingChanged,
+  ownerStillActive,
+  runAsSystem,
+} from "@rakazo/db";
 import { credentialDigest } from "../secrets/credential-digest.js";
 import type { SecretCleanup, SecretCleanupDeps } from "../secrets/secret-cleanup.js";
 import {
@@ -37,6 +45,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
     private readonly secrets: SecretStore,
     readonly provider: MessagingInstallProvider,
     private readonly cleanupJobs: SecretCleanupDeps["jobs"],
+    private readonly events?: Pick<ThreadEvents, "publishSpaceChange">,
   ) {}
 
   private get cleanup(): SecretCleanupDeps {
@@ -57,7 +66,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
         )
       : await this.defaultBot(actor);
     if (!bot) throw new IsolationError("Bot not found");
-    const state = randomBytes(32).toString("base64url");
+    const state = mintToken();
     await runAsSystem("start messaging workspace installation", async () => {
       await this.prisma.messagingInstallSession.deleteMany({
         where: { userId: actor.userId, expiresAt: { lt: new Date() } },
@@ -109,9 +118,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
       const bot = await this.prisma.bot.findFirst({
         where: { id: session.botId, spaceId: session.spaceId, ...ownBotsWhere(session.userId) },
       });
-      const member = await this.prisma.spaceMember.findFirst({
-        where: { spaceId: session.spaceId, userId: session.userId },
-      });
+      const member = await isSpaceMember(this.prisma, session);
       if (!bot || !member)
         throw new MessagingInstallRefusedError("Installation owner is no longer available");
       const external = await this.provider.exchange(code);
@@ -200,6 +207,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
           throw new MessagingInstallRefusedError("Workspace is already connected");
         throw error;
       }
+      await messagingChanged(this.events, session.userId);
       if (replaced) await finishSecretCleanup(this.cleanup, replaced);
     });
   }
@@ -225,7 +233,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
           workspaceName: true,
           spaceId: true,
           botId: true,
-          bot: { select: { name: true } },
+          bot: { select: { name: true, archivedAt: true } },
         },
         orderBy: { createdAt: "asc" },
       });
@@ -243,6 +251,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
         installations: rows.map(({ bot, spaceId, ...row }) => ({
           ...row,
           botName: bot.name,
+          botArchived: bot.archivedAt !== null,
           bots: botsIn(spaceId),
         })),
         bots: bots
@@ -306,6 +315,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
         if (moved.count !== 1) throw new Error("Workspace connection changed; try again");
         await moveChannels(tx, installation, previousBotId, botId);
       });
+      await messagingChanged(this.events, actor.userId);
     });
   }
 
@@ -349,7 +359,22 @@ export class MessagingInstallations implements MessagingInstallationStore {
     ciphertext: string;
   }) {
     const removed = credential(installation.id, installation.ciphertext);
-    await this.prisma.$transaction(async (tx) => {
+    const affected = await this.prisma.$transaction(async (tx) => {
+      const linked = this.events?.publishSpaceChange
+        ? await tx.messagingIdentity.findMany({
+            where: {
+              OR: [
+                { installationId: installation.id },
+                {
+                  spaceId: installation.spaceId,
+                  provider: installation.provider,
+                  dmThreadId: { startsWith: `${installation.provider}~${installation.id}:` },
+                },
+              ],
+            },
+            select: { userId: true },
+          })
+        : [];
       await tx.messagingIdentity.deleteMany({
         where: {
           spaceId: installation.spaceId,
@@ -367,7 +392,13 @@ export class MessagingInstallations implements MessagingInstallationStore {
       });
       if (result.count !== 1) throw new Error("Workspace connection changed; try again");
       await recordSecretCleanup(this.cleanup, tx, removed);
+      return linked;
     });
+    await messagingChanged(
+      this.events,
+      installation.userId,
+      ...affected.map((identity) => identity.userId),
+    );
     await finishSecretCleanup(this.cleanup, removed);
   }
 
@@ -410,17 +441,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
   ) {
     const row = await this.prisma.messagingInstallation.findUnique({ where });
     if (!row || row.provider !== this.provider.provider) return null;
-    const [bot, member] = await Promise.all([
-      this.prisma.bot.findFirst({
-        where: { id: row.botId, spaceId: row.spaceId, userId: row.userId, archivedAt: null },
-        select: { id: true },
-      }),
-      this.prisma.spaceMember.findFirst({
-        where: { spaceId: row.spaceId, userId: row.userId },
-        select: { id: true },
-      }),
-    ]);
-    return bot && member ? row : null;
+    return (await ownerStillActive(this.prisma, row, { ownBot: true })) ? row : null;
   }
 }
 

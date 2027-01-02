@@ -1,10 +1,5 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import type {
-  BotSecretDestination,
-  LoginFieldInput,
-  MessageBlock,
-  OneTimeCodeTarget,
-} from "@rakazo/contracts";
+import type { MessageBlock } from "@rakazo/contracts";
 import {
   ALLOW_ANY_SITE_ANSWER,
   BOT_INSTRUCTIONS_MAX_LENGTH,
@@ -31,6 +26,7 @@ import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
 import { recordSecurityEvent } from "../account/security-events.js";
 import {
   currentBatchStandingApproval,
+  lockStandingApprovalServer,
   saveStandingApprovals,
   storedBatchActions,
 } from "../bots/approval-settings.js";
@@ -43,14 +39,22 @@ import {
   readJsonColumn,
   reportJsonColumnOnce,
 } from "../database/json-column.js";
-import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
+import { lockRows } from "../database/row-locks.js";
+import {
+  THREAD_LOCK_TRANSACTION_OPTIONS,
+  withTransactionRetry,
+} from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
 import {
   RUN_TURN_CHECKPOINT_KIND,
   retireIntroTurnCheckpoint,
 } from "../runs/run-turn-checkpoint.js";
-import { publishSpaceChange } from "../spaces/space-changes.js";
+import {
+  accountPreferencesChangesScope,
+  publishSpaceChange,
+  vaultChangesScope,
+} from "../spaces/space-changes.js";
 import { choiceAskCheckpoint, multiSelectAnswer, resumeChoiceLabel } from "./choice-ask.js";
 import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
@@ -71,7 +75,10 @@ import {
 } from "./outgoing-draft.js";
 import { resumePrompt } from "./resume-answers.js";
 import { STRATEGIC_INITIATIVE_NONCE_PREFIX } from "./run-analytics.js";
+import type { AnswerRunInput, PauseRunForInput, RunSecretWriter } from "./thread-ask-input.js";
 import { createPendingSteeringRun, releaseUnreadHandovers } from "./thread-steering.js";
+
+export type { AnswerRunInput, PauseRunForInput, RunSecretWriter } from "./thread-ask-input.js";
 
 /** A one-time answer longer than a saved value may be. Nothing is stored or echoed. */
 export class AnswerTooLongError extends Error {
@@ -79,53 +86,6 @@ export class AnswerTooLongError extends Error {
     super("This answer is too long.");
     this.name = "AnswerTooLongError";
   }
-}
-
-export interface PauseRunForInput {
-  /** A helper asks in its originating chat, validated against its source card. */
-  requestThreadId?: string;
-  spaceId: string;
-  threadId: string;
-  botId: string;
-  runId: string;
-  attemptId: string;
-  leaseOwner: string;
-  leaseFence: number;
-  blocks: MessageBlock[];
-  /**
-   * Choice actions for resume, with one-time location removed. Persisted only on the run checkpoint
-   * (not in message blocks) so clients still see redacted labels.
-   */
-  offeredActions?: Array<{ id: string; label: string }>;
-  /** Commits with the pause, as a job that must exist once the run waits. */
-  onPaused?: (tx: Prisma.TransactionClient) => Promise<void>;
-}
-
-export interface AnswerRunInput {
-  approvalEffectId?: string;
-  /** A composer message already accepted in this transaction, never client-supplied. */
-  answerMessageId?: string;
-  spaceId: string;
-  threadId: string;
-  runId: string;
-  messageId: string;
-  answeredByUserId: string;
-  answer: string;
-  choiceIds?: string[];
-  /** Identifies a spoken answer as part of a live voice call. */
-  clientNonce?: string;
-  /** A login card's answer, one per requested field. */
-  fields?: LoginFieldInput[];
-  /** A login card's answer from apps that predate `fields`; `answer` carries its password. */
-  username?: string;
-  /** Only for a login card: false uses the login for this run only instead of saving it. */
-  remember?: false;
-  /** Turns down a pending secret request; only the run's user can, and nothing is stored. */
-  dismiss?: boolean;
-  /** Deletes the run user's personal integration key. Nothing from the card is stored. */
-  revoke?: boolean;
-  /** Ends an approval card nobody answered in time, as a deny the run is told expired. */
-  expired?: boolean;
 }
 
 /** What a call whose approval card expired unanswered returns to the bot. */
@@ -139,29 +99,6 @@ export const APPROVAL_EXPIRED_RESULT = {
 const DISMISSED_SECRET_RESULT = { ok: false, dismissed: true } as const;
 const DISMISSED_SECRET_PROMPT = "The user dismissed this request.";
 const REVOKED_INTEGRATION_KEY_PROMPT = "The user removed the integration key.";
-
-export interface RunSecretWriter {
-  withPrepared?<T>(
-    prisma: PrismaClient,
-    input: AnswerRunInput,
-    commit: (writer: RunSecretWriter) => Promise<T>,
-  ): Promise<T>;
-  store(input: {
-    botId: string;
-    credential?: BotSecretDestination;
-    integrationSetup?: "personal-key-v1";
-    /** The site a code card was shown for. */
-    oneTimeCode?: OneTimeCodeTarget;
-    /** False for a login card answered with "Save to Vault" off. */
-    remember: boolean;
-    runId: string;
-    userId: string;
-    spaceId: string;
-    plaintext: string;
-    tx: Prisma.TransactionClient;
-  }): Promise<void>;
-  revokeIntegrationKey?(input: { userId: string; tx: Prisma.TransactionClient }): Promise<void>;
-}
 
 /** How many of a run's newest bot messages a card lookup scans. */
 export const PENDING_ASK_SCAN = 50;
@@ -196,14 +133,15 @@ async function commitAnswerRunInput(
   tx: Prisma.TransactionClient,
   input: AnswerRunInput,
   runSecretWriter?: RunSecretWriter,
-): Promise<{
-  threadId: string;
-  seq: number;
-  approval?: { decision: string; effectKind: string; effectId: string };
-} | null> {
-  // Thread row first, then run rows — the same order as clearThread and finalizeRun, so a
-  // concurrent clear cannot deadlock against this transaction.
-  await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
+) {
+  if (runSecretWriter && !input.dismiss) await lockRows(tx, { user: input.answeredByUserId });
+  if (input.answer === "always" || input.answer === ALLOW_ANY_SITE_ANSWER) {
+    await lockStandingApprovalServer(tx, input, (msg) => {
+      const ask = pendingAskIn(msg)?.ask;
+      return ask && isApprovalAskBlock(ask) ? ask : undefined;
+    });
+  }
+  await lockRows(tx, { threads: input.threadId });
   const run = await tx.run.findFirst({
     where: {
       id: input.runId,
@@ -227,8 +165,7 @@ async function commitAnswerRunInput(
       prompt: true,
     },
   });
-  // An answer resumes the run with its user's credentials and rules, so in a shared space only
-  // that user answers its cards; anyone else's message starts a run of their own.
+  // Only the run owner can answer because the resumed run uses their credentials.
   if (!run || run.userId !== input.answeredByUserId) return null;
   const message = await tx.message.findFirst({
     where: {
@@ -308,6 +245,7 @@ async function commitAnswerRunInput(
       approvalAnswer = "allow";
     }
   }
+  let rulesChanged = false;
   let standingApproval:
     | {
         site: string | undefined;
@@ -377,8 +315,7 @@ async function commitAnswerRunInput(
     }
   }
 
-  // A composer reply to the creation intro or a daily check-in starts the user's turn.
-  // Preserve its source so the resumed run can prove who started it.
+  // Keep the source of a reply that starts a user turn from an intro or daily check-in.
   const answersOpener =
     run.trigger === "created" ||
     (run.trigger === "routine" &&
@@ -501,7 +438,7 @@ async function commitAnswerRunInput(
         true,
       );
     if (standingApproval) {
-      await saveStandingApprovals(
+      rulesChanged = await saveStandingApprovals(
         tx,
         { userId: run.userId, spaceId: input.spaceId },
         standingApproval,
@@ -616,6 +553,11 @@ async function commitAnswerRunInput(
   return {
     threadId: updated.threadId,
     seq: updated.seq,
+    vaultOwner:
+      secretAsk && !dismissed && pendingAsk.credential && input.remember !== false
+        ? run.userId
+        : undefined,
+    rulesOwner: rulesChanged ? run.userId : undefined,
     ...(approvalEffect
       ? {
           approval: {
@@ -648,6 +590,14 @@ export async function answerRunInput(
       : await commit();
 
   if (!committed) return false;
+  if (committed.vaultOwner)
+    await publishSpaceChange(realtime, vaultChangesScope(committed.vaultOwner), "vault");
+  if (committed.rulesOwner)
+    await publishSpaceChange(
+      realtime,
+      accountPreferencesChangesScope(committed.rulesOwner),
+      "preferences",
+    );
   if (committed.approval) {
     await recordSecurityEvent({
       type: "approval.decided",
@@ -886,99 +836,101 @@ export async function pauseRunForInput(
   realtime?: RealtimeFanout,
 ): Promise<FinalizeRunResult | false> {
   const requestThreadId = input.requestThreadId ?? input.threadId;
-  const committed = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    // Thread row first, then run rows — the same order as clearThread and finalizeRun, so a
-    // concurrent clear cannot deadlock against this transaction.
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${requestThreadId} FOR UPDATE`;
-    const paused = await tx.run.updateMany({
-      where: {
-        id: input.runId,
-        spaceId: input.spaceId,
-        threadId: input.threadId,
-        ...(input.requestThreadId
-          ? {
-              trigger: BACKGROUND_HELPER_TRIGGER,
-              sourceMessage: {
-                threadId: input.requestThreadId,
-                botId: input.botId,
-                thread: { spaceId: input.spaceId },
-              },
-            }
-          : {}),
+  const committed = await withTransactionRetry(() =>
+    prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      await lockRows(tx, { threads: requestThreadId });
+      const paused = await tx.run.updateMany({
+        where: {
+          id: input.runId,
+          spaceId: input.spaceId,
+          threadId: input.threadId,
+          ...(input.requestThreadId
+            ? {
+                trigger: BACKGROUND_HELPER_TRIGGER,
+                sourceMessage: {
+                  threadId: input.requestThreadId,
+                  botId: input.botId,
+                  thread: { spaceId: input.spaceId },
+                },
+              }
+            : {}),
+          botId: input.botId,
+          status: "running",
+          leaseOwner: input.leaseOwner,
+          leaseFence: input.leaseFence,
+        },
+        data: {
+          status: "waiting_input",
+          leaseOwner: null,
+          leaseExpiresAt: null,
+          wakeAt: null,
+          ...(input.offeredActions?.length
+            ? { checkpoint: choiceAskCheckpoint(input.offeredActions) }
+            : {}),
+        },
+      });
+      if (paused.count !== 1) return null;
+
+      const attempt = await tx.attempt.updateMany({
+        where: {
+          id: input.attemptId,
+          runId: input.runId,
+          fence: input.leaseFence,
+          status: "running",
+        },
+        data: { status: "waiting_input", finishedAt: new Date() },
+      });
+      if (attempt.count !== 1) throw new Error("Active run attempt was not available to pause");
+      await input.onPaused?.(tx);
+
+      const message = await createThreadMessageInTransaction(tx, {
+        threadId: requestThreadId,
+        role: "bot",
+        blocks: input.blocks,
         botId: input.botId,
-        status: "running",
-        leaseOwner: input.leaseOwner,
-        leaseFence: input.leaseFence,
-      },
-      data: {
-        status: "waiting_input",
-        leaseOwner: null,
-        leaseExpiresAt: null,
-        wakeAt: null,
-        ...(input.offeredActions?.length
-          ? { checkpoint: choiceAskCheckpoint(input.offeredActions) }
-          : {}),
-      },
-    });
-    if (paused.count !== 1) return null;
-    await expireComputerExecutionLeases(tx, { runId: input.runId });
-
-    const attempt = await tx.attempt.updateMany({
-      where: {
-        id: input.attemptId,
         runId: input.runId,
-        fence: input.leaseFence,
-        status: "running",
-      },
-      data: { status: "waiting_input", finishedAt: new Date() },
-    });
-    if (attempt.count !== 1) throw new Error("Active run attempt was not available to pause");
-    await input.onPaused?.(tx);
-
-    const message = await createThreadMessageInTransaction(tx, {
-      threadId: requestThreadId,
-      role: "bot",
-      blocks: input.blocks,
-      botId: input.botId,
-      runId: input.runId,
-    });
-    const response = await appendEventInTransaction(tx, {
-      spaceId: input.spaceId,
-      threadId: requestThreadId,
-      botId: input.botId,
-      type: "thread.message.created",
-      runId: input.runId,
-      payload: { messageId: message.id, role: "bot", blocks: input.blocks },
-    });
-    const run = await tx.run.findUnique({
-      where: { id: input.runId },
-      select: { userId: true },
-    });
-    const waitingEvent = await appendEventInTransaction(tx, {
-      spaceId: input.spaceId,
-      threadId: requestThreadId,
-      botId: input.botId,
-      type: "run.waiting_input",
-      runId: input.runId,
-      payload: {
-        ...(run?.userId ? { userId: run.userId } : {}),
-        ...(input.requestThreadId ? { trigger: BACKGROUND_HELPER_TRIGGER } : {}),
-      },
-    });
-    await tx.event.deleteMany({
-      where: { runId: input.runId, ...transientRunEventsWhere() },
-    });
-    await releaseUnreadHandovers(tx, input.runId);
-    const continuationRunId = input.requestThreadId
-      ? null
-      : await createPendingSteeringRun(tx, input);
-    return {
-      threadId: waitingEvent.threadId,
-      seq: waitingEvent.seq,
-      continuationRunId,
-      firstResponseRunId: response.firstResponse ? input.runId : undefined,
-    };
-  }, THREAD_LOCK_TRANSACTION_OPTIONS);
+      });
+      const response = await appendEventInTransaction(tx, {
+        spaceId: input.spaceId,
+        threadId: requestThreadId,
+        botId: input.botId,
+        type: "thread.message.created",
+        runId: input.runId,
+        payload: { messageId: message.id, role: "bot", blocks: input.blocks },
+      });
+      const run = await tx.run.findUnique({
+        where: { id: input.runId },
+        select: { userId: true },
+      });
+      const waitingEvent = await appendEventInTransaction(tx, {
+        spaceId: input.spaceId,
+        threadId: requestThreadId,
+        botId: input.botId,
+        type: "run.waiting_input",
+        runId: input.runId,
+        payload: {
+          ...(run?.userId ? { userId: run.userId } : {}),
+          ...(input.requestThreadId ? { trigger: BACKGROUND_HELPER_TRIGGER } : {}),
+        },
+      });
+      await tx.event.deleteMany({
+        where: { runId: input.runId, ...transientRunEventsWhere() },
+      });
+      await releaseUnreadHandovers(tx, input.runId);
+      const continuationRunId = input.requestThreadId
+        ? null
+        : await createPendingSteeringRun(tx, input);
+      // Last: a sibling call taking a computer lease locks the bot, then waits on this lease row,
+      // while the thread writes above key-share lock the bot. Expiring first deadlocks the two.
+      await expireComputerExecutionLeases(tx, { runId: input.runId });
+      return {
+        threadId: waitingEvent.threadId,
+        seq: waitingEvent.seq,
+        continuationRunId,
+        firstResponseRunId: response.firstResponse ? input.runId : undefined,
+      };
+    }, THREAD_LOCK_TRANSACTION_OPTIONS),
+  );
 
   if (!committed) return false;
   await notifyCommittedEvent(

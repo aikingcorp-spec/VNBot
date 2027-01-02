@@ -250,7 +250,10 @@ export function messagingSettingsApps(
   });
   return {
     identities,
-    slackInstallations,
+    slackInstallations: slackInstallations.map((installation) => ({
+      ...installation,
+      canChangeBot: installation.bots?.some(({ id }) => id !== installation.botId) ?? false,
+    })),
     linkProviders,
     otherIdentities,
     slackInstall: installable.includes("slack"),

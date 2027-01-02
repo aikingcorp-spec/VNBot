@@ -86,12 +86,13 @@ for (const width of [390, 1280]) {
       await expect(wake).toBeFocused();
       await shotBoth("01-asleep");
       await wake.press("Enter");
-      await expect(heading("Ví dụ: chuẩn bị cho Chủ nhật")).toBeVisible();
-      await expect(page.getByText("Chủ nhật nhà mình có khách.", { exact: false })).toBeVisible();
+      await expect(heading("Ví dụ: đội bot của một cửa hàng đang làm việc")).toBeVisible();
+      await expect(page.getByText("Bàn gỗ sồi bốn người còn không shop?")).toBeVisible();
       await shot("02-example");
-      await expect(page.getByText("Bữa trưa Chủ nhật")).toBeVisible({ timeout: 15_000 });
+      await button("Đồng ý").click({ timeout: 15_000 });
+      await expect(button("Lập đội cho mình")).toBeVisible({ timeout: 15_000 });
       await shotBoth("02b-example-card");
-      await button("Bỏ qua ví dụ").click();
+      await button("Lập đội cho mình").click();
       await expect(heading("Bot cần một gói AI để làm việc")).toBeVisible();
       const bodyText = await page.locator("body").textContent();
       expect(bodyText).not.toMatch(/gói Gói/i);

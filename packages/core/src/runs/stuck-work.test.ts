@@ -49,16 +49,16 @@ describe("stuck work age", () => {
     const messages = STUCK_WORK_STATUSES_FOR_TEST();
     expect(new Set(messages).size).toBe(messages.length);
     expect(stuckWorkStatusMessage("waiting_takeover")).toMatch(/screen/);
-    expect(stuckWorkStoppedNotification("queued", "  ")).toEqual({
+    expect(stuckWorkStoppedNotification("queued", "  ", "en")).toEqual({
       kind: "failure",
       title: "Bot stopped",
       body: stuckWorkStatusMessage("queued"),
     });
-    expect(stuckWorkReminder("waiting_takeover", "Ada")).toMatchObject({
+    expect(stuckWorkReminder("waiting_takeover", "Ada", "en")).toMatchObject({
       kind: "takeover",
       title: "Ada still needs you",
     });
-    expect(stuckWorkReminder("queued", "Ada").kind).toBe("help");
+    expect(stuckWorkReminder("queued", "Ada", "en").kind).toBe("help");
   });
 });
 

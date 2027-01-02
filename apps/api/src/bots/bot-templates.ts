@@ -27,16 +27,18 @@ import {
   renameRoutineSkillMentions,
   renameSkillMd,
 } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   availableInSpace,
   catalogPermissions,
   installedOfficialPackage,
   JsonColumnMismatchError,
   Prisma,
+  personalCapabilitiesChanged,
   readJsonColumn,
   rememberCatalogVersion,
   reportJsonColumnOnce,
+  rowLockClause,
   runAsSystemInTransaction,
   writeBotInstructions,
 } from "@rakazo/db";
@@ -210,7 +212,6 @@ export function templatePlan(
     routineInputs.set(
       id,
       CreateRoutineInput.parse({
-        // Replaced by the new bot's id when the routine is written.
         botId: "pending",
         name: routine.name,
         prompt: routine.prompt,
@@ -357,7 +358,7 @@ async function createCommunityBot<PreparedKey>(
   signal?: AbortSignal,
 ) {
   const template = await findApprovedBotTemplate(services.prisma, input.templateId);
-  if (!template) throw new ORPCError("NOT_FOUND", { message: "No template has that id." });
+  if (!template) throw new ClientError("NOT_FOUND", "No template has that id.");
   // Skills the plan reuses instead of adding, checked again when the bot is written.
   let reusedRows: { id: string; name: string; content: string }[] = [];
   const request: Parameters<typeof writeImportedBot>[2] = {
@@ -439,14 +440,14 @@ async function createCommunityBot<PreparedKey>(
                   SELECT s."botId" FROM bot_template_shares s
                   WHERE s."templateId" = ${template.id} AND s.status = 'approved'
                 )
-              FOR SHARE OF b`;
+              ${rowLockClause("share", { of: ["b"] })}`;
             return tx.$queryRaw<Array<{ version: number | null }>>`
               SELECT s.version FROM bot_template_shares s
               JOIN bots b ON b.id = s."botId"
               WHERE s."templateId" = ${template.id}
                 AND s.status = 'approved'
                 AND b."archivedAt" IS NULL
-              FOR SHARE OF s`;
+              ${rowLockClause("share", { of: ["s"] })}`;
           },
         );
         if (stillListed[0]?.version !== input.version) {
@@ -460,7 +461,7 @@ async function createCommunityBot<PreparedKey>(
       if (reusedRows.length) {
         const locked = await tx.$queryRaw<{ id: string; name: string; content: string }[]>`
           SELECT id, name, content FROM agent_skills
-          WHERE id IN (${Prisma.join(reusedRows.map((row) => row.id))}) FOR SHARE`;
+          WHERE id IN (${Prisma.join(reusedRows.map((row) => row.id))}) ${rowLockClause("share")}`;
         const unchanged = reusedRows.every((row) =>
           locked.some(
             (item) => item.id === row.id && item.name === row.name && item.content === row.content,
@@ -551,11 +552,12 @@ export async function copyOfficialSkill(
   prisma: PrismaClient,
   actor: Actor,
   input: { botId: string; name: string },
+  events: Pick<ThreadEvents, "publishSpaceChange">,
 ) {
-  return prisma.$transaction(async (tx) => {
+  const { skillId, created } = await prisma.$transaction(async (tx) => {
     const found = await tx.$queryRaw<
       { id: string }[]
-    >`SELECT id FROM bots WHERE id=${input.botId} AND "spaceId"=${actor.spaceId} AND "archivedAt" IS NULL FOR UPDATE`;
+    >`SELECT id FROM bots WHERE id=${input.botId} AND "spaceId"=${actor.spaceId} AND "archivedAt" IS NULL ${rowLockClause("update")}`;
     const pack = found.length
       ? await installedOfficialPackage(tx, actor.spaceId, input.botId)
       : null;
@@ -565,7 +567,7 @@ export async function copyOfficialSkill(
       where: { botId: input.botId, skill: { name: { equals: skill.name, mode: "insensitive" } } },
       select: { skillId: true },
     });
-    if (linked) return { skillId: linked.skillId };
+    if (linked) return { skillId: linked.skillId, created: false };
     const row = await tx.agentSkill.create({
       data: {
         spaceId: actor.spaceId,
@@ -579,8 +581,10 @@ export async function copyOfficialSkill(
     await runAsSystemInTransaction(tx, "link a copy of a verified installed skill", () =>
       tx.botSkill.create({ data: { botId: input.botId, skillId: row.id, onlyForBot: true } }),
     );
-    return { skillId: row.id };
+    return { skillId: row.id, created: true };
   });
+  if (created) await personalCapabilitiesChanged(events, actor.userId);
+  return { skillId };
 }
 export async function updateFromTemplate<PreparedKey>(
   services: AgentImportServices<PreparedKey>,
@@ -598,7 +602,7 @@ export async function updateFromTemplate<PreparedKey>(
 
   const owner = { spaceId: actor.spaceId, userId: actor.userId };
   await services.prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM bots WHERE id=${input.botId} AND "spaceId"=${actor.spaceId} AND "userId"=${actor.userId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM bots WHERE id=${input.botId} AND "spaceId"=${actor.spaceId} AND "userId"=${actor.userId} ${rowLockClause("update")}`;
     const imported = await tx.agentImport.findFirst({
       where: {
         ...owner,

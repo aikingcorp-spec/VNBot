@@ -51,7 +51,7 @@ export default function BenefitsScreen() {
       </SettingsGroup>
     );
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic">
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ gap: 16 }}>
       {read.data.pioneer &&
         (read.data.pioneer.gifts.length > 0 || read.data.pioneer.protectedUntil) && (
           <SettingsGroup label={t`Early members (sample)`}>

@@ -1,6 +1,7 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import type { ModelCatalogEntry, ModelRoleView as Settings } from "@rakazo/contracts";
+import { modelRoleChoiceKey } from "@rakazo/contracts";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { act } from "react";
@@ -156,12 +157,14 @@ beforeEach(() => {
   });
   api.setRole
     .mockReset()
-    .mockImplementation(async ({ role, expectedUserId: _u, scope: _s, ...patch }) => {
-      // Choosing a main model replaces the organization model, as the server does.
-      if (role === "main" && "primary" in patch) organizationModel = null;
-      saved = { ...saved, ...patch };
-      return saved;
-    });
+    .mockImplementation(
+      async ({ role, expectedUserId: _u, scope: _s, expectedBackups: _b, ...patch }) => {
+        // Choosing a main model replaces the organization model, as the server does.
+        if (role === "main" && "primary" in patch) organizationModel = null;
+        saved = { ...saved, ...patch };
+        return saved;
+      },
+    );
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -280,11 +283,20 @@ describe("shared role editor", () => {
       expect(trigger("Change Main model")?.textContent).toContain("Team model"),
     );
     expect(api.organizationConnections.select).toHaveBeenCalledWith({ id: "team" });
+    expect(container.textContent).toContain("Fallbacks don’t take over by themselves");
     expect(api.setRole).not.toHaveBeenCalled();
 
     await pick("Change Main model", "Mini");
     await vi.waitFor(() => expect(rows()).toEqual(["MiniOpenRouter"]));
     expect(api.organizationConnections.select).toHaveBeenCalledTimes(1);
+  });
+  it("drops a fallback another device removed", async () => {
+    saved = { primary: chat, backups: [mini] };
+    await render();
+    expect(rows()).toHaveLength(2);
+    saved = { primary: chat, backups: [] };
+    await act(async () => spaceChanged("preferences", queryClient));
+    expect(rows()).toHaveLength(1);
   });
   it("shows the new main model after another session replaces the organization model", async () => {
     saved = { primary: pin(chat), backups: [] };
@@ -584,6 +596,8 @@ describe("shared role editor", () => {
         expectedUserId: "user",
         scope: "account",
         backups: [{ ...chat, thinkingLevel: "low" }],
+        // The server refuses the save if another device changed the list since.
+        expectedBackups: [modelRoleChoiceKey(chat)],
       },
       expect.anything(),
     );
@@ -682,7 +696,13 @@ it("reads and saves a Space's own list without mixing it with the account's", as
   };
   api.role.mockImplementation(async ({ scope }: { scope: string }) => lists[scope]);
   api.setRole.mockImplementation(
-    async ({ role: _r, expectedUserId: _u, scope, ...patch }: Record<string, unknown>) => {
+    async ({
+      role: _r,
+      expectedUserId: _u,
+      expectedBackups: _b,
+      scope,
+      ...patch
+    }: Record<string, unknown>) => {
       lists[scope as string] = { ...lists[scope as string]!, ...patch };
       return lists[scope as string];
     },

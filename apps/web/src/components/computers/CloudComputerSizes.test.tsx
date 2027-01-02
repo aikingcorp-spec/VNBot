@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import type { ComputerSizeSetting } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
@@ -227,9 +227,9 @@ it("shows the measured backup size on the affected computer in settings", async 
   });
   await render();
   expect(host.textContent).toContain("Team");
-  expect(host.querySelector('[data-slot="disclosure"] button')?.textContent).toContain(
-    "Backup skipped. Move at least",
-  );
+  const warning = host.querySelector<HTMLButtonElement>('[data-slot="disclosure"] button')!;
+  expect(warning.textContent).toMatch(/Backup skipped.*6\.21\s*GB.*5\s*GB/);
+  await click(warning);
   expect(host.textContent).toContain("Máy bot chưa được sao lưu (6,2 GiB / giới hạn 5 GiB).");
 });
 

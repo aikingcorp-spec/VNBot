@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { i18n } from "@lingui/core";
 import { deferred } from "@rakazo/core/test-async";
@@ -63,6 +63,7 @@ const mocks = vi.hoisted(() => ({
   dismissKeyboard: vi.fn(),
   listProps: {} as Record<string, unknown>,
   params: {} as Record<string, string | undefined>,
+  bot: {} as Record<string, unknown>,
   update: vi.fn(),
   push: vi.fn(),
   back: vi.fn(),
@@ -114,7 +115,10 @@ const catalog = Array.from({ length: 11 }, (_, index) => ({
 }));
 
 vi.mock("../platform/app-version", () => ({ analyticsAppVersion: () => undefined }));
-vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
+vi.mock("../layout/side-insets", () => ({
+  useSideInsets: () => ({}),
+  useSheetPadding: () => ({}),
+}));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 34 }),
   SafeAreaView: ({ children }: { children: ReactNode }) => createElement("div", {}, children),
@@ -249,7 +253,13 @@ vi.mock("../api/api", () => ({
     }
     if (procedure === "models/setDefault") return result;
     if (procedure === "bots/get")
-      return { id: "bot-fixture", name: "Fixture", title: "", computerMode: "team" };
+      return {
+        id: "bot-fixture",
+        name: "Fixture",
+        title: "",
+        computerMode: "team",
+        ...mocks.bot,
+      };
     if (procedure === "me")
       return {
         userId: "user-fixture",
@@ -548,6 +558,26 @@ vi.mock("../../components/settings/settings-group", () => ({
       footer,
     ),
   SettingsLabel: ({ children }: { children: ReactNode }) => createElement("h2", {}, children),
+  SettingsInputRow: ({
+    accessibilityLabel,
+    value,
+    onChangeText,
+    editable = true,
+    placeholder,
+  }: {
+    accessibilityLabel?: string;
+    value?: string;
+    onChangeText?: (next: string) => void;
+    editable?: boolean;
+    placeholder?: string;
+  }) =>
+    createElement("input", {
+      "aria-label": accessibilityLabel,
+      value: value ?? "",
+      disabled: !editable,
+      placeholder,
+      onChange: (event: Event) => onChangeText?.((event.target as HTMLInputElement).value),
+    }),
   SettingsSwitch: ({ label }: { label: string }) =>
     createElement("button", { type: "button", role: "switch" }, label),
   SettingsFooter: ({ children }: { children: ReactNode }) => createElement("span", {}, children),
@@ -652,6 +682,9 @@ vi.mock("../../components/ui/text-only-mark", () => ({
   TextOnlyMark: () => createElement("i", { "data-text-only": true }),
 }));
 vi.mock("../../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
+vi.mock("../../components/native/native-segmented-control", () => ({
+  NativeSegmentedControl: () => null,
+}));
 vi.mock("@expo/ui/community/menu", () => ({
   MenuView: ({
     ref,
@@ -700,6 +733,7 @@ beforeEach(() => {
   mocks.reconnectRequired = false;
   mocks.secondConnection = false;
   mocks.backups = [];
+  mocks.bot = {};
   mocks.primary = null;
   mocks.disconnectPreview = { mainModel: false, otherChoice: false, usedBy: [], usedByTotal: 0 };
   mocks.rpc.mockReset();
@@ -766,6 +800,37 @@ describe("chat settings model row", () => {
     });
   });
 
+  it("asks to choose again when the bot's connection is unavailable, and saves the same model", async () => {
+    mocks.bot = {
+      modelProvider: "openrouter",
+      modelId: modelId(3),
+      modelCredentialId: null,
+      modelConnectionUnavailable: true,
+    };
+    mocks.params = { botId: "bot-fixture" };
+    await render();
+    const row = container.querySelector('button[aria-label="Model"]');
+    expect(row?.getAttribute("aria-valuetext")).toBe("Choose a model");
+    expect(container.textContent).toContain("This bot can’t answer");
+    const shownHeader = mocks.setOptions.mock.calls.findLast(
+      ([options]) => "headerRight" in options,
+    )![0];
+    expect(shownHeader.headerRight).toBeUndefined();
+    mocks.params = { botId: "bot-fixture", model: `openrouter::${modelId(3)}` };
+    await act(async () => root.render(<BotSettingsScreen />));
+    expect(container.textContent).not.toContain("This bot can’t answer");
+    const header = mocks.setOptions.mock.calls.findLast(([options]) => options.headerRight)![0];
+    const save = header.headerRight() as { props: { onPress: () => void } };
+    await act(async () => save.props.onPress());
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modelProvider: "openrouter",
+        modelId: modelId(3),
+        modelCredentialId: null,
+      }),
+    );
+  });
+
   it("stages the model the list hands back until Save", async () => {
     mocks.params = { botId: "bot-fixture" };
     await render();
@@ -815,7 +880,8 @@ describe("chat model list", () => {
   it("checks the current model, filters by name or id, and returns the pick", async () => {
     mocks.params = { botId: "bot-fixture", value: "openrouter::vendor/model-2b" };
     await act(async () => root.render(<BotModelScreen />));
-    expect(rows()).toHaveLength(11);
+    // Top 4 models visible up front; the rest wait behind Show more.
+    expect(rows()).toHaveLength(4);
     expect(mocks.setOptions.mock.lastCall![0].headerSearchBarOptions).toMatchObject({
       hideNavigationBar: false,
     });
@@ -833,7 +899,7 @@ describe("chat model list", () => {
     expect(checked[0]!.querySelector("[data-checkmark]")).not.toBeNull();
 
     search("MODEL 1");
-    expect(rows().map((row) => row.textContent)).toEqual(["Model 11", "Model 10", "Model 1"]);
+    expect(rows().map((row) => row.textContent)).toEqual(["Model 1", "Model 10", "Model 11"]);
     search("vendor/model-7g");
     expect(rows().map((row) => row.textContent)).toEqual(["Model 7"]);
 
@@ -865,7 +931,7 @@ describe("chat model list", () => {
     expect(nextList).not.toBe(emptyList);
     act(() => mocks.setOptions.mock.lastCall![0].headerSearchBarOptions.onCancelButtonPress());
     expect(container.querySelector("ul")).not.toBe(nextList);
-    expect(rows()).toHaveLength(11);
+    expect(rows()).toHaveLength(4);
   });
 
   it("says when nothing matches", async () => {
@@ -1009,7 +1075,7 @@ describe("provider connection screen", () => {
       "ModelsModel 2",
     );
     const keySection = buttonWithText("Replace API key")!.parentElement!;
-    expect(keySection.firstElementChild?.textContent).toBe("API key");
+    expect(keySection.firstElementChild?.getAttribute("aria-label")).toBe("API key");
     expect(buttonWithText("Replace API key")?.dataset.prominence).toBe("secondary");
     // A model's own limits live in its Manage model screen.
     expect(buttonWithText("Advanced")).toBeUndefined();
@@ -1254,10 +1320,7 @@ describe("provider connection settings saves", () => {
       }),
     );
     expect(buttonWithText("Save")?.disabled).toBe(true);
-    expect(
-      container.querySelector('input[aria-label="API key"]')?.parentElement?.nextElementSibling
-        ?.textContent,
-    ).toBe("Saved.");
+    expect(buttonWithText("Save")?.parentElement?.nextElementSibling?.textContent).toBe("Saved.");
     editField("Gateway ID", "gateway-updated");
     expect(container.textContent).not.toContain("Saved.");
     editField("Gateway ID", "gateway-fixture");
@@ -1284,6 +1347,7 @@ describe("model role lists", () => {
           role: _role,
           expectedUserId: _user,
           scope: _scope,
+          expectedBackups: _expectedBackups,
           ...patch
         } = input as Record<string, unknown>;
         return patch;
@@ -1346,7 +1410,7 @@ describe("model role lists", () => {
     await renderModels();
     act(() => rowButton("Main model", "Add fallback").click());
     expect(mocks.setOptions).toHaveBeenCalledWith({ title: "Add fallback" });
-    expect(pickerRows()).toHaveLength(10);
+    expect(pickerRows()).toHaveLength(4);
     expect(mocks.setOptions.mock.calls.some(([options]) => options.headerSearchBarOptions)).toBe(
       false,
     );
@@ -1972,6 +2036,7 @@ describe("several connections for one provider", () => {
           role: _role,
           expectedUserId: _user,
           scope: _scope,
+          expectedBackups: _expectedBackups,
           ...patch
         } = input as Record<string, unknown>;
         return patch;

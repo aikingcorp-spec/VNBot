@@ -14,6 +14,7 @@ import {
 import { createRemoteDeviceKey } from "@rakazo/auth/remote-device-key";
 import type { DesktopLocalStackState } from "@rakazo/contracts";
 import { tryLockMacStack } from "@rakazo/core/node/desktop-stack-lock";
+import { errorMessage } from "@rakazo/core/user-error";
 import {
   isNativePostgresVersion,
   nativeBundleFiles,
@@ -449,7 +450,7 @@ export async function validateNativeBundle(
 const FIRST_START_TIMEOUT_MS = 5 * 60_000;
 
 function safeMessage(error: unknown, stage: BootStage) {
-  const message = error instanceof Error ? error.message : "";
+  const message = errorMessage(error, "");
   // Only known messages and stage labels can reach the setup window.
   smokeLog(`RAKAZO_DESKTOP_SMOKE cause=${message}`);
   if (stage === "migrate" && bootSystemCode(error) === "ENOSPC")

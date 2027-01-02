@@ -5,6 +5,7 @@ import {
   SandboxAllowanceUsedError,
   SandboxDamagedError,
   SandboxDiskTooLargeError,
+  SandboxMemoryFullError,
   SandboxProviderAccountError,
   SandboxRateLimitError,
   SandboxUnavailableError,
@@ -13,12 +14,13 @@ import {
 } from "@rakazo/adapter-kit";
 import { ComputerRecoveryRequiredError } from "@rakazo/adapters";
 import { ConnectionSetupError, PHONE_CODE_INVALID } from "@rakazo/contracts";
-import { ClientError, ClientRefusal, RetryAfterError } from "@rakazo/core";
+import { ClientError, ClientRefusal, errorMessage, RetryAfterError } from "@rakazo/core";
 import { databaseOutage, IsolationError, ProviderTransactionBusyError } from "@rakazo/db";
 import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { AgentImportRefusal } from "./bots/agent-import-helpers.js";
 import { clientErrorStatus } from "./client-error-status.js";
 import { ProductUpdateFailed } from "./product-update.js";
 import { voiceAccountErrorStatus } from "./voice/http-errors.js";
@@ -96,6 +98,7 @@ export function handleRpcError(
         data: error.details,
       }),
       ...(error instanceof ClientRefusal && { data: { kind: error.reason } }),
+      ...(error instanceof AgentImportRefusal && { data: error.data }),
       ...(error instanceof RetryAfterError && {
         data: { ...error.details, retryAfterSeconds: error.retryAfterSeconds },
       }),
@@ -136,6 +139,11 @@ export function handleRpcError(
   // The computer provider account the person connected refused to start it: theirs to fix.
   if (error instanceof SandboxProviderAccountError && error.ownAccount) {
     getLogger().warn(`rpc ${path.join("/")} own computer account refused the request`);
+    throw new ORPCError("CONFLICT", { message: error.message, cause: error });
+  }
+  // Stopping another computer makes room. An outage status would show as an unreachable server.
+  if (error instanceof SandboxMemoryFullError) {
+    getLogger().warn(`rpc ${path.join("/")} no memory left to start the computer`);
     throw new ORPCError("CONFLICT", { message: error.message, cause: error });
   }
   // The computer provider did not start the computer in time, or could not be reached: an outage
@@ -186,7 +194,7 @@ export function handleRpcError(
   // The client went away mid-request, so whatever failed next has no one waiting for it.
   if (signal?.aborted && !(error instanceof ORPCError)) {
     getLogger().warn(`rpc ${path.join("/")} client disconnected`, {
-      reason: error instanceof Error ? error.message : String(error),
+      reason: errorMessage(error),
     });
     markExpectedFailure();
     return;

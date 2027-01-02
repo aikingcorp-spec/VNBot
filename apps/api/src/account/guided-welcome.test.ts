@@ -10,7 +10,8 @@ it("uses the interview to greet the bot's owner and keeps their goal as data", (
   expect(welcome?.question).toContain("nhóm bạn");
   expect(welcome?.subtitle).toContain(reason);
   expect(welcome?.options).toHaveLength(3);
-  expect(welcome?.options[0]?.label).toBe("Soạn câu trả lời cho khách");
+  expect(welcome?.options[0]?.label).toBe("Lập đội bot cho công việc của mình");
+  expect(welcome?.options[1]?.label).toBe("Soạn câu trả lời cho khách");
   expect(welcome?.options[0]?.prompt).not.toContain(reason);
   expect(welcome?.draft).toBe(true);
   expect(welcome && blocksToAgentHistoryText([welcome])).toContain(

@@ -28,9 +28,11 @@ import {
   classifyShellCommand,
   connectorKindFromToolName,
   connectorToolApprovalIdentity,
+  errorMessage,
   isAbortError,
   READ_ONLY_GIT_ENVIRONMENT,
   resolveActionApprovalDetail,
+  serverCopyLocale,
   translateServerCopy,
   watchToolRefusal,
 } from "@rakazo/core";
@@ -74,6 +76,7 @@ import { storedWatchFilter } from "./routine-triggers.js";
 import {
   ROUTINE_WATCH_NOTE_START,
   routineMcpEventNote,
+  routineNoisyHttpWatchHint,
   routineRestockNote,
   routineWatchNote,
 } from "./routine-watch.prompt.js";
@@ -94,12 +97,7 @@ import {
   RoutineWatchRetry,
   RoutineWatchToolFailure,
 } from "./routine-watch-errors.js";
-import {
-  clip,
-  errorText,
-  readHeldComputer,
-  withWatchComputerLease,
-} from "./routine-watch-lease.js";
+import { clip, readHeldComputer, withWatchComputerLease } from "./routine-watch-lease.js";
 import type { Reading } from "./routine-watch-reading.js";
 import {
   compareReading,
@@ -109,6 +107,7 @@ import {
   toolResultText,
 } from "./routine-watch-reading.js";
 import { CHECK_TIMEOUT_MS } from "./routine-watch-sleep.js";
+import { WATCH_CATALOGS, watchFailureText } from "./routine-watch-words.js";
 
 export {
   RoutineWatchError,
@@ -136,14 +135,6 @@ const WORKSPACE = "/home/aiking";
 /** A busy or still-booting computer is tried again this soon, not counted as a failure. */
 const RETRY_AFTER_MS = 60_000;
 const MAX_REMOTE_RETRY_MINUTES = 6 * 60;
-const APP_ACCESS_CATALOGS = {
-  vi: {
-    "This bot needs access to the app. Ask the person who manages the app to give it access.":
-      "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này.",
-    "I paused the **{name}** routine. {reason}": "Tôi đã tạm dừng tác vụ **{name}**. {reason}",
-  },
-};
-
 export type RoutineWatchDeps = {
   prisma: PrismaClient;
   sandbox: SandboxProvider;
@@ -492,7 +483,7 @@ async function readTool(
   } catch (error) {
     if (await blockedMcpWatch(deps.prisma, routine, toolName)) throw new RoutineWatchRetry();
     throw new RoutineWatchToolFailure(
-      `Could not list the integration's tools: ${errorText(error)}`,
+      `Could not list the integration's tools: ${errorMessage(error)}`,
     );
   }
   // Discovery waits on every provider; the tool call gets its own full budget.
@@ -579,7 +570,7 @@ async function readTool(
       else if (event.type === "error") failure = event.message;
     }
   } catch (error) {
-    failure = errorText(error);
+    failure = errorMessage(error);
   }
   if (data && typeof data === "object") {
     const result = data as { isError?: boolean; error?: unknown };
@@ -635,6 +626,12 @@ export async function tickRoutineWatch(
   target: { threadId: string; botId: string; sharedComputerOff?: boolean },
   scheduledAt: Date,
 ): Promise<RoutineWatchTick> {
+  const ownerLocale = () =>
+    readUserLocale(
+      deps.prisma,
+      routine.memberUserId ?? routine.userId,
+      "routine watch user locale",
+    );
   const watch = parseRoutineWatch(routine.watch);
   const previous = StoredRoutineWatchStateSchema.safeParse(routine.watchState).data;
   const now = new Date();
@@ -684,17 +681,11 @@ export async function tickRoutineWatch(
       watch?.kind === "tool" && !corruptState ? storedRoutineWatchState(routine) : undefined;
     const accessDenied =
       error instanceof RoutineWatchToolFailure && error.message === APP_ACCESS_REFUSAL;
-    const locale = accessDenied
-      ? await readUserLocale(
-          deps.prisma,
-          routine.memberUserId ?? routine.userId,
-          "routine watch user locale",
-        )
-      : undefined;
+    const locale = await ownerLocale();
     const refusal = accessDenied
       ? translateServerCopy(
           locale,
-          APP_ACCESS_CATALOGS,
+          WATCH_CATALOGS,
           "This bot needs access to the app. Ask the person who manages the app to give it access.",
         )
       : undefined;
@@ -748,24 +739,30 @@ export async function tickRoutineWatch(
             spaceId: routine.spaceId,
             ...target,
             role: "system",
-            text: `The **${routine.name}** routine's ${label} check failed: ${error.message} I'll keep checking.`,
+            text: translateServerCopy(
+              locale,
+              WATCH_CATALOGS,
+              "The **{name}** routine's {label} check failed: {reason} I'll keep checking.",
+              {
+                name: routine.name,
+                label: translateServerCopy(locale, WATCH_CATALOGS, label),
+                reason: watchFailureText(locale, error.message, watch),
+              },
+            ),
           });
         }
       }
       return { run: false };
     }
     const reason =
-      refusal ??
-      (corruptState
-        ? "The saved MCP event cursor is invalid."
-        : error instanceof Error
-          ? error.message
-          : String(error));
+      refusal ?? (corruptState ? "The saved MCP event cursor is invalid." : errorMessage(error));
     const paused = await deps.prisma.routine.updateMany({
       where: scheduledWatch(routine, scheduledAt),
       data: {
         active: false,
         nextRunAt: null,
+        failurePaused: true,
+        failurePausedAt: null,
         watchState: {
           checkedAt: now.toISOString(),
           outcome: "failed",
@@ -788,11 +785,16 @@ export async function tickRoutineWatch(
         text: refusal
           ? translateServerCopy(
               locale,
-              APP_ACCESS_CATALOGS,
+              WATCH_CATALOGS,
               "I paused the **{name}** routine. {reason}",
               { name: routine.name, reason },
             )
-          : `I paused the **${routine.name}** routine because its change check failed: ${reason}\n\nReply here and I'll help fix it.`,
+          : translateServerCopy(
+              locale,
+              WATCH_CATALOGS,
+              "I paused the **{name}** routine because its change check failed: {reason}\n\nReply here and I'll help fix it.",
+              { name: routine.name, reason: watchFailureText(locale, reason, watch) },
+            ),
       });
     }
     return { run: false };
@@ -803,19 +805,25 @@ export async function tickRoutineWatch(
   const delay = Math.max(interval, outcome.delayMs ?? 0);
   const nextRunAt = new Date(base + delay);
   if (outcome.changed) {
+    const consecutiveChanges = (previous?.consecutiveChanges ?? 0) + 1;
+    const baseNote = outcome.batch
+      ? routineMcpEventNote(outcome.batch)
+      : watch.kind === "restock"
+        ? routineRestockNote(watch.variant, outcome.state.detail)
+        : routineWatchNote(
+            describeRoutineWatch(watch),
+            outcome.state.detail,
+            watch.kind === "tool",
+          );
+    const noisyHint =
+      watch.kind === "http" && !watch.track?.length && consecutiveChanges >= 3
+        ? routineNoisyHttpWatchHint(consecutiveChanges)
+        : "";
     return {
       run: true,
-      state: outcome.state,
+      state: { ...outcome.state, consecutiveChanges },
       nextRunAt,
-      note: outcome.batch
-        ? routineMcpEventNote(outcome.batch)
-        : watch.kind === "restock"
-          ? routineRestockNote(watch.variant, outcome.state.detail)
-          : routineWatchNote(
-              describeRoutineWatch(watch),
-              outcome.state.detail,
-              watch.kind === "tool",
-            ),
+      note: `${baseNote}${noisyHint}`,
     };
   }
   if (await endWatchPastItsEnd(deps, routine, nextRunAt, scheduledAt)) return { run: false };
@@ -829,10 +837,14 @@ export async function tickRoutineWatch(
       spaceId: routine.spaceId,
       ...target,
       role: "system",
-      text:
+      text: translateServerCopy(
+        await ownerLocale(),
+        WATCH_CATALOGS,
         outcome.state.outcome === "baseline"
-          ? `${routine.name} routine: watching for changes`
-          : `${routine.name} routine: no changes`,
+          ? "{name} routine: watching for changes"
+          : "{name} routine: no changes",
+        { name: routine.name },
+      ),
     });
   }
   await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));

@@ -6,7 +6,6 @@ import { useMessagingLink } from "@rakazo/chat-ui/settings";
 import type {
   MessagingAgentConnection,
   MessagingChannelMembership,
-  MessagingInstallationSummary,
   MessagingStatus,
 } from "@rakazo/contracts";
 import {
@@ -102,6 +101,10 @@ export default function MessagingSettings() {
   const change = useSave({
     save: async (action: (send: SaveSend) => Promise<unknown>, send) => {
       await action(send);
+    },
+    onFailed: () => {
+      void channelsRead.refetch();
+      void connectionsRead.refetch();
     },
     stale: definitions.map((read) => read.queryKey),
   });
@@ -323,13 +326,13 @@ export default function MessagingSettings() {
     </MenuPickerMenu>
   );
   /** A workspace's actions: link the user's DMs, or move it to another bot in its Space. */
-  const installationActions = (installation: MessagingInstallationSummary) => {
+  const installationActions = (installation: (typeof slackInstallations)[number]) => {
     const choices = installation.bots ?? [];
     return [
       ...(status?.providers.includes(installation.provider)
         ? [{ id: "link-dms", title: t`Link DMs`, image: "link" as const }]
         : []),
-      ...(choices.length > 1
+      ...(installation.canChangeBot
         ? [
             {
               id: "change",
@@ -521,6 +524,7 @@ export default function MessagingSettings() {
             detail={[
               installation.workspaceName,
               installation.botName ?? botName(installation.botId),
+              installation.botArchived ? t`This bot is archived and no longer answers.` : null,
             ]
               .filter(Boolean)
               .join(", ")}

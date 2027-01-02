@@ -413,16 +413,53 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
         new Set(["customer", "bot", "shop"]),
       );
       expect(await customers.setPaused({ chatId, paused: false })).toMatchObject({ paused: false });
+      // With the bot off for the account, no run announces a customer's message to an open shop.
+      const channelId = `zalo/${where.workspaceId}`;
+      await customers.saveCare({ channelId, care: { replies: "off" } });
+      const changed = vi.spyOn(channel, "changed");
+      const connection = await prisma.messagingInstallation.findUniqueOrThrow({ where: { id } });
+      await channel["relay"].send(connection, {
+        type: "inbound",
+        message: {
+          event: "bot-off",
+          chat: "abc",
+          sender: "abc",
+          name: "Customer",
+          text: "Still there?",
+          self: false,
+        },
+      });
+      expect(
+        await prisma.externalMessage.findFirst({
+          where: { externalConversationId: chatId, providerEventId: { endsWith: ":bot-off" } },
+          select: { status: true, externalConversation: { select: { channelPaused: true } } },
+        }),
+      ).toEqual({ status: "ignored", externalConversation: { channelPaused: false } });
+      expect(changed).toHaveBeenCalledOnce();
+      changed.mockRestore();
+      await customers.saveCare({ channelId, care: { replies: "auto" } });
       const replacement = await prisma.bot.create({
         data: { spaceId: shop.spaceId, userId: shop.userId, name: "Second bot", color: "#123456" },
       });
-      await rpc.changeBot({ connectionId: id, botId: replacement.id });
+      const beforeArchive = await rpc.changeBot({ connectionId: id, botId: replacement.id });
       expect(
         await prisma.externalConversation.findUnique({
           where: { id: conversation.id },
           select: { botId: true },
         }),
       ).toEqual({ botId: replacement.id });
+      await prisma.bot.update({ where: { id: replacement.id }, data: { archivedAt: new Date() } });
+      expect((await rpc.list()).connections.find((row) => row.id === id)).toMatchObject({
+        botId: replacement.id,
+        status: "paused",
+        lastError: "bot_archived",
+      });
+      expect(await channel.isActive(id)).toBe(false);
+      expect(await rpc.changeBot({ connectionId: id, botId: shop.botId })).toMatchObject({
+        botId: shop.botId,
+        status: "connected",
+        lastError: beforeArchive.lastError,
+      });
       await rpc.disconnect({ connectionId: id });
       expect(await prisma.messagingInstallation.count({ where: { id } })).toBe(0);
       expect(await prisma.messagingInstallSession.count({ where: { installationId: id } })).toBe(0);

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { AdapterContext, ArtifactStore, JobPublisher, SecretStore } from "@rakazo/adapter-kit";
 import {
   backUpArtifactRemoval,
@@ -24,7 +24,14 @@ import {
   pageShareUrl,
   pageWebAppUrl,
 } from "@rakazo/contracts";
-import { ClientError, escapeSearchWildcards } from "@rakazo/core";
+import {
+  ClientError,
+  cursorCodec,
+  escapeSearchWildcards,
+  keysetPage,
+  keysetTake,
+} from "@rakazo/core";
+import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import type {
   PageShareSecret,
   Prisma,
@@ -53,6 +60,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { pageWidget, widgetValues } from "@rakazo/page-kit/compile";
+import { z } from "zod";
 import {
   connectsToCollections,
   pageCollectionSharing,
@@ -109,10 +117,6 @@ function pageSummary(row: SummaryRow): PageSummary {
   };
 }
 
-function hashPageShareToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 /** A page deleted between the ownership read and the write, by another tab, reads as gone. */
 async function stillThere<T>(write: Promise<T>): Promise<T> {
   try {
@@ -154,37 +158,23 @@ export class PageListCursorError extends ClientError {
 }
 
 /** A cursor in the pinned section carries the pin it stopped at; otherwise the last unpinned page. */
-type PinCursor = { position: number; createdAt: string; id: string };
-type ListCursor = { pin?: PinCursor; updatedAt: string; id: string };
+const cursorId = z.string().refine((value) => !value.includes("\u0000"));
+const cursorDate = z.string().refine((value) => !Number.isNaN(Date.parse(value)));
+const PinCursorSchema = z.object({
+  position: z.number().finite(),
+  createdAt: cursorDate,
+  id: cursorId,
+});
+const PageListCursorSchema = z.object({
+  pin: PinCursorSchema.optional(),
+  updatedAt: cursorDate,
+  id: cursorId,
+});
+type PinCursor = z.infer<typeof PinCursorSchema>;
 
-function encodeCursor(row: SummaryRow, pin: PinCursor | undefined): string {
-  const cursor = {
-    ...(pin ? { pin } : {}),
-    updatedAt: row.updatedAt.toISOString(),
-    id: row.id,
-  };
-  return Buffer.from(JSON.stringify(cursor)).toString("base64url");
-}
-
-function validId(value: unknown): value is string {
-  return typeof value === "string" && !value.includes("\u0000");
-}
-
-function decodeCursor(value: string): ListCursor {
-  try {
-    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as ListCursor;
-    const pin = parsed.pin;
-    const valid =
-      validId(parsed.id) &&
-      !Number.isNaN(Date.parse(parsed.updatedAt)) &&
-      (pin === undefined ||
-        (Number.isFinite(pin.position) &&
-          !Number.isNaN(Date.parse(pin.createdAt)) &&
-          validId(pin.id)));
-    if (valid) return { ...(pin ? { pin } : {}), updatedAt: parsed.updatedAt, id: parsed.id };
-  } catch {}
-  throw new PageListCursorError();
-}
+const pageListCursor = cursorCodec(PageListCursorSchema, {
+  invalid: () => new PageListCursorError(),
+});
 
 /** Pins after the cursor in sidebar order: position, then pin time, then id. */
 function afterPin(pin: PinCursor): Prisma.SidebarPinWhereInput[] {
@@ -203,7 +193,7 @@ export async function listPages(
   input: { botId?: string; groupId?: string; cursor?: string; limit?: number; query?: string },
 ) {
   const limit = input.limit ?? DEFAULT_LIST_LIMIT;
-  const cursor = input.cursor ? decodeCursor(input.cursor) : undefined;
+  const cursor = input.cursor ? pageListCursor.decode(input.cursor) : undefined;
   // Postgres stores no NUL byte in text, so a title filter containing one matches no page.
   if (input.query?.includes("\u0000")) return { items: [], nextCursor: null };
   const select = summarySelect(actor.userId);
@@ -227,7 +217,7 @@ export async function listPages(
       },
       select: { id: true, position: true, createdAt: true, page: { select } },
       orderBy: sidebarPinOrder,
-      take: limit + 1,
+      take: keysetTake(limit),
     });
     for (const { id, position, createdAt, page } of pins)
       if (page) rows.push({ page, pin: { position, createdAt: createdAt.toISOString(), id } });
@@ -246,15 +236,20 @@ export async function listPages(
       },
       select,
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      take: limit + 1 - rows.length,
+      take: keysetTake(limit - rows.length),
     });
     for (const page of unpinned) rows.push({ page });
   }
-  const page = rows.slice(0, limit);
-  const last = page.at(-1);
+  const { items: page, nextCursor } = keysetPage(rows, limit, (last) =>
+    pageListCursor.encode({
+      ...(last.pin ? { pin: last.pin } : {}),
+      updatedAt: last.page.updatedAt.toISOString(),
+      id: last.page.id,
+    }),
+  );
   return {
     items: page.map((row) => pageSummary(row.page)),
-    nextCursor: rows.length > limit && last ? encodeCursor(last.page, last.pin) : null,
+    nextCursor,
   };
 }
 
@@ -615,7 +610,7 @@ export async function setPageVisibility(
         })
       : null;
   if (existing) return { visibility: "link", shareUrl: existing };
-  const token = randomBytes(32).toString("base64url");
+  const token = mintToken();
   const stored = await deps.secrets.put(token, {
     operationId: `page-share:${row.id}`,
     traceId: `page-share:${row.id}`,
@@ -629,7 +624,7 @@ export async function setPageVisibility(
       deps.prisma,
       row.id,
       {
-        tokenHash: hashPageShareToken(token),
+        tokenHash: hashToken(token),
         secret: {
           id: stored.id,
           data: {
@@ -713,7 +708,7 @@ async function sharedPageVersion(prisma: PrismaClient, token: string) {
   if (pageShareTokenFromSlug(token) !== token) return null;
   const page = await runAsSystem("page share link", () =>
     prisma.page.findUnique({
-      where: { shareTokenHash: hashPageShareToken(token) },
+      where: { shareTokenHash: hashToken(token) },
       select: {
         visibility: true,
         title: true,

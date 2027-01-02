@@ -16,6 +16,17 @@ export const ID_MESSAGES: Record<string, string> = {
   "Hide {name}": "Sembunyikan {name}",
   "Hide Others": "Sembunyikan Lainnya",
   "Show All": "Tampilkan Semua",
+  "Menu bar chat": "Obrolan di bar menu",
+  "Show message previews in menu bar": "Tampilkan pratinjau pesan di bar menu",
+  Expand: "Luaskan",
+  "No messages yet": "Belum ada pesan",
+  Reply: "Balas",
+  "Loading…": "Memuat…",
+  "Load more": "Muat lebih banyak",
+  Unread: "Belum dibaca",
+  "Working…": "Sedang bekerja…",
+  "Could not send the message": "Tidak dapat mengirim pesan",
+  "Couldn't load conversation": "Tidak dapat memuat percakapan",
   "Quick Ask": "Tanya Cepat",
   "Open VNBot": "Buka VNBot",
   "Recent Bots": "Bot Terbaru",
@@ -366,6 +377,8 @@ export const ID_MESSAGES: Record<string, string> = {
   "your voice provider": "penyedia layanan suara Anda",
   "Allow {provider} to control apps when you start Live?":
     "Izinkan {provider} mengontrol aplikasi saat Anda memulai Kontrol langsung?",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} dapat menerima perintah Anda sebagai teks dan gambar layar Anda. Audio tetap di Mac ini.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} menerima perintah Anda dalam bentuk teks serta dapat membaca isi dan mengontrol aplikasi, termasuk melihat gambar jendela aplikasi. Audio tetap di Mac ini kecuali Anda menonaktifkan transkripsi lokal. Anda dapat mencabut izin ini di pengaturan Kontrol langsung.",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

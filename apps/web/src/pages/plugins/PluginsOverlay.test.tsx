@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode } from "react";
 import { act, cloneElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AppBots } from "./app-bots";
 import { PluginsOverlay } from "./PluginsOverlay";
 import { SourceFormView, useSourceForm } from "./source-form";
 import { usePluginConnections } from "./use-plugin-connections";
@@ -34,7 +35,7 @@ const api = vi.hoisted(() => ({
   agentSkills: { list: vi.fn() },
   mcp: { servers: { list: vi.fn() }, assignments: { list: vi.fn() } },
   marketplace: { catalog: vi.fn() },
-  bots: { list: async () => [] },
+  bots: { list: vi.fn().mockResolvedValue([]) },
   messaging: {
     zalo: { list: async () => ({ connections: [] }) },
     status: vi.fn(async () => ({ enabled: true, providers: ["telegram"], identities: [] })),
@@ -64,6 +65,13 @@ vi.mock("@rakazo/ui-web", async () => {
     createElement("div", null, children);
   return Object.fromEntries([
     ...[
+      "AlertDialog",
+      "AlertDialogContent",
+      "AlertDialogDescription",
+      "AlertDialogHeader",
+      "AlertDialogFooter",
+      "AlertDialogTitle",
+      "AlertDialogCancel",
       "Badge",
       "Dialog",
       "DialogContent",
@@ -84,6 +92,17 @@ vi.mock("@rakazo/ui-web", async () => {
       "SectionHeading",
       "Spinner",
     ].map((name) => [name, container]),
+    ["BotAvatar", () => null],
+    [
+      "Checkbox",
+      ({ onCheckedChange }: { onCheckedChange: () => void }) =>
+        createElement("button", { type: "button", onClick: onCheckedChange }),
+    ],
+    [
+      "AlertDialogAction",
+      ({ onClick, children }: { onClick: () => void; children: ReactNode }) =>
+        createElement("button", { type: "button", onClick }, children),
+    ],
     ["Disclosure", (await import("@rakazo/ui-web/components/ui/disclosure")).Disclosure],
     ["useCopyText", () => [false, () => {}]],
     [
@@ -725,6 +744,87 @@ it("keeps community plugins visible and finds advanced sources without expanding
   expect(host.querySelectorAll('[data-testid="plugin-row"]')).toHaveLength(4);
   await act(async () => expand!.click());
   expect(host.textContent).not.toContain("Data tools");
+});
+
+it.each([true, false])(
+  "waits for confirmation before switching organization access from allBots=%s",
+  async (allBots) => {
+    api.bots.list.mockResolvedValueOnce([
+      { id: "a", name: "Ada" },
+      { id: "b", name: "Bea" },
+    ]);
+    const onChange = vi.fn();
+    const row = {
+      id: "account",
+      connectorId: "fixture",
+      provider: "mail",
+      displayName: "Team",
+      createdAt: "",
+      capabilities: [],
+      status: "connected" as const,
+      organization: true,
+      allBots,
+      botIds: ["b"],
+    };
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <AppBots row={row} disabled={false} named={false} onChange={onChange} />
+        </QueryClientProvider>,
+      ),
+    );
+    await vi.waitFor(() => expect(host.querySelectorAll("button")).toHaveLength(3));
+    await act(async () => host.querySelectorAll("button")[allBots ? 1 : 0]!.click());
+    expect(onChange).not.toHaveBeenCalled();
+    expect(host.textContent).toContain(allBots ? "other Spaces" : "every Space");
+    await act(async () => host.querySelectorAll("button")[3]!.click());
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({
+      allBots: !allBots,
+      botIds: allBots ? ["b"] : [],
+      expectedAccess: { allBots, botIds: allBots ? ["a", "b"] : ["b"] },
+    });
+  },
+);
+
+it("refuses a stale organization confirmation after another manager narrows access", async () => {
+  api.bots.list.mockResolvedValueOnce([
+    { id: "a", name: "Ada" },
+    { id: "b", name: "Bea" },
+  ]);
+  const onChange = vi.fn();
+  const render = (allBots: boolean) =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <AppBots
+            row={{
+              id: "account",
+              connectorId: "fixture",
+              provider: "mail",
+              displayName: "Team",
+              createdAt: "",
+              capabilities: [],
+              status: "connected",
+              organization: true,
+              allBots,
+              botIds: ["a"],
+            }}
+            disabled={false}
+            named={false}
+            onChange={onChange}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+  await render(true);
+  await vi.waitFor(() => expect(host.querySelectorAll("button")).toHaveLength(3));
+  await act(async () => host.querySelectorAll("button")[1]!.click());
+  expect(host.textContent).toContain("bots you cannot see");
+  await render(false);
+  await act(async () => host.querySelectorAll("button")[3]!.click());
+  expect(onChange).not.toHaveBeenCalled();
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  expect(host.querySelectorAll("button")).toHaveLength(3);
 });
 
 it("keeps edits made while an earlier account rename is saving", async () => {

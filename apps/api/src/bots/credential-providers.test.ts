@@ -34,6 +34,7 @@ afterEach(async () => {
 });
 
 function setup(options: { confirmed?: boolean; origins?: string } = {}) {
+  const publishSpaceChange = vi.fn(async () => {});
   const confirmation = { confirmed: options.confirmed ?? false };
   const db = providerDatabase();
   const secrets = new EncryptedSecretStore("test-only-encryption-key");
@@ -76,7 +77,11 @@ function setup(options: { confirmed?: boolean; origins?: string } = {}) {
       auth: { hasRecentIdentityConfirmation: vi.fn(async () => confirmation.confirmed) },
       email,
       env: { sandboxProvider: "fake" },
-      events: { append: vi.fn(async () => undefined), notify: vi.fn(async () => undefined) },
+      events: {
+        publishSpaceChange,
+        append: vi.fn(async () => undefined),
+        notify: vi.fn(async () => undefined),
+      },
       jobs: { enqueue: vi.fn(async () => undefined), cancel: vi.fn(async () => undefined) },
     } as unknown as RouterDeps),
     {
@@ -85,7 +90,7 @@ function setup(options: { confirmed?: boolean; origins?: string } = {}) {
       interceptors: [onError((error, { path }) => handleRpcError(error, path))],
     },
   );
-  return { db, secrets, client, email, confirmation };
+  return { db, secrets, client, email, confirmation, publishSpaceChange };
 }
 
 describe("credential provider settings", () => {
@@ -171,6 +176,7 @@ describe("credential provider settings", () => {
       label: "Home vault",
       origin: `${origin}/`,
     });
+    expect(unconfirmed.publishSpaceChange).toHaveBeenCalledExactlyOnceWith("vault:user_a", "vault");
     expect(connection).toMatchObject({ origin, paired: false, allowed: true });
     await expect(
       unconfirmed.client.credentialProviders.createPairing({ connectionId: connection.id }),
@@ -191,6 +197,7 @@ describe("credential provider settings", () => {
       "user_a",
       created.id,
     );
+    expect(confirmed.publishSpaceChange).toHaveBeenCalledTimes(2);
     expect(stored?.key).toBe(pairing.split(".")[3]);
     await confirmed.client.credentialProviders.disconnect({ connectionId: created.id });
     expect((await confirmed.client.credentialProviders.status()).connections).toEqual([]);

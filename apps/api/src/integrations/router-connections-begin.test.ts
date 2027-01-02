@@ -261,7 +261,7 @@ describe("connections.begin", () => {
     const tx = {
       $executeRaw: vi.fn().mockResolvedValue(undefined),
       // The scope's lock, free unless a test says another flow holds it.
-      $queryRaw: vi.fn().mockResolvedValue([{ locked: true }]),
+      $queryRaw: vi.fn().mockResolvedValue([{ acquired: true }]),
       spacePolicy: { findUnique: async () => null },
       connection: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -531,7 +531,7 @@ describe("connections.begin", () => {
   it("leaves a scope another flow holds to its backup job instead of waiting or failing", async () => {
     const revokeUnreferencedAccounts = vi.fn(async () => undefined);
     const { call, jobs, tx, errors } = lostBegin({ revokeUnreferencedAccounts }, "gmail");
-    tx.$queryRaw.mockResolvedValue([{ locked: false }]);
+    tx.$queryRaw.mockResolvedValue([{ acquired: false }]);
 
     await expect(call()).rejects.toBeInstanceOf(IsolationError);
     expect(revokeUnreferencedAccounts).not.toHaveBeenCalled();
@@ -1016,11 +1016,14 @@ describe("integration setup authorization", () => {
   it("rejects provider credentials from a non-owner before verification or persistence", async () => {
     const save = vi.fn();
     const deps = {
-      prisma: { spacePolicy: { findUnique: async () => null } },
+      prisma: {
+        space: { findUnique: async () => ({ pausedAt: null }) },
+        spacePolicy: { findUnique: async () => null },
+      },
       env: { webOrigin: "https://example.test" },
       integrationSettings: { save },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = appHandler(deps);
     const response = await handle(
       handler,
       new Request("https://example.test/rpc/integrationSetup/save", {

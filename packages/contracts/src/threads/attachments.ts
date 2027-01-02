@@ -1,11 +1,19 @@
-/** Default for deployments and clients connected to older servers. */
-export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 /**
  * Default cap for a file a bot puts in its chat: a render, an export or a video it made. Bigger
  * than an upload because the bytes come from the bot's own computer or a finished render, not over
  * someone's connection, and someone usually wants to check the result. Each server can lower it.
  */
 export const BOT_OUTPUT_MAX_BYTES = 50 * 1024 * 1024;
+/** Largest single-request upload before clients switch to chunked `/api/artifacts/uploads`. */
+export const ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES = 50 * 1024 * 1024;
+/** Default chunk size for resumable multi-part attachment uploads (well under 100 MB proxy caps). */
+export const ATTACHMENT_UPLOAD_CHUNK_BYTES = 16 * 1024 * 1024;
+/** Largest single chunk accepted by `/api/artifacts/uploads/:id/parts/:partNumber`. */
+export const ATTACHMENT_UPLOAD_CHUNK_MAX_BYTES = 32 * 1024 * 1024;
+/** Legacy base64 JSON RPC uploads stay capped at 10 MiB; larger files stream via /api/artifacts. */
+export const LEGACY_RPC_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+/** Default max attachment size (served via chunked streaming above ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES). */
+export const ATTACHMENT_MAX_BYTES = 250 * 1024 * 1024;
 export const ATTACHMENT_MAX_COUNT = 4;
 /** Hard ceiling for the configurable per-message limit. */
 export const ATTACHMENT_COUNT_CEILING = 100;
@@ -16,8 +24,6 @@ export const ARTIFACT_NAME_MAX_LENGTH = 255;
 export const ARTIFACT_DESCRIPTION_MAX_LENGTH = 280;
 /** Files one bulk delete removes. */
 export const ARTIFACT_REMOVE_MANY_MAX = 100;
-/** Base64 expands payload by 4/3; cap before decode to reject oversize uploads cheaply. */
-export const ATTACHMENT_MAX_BASE64_LENGTH = Math.ceil(ATTACHMENT_MAX_BYTES / 3) * 4;
 
 export const ATTACHMENT_IMAGE_MIME_TYPES = [
   "image/jpeg",
@@ -62,6 +68,41 @@ export const ATTACHMENT_ARCHIVE_MIME_TYPES = [
   "application/zip",
   "application/vnd.rar",
   "application/x-7z-compressed",
+] as const;
+
+/** Plain-text code, config, and log extensions accepted as `text/plain`. */
+export const ATTACHMENT_PLAIN_TEXT_EXTENSIONS = [
+  ".txt",
+  ".log",
+  ".py",
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".jsx",
+  ".sh",
+  ".sql",
+  ".yaml",
+  ".yml",
+  ".toml",
+  ".xml",
+  ".css",
+  ".scss",
+  ".go",
+  ".rs",
+  ".java",
+  ".kt",
+  ".swift",
+  ".c",
+  ".cpp",
+  ".h",
+  ".hpp",
+  ".rb",
+  ".php",
+  ".ini",
+  ".cfg",
+  ".conf",
 ] as const;
 
 export const ATTACHMENT_FILE_MIME_TYPES = [
@@ -146,7 +187,7 @@ export function attachmentMaxBytes(config?: { maxUploadSizeBytes?: number } | nu
  * message, which kept loading on view.
  */
 export function preloadsAttachmentVideo(size: number | undefined): boolean {
-  return size === undefined || size <= ATTACHMENT_MAX_BYTES;
+  return size === undefined || size <= LEGACY_RPC_ATTACHMENT_MAX_BYTES;
 }
 
 export function attachmentSizeLabel(maxBytes: number): string {

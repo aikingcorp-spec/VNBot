@@ -9,7 +9,7 @@ import {
 import { commandApprovalDetail, commandApprovalTitle } from "@rakazo/i18n/approval-action";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { allowsSpace } from "../../lib/cards/ask-action-label";
 import type { withUserBubble } from "../../lib/messages/user-bubble";
 import { NativeSymbol } from "../native/native-symbol";
@@ -38,6 +38,33 @@ export function formatApprovalAnswer(
 
 export function isSettledApproval(block: AskMessageBlock): boolean {
   return isSettledApprovalBlock(block);
+}
+
+export function dashboardApprovalResult(
+  block: AskMessageBlock,
+  resolved: boolean,
+  tokens: ReturnType<typeof withUserBubble>,
+) {
+  if (isSettledApproval(block))
+    return (
+      <SettledApprovalRow
+        askBlock={block}
+        statusLabel={formatApprovalAnswer(block.answer, block.actions, true)}
+        tokens={tokens}
+        actionProps={{}}
+      />
+    );
+  if (!resolved || !isSettledApprovalBlock(block, true)) return null;
+  return (
+    <View style={{ gap: 4 }}>
+      <Text style={{ color: tokens.foreground, ...typeScale.secondary }}>
+        {settledApprovalTitle(block.text)}
+      </Text>
+      <Text
+        style={{ color: tokens.mutedForeground, ...typeScale.secondary }}
+      >{t`No longer waiting for approval`}</Text>
+    </View>
+  );
 }
 
 export function SettledApprovalRow({
@@ -125,7 +152,10 @@ export function SettledApprovalRow({
             color: tokens.mutedForeground,
             ...(askBlock.detailFormat === "text"
               ? typeScale.secondary
-              : { ...typeScale.caption, fontFamily: "Menlo" }),
+              : {
+                  ...typeScale.caption,
+                  fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+                }),
           }}
         >
           {command ? commandApprovalDetail(askBlock.detail) : askBlock.detail}

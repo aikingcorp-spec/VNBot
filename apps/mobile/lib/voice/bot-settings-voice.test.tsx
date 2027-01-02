@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { BOT_COLORS, BOT_SETTINGS_SECTIONS } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
@@ -53,7 +53,10 @@ const offered = [
   { identifier: "voice-b", name: "Beth", language: "en-GB" },
 ];
 
-vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
+vi.mock("../layout/side-insets", () => ({
+  useSideInsets: () => ({}),
+  useSheetPadding: () => ({}),
+}));
 vi.mock("./bot-voices", () => ({
   voiceLabel: (voice: { language: string; name: string }) => `${voice.name} (${voice.language})`,
   deviceVoices: mocks.deviceVoices,
@@ -332,6 +335,9 @@ vi.mock("../../components/native/native-switch", () => ({
       onClick: () => onValueChange(!value),
     }),
 }));
+vi.mock("../../components/native/native-segmented-control", () => ({
+  NativeSegmentedControl: () => null,
+}));
 vi.mock("../../components/native/native-symbol", () => ({
   NativeSymbol: ({ ios, android }: { ios: string; android: string }) =>
     createElement("i", { "data-ios": ios, "data-android": android }),
@@ -410,6 +416,17 @@ describe("bot settings device voice menu", () => {
     await expand();
   };
   const menu = () => container.querySelector('[data-menu="Device voice"]');
+
+  it("warns about interrupted routines before restricting bot access", async () => {
+    mocks.saved = { canManageAccess: true, conversationMode: "private" };
+    await render();
+    const options = container.querySelectorAll<HTMLButtonElement>(
+      '[data-menu="Who can use"] button[data-state]',
+    );
+    await act(async () => options[1]!.click());
+    expect(mocks.alert.mock.calls.at(-1)?.[1]).toContain("routines");
+    expect(mocks.rpc).not.toHaveBeenCalledWith("bots/setAccess", expect.anything());
+  });
 
   it("adds a colleague only after confirming the Space and email", async () => {
     mocks.saved = { canManageAccess: true, conversationMode: "private" };

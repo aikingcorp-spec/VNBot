@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { ScratchpadItem } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
@@ -262,6 +262,7 @@ it("keeps an added item when an older background read lands after it", async () 
   const added = workItem("b", "Added task");
   rpcMock.scratchpad.list.mockResolvedValueOnce([existing]);
   const host = document.createElement("div");
+  document.body.append(host);
   let root = createRoot(host);
   try {
     await mount(root, "bot-fixture");
@@ -297,6 +298,7 @@ it("keeps an added item when an older background read lands after it", async () 
     expect(host.textContent).toContain("Added task");
   } finally {
     await act(async () => root.unmount());
+    host.remove();
     vi.unstubAllGlobals();
   }
 });
@@ -450,6 +452,7 @@ it("keeps the next draft typed while a creation is pending", async () => {
   rpcMock.scratchpad.list.mockResolvedValueOnce([existing]).mockResolvedValue([added, existing]);
   rpcMock.scratchpad.create.mockReturnValueOnce(creation.promise);
   const host = document.createElement("div");
+  document.body.append(host);
   const root = createRoot(host);
   try {
     await mount(root, "bot-fixture");
@@ -472,6 +475,7 @@ it("keeps the next draft typed while a creation is pending", async () => {
     );
   } finally {
     await act(async () => root.unmount());
+    host.remove();
     vi.unstubAllGlobals();
   }
 });

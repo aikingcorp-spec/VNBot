@@ -20,7 +20,7 @@ import {
   MCP_APP_READ_TIMEOUT_MS,
   normalizeHost,
 } from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
+import { cancelResponseBody, errorMessage, settleWithTimeout } from "@rakazo/core";
 import { Agent } from "undici";
 import { sensitiveQueryParameter } from "../integrations/connector-http.js";
 import { combineSignals } from "../integrations/connector-safety.js";
@@ -111,6 +111,8 @@ export interface RemoteMcpOptions extends RemoteTransportDependencies, RemoteUrl
   elicitation?: boolean;
   /** Who a call's questions go to; without an `ask` they are declined. */
   asker?: McpCallAsker;
+  /** Receives a call's result as the server sent it, before the returned copy is trimmed. */
+  onResult?: (result: unknown) => void;
 }
 
 /** A reusable Streamable HTTP session failed below the protocol: the guarded
@@ -209,7 +211,7 @@ export async function callRemoteMcpTool(
     options,
     (client, signal, router) => {
       const dispatch = () =>
-        callMcpTool(client, signal, router, options.asker, toolName, args, long, projectResult);
+        callMcpTool(client, signal, router, options, toolName, args, projectResult);
       return options.authorizeTool ? options.authorizeTool(toolName).then(dispatch) : dispatch();
     },
     // A long call keeps its own clock, which leaves out the time a person spends answering.
@@ -236,10 +238,9 @@ async function callMcpTool(
   client: Client,
   signal: AbortSignal | undefined,
   router: McpElicitationRouter | undefined,
-  asker: McpCallAsker | undefined,
+  { asker, onResult, longToolCalls: long }: RemoteMcpOptions,
   toolName: string,
   args: Record<string, unknown>,
-  long: boolean,
   projectResult?: (result: unknown) => unknown,
 ): Promise<unknown> {
   const result =
@@ -254,6 +255,7 @@ async function callMcpTool(
           signal,
           timeout: MCP_TIMEOUT_MS,
         });
+  onResult?.(result);
   const isError = result.isError === true;
   const envelope = {
     content: withoutDuplicatedStructuredText(result.content, result.structuredContent, isError),
@@ -337,7 +339,7 @@ async function remoteMcpConnection(options: RemoteMcpOptions, reusable = false) 
         response = await safeFetch(input, init);
       } catch (error) {
         if (!reusable || error instanceof ConnectorRedirectError) throw error;
-        throw new RemoteMcpTransportError(error instanceof Error ? error.message : String(error), {
+        throw new RemoteMcpTransportError(errorMessage(error), {
           cause: error,
         });
       }
@@ -594,10 +596,7 @@ export class RemoteMcpSessionCache {
 async function closeMcpSession(session: ScopedMcpSession): Promise<void> {
   // Ask the server to drop the session (spec: HTTP DELETE with the session id)
   // before the client teardown aborts every pending request.
-  await Promise.race([
-    session.transport.terminateSession().catch(() => undefined),
-    new Promise((resolve) => setTimeout(resolve, MCP_SESSION_CLOSE_MS).unref?.()),
-  ]);
+  await settleWithTimeout(session.transport.terminateSession(), MCP_SESSION_CLOSE_MS);
   await session.client.close().catch(() => undefined);
   await session.safeFetch.close().catch(() => undefined);
 }
@@ -932,9 +931,7 @@ function assertUnmixedAddresses(addresses: ResolvedAddress[]): void {
   }
   const hasPrivate = addresses.some((entry) => isNonPublicAddress(entry.address));
   const hasPublic = addresses.some((entry) => !isNonPublicAddress(entry.address));
-  if (hasPrivate && hasPublic) {
-    throw new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
-  }
+  if (hasPrivate && hasPublic) throw privateAddressRefusal(addresses);
 }
 
 /** Tailnet (*.ts.net) answers are private addresses too, so they need the private-endpoint escape. */
@@ -947,12 +944,16 @@ function assertPublicAddresses(addresses: ResolvedAddress[]): void {
       (entry) => isCloudMetadataAddress(entry.address) || isNonPublicAddress(entry.address),
     )
   ) {
-    throw new ConnectionSetupError(
-      hasFakeIpAnswer(addresses)
-        ? `${PRIVATE_ENDPOINT_REFUSAL} Nếu proxy dùng Fake-IP DNS, hãy cấu hình để trả về địa chỉ IP thật.`
-        : PRIVATE_ENDPOINT_REFUSAL,
-    );
+    throw privateAddressRefusal(addresses);
   }
+}
+
+function privateAddressRefusal(addresses: readonly ResolvedAddress[]) {
+  return new ConnectionSetupError(
+    hasFakeIpAnswer(addresses)
+      ? `${PRIVATE_ENDPOINT_REFUSAL} Nếu proxy dùng Fake-IP DNS, hãy cấu hình để trả về địa chỉ IP thật.`
+      : PRIVATE_ENDPOINT_REFUSAL,
+  );
 }
 
 /** Whether the server rejected the request because it no longer knows the

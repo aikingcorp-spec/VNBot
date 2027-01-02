@@ -15,6 +15,7 @@ import {
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { AppEnv } from "../env.js";
+import { allowDeviceDrain } from "../http/drain.js";
 
 export function botUserDevicesFor(
   override: UserDeviceGateway | undefined,
@@ -41,7 +42,9 @@ export async function appUserDevices(
 ) {
   const userDeviceSecret = userDeviceForwardSecret(env.encryptionKey);
   const address = await userDeviceInternalAddress(env);
-  const userDeviceHub = env.userDevicesEnabled ? new UserDeviceHub({ prisma, address }) : undefined;
+  const userDeviceHub = env.userDevicesEnabled
+    ? new UserDeviceHub({ prisma, address, onAuthenticated: allowDeviceDrain })
+    : undefined;
   const userDevices = userDeviceHub
     ? new UserDevices({ prisma, forwardSecret: userDeviceSecret, hub: userDeviceHub })
     : undefined;

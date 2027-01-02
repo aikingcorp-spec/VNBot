@@ -4,6 +4,7 @@ import {
   runAsSystem,
   runAsSystemInTransaction,
 } from "./database/row-security.js";
+import { spaceOwnerUserId } from "./spaces/member-roles.js";
 
 function hasQueryRaw(client: unknown): client is Pick<PrismaClient, "$queryRaw"> {
   return Boolean(
@@ -44,22 +45,7 @@ export function runWithSystemBypass<T>(
   return runAsSystem(reason, fn);
 }
 
-/**
- * Authoritative Space Owner lookup via `space_members.role = "owner"`.
- * Safe when called with partial unit-test Prisma mocks that omit `spaceMember`.
- */
-export async function spaceOwnerUserId(
-  prisma: Partial<Pick<PrismaClient, "spaceMember">> | undefined,
-  spaceId: string | null | undefined,
-): Promise<string | null> {
-  if (!spaceId || !prisma?.spaceMember?.findFirst) return null;
-  const owner = await prisma.spaceMember.findFirst({
-    where: { spaceId, role: "owner" },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: { userId: true },
-  });
-  return owner?.userId ?? null;
-}
+export { spaceOwnerUserId };
 
 /**
  * Resolves a value for `scope.userId` first; when empty (`isMissing(own)`) and `scope.userId`

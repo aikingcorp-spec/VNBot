@@ -74,22 +74,12 @@ export function useThisComputer() {
   };
 }
 
-export function ComputerDeviceSettings() {
-  const { t } = useLingui();
-  const {
-    thisComputer,
-    thisComputerPending,
-    plainHttp,
-    queryKey: thisComputerKey,
-  } = useThisComputer();
-  const setAllowed = thisComputer?.setAllowed;
+function useDeviceChange() {
+  const access = useThisComputer();
+  const thisComputerKey = access.queryKey;
   const queryClient = useQueryClient();
   const userId = useQueryUserId();
   const devicesQuery = userDevicesQuery(userId);
-  const devicesRead = useQuery(devicesQuery);
-  const devices = devicesRead.data?.devices ?? [];
-  const phones = devicesRead.data?.phones ?? [];
-  const devicesFailed = !devicesRead.data && devicesRead.isError;
 
   // Neither change goes through the API: one is the desktop app's, the other a device route.
   const change = useSave({
@@ -106,28 +96,54 @@ export function ComputerDeviceSettings() {
       ]);
     },
   });
+  return { ...access, change, devicesQuery };
+}
+
+function ComputerAccessRow({
+  label,
+  access,
+}: {
+  label?: React.ReactNode;
+  access: ReturnType<typeof useDeviceChange>;
+}) {
+  const { t } = useLingui();
+  const { thisComputer, plainHttp, change } = access;
+  const setAllowed = thisComputer?.setAllowed;
+  return plainHttp ? (
+    <p className="px-4 py-3 text-body-sm text-muted-foreground">
+      <Trans>Plain HTTP does not pair this computer. Use HTTPS, or a loopback server.</Trans>
+    </p>
+  ) : thisComputer && setAllowed ? (
+    <SettingsSwitchRow
+      label={label ?? <Trans>Let bots use this computer</Trans>}
+      data-testid="this-computer-toggle"
+      checked={thisComputer.allowed}
+      disabled={change.pending}
+      onCheckedChange={(allowed) =>
+        change.run({
+          action: () => setAllowed(allowed),
+          failure: t`Could not change`,
+        })
+      }
+    />
+  ) : null;
+}
+
+export function ComputerDeviceSettings() {
+  const { t } = useLingui();
+  const access = useDeviceChange();
+  const { thisComputer, thisComputerPending, plainHttp, devicesQuery, change } = access;
+  // A computer can drop off while Settings stays open.
+  const devicesRead = useQuery({ ...devicesQuery, refetchOnWindowFocus: "always" });
+  const devices = devicesRead.data?.devices ?? [];
+  const phones = devicesRead.data?.phones ?? [];
+  const devicesFailed = !devicesRead.data && devicesRead.isError;
+
   const pending = change.pending;
 
   return (
     <SettingsGroup title={<Trans>Your devices</Trans>} data-testid="computer-devices">
-      {plainHttp ? (
-        <p className="px-4 py-3 text-body-sm text-muted-foreground">
-          <Trans>Plain HTTP does not pair this computer. Use HTTPS, or a loopback server.</Trans>
-        </p>
-      ) : thisComputer && setAllowed ? (
-        <SettingsSwitchRow
-          label={<Trans>Let bots use this computer</Trans>}
-          data-testid="this-computer-toggle"
-          checked={thisComputer.allowed}
-          disabled={pending}
-          onCheckedChange={(allowed) =>
-            change.run({
-              action: () => setAllowed(allowed),
-              failure: t`Could not change`,
-            })
-          }
-        />
-      ) : null}
+      <ComputerAccessRow access={access} />
       {devicesFailed ? (
         <div className="px-4 py-3">
           <Notice tone="error">

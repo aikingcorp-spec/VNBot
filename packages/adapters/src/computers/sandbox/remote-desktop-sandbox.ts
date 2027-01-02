@@ -51,6 +51,7 @@ import {
   isSandboxUnsafeStopError,
   sandboxNotFoundError,
 } from "./sandbox-errors.js";
+import { isSandboxAsleep } from "./sandbox-status.js";
 import {
   ARCHIVE_TOLERATED_ERRORS,
   onlyArchiveErrors,
@@ -340,11 +341,14 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
       resumeOnly?: boolean;
       size?: ComputerSize;
     },
-    _context: AdapterContext,
+    context: AdapterContext,
     create: { size?: ComputerSize } = request,
   ): Promise<ComputerRef> {
     if (request.providerRef && request.providerKind === this.config.id) {
       try {
+        const cached = this.boxes.get(request.providerRef);
+        const started = await isSandboxAsleep(this.config, request.providerRef, context.signal);
+        if (started && cached) this.drop(request.providerRef, cached);
         if (request.size && this.config.sdk.resize) {
           await this.config.sdk.resize(request.providerRef, request.size, {
             apiKey: this.config.apiKey,
@@ -366,6 +370,7 @@ export class RemoteDesktopSandboxProvider extends LinuxDesktopSandbox implements
           kind: this.config.id,
           providerRef: desktop.sandboxId,
           fresh: false,
+          ...(started && { started: true }),
           ...(size && { size }),
         };
       } catch (error) {

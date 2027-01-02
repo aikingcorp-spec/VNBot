@@ -14,10 +14,11 @@ const actor: Actor = {
 const unpausedSpace = { findUnique: async () => null };
 
 describe("capabilities personal realtime signals", () => {
-  it("signals space capabilities when removing a personal install", async () => {
+  it("signals only the owner across Spaces when removing a personal install", async () => {
     const publishSpaceChange = vi.fn(async () => {});
     const tx = {
       space: { findUnique: vi.fn(async () => null) },
+      $queryRaw: vi.fn(async () => []),
       $executeRaw: vi.fn(async () => 0),
       capabilityInstall: {
         findFirst: vi.fn(async () => ({
@@ -42,6 +43,9 @@ describe("capabilities personal realtime signals", () => {
 
     await client.capabilities.remove({ id: "inst-1" });
 
-    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(actor.spaceId, "capabilities");
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "capabilities:user-1",
+      "capabilities",
+    );
   });
 });

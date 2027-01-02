@@ -1,4 +1,5 @@
 import type { OrganizationList, Space } from "@rakazo/contracts";
+import { CHANGE_READS } from "@rakazo/contracts";
 import {
   hasMultipleOrganizations,
   organizationLandingSpaceId,
@@ -177,15 +178,10 @@ export function organizationMembersQuery(userId: string | null, organizationId: 
  */
 export function organizationsChanged(client = queryClient): Promise<void> {
   return refreshQueriesAfterSignal<QueryFilters>(client, {
-    predicate: ({ queryKey }) =>
-      queryKey[1] === ORGANIZATIONS_KEY ||
-      (Array.isArray(queryKey[0]) &&
-        (queryKey[0].slice(-2).join(".") === "billing.status" ||
-          [
-            "organizations.vault.settings",
-            "models.organizationConnections.available",
-            "cloudComputers.size.get",
-          ].includes(queryKey[0].slice(-3).join(".")))),
+    predicate: ({ queryKey: [path, segment] }) =>
+      segment === ORGANIZATIONS_KEY ||
+      (Array.isArray(path) &&
+        CHANGE_READS.organizations.web.some((read) => path.slice(2).join("/") === read)),
   });
 }
 

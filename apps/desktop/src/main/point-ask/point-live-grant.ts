@@ -17,6 +17,7 @@ export function createPointLiveTarget(deps: {
   screen: Omit<Parameters<typeof createLiveDrive>[0], "native" | "signal" | "switchApp">;
 }): LiveWindowTarget {
   const { backend, screen, signal } = deps;
+  const native = backend?.live;
   let currentWindow = new AbortController();
   let name = deps.name;
   const target: LiveWindowTarget = {
@@ -36,6 +37,7 @@ export function createPointLiveTarget(deps: {
       app,
       AbortSignal.any([request, target.signal]),
       botName,
+      native?.platform === "darwin",
     );
     if (
       !next ||
@@ -58,10 +60,10 @@ export function createPointLiveTarget(deps: {
     return next;
   };
 
-  if (deps.windows && backend?.live)
+  if (native)
     target.drive = createLiveDrive({
       ...screen,
-      native: backend.live,
+      native,
       signal,
       switchApp,
     });
@@ -72,7 +74,7 @@ export function createPointLiveTarget(deps: {
       app: target.appId,
       name,
       ...(deps.handsFree ? { handsFree: true } : {}),
-      ...(target.drive ? { drive: true } : {}),
+      ...(native ? { drive: true, platform: native.platform } : {}),
     };
   };
   return target;

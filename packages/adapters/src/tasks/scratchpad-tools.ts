@@ -1,4 +1,6 @@
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import { botAccessOf, isOwnerRole, isPrivateBot, memberChangesScope } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 
 export const SCRATCHPAD_STATUSES = ["open", "parked", "done"] as const;
 export type ScratchpadStatus = (typeof SCRATCHPAD_STATUSES)[number];
@@ -10,7 +12,46 @@ export const SCRATCHPAD_NOTES_MAX_LENGTH = 4_000;
 
 export type ScratchpadToolDeps = {
   prisma: PrismaClient;
+  events?: Pick<ThreadEvents, "publishSpaceChange">;
 };
+
+export async function scratchpadChanged(
+  { prisma, events }: ScratchpadToolDeps,
+  {
+    spaceId,
+    botId,
+    memberUserId,
+  }: { spaceId: string; botId: string; memberUserId?: string | null },
+) {
+  if (!events?.publishSpaceChange) return;
+  const bot = await bestEffort(
+    "read viewers of open work",
+    prisma.bot.findFirst({
+      where: { spaceId, id: botId, archivedAt: null },
+      select: {
+        access: true,
+        userId: true,
+        conversationMode: true,
+        members: { select: { userId: true } },
+      },
+    }),
+  );
+  if (!bot || isPrivateBot(bot) !== (memberUserId != null)) return;
+  if (!memberUserId && botAccessOf(bot) === "space")
+    return events.publishSpaceChange(spaceId, "scratchpad");
+  const members = await bestEffort(
+    "read restricted note viewers",
+    prisma.spaceMember.findMany({
+      where: { spaceId, userId: memberUserId ?? undefined },
+      select: { userId: true, role: true },
+    }),
+  );
+  const selected = new Set([bot.userId, ...bot.members.map((m) => m.userId)]);
+  for (const { userId, role } of members ?? []) {
+    if (botAccessOf(bot) === "space" || selected.has(userId) || isOwnerRole(role))
+      await events.publishSpaceChange(memberChangesScope({ spaceId, userId }), "scratchpad");
+  }
+}
 
 export type ScratchpadRow = {
   id: string;
@@ -110,6 +151,7 @@ export async function addScratchpadItemFromTool(
       notes,
     },
   });
+  await scratchpadChanged(deps, input);
   return { item: mapScratchpadItem(row) };
 }
 
@@ -173,12 +215,17 @@ export async function updateScratchpadItemFromTool(
     return { error: "Provide title, status, and/or notes to update." };
   }
 
+  if (
+    Object.entries(data).every(([field, value]) => existing[field as keyof typeof data] === value)
+  )
+    return { item: mapScratchpadItem(existing) };
   // The scope is part of the write, so the item cannot change hands between the read and it.
   const [row] = await deps.prisma.scratchpadItem.updateManyAndReturn({
     where: scratchpadItemScope(input, existing.id),
     data,
   });
   if (!row) return { error: "Scratchpad item not found." };
+  await scratchpadChanged(deps, input);
   return { item: mapScratchpadItem(row) };
 }
 
@@ -205,6 +252,7 @@ export async function removeScratchpadItemFromTool(
     where: scratchpadItemScope(input, existing.id),
   });
   if (count === 0) return { error: "Scratchpad item not found." };
+  await scratchpadChanged(deps, input);
   return { ok: true as const, itemId: existing.id, title: existing.title };
 }
 

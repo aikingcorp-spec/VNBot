@@ -4,6 +4,7 @@ import {
   listScratchpadItems,
   listScratchpadItemsFromTool,
   removeScratchpadItemFromTool,
+  scratchpadChanged,
   updateScratchpadItemFromTool,
 } from "./scratchpad-tools.js";
 
@@ -198,3 +199,42 @@ function row(partial: {
     updatedAt: now,
   };
 }
+
+it("limits open work to current bot viewers and private work to its member", async () => {
+  const bot = {
+    access: "selected",
+    userId: "creator",
+    conversationMode: "shared",
+    members: [{ userId: "viewer" }],
+    space: {
+      memberships: ["creator", "viewer", "other", "owner"].map((userId) => ({
+        userId,
+        role: userId === "owner" ? "owner" : "member",
+      })),
+    },
+  };
+  const publishSpaceChange = vi.fn(async () => {});
+  const findMany = vi.fn(async ({ where }: { where: { userId?: string } }) =>
+    bot.space.memberships.filter((m) => !where.userId || where.userId === m.userId),
+  );
+  const deps = {
+    prisma: { bot: { findFirst: async () => bot }, spaceMember: { findMany } } as never,
+    events: { publishSpaceChange },
+  };
+  const input = { spaceId: "s", botId: "b" };
+  bot.access = "space";
+  await scratchpadChanged(deps, input);
+  expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("s", "scratchpad");
+  expect(findMany).not.toHaveBeenCalled();
+  publishSpaceChange.mockClear();
+  bot.access = "selected";
+  await scratchpadChanged(deps, input);
+  expect(publishSpaceChange.mock.calls).toEqual(
+    ["creator", "viewer", "owner"].map((id) => [`member:s:${id}`, "scratchpad"]),
+  );
+  publishSpaceChange.mockClear();
+  bot.conversationMode = "private";
+  await scratchpadChanged(deps, { ...input, memberUserId: "viewer" });
+  await scratchpadChanged(deps, { ...input, memberUserId: "other" });
+  expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("member:s:viewer", "scratchpad");
+});

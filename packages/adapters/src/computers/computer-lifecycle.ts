@@ -6,6 +6,7 @@ import {
   computerControlExpireJobKey,
   machineCleanupJobKey,
   SandboxAllowanceUsedError,
+  SandboxProviderAccountError,
   SandboxRateLimitError,
   SandboxSizeUnavailableError,
   SandboxUnavailableError,
@@ -23,7 +24,6 @@ import {
   parseComputerMode,
   planComputerStart,
   recordComputerRunStart,
-  runAsSystemInTransaction,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { configureComputerBrowser } from "../browser/computer-browser-install.js";
@@ -80,7 +80,11 @@ import {
   removeDeletedBotWorkspaces,
   restoreComputerWorkspace,
 } from "./computer-workspace.js";
-import { computerAllowance, scheduleAllowanceDeadlines } from "./sandbox/sandbox-allowance.js";
+import {
+  checkActivationAllowance,
+  computerAllowance,
+  scheduleAllowanceDeadlines,
+} from "./sandbox/sandbox-allowance.js";
 import {
   isSandboxDamagedError,
   isSandboxGoneError,
@@ -729,7 +733,6 @@ export async function provisionComputer(
         getLogger().error("team bot folder cleanup", error);
       });
     }
-    const activeControl = hasActiveComputerControl(existing);
     const checkSize = metered(ref.kind);
     const { runningSince, sizing } = computerStretch(
       existing,
@@ -754,23 +757,19 @@ export async function provisionComputer(
     await renewing;
     lost.signal.throwIfAborted();
     // Store the running machine and cancel its cleanup job atomically.
+    let stillActiveControl = hasActiveComputerControl(existing);
     const activated = await deps.prisma.$transaction(async (tx) => {
       if (await exceedsPlanSize(ref, tx)) throw new ComputerPlanSizeUnavailableError();
       // Another Space may have taken the slot while the provider outlived the boot claim.
       await checkComputerActivation(tx, computerId, plan, Boolean(allowance?.prepaidEndsAt));
-      // Provisioning can outlast the remaining credits. Check after taking the organization's
-      // slot lock, with visibility of usage from every Space.
-      if (allowance?.prepaidEndsAt) {
-        const current = await runAsSystemInTransaction(
-          tx,
-          "check shared credits before computer activation",
-          () =>
-            computerAllowance(
-              { prisma: tx, sandbox: deps.sandbox },
-              { spaceId: existing.spaceId, kind: ref.kind, ownConnection: ref.ownConnection },
-            ),
-        );
-        if (current?.refusal) throw new SandboxAllowanceUsedError(current.refusal);
+      if (allowance?.prepaidEndsAt)
+        await checkActivationAllowance(tx, deps.sandbox, existing.spaceId, ref);
+      if (!reconnecting && !stillActiveControl && existing.controlLeaseId && !pendingRevoke) {
+        const current = await tx.computer.findUnique?.({
+          where: { id: computerId },
+          select: { controlHolder: true, controlLeaseId: true, controlLeaseExpiresAt: true },
+        });
+        stillActiveControl = Boolean(current && hasActiveComputerControl(current));
       }
       const stored = await tx.computer.updateMany({
         where: {
@@ -801,17 +800,14 @@ export async function provisionComputer(
           ...(existing.pausePending && { pausePending: false }),
           runningSince,
           ...sizing,
-          ...(!reconnecting || pendingRevoke
+          // Leave active control columns untouched so a mid-boot release is not overwritten.
+          ...((!reconnecting || pendingRevoke) && !stillActiveControl
             ? {
-                controlHolder: activeControl ? "user" : controlHolder,
-                ...(!activeControl
-                  ? {
-                      controlLeaseId: null,
-                      controlUserId: null,
-                      controlLeaseExpiresAt: null,
-                      controlBotId: null,
-                    }
-                  : {}),
+                controlHolder,
+                controlLeaseId: null,
+                controlUserId: null,
+                controlLeaseExpiresAt: null,
+                controlBotId: null,
               }
             : {}),
         },
@@ -839,7 +835,8 @@ export async function provisionComputer(
         announceComputerStatus(deps, existing, "running"),
       );
     }
-    if ((!reconnecting || pendingRevoke) && !activeControl) {
+    // A start clears a lapsed lease it found; the recording made under it ends with it.
+    if ((!reconnecting || pendingRevoke) && !stillActiveControl) {
       await endTeachingWithLease(deps, existing.spaceId, existing.controlLeaseId);
     }
     if (allowance?.prepaidEndsAt) await refreshAllowanceDeadlines(ref);
@@ -853,6 +850,9 @@ export async function provisionComputer(
       ...timings,
       provider: existing.kind,
       durationMs: Math.round(performance.now() - started),
+      // A refused provider account reads the same whether it is the deployment's or the
+      // person's own, and only one of the two is the operator's to fix.
+      ...(error instanceof SandboxProviderAccountError ? { ownAccount: error.ownAccount } : {}),
       error,
     });
     if (
@@ -905,6 +905,7 @@ export async function provisionComputer(
       unsafeStop: isSandboxUnsafeStopError(error) || isSandboxUnsafeStopError(rollbackError),
       rollbackFailed: Boolean(rollbackError),
       retainForRetry,
+      error,
     });
     // Recovery may keep the original disk in place without adopting a new reference.
     const resumedOriginal =

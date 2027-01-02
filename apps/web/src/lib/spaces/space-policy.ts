@@ -14,6 +14,18 @@ export function useSpacePolicy(spaceId?: string | null) {
   return { limits, appsLocked, isPending: query.isPending };
 }
 
+/** What the model a Space locks is called, or undefined while it locks none. */
+export function lockedModelName(
+  locked: { provider: string; modelId: string } | null | undefined,
+  catalog: readonly { provider: string; id: string; label: string }[],
+) {
+  if (!locked) return undefined;
+  return (
+    catalog.find((entry) => entry.provider === locked.provider && entry.id === locked.modelId)
+      ?.label ?? locked.modelId
+  );
+}
+
 /** What a Space's policy keeps this member from doing: the bound Space's unless one is named. */
 export function useMemberLimits(spaceId?: string | null) {
   return useSpacePolicy(spaceId).limits;

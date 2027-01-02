@@ -12,7 +12,7 @@ import {
   runAsTenant,
   sendUserMessage,
 } from "@rakazo/db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createRunExecutor } from "../runs/executor/executor.js";
 import { routineHandoverInstructions } from "../runs/lifecycle/routine-skills.js";
 import {
@@ -159,11 +159,18 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
         expect(
           await skillReadFromTool(prisma, { ...actor, botId }, { name: "Intake" }),
         ).toHaveProperty("content");
-        await setSkillDestination(prisma, actor, {
+        const publishSpaceChange = vi.fn(async () => {});
+        const destination = {
           botId,
           skillId: String(created.id),
-          destination: "personal",
-        });
+          destination: "personal" as const,
+        };
+        await setSkillDestination(prisma, actor, destination, { publishSpaceChange });
+        await setSkillDestination(prisma, actor, destination, { publishSpaceChange });
+        expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+          `capabilities:${actor.userId}`,
+          "capabilities",
+        );
         expect(
           (await runSkillCatalog(prisma, { ...scope, botId: otherBotId })).find(
             (s) => s.name === "Intake",
@@ -290,7 +297,7 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
       expect(notices.map((n) => n.blocks)).toEqual([
         [{ kind: "catalog_requirement", target: "plugin", name: "example-plugin" }],
       ]);
-      await system.capabilityInstall.create({
+      const plugin = await system.capabilityInstall.create({
         data: {
           spaceId,
           userId: owner,
@@ -303,6 +310,14 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
       await system.routine.update({ where: { id: gated.id }, data: { nextRunAt: dueAt } });
       await executor.wakeRoutine(gated.id, dueAt.toISOString());
       expect(await system.run.count({ where: { routineId: gated.id } })).toBe(1);
+      await system.capabilityInstall.delete({ where: { id: plugin.id } });
+      await system.routine.update({ where: { id: gated.id }, data: { nextRunAt: dueAt } });
+      await executor.wakeRoutine(gated.id, dueAt.toISOString());
+      expect(
+        await system.message.count({
+          where: { threadId, clientNonce: { startsWith: `routine-needs:${gated.id}:` } },
+        }),
+      ).toBe(2);
     } finally {
       await runAsSystem("clean bot skill fixture", async () => {
         await prisma.organization.deleteMany({ where: { id: organizationId } });

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred, flush } from "@rakazo/core/test-async";
@@ -319,6 +319,7 @@ it("lets the owner share an invite link and remove a member after confirming", a
 
   await act(async () => buttonNamed("Remove")?.click());
   expect(alert.mock.calls.at(-1)?.[0]).toBe("Remove Bob Stone?");
+  expect(alert.mock.calls.at(-1)?.[1]).toContain("shared routines");
   expect(rpc).not.toHaveBeenCalledWith("spaces/members/remove", expect.anything());
   await act(async () => pressAlertButton("Remove"));
   await act(flush);

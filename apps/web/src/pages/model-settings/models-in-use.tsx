@@ -8,12 +8,16 @@ import {
   ROUTINE_MENTION_BATCH_MAX,
 } from "@rakazo/contracts";
 import {
+  botModelConnection,
+  botModelKey,
   botModelSelection,
+  botModelState,
   catalogEntryFor,
   connectedModelChoices,
   connectionForModelChoice,
   modelThinkingLevels,
 } from "@rakazo/core";
+import { botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import {
@@ -116,14 +120,16 @@ const ownModel = (item: {
   modelProvider: string | null;
   modelId: string | null;
   modelCredentialId?: string | null;
-}): Model | null =>
-  item.modelProvider && item.modelId
-    ? {
-        provider: item.modelProvider,
-        modelId: item.modelId,
-        ...(item.modelCredentialId ? { credentialId: item.modelCredentialId } : {}),
-      }
-    : null;
+  modelConnectionUnavailable?: boolean;
+}): Model | null => {
+  if (!item.modelProvider || !item.modelId) return null;
+  const credentialId = botModelConnection(item);
+  return {
+    provider: item.modelProvider,
+    modelId: item.modelId,
+    ...(credentialId ? { credentialId } : {}),
+  };
+};
 
 function SpaceModels({
   userId,
@@ -295,6 +301,13 @@ function SpaceModels({
           // Keep missing pins selected so Enter cannot silently switch to the main model.
           const current = botModelSelection(botChoices, credentials, own);
           const savedPin = current && !botKeys.has(modelRoleChoiceKey(current));
+          const { issue } = botModelState({
+            credentials,
+            catalog,
+            me,
+            modelKey: botModelKey(bot),
+          });
+          const note = locked ? undefined : botModelNote({ issue, catalog });
           const botModelLabel = botModel
             ? label(botModel, !own && me.defaultCredentialId === null)
             : t`No model`;
@@ -313,6 +326,14 @@ function SpaceModels({
                 levels={botModel && !locked ? levelsFor(botModel, !own) : []}
                 target={{ botId: bot.id }}
               />
+              {note ? (
+                <li
+                  className="px-3 pb-2.5 text-body-sm text-muted-foreground"
+                  data-testid="models-in-use-note"
+                >
+                  {note}
+                </li>
+              ) : null}
               {(routinesByBot.get(bot.id) ?? []).map((routine: Routine) => {
                 const routineOwn = ownModel(routine);
                 const routineLabel = routineOwn ? label(routineOwn) : botModelLabel;

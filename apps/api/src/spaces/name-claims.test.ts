@@ -92,7 +92,12 @@ describe("name-claims transactions", () => {
     );
     const prisma = { $transaction } as unknown as PrismaClient;
 
-    await chooseForSpace(prisma, actor, { spaceId: "space-b", items: [] });
+    const publishSpaceChange = vi.fn(async () => {});
+    await chooseForSpace(prisma, actor, { spaceId: "space-b", items: [] }, { publishSpaceChange });
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "capabilities:user-1",
+      "capabilities",
+    );
 
     expect($transaction).toHaveBeenCalledWith(expect.any(Function), { timeout: 20_000 });
     expect(tx.spaceMember.findMany).toHaveBeenCalledTimes(1);
@@ -121,13 +126,15 @@ it("keeps both spaces when they choose the same skill concurrently", async () =>
       const done = deferred();
       try {
         await run({
-          $queryRaw: async () => [],
-          async $executeRaw(_sql: TemplateStringsArray, key: string) {
-            if (held.has(key)) return;
-            held.add(key);
-            const previous = locks.get(key);
-            locks.set(key, done.promise);
-            await previous;
+          async $queryRaw(sql: TemplateStringsArray, key?: string) {
+            if (sql.join("").includes("pg_advisory_xact_lock") && typeof key === "string") {
+              if (held.has(key)) return [];
+              held.add(key);
+              const previous = locks.get(key);
+              locks.set(key, done.promise);
+              await previous;
+            }
+            return [];
           },
           spaceMember: {
             findMany: async () => [actor.spaceId, "b", "c"].map((spaceId) => ({ spaceId })),

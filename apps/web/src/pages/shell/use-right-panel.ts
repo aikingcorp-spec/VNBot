@@ -1,4 +1,5 @@
-import type { Routine } from "@rakazo/contracts";
+import type { Bot, Routine } from "@rakazo/contracts";
+import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SetURLSearchParams } from "react-router-dom";
 import type { Panel, RightPanelState } from "./right-panel-state";
@@ -186,4 +187,27 @@ export function useRightPanelRestore({
       return;
     writeRightPanelState(panelStorageKey, panel, editingRoutineId);
   }, [panelStorageKey, restoredPanelKey, panel, editingRoutineId]);
+}
+
+/** Stable callbacks passed to memoized composer and side-panel subtrees. */
+export function useShellPanelCallbacks(
+  setBots: Dispatch<SetStateAction<Bot[]>>,
+  dismissPanel: RightPanel["dismissPanel"],
+  openSettings: (section: "models", spaceId?: string | null, provider?: string | null) => void,
+  computerOpen: boolean,
+  hasHelper: boolean,
+) {
+  const onBotSaved = useCallback(
+    (updated: Bot) => setBots((bots) => bots.map((bot) => (bot.id === updated.id ? updated : bot))),
+    [setBots],
+  );
+  const onDismissPanel = useCallback(
+    () => dismissPanel(computerOpen, hasHelper),
+    [dismissPanel, computerOpen, hasHelper],
+  );
+  const onConnectModelProvider = useCallback(
+    (provider: string) => openSettings("models", null, provider),
+    [openSettings],
+  );
+  return { onBotSaved, onDismissPanel, onConnectModelProvider };
 }

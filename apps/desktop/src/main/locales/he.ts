@@ -16,6 +16,17 @@ export const HE_MESSAGES: Record<string, string> = {
   "Hide {name}": "הסתרת {name}",
   "Hide Others": "הסתרת אחרים",
   "Show All": "הצגת הכל",
+  "Menu bar chat": "צ׳אט בשורת התפריטים",
+  "Show message previews in menu bar": "הצגת תצוגה מקדימה של הודעות בשורת התפריטים",
+  Expand: "הרחבה",
+  "No messages yet": "עדיין אין הודעות",
+  Reply: "תשובה",
+  "Loading…": "טוען…",
+  "Load more": "טעינת עוד",
+  Unread: "לא נקראו",
+  "Working…": "עובד…",
+  "Could not send the message": "לא ניתן לשלוח את ההודעה",
+  "Couldn't load conversation": "לא ניתן לטעון את השיחה",
   "Quick Ask": "שאלה מהירה",
   "Open VNBot": "פתיחת VNBot",
   "Recent Bots": "בוטים אחרונים",
@@ -101,6 +112,8 @@ export const HE_MESSAGES: Record<string, string> = {
   "your voice provider": "ספק הקול שלך",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
     "{provider} יקבל את השמע שלך ויוכל לקרוא את תוכן היישומים שפתיחתם התבקשה דרך Live, לשלוט בהם ולראות תמונות של החלונות שלהם. אפשר לבטל את האישור בהגדרות השליטה בזמן אמת.",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} עשוי לקבל את הפקודות שלך כטקסט ותמונות של המסך שלך. האודיו נשאר ב-Mac הזה.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} יקבל את הפקודות שלך כטקסט ויוכל לקרוא את תוכן היישומים, לשלוט בהם ולראות תמונות של החלונות שלהם. השמע נשאר ב־Mac הזה כל עוד התמלול המקומי מופעל. אפשר לבטל את האישור בהגדרות השליטה בזמן אמת.",
   "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":

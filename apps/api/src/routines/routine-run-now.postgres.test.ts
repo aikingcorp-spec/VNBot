@@ -29,7 +29,7 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
   let threadId: string;
   let routineId: string;
 
-  const runNow = async (userId = ada, clientNonce?: string) => {
+  const client = (userId = ada) => {
     const { routines } = createRouterClient(
       createRouter({
         prisma: app.prisma,
@@ -49,6 +49,10 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
         },
       },
     );
+    return routines;
+  };
+  const runNow = async (userId = ada, clientNonce?: string) => {
+    const routines = client(userId);
     return (await routines.testRun({ routineId, clientNonce })).runId;
   };
   const runCount = () => system.run.count({ where: { routineId } });
@@ -89,6 +93,88 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
       data: { spaceId, botId, userId: ada, name: "Digest", prompt: PROMPT, crons: ["0 9 * * 1"] },
     });
     routineId = routine.id;
+  });
+
+  const listed = async (userId = ada) =>
+    (await client(userId).list({ botId })).find((row) => row.id === routineId);
+  it("hides a closed private chat's schedule from others and explains it to its creator", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: { memberUserId: ada, active: true, nextRunAt: new Date() },
+    });
+    expect(await listed()).toMatchObject({ reason: "private_chat", nextRunAt: null });
+    expect(await listed(bob)).toBeUndefined();
+  });
+
+  it("resumes showing the shared schedule when its creator regains access", async () => {
+    const nextRunAt = new Date();
+    await system.routine.update({
+      where: { id: routineId },
+      data: { userId: bob, active: true, nextRunAt },
+    });
+    await system.bot.update({ where: { id: botId }, data: { access: "selected" } });
+    try {
+      expect(await listed()).toMatchObject({ reason: "creator_access", nextRunAt: null });
+      await system.botMember.create({ data: { botId, spaceId, userId: bob, role: "user" } });
+      expect((await listed())?.nextRunAt).toBe(nextRunAt.toISOString());
+    } finally {
+      await system.botMember.deleteMany({ where: { botId, userId: bob } });
+      await system.bot.update({ where: { id: botId }, data: { access: "space" } });
+    }
+  });
+
+  it("does not report revoked permission when the owner removes the group", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: {
+        groupPost: {
+          chatId: "a",
+          conversationId: "b",
+          installationId: "c",
+          name: "Outside",
+          report: false,
+        },
+      },
+    });
+    await client().update({ routineId, removeGroup: true, name: "Updated digest" });
+    const result = await listed();
+    expect(result).toBeDefined();
+    expect(result?.groupPosting).toBeUndefined();
+    expect(result?.reason).toBeUndefined();
+  });
+
+  it("warns before a switch and remembers revoked posting without naming the group to teammates", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: {
+        active: true,
+        groupPost: {
+          chatId: "a",
+          conversationId: "b",
+          installationId: "c",
+          name: "Outside",
+          report: false,
+        },
+      },
+    });
+    expect(await listed(bob)).toMatchObject({ groupPosting: true });
+    expect((await listed(bob))?.postToGroup).toBeUndefined();
+    await system.routine.update({ where: { id: routineId }, data: { active: false } });
+    await system.routine.update({ where: { id: routineId }, data: { active: true } });
+    expect(await listed()).toMatchObject({ reason: "group_permission" });
+    expect((await listed())?.postToGroup).toBeUndefined();
+    expect((await listed(bob))?.reason).toBeUndefined();
+  });
+
+  it("shows an automatic pause only to the owner until reactivation", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: { active: false, failurePaused: true },
+    });
+    expect((await listed())?.reason).toBe("failure");
+    expect((await listed(bob))?.reason).toBeUndefined();
+    await system.routine.update({ where: { id: routineId }, data: { active: true } });
+    expect((await listed())?.reason).toBeUndefined();
   });
 
   afterAll(async () => {

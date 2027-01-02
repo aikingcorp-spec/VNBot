@@ -1,6 +1,8 @@
 import type { BotAvatarSet, MessageBlock } from "@rakazo/contracts";
 import type { CallExchange } from "@rakazo/core";
+import { createListeners } from "@rakazo/core/listeners";
 import { useSyncExternalStore } from "react";
+import { setActiveCall } from "./call-runtime-hooks";
 
 /** `ringing` until the call picks up; the rest describe the conversation. */
 type CallPhase = "ringing" | "listening" | "thinking" | "speaking";
@@ -64,13 +66,10 @@ export let state: CallState | null = null;
 export function replaceCallState(next: CallState | null) {
   state = next;
 }
-const watchers = new Set<() => void>();
+const watchers = createListeners();
 
 export function subscribe(watcher: () => void): () => void {
-  watchers.add(watcher);
-  return () => {
-    watchers.delete(watcher);
-  };
+  return watchers.subscribe(watcher);
 }
 
 export function getSnapshot(): CallState | null {
@@ -82,7 +81,8 @@ export function useCallSession(): CallState | null {
 }
 
 export function emit() {
-  for (const watcher of [...watchers]) watcher();
+  setActiveCall(state !== null);
+  watchers.emit();
 }
 
 export function set(patch: Partial<CallState>) {

@@ -13,7 +13,12 @@ export function trustedLinkSitesRead() {
 
 /** What the last read or save left; the chat prompt and Settings both show it. */
 export function useTrustedLinkSites(): readonly string[] {
-  return useQuery({ ...trustedLinkSitesRead(), enabled: false }, queryClient).data ?? none;
+  return (
+    useQuery(
+      { ...trustedLinkSitesRead(), enabled: (query) => query.state.data !== undefined },
+      queryClient,
+    ).data ?? none
+  );
 }
 
 /** Whether the signed-in user turned the external-link prompt off. */

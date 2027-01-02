@@ -76,6 +76,7 @@ import {
 } from "./agent-import-apps.js";
 import { requestDigest } from "./agent-import-digest.js";
 import {
+  AgentImportRefusal,
   conflict,
   curatedRank,
   freeSlug,
@@ -496,15 +497,25 @@ export async function createImportedBots<PreparedKey>(
       );
       results.push({ bot: written.bot });
     } catch (error) {
-      // This module refuses with 4xx ORPCErrors; anything else is a server fault.
-      const refusal =
-        error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
-      if (!refusal) throw error;
-      const data = error instanceof ORPCError && isRecord(error.data) ? error.data : undefined;
-      results.push({ error: error.message, ...(data ? { data } : {}) });
+      results.push(importItemRefusal(error));
     }
   }
   return results;
+}
+
+/** Converts a 4xx import refusal into a per-item result; rethrows server faults. */
+export function importItemRefusal(error: unknown): {
+  error: string;
+  data?: Record<string, unknown>;
+} {
+  const refusal =
+    error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
+  if (!refusal) throw error;
+  const data =
+    error instanceof AgentImportRefusal || (error instanceof ORPCError && isRecord(error.data))
+      ? error.data
+      : undefined;
+  return { error: error.message, ...(data ? { data } : {}) };
 }
 
 /** A bot to create from a plan: an import's files or a template build it. */

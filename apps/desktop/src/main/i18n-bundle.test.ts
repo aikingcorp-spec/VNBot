@@ -21,8 +21,16 @@ it("loads packaged translations on demand and falls back when a catalog is missi
 
     const bundle = path.join(directory, "i18n.mjs");
     await build({
-      entryPoints: [path.join(import.meta.dirname, "i18n.ts")],
-      outfile: bundle,
+      entryPoints: { i18n: path.join(import.meta.dirname, "i18n.ts") },
+      stdin: {
+        contents: 'export { t } from "./i18n.js";',
+        resolveDir: import.meta.dirname,
+        sourcefile: "other-entry.ts",
+      },
+      outdir: directory,
+      outExtension: { ".js": ".mjs" },
+      splitting: true,
+      chunkNames: "chunks/[name]-[hash]",
       bundle: true,
       platform: "node",
       format: "esm",

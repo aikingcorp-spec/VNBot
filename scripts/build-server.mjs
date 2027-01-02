@@ -6,6 +6,7 @@
 // node_modules stays external, but a bare specifier only resolves from the package that
 // declares it (pnpm keeps dependencies strict), not from dist/. Each one is therefore
 // rewritten to the relative path of the file it resolves to from its importer.
+import { readFileSync, writeFileSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
@@ -64,11 +65,49 @@ const [pageRuntime, chartRuntime] = skipViewerRuntimes
   ? [null, null]
   : await Promise.all([buildPageRuntime(), buildChartRuntime()]);
 
+/**
+ * V8 keeps a script's source for as long as the process runs, at two bytes a character once any
+ * is outside ASCII. esbuild escapes those in strings but leaves them in regular expressions and
+ * comments, where the escape means the same.
+ */
+const asciiOutput = {
+  name: "ascii-output",
+  setup(builder) {
+    // Names the files written to disk, which the result only lists with `write: false`.
+    builder.initialOptions.metafile = true;
+    const toAscii = (code) =>
+      code.replace(
+        /[^\0-\x7f]/g,
+        (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`,
+      );
+    const isScript = (file) => /\.m?js$/.test(file);
+    builder.onEnd((result) => {
+      if (result.errors.length > 0) return;
+      if (!result.outputFiles) {
+        for (const file of Object.keys(result.metafile.outputs)) {
+          if (isScript(file)) writeFileSync(file, toAscii(readFileSync(file, "utf8")));
+        }
+        return;
+      }
+      for (const file of result.outputFiles) {
+        if (isScript(file.path)) file.contents = Buffer.from(toAscii(file.text));
+      }
+    });
+  },
+};
+
 /** esbuild options for bundling `entry` into `outfile`, shared with the lazy-vendor check. */
 export function serverBuildOptions(entry, outfile, { inline = false } = {}) {
   return {
     entryPoints: [entry],
-    outfile,
+    // Code behind an import() goes to its own file. In one file, esbuild moves that code's package
+    // imports to the top, so every process would load them at startup. Chunks sit next to the entry
+    // because package paths and import.meta.url are relative to it.
+    outdir: path.dirname(outfile),
+    entryNames: path.parse(outfile).name,
+    outExtension: { ".js": path.extname(outfile) },
+    chunkNames: `${path.parse(outfile).name}-[hash]`,
+    splitting: true,
     ...serverBundleOptions(path.dirname(outfile), inline),
   };
 }
@@ -100,6 +139,8 @@ function serverBundleOptions(outDir, inline) {
     conditions: ["node"],
     logLevel: "warning",
     plugins: [
+      // Inline builds still resolve external markers against their original filesystem paths.
+      ...(inline ? [] : [asciiOutput]),
       {
         name: "channel-bundle",
         setup(builder) {
@@ -264,6 +305,8 @@ if (isCli) {
     await buildInlineServer(entries, path.resolve("dist"));
     process.exit(0);
   }
+  // Earlier builds have content-hashed chunks that are no longer referenced.
+  await rm("dist", { recursive: true, force: true });
   await Promise.all(
     entries.map((entry) => {
       const outfile = path.resolve("dist", path.relative("src", entry).replace(/\.ts$/, ".js"));

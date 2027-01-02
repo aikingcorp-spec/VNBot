@@ -16,6 +16,17 @@ export const NL_MESSAGES: Record<string, string> = {
   "Hide {name}": "Verberg {name}",
   "Hide Others": "Verberg andere",
   "Show All": "Toon alles",
+  "Menu bar chat": "Chat in de menubalk",
+  "Show message previews in menu bar": "Voorvertoningen van berichten in de menubalk tonen",
+  Expand: "Uitklappen",
+  "No messages yet": "Nog geen berichten",
+  Reply: "Beantwoorden",
+  "Loading…": "Bezig met laden…",
+  "Load more": "Meer laden",
+  Unread: "Ongelezen",
+  "Working…": "Bezig…",
+  "Could not send the message": "Bericht verzenden mislukt",
+  "Couldn't load conversation": "Kan gesprek niet laden",
   "Quick Ask": "Snel iets vragen",
   "Open VNBot": "VNBot openen",
   "Recent Bots": "Recente bots",
@@ -86,6 +97,8 @@ export const NL_MESSAGES: Record<string, string> = {
   "your voice provider": "je spraakdienst",
   "Allow {provider} to control apps when you start Live?":
     "Mag {provider} apps bedienen wanneer je Livebediening start?",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} kan je opdrachten als tekst en beelden van je scherm ontvangen. Audio blijft op deze Mac.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} ontvangt je opdrachten als tekst en kan de inhoud van apps lezen, de apps bedienen en afbeeldingen van hun vensters zien. Je audio blijft op deze Mac, tenzij je lokale transcriptie uitschakelt. Je kunt deze toestemming intrekken in de instellingen voor Livebediening.",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

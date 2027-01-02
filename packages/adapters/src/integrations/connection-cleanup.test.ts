@@ -50,7 +50,7 @@ function cleanupJob(connector: Record<string, unknown> | undefined) {
     connection,
     integrationProviderConfig,
     // The scope's lock, free unless a test says another flow holds it.
-    $queryRaw: vi.fn(async () => [{ locked: true }]),
+    $queryRaw: vi.fn(async () => [{ acquired: true }]),
   };
   const prisma = {
     integrationProviderConfig,
@@ -234,7 +234,7 @@ describe("connection.cleanup", () => {
   it("leaves a scope another flow holds to that flow, without failing or calling the provider", async () => {
     const cancelAuthorizationRequest = vi.fn(async () => undefined);
     const { run, tx, jobs, errors } = cleanupJob({ cancelAuthorizationRequest });
-    tx.$queryRaw.mockResolvedValueOnce([{ locked: false }]);
+    tx.$queryRaw.mockResolvedValueOnce([{ acquired: false }]);
     const before = Date.now();
 
     await expect(run(request)).resolves.toBeUndefined();
@@ -286,7 +286,7 @@ describe("connection.cleanup", () => {
 
   it("fails when a busy scope's cleanup cannot be rescheduled, so the queue keeps it", async () => {
     const { run, tx, jobs } = cleanupJob({ cancelAuthorizationRequest: vi.fn() });
-    tx.$queryRaw.mockResolvedValueOnce([{ locked: false }]);
+    tx.$queryRaw.mockResolvedValueOnce([{ acquired: false }]);
     jobs.enqueue.mockRejectedValueOnce(new Error("queue unavailable"));
 
     await expect(run(request)).rejects.toThrow("queue unavailable");
@@ -538,7 +538,7 @@ describe("a direct removal", () => {
   it("removes nothing while another flow holds the scope, or when the rows cannot be read", async () => {
     const cancelAuthorizationRequest = vi.fn(async () => undefined);
     const busy = directRemoval({ cancelAuthorizationRequest });
-    busy.tx.$queryRaw.mockResolvedValueOnce([{ locked: false }]);
+    busy.tx.$queryRaw.mockResolvedValueOnce([{ acquired: false }]);
     await expect(busy.run()).resolves.toBe("busy");
     expect(busy.jobs.cancelIn).not.toHaveBeenCalled();
 
@@ -652,7 +652,7 @@ describe("leftoverAuthorization", () => {
         count: vi.fn(async () => 0),
         findMany: vi.fn(async () => []),
       },
-      $queryRaw: vi.fn(async () => [{ locked: true }]),
+      $queryRaw: vi.fn(async () => [{ acquired: true }]),
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
     } as unknown as PrismaClient;
 

@@ -1,6 +1,9 @@
-import { LINUX_BACKGROUND_HOLDERS } from "./linux-background-holders.js";
+import {
+  LINUX_BACKGROUND_HOLDERS,
+  REAP_STALE_LINUX_BACKGROUND_HOLDERS,
+} from "./linux-background-holders.js";
 
-const BACKGROUND_WORK_MARKER_PREFIX = "/tmp/rakazo-background-";
+export const BACKGROUND_WORK_MARKER_PREFIX = "/tmp/rakazo-background-";
 export const BACKGROUND_WORK_IDLE_SENTINEL = "rakazo-background-idle";
 
 export const BACKGROUND_WORK_LAUNCH = [
@@ -107,6 +110,7 @@ export const BACKGROUND_WORK_PROBE = [
   LINUX_BACKGROUND_HOLDERS,
   'markers=("$prefix"*)',
   "if [ -d /proc ]; then",
+  REAP_STALE_LINUX_BACKGROUND_HOLDERS,
   `  holders="$(linux_background_holders --sweep "\${markers[@]}")" || exit 2`,
   '  [ -n "$holders" ] && exit 0',
   "  idle",

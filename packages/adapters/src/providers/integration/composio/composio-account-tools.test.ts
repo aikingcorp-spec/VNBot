@@ -121,7 +121,9 @@ it("keeps a permitted sibling pinned and refuses batch access to a hidden accoun
     context,
   ))
     events.push(event);
-  expect(events).toEqual([{ type: "error", message: expect.stringContaining("this bot") }]);
+  expect(events).toEqual([
+    { type: "error", reason: "not_connected", message: expect.stringContaining("this bot") },
+  ]);
 });
 
 describe("a cancelled run", () => {

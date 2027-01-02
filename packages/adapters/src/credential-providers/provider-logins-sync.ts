@@ -14,7 +14,7 @@ import {
   LeaseHeldError,
   recordSecurityEvent,
   settingsTarget,
-  vaultChangesScope,
+  vaultChanged,
   withLease,
 } from "@rakazo/db";
 import { bestEffort, getLogger, warnExpectedFailure } from "@rakazo/logging";
@@ -76,10 +76,6 @@ export type ProviderSyncDeps = {
 
 /** Reads this process has under way, which another caller joins instead of asking again. */
 const reading = new Map<string, Promise<StoredCatalog>>();
-
-/** Tells the person's open vault and provider screens to read again. */
-const vaultChanged = (deps: ProviderSyncDeps, userId: string) =>
-  deps.events?.publishSpaceChange?.(vaultChangesScope(userId), "vault");
 
 const isLeaseHeld = (error: unknown) => error instanceof LeaseHeldError;
 

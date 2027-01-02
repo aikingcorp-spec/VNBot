@@ -610,19 +610,19 @@ export async function checkpointComputerWorkspace(
         error.limit === "bytes" &&
         limits.maxBytes < saveLimits.maxBytes &&
         // A measured selection can exceed both budgets, even on a full staging disk.
-        (selected === undefined || selected.bytes <= saveLimits.maxBytes) &&
+        (selected?.bytes ?? error.measuredSize ?? 0) <= saveLimits.maxBytes &&
         commitStarted === undefined);
     reason = diskLimited ? "staging_full" : checkpointFailureReason(error, context.signal);
-    if (
-      record &&
-      before &&
-      error instanceof WorkspaceTooLargeError &&
-      !diskLimited &&
-      commitStarted === undefined
-    ) {
+    const limit =
+      error instanceof WorkspaceTooLargeError
+        ? error.limit
+        : error instanceof WorkspaceSaveFailedError && error.reason === "unreadable"
+          ? error.reason
+          : undefined;
+    if (record && before && limit && !diskLimited && commitStarted === undefined) {
       // The run may have grown the workspace since startup. Compare later cleanup
       // against the refused save and keep the stored reading in sync with it.
-      if (!context.signal.aborted) measured ??= await probe?.();
+      if (limit !== "unreadable" && !context.signal.aborted) measured ??= await probe?.();
       const used =
         measured?.diskUsedBytes ??
         (await record.diskReading)?.diskUsedBytes ??
@@ -630,7 +630,7 @@ export async function checkpointComputerWorkspace(
       const attemptedAt = Date.now();
       if (computer.providerRef && computer.providerRef === before.providerRef) {
         const saveLimit = {
-          limit: error.limit,
+          limit,
           ...(selected ? { selected } : {}),
           maxBytes: saveLimits.maxBytes,
           maxFiles: saveLimits.maxFiles,
@@ -638,19 +638,23 @@ export async function checkpointComputerWorkspace(
           savedAt: before.homeRevisionAt?.getTime() ?? null,
           generation: before.screenGeneration,
           disk: saveLimitDisk(computer.kind, computer.providerRef),
-          diskUsedBytes: used == null ? null : Number(used),
+          diskUsedBytes: limit === "unreadable" || used == null ? null : Number(used),
           attemptedAt,
-          retryAt: attemptedAt + SAVE_LIMIT_RETRY_MS,
+          // A permission fix does not reduce disk usage, so probe again sooner.
+          retryAt: attemptedAt + (limit === "unreadable" ? 5 * 60_000 : SAVE_LIMIT_RETRY_MS),
         };
         await bestEffort(
-          "remember oversized computer save",
+          "remember refused computer save",
           recordSaveLimit(record.prisma, {
             computerId: record.computer.id,
             kind: computer.kind,
             providerRef: computer.providerRef,
             homeRevision: before.homeRevision,
             homeRevisionAt: before.homeRevisionAt,
-            refusal: backupRefusal(error, saveLimits),
+            refusal:
+              error instanceof WorkspaceTooLargeError
+                ? backupRefusal(error, saveLimits)
+                : savedBackup,
             disk: measured ? diskUpdate(measured) : undefined,
             saveLimit,
           }),

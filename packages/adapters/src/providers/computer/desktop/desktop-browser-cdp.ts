@@ -1,6 +1,6 @@
 import type { ChildProcess } from "node:child_process";
 import { spawn } from "node:child_process";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -12,7 +12,8 @@ import type {
   PageBrowserResult,
 } from "@rakazo/adapter-kit";
 import { INVALID_BROWSER_REQUEST, SandboxRequestRejectedError } from "@rakazo/adapter-kit";
-import { abortableDelay, pollUntil } from "@rakazo/core";
+import { abortableDelay, errorMessage, pollUntil, settleWithTimeout } from "@rakazo/core";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import { bestEffort } from "@rakazo/logging";
 import { isAllowedDesktopPath } from "../../../computers/screens/desktop-sandbox-paths.js";
 import type { DomStepPlan, EvaluatedDomSnapshot } from "./desktop-browser-dom.js";
@@ -129,7 +130,7 @@ export function tokensEqual(a: string | undefined, b: string | undefined): boole
   const bufA = Buffer.from(a, "utf8");
   const bufB = Buffer.from(b, "utf8");
   if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
+  return secretEquals(bufA, bufB);
 }
 
 export interface CdpTargetInfo {
@@ -647,12 +648,10 @@ export async function runDesktopPageBrowser(
     throw new SandboxRequestRejectedError();
   } catch (error) {
     if (error instanceof SandboxRequestRejectedError) throw error;
-    const message =
-      error instanceof Error
-        ? error.message
-        : typeof error === "string"
-          ? error
-          : INVALID_BROWSER_REQUEST;
+    const message = errorMessage(
+      error,
+      typeof error === "string" ? error : INVALID_BROWSER_REQUEST,
+    );
     const state = driver.fallbackState();
     return {
       ok: false,
@@ -864,21 +863,17 @@ export async function gracefulCloseBrowserProcess(
     }
   }
   const waitMs = preferGracefulWindowClose ? 2_500 : 1_500;
-  await Promise.race([
-    exited,
-    new Promise<void>((resolve) => {
-      setTimeout(() => {
-        if (proc.exitCode === null && !proc.killed) {
-          try {
-            proc.kill("SIGKILL");
-          } catch {
-            /* ignore */
-          }
-        }
-        resolve();
-      }, waitMs).unref();
-    }),
-  ]);
+  if (
+    (await settleWithTimeout(exited, waitMs)) === "timeout" &&
+    proc.exitCode === null &&
+    !proc.killed
+  ) {
+    try {
+      proc.kill("SIGKILL");
+    } catch {
+      /* The process can exit before the signal arrives. */
+    }
+  }
 }
 
 export async function readWindowedLayoutViewport(

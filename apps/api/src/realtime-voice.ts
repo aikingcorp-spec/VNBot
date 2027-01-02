@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import {
   CHATGPT_OAUTH_PROVIDER,
   CODEX_REALTIME_VOICES,
@@ -9,7 +8,7 @@ import {
   refreshExpiredModelCredential,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { ClientRefusal } from "@rakazo/core";
+import { ClientError, ClientRefusal } from "@rakazo/core";
 import { realtimeVoiceContext } from "./realtime-voice-context.js";
 import type { RouterDeps } from "./router.js";
 
@@ -116,14 +115,14 @@ export async function connectRealtimeVoice(
     : null;
   // Only live control of the caller's own computer speaks without a bot.
   if ((!bot && (input.botId || !input.pointCredentialId)) || !preference || !credential)
-    throw new ORPCError("NOT_FOUND");
+    throw new ClientError("NOT_FOUND", "Not Found");
   if (input.credentialId && credential.id !== input.credentialId) throw changed();
   if (
     input.pointCredentialId &&
     bot &&
     (bot.userId !== actor.userId || bot.conversationMode !== "private")
   )
-    throw new ORPCError("FORBIDDEN");
+    throw new ClientError("FORBIDDEN", "Forbidden");
   if (input.pointCredentialId && credential.id !== input.pointCredentialId) throw changed();
   await refreshExpiredModelCredential(
     deps.prisma,
@@ -136,7 +135,7 @@ export async function connectRealtimeVoice(
   const secret = await deps.prisma.secret.findFirst({
     where: { id: credential.secretId, userId: actor.userId, spaceId: null },
   });
-  if (!secret) throw new ORPCError("UNAUTHORIZED");
+  if (!secret) throw new ClientError("UNAUTHORIZED", "Unauthorized");
   const parsed = parseModelSecret(await deps.secrets.load(secret.ciphertext, secret.id));
   if (parsed.kind === "oauth" && parsed.reconnectRequired)
     throw new ClientRefusal(
@@ -145,7 +144,7 @@ export async function connectRealtimeVoice(
       "VOICE_SIGN_IN_REQUIRED",
     );
   const account = linkedVoiceAccount(parsed);
-  if (!account) throw new ORPCError("BAD_REQUEST");
+  if (!account) throw new ClientError("BAD_REQUEST", "Bad Request");
   const context =
     input.pointCredentialId || !bot
       ? undefined

@@ -2,12 +2,12 @@ import type { AdapterContext, JobPublisher, SandboxProvider } from "@rakazo/adap
 import { computerControlExpireJob, computerControlExpireJobKey } from "@rakazo/adapter-kit";
 import { COMPUTER_CONTROL_LEASE_MS, RELEASED_CONTROL, stoppedComputer } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { recordComputerRunEnd } from "@rakazo/db";
+import { lockRows, recordComputerRunEnd } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { wakeRun } from "../../runs/wakeups/wake-run.js";
 import { isAbandonedLifecycleClaim } from "../computer-execution-lease.js";
 import { loadComputer } from "../computer-idle-policy.js";
-import { needsOriginalDisk } from "../computer-recovery.js";
+import { lostComputerDiskUpdate } from "../computer-recovery.js";
 import { isSandboxDamagedError, isSandboxGoneError } from "../sandbox/sandbox-errors.js";
 import { sandboxKindCapabilities } from "../sandbox/sandbox-kind-capabilities.js";
 import { toComputerRef } from "./computer-support.js";
@@ -21,6 +21,7 @@ export {
 } from "@rakazo/db";
 
 export const CONTROL_LEASE_MS = COMPUTER_CONTROL_LEASE_MS;
+const CONTROL_BOOT_DEFER_MS = 15_000;
 
 export function controlLeaseExpiresAt(now = new Date()): Date {
   return new Date(now.getTime() + CONTROL_LEASE_MS);
@@ -86,8 +87,10 @@ export async function revokeScreenControl(
     if (opts?.clearGoneRef === false) return;
     getLogger().warn(`computer ${computer.id} sandbox ${computer.providerRef} is gone`, { error });
     const stopped = await deps.prisma.$transaction(async (tx) => {
-      // Refusals preserve updatedAt, so lock before reading the recovery decision.
-      await tx.$queryRaw`SELECT id FROM computers WHERE id = ${computer.id} FOR UPDATE`;
+      const data = await lostComputerDiskUpdate(tx, computer, {
+        control: "keep",
+        markPending: sandboxKindCapabilities(computer.kind).tracksHomeBackup,
+      });
       const current = await loadComputer(tx, computer.id);
       if (
         !current ||
@@ -97,7 +100,6 @@ export async function revokeScreenControl(
         return;
       // Fence by lease + skip booting/suspending so a stale gone-cleanup cannot clobber an
       // in-flight replace/boot that still names this providerRef.
-      const tracked = sandboxKindCapabilities(current.kind).tracksHomeBackup;
       const cleared = await tx.computer.updateMany({
         where: {
           id: computer.id,
@@ -105,13 +107,7 @@ export async function revokeScreenControl(
           state: { notIn: ["booting", "suspending"] },
           ...(leaseId != null ? { controlLeaseId: leaseId } : {}),
         },
-        data: {
-          ...stoppedComputer({
-            machine: tracked || needsOriginalDisk(current) ? "kept" : "gone",
-            control: "keep",
-          }),
-          ...(tracked && { homeBackupPendingAt: new Date() }),
-        },
+        data,
       });
       return cleared.count === 1 ? current : undefined;
     });
@@ -150,7 +146,7 @@ async function stopDamagedSandboxForRevoke(
 
   const claimAt = new Date();
   const claim = await deps.prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM computers WHERE id = ${computer.id} FOR UPDATE`;
+    await lockRows(tx, { computers: computer.id });
     const current = await loadComputer(tx, computer.id);
     if (
       !current ||
@@ -217,22 +213,28 @@ async function stopDamagedSandboxForRevoke(
     `computer ${computer.id} sandbox ${computer.providerRef} is ${stopGone ? "gone" : "damaged"}`,
     { error },
   );
-  const finalized = await deps.prisma.computer.updateMany({
-    where: {
-      id: computer.id,
-      providerRef: computer.providerRef,
-      state: "suspending",
-      updatedAt: claimAt,
-    },
-    data: {
-      ...stoppedComputer({
-        machine: !stopGone || needsOriginalDisk(claim.current) ? "kept" : "gone",
-        control: "keep",
-      }),
-      // Unpark controlHolder once stopped so a retry can finish releaseUserControl if it fails.
-      ...(leaseId != null ? { controlHolder: claim.current.controlHolder } : {}),
-    },
-  });
+  const where = {
+    id: computer.id,
+    providerRef: computer.providerRef,
+    state: "suspending",
+    updatedAt: claimAt,
+  };
+  // Unpark controlHolder once stopped so a retry can finish releaseUserControl if it fails.
+  const unpark = leaseId != null ? { controlHolder: claim.current.controlHolder } : {};
+  const finalized = await (stopGone
+    ? deps.prisma.$transaction(async (tx) =>
+        tx.computer.updateMany({
+          where,
+          data: {
+            ...(await lostComputerDiskUpdate(tx, claim.current, { control: "keep" })),
+            ...unpark,
+          },
+        }),
+      )
+    : deps.prisma.computer.updateMany({
+        where,
+        data: { ...stoppedComputer({ machine: "kept", control: "keep" }), ...unpark },
+      }));
   if (finalized.count === 1) {
     await recordComputerRunEnd(deps.prisma, claim.current, stopGone ? "gone" : "stopped");
   }
@@ -344,6 +346,20 @@ export async function expireComputerControl(
     );
     return false;
   }
+  // A live Start owns the booting updatedAt stamp; defer expiry until the boot settles so
+  // marking the lease spent does not invalidate its activation or rollback writes.
+  if (
+    computer.state === "booting" &&
+    !isAbandonedLifecycleClaim(computer.updatedAt, now.getTime())
+  ) {
+    await scheduleComputerControlExpiry(
+      deps.jobs,
+      computer.id,
+      leaseId,
+      new Date(now.getTime() + CONTROL_BOOT_DEFER_MS),
+    );
+    return false;
+  }
   // Mark the lease spent so neither input nor a heartbeat revives it, but keep it on the row:
   // the bot treats the screen as the person's until the provider has stopped their input. A
   // heartbeat that renewed the lease since the read above keeps it.
@@ -352,9 +368,13 @@ export async function expireComputerControl(
       id: computer.id,
       controlLeaseId: leaseId,
       state: computer.state,
+      ...(computer.state === "booting" ? { updatedAt: computer.updatedAt } : {}),
       OR: [{ controlLeaseExpiresAt: null }, { controlLeaseExpiresAt: { lte: now } }],
     },
-    data: { controlLeaseExpiresAt: new Date(0) },
+    data: {
+      controlLeaseExpiresAt: new Date(0),
+      ...(computer.state === "booting" ? { updatedAt: computer.updatedAt } : {}),
+    },
   });
   if (claimed.count !== 1) {
     const renewed = await deps.prisma.computer.findUnique({ where: { id: computer.id } });

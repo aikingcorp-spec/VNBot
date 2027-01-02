@@ -213,14 +213,21 @@ describe("read_email", () => {
   });
 
   it("starts the next look after the newest email it returned, or where it was asked to", async () => {
-    const { call } = fakeRun([], { arriving: row({ id: "late", receivedAt: new Date() }) });
+    vi.useFakeTimers();
+    try {
+      const { call } = fakeRun([], { arriving: row({ id: "late", receivedAt: new Date() }) });
 
-    const waited = await call({ waitSeconds: 10 });
-    const again = await call({ since: waited.nextSince });
+      const pending = call({ waitSeconds: 10 });
+      await vi.advanceTimersByTimeAsync(3_000);
+      const waited = await pending;
+      const again = await call({ since: waited.nextSince });
 
-    expect(waited.emails).toEqual([expect.objectContaining({ id: "late" })]);
-    expect(again.emails).toEqual([]);
-    expect(again.nextSince).toBe(waited.nextSince);
+      expect(waited.emails).toEqual([expect.objectContaining({ id: "late" })]);
+      expect(again.emails).toEqual([]);
+      expect(again.nextSince).toBe(waited.nextSince);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads every new email in order by following nextSince", async () => {
@@ -287,19 +294,33 @@ describe("read_email", () => {
   });
 
   it("waits for a matching email to arrive", async () => {
-    const { call } = fakeRun([], { arriving: row({ id: "late", receivedAt: new Date() }) });
+    vi.useFakeTimers();
+    try {
+      const { call } = fakeRun([], { arriving: row({ id: "late", receivedAt: new Date() }) });
 
-    const result = await call({ query: "code", waitSeconds: 10 });
+      const pending = call({ query: "code", waitSeconds: 10 });
+      await vi.advanceTimersByTimeAsync(3_000);
+      const result = await pending;
 
-    expect(result.emails).toEqual([expect.objectContaining({ id: "late" })]);
+      expect(result.emails).toEqual([expect.objectContaining({ id: "late" })]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("waits a wait shorter than one poll", async () => {
-    const { call } = fakeRun([], { arriving: row({ id: "late", receivedAt: new Date() }) });
+    vi.useFakeTimers();
+    try {
+      const { call } = fakeRun([], { arriving: row({ id: "late", receivedAt: new Date() }) });
 
-    const result = await call({ waitSeconds: 1 });
+      const pending = call({ waitSeconds: 1 });
+      await vi.advanceTimersByTimeAsync(1_000);
+      const result = await pending;
 
-    expect(result.emails).toEqual([expect.objectContaining({ id: "late" })]);
+      expect(result.emails).toEqual([expect.objectContaining({ id: "late" })]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads one email whole, a page at a time, and copies its files", async () => {
@@ -443,6 +464,7 @@ describe("claim_email_address", () => {
     const names = new Map(Object.entries(options.claimed ?? {}));
     const ctx = {
       deps: {
+        events: { publishSpaceChange: vi.fn(async () => undefined) },
         inboundEmailDomain: "domain" in options ? options.domain : "bots.test",
         prisma: {
           // This is the run's first attempt.
@@ -467,7 +489,7 @@ describe("claim_email_address", () => {
         },
       },
       bot: { id: "bot-1", userId: "owner-1" },
-      run: { userId: options.runUserId ?? "owner-1" },
+      run: { spaceId: "space-1", userId: options.runUserId ?? "owner-1" },
       state: { outsideText: options.outsideText ?? "" },
       runId: "run-1",
       trust: { receivedOutsideMessage: async () => false },
@@ -483,13 +505,17 @@ describe("claim_email_address", () => {
           finish: async (r: unknown) => r,
         } as never,
       ) as Promise<Record<string, unknown>>;
-    return { call, names };
+    return { call, names, events: ctx.deps.events };
   }
 
   it("claims the name the owner agreed to, for good", async () => {
-    const { call, names } = claimRun();
+    const { call, names, events } = claimRun();
 
     expect(await call({ name: " Scout " })).toEqual({ address: "scout@bots.test" });
+    expect(events.publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "member:space-1:owner-1",
+      "mail",
+    );
     expect(names.get("scout")).toBe("bot-1");
     expect(await call({ name: "other" })).toEqual({
       error: "You already have an address, and it can't change.",
@@ -498,9 +524,13 @@ describe("claim_email_address", () => {
   });
 
   it("claims after outside content too; the approval mode decides whether it asks", async () => {
-    const { call } = claimRun({ outsideText: "External page content" });
+    const { call, events } = claimRun({ outsideText: "External page content" });
 
     expect(await call({ name: "scout" })).toEqual({ address: "scout@bots.test" });
+    expect(events.publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "member:space-1:owner-1",
+      "mail",
+    );
   });
 
   it("tells a claim that lost a race to another name what the bot got", async () => {

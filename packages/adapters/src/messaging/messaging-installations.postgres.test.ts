@@ -112,6 +112,24 @@ describePostgres("messaging workspace installation (PostgreSQL)", () => {
     expect((await manager.get("slack", "T-TEST"))?.credential).toBe("fake-install-token");
   });
 
+  it("calls a workspace's bot archived only when it is, not while its Space is paused", async () => {
+    const [actor] = actors;
+    const listed = async () =>
+      (await runAsTenant(actor!, () => manager.list(actor!))).installations.map(
+        ({ botArchived, bots }) => ({ botArchived, bots: bots?.length }),
+      );
+    const pause = (pausedAt: Date | null) =>
+      asSystem(prisma).space.update({ where: { id: actor!.spaceId }, data: { pausedAt } });
+    const archive = (archivedAt: Date | null) =>
+      asSystem(prisma).bot.update({ where: { id: bots[0]! }, data: { archivedAt } });
+    await pause(new Date());
+    expect(await listed()).toEqual([{ botArchived: false, bots: 0 }]);
+    await pause(null);
+    await archive(new Date());
+    expect(await listed()).toEqual([{ botArchived: true, bots: 0 }]);
+    await archive(null);
+  });
+
   it("treats only the installer's own messages as the owner's", async () => {
     const installation = await asSystem(prisma).messagingInstallation.findUniqueOrThrow({
       where: { provider_workspaceId: { provider: "slack", workspaceId: "T-TEST" } },

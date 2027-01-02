@@ -18,6 +18,7 @@ import {
   chatHoldsFor,
   chatMutedByDefault,
   expireStuckRun,
+  lockRows,
   runAttentionHears,
   runHoldsOwnSecrets,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -28,7 +29,7 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { wakeRun } from "../wakeups/wake-run.js";
-import { notificationChat, publishChatAlert } from "./run-notifications.js";
+import { notificationChat, publishChatAlert, readUserLocale } from "./run-notifications.js";
 
 type StuckCursor = { at: Date; id: string };
 
@@ -298,7 +299,8 @@ async function remindStuckRun(
     ),
   );
   if (!claimId) return;
-  const reminder = stuckWorkReminder(run.status, run.bot.name);
+  const locale = await readUserLocale(deps.prisma, run.userId, "waiting work user locale");
+  const reminder = stuckWorkReminder(run.status, run.bot.name, locale);
   const message = {
     kind: reminder.kind,
     title: reminder.title,
@@ -343,7 +345,7 @@ async function claimStuckReminder(
   run: StuckCandidate,
   now: Date,
 ): Promise<string | null> {
-  await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR UPDATE`;
+  await lockRows(tx, { threads: run.threadId });
   const current = await tx.run.findUnique({
     where: { id: run.id },
     select: { status: true, updatedAt: true },
@@ -399,7 +401,7 @@ async function markStuckNoticeDelivered(
   eventId: string,
   run: StuckCandidate,
 ) {
-  await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR UPDATE`;
+  await lockRows(tx, { threads: run.threadId });
   const payload = deliveredNotice(run);
   const updated = await tx.event.updateMany({
     where: { id: eventId },
@@ -518,7 +520,8 @@ async function expireOne(
   const ownerAttention = run.status !== "queued";
   const hears = await noticesEnabled(deps.prisma, run, ownerAttention);
   if (!hears) return;
-  const stopped = stuckWorkStoppedNotification(run.status, run.bot.name);
+  const locale = await readUserLocale(deps.prisma, run.userId, "stopped work user locale");
+  const stopped = stuckWorkStoppedNotification(run.status, run.bot.name, locale);
   const message = {
     kind: stopped.kind,
     title: stopped.title,

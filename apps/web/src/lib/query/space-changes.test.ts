@@ -4,7 +4,13 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("./query", () => ({ queryClient: new QueryClient() }));
 
-import { isReadChangeKind, refreshOnboardingChecklist, spaceChanged } from "./space-changes";
+import { queryClient } from "./query";
+import {
+  isReadChangeKind,
+  refreshOnboardingChecklist,
+  spaceChanged,
+  spaceSignalled,
+} from "./space-changes";
 
 const key = (...procedure: string[]) => [
   ["user:user-1", "space:space-1", ...procedure],
@@ -68,16 +74,37 @@ it("marks applied main-role reads stale after a preferences signal, but not scop
     ["user:user-1", "space:space-1", "models", "role"],
     { type: "query", input },
   ];
+  const trusted = key("trustedLinkSites", "list");
   const applied = role({ role: "main", expectedUserId: "user-1" });
   const scoped = role({ role: "main", expectedUserId: "user-1", scope: "account" });
   const bots = key("bots", "list");
-  for (const queryKey of [applied, scoped, bots]) client.setQueryData(queryKey, {});
+  for (const queryKey of [applied, scoped, bots, trusted]) client.setQueryData(queryKey, {});
 
   await spaceChanged("preferences", client);
 
+  expect(client.getQueryState(trusted)?.isInvalidated).toBe(true);
   expect(client.getQueryState(applied)?.isInvalidated).toBe(true);
   expect(client.getQueryState(scoped)?.isInvalidated).toBe(false);
   expect(client.getQueryState(bots)?.isInvalidated).toBe(false);
+});
+
+it("reads the backup offers again after a preferences signal", async () => {
+  const client = new QueryClient();
+  const backups = key("models", "backups");
+  client.setQueryData(backups, []);
+  await spaceChanged("preferences", client);
+  expect(client.getQueryState(backups)?.isInvalidated).toBe(true);
+});
+
+it.each([
+  ["spendingLimit", "get"],
+  ["paymentWallet", "status"],
+])("refreshes %s.%s after an account change", async (group, read) => {
+  const client = new QueryClient();
+  const query = key(group, read);
+  client.setQueryData(query, {});
+  await spaceChanged("preferences", client);
+  expect(client.getQueryState(query)?.isInvalidated).toBe(true);
 });
 
 it("reads the account voice again in other tabs after a preferences signal", async () => {
@@ -97,6 +124,8 @@ it("marks the MCP server list and Space access stale after a capabilities signal
   const client = new QueryClient();
   const servers = key("mcp", "servers", "list");
   const access = key("mcp", "servers", "spaceAccess");
+  const assignments = [key("mcp", "assignments", "all"), key("mcp", "assignments", "list")];
+  for (const read of assignments) client.setQueryData(read, []);
   client.setQueryData(access, {});
   const tools = key("mcp", "servers", "tools");
   client.setQueryData(servers, []);
@@ -105,6 +134,7 @@ it("marks the MCP server list and Space access stale after a capabilities signal
   await spaceChanged("capabilities", client);
 
   expect(client.getQueryState(servers)?.isInvalidated).toBe(true);
+  for (const read of assignments) expect(client.getQueryState(read)?.isInvalidated).toBe(true);
   expect(client.getQueryState(access)?.isInvalidated).toBe(true);
   expect(client.getQueryState(tools)?.isInvalidated).toBe(false);
 });
@@ -343,4 +373,109 @@ it("stops asking about the button guide once there is nothing to offer", async (
   await spaceChanged("runs", client);
   await spaceChanged("preferences", client);
   expect(client.getQueryState(guide)?.isInvalidated).toBe(false);
+});
+
+it.each(["runs", "integrations"] as const)(
+  "shows a new message in an open customer chat after %s",
+  async (kind) => {
+    const client = new QueryClient();
+    const messages = [
+      ["user:u", "space:s", "messaging", "customers", "messages"],
+      { type: "infinite", input: { chatId: "buyer" } },
+    ];
+    const open = new QueryObserver(client, {
+      queryKey: messages,
+      staleTime: Infinity,
+      initialData: { pages: [{ messages: ["Hello"] }] },
+      queryFn: async () => ({ pages: [{ messages: ["Hello", "Is it available?"] }] }),
+    });
+    const stop = open.subscribe(() => {});
+    const list = key("messaging", "customers", "list");
+    const actions = key("messaging", "customers", "actions");
+    const channels = key("messaging", "customers", "channels");
+    const zalo = key("messaging", "zalo", "list");
+    const other = key("messaging", "identities", "list");
+    for (const read of [list, actions, channels, zalo, other]) client.setQueryData(read, []);
+    let focused = false;
+    vi.stubGlobal("document", { visibilityState: "visible", hasFocus: () => focused });
+    await spaceChanged(kind, client);
+    // Nobody is looking, and reading the chat would mark it read.
+    expect(open.getCurrentResult().data?.pages[0]?.messages).toEqual(["Hello"]);
+    focused = true;
+    await spaceChanged(kind, client);
+    vi.unstubAllGlobals();
+    expect(open.getCurrentResult().data?.pages[0]?.messages).toEqual(["Hello", "Is it available?"]);
+    for (const read of [list, actions])
+      expect(client.getQueryState(read)?.isInvalidated).toBe(true);
+    for (const read of [channels, zalo])
+      expect(client.getQueryState(read)?.isInvalidated).toBe(kind === "integrations");
+    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+    stop();
+    client.clear();
+  },
+);
+
+it("keeps reading a shop whose customers write faster than it can be read", async () => {
+  vi.useFakeTimers();
+  let written = 0;
+  let cancelled = 0;
+  const read = vi.fn(async ({ signal }: { signal: AbortSignal }) => {
+    signal.addEventListener("abort", () => cancelled++);
+    const seen = written;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return seen;
+  });
+  const seen: unknown[] = [];
+  const observer = new QueryObserver(queryClient, {
+    queryKey: key("messaging", "customers", "list"),
+    queryFn: read,
+  });
+  const stop = observer.subscribe(({ data }) => seen.push(data));
+  try {
+    // Fifty messages in five seconds, each over before the read that it starts could be.
+    for (; written < 50; written++) {
+      void spaceSignalled("integrations");
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    const during = Math.max(...seen.map(Number).filter(Number.isFinite));
+    expect(during).toBeGreaterThan(20);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(observer.getCurrentResult().data).toBe(50);
+    expect(cancelled).toBe(0);
+    expect(read.mock.calls.length).toBeLessThan(10);
+  } finally {
+    stop();
+    queryClient.clear();
+    vi.useRealTimers();
+  }
+});
+
+it("matches the whole procedure below the session and Space", async () => {
+  const client = new QueryClient();
+  const direct = key("connections", "list");
+  const nested = key("messaging", "connections", "list");
+  for (const read of [direct, nested]) client.setQueryData(read, []);
+  await spaceChanged("integrations", client);
+  expect(client.getQueryState(direct)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(nested)?.isInvalidated).toBe(false);
+});
+
+it("refreshes installed plugins without refreshing a plain catalog", async () => {
+  const client = new QueryClient();
+  const catalog = key("connections", "catalog"),
+    plugins = [...catalog, "integrations"];
+  for (const read of [catalog, plugins]) client.setQueryData(read, {});
+  await spaceChanged("capabilities", client);
+  expect(client.getQueryState(plugins)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(catalog)?.isInvalidated).toBe(false);
+});
+
+it("refreshes the waiting cards without rereading run history on connector removal", async () => {
+  const client = new QueryClient();
+  const dashboard = key("dashboard", "list");
+  const runs = key("runs", "list");
+  for (const queryKey of [dashboard, runs]) client.setQueryData(queryKey, []);
+  await spaceChanged("dashboard", client);
+  expect(client.getQueryState(dashboard)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(runs)?.isInvalidated).toBe(false);
 });

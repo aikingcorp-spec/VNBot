@@ -28,11 +28,13 @@ import { Notice } from "../../../components/Notice";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { useQueryUserId, useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useAppRail } from "../../shell/app-rail";
+import { BotChanged } from "./shop/bot-changed";
 import { ShopCare } from "./shop/care";
 import { useChannelNames } from "./shop/channel-names";
 import type { ReplyDraft } from "./shop/customer-chats";
 import { CustomerChats } from "./shop/customer-chats";
 import { ShopPages } from "./shop/pages";
+import { shopAnswering, waitingCount } from "./shop/shop-status";
 import { ShopTour, shopTourSeen } from "./shop/shop-tour";
 import type { Answer } from "./shop/today";
 import { ShopToday } from "./shop/today";
@@ -61,9 +63,8 @@ export function ShopPage() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [drafts, setDrafts] = useState<Record<string, ReplyDraft>>({});
   const nameOf = useChannelNames(channels.data ?? []);
-  const editable = channels.data?.filter((channel) => channel.canEditCare) ?? [];
-  const silent = editable.filter(({ care }) => care.replies === "off");
-  const answering = silent.length < editable.length;
+  const { editable, silent, answering, allOff } = shopAnswering(channels.data ?? []);
+  const off = silent.filter(({ botChanged }) => !botChanged);
   const answer = useSave({
     save: (on: boolean, client) => client.messaging.customers.setAnswering({ on }),
     write: (saved, _, set) => set(queries.messaging.customers.channels.queryKey(), () => saved),
@@ -75,7 +76,7 @@ export function ShopPage() {
       ),
     failed: t`Could not save`,
   });
-  const waiting = actions.data?.filter(({ status }) => status === "pending").length ?? 0;
+  const waiting = waitingCount(actions.data ?? []);
   const chatId = params.get("chat");
   const asked = TABS.find(
     (name) => name === params.get("tab") && (name !== "care" || editable.length > 0),
@@ -154,10 +155,15 @@ export function ShopPage() {
           </Field>
         ) : null}
       </header>
-      {silent.length ? (
+      {silent
+        .filter(({ botChanged, connected }) => botChanged && connected)
+        .map((channel) => (
+          <BotChanged key={channel.id} channel={channel} name={nameOf(channel)} />
+        ))}
+      {off.length ? (
         <Notice tone="warning" className="mx-4 mt-4">
-          {answering ? (
-            <Trans>The bot is off only on: {silent.map(nameOf).join(", ")}.</Trans>
+          {!allOff ? (
+            <Trans>The bot is off only on: {off.map(nameOf).join(", ")}.</Trans>
           ) : (
             <Trans>The bot is off and answers no customers. You answer them yourself.</Trans>
           )}{" "}
@@ -175,7 +181,7 @@ export function ShopPage() {
         <div className="grid flex-1 place-items-center">
           <Spinner className="size-5" aria-label={t`Loading your shop…`} />
         </div>
-      ) : channels.isError ? (
+      ) : channels.isLoadingError ? (
         <p role="alert" className="p-6 text-body text-muted-foreground">
           <Trans>Could not load your shop right now.</Trans>{" "}
           <Button variant="link" size="xs" onClick={() => void channels.refetch()}>

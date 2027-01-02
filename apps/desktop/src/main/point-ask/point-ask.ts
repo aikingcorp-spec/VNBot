@@ -14,10 +14,11 @@ import {
   screen,
   systemPreferences,
 } from "electron";
+import { desktopBot } from "../desktop-bot.js";
 import { appWindowTargets, desktop, pointAskTarget, pointAskWindow } from "../desktop-state.js";
 import { t } from "../i18n.js";
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
-import { desktopBot, registerDesktopTrayQuickAsk } from "../system/tray-quick-ask.js";
+import { registerDesktopTrayQuickAsk } from "../system/tray-quick-ask.js";
 import type { ScreenPermissionApi } from "../this-computer/host-screen.js";
 import { sessionLoading } from "../windows/app-window.js";
 import { navigateWindowToDeepLink } from "../windows/deep-link.js";
@@ -163,19 +164,19 @@ function registerPointAsk(deps: {
         .filter((win) => win.isVisible() && !win.isMinimized())
         .map((win) => win.getBounds()),
     pointer: () => screen.getCursorScreenPoint(),
-    async confirmLive(app, standalone, owner, consent) {
+    async confirmLive(app, standalone, owner, consent, drivePlatform) {
+      const wholeScreen = drivePlatform !== undefined;
       const win = panel();
       if (!win || win.isDestroyed() || !win.isVisible()) return false;
       const target = pointAskTarget();
       if (!target || !liveDeviceId(target.url)) return false;
-      const wholeScreen = platform === "win32";
       const names = consent?.recipients.map((r) => r.name).join(", ") || t("your voice provider");
       const { key, remembered } = liveApproval(
         prefs,
         new URL(target.url).origin,
         owner,
         standalone ? consent : undefined,
-        wholeScreen,
+        drivePlatform,
       );
       if (remembered) return wholeScreen || prefs.handsFree ? "handsFree" : true;
       const { response, checkboxChecked } = await dialog.showMessageBox(win, {
@@ -195,7 +196,14 @@ function registerPointAsk(deps: {
               "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.",
             ) +
             "\n\n" +
-            t("{provider} may receive your audio and images of your screen.", { provider: names })
+            (supportsLocalSpeech && prefs.localSpeech
+              ? t(
+                  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.",
+                  { provider: names },
+                )
+              : t("{provider} may receive your audio and images of your screen.", {
+                  provider: names,
+                }))
           : (standalone && supportsLocalSpeech && prefs.localSpeech
               ? t(
                   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.",
@@ -439,7 +447,8 @@ function registerPointAsk(deps: {
   handleIpc("desktop.pointAsk.shareWindow", (_event, id, enabled, consent) => {
     if (consent === undefined) return point.shareWindow(id, enabled);
     const parsed = LiveConsentSchema.safeParse(consent);
-    if (parsed.success) return point.shareWindow(id, enabled, parsed.data);
+    if (!parsed.success) throw new Error("Invalid Live control consent.");
+    return point.shareWindow(id, enabled, parsed.data);
   });
   handleIpc("desktop.pointAsk.highlight", (_event, id, label, window) =>
     point.highlight(id, label, window),

@@ -84,10 +84,12 @@ describePostgres("bot email addresses (PostgreSQL)", () => {
       address: null,
     });
     await expect(botEmailAddress(system, undefined, first.id)).resolves.toBeNull();
+    const changed = vi.fn(async () => {});
     const [a, b] = await Promise.allSettled([
-      claimBotEmailAddress(system, DOMAIN, first.id, scout),
-      claimBotEmailAddress(system, DOMAIN, first.id, scout),
+      claimBotEmailAddress(system, DOMAIN, first.id, scout, changed),
+      claimBotEmailAddress(system, DOMAIN, first.id, scout, changed),
     ]);
+    expect(changed).toHaveBeenCalledOnce();
     expect(a).toMatchObject({ status: "fulfilled", value: { address: `${scout}@${DOMAIN}` } });
     expect(b).toMatchObject({ status: "fulfilled" });
     await expect(claimBotEmailAddress(system, DOMAIN, second.id, scout)).rejects.toThrow(

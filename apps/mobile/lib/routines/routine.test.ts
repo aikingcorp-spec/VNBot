@@ -1,6 +1,6 @@
 import type { Routine } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { routineRowDetail, routineTriggerRows } from "./routine.js";
+import { newRoutineTimeZone, routineRowDetail, routineTriggerRows } from "./routine.js";
 
 function routine(partial: Partial<Routine>): Routine {
   return {
@@ -80,6 +80,30 @@ describe("routineTriggerRows", () => {
 });
 
 describe("routineRowDetail", () => {
+  it("keeps the timer, delay and teammate alongside group notices", () => {
+    const runsAs = { name: "Mai", isViewer: false };
+    const base = { runsAs, crons: ["0 9 * * *"], scheduleDelayed: true };
+    for (const row of [
+      routine({ ...base, groupPosting: true }),
+      routine({ ...base, reason: "group_permission" }),
+    ]) {
+      const detail = routineRowDetail(row, "UTC");
+      expect(detail).toContain("9:00");
+      expect(detail).toContain("Schedule delayed");
+      expect(detail).toContain("Mai");
+      expect(detail.toLowerCase()).toContain("group posts");
+    }
+    expect(routineRowDetail(routine({ ...base, reason: "creator_access" }), "UTC")).toContain(
+      "Mai",
+    );
+  });
+  it("replaces the timer with the access problem and warns about a group switch", () => {
+    const row = routine({ reason: "creator_access", groupPosting: true, crons: ["0 9 * * *"] });
+    const detail = routineRowDetail(row, "UTC");
+    expect(detail).toContain("creator");
+    expect(detail).toContain("group posts");
+    expect(detail).not.toContain("9:00");
+  });
   it("says until when the routine ends", () => {
     const year = new Date().getUTCFullYear();
     expect(
@@ -131,5 +155,18 @@ describe("routineRowDetail", () => {
     expect(row({ name: "Riley", isViewer: true })).toBe("Weekdays at 8:30 AM");
     expect(row(null)).toBe("Weekdays at 8:30 AM");
     expect(row(undefined)).toBe("Weekdays at 8:30 AM");
+  });
+});
+
+describe("newRoutineTimeZone", () => {
+  it("starts a new routine in the account's zone, not the travelling phone's", () => {
+    expect(newRoutineTimeZone("Asia/Singapore", "Asia/Tokyo")).toBe("Asia/Singapore");
+  });
+
+  it("falls back to the device zone when the account has none", () => {
+    expect(newRoutineTimeZone(null, "Asia/Tokyo")).toBe("Asia/Tokyo");
+    expect(newRoutineTimeZone(undefined, "Asia/Tokyo")).toBe("Asia/Tokyo");
+    expect(newRoutineTimeZone("  ", "Asia/Tokyo")).toBe("Asia/Tokyo");
+    expect(newRoutineTimeZone(null, null)).toBe("UTC");
   });
 });

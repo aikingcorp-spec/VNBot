@@ -2,8 +2,7 @@ import { createHmac } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
 import type { AttachmentTransport } from "@chat-adapter/shared";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import { uploadSizeFromEnv } from "@rakazo/core";
+import { ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatSdkMessagingSurface } from "../../../messaging/chat-sdk-surface.js";
 import {
@@ -25,7 +24,7 @@ function surface() {
         whatsappVerifyToken: "fake-verify-token",
         whatsappApiUrl: undefined,
         whatsappBotUsername: undefined,
-        whatsappMediaMaxBytes: ATTACHMENT_MAX_BYTES,
+        whatsappMediaMaxBytes: ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES,
       },
       {},
     ),
@@ -184,11 +183,12 @@ function lookup(url: string | null = mediaUrl) {
   return fetch;
 }
 
+const ONE_MIB_CHUNK = Buffer.alloc(MiB, 7);
+
 function body(bytes: number, options: { status?: number; headers?: Record<string, string> } = {}) {
-  const content = Buffer.alloc(bytes, 7);
   const chunks: Buffer[] = [];
-  for (let offset = 0; offset < content.length; offset += MiB) {
-    chunks.push(content.subarray(offset, offset + MiB));
+  for (let remaining = bytes; remaining > 0; remaining -= MiB) {
+    chunks.push(remaining >= MiB ? ONE_MIB_CHUNK : ONE_MIB_CHUNK.subarray(0, remaining));
   }
   return Object.assign(Readable.from(chunks), {
     statusCode: options.status ?? 200,
@@ -231,13 +231,14 @@ describe("WhatsApp inbound file downloads", () => {
   );
 
   it("holds files to the default upload limit when none is set", async () => {
-    const limit = uploadSizeFromEnv({});
     lookup();
     const whatsapp = downloader();
-    await expect(whatsapp.downloadMedia("media-1", serves(limit))).resolves.toBe(limit);
-    await expect(whatsapp.downloadMedia("media-1", serves(limit + 1, false))).rejects.toThrow(
-      "Attachment exceeds the download limit",
-    );
+    await expect(
+      whatsapp.downloadMedia("media-1", serves(ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES)),
+    ).resolves.toBe(ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES);
+    await expect(
+      whatsapp.downloadMedia("media-1", serves(ATTACHMENT_SINGLE_UPLOAD_MAX_BYTES + 1, false)),
+    ).rejects.toThrow("Attachment exceeds the download limit");
   });
 
   it.each([

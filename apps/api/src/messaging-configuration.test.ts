@@ -1,12 +1,13 @@
 import type { InferRouterInitialContext } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
+import type { RPCHandler } from "@orpc/server/fetch";
 import { EncryptedSecretStore, MessagingConnectionRuntime } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
-import { createRouter } from "./router-test-support.js";
+import type { createRouter } from "./router-test-support.js";
+import { appHandler } from "./router-test-support.js";
 
 const OWNER = "user-owner";
 const MEMBER = "user-member";
@@ -85,7 +86,7 @@ function createRuntime(behavior: "ok" | "unauthorized" = "ok") {
       },
     },
     member: { findFirst: async () => ({ userId: OWNER, role: "owner" }) },
-    space: { findFirst: spaceFind },
+    space: { findFirst: spaceFind, findUnique: async () => ({ pausedAt: null }) },
     spaceMember: { findMany: async () => [{ userId: MEMBER, spaceId: "space-member" }] },
   } as unknown as PrismaClient;
   const secrets = new EncryptedSecretStore("0123456789abcdef0123456789abcdef");
@@ -114,7 +115,7 @@ function createRuntime(behavior: "ok" | "unauthorized" = "ok") {
   return {
     runtime,
     spaceFind,
-    handler: new RPCHandler(createRouter(deps)),
+    handler: appHandler(deps),
   };
 }
 
@@ -165,7 +166,7 @@ it("returns the saved connection to the machine owner without the token", async 
   expect(listed.text).not.toContain(TOKEN);
 });
 
-it("denies a member and a member who owns a personal space", async () => {
+it("lets only the computer's owner change or see the chat app keys", async () => {
   const { runtime, handler, spaceFind } = createRuntime();
   await runtime.start();
   const member = await call(handler, MEMBER, "messaging/configuration/set", {
@@ -176,7 +177,9 @@ it("denies a member and a member who owns a personal space", async () => {
   expect(member.text).not.toContain(TOKEN);
   expect(spaceFind).not.toHaveBeenCalled();
   const ownerSpace = await call(handler, MEMBER, "messaging/configuration/list");
-  expect(ownerSpace.status).toBe(403);
+  expect(ownerSpace.status).toBe(200);
+  expect(ownerSpace.text).toContain('"canManage":false');
+  expect(ownerSpace.text).toContain('"connections":[]');
   expect(ownerSpace.text).not.toContain(TOKEN);
 });
 

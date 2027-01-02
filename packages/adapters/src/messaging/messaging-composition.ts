@@ -1,5 +1,5 @@
 import type { MessagingSurface, SecretStore } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { SlackInstallProvider } from "../providers/messaging/slack/slack-install-provider.js";
 import type { SecretCleanupDeps } from "../secrets/secret-cleanup.js";
 import { InstalledMessagingSurface } from "./installed-messaging-surface.js";
@@ -16,6 +16,7 @@ export function installedMessaging(
   },
   fallback: MessagingSurface | undefined,
   cleanupJobs: SecretCleanupDeps["jobs"],
+  events?: Pick<ThreadEvents, "publishSpaceChange">,
 ): { messaging: MessagingSurface | undefined; installations: MessagingInstallations | undefined } {
   if (
     (config.slackClientId || config.slackClientSecret) &&
@@ -40,7 +41,7 @@ export function installedMessaging(
     signingSecret: config.slackSigningSecret,
     redirectUri: new URL("/api/v1/messaging/install/slack/callback", config.apiUrl).toString(),
   });
-  const installations = new MessagingInstallations(prisma, secrets, provider, cleanupJobs);
+  const installations = new MessagingInstallations(prisma, secrets, provider, cleanupJobs, events);
   return {
     messaging: new InstalledMessagingSurface(installations, provider, fallback),
     installations,

@@ -43,6 +43,38 @@ describe("composerModelChip", () => {
     ).toEqual({ label: "Smart", thinking: "High" });
   });
 
+  it("names the AI that answers while the bot's own has no connection, and says why", () => {
+    expect(
+      composerModelChip(
+        { modelProvider: "gone", modelId: "own-model", thinkingLevel: "high" },
+        {
+          ...me,
+          defaultModel: "smart",
+          unconnectedBotModels: [{ provider: "gone", modelId: "own-model", status: "missing" }],
+        },
+        catalog,
+        credentials,
+      ),
+    ).toMatchObject({
+      label: "Smart",
+      note: expect.stringContaining("This bot uses Smart for now"),
+    });
+  });
+
+  it("asks for a model when the bot's connection is unavailable", () => {
+    expect(
+      composerModelChip(
+        { modelProvider: "acme", modelId: "smart", modelConnectionUnavailable: true },
+        me,
+        catalog,
+        credentials,
+      ),
+    ).toMatchObject({
+      label: "Choose a model",
+      note: expect.stringContaining("This bot can’t answer"),
+    });
+  });
+
   it("still names the Space default's model with nothing connected", () => {
     expect(composerModelChip({}, me, catalog, [])).toEqual({ label: "Fast" });
   });
@@ -70,7 +102,7 @@ it("offers a connected backup for an editable bot when the picker is enabled", (
   function Backup() {
     return useComposerModel("bot", profile, true)?.backup?.label ?? null;
   }
-  function renderBackup(canEdit: boolean) {
+  function renderBackup(canEdit: boolean, isFetching = false) {
     for (const data of [
       { canEdit },
       catalog,
@@ -81,11 +113,15 @@ it("offers a connected backup for an editable bot when the picker is enabled", (
         { provider: "acme", modelId: "smart" },
       ],
     ]) {
-      vi.mocked(useScreenQuery).mockReturnValueOnce({ data } as ReturnType<typeof useScreenQuery>);
+      vi.mocked(useScreenQuery).mockReturnValueOnce({ data, isFetching } as ReturnType<
+        typeof useScreenQuery
+      >);
     }
     return renderToStaticMarkup(createElement(Backup));
   }
 
   expect(renderBackup(false)).toBe("");
   expect(renderBackup(true)).toBe("Smart");
+  // A list on its way may no longer hold the backup, so there is no button meanwhile.
+  expect(renderBackup(true, true)).toBe("");
 });

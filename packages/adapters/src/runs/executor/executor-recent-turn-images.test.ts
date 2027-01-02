@@ -29,6 +29,8 @@ type RunHooks = {
   /** The model lists the computer's files before answering, which starts the computer. */
   useComputer?: boolean;
   trigger?: string;
+  /** Left on the run by an earlier attempt's backup, before it waited for the main model. */
+  backupReason?: string;
   sourceMessageId?: string;
   /** A reply bound to this run as steering, claimed before any tool runs. */
   steeringBlocks?: MessageBlock[];
@@ -115,6 +117,7 @@ async function runWithModel(
     status: "queued",
     trigger: hooks?.trigger ?? "user",
     sourceMessageId: hooks?.sourceMessageId ?? null,
+    backupReason: hooks?.backupReason ?? null,
     leaseFence: 0,
   };
   const get = vi.fn(async () => new Uint8Array([1, 2, 3, 4]));
@@ -700,6 +703,13 @@ describe("recent turn images follow model vision", () => {
     expect(prisma.secret.findFirst).toHaveBeenCalledWith({
       where: { id: "work-secret", userId: "user-1", spaceId: null },
     });
+  });
+
+  it("forgets an earlier attempt's backup when the main model starts again", async () => {
+    const { run } = await runWithModel(TEXT_ONLY_MODEL, undefined, false, false, true, {
+      backupReason: "limit",
+    });
+    expect(run).toMatchObject({ modelId: TEXT_ONLY_MODEL, backupReason: null });
   });
 
   it("persists the switched model against the current run lease", async () => {

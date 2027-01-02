@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { randomBytes, timingSafeEqual } from "node:crypto";
+
+import { randomBytes } from "node:crypto";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { ClientError } from "@rakazo/core";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { PrismaClient, TrialDevice } from "@rakazo/db";
 import { runAsSystem, securityRequestCaller, trialKey } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -26,7 +28,7 @@ function readMark(cookie: string | undefined) {
   const [, id, timestamp, signature] = match;
   if (!id || !timestamp || !signature) return;
   const expected = trialKey("mark", `${id}.${timestamp}`);
-  if (timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expected, "hex")))
+  if (secretEquals(Buffer.from(signature, "hex"), Buffer.from(expected, "hex")))
     return { id, issuedAt: Number(timestamp) };
 }
 

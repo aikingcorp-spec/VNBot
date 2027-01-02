@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import {
@@ -10,16 +9,6 @@ import {
 } from "../helpers/helpers";
 
 type BotRow = { id: string; name: string; modelProvider: string | null; modelId: string | null };
-
-async function enableComposerModelPicker(page: Page) {
-  const settings = await openUserSettings(page);
-  await expect(settings.getByRole("heading", { name: "Chat", exact: true })).toBeVisible();
-  const toggle = settings.getByTestId("composer-model-picker-toggle");
-  await expect(toggle).not.toBeChecked();
-  await toggle.click();
-  await expect(toggle).toBeChecked();
-  return toggle;
-}
 
 test("a missing model opens Models in account Settings from chat", async ({ page }, testInfo) => {
   await signup(page, `composer-connect-${Date.now()}@rakazo.test`, "password12", "Connect Model");
@@ -72,10 +61,6 @@ test("opens bot model settings when the inline picker cannot load", async ({ pag
   await completeOnboarding(page);
   await page.waitForURL(/\/app\/[^/]+$/);
   const chat = page.url();
-  const settings = await openUserSettings(page);
-  const toggle = settings.getByTestId("composer-model-picker-toggle");
-  await toggle.click();
-  await expect(toggle).toBeChecked();
 
   // Fail only the picker request, including the automatic reload after a chunk failure.
   const picker = /\/composer-model-picker(?:-[\w-]+\.js|\.tsx)(?:\?.*)?$/;
@@ -95,7 +80,7 @@ test("opens bot model settings when the inline picker cannot load", async ({ pag
   await expect(draft).toHaveValue("Keep this draft");
 });
 
-test("the chat's model can be changed from the message box once turned on", async ({
+test("the chat's model can be changed from the message box by default and toggled off", async ({
   page,
 }, testInfo) => {
   const stamp = Date.now();
@@ -133,15 +118,21 @@ test("the chat's model can be changed from the message box once turned on", asyn
 
   const composer = page.getByTestId("composer-bar");
   await expect(composer).toBeVisible();
-  // Off by default.
-  await expect(composer.getByRole("button", { name: /^Model/ })).toHaveCount(0);
+  // On by default.
+  const picker = composer.getByRole("button", { name: /^Model/ });
+  await expect(picker).toBeVisible();
 
-  const toggle = await enableComposerModelPicker(page);
+  const settings = await openUserSettings(page);
+  const toggle = settings.getByTestId("composer-model-picker-toggle");
+  await expect(toggle).toBeChecked();
   await toggle.scrollIntoViewIfNeeded();
   await captureScreenshot(page, testInfo, "composer-model-picker-setting");
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
 
   await page.goto(`/app/${botId}`);
-  const picker = composer.getByRole("button", { name: /^Model/ });
   await expect(picker).toBeVisible();
   await captureScreenshot(page, testInfo, "composer-model-picker");
   // Hovering names the keys that open the list and step its thinking.
@@ -200,7 +191,6 @@ test("the message box lists each model's newest version first", async ({ page },
     }),
   );
 
-  await enableComposerModelPicker(page);
   await page.goto(`/app/${botId}`);
   const picker = page.getByTestId("composer-bar").getByRole("button", { name: /^Model/ });
   await expect(picker).toBeVisible();
@@ -249,10 +239,6 @@ test("the message box lists each connection of a provider on its own", async ({
     await route.fulfill({ json: { json: { ...bot, ...sent } } });
   });
 
-  const settings = await openUserSettings(page);
-  const toggle = settings.getByTestId("composer-model-picker-toggle");
-  await toggle.click();
-  await expect(toggle).toBeChecked();
   await page.goto(`/app/${botId}`);
   const picker = page.getByTestId("composer-bar").getByRole("button", { name: /^Model/ });
   await picker.click();

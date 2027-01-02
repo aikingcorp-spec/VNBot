@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { DESKTOP_DOWNLOAD_URL } from "@rakazo/contracts";
+import { cancelResponseBody } from "@rakazo/core";
 
 /** Public half of the key the release workflow signs Linux AppImages with. */
 export const LINUX_UPDATE_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
@@ -109,15 +110,15 @@ export async function fetchLinuxUpdateSignature(
     throw new SignatureUnreachableError({ cause: error });
   }
   if (response.status === 404 || (response.ok && response.body === null)) {
-    await response.body?.cancel();
+    cancelResponseBody(response);
     throw new Error("Linux update signature is missing.");
   }
   if (!response.ok || response.body === null) {
-    await response.body?.cancel();
+    cancelResponseBody(response);
     throw new SignatureUnreachableError({ status: response.status });
   }
   if (Number(response.headers.get("content-length") ?? 0) > MAX_SIGNATURE_BYTES) {
-    await response.body.cancel();
+    cancelResponseBody(response);
     throw new Error("Linux update signature is too large.");
   }
   const chunks: Uint8Array[] = [];

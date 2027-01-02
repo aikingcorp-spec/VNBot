@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+
+import { createHash, randomUUID } from "node:crypto";
 import type { JobPublisher, RealtimeFanout, SecretStore } from "@rakazo/adapter-kit";
 import type {
   Actor,
@@ -20,16 +21,19 @@ import {
   ZaloWaySchema,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { mintToken } from "@rakazo/core/node/opaque-token";
 import type { HeldLease, MessagingInstallation, Prisma, PrismaClient } from "@rakazo/db";
 import {
   accountDeactivated,
   assertLeaseHeld,
   isSpaceOwner,
   moveCustomerActions,
+  personalZaloOf,
   publishSpaceChange,
   requireSpaceOwner,
   runAsSystem,
   spaceChannelPlan,
+  zaloPlanHolds,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import {
@@ -54,6 +58,8 @@ export type ChannelDeps = {
   remoteOrigin?: () => string | undefined;
 };
 export type Row = MessagingInstallation;
+type ConnectionRow = Row & { bot: { archivedAt: Date | null } };
+const withBot = { bot: { select: { archivedAt: true } } } as const;
 const unavailable = () => new ClientError("NOT_FOUND", "Connection not found");
 const identity = (actor: Pick<Actor, "userId" | "spaceId">) => ({
   userId: actor.userId,
@@ -61,10 +67,6 @@ const identity = (actor: Pick<Actor, "userId" | "spaceId">) => ({
 });
 export function businessScope(row: Pick<Row, "id" | "spaceId" | "userId">) {
   return { provider, workspaceId: `biz:${row.id}`, ...identity(row) };
-}
-/** Every personal account the plan of one organization carries. */
-function personalOf(organizationId: string) {
-  return { provider, channelWay: "personal", space: { organizationId } };
 }
 function publicAddress(value: string | undefined) {
   const url = value ? URL.parse(value) : null;
@@ -112,19 +114,7 @@ export class ZaloConnections {
   }
   /** Why the plan does not carry this connection now, if it does not. */
   private async held(row: Row): Promise<ZaloError | null> {
-    return runAsSystem("check the plan of a channel", async () => {
-      const { prisma } = this.deps;
-      const plan = await spaceChannelPlan(prisma, row.spaceId);
-      if (plan.ended) return "plan_ended";
-      if (row.channelWay !== "personal" || plan.personalZalo === undefined) return null;
-      const first = await prisma.messagingInstallation.findMany({
-        where: personalOf(plan.organizationId),
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        take: plan.personalZalo,
-        select: { id: true },
-      });
-      return first.some(({ id }) => id === row.id) ? null : "plan_limit";
-    });
+    return (await zaloPlanHolds(this.deps.prisma, row.spaceId, [row])).get(row.id) ?? null;
   }
   /** What stops this Space from connecting one more. */
   private async refusal(spaceId: string, way: ZaloWay): Promise<ZaloError | null> {
@@ -135,7 +125,7 @@ export class ZaloConnections {
       if (plan.ended) return "plan_ended";
       if (way !== "personal" || plan.personalZalo === undefined) return null;
       const used = await prisma.messagingInstallation.count({
-        where: personalOf(plan.organizationId),
+        where: personalZaloOf(plan.organizationId),
       });
       return used >= plan.personalZalo ? "plan_limit" : null;
     });
@@ -273,6 +263,7 @@ export class ZaloConnections {
     await requireSpaceOwner(this.deps.prisma, actor);
     const row = await this.deps.prisma.messagingInstallation.findFirst({
       where: { id, provider, ...identity(actor) },
+      include: withBot,
     });
     if (!row) throw unavailable();
     return row;
@@ -289,10 +280,12 @@ export class ZaloConnections {
     });
     if (!bot) throw new ClientError("NOT_FOUND", "Bot not found");
   }
-  private async dto(row: Row): Promise<ZaloConnection> {
+  private async dto(row: ConnectionRow, planHold?: ZaloError | null): Promise<ZaloConnection> {
     const webhookUrl = row.channelWay === "oa" ? this.address(row.id) : undefined;
     const callbackUrl = webhookUrl;
-    const held = await this.held(row);
+    const held =
+      (planHold === undefined ? await this.held(row) : planHold) ??
+      (row.bot.archivedAt ? "bot_archived" : null);
     return ZaloConnectionSchema.parse({
       id: row.id,
       way: row.channelWay,
@@ -325,14 +318,16 @@ export class ZaloConnections {
     });
     const rows = await prisma.messagingInstallation.findMany({
       where: { ...identity(actor), provider },
+      include: withBot,
       orderBy: { createdAt: "asc" },
     });
+    const held = await zaloPlanHolds(prisma, actor.spaceId, rows);
     return {
       canManage,
       ways,
       edition,
       bots,
-      connections: await Promise.all(rows.map((row) => this.dto(row))),
+      connections: await Promise.all(rows.map((row) => this.dto(row, held.get(row.id) ?? null))),
     };
   }
   async begin(
@@ -350,10 +345,11 @@ export class ZaloConnections {
     const id = randomUUID();
     const scope = { id, ...identity(actor) };
     const ciphertext = await this.seal(scope, Credentials.parse({ way, audience }));
-    let row: Row;
+    let row: ConnectionRow;
     try {
       row = await this.deps.prisma.$transaction(async (tx) => {
         const created = await tx.messagingInstallation.create({
+          include: withBot,
           data: {
             ...scope,
             botId,
@@ -393,8 +389,8 @@ export class ZaloConnections {
             appId: input.appId,
             appSecret: input.appSecret,
             oaSecret: input.oaSecret,
-            verifier: randomBytes(32).toString("base64url"),
-            state: randomBytes(32).toString("base64url"),
+            verifier: mintToken(),
+            state: mintToken(),
             deadline: Date.now() + 600000,
           },
       input.way === "bot" ? "starting" : "setup",

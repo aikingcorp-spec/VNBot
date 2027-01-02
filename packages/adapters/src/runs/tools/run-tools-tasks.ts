@@ -96,6 +96,7 @@ export const taskTools: ToolHandlers = {
   async task_catalog(ctx) {
     const { deps, run, bot, thread } = ctx;
     return taskCatalogFromTool(deps, {
+      botScope: bot,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -322,6 +323,7 @@ export const taskTools: ToolHandlers = {
         ctx.tools.builtins.some(({ name }) => name === "shell")
         ? (found) => installSkillOnComputer(ctx, call, found)
         : undefined,
+      ctx.bot,
     );
     if (skill.source !== "builtin" || skill.name !== "VNBot") return skill;
     const kind = ctx.computer.kind;
@@ -361,6 +363,7 @@ export const taskTools: ToolHandlers = {
         file_content: args.file_content !== undefined ? String(args.file_content) : undefined,
       },
       deps.events,
+      ctx.bot,
     );
     if (
       args.action === "create" &&
@@ -395,6 +398,8 @@ export const taskTools: ToolHandlers = {
           name: args.name ? String(args.name) : undefined,
           skillId: args.skillId ? String(args.skillId) : undefined,
         },
+        ctx.bot,
+        deps.events,
       ),
     );
   },

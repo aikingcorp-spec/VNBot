@@ -216,6 +216,26 @@ it.each([
   },
 );
 
+it.each([{ refunded: true }, { appliedToUpgrade: true }])(
+  "does not promise a replaced or refunded renewal %o",
+  async (flags) => {
+    mocks.getOrder.mockResolvedValueOnce({
+      ...pendingOrder,
+      status: "paid",
+      periodStartsAt: "2099-01-01",
+      periodEndsAt: "2099-02-01",
+      ...flags,
+    });
+    const { container, unmount } = await renderPage();
+    await vi.waitFor(() =>
+      expect(container.textContent).toContain(
+        "refunded" in flags ? "Refunded" : "went toward your upgrade",
+      ),
+    );
+    expect(container.textContent).not.toContain("2099");
+    await unmount();
+  },
+);
 it("tells a buyer who paid too much how to get it back", async () => {
   const supportUrl = "https://support.example.test/chat";
   const overpaid = { ...pendingOrder, status: "paid" as const, overpaidAmount: 299000 };
@@ -460,6 +480,22 @@ it("offers creating a replacement order without exposing expired payment instruc
   await unmount();
 });
 
+it("keeps a refunded receipt open and shows the period still covered by a later payment", async () => {
+  mocks.getOrder.mockResolvedValue({
+    ...pendingOrder,
+    status: "paid",
+    refunded: true,
+    refundedPeriodContinues: true,
+    periodEndsAt: "2099-02-01",
+  });
+  const { container, unmount } = await renderPage(
+    "/billing/pay/ord_1?next=%2Fshare%2Fbot%2Ftest-token",
+  );
+  await vi.waitFor(() => expect(container.textContent).toContain("Refunded"));
+  expect(container.textContent).toContain("2099");
+  expect(container.querySelector("#invoice-buyerName")).toBeNull();
+  await unmount();
+});
 it("returns a confirmed order to its share", async () => {
   mocks.getOrder.mockResolvedValue({ ...pendingOrder, status: "paid" });
   const { container, unmount } = await renderPage(
@@ -737,6 +773,7 @@ it.each([
       ...pendingOrder,
       status: "paid",
       receivedAmount: pendingOrder.amount + 42_000,
+      extraCredits: credits ? 1 : undefined,
       credits,
     });
     const { container, unmount } = await renderPage();
@@ -748,6 +785,21 @@ it.each([
   },
 );
 
+it("acknowledges a small surplus without claiming it bought credits", async () => {
+  mocks.getOrder.mockResolvedValue({
+    ...pendingOrder,
+    status: "paid",
+    credits: 20,
+    receivedAmount: pendingOrder.amount + 1,
+    extraCredits: 0,
+  });
+  const { container, unmount } = await renderPage();
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("We received your full transfer."),
+  );
+  expect(container.textContent).not.toContain("bought additional credits");
+  await unmount();
+});
 it("opens plan choice when a new top-up requires a plan", async () => {
   mocks.getOrder.mockResolvedValue({ ...pendingOrder, status: "expired", credits: 20 });
   mocks.createTopUpOrder.mockRejectedValue(

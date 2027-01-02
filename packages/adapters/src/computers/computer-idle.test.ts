@@ -1,6 +1,14 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { FetchError } from "@boatdev/sdk";
 import type {
   AgentHomeStore,
@@ -20,6 +28,7 @@ import {
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
 } from "@rakazo/adapter-kit";
+import { PREPAID_COMPUTER_EXPIRED } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
@@ -53,8 +62,10 @@ import {
   unbilledComputerMaxActiveMs,
 } from "./computer-idle.js";
 import { EXECUTION_LEASE_MS } from "./computer-lifecycle.js";
+import { postComputerNote } from "./computer-notes.js";
 import { computerProviderRegistry } from "./computer-provider-registry.js";
 import { stopRunningComputers } from "./computer-shutdown.js";
+import { BACKGROUND_WORK_MAX_AGE_SECONDS } from "./linux-background-holders.js";
 import { ConfiguredSandbox } from "./sandbox/configured-sandbox.js";
 import { SandboxPausedError } from "./sandbox/sandbox-errors.js";
 import { BrowserStillRunningError } from "./screens/computer-screens.js";
@@ -130,6 +141,16 @@ describe("sandbox idle", () => {
       expect(harness.prisma.message.create).toHaveBeenCalledTimes(2);
     },
   );
+
+  it.each([
+    ["bytes", /^Tệp trên máy bot quá lớn/],
+    ["files", /^Máy bot có quá nhiều tệp/],
+  ] as const)("explains an unsaved home (%s) in Vietnamese", async (limit, text) => {
+    const harness = idleHarness({ exportError: new WorkspaceTooLargeError(limit), locale: "vi" });
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text: expect.stringMatching(text) }]);
+  });
 
   it("does not announce that a computer is still running after losing the sleep claim", async () => {
     const harness = idleHarness({ exportError: new WorkspaceTooLargeError("bytes") });
@@ -2277,6 +2298,121 @@ describe("monthly computer allowance", () => {
     );
   });
 
+  it.each([
+    [false, "Đã hết hạn mức máy bot. Máy bot đã được lưu và dừng lại."],
+    [
+      true,
+      "Chưa lưu và dừng được máy bot nên máy vẫn đang chạy. Chọn Khôi phục máy bot để chạy lại từ bản lưu gần nhất.",
+    ],
+  ])("says it in Vietnamese to a Vietnamese reader (stop refused: %s)", async (refused, text) => {
+    const harness = idleHarness({
+      billsWhileRunning: true,
+      runningSince: new Date(now - 60_000),
+      computerHours: 25,
+      locale: "vi",
+    });
+    if (refused) harness.sandbox.stop.mockRejectedValue(new SandboxUnresponsiveError("no answer"));
+    await sleepComputerIfIdle(harness.deps, harness.computer.id).catch(() => undefined);
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+  });
+
+  it.each([
+    [
+      "damaged",
+      new SandboxDamagedError(),
+      "en",
+      "No computer hours left. The computer was stopped without a new save, so recent changes may be missing.",
+    ],
+    [
+      "damaged",
+      new SandboxDamagedError(),
+      "vi",
+      "Đã hết hạn mức máy bot. Máy bot đã dừng khi chưa lưu được bản mới, nên những thay đổi gần đây có thể bị thiếu.",
+    ],
+    [
+      "paused",
+      new SandboxPausedError("paused"),
+      "en",
+      "No computer hours left. The computer was paused before its latest changes could be saved.",
+    ],
+    [
+      "paused",
+      new SandboxPausedError("paused"),
+      "vi",
+      "Đã hết hạn mức máy bot. Máy bot đã tạm dừng khi chưa kịp lưu những thay đổi gần đây.",
+    ],
+  ])(
+    "does not claim a save for a %s computer (%#, %s)",
+    async (_state, exportError, locale, text) => {
+      const harness = idleHarness({
+        billsWhileRunning: true,
+        runningSince: new Date(now - 60_000),
+        computerHours: 25,
+        exportError,
+        locale,
+      });
+      await sleepComputerIfIdle(harness.deps, harness.computer.id);
+      expect(harness.computer.state).toBe("suspended");
+      const [args] = harness.prisma.message.create.mock.calls[0]!;
+      expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+    },
+  );
+
+  it.each([
+    ["en", "No computer hours left. The computer was saved and paused."],
+    ["vi", "Đã hết hạn mức máy bot. Máy bot đã được lưu và tạm dừng."],
+  ])("says paused when the computer pauses after its save (%s)", async (locale, text) => {
+    const harness = idleHarness({
+      billsWhileRunning: true,
+      runningSince: new Date(now - 60_000),
+      computerHours: 25,
+      locale,
+    });
+    harness.sandbox.stop.mockResolvedValue("paused");
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+    expect(harness.home.commit).toHaveBeenCalledOnce();
+    expect(harness.computer.state).toBe("suspended");
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+  });
+
+  it.each([
+    ["en", "Your VNBot plan has expired. Open Billing to renew it."],
+    ["vi", PREPAID_COMPUTER_EXPIRED],
+  ])("words a prepaid refusal for its reader (%s)", async (locale, text) => {
+    const harness = idleHarness({ locale });
+    await postComputerNote(
+      harness.deps,
+      { ...harness.computer, memberBotId: null },
+      "prepaid",
+      PREPAID_COMPUTER_EXPIRED,
+    );
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+  });
+
+  it.each([
+    ["in their own chat", { id: "member-thread" }, ["member-thread"]],
+    ["nowhere else when that chat is gone", undefined, []],
+  ])("tells a member that their own computer ran out, %s", async (_where, memberThread, told) => {
+    const harness = idleHarness({
+      billsWhileRunning: true,
+      runningSince: new Date(now - 60_000),
+      computerHours: 25,
+      memberThread,
+    });
+    Object.assign(harness.computer, { scope: "member", memberBotId: "private-bot" });
+
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+
+    expect(harness.computer.state).toBe("suspended");
+    expect(harness.prisma.message.create.mock.calls.map(([args]) => args.data.threadId)).toEqual(
+      told,
+    );
+    expect(harness.events.notify.mock.calls.map(([threadId]) => threadId)).toEqual(told);
+  });
+
   it("keeps a busy computer running while allowance is left", async () => {
     const harness = idleHarness({
       billsWhileRunning: true,
@@ -2462,6 +2598,102 @@ describe("background work launch and probe", () => {
       expect(existsSync(marker)).toBe(true);
       hold(2, "/usr/bin/sleep");
       expect(await probeBackgroundWork(id, "", probe)).toBe(0);
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "reaps Linux background holders with a deleted cwd or past the max lifetime while keeping healthy ones",
+    async () => {
+      const id = randomUUID();
+      const proc = `/tmp/rakazo-proc-${id}`;
+      const existingDir = `/tmp/rakazo-cwd-ok-${id}`;
+      const literalDeletedNameDir = `/tmp/rakazo-cwd-${id} (deleted)`;
+      const deletedCwdMarker = `/tmp/rakazo-background-${id}-run-deleted-cwd`;
+      const expiredMarker = `/tmp/rakazo-background-${id}-run-expired-marker`;
+      const expiredStatMarker = `/tmp/rakazo-background-${id}-run-expired-stat`;
+      const healthyMarker = `/tmp/rakazo-background-${id}-run-healthy`;
+      const literalNameMarker = `/tmp/rakazo-background-${id}-run-literal-name`;
+      for (const p of [
+        proc,
+        existingDir,
+        literalDeletedNameDir,
+        deletedCwdMarker,
+        expiredMarker,
+        expiredStatMarker,
+        healthyMarker,
+        literalNameMarker,
+      ]) {
+        markers.add(p);
+      }
+      mkdirSync(proc, { recursive: true });
+      mkdirSync(existingDir, { recursive: true });
+      mkdirSync(literalDeletedNameDir, { recursive: true });
+      for (const m of [
+        deletedCwdMarker,
+        expiredMarker,
+        expiredStatMarker,
+        healthyMarker,
+        literalNameMarker,
+      ]) {
+        writeFileSync(m, "");
+      }
+      const expiredTime = new Date(Date.now() - (BACKGROUND_WORK_MAX_AGE_SECONDS + 60) * 1000);
+      utimesSync(expiredMarker, expiredTime, expiredTime);
+
+      const spawnSleeper = () => {
+        const child = spawn("sleep", ["30"], { stdio: "ignore", detached: true });
+        children.push(child);
+        return child;
+      };
+      const deletedCwdChild = spawnSleeper();
+      const expiredMarkerChild = spawnSleeper();
+      const expiredStatChild = spawnSleeper();
+      const healthyChild = spawnSleeper();
+      const literalNameChild = spawnSleeper();
+
+      const register = (pid: number, marker: string, cwd: string, startTicks: number) => {
+        mkdirSync(`${proc}/${pid}/fd`, { recursive: true });
+        symlinkSync(marker, `${proc}/${pid}/fd/9`);
+        symlinkSync(cwd, `${proc}/${pid}/cwd`);
+        // 19 fields after ") ": state + 18 fields, then starttime (field 22).
+        writeFileSync(
+          `${proc}/${pid}/stat`,
+          `${pid} (sleep (bg)) S ${"0 ".repeat(18)}${startTicks} 0\n`,
+        );
+      };
+      const uptimeSeconds = BACKGROUND_WORK_MAX_AGE_SECONDS + 10_000;
+      writeFileSync(`${proc}/uptime`, `${uptimeSeconds}.00 0.00\n`);
+
+      register(
+        deletedCwdChild.pid!,
+        deletedCwdMarker,
+        `/tmp/gone-${id} (deleted)`,
+        uptimeSeconds * 100,
+      );
+      register(expiredMarkerChild.pid!, expiredMarker, existingDir, uptimeSeconds * 100);
+      register(expiredStatChild.pid!, expiredStatMarker, existingDir, 100);
+      register(healthyChild.pid!, healthyMarker, existingDir, uptimeSeconds * 100);
+      register(
+        literalNameChild.pid!,
+        literalNameMarker,
+        literalDeletedNameDir,
+        uptimeSeconds * 100,
+      );
+
+      const probe = BACKGROUND_WORK_PROBE.replaceAll("/proc", proc);
+      await probeBackgroundWork(id, "", probe);
+
+      await expect
+        .poll(() => deletedCwdChild.exitCode !== null || deletedCwdChild.signalCode !== null)
+        .toBe(true);
+      await expect
+        .poll(() => expiredMarkerChild.exitCode !== null || expiredMarkerChild.signalCode !== null)
+        .toBe(true);
+      await expect
+        .poll(() => expiredStatChild.exitCode !== null || expiredStatChild.signalCode !== null)
+        .toBe(true);
+      expect(healthyChild.kill(0)).toBe(true);
+      expect(literalNameChild.kill(0)).toBe(true);
     },
   );
 
@@ -2832,6 +3064,9 @@ function idleHarness(
     runningAtProvider?: boolean;
     /** Hours an own-key organization's computers ran this month; unset leaves billing off. */
     computerHours?: number;
+    /** The member's own chat with a private bot, when the computer is theirs. */
+    memberThread?: { id: string };
+    locale?: string;
   } = {},
 ) {
   const backgroundWorkProbeCodes = [...(options.backgroundWorkProbeCodes ?? [])];
@@ -2863,9 +3098,13 @@ function idleHarness(
     organization: {
       findUnique: vi.fn(async () => ({ modelCredits: { mode: "byok" }, billing: null })),
     },
+    user: { findUnique: vi.fn(async () => ({ locale: options.locale ?? "en" })) },
     computerAllowanceGrant: { aggregate: vi.fn(async () => ({ _sum: { amountCents: null } })) },
     space: { findUnique: vi.fn(async () => ({ organizationId: "organization" })) },
-    thread: { update: vi.fn().mockResolvedValue({ nextMessageSeq: 1, nextEventSeq: 1 }) },
+    thread: {
+      update: vi.fn().mockResolvedValue({ nextMessageSeq: 1, nextEventSeq: 1 }),
+      findUnique: vi.fn(async () => options.memberThread ?? null),
+    },
     message: {
       findUnique: vi.fn(
         async ({ where }) => notices.get(where.threadId_clientNonce.clientNonce) ?? null,
@@ -2927,7 +3166,9 @@ function idleHarness(
       return 1;
     }),
     bot: {
-      findMany: vi.fn().mockResolvedValue([{ id: "bot", thread: { id: "thread" } }]),
+      findMany: vi
+        .fn()
+        .mockResolvedValue([{ id: "bot", userId: "user", thread: { id: "thread" } }]),
     },
   };
   const sandbox = {

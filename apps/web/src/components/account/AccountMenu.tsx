@@ -27,7 +27,7 @@ import {
   DeleteOrganizationDialog,
   removeOrganization,
 } from "../../pages/settings/OrganizationSettingsPanel";
-import { DeleteAccountForm, hasDeleteRedirectError } from "./AccountAccess";
+import { DeleteAccountForm, returnedToDelete } from "./AccountAccess";
 
 /**
  * The way out before the app opens (plan choice, onboarding): switch organization, delete an
@@ -50,7 +50,7 @@ export function AccountMenu({
   const { organizations, activeOrganizationId } = useOrganizations();
   const inRemoteFrame = isInsideRemoteFrame();
   // An SSO sign-in to confirm deletion returns here; reopen so its error is seen.
-  const [deleting, setDeleting] = useState(() => !inRemoteFrame && hasDeleteRedirectError());
+  const [deleting, setDeleting] = useState(() => !inRemoteFrame && returnedToDelete());
   const [deletingOrganization, setDeletingOrganization] = useState(false);
   const active = organizations.find((organization) => organization.id === activeOrganizationId);
   const deletableOrganization =

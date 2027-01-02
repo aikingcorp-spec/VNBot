@@ -210,20 +210,21 @@ export async function deviceLanguage(): Promise<string | null> {
 }
 
 export async function bootstrapI18n(): Promise<UiLocale> {
-  let stored: string | null = null;
   // Lazy: nearly every module imports i18n, including ones evaluated without native modules.
-  try {
-    const SecureStore = await import("expo-secure-store");
-    stored = await SecureStore.getItemAsync(UI_LOCALE_STORAGE_KEY);
-  } catch {
-    stored = null;
-  }
+  const [stored] = await Promise.all([
+    bestEffort(
+      "load saved UI locale",
+      import("expo-secure-store").then((SecureStore) =>
+        SecureStore.getItemAsync(UI_LOCALE_STORAGE_KEY),
+      ),
+    ),
+    refreshDeviceDateFormat(),
+  ]);
   const envDefault =
     typeof process !== "undefined" && typeof process.env.EXPO_PUBLIC_DEFAULT_UI_LOCALE === "string"
       ? process.env.EXPO_PUBLIC_DEFAULT_UI_LOCALE
       : null;
   const locale = resolveUiLocale({ stored, envDefault });
-  await refreshDeviceDateFormat();
   activateUiLocale(locale);
   await applyDirection(locale);
   return locale;

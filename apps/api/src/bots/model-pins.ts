@@ -3,19 +3,32 @@ import type { CodexLiveCatalog, parseModelSecret } from "@rakazo/adapters";
 import {
   assertModelProviderAllowed,
   assertPersonalCliAvailable,
+  CLAUDE_CODE_PROVIDER_ID,
+  claudeCodeCatalogEntries,
   connectablePersonalCli,
   findConnectedModelCredential,
+  hasReadyModelCredential,
+  personalCliAccessCheck,
   validateConnectedModelChoice,
 } from "@rakazo/adapters";
 import type { Actor, ModelDisconnectPreview } from "@rakazo/contracts";
 import {
+  canonicalPiProviderId,
   MAX_MODEL_DISCONNECT_NAMES,
   MediaModelRoleSchema,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
 } from "@rakazo/contracts";
-import { modelCredentialProviderFilter, modelRoleTarget, runAsSystem } from "@rakazo/db";
+import type { Prisma } from "@rakazo/db";
+import {
+  modelCredentialProviderFilter,
+  modelRoleTarget,
+  readSpacePolicy,
+  runAsSystem,
+  spaceOwnerUserId,
+} from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
+import { modelSetup } from "../routes/shared.js";
 
 /**
  * The actor's active compatible bot, routine and role pins on `modelId`. Role rows come from the
@@ -184,6 +197,90 @@ export function disconnectedModelChoices(
   };
 }
 
+const firstNames = (rows: { name: string }[]) =>
+  rows.slice(0, MAX_MODEL_DISCONNECT_NAMES).map((row) => row.name);
+
+/**
+ * What happens in one Space to the bots and routines of a member whose last connection to a
+ * provider goes: nothing changes, the main model answers for bots on no fixed connection, or
+ * neither can be promised.
+ */
+async function spaceAfterDisconnect(
+  deps: RouterDeps,
+  actor: Actor,
+  input: { provider: string; credentialId: string },
+): Promise<"unchanged" | "owner" | "main" | "stops"> {
+  const provider = canonicalPiProviderId(input.provider);
+  const locked = (await readSpacePolicy(deps.prisma, actor.spaceId)).model;
+  // A locked model runs on the member's own connection, whatever their bots were set to.
+  if (locked) return canonicalPiProviderId(locked.provider) === provider ? "stops" : "unchanged";
+  const ownerId = await spaceOwnerUserId(deps.prisma, actor.spaceId);
+  if (ownerId && ownerId !== actor.userId && !connectablePersonalCli(input.provider)) {
+    const owned = await deps.prisma.userModelCredential.findFirst({
+      where: { userId: ownerId, provider: modelCredentialProviderFilter(input.provider) },
+      select: { id: true },
+    });
+    // The Space owner's connection to the same provider serves the same models, but another
+    // custom server may not.
+    if (owned) return provider === OPENAI_COMPATIBLE_PROVIDER_ID ? "stops" : "owner";
+  }
+  const { main, needsModel } = await modelSetup(deps, actor);
+  if (needsModel || main?.credential?.id === input.credentialId) return "stops";
+  return !main?.credential ||
+    (await hasReadyModelCredential(deps.prisma, deps.secrets, actor, main.provider, main.modelId, {
+      credentialId: main.credential.userId === actor.userId ? main.credential.id : undefined,
+    }))
+    ? "main"
+    : "stops";
+}
+
+async function afterLastConnection(
+  deps: RouterDeps,
+  actor: Actor,
+  input: { provider: string; credentialId: string },
+  where: { bots: Prisma.BotWhereInput; routines: Prisma.RoutineWhereInput },
+): Promise<NonNullable<ModelDisconnectPreview["lastConnection"]>> {
+  const orderBy = { name: "asc" } as const;
+  const [bots, routines] = await Promise.all([
+    deps.prisma.bot.findMany({
+      where: where.bots,
+      select: { name: true, spaceId: true, modelCredentialId: true },
+      orderBy,
+    }),
+    deps.prisma.routine.findMany({
+      where: where.routines,
+      select: { name: true, spaceId: true },
+      orderBy,
+    }),
+  ]);
+  const outcomes = new Map(
+    await Promise.all(
+      [...new Set([...bots, ...routines].map((row) => row.spaceId))].map(
+        async (spaceId) =>
+          [spaceId, await spaceAfterDisconnect(deps, { ...actor, spaceId }, input)] as const,
+      ),
+    ),
+  );
+  const fallsBack = bots.filter(
+    (bot) => !bot.modelCredentialId && outcomes.get(bot.spaceId) === "main",
+  );
+  const stops = [
+    ...bots.filter((bot) => {
+      const outcome = outcomes.get(bot.spaceId);
+      return outcome === "stops" || (bot.modelCredentialId && outcome !== "unchanged");
+    }),
+    // A routine with its own model never moves to the main one.
+    ...routines.filter((routine) => {
+      const outcome = outcomes.get(routine.spaceId);
+      return outcome === "stops" || outcome === "main";
+    }),
+  ];
+  return {
+    fallsBack: { names: firstNames(fallsBack), total: fallsBack.length },
+    stops: { names: firstNames(stops), total: stops.length },
+  };
+}
+
 export async function modelDisconnectPreview(
   deps: RouterDeps,
   actor: Actor,
@@ -215,7 +312,7 @@ export async function modelDisconnectPreview(
   const bots = { ...pinned, archivedAt: null };
   const routines = { ...pinned, active: true, bot: { archivedAt: null } };
   // A connection is the account's, so its uses are read in every Space it serves.
-  const [accountRoles, spaceRoles, botNames, routineNames, botCount, routineCount] =
+  const [accountRoles, spaceRoles, botNames, routineNames, botCount, routineCount, lastConnection] =
     await runAsSystem("what disconnecting a model connection takes with it", () =>
       Promise.all([
         deps.prisma.userModelRoleChoice.findMany({ where: roles, select: position }),
@@ -224,17 +321,18 @@ export async function modelDisconnectPreview(
         last ? deps.prisma.routine.findMany({ where: routines, ...named }) : [],
         deps.prisma.bot.count({ where: bots }),
         deps.prisma.routine.count({ where: routines }),
+        last ? afterLastConnection(deps, actor, input, { bots, routines }) : undefined,
       ]),
     );
   const served = [...accountRoles, ...spaceRoles];
   const runsMain = (row: { role: string; position: number }) =>
     row.role === "main" && row.position === 0;
-  const names = [...botNames, ...routineNames].map((row) => row.name);
   return {
     mainModel: served.some(runsMain),
     otherChoice: served.some((row) => !runsMain(row)),
-    usedBy: names.slice(0, MAX_MODEL_DISCONNECT_NAMES),
+    usedBy: firstNames([...botNames, ...routineNames]),
     usedByTotal: botCount + routineCount,
+    ...(lastConnection ? { lastConnection } : {}),
   };
 }
 
@@ -247,6 +345,22 @@ export async function assertRoutineModel(
 ) {
   if (!model.modelProvider || !model.modelId) return;
   assertModelProviderAllowed(model.modelProvider);
+  if (
+    model.modelProvider === CLAUDE_CODE_PROVIDER_ID &&
+    !deps.billing?.modelCreditsEnabled &&
+    !deps.billing?.prepaidEnabled &&
+    deps.env.deploymentModelConfigured &&
+    deps.env.defaultProvider === CLAUDE_CODE_PROVIDER_ID
+  ) {
+    const refusal = await personalCliAccessCheck({ prisma: deps.prisma, billingEnabled: false })();
+    if (refusal) throw new ORPCError("BAD_REQUEST", { message: refusal });
+    if (
+      !claudeCodeCatalogEntries(deps.env.defaultModel).some((entry) => entry.id === model.modelId)
+    ) {
+      throw new ORPCError("BAD_REQUEST", { message: "Unknown model for Claude Code." });
+    }
+    return;
+  }
   if (connectablePersonalCli(model.modelProvider)) {
     await assertPersonalCliAvailable(model.modelProvider, {
       prisma: deps.prisma,

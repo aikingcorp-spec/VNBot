@@ -2,7 +2,12 @@ import { ph, t } from "@lingui/core/macro";
 import type { Routine, RoutineEventTrigger } from "@rakazo/contracts";
 import { formatCron, formatRoutineEnd } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
-import { routineEventFilterText, routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import {
+  routineEventFilterText,
+  routineGroupWarning,
+  routineMessageTriggerLabel,
+  routineReasonText,
+} from "@rakazo/i18n/routine-event";
 import { dateLocaleForUi, getActiveUiLocale } from "../i18n/i18n";
 
 /** Triggers set up on web. Mobile lists them and can remove them; of these it adds only a webhook. */
@@ -91,6 +96,12 @@ export function routineTriggerRows(routine: Routine, deviceTimeZone: string | un
  * and its owner's name only when it is another member's.
  */
 export function routineRowDetail(routine: Routine, deviceTimeZone: string | undefined): string {
+  const owner = routine.runsAs && !routine.runsAs.isViewer ? routine.runsAs.name : "";
+  const notice = [routineReasonText(routine.reason), routineGroupWarning(routine)]
+    .filter(Boolean)
+    .join(" ");
+  if (routine.reason && routine.reason !== "group_permission")
+    return [owner, notice].filter(Boolean).join(", ");
   const appWarning = routine.unavailableAppTriggers?.length
     ? t`No events are arriving`
     : routine.appTriggerReviews?.length
@@ -100,7 +111,8 @@ export function routineRowDetail(routine: Routine, deviceTimeZone: string | unde
     routine.active ? appWarning : "",
     routineSchedule(routine, routine.timezone === deviceTimeZone ? undefined : routine.timezone),
     routine.active ? (routine.scheduleDelayed ? t`Schedule delayed` : "") : t`Paused`,
-    routine.runsAs && !routine.runsAs.isViewer ? routine.runsAs.name : "",
+    owner,
+    notice,
   ]
     .filter(Boolean)
     .join(", ");
@@ -108,9 +120,12 @@ export function routineRowDetail(routine: Routine, deviceTimeZone: string | unde
 
 /** A list row's name for screen readers, with whether its switch is on. */
 export function routineRowLabel(routine: Routine): string {
-  return routine.active
+  const state = routine.active
     ? t`${ph({ name: routine.name })}, On`
     : t`${ph({ name: routine.name })}, Off`;
+  return [state, routineReasonText(routine.reason), routineGroupWarning(routine)]
+    .filter(Boolean)
+    .join(", ");
 }
 
 /** The device's IANA time zone, or undefined when the runtime can't tell. */
@@ -120,4 +135,15 @@ export function deviceTimeZone(): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The zone a new routine starts in: the account's, so travel doesn't move its schedule, or the
+ * device's when the account has none.
+ */
+export function newRoutineTimeZone(
+  accountZone: string | null | undefined,
+  deviceZone: string | null | undefined = deviceTimeZone(),
+): string {
+  return accountZone?.trim() || deviceZone?.trim() || "UTC";
 }

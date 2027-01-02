@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { deferred } from "@rakazo/core/test-async";
 import { QueryObserver } from "@tanstack/react-query";
@@ -212,10 +212,15 @@ describe("useRosterSignals", () => {
   });
 
   it.each([
+    ["dashboard", ["dashboard/list"]],
+    ["scratchpad", ["scratchpad/list"]],
+    ["runs", ["bots/backupInUse"]],
+    ["messaging", ["messaging/status", "messaging/channels/list", "messaging/connections/list"]],
+    ["mail", ["bots/emailAddresses", "bots/emailAddress"]],
     ["vault", ["vault/list", "credentialProviders/status", "credentialProviders/logins"]],
     ["preferences", ["botAvatars/generation"]],
     ["integrationInventory", ["organizations/integrations"]],
-    ["capabilities", ["botAvatars/generation"]],
+    ["capabilities", ["botAvatars/generation", "mcp/assignments/all", "mcp/assignments/list"]],
   ] as const)("refreshes affected reads on a %s signal", async (kind, reads) => {
     for (const proc of reads) queryClient.setQueryData(["scope", proc, {}], []);
     await act(async () => root.render(<Stream />));

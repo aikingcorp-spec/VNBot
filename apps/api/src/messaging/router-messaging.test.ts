@@ -330,6 +330,7 @@ function messagingDeps(
     send: vi.fn(async () => undefined),
   };
   const deps = {
+    events: { publishSpaceChange: vi.fn(async () => {}) },
     prisma,
     jobs: { enqueue },
     messagingDelivery,
@@ -416,6 +417,7 @@ describe("messaging.status", () => {
       personalLinq: {},
       deploymentMessagingSettings: {
         providers: () => ["slack", "teams", "telegram", "linq", "whatsapp"],
+        remove: vi.fn(),
         loadAll: async () => new Map(),
       },
     });
@@ -448,8 +450,16 @@ describe("messaging.status", () => {
       });
       expect(response.status).toBe(403);
     }
+    expect(deps.events.publishSpaceChange).not.toHaveBeenCalled();
     deps.env.adminEmails = [actor.email];
     expect((await list()).status).toBe(200);
+    expect(
+      (await call(handler, actor, "messaging/deployment/remove", { provider: "teams" })).status,
+    ).toBe(200);
+    expect(deps.events.publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "deployment:model",
+      "messaging",
+    );
   });
 
   it("reports enablement, providers, line addresses, and the caller's linked identities", async () => {
@@ -712,7 +722,7 @@ describe("messaging.identities", () => {
   });
 
   it("unlinks only the caller's own identity", async () => {
-    const { handler, actor, prisma } = messagingDeps();
+    const { handler, actor, prisma, deps } = messagingDeps();
     const response = await call(handler, actor, "messaging/identities/unlink", {
       identityId: "mi-1",
     });
@@ -724,6 +734,10 @@ describe("messaging.identities", () => {
       identityId: "mi-other",
     });
     expect(missing.status).toBe(404);
+    expect(deps.events.publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "messaging:user-1",
+      "messaging",
+    );
   });
 });
 

@@ -64,6 +64,24 @@ describe("desktop screen", () => {
     ).toBeUndefined();
   });
 
+  it("rechecks Mac permissions for an active whole-screen grant without installing a driver", async () => {
+    const drive = vi.fn(async () => ({ completed: 1 }));
+    const driver = vi.fn(options.driver);
+    const screen = createDesktopHostScreen({
+      ...options,
+      platform: "darwin",
+      driver,
+      permissions: permissions(true, ["granted", "denied"]),
+      liveTarget: () => ({ appId: "", pid: 0, signal: scope.signal, drive }),
+    })!;
+    const step = () =>
+      screen.drive!("grant", { steps: [{ kind: "press", keys: "cmd+t" }] }, scope.signal);
+    await expect(step()).resolves.toEqual({ completed: 1 });
+    await expect(step()).rejects.toThrow(SCREEN_PERMISSION_MESSAGE);
+    expect(drive).toHaveBeenCalledOnce();
+    expect(driver).not.toHaveBeenCalled();
+  });
+
   it("asks Windows for no permission and fetches the driver on first use", async () => {
     const api = permissions(false, []);
     const driver = vi.fn(async () => {

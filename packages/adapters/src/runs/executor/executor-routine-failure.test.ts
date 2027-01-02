@@ -358,6 +358,7 @@ describe("routine failure notifications", () => {
       expect.objectContaining({
         kind: "failure",
         title: runNotificationTitle(null, "{botName} failed", "Assistant"),
+        body: "Nhà cung cấp mô hình của bạn từ chối khóa API. Hãy kiểm tra cài đặt kết nối.",
       }),
       expect.anything(),
     );
@@ -708,6 +709,7 @@ describe("backing off a routine after its model connection refuses it", () => {
 });
 
 interface RetryScenario {
+  locale?: string;
   status?: string;
   retryOfRunId?: string | null;
   active?: boolean;
@@ -773,7 +775,7 @@ function retryHarness(scenario: RetryScenario = {}) {
   };
   const prisma = {
     spaceMember: { findUnique: vi.fn(async () => ({ id: "member-1" })) },
-    user: { findUnique: vi.fn(async () => null) },
+    user: { findUnique: vi.fn(async () => ({ locale: scenario.locale ?? "en" })) },
     threadRead: { findMany: vi.fn(async () => []) },
     run: {
       deleteMany: tx.run.deleteMany,
@@ -1130,6 +1132,18 @@ describe("exhausted routine retry notification", () => {
     await executor.notifyRoutineRetryAttemptsExhausted("run-1");
 
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("sends a Vietnamese failure notice when a busy service prevents the retry", async () => {
+    const { executor, send } = retryHarness({ active: false, locale: "vi" });
+    await executor.retryRoutineRun("run-1");
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Assistant gặp lỗi",
+        body: expect.stringContaining("đang bận"),
+      }),
+      expect.anything(),
+    );
   });
 
   it("sends the original failure notice after enqueue cleanup", async () => {

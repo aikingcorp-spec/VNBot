@@ -1,0 +1,1 @@
+ALTER TABLE "artifact_upload_parts" ENABLE ROW LEVEL SECURITY;

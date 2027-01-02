@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+import { createListeners } from "@rakazo/core/listeners";
 import { useSyncExternalStore } from "react";
 
 export type RemoteEdition = "free" | "team";
 
 let currentEdition: RemoteEdition | undefined;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 export function getRemoteEdition(): RemoteEdition | undefined {
   return currentEdition;
@@ -13,12 +14,11 @@ export function getRemoteEdition(): RemoteEdition | undefined {
 export function setRemoteEdition(edition: RemoteEdition | undefined): void {
   if (currentEdition === edition) return;
   currentEdition = edition;
-  for (const listener of listeners) listener();
+  listeners.emit();
 }
 
 export function subscribeRemoteEdition(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  return listeners.subscribe(listener);
 }
 
 export function useRemoteEdition(): RemoteEdition | undefined {

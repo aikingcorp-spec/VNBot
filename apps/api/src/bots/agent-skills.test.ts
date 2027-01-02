@@ -232,7 +232,7 @@ describe("renaming a skill", () => {
     ]);
     expect(publishSpaceChange.mock.calls).toEqual([
       [actor.spaceId, "routines"],
-      [actor.spaceId, "capabilities"],
+      ["capabilities:user-1", "capabilities"],
     ]);
   });
 
@@ -248,7 +248,7 @@ describe("renaming a skill", () => {
     expect(publishSpaceChange.mock.calls).toEqual([
       [actor.spaceId, "routines"],
       ["space-9", "routines"],
-      [actor.spaceId, "capabilities"],
+      ["capabilities:user-1", "capabilities"],
     ]);
     // The other space's routines are read by owner, outside this request's Space.
     expect(queryRaw).toHaveBeenCalled();
@@ -273,7 +273,7 @@ describe("renaming a skill", () => {
     const { service, routines, publishSpaceChange } = setup([savedSkill("Saved review")]);
     await service.update(actor, { skillId: "saved-1", description: "Changed" });
     expect(routines.map((row) => row.prompt)).toEqual(["Run @Saved review.", "Run @Saved review."]);
-    expect(publishSpaceChange.mock.calls).toEqual([[actor.spaceId, "capabilities"]]);
+    expect(publishSpaceChange.mock.calls).toEqual([["capabilities:user-1", "capabilities"]]);
   });
 });
 

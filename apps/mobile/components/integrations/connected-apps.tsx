@@ -1,7 +1,11 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { CapabilityInstall, McpServer, McpServerConnection } from "@rakazo/contracts";
-import { mcpServerConnection, mcpServerNeedsSignIn } from "@rakazo/contracts";
+import {
+  mcpServerConnection,
+  mcpServerNeedsSignIn,
+  mcpServerSignInUnsupported,
+} from "@rakazo/contracts";
 import { mcpPresetSite } from "@rakazo/core";
 import { mcpServerStatusLabel } from "@rakazo/i18n/plugin-catalog";
 import { useRouter } from "expo-router";
@@ -132,6 +136,11 @@ export function SavedServerRow({
           <Text numberOfLines={1} style={styles.title}>
             {server.name}
           </Text>
+          {state === "connected" && server.codingReadOnly ? (
+            <Text
+              style={styles.secondary}
+            >{t`This connection can read coding tasks but cannot start them.`}</Text>
+          ) : null}
           {server.organization ? (
             <Text numberOfLines={1} style={styles.secondary}>
               {t`Organization`}
@@ -144,6 +153,7 @@ export function SavedServerRow({
       server.enabled &&
       state !== "connected" &&
       state !== "needs_client" &&
+      !mcpServerSignInUnsupported(server) &&
       (server.oauthStatus === "reconnect" || server.id === oauthServerId) ? (
         <NativeActionButton
           label={server.oauthStatus === "reconnect" ? t`Reconnect` : t`Connect`}

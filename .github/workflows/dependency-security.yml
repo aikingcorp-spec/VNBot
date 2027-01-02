@@ -114,3 +114,17 @@ jobs:
             scanner-version.json
             image-sbom.json
           if-no-files-found: error
+
+  protected-browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Audit the browser image's npm lockfile
+        working-directory: infra/sandboxes/protected-browser
+        run: npm audit --audit-level high

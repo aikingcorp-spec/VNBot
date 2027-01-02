@@ -9,6 +9,7 @@ import type {
   RemoteMcpServerEdit,
 } from "@rakazo/core";
 import {
+  errorCode,
   mcpAdvancedInUse,
   mcpHeaderEditValid,
   mcpServerTakesAccounts,
@@ -21,7 +22,7 @@ import {
 import { mcpServerStatusLabel } from "@rakazo/i18n/plugin-catalog";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { BotAvatar } from "../../components/bots/bot-avatar";
 import { McpHeaderGroup } from "../../components/integrations/mcp-header-group";
 import { McpOAuthClientGroup } from "../../components/integrations/mcp-oauth-client-group";
@@ -38,12 +39,12 @@ import {
   SettingsSwitch,
 } from "../../components/settings/settings-group";
 import { SettingsScreen } from "../../components/settings/settings-screen";
+import { ErrorText } from "../../components/ui/error-text";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
 import { selectedSpaceId } from "../../lib/api/api";
 import { errorText } from "../../lib/api/user-error";
-import { mobileTokens } from "../../lib/appearance/appearance";
-import { signInToMcpServer } from "../../lib/integrations/mcp-oauth";
+import { signInToSavedMcpServer } from "../../lib/integrations/mcp-oauth";
 import { announceToScreenReader } from "../../lib/native/announce";
 import { useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
@@ -86,7 +87,7 @@ function McpServerScreen({ id }: { id: string }) {
       )
       .map((bot) => bot.id),
   };
-  const [edits, setEdits] = useState<Partial<Draft>>({});
+  const [edits, setEdits] = useState<Partial<Draft> & { expectedAccess?: McpServerAccess }>({});
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const autoOpenedAdvanced = useRef(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -120,29 +121,37 @@ function McpServerScreen({ id }: { id: string }) {
   const accountOfName = servers.data?.find((item) => item.id === server?.accountOfId)?.name;
   const takesAccounts = Boolean(server && mcpServerTakesAccounts(server, actingSpaceId));
   const configChanged = Boolean(server && remote && remoteMcpServerChanged(server, draft));
-  const accessChanged = !sameMcpServerAccess(draft.access, savedAccess);
+  const accessChanged =
+    edits.expectedAccess && !sameMcpServerAccess(draft.access, edits.expectedAccess);
 
   const saveFailure = (failure: Error) => errorText(failure, t`Could not save`);
   const save = useSave({
     save: async (next: Draft, send) => {
       if (!server) return;
       const config = configChanged ? remoteMcpServerUpdate(server, next) : null;
+      const { expectedAccess } = edits;
       const access = accessChanged ? next.access : undefined;
       // Settings and access go in one save, so neither is ever kept without the other.
-      if (config && access) await send("mcp/servers/save", { id, config, access });
+      if (config && access) await send("mcp/servers/save", { id, config, access, expectedAccess });
       else if (config) await send("mcp/servers/update", { id, config });
-      else if (access) await send("mcp/servers/agents", { id, ...access });
+      else if (access) await send("mcp/servers/agents", { id, ...access, expectedAccess });
     },
     stale: [serversRead.queryKey, assignmentsRead.queryKey],
     onSaved: () => setEdits({}),
-    onFailed: (failure) => announceToScreenReader(saveFailure(failure)),
+    onFailed: (failure) => {
+      announceToScreenReader(saveFailure(failure));
+      if (errorCode(failure) === "CONFLICT") {
+        setEdits(({ access, expectedAccess, ...settings }) => settings);
+        return Promise.all([servers.refetch(), assignments.refetch(), botsQuery.refetch()]);
+      }
+    },
   });
   const test = useSave({
     save: (_, send) => send("mcp/servers/test", { id }),
     stale: [serversRead.queryKey],
   });
   const signIn = useSave({
-    save: (_: undefined, send) => signInToMcpServer(send, id),
+    save: (_: undefined, send) => signInToSavedMcpServer(send, id),
     stale: [serversRead.queryKey],
   });
   const remove = useSave({
@@ -195,7 +204,11 @@ function McpServerScreen({ id }: { id: string }) {
     test.reset();
     signIn.reset();
     remove.reset();
-    setEdits((current) => ({ ...current, ...patch }));
+    setEdits((current) => ({
+      ...current,
+      ...patch,
+      expectedAccess: current.expectedAccess ?? (patch.access ? savedAccess : undefined),
+    }));
   }
 
   function toggleBot(botId: string) {
@@ -242,7 +255,13 @@ function McpServerScreen({ id }: { id: string }) {
               key="status"
               title={t`Status`}
               value={test.pending ? t`Checking…` : mcpServerStatusLabel(state)}
-              detail={state === "not_working" ? (server.health.message ?? undefined) : undefined}
+              detail={
+                state === "connected" && server.codingReadOnly
+                  ? t`This connection can read coding tasks but cannot start them.`
+                  : state === "not_working"
+                    ? (server.health.message ?? undefined)
+                    : undefined
+              }
             />
             {showTools ? (
               <SettingsRow
@@ -467,9 +486,7 @@ function McpServerScreen({ id }: { id: string }) {
           }}
         />
       ) : error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
+        <ErrorText>{error}</ErrorText>
       ) : null}
       {server && manageable ? (
         <NativeActionButton
@@ -488,7 +505,6 @@ function createStyles() {
   return StyleSheet.create({
     content: { padding: 16, gap: 20 },
     segment: { paddingHorizontal: 16, paddingVertical: 10 },
-    error: { color: mobileTokens().destructive, fontSize: 13 },
   });
 }
 
@@ -501,7 +517,6 @@ function ServerTools({
   tools: AppPermissionTool[] | undefined;
   error: Error | null;
 }) {
-  const styles = useThemedStyles(createStyles);
   const { t } = useLingui();
   const [draft, setDraft] = useState<McpToolDraft>();
   const access = mcpToolAccess(server, tools ?? [], draft);
@@ -572,9 +587,7 @@ function ServerTools({
         </SettingsGroup>
       ) : null}
       {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {errorText(error, t`Could not load permissions`)}
-        </Text>
+        <ErrorText>{errorText(error, t`Could not load permissions`)}</ErrorText>
       ) : !tools ? (
         <LoadingIndicator
           accessible

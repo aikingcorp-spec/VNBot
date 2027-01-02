@@ -1,15 +1,23 @@
 import type { MessageBlock } from "@rakazo/contracts";
+import type { ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   changeMessageBlocks,
   IsolationError,
   lockApprovalMessages,
   lockOwner,
+  lockRows,
+  memberChangesScope,
   organizationItemIn,
   Prisma,
   runAsSystemInTransaction,
 } from "@rakazo/db";
 
+type Dismissal = {
+  threadId: string;
+  seq: number;
+  dashboard?: string;
+};
 type OwnerScope = { spaceId: string; userId: string };
 type ApprovalBlock = Extract<MessageBlock, { kind: "mcp_approval" }>;
 const CARD_PAGE_SIZE = 100;
@@ -26,11 +34,14 @@ async function dismissMcpServerApprovals(
   scope: OwnerScope,
   serverIds: Set<string>,
   organizationId?: string,
-): Promise<Array<{ threadId: string; seq: number }>> {
+): Promise<Dismissal[]> {
   const ids = [...serverIds];
   if (organizationId) {
-    await tx.$queryRaw`SELECT id FROM mcp_servers WHERE id = ANY(${ids}::text[])
-      AND "organizationId" = ${organizationId} ORDER BY id FOR UPDATE`;
+    const owned = await tx.mcpServer.findMany({
+      where: { id: { in: ids }, organizationId },
+      select: { id: true },
+    });
+    await lockRows(tx, { mcp_servers: owned.map((row) => row.id) });
   } else {
     // Account creation takes the name lock first. Hold it while collecting the rows
     // ON DELETE SET NULL will touch, including accounts visible in other Spaces.
@@ -38,10 +49,16 @@ async function dismissMcpServerApprovals(
     await runAsSystemInTransaction(
       tx,
       "lock the owner's connectors and linked accounts before deletion",
-      () =>
-        tx.$queryRaw`SELECT id FROM mcp_servers WHERE "userId" = ${scope.userId}
-        AND (id = ANY(${ids}::text[]) OR "accountOfId" = ANY(${ids}::text[]))
-        ORDER BY id FOR UPDATE`,
+      async () => {
+        const owned = await tx.mcpServer.findMany({
+          where: {
+            userId: scope.userId,
+            OR: [{ id: { in: ids } }, { accountOfId: { in: ids } }],
+          },
+          select: { id: true },
+        });
+        await lockRows(tx, { mcp_servers: owned.map((row) => row.id) });
+      },
     );
   }
   const inScope = organizationId
@@ -62,7 +79,7 @@ async function dismissMcpServerApprovals(
       )`;
   if (!cards.length) return [];
   await lockApprovalMessages(tx, cards);
-  const seqs: Array<{ threadId: string; seq: number }> = [];
+  const seqs: Dismissal[] = [];
   for (let offset = 0; offset < cards.length; offset += CARD_PAGE_SIZE) {
     const batch = cards.slice(offset, offset + CARD_PAGE_SIZE);
     const messages = await tx.message.findMany({
@@ -77,13 +94,16 @@ async function dismissMcpServerApprovals(
         botId: true,
         blocks: true,
         threadId: true,
-        thread: { select: { botId: true, spaceId: true } },
+        thread: { select: { botId: true, spaceId: true, memberUserId: true } },
       },
     });
     for (const message of messages) {
-      const next = changeMessageBlocks(message, (block) =>
-        needsDismissal(block, serverIds) ? { ...block, status: "dismissed" as const } : block,
-      );
+      let pending = false;
+      const next = changeMessageBlocks(message, (block) => {
+        if (!needsDismissal(block, serverIds)) return block;
+        if (block.status !== "connected") pending = true;
+        return { ...block, status: "dismissed" as const };
+      });
       if (!next) continue;
       await tx.message.update({ where: { id: message.id }, data: { blocks: next.stored } });
       const eventBotId = message.botId ?? message.thread?.botId;
@@ -95,7 +115,15 @@ async function dismissMcpServerApprovals(
         type: "thread.message.updated",
         payload: { messageId: message.id, role: "bot", blocks: next.blocks },
       });
-      seqs.push({ threadId: message.threadId, seq: event.seq });
+      const { spaceId, memberUserId } = message.thread;
+      const dashboard = memberUserId
+        ? memberChangesScope({ spaceId, userId: memberUserId })
+        : spaceId;
+      seqs.push({
+        threadId: message.threadId,
+        seq: event.seq,
+        dashboard: pending ? dashboard : undefined,
+      });
     }
   }
   return seqs;
@@ -107,7 +135,7 @@ export async function removeMcpServersInTransaction(
   tx: Prisma.TransactionClient,
   scope: OwnerScope,
   servers: { id: string; secretId: string | null; organizationId?: string | null }[],
-): Promise<Array<{ threadId: string; seq: number }>> {
+): Promise<Dismissal[]> {
   if (!servers.length) return [];
   const organizationId = servers[0]!.organizationId ?? undefined;
   if (servers.some((server) => (server.organizationId ?? undefined) !== organizationId))
@@ -128,4 +156,16 @@ export async function removeMcpServersInTransaction(
     }
   }
   return seqs;
+}
+
+export async function notifyMcpDismissals(
+  events: Pick<ThreadEvents, "notify" | "publishSpaceChange">,
+  dismissed: Dismissal[],
+) {
+  const scopes = new Set<string>();
+  for (const { threadId, seq, dashboard } of dismissed) {
+    await events.notify(threadId, seq);
+    if (dashboard) scopes.add(dashboard);
+  }
+  for (const scope of scopes) await events.publishSpaceChange?.(scope, "dashboard");
 }

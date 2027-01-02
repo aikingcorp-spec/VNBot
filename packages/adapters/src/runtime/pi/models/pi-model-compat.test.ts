@@ -42,7 +42,7 @@ it.each([
 });
 
 describe("Claude 5.6 compatibility models", () => {
-  it("adds Opus and Sonnet once, even when applied twice", () => {
+  it("lists the native Opus and Sonnet once, even when applied twice", () => {
     const models = applyPiModelCompatibility(applyPiModelCompatibility(builtinModels()));
     const ids = models
       .getProvider("anthropic")!
@@ -57,7 +57,7 @@ describe("Claude 5.6 compatibility models", () => {
     const anthropic = models.getProvider("anthropic")!;
     const base = models.getModel("anthropic", "claude-opus-5-5")!;
     const native = { ...base, id: "claude-opus-5-6", name: "Native Opus" } as typeof base;
-    const listed = [...anthropic.getModels(), native];
+    const listed = [...anthropic.getModels().filter((model) => model.id !== native.id), native];
     models.setProvider({ ...anthropic, getModels: () => listed, getAllModels: () => listed });
     const result = applyPiModelCompatibility(models).getProvider("anthropic")!.getModels();
     expect(result.filter((model) => model.id === "claude-opus-5-6")).toEqual([native]);
@@ -66,14 +66,14 @@ describe("Claude 5.6 compatibility models", () => {
 });
 
 describe("Mistral 5 compatibility models", () => {
-  it("adds Nano and Flash once, even when applied twice", () => {
+  it("lists the native Nano and Flash once, even when applied twice", () => {
     const models = applyPiModelCompatibility(applyPiModelCompatibility(builtinModels()));
     const ids = models
       .getProvider("mistral")!
       .getModels()
       .filter((model) => model.id.startsWith("mistral-5-"))
       .map((model) => model.id);
-    expect(ids).toEqual(["mistral-5-nano", "mistral-5-flash"]);
+    expect(ids.sort()).toEqual(["mistral-5-flash", "mistral-5-nano"]);
   });
 
   it("keeps a native Mistral 5 entry Pi already ships", () => {
@@ -81,8 +81,9 @@ describe("Mistral 5 compatibility models", () => {
     const mistral = builtin.getProvider("mistral")!;
     const base = builtin.getModel("mistral", "mistral-large-latest")!;
     const nativeNano = { ...base, id: "mistral-5-nano", name: "Mistral 5 Nano" };
+    const nativeFlash = builtin.getModel("mistral", "mistral-5-flash")!;
     const providers = new Map<string, typeof mistral>([
-      [mistral.id, { ...mistral, getModels: () => [base, nativeNano] }],
+      [mistral.id, { ...mistral, getModels: () => [base, nativeNano, nativeFlash] }],
     ]);
     const fake = {
       getProvider: (id: string) => providers.get(id),
@@ -114,17 +115,16 @@ describe("provider compatibility boundaries", () => {
   });
 });
 
-// Observed: "Unsupported Google thinking level mapping for google/gemini-4-neon: xhigh -> xhigh".
 it.each([
   ["google", "gemini-4-neon"],
   ["google-vertex", "gemini-4-hydrogen"],
   ["opencode", "gemini-4-neon"],
-])("sends Extra high to %s/%s as Google's highest level", async (provider, id) => {
+])("sends Extra high to %s/%s as XHIGH", async (provider, id) => {
   const models = applyPiModelCompatibility(builtinModels());
   const model = models.getModel(provider, id);
   expect(model).toBeDefined();
   if (!model) return;
-  expect(getSupportedThinkingLevels(model)).not.toContain("xhigh");
+  expect(getSupportedThinkingLevels(model)).toContain("xhigh");
   let thinkingLevel: unknown;
   const result = await models
     .streamSimple(
@@ -148,7 +148,7 @@ it.each([
     )
     .result();
   expect(result.errorMessage).toBeUndefined();
-  expect(thinkingLevel).toBe("HIGH");
+  expect(thinkingLevel).toBe("XHIGH");
 });
 
 describe("Gemini Helium compatibility models", () => {
@@ -170,19 +170,19 @@ describe("Gemini Helium compatibility models", () => {
     }
   });
 
-  it("keeps a native Gemini Helium entry Pi already ships", () => {
+  it("keeps a native Gemini Helium entry Pi already ships on Vertex", () => {
     const models = builtinModels();
-    const google = models.getProvider("google")!;
-    const base = models.getModel("google", "gemini-4-hydrogen")!;
+    const vertex = models.getProvider("google-vertex")!;
+    const base = models.getModel("google-vertex", "gemini-4-hydrogen")!;
     const native = {
       ...base,
       id: "gemini-helium",
       name: "Native Helium",
       thinkingLevelMap: { ...base.thinkingLevelMap, xhigh: null },
     } as typeof base;
-    const listed = [...google.getModels(), native];
-    models.setProvider({ ...google, getModels: () => listed, getAllModels: () => listed });
-    const result = applyPiModelCompatibility(models).getProvider("google")!.getModels();
+    const listed = [...vertex.getModels(), native];
+    models.setProvider({ ...vertex, getModels: () => listed, getAllModels: () => listed });
+    const result = applyPiModelCompatibility(models).getProvider("google-vertex")!.getModels();
     expect(result.filter((model) => model.id === "gemini-helium")).toEqual([native]);
   });
 
@@ -192,7 +192,7 @@ describe("Gemini Helium compatibility models", () => {
     ["low", "LOW"],
     ["medium", "MEDIUM"],
     ["high", "HIGH"],
-    ["xhigh", "HIGH"],
+    ["xhigh", "XHIGH"],
   ] as const)(
     "sends thinkingLevel instead of thinkingBudget for google/gemini-helium (%s)",
     async (reasoning, expected) => {

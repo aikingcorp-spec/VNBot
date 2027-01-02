@@ -6,17 +6,18 @@ import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
   memberLimits,
-  parseWardrobe,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
 import {
   botLookState,
+  botModelConnection,
   botModelKey,
   botModelState,
   DEFAULT_BOT_AVATAR_COLOR,
   isServerUnreachable,
   MODEL_SEARCH_THRESHOLD,
 } from "@rakazo/core";
+import { botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { typeScale } from "@rakazo/ui-tokens";
@@ -26,13 +27,13 @@ import type { Voice } from "expo-speech";
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";
-import { Alert, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
-import { AvatarPackPicker } from "../components/bots/avatar-pack-picker";
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { BotAvatar } from "../components/bots/bot-avatar";
+import { BotAvatarModal } from "../components/bots/bot-avatar-modal";
 import { BotContextCards } from "../components/bots/bot-context-cards";
-import { BotLookPicker } from "../components/bots/bot-look-picker";
 import { BotPermissionsGroup } from "../components/bots/bot-permissions-group";
 import { BotSharing } from "../components/bots/bot-sharing";
+import { BotSkillsGroup } from "../components/bots/bot-skills-group";
 import { useMeetingSpeechSettings } from "../components/bots/meeting-speech-settings";
 import { MemorySuggestions } from "../components/bots/memory-suggestions";
 import { ProfileEditDialog } from "../components/bots/profile-edit-dialog";
@@ -232,6 +233,7 @@ function BotSettings() {
     catalog: catalog.map(localizeModelEntry),
     me,
     modelKey,
+    loaded: modelMetaReady,
   });
   const {
     selectedModel,
@@ -243,6 +245,7 @@ function BotSettings() {
     pickedModelKey,
     savedThinkingLevel,
   } = modelState;
+  const backup = useScreenQuery(rpcQuery("bots/backupInUse", { botId })).data;
   const connectChoices = connectableCliChoices(connectableCliProviders);
 
   const lockedModel = memberLimits(useScreenQuery(rpcQuery("spacePolicy/get")).data).model;
@@ -253,6 +256,15 @@ function BotSettings() {
           (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
         )?.label ?? lockedModel.modelId)
     : undefined;
+  // A model the Space locks is what runs, and a new pick has answered nothing yet.
+  const modelNote =
+    lockedModel || !bot || modelKey !== botModelKey(bot)
+      ? undefined
+      : botModelNote({
+          issue: modelState.issue,
+          backup,
+          catalog: catalog.map(localizeModelEntry),
+        });
 
   const thinkingChoices: MenuPickerChoice[] = thinkingOptions.map((level) => ({
     key: level,
@@ -419,7 +431,7 @@ function BotSettings() {
         !lockedModel &&
         ((selected?.provider ?? null) !== (bot.modelProvider ?? null) ||
           (selected?.modelId ?? null) !== (bot.modelId ?? null) ||
-          (selected?.credentialId ?? null) !== (bot.modelCredentialId ?? null));
+          (selected?.credentialId ?? null) !== botModelConnection(bot));
       const thinkingChanged = (thinkingLevel || null) !== (bot.thinkingLevel ?? null);
       if (modelChanged) {
         update.modelProvider = selected?.provider ?? null;
@@ -445,7 +457,11 @@ function BotSettings() {
         const updated = await send("bots/update", update);
         // Saved edits and their history become the baseline, so a retry does not resend them.
         const { botId: _botId, expectedInstructions: _expected, ...saved } = update;
-        reads.patch({ ...saved, ...updated });
+        reads.patch({
+          modelConnectionUnavailable: modelChanged ? undefined : bot.modelConnectionUnavailable,
+          ...saved,
+          ...updated,
+        });
       }
     },
     onSaved: () => router.back(),
@@ -499,7 +515,7 @@ function BotSettings() {
       (!lockedModel &&
         ((selectedModel?.provider ?? null) !== (bot.modelProvider ?? null) ||
           (selectedModel?.modelId ?? null) !== (bot.modelId ?? null) ||
-          (selectedModel?.credentialId ?? null) !== (bot.modelCredentialId ?? null) ||
+          (selectedModel?.credentialId ?? null) !== botModelConnection(bot) ||
           (thinkingLevel || null) !== (bot.thinkingLevel ?? null))));
 
   useScreenHeader({
@@ -676,7 +692,7 @@ function BotSettings() {
                 canEditBotMemory={canEdit}
               />
             ) : null}
-            <SettingsGroup label={t`Model`} footer={modelMetaError ?? undefined}>
+            <SettingsGroup label={t`Model`} footer={modelMetaError ?? modelNote}>
               {lockedModelLabel ? (
                 // The Space runs every bot on this model.
                 <MenuPicker
@@ -690,6 +706,7 @@ function BotSettings() {
               ) : (
                 <MenuPicker
                   choices={visibleModelChoices}
+                  placeholder={modelState.unavailable ? t`Choose a model` : undefined}
                   label={t`Model`}
                   showLabel={false}
                   onChange={selectModel}
@@ -746,7 +763,7 @@ function BotSettings() {
                       mode === "private" ? t`Make chats private?` : t`Make chats shared?`,
                       mode === "private"
                         ? t`Each member gets their own chat and computer.`
-                        : t`Private chats stay private.`,
+                        : t`Private chats stay private. Their routines won’t run until you switch back to private chats.`,
                       [
                         { text: t`Cancel`, style: "cancel" },
                         {
@@ -798,33 +815,33 @@ function BotSettings() {
             </SettingsGroup>
             {speech.rows}
             {bot ? (
-              <BotPermissionsGroup
-                disabledBuiltinTools={disabledTools.value}
-                onDisabledBuiltinToolsChange={savePermission(disabledTools)}
-                dailyCheckIns={dailyCheckIns.value}
-                canBePrimary={bot.canBePrimary}
-                assistant={assistant}
-                showDailyCheckIns={
-                  bot.conversationMode === "shared" && Boolean(changed?.dailyCheckIns)
-                }
-                onDailyCheckInsChange={savePermission(dailyCheckIns)}
-                crossSpaceCommunication={crossSpace.value}
-                showCrossSpaceCommunication={Boolean(changed?.crossSpaceCommunication)}
-                onCrossSpaceCommunicationChange={savePermission(crossSpace)}
-                fleetManagement={fleet.value}
-                onFleetManagementChange={savePermission(fleet)}
-                disabled={saving.pending || !canEdit}
-              />
+              <>
+                <BotPermissionsGroup
+                  disabledBuiltinTools={disabledTools.value}
+                  onDisabledBuiltinToolsChange={savePermission(disabledTools)}
+                  dailyCheckIns={dailyCheckIns.value}
+                  canBePrimary={bot.canBePrimary}
+                  assistant={assistant}
+                  showDailyCheckIns={
+                    bot.conversationMode === "shared" && Boolean(changed?.dailyCheckIns)
+                  }
+                  onDailyCheckInsChange={savePermission(dailyCheckIns)}
+                  crossSpaceCommunication={crossSpace.value}
+                  showCrossSpaceCommunication={Boolean(changed?.crossSpaceCommunication)}
+                  onCrossSpaceCommunicationChange={savePermission(crossSpace)}
+                  fleetManagement={fleet.value}
+                  onFleetManagementChange={savePermission(fleet)}
+                  disabled={saving.pending || !canEdit}
+                />
+                <BotSkillsGroup
+                  bot={bot}
+                  disabled={saving.pending || !canEdit}
+                  onFailed={saveFailed}
+                />
+              </>
             ) : null}
             <View style={{ gap: 7 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  paddingEnd: 16,
-                }}
-              >
+              <View style={styles.instructionsHeader}>
                 <SettingsLabel>{t`Instructions`}</SettingsLabel>
                 {bot?.instructionHistory?.length && instructions === bot.instructions ? (
                   <View style={{ width: 44 }}>
@@ -936,55 +953,15 @@ function BotSettings() {
           <Text style={{ color: tokens.destructive, marginTop: 16 }}>{shownError}</Text>
         ) : null}
       </ScrollView>
-      {avatarOpen ? (
-        <Modal
-          visible={avatarOpen}
-          animationType="slide"
-          presentationStyle="pageSheet"
-          onRequestClose={() => setAvatarOpen(false)}
-        >
-          <ScrollView
-            contentContainerStyle={{ padding: 24, gap: 16 }}
-            style={{ backgroundColor: tokens.background }}
-          >
-            <NativeActionButton label={t`Done`} onPress={() => setAvatarOpen(false)} />
-            {bot ? (
-              <View style={{ alignItems: "center" }}>
-                <BotAvatar color={color} avatarSet={avatarSet} identity={bot.id} size={92} />
-              </View>
-            ) : null}
-            {bot && botLookState(color).photo ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setColor(botLookState(bot.color).color)}
-                style={{ marginTop: 12 }}
-              >
-                <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
-                  {t`Remove photo`}
-                </Text>
-              </Pressable>
-            ) : null}
-            <AvatarPackPicker
-              label={t`Icon set`}
-              value={avatarSet}
-              onChange={(next) => {
-                setAvatarSet(next);
-                setColor((current) =>
-                  parseWardrobe(current) ? current : botLookState(current).color,
-                );
-              }}
-            />
-            {bot ? (
-              <BotLookPicker
-                value={color}
-                identity={bot.id}
-                avatarSet={avatarSet}
-                onChange={(next) => setColor(next)}
-              />
-            ) : null}
-          </ScrollView>
-        </Modal>
-      ) : null}
+      <BotAvatarModal
+        visible={avatarOpen}
+        bot={bot}
+        color={color}
+        avatarSet={avatarSet}
+        onColorChange={setColor}
+        onAvatarSetChange={setAvatarSet}
+        onClose={() => setAvatarOpen(false)}
+      />
     </>
   );
 }
@@ -994,4 +971,10 @@ const NO_CREDENTIALS: MobileModelCredential[] = [];
 
 const styles = StyleSheet.create({
   voiceError: { flexShrink: 1, fontSize: 17 },
+  instructionsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingEnd: 16,
+  },
 });

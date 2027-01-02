@@ -1,9 +1,9 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import { DESKTOP_INSTALLERS_PAGE } from "@rakazo/contracts";
-import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message, withNodes } from "./email.js";
 import { emailCopy } from "./email-copy/deployment-copy.js";
+import { Link, Text } from "./email-elements.js";
 
 const APPS: Readonly<Record<string, string>> = {
   Mac: DESKTOP_INSTALLERS_PAGE,

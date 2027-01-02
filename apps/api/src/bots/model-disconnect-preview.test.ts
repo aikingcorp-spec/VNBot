@@ -17,12 +17,39 @@ function fixture(input: {
   accountRoles?: Role[];
   spaceRoles?: Role[];
   bots?: string[];
+  /** Of those bots, the ones on a fixed connection. */
+  pinnedBots?: string[];
   routines?: string[];
+  lockedProvider?: string;
+  /** The Space belongs to someone else, who has a connection to the same provider. */
+  ownerConnected?: boolean;
+  /** Nothing but this connection can run a model. */
+  noMain?: boolean;
 }) {
-  const named = (names: string[] = []) => vi.fn(async () => names.map((name) => ({ name })));
+  const named = (names: string[] = []) =>
+    vi.fn(async () =>
+      names.map((name) => ({
+        name,
+        spaceId: "space-1",
+        modelCredentialId: input.pinnedBots?.includes(name) ? "only" : null,
+      })),
+    );
   const prisma = {
+    spacePolicy: {
+      findUnique: async () =>
+        input.lockedProvider ? { modelProvider: input.lockedProvider, modelId: "locked" } : null,
+    },
+    spaceMember: {
+      findUnique: async () => null,
+      findFirst: async () => ({ userId: input.ownerConnected ? "owner" : "user-1" }),
+    },
+    spaceSettingOverride: { findUnique: async () => null },
+    deploymentSettings: { findUnique: async () => null },
+    userModelPreference: { findFirst: async () => null },
     userModelCredential: {
       findMany: vi.fn(async () => input.connections.map((id) => ({ id }))),
+      findFirst: async ({ where }: { where: { userId?: string } }) =>
+        input.ownerConnected && where.userId === "owner" ? { id: "owner-connection" } : null,
     },
     userModelRoleChoice: { findMany: vi.fn(async () => input.accountRoles ?? []) },
     spaceModelRoleChoice: { findMany: vi.fn(async () => input.spaceRoles ?? []) },
@@ -32,8 +59,13 @@ function fixture(input: {
       count: vi.fn(async () => input.routines?.length ?? 0),
     },
   };
+  const env = {
+    defaultProvider: "provider-b",
+    defaultModel: "main",
+    deploymentModelConfigured: !input.noMain,
+  };
   const preview = (credentialId: string) =>
-    modelDisconnectPreview({ prisma } as unknown as RouterDeps, actor, {
+    modelDisconnectPreview({ prisma, env } as unknown as RouterDeps, actor, {
       provider: "provider-a",
       credentialId,
     });
@@ -46,6 +78,7 @@ describe("modelDisconnectPreview", () => {
       connections: ["only"],
       accountRoles: [{ role: "main", position: 0 }],
       bots: ["Inbox", "Scout"],
+      pinnedBots: ["Scout"],
       routines: ["Morning digest", "Inbox"],
     });
 
@@ -54,6 +87,10 @@ describe("modelDisconnectPreview", () => {
       otherChoice: false,
       usedBy: ["Inbox", "Scout", "Morning digest"],
       usedByTotal: 4,
+      lastConnection: {
+        fallsBack: { names: ["Inbox"], total: 1 },
+        stops: { names: ["Scout", "Morning digest", "Inbox"], total: 3 },
+      },
     });
     // The legacy rows without a funding pin ran on the last connection, so they count too.
     expect(prisma.userModelRoleChoice.findMany).toHaveBeenCalledWith(
@@ -78,6 +115,30 @@ describe("modelDisconnectPreview", () => {
     expect(prisma.routine.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ active: true }) }),
     );
+  });
+
+  it.each([
+    ["no main AI is left", { noMain: true }, [], ["Inbox", "Scout", "Digest"]],
+    ["the Space locks another provider's model", { lockedProvider: "provider-b" }, [], []],
+    [
+      "the Space locks a model of this provider",
+      { lockedProvider: "provider-a" },
+      [],
+      ["Inbox", "Scout", "Digest"],
+    ],
+    ["the Space owner has the same provider", { ownerConnected: true }, [], ["Scout"]],
+  ])("promises the main AI only where it will answer: %s", async (_case, space, main, stops) => {
+    const { preview } = fixture({
+      connections: ["only"],
+      bots: ["Inbox", "Scout"],
+      pinnedBots: ["Scout"],
+      routines: ["Digest"],
+      ...space,
+    });
+    expect((await preview("only")).lastConnection).toEqual({
+      fallsBack: { names: main, total: main.length },
+      stops: { names: stops, total: stops.length },
+    });
   });
 
   it("reports provider pins without naming them when another connection remains", async () => {

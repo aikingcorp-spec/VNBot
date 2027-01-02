@@ -493,7 +493,7 @@ async function resolveModelKeyMaterial(
     if (!modelProviderAllowed(modelProviderAllowlist(), credential.provider))
       throw new UnavailableModelForAuthError(MODEL_PROVIDER_NOT_ALLOWED_ERROR);
     const credentialUserId = credential.userId ?? userId;
-    const credentialScope = { userId: credentialUserId, spaceId };
+    const credentialScope = { userId: credentialUserId, spaceId, events: deps.events };
     const withOwnerBypass = <T>(fn: () => Promise<T>): Promise<T> =>
       credentialUserId === userId
         ? fn()

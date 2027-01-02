@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import type {
   MediaModelsView,
@@ -138,9 +138,15 @@ vi.mock("../api/api", () => ({
       const {
         role,
         scope: _scope,
+        expectedBackups: _expectedBackups,
         expectedUserId: _user,
         ...patch
-      } = input as ModelRoleView & { role: string; scope: string; expectedUserId: string };
+      } = input as ModelRoleView & {
+        role: string;
+        scope: string;
+        expectedUserId: string;
+        expectedBackups?: string[];
+      };
       // Choosing a main model replaces the organization model, as the server does.
       if (role === "main" && "primary" in patch) saved.organization.selectedId = null;
       saved.roleSettings = { ...saved.roleSettings, ...patch };
@@ -1481,6 +1487,7 @@ it("runs the main model on an organization model until another model is picked",
   });
   expect(saved.organization.selectedId).toBe("org-model");
   expect(saved.roleSettings.primary).toEqual(personal);
+  expect(container.textContent).toContain("Fallbacks don’t take over by themselves");
 
   const second = await openPicker("Shared");
   expect(second.selectedKey).toBe("organization:org-model");
@@ -1489,6 +1496,7 @@ it("runs the main model on an organization model until another model is picked",
     second.onSelect(second.choices.find((choice) => choice.label.startsWith("Example"))!);
   });
   expect(saved.organization.selectedId).toBeNull();
+  expect(container.textContent).not.toContain("Fallbacks don’t take over by themselves");
   const procedures = rpcCalls.map(([procedure]) => procedure);
   expect(procedures).toContain("models/setRole");
   expect(procedures).not.toContain("models/organizationConnections/select");

@@ -12,11 +12,11 @@ export function availabilityRoutes(ctx: RouterContext) {
           input.kind === "mcpServer"
             ? await setOrganizationServerAvailability(deps.prisma, context.actor, input)
             : null;
-        if (!shared) return setAvailability(deps.prisma, context.actor, input);
+        if (!shared) return setAvailability(deps.prisma, context.actor, input, deps.events);
         signalCapabilitiesChange(
           deps.prisma,
           deps.events,
-          context.actor.spaceId,
+          context.actor.userId,
           shared.organizationId,
         );
         return shared.availability;
@@ -25,7 +25,7 @@ export function availabilityRoutes(ctx: RouterContext) {
         listOwnItems(deps.prisma, context.actor),
       ),
       chooseForSpace: authed.availability.chooseForSpace.handler(async ({ context, input }) => {
-        await chooseForSpace(deps.prisma, context.actor, input);
+        await chooseForSpace(deps.prisma, context.actor, input, deps.events);
         return { ok: true as const };
       }),
     },

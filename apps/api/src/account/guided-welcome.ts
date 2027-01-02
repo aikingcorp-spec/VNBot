@@ -7,6 +7,9 @@ const catalogs = {
     "Help me get started with this: {goal}": "Bạn giúp mình bắt đầu việc này nhé: {goal}",
     "Please help me {task} and ask me if you need anything.":
       "Bạn giúp mình {task} nhé, thiếu gì thì hỏi mình một câu.",
+    "Build a small bot team for my work": "Lập đội bot cho công việc của mình",
+    "Please suggest a team of two or three bots that fits my work, create it once I agree, then let one of them try a task right away.":
+      "Bạn đề xuất cho mình một đội hai đến ba bot vừa với công việc của mình, mình đồng ý thì tạo rồi cho một bot làm thử một việc luôn nhé.",
     "Hi! I can help you study.": "Chào bạn! Bot có thể giúp bạn học.",
     "Make a study plan": "Lập kế hoạch học",
     "Make a quiz from my notes": "Tạo câu hỏi ôn tập",
@@ -47,6 +50,8 @@ const catalogs = {
     "Turn notes into a to-do list": "Chuyển ghi chú thành danh sách việc cần làm",
   },
 };
+
+const BUILD_TEAM = "Build a small bot team for my work";
 
 const general: { greeting: string; options: string[] } = {
   greeting: "Hi! Pick something to start with.",
@@ -106,6 +111,9 @@ const byRole: Record<SignupSurveyRole, { greeting: string; options: string[] }> 
   unspecified: general,
 };
 
+/** People who came to work see what VNBot does best first: a team, made for them in one press. */
+const teamRoles = new Set<SignupSurveyRole>(["shop", "sales", "marketing", "office"]);
+
 const teamCopy: Readonly<Record<string, string>> = {
   "1": "Here are a few tasks you can do on your own.",
   "2-10": "Here are a few tasks to help your team.",
@@ -137,18 +145,24 @@ export function guidedWelcome(
       ? t("You’d like help with: {goal}", { goal: survey.reason })
       : undefined,
 
-    options: options.map((option, index) => {
-      const label = t(option);
-      const task = label.charAt(0).toLowerCase() + label.slice(1);
-      return {
-        id: ["day", "inbox", "research"][index] ?? "day",
-        letter: String.fromCharCode(65 + index),
-        label: index === 0 && custom ? custom : label,
-        prompt:
-          index === 0 && custom
-            ? custom
-            : t("Please help me {task} and ask me if you need anything.", { task }),
-      };
-    }),
+    options: [...(teamRoles.has(role.data) ? [BUILD_TEAM] : []), ...options]
+      .slice(0, 3)
+      .map((option, index) => {
+        const label = t(option);
+        const task = label.charAt(0).toLowerCase() + label.slice(1);
+        return {
+          id: ["day", "inbox", "research"][index] ?? "day",
+          letter: String.fromCharCode(65 + index),
+          label: index === 0 && custom ? custom : label,
+          prompt:
+            index === 0 && custom
+              ? custom
+              : option === BUILD_TEAM
+                ? t(
+                    "Please suggest a team of two or three bots that fits my work, create it once I agree, then let one of them try a task right away.",
+                  )
+                : t("Please help me {task} and ask me if you need anything.", { task }),
+        };
+      }),
   };
 }

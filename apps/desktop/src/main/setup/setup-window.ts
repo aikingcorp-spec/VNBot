@@ -19,7 +19,7 @@ import { desktopDirection, desktopLocale, desktopMessages, t } from "../i18n.js"
 import { handleIpc, sentFrom } from "../ipc/ipc.js";
 import { VNBOT_CLOUD_ORIGIN } from "../public-distribution.js";
 import { dismissSplash } from "../splash.js";
-import { setSetupAppearance } from "../system/appearance.js";
+import { setSetupAppearance, withDeferredThemeSync } from "../system/appearance.js";
 import { dockerDownloadUrl, isDesktopSetupLink } from "../this-computer/docker-cli.js";
 import { NativeStackController } from "../this-computer/native-stack.js";
 import type { LeftBehindStop } from "../this-computer/stop-local-stack.js";
@@ -164,17 +164,15 @@ function createSetupWindow() {
   setupContexts.set(win, { owner: desktop.mainWindow, saved: desktop.currentSetup });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.once("closed", () => {
-    if (desktop.setupWindow === win) {
-      desktop.setupWindow = null;
-      // Electron still has the closing widget registered for native theme changes.
-      setImmediate(() => {
-        if (desktop.setupWindow !== null) return;
+    withDeferredThemeSync(() => {
+      if (desktop.setupWindow === win) {
+        desktop.setupWindow = null;
         setSetupAppearance(false);
         refreshAppWindowBackground();
-      });
-    }
-    // Closing setup without saving restores a connected session (Change Server cancel).
-    restoreAppWindowAfterSetup();
+      }
+      // Closing setup without saving restores a connected session (Change Server cancel).
+      restoreAppWindowAfterSetup();
+    });
   });
   void win.loadFile(path.join(import.meta.dirname, "setup.html"));
   markOnce("rk:main:setup-window-created");

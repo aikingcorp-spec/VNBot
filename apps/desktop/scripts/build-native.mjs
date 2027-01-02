@@ -20,6 +20,7 @@ import {
 import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { errorMessage } from "@rakazo/core/error-message";
 import { build } from "esbuild";
 import {
   COMPUTER_IMAGE_CONTEXT_FILES,
@@ -852,9 +853,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const output = await assembleNativeBundle(parseNativeBuildArgs(process.argv.slice(2)));
     process.stdout.write(`${output}\n`);
   } catch (error) {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : "Native bundle assembly failed."}\n`,
-    );
+    process.stderr.write(`${errorMessage(error, "Native bundle assembly failed.")}\n`);
     process.exitCode = 1;
   }
 }

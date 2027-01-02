@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import {
   EMAIL_INVITE_UNAVAILABLE,
   EMAIL_NOT_INVITED,
@@ -7,6 +6,8 @@ import {
   REMOTE_DEVICE_CONFLICT,
   REMOTE_DEVICE_REVOKED,
 } from "@rakazo/contracts";
+import { cancelResponseBody, isRecord } from "@rakazo/core";
+import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import { bestEffort } from "@rakazo/logging";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint } from "better-auth/api";
@@ -25,7 +26,7 @@ export { parseIdentityExchangeConfig } from "./identity-exchange-config.js";
 
 const AGE = 60;
 const CLOCK_SKEW_SECONDS = 30;
-const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+const hash = (value: string) => hashToken(value);
 const denied = () =>
   new APIError("UNAUTHORIZED", {
     code: IDENTITY_EXCHANGE_REJECTED,
@@ -64,10 +65,6 @@ function optionalField(body: unknown, key: string): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "string" || !value || value.length > 4096) throw denied();
   return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 export async function issueIdentityProof(
@@ -292,14 +289,14 @@ export function identityCodeRelay(
         undefined,
         locale === "vi" || locale === "en" ? { "x-rakazo-locale": locale } : {},
       );
-      await response.body?.cancel();
+      cancelResponseBody(response);
     },
     async verify({ userId, email, code }, adapter) {
       const response = await request("/sign-in/email-otp", { email, otp: code });
       const token = response.headers.get("set-auth-token");
-      await response.body?.cancel();
+      cancelResponseBody(response);
       if (!token) throw denied();
-      const nonce = randomBytes(32).toString("base64url");
+      const nonce = mintToken();
       const identifier = `identity-exchange:${hash(nonce)}`;
       try {
         await adapter.createVerificationValue({
@@ -329,7 +326,7 @@ export function identityCodeRelay(
         // The central session exists only to prove this code.
         await bestEffort(
           "sign out the central session used to confirm identity",
-          request("/sign-out", {}, token).then((signedOut) => signedOut.body?.cancel()),
+          request("/sign-out", {}, token).then(cancelResponseBody),
         );
       }
     },
@@ -392,7 +389,7 @@ export function identityExchange(
             undefined,
             locale === "vi" || locale === "en" ? { "x-rakazo-locale": locale } : {},
           );
-          await response.body?.cancel();
+          cancelResponseBody(response);
           return ctx.json({ success: true });
         },
       ),
@@ -403,9 +400,9 @@ export function identityExchange(
         });
         // signedBearer emits the authenticated session as a signed response header.
         const token = response.headers.get("set-auth-token");
-        await response.body?.cancel();
+        cancelResponseBody(response);
         if (!token) throw denied();
-        const nonce = randomBytes(32).toString("base64url");
+        const nonce = mintToken();
         const identifier = `identity-exchange:${hash(nonce)}`;
         try {
           await ctx.context.internalAdapter.createVerificationValue({
@@ -502,7 +499,7 @@ export function identityExchange(
           // The central OTP session exists only to authorize this exchange.
           await bestEffort(
             "sign out the central session used for local sign-in",
-            request("/sign-out", {}, token).then((signedOut) => signedOut.body?.cancel()),
+            request("/sign-out", {}, token).then(cancelResponseBody),
           );
         }
       }),

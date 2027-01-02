@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { Routine } from "@rakazo/contracts";
 import type { Deferred } from "@rakazo/core/test-async";
@@ -372,6 +372,8 @@ function profileRpc(
     if (procedure === "bots/update") return update(input);
     if (procedure === "routines/update") return updateRoutine(input);
     if (procedure === "routines/remove") return removeRoutine(input);
+    if (procedure === "routines/testRun")
+      return Promise.resolve({ runId: "queued", groupId: null });
     if (procedure === "routines/history") return history(input);
     if (procedure === "computer/status") return computer();
     return Promise.reject(new Error(`unexpected ${procedure}`));
@@ -582,7 +584,7 @@ describe("bot profile", () => {
 });
 
 describe("bot profile notifications", () => {
-  const footer = "Get notified when this Bot finishes or needs input";
+  const footer = "Get notified when this bot finishes or needs input";
   const notificationsSwitch = () =>
     container.querySelector<HTMLInputElement>('input[aria-label="Notifications"]');
 
@@ -1292,6 +1294,18 @@ describe("routine detail", () => {
     expect(container.querySelector(field)).toBeTruthy();
     expect(container.textContent).toContain("Delete routine");
     expect(container.textContent).not.toContain("Run history");
+  });
+
+  it("offers the routine history after the manual start is accepted", async () => {
+    await render(createElement(RoutineDetail));
+    const items = screen.options.unstable_headerRightItems as () => { onPress: () => void }[];
+    await act(async () => items()[0]!.onPress());
+    expect(alert.mock.lastCall?.[0]).toBe("Routine queued");
+    alert.mock.lastCall?.[2][1].onPress();
+    expect(push).toHaveBeenCalledWith({
+      pathname: "/routine-runs",
+      params: { routineId: "r1", botName: "Fixture" },
+    });
   });
 
   it("opens the run history from its row", async () => {

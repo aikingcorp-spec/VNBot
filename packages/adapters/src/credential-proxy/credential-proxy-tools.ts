@@ -7,6 +7,7 @@ import {
 } from "@rakazo/adapter-kit";
 import { commandVariableName } from "@rakazo/contracts";
 import { withAbort } from "@rakazo/core";
+import { vaultChanged } from "@rakazo/db";
 import type { RunContext } from "../runs/assembly/run-context.js";
 import { addRunSecrets, recordVaultUse } from "../runs/assembly/run-context.js";
 import { runPromotesMidTurnNarration } from "../runs/assembly/run-replies.prompt.js";
@@ -251,6 +252,7 @@ async function connect(
     if (state.signUp === started) state.signUp = undefined;
     throw error;
   }
+  await vaultChanged(deps, run.userId);
   return settle({
     connected: true,
     saved: name,

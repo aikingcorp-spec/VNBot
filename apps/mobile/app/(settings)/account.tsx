@@ -30,7 +30,7 @@ import { customUsageNote, formatResetWait } from "@rakazo/i18n/billing";
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BOT_TEMPLATES_SYMBOL } from "../../components/bots/enterprise/bot-template-symbol";
@@ -51,6 +51,7 @@ import {
 import { SpendingLimitRow, useSpendingStatus } from "../../components/settings/spending-limit-row";
 import { AccountInitial } from "../../components/ui/account-initial";
 import { AppMark } from "../../components/ui/app-mark";
+import { ErrorText } from "../../components/ui/error-text";
 import { RowMenu } from "../../components/ui/row-menu";
 import { currentApiBase, rpc } from "../../lib/api/api";
 import { displaySavedServer } from "../../lib/api/endpoint";
@@ -72,7 +73,6 @@ import { errorText } from "../../lib/api/user-error";
 import { signOut } from "../../lib/auth/api-auth";
 import { replaceWithSignIn } from "../../lib/auth/auth-routing";
 import { selfHosted, showSelfHostedSupport } from "../../lib/billing/self-hosted-support";
-import { endCallBeforeSessionEnd } from "../../lib/calls/call-session";
 import { appUsageSupported } from "../../lib/devices/app-usage";
 import { dateLocaleForUi, useUiLocale } from "../../lib/i18n/i18n";
 import { useSideInsets } from "../../lib/layout/side-insets";
@@ -183,22 +183,33 @@ export default function Account() {
     }, []),
   );
 
-  useEffect(() => {
-    void rpc("usage/summary")
-      .then(setUsage)
-      .catch(() => undefined);
-    void rpc("usage/limits", { includeUnavailable: true })
-      .then(setPlans)
-      .catch(() => undefined);
-    void rpc("billing/status")
-      .then((status) => {
-        setPlanUsage(status.planUsage);
-        setPlanEnding(status.cancelAtPeriodEnd);
-        setCreditsUsd(status.planUsage ? null : modelCreditsUsd(status));
-        setMedia(status.media);
-      })
-      .catch(() => undefined);
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void rpc("usage/summary")
+        .then((value) => {
+          if (active) setUsage(value);
+        })
+        .catch(() => undefined);
+      void rpc("usage/limits", { includeUnavailable: true })
+        .then((value) => {
+          if (active) setPlans(value);
+        })
+        .catch(() => undefined);
+      void rpc("billing/status")
+        .then((status) => {
+          if (!active) return;
+          setPlanUsage(status.planUsage);
+          setPlanEnding(status.cancelAtPeriodEnd);
+          setCreditsUsd(status.planUsage ? null : modelCreditsUsd(status));
+          setMedia(status.media);
+        })
+        .catch(() => undefined);
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   // Checked on every visit, so a failed check never hides Messaging for good.
   useFocusEffect(
@@ -375,7 +386,6 @@ export default function Account() {
     setSignOutError(null);
     try {
       // Hang up while the session still exists, so the server records the call's end.
-      await endCallBeforeSessionEnd();
       await signOut({ allAccounts: severalAccounts });
       replaceWithSignIn();
     } catch (err) {
@@ -713,11 +723,7 @@ export default function Account() {
             onPress={() => void handleSignOut()}
             prominence="secondary"
           />
-          {signOutError ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {signOutError}
-            </Text>
-          ) : null}
+          {signOutError ? <ErrorText>{signOutError}</ErrorText> : null}
         </View>
 
         <View style={styles.about}>

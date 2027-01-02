@@ -299,7 +299,7 @@ export default function Shop() {
   await expect(view.getByText("Khách sỉ, áo khoác 180.000 đ.")).toBeVisible();
   await expect(view.getByTestId("customer-messages")).toContainText("245.000 đ");
   const answering = view.getByTestId("customer-answering");
-  await expect(answering.getByRole("status")).toContainText("đang trả lời");
+  await expect(answering.getByRole("status")).toContainText("Bạn xem lại rồi gửi từng tin");
   await captureScreenshot(page, testInfo, "customers");
   const who = view.getByTestId("customer-answers");
   await expect(who.getByRole("button", { name: "Bot nhắn" })).toHaveAttribute(

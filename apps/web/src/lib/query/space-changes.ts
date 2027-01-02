@@ -1,121 +1,19 @@
 import type { OnboardingChecklist, SpaceChangeKind } from "@rakazo/contracts";
-import { affectsAvatarGeneration, CAPABILITY_READ_PATHS } from "@rakazo/contracts";
-import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@rakazo/core";
+import { affectsAvatarGeneration, CHANGE_READS } from "@rakazo/contracts";
+import {
+  abortableDelay,
+  createRefreshCoalescer,
+  refreshQueriesAfterInFlight,
+  refreshQueriesAfterSignal,
+} from "@rakazo/core";
 import type { QueryFilters } from "@tanstack/react-query";
+import { pageInUse } from "../chat/auto-read";
 import { queryClient } from "./query";
-import type { RpcClient } from "./rpc";
 
 type ReadChangeKind = Exclude<SpaceChangeKind, "computerUpdates">;
-/** A procedure as its query key ends, typed so a renamed procedure fails to compile here. */
-type Procedure = {
-  [Router in keyof RpcClient & string]: readonly [Router, keyof RpcClient[Router] & string];
-}[keyof RpcClient & string];
-
-const READS: Record<ReadChangeKind, readonly Procedure[]> = {
-  cloudOperations: [],
-  browserRouting: [
-    ["bots", "browserEgress"],
-    ["spaceSettings", "browser"],
-  ],
-  browserSync: [["browserSync", "status"]],
-  deploymentModel: [],
-  botShares: [["botShares", "list"]],
-  botTemplates: [
-    ["bots", "templates"],
-    ["bots", "templateSharing"],
-    ["bots", "templateShares"],
-  ],
-  capabilities: [],
-  integrationInventory: [["organizations", "integrations"]],
-  integrations: [
-    ["connections", "catalog"],
-    ["connections", "list"],
-    ["connections", "tools"],
-    ["messaging", "zalo"],
-    ["messaging", "customers"],
-  ],
-  memory: [
-    ["memory", "providerConfig"],
-    ["memory", "list"],
-    ["memory", "budget"],
-    ["memory", "suggestions"],
-  ],
-  preferences: [
-    ["apiKeys", "list"],
-    ["mcpClients", "list"],
-    ["approvalRules", "list"],
-    ["approvalRules", "effective"],
-    ["autoReview", "get"],
-    ["spaceSettings", "overrides"],
-    ["models", "credentials"],
-    ["models", "forRole"],
-    ["models", "list"],
-    ["voice", "catalog"],
-    ["voice", "credentials"],
-    ["voice", "status"],
-    ["voice", "voices"],
-    ["voice", "models"],
-  ],
-  runs: [
-    ["runs", "list"],
-    ["routines", "history"],
-    ["usage", "breakdown"],
-    ["mail", "threads"],
-    ["messaging", "customers"],
-  ],
-  routines: [
-    ["routines", "list"],
-    ["routines", "listForMentions"],
-    ["calendar", "range"],
-  ],
-  nativeCalendar: [],
-  deviceWork: [],
-  meetingCalendar: [
-    ["meetingCalendar", "upcoming"],
-    ["calendar", "range"],
-  ],
-  meetings: [
-    ["meetings", "list"],
-    ["meetings", "transcript"],
-    ["calendar", "range"],
-  ],
-  artifacts: [["artifacts", "listSpace"]],
-  messagePins: [["threads", "pins"]],
-  cart: [["threads", "cart"]],
-  board: [],
-  vault: [["vault", "list"]],
-  pages: [
-    ["pages", "chatPins"],
-    ["pages", "get"],
-    ["pages", "list"],
-    ["pins", "list"],
-    ["pageReviews", "get"],
-    ["pageReviews", "list"],
-    ["pageReviews", "grants"],
-    ["pageReviews", "spaceAccess"],
-    ["pageReviews", "comments"],
-    ["pageReviews", "draft"],
-  ],
-  pins: [
-    ["pins", "list"],
-    ["collections", "list"],
-    ["collections", "get"],
-  ],
-  collections: [
-    ["collections", "list"],
-    ["collections", "get"],
-    ["calendar", "range"],
-  ],
-  mail: [
-    ["bots", "emailAddress"],
-    ["mail", "mailboxes"],
-    ["mail", "threads"],
-    ["mail", "thread"],
-  ],
-};
 
 export const isReadChangeKind = (kind: string): kind is ReadChangeKind =>
-  Object.hasOwn(READS, kind);
+  kind !== "roster" && kind !== "organizations" && Object.hasOwn(CHANGE_READS, kind);
 
 export const preferencesChanges = new EventTarget();
 
@@ -172,47 +70,29 @@ const hasScopeInput = (options: unknown) => {
 export function refreshSpaceMembers() {
   const filters: QueryFilters = {
     predicate: ({ queryKey: [path] }) =>
-      Array.isArray(path) && path.slice(-3).join(".") === "spaces.members.list",
+      Array.isArray(path) &&
+      CHANGE_READS.roster.web.some((read) => read === path.slice(2).join("/")),
   };
   return refreshQueriesAfterInFlight(queryClient, filters);
 }
 
 /** Reads again what the server says may have changed; only screens showing it refetch. */
 export async function spaceChanged(kind: ReadChangeKind, client = queryClient): Promise<void> {
-  const procedures = READS[kind].map((procedure) => procedure.join("."));
+  const procedures = CHANGE_READS[kind].web;
   const filters: QueryFilters = {
     predicate: ({ queryKey: [path, options, segment] }) => {
       if (!Array.isArray(path)) return false;
-      if (kind === "cloudOperations") return path[2] === "cloudOperations" || path[2] === "me";
-      // The credential provider reads, kept under their own key in the space's.
+      const read = path.slice(2).join("/");
+      if (read === "artifacts/listVersions" && segment !== undefined) return false;
+      if (kind === "capabilities" && read === "connections/catalog" && segment === "integrations")
+        return true;
       if (kind === "vault" && segment === "credential-providers") return true;
-      if (kind === "deploymentModel") return path[2] === "me" || path[2] === "models";
-      if (
-        kind === "preferences" &&
-        (path[2] === "me" ||
-          ["models.organizationConnections.available", "voice.realtime.status"].includes(
-            path.slice(-3).join("."),
-          ))
-      )
-        return true;
-      // A main-model change reaches every Space that inherits it. Only the applied role reads
-      // refetch; a role read for an explicit scope belongs to an editor that keeps its own copy.
-      if (kind === "preferences" && path.slice(-2).join(".") === "models.role")
-        return !hasScopeInput(options);
-      if (path.slice(-2).join("/") === "botAvatars/generation")
-        return affectsAvatarGeneration(kind);
-      if (kind === "capabilities") {
-        return CAPABILITY_READ_PATHS.some(
-          (procedure) => path.slice(-procedure.split("/").length).join("/") === procedure,
-        );
-      }
-      if (kind === "collections" && (path[2] === "collections" || path[2] === "calendar")) {
-        return true;
-      }
-      if (kind === "mail" && path[2] === "mail") {
-        return true;
-      }
-      return procedures.includes(path.slice(-2).join("."));
+      if (read === "botAvatars/generation") return affectsAvatarGeneration(kind);
+      // Scoped editors retain their own drafts.
+      if (kind === "preferences" && read === "models/role" && hasScopeInput(options)) return false;
+      // Reading a customer's chat marks it read.
+      if (read === "messaging/customers/messages" && !pageInUse()) return false;
+      return procedures.some((procedure) => procedure === read);
     },
   };
   const checklistRefresh = ONBOARDING_CHECKLIST_CHANGE_KINDS.has(kind)
@@ -220,9 +100,35 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
     : undefined;
   const guideRefresh =
     kind === "runs" || kind === "preferences" ? refreshGuideStatus(client) : undefined;
-  // Every open chat reads the Space's limits, so a capabilities change lets a read in flight finish.
-  if (kind === "capabilities") await refreshQueriesAfterInFlight(client, filters);
+  // Every open chat reads the Space's limits, and a busy shop signals faster than it can be read,
+  // so these let a read in flight finish.
+  // A person's own save in the vault or messaging already started the read its signal asks for.
+  if (kind in bursts || kind === "vault" || kind === "messaging")
+    await refreshQueriesAfterInFlight(client, filters);
   else await refreshQueriesAfterSignal(client, filters);
   await Promise.all([checklistRefresh, guideRefresh]);
   if (kind === "preferences") preferencesChanges.dispatchEvent(new Event("change"));
+}
+
+/** How often a shop whose customers keep writing is read again. */
+const BURST_SPACING_MS = 1_000;
+const burst = (kind: ReadChangeKind) =>
+  createRefreshCoalescer(async () => {
+    await spaceChanged(kind);
+    await abortableDelay(BURST_SPACING_MS);
+  });
+const bursts: Partial<Record<ReadChangeKind, ReturnType<typeof createRefreshCoalescer>>> = {
+  // An open chat reads one card for each skill a bot has saved.
+  capabilities: burst("capabilities"),
+  scratchpad: burst("scratchpad"),
+  runs: burst("runs"),
+  integrations: burst("integrations"),
+};
+
+/**
+ * A change the live stream signalled for the open Space. Every customer message signals: the
+ * first is read at once, and all that come while it is read become one more read after it.
+ */
+export function spaceSignalled(kind: ReadChangeKind): Promise<void> {
+  return bursts[kind]?.invalidate() ?? spaceChanged(kind);
 }

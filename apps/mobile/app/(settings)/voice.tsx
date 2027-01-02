@@ -22,7 +22,7 @@ import { fetchFresh, writeSaved } from "@rakazo/core/query";
 import { includedVoiceOption } from "@rakazo/i18n/voice";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { isCancelledError } from "@tanstack/react-query";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { DisclosureRow } from "../../components/models/model-connection-fields";
@@ -35,7 +35,9 @@ import { SettingsScreen } from "../../components/settings/settings-screen";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LoadingIndicator } from "../../components/ui/loading-indicator";
 import { MenuPicker } from "../../components/ui/menu-picker";
+import { TinyAsrSettingsSection } from "../../components/voice/tinyasr-settings-section";
 import { VoiceTranscriptionFields } from "../../components/voice/voice-transcription-fields";
+import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import {
   loadCallAutoLanguage,
@@ -226,6 +228,17 @@ export default function VoiceSettings() {
       .finally(() => setLoading(false));
   }, [load, t]);
 
+  useSpaceChanges(
+    "preferences",
+    () => {
+      if (!pending && !speechModelSave.current)
+        void bestEffort(
+          "refresh voice preferences",
+          load(selectedProvider.current || undefined, { keepForm: true }),
+        );
+    },
+    useIsFocused(),
+  );
   useFocusEffect(
     useCallback(() => {
       open();
@@ -950,6 +963,9 @@ export default function VoiceSettings() {
             onChange={(next) => void saveCallPref(next, setAutoLanguage, saveCallAutoLanguage)}
           />
         </SettingsGroup>
+      ) : null}
+      {deviceSettings ? (
+        <TinyAsrSettingsSection disabled={pending !== null} onError={setError} />
       ) : null}
     </SettingsScreen>
   );

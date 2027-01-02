@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { deferred } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
@@ -43,7 +43,8 @@ vi.mock("../api/user-error", () => ({
   errorText: (cause: unknown, fallback: string) =>
     cause instanceof Error && cause.message ? cause.message : fallback,
 }));
-vi.mock("./routine", () => ({
+vi.mock("./routine", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./routine")>()),
   deviceTimeZone: () => "UTC",
   routineTriggerRows: (routine: { webhookEnabled?: boolean }) => [
     "Every day at 9:00 AM",
@@ -186,6 +187,14 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+});
+
+it("keeps the next run and delay warning when group posting stops", async () => {
+  state.useBotRoutines.mockReturnValue({ routines: [{ ...routine, reason: "group_permission" }] });
+  await act(async () => root.render(createElement(RoutineDetail)));
+  expect(container.textContent).toContain("Group posts have stopped");
+  expect(container.textContent).toContain("Next run");
+  expect(container.textContent).toContain("Schedule delayed");
 });
 
 it("refreshes recovered and newly delayed status while the detail stays open", async () => {

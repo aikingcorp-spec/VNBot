@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { deferred } from "@rakazo/core/test-async";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -176,6 +176,28 @@ it("tells the server a sign-in the app gave up on was interrupted, not cancelled
 
   expect(onError).toHaveBeenCalledWith("Sign-in timed out");
   expect(models.cancelOAuth.mock.calls).toEqual([[{ loginId: "login", reason: "interrupted" }]]);
+});
+
+it("keeps a repeated start in flight and aborts it for a different choice", async () => {
+  const first = deferred<{ mode: "auth-url"; loginId: string; verificationUri: string }>();
+  const second = deferred<{ mode: "auth-url"; loginId: string; verificationUri: string }>();
+  models.beginOAuth.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+  act(() => {
+    void latest.startSubscriptionSignIn({ provider: "subscription" });
+  });
+  const firstSignal = models.beginOAuth.mock.calls[0]?.[1]?.signal as AbortSignal | undefined;
+  expect(firstSignal?.aborted).toBe(false);
+
+  act(() => {
+    void latest.startSubscriptionSignIn({ provider: "subscription" });
+  });
+  expect(models.beginOAuth).toHaveBeenCalledTimes(1);
+  expect(firstSignal?.aborted).toBe(false);
+  act(() => {
+    void latest.startSubscriptionSignIn({ provider: "another" });
+  });
+  expect(firstSignal?.aborted).toBe(true);
 });
 
 const loopbackUri =
@@ -427,7 +449,9 @@ it("ignores a captured code arriving after another sign-in took over", async () 
       loginId,
       verificationUri: loopbackLogin.verificationUri.replace("state=s1", `state=${state}`),
     });
-    await act(async () => latest.startSubscriptionSignIn({ provider: "subscription" }));
+    await act(async () =>
+      latest.startSubscriptionSignIn({ provider: "subscription", credentialId: loginId }),
+    );
   }
   await act(async () => {
     register.mock.calls[0]?.[0]({ code: "stale", state: "s1" });
@@ -437,4 +461,34 @@ it("ignores a captured code arriving after another sign-in took over", async () 
     { loginId: "second", code: "current#s2" },
     expect.objectContaining({ signal: expect.any(AbortSignal) }),
   );
+});
+
+it("keeps pasteCode visible and submittingCode true while exchanging a submitted code", async () => {
+  models.beginOAuth.mockResolvedValueOnce({
+    mode: "auth-url",
+    loginId: "login-submit",
+    verificationUri,
+    expiresInSeconds: 300,
+  });
+  const finish = deferred<{ id: string }>();
+  models.submitOAuthCode.mockResolvedValueOnce({ ok: true });
+  waitForModelOAuth.mockResolvedValueOnce(undefined);
+  models.finishOAuth.mockReturnValueOnce(finish.promise);
+
+  await act(async () => latest.startSubscriptionSignIn({ provider: "anthropic" }));
+  act(() => latest.setPasteCode("syn_code#state"));
+  expect(latest.submittingCode).toBe(false);
+
+  let submitting!: Promise<void>;
+  act(() => {
+    submitting = latest.submitOAuthCode();
+  });
+  await act(async () => Promise.resolve());
+  expect(latest.submittingCode).toBe(true);
+  expect(latest.pasteCode).toBe("syn_code#state");
+
+  finish.resolve({ id: "cred-1" });
+  await act(async () => submitting);
+  expect(latest.submittingCode).toBe(false);
+  expect(latest.pasteCode).toBe("");
 });

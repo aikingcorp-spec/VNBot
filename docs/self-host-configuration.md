@@ -75,7 +75,9 @@ WAKEUP_DRIVER=graphile
 SANDBOX_IDLE_MS=600000    # pause or stop after 10 minutes idle; 0 disables idle sleep
 # Set 0 when self-hosting with Docker, where an idle computer costs nothing, to keep long-running apps and sessions up.
 # E2B, CreateOS and Boat still apply their own timeouts.
-COMPUTER_MAX_ACTIVE_MS=7200000 # uptime cap for providers that bill while running; minimum 60000; 0 disables
+# ROUTINE_SANDBOX_IDLE_MS=60000 # shorter wait after a routine that woke the computer; minimum 30000, never longer than SANDBOX_IDLE_MS
+COMPUTER_MAX_ACTIVE_MS=7200000 # Passive uptime cap for billed computers. Minimum 60000. Set 0 to disable.
+# COMPUTER_BACKGROUND_WORK_MAX_ACTIVE_MS=7200000 # Background work window from the latest foreground activity. See the sandbox provider guide.
 COMPUTER_MAX_ACTIVE_UNBILLED_MS=0 # uptime cap for providers that do not bill while running (Docker, Kubernetes, Incus); minimum 60000; 0 (default) disables; needs SANDBOX_IDLE_MS on
 SANDBOX_COMMAND_TIMEOUT_MS=300000 # stop a shell command after 5 minutes; values above 3600000 (1 hour) use 3600000
 MAX_TOOL_CALLS_PER_TURN=  # optional Pi turn tool-call fuse; unset/0 = unlimited; any non-integer fails at startup
@@ -141,12 +143,15 @@ callbacks.
 
 ## Feature switches
 
-| Variable                  | Default          | Effect                                                                                                                                                  |
-| ------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `USER_DEVICES_ENABLED`    | on               | `false` stops signed-in desktop apps from letting bots run commands on the user's own computer. Set it on the API and worker.                           |
-| `PI_SESSION_RECORDING`    | off              | `true` records agent sessions as JSONL under `DATA_DIR/pi-sessions`. The files are not encrypted, so do not use it on a shared or multi-tenant install. |
-| `PRIVACY_POLICY_URL`      | VNBot's policy   | The privacy policy linked from the AI data-sharing notice. Set it on the API.                                                                           |
-| `AUTH_RATE_LIMIT_ENABLED` | on in production | Rate-limits sign-in and other credential routes. `true` turns it on for an install that runs without `NODE_ENV=production`. Set it on the API.          |
+| Variable                      | Default          | Effect                                                                                                                                                                               |
+| ----------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `USER_DEVICES_ENABLED`        | on               | `false` stops signed-in desktop apps from letting bots run commands on the user's own computer. Set it on the API and worker.                                                        |
+| `PI_SESSION_RECORDING`        | off              | `true` records agent sessions as JSONL under `DATA_DIR/pi-sessions`. The files are not encrypted, so do not use it on a shared or multi-tenant install.                              |
+| `PUSH_PREVIEWS_ENABLED`       | on               | `false` keeps message text, names and pictures out of phone and Mac pushes. Set it on the API and worker. See [what a push contains](./self-host-clients.md#what-a-push-contains).   |
+| `PRIVACY_POLICY_URL`          | VNBot's policy   | The privacy policy linked from the AI data-sharing notice. Set it on the API.                                                                                                        |
+| `AUTH_RATE_LIMIT_ENABLED`     | on in production | Rate-limits sign-in and other credential routes. `true` turns it on for an install that runs without `NODE_ENV=production`. Set it on the API.                                       |
+| `MAX_API_KEYS_PER_ACCOUNT`    | `50`             | Maximum number of API keys one account may hold (positive integer). Set it on the API.                                                                                               |
+| `API_KEY_REQUESTS_PER_MINUTE` | `60`             | Requests each API key or MCP OAuth client may make per minute (positive integer). Reported in `/api/v1/openapi.json` and applied to existing keys on API restart. Set it on the API. |
 
 ## Chat history retention
 
@@ -160,8 +165,9 @@ CHAT_HISTORY_RETENTION_DAYS=180
 About once an hour, one instance deletes the messages and the chat events older than that, oldest
 first, so each chat keeps an unbroken recent history. A chat with a bot run in progress, or a
 question or takeover waiting for an answer, is left alone until that finishes, and so is a message
-still queued behind a run. A saved summary of older messages is dropped with them. Unset or empty keeps
-everything. Any other value that is not a whole number from 1 to 36500 (`0` included) stops the worker,
+still queued behind a run. A message that a side chat started from stays, with everything after it,
+until the side chat's own messages have been deleted this way. A saved summary of older messages is
+dropped with them. Unset or empty keeps everything. Any other value that is not a whole number from 1 to 36500 (`0` included) stops the worker,
 and an API running its own jobs (`WAKEUP_DRIVER=memory`), from starting, so a typo never leaves
 history kept unnoticed. Chats already open in an app keep showing deleted messages until they
 reload.

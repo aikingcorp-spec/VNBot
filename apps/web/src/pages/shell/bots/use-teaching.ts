@@ -65,3 +65,17 @@ export function useTeaching({
   }, []);
   return { teachBusy, stopTeaching, refreshActiveTeaching };
 }
+
+// The open chat can paint the prior read while its latest skills are loading.
+export function recordingSkillForChat(
+  botId: string | undefined,
+  thread: ReturnType<typeof useThreadState>,
+  queries: ReturnType<typeof spaceQueries>,
+) {
+  if (!botId) return null;
+  const skills =
+    thread.taughtSkillsBotId === botId
+      ? thread.taughtSkills
+      : queryClient.getQueryData(queries.skills.list.queryKey({ input: { botId } }));
+  return skills?.find((skill) => skill.status === "recording") ?? null;
+}

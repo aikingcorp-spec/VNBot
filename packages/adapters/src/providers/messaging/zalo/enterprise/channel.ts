@@ -311,14 +311,8 @@ export class ZaloChannel extends ZaloConnections {
           human: m.human === true,
         },
       );
-      if (
-        m.self ||
-        (await this.deps.prisma.externalConversation.findFirst({
-          where: { ...businessScope(row), conversationId, channelPaused: true },
-          select: { id: true },
-        }))
-      )
-        await this.changed(row);
+      // A message the bot leaves alone has no run to announce it.
+      await this.changed(row);
       return {};
     });
   }

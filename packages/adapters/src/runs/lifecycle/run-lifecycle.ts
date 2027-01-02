@@ -9,7 +9,6 @@ import {
   assertTransition,
   BACKGROUND_HELPER_TRIGGER,
   ClientError,
-  displayName,
   isConversationalRun,
   isTerminal,
   MODEL_SIGN_IN_EXPIRED_ERROR,
@@ -23,6 +22,7 @@ import type { Bot, Prisma, PrismaClient } from "@rakazo/db";
 import {
   appendEventInTransaction,
   databaseOutage,
+  lockRows,
   retryWhileDatabaseUnavailable,
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -61,7 +61,13 @@ import {
   isWaitingForFirstChatTurn,
   startNextRunWaitingOnChat,
 } from "./chat-wait.js";
-import { delegatedRequestFailedText, notifyRun, readUserLocale } from "./run-notifications.js";
+import { runErrorNotificationBody } from "./run-error-copy.js";
+import {
+  delegatedRequestFailedText,
+  notifyRun,
+  readUserLocale,
+  runNotificationTitle,
+} from "./run-notifications.js";
 import { RunOriginUnauthorizedError } from "./run-origin.js";
 
 /**
@@ -196,7 +202,6 @@ export async function failRunBeforeTurn(
       { id: run.botId, name: botName },
       delegatedRequestFailedText(userLocale, message),
       "status",
-      { forceUnread: true },
     ).catch((error) => getLogger().error("bot message failure return", error));
   }
   if (run.trigger === BACKGROUND_HELPER_TRIGGER) {
@@ -205,10 +210,11 @@ export async function failRunBeforeTurn(
       getLogger().error("background helper failure return", error),
     );
   } else if (!failed.continuationRunId) {
+    const userLocale = await readUserLocale(deps.prisma, run.userId, "failed run user locale");
     await notifyRun(deps, run, {
       kind: "failure",
-      title: `${displayName(botName, "Bot")} failed`,
-      body: message,
+      title: runNotificationTitle(userLocale, "{botName} failed", botName),
+      body: runErrorNotificationBody(userLocale, message),
       botId: run.botId,
       threadId: run.threadId,
     });
@@ -477,7 +483,7 @@ export async function requeueInterruptedRun(
 
   if (quotaWait) {
     const result = await deps.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${quotaWait.threadId} FOR UPDATE`;
+      await lockRows(tx, { threads: quotaWait.threadId });
       // A switch before this lock has already tried to wake the still-running turn.
       // A later switch waits for commit and can see the queued quota wait.
       const { bot } = quotaWait;
@@ -604,7 +610,7 @@ export async function claimRun(
         // A human follow-up is created under the thread lock. Take it before checking the queue
         // so the run sees the committed follow-up, or its own claim is seen by follow-up creation.
         if (waitsForChat) {
-          await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR NO KEY UPDATE`;
+          await lockRows(tx, { threads: run.threadId }, { mode: "noKeyUpdate" });
         }
         const now = new Date();
         const claimed = await tx.run.updateMany({

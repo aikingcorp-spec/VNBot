@@ -151,6 +151,7 @@ export async function customerActionDue(
   if (!action || !chat?.thread) return;
   const spent = action.reason === "daily_limit";
   if (action.status === "pending" || spent) {
+    await deps.events.publishSpaceChange?.(action.spaceId, "integrations");
     await notifyRun(
       deps,
       {

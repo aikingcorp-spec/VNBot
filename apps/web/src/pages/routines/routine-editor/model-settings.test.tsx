@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
@@ -9,8 +9,9 @@ import { emptyRoutineDraftState, emptyWatchDraft } from "../../../lib/routines/r
 import { RoutineModelSettings } from "./model-settings";
 
 const credentials = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+const policy = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 vi.mock("../../../lib/query/rpc", () => {
-  const rpc = { models: { credentials, list: async () => [] } };
+  const rpc = { models: { credentials, list: async () => [] }, spacePolicy: { get: policy } };
   return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
 });
 
@@ -134,5 +135,21 @@ it("uses the serving server's thinking default when the Space displays a differe
     modelKey: "openai-compatible::shared",
   });
   expect(document.getElementById("routine-thinking")?.textContent).toContain("Default (High)");
+  await act(async () => root.unmount());
+});
+
+it("shows the model the Space locks and keeps the routine's own for later", async () => {
+  policy.mockResolvedValueOnce({
+    canEdit: false,
+    model: { provider: "acme", modelId: "space-model" },
+    membersCreateBots: true,
+    allowedTools: null,
+  });
+  const { root, onChange } = await open({ ...emptyRoutineDraftState(), modelKey: "acme::own" });
+  const field = document.getElementById("routine-model") as HTMLButtonElement;
+  await vi.waitFor(() => expect(field.textContent).toContain("space-model"));
+  expect(field.disabled).toBe(true);
+  expect(document.body.textContent).toContain("Set by this Space");
+  expect(onChange).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });

@@ -1,12 +1,16 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import {
   BOT_EMAIL_NAME_TAKEN,
   BotEmailNameSchema,
   BotEmailRecipientSchema,
 } from "@rakazo/contracts";
-import { attachmentComputerPath, redactSecrets } from "@rakazo/core";
+import { abortableDelay, attachmentComputerPath, redactSecrets } from "@rakazo/core";
 import { emailHtmlFromMarkdown } from "@rakazo/core/email-markdown";
-import { botEmailApprovalRecipients, claimBotEmailName, storedEmailAttachments } from "@rakazo/db";
+import {
+  botEmailApprovalRecipients,
+  claimBotEmailName,
+  memberChangesScope,
+  storedEmailAttachments,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
@@ -183,7 +187,8 @@ async function readEmail(ctx: RunContext, call: ToolCall) {
     emails.length === 0 && left > 0;
     left = deadline - Date.now()
   ) {
-    await sleep(Math.min(POLL_MS, left), undefined, { signal: ctx.context.signal });
+    await abortableDelay(Math.min(POLL_MS, left), ctx.context.signal);
+    ctx.context.signal.throwIfAborted();
     emails = await list();
   }
   // Where the next look starts, on the inbox's own clock: the newest email shown here, or the
@@ -239,7 +244,9 @@ async function claimEmailAddress(ctx: RunContext, call: ToolCall) {
   if (!parsed.success) {
     return call.finish({ error: parsed.error.issues[0]?.message ?? "Choose another name." });
   }
-  const result = await claimBotEmailName(deps.prisma, bot.id, parsed.data);
+  const result = await claimBotEmailName(deps.prisma, bot.id, parsed.data, () =>
+    deps.events.publishSpaceChange?.(memberChangesScope(run), "mail"),
+  );
   if (result === "taken")
     return call.finish({ error: `${BOT_EMAIL_NAME_TAKEN}. Ask for another.` });
   if (result === "has-another") {

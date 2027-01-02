@@ -396,7 +396,7 @@ describe("needsGuidedOnboarding", () => {
         bot: { findFirst: vi.fn(async () => overrides.bot ?? null) },
         chatGroup: { findFirst: vi.fn(async () => overrides.chatGroup ?? null) },
         botDeletion: { findFirst: vi.fn(async () => overrides.botDeletion ?? null) },
-        spaceMember: { findFirst: vi.fn(async () => overrides.otherSpace ?? null) },
+        spaceMember: { count: vi.fn(async () => (overrides.otherSpace ? 1 : 0)) },
         member: { findFirst: vi.fn(async () => overrides.otherOrg ?? null) },
       },
     } as unknown as Pick<RouterDeps, "prisma">;

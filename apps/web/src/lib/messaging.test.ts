@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { chatAppRead, chatAppSetup, messagingConnectionControl } from "./integrations/messaging";
+import {
+  chatAppRead,
+  chatAppSetup,
+  messagingConnectionControl,
+  messagingStartup,
+  needsMessagingLink,
+} from "./integrations/messaging";
 
 const settled = {
   statusReady: true,
@@ -92,4 +98,27 @@ it("shows a token field only before a connection is ready, and Replace only once
     showRemove: false,
     showReplace: false,
   });
+});
+
+it("only requests a link after saving a line when the refreshed bot has no identity", () => {
+  const fresh = { identities: [{ botId: "linked" }] };
+  expect(needsMessagingLink(fresh, "linked")).toBe(false);
+  expect(needsMessagingLink(fresh, "unlinked")).toBe(true);
+  expect(needsMessagingLink(undefined, "unlinked")).toBe(false);
+});
+
+it("refreshes link choices as each connection finishes starting and stops checking when settled", () => {
+  const first = { id: "a", state: "starting" as const };
+  const second = { id: "b", state: "starting" as const };
+  const ready = { id: "a", state: "ready" as const };
+  expect(messagingStartup([first, second])).toEqual({ interval: 3000, refreshStatus: false });
+  expect(messagingStartup([ready, second], [first, second])).toEqual({
+    interval: 3000,
+    refreshStatus: true,
+  });
+  expect(messagingStartup([ready, { id: "b", state: "error" }], [ready, second])).toEqual({
+    interval: false,
+    refreshStatus: true,
+  });
+  expect(messagingStartup([ready], [ready])).toEqual({ interval: false, refreshStatus: false });
 });

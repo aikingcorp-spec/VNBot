@@ -16,6 +16,17 @@ export const HI_MESSAGES: Record<string, string> = {
   "Hide {name}": "{name} छिपाएँ",
   "Hide Others": "अन्य छिपाएँ",
   "Show All": "सभी दिखाएँ",
+  "Menu bar chat": "मेनू बार में चैट",
+  "Show message previews in menu bar": "मेनू बार में संदेशों का प्रीव्यू दिखाएँ",
+  Expand: "विस्तृत करें",
+  "No messages yet": "अभी कोई संदेश नहीं",
+  Reply: "उत्तर दें",
+  "Loading…": "लोड हो रहा है…",
+  "Load more": "और लोड करें",
+  Unread: "अपठित",
+  "Working…": "काम चल रहा है…",
+  "Could not send the message": "संदेश नहीं भेजा जा सका",
+  "Couldn't load conversation": "बातचीत लोड नहीं हो सकी",
   "Quick Ask": "झटपट पूछें",
   "Open VNBot": "VNBot खोलें",
   "Recent Bots": "हाल के बॉट",
@@ -102,6 +113,8 @@ export const HI_MESSAGES: Record<string, string> = {
   "your voice provider": "आपका वॉइस प्रदाता",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
     "{provider} को आपका ऑडियो मिलता है। आप जिन ऐप्स को खोलने के लिए Live से कहते हैं, वह उनका कॉन्टेंट पढ़ सकता है, उन्हें नियंत्रित कर सकता है और उनकी विंडो की तस्वीरें देख सकता है। आप लाइव नियंत्रण की सेटिंग में यह अनुमति वापस ले सकते हैं।",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} को आपके निर्देश टेक्स्ट के रूप में और आपकी स्क्रीन की तस्वीरें मिल सकती हैं। ऑडियो इसी Mac पर रहता है।",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} को आपके निर्देश टेक्स्ट के रूप में मिलते हैं। वह ऐप्स का कॉन्टेंट पढ़ सकता है, उन्हें नियंत्रित कर सकता है और उनकी विंडो की तस्वीरें देख सकता है। जब तक आप स्थानीय ट्रांसक्रिप्शन बंद नहीं करते, ऑडियो इसी Mac पर रहता है। आप लाइव नियंत्रण की सेटिंग में यह अनुमति वापस ले सकते हैं।",
   "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":

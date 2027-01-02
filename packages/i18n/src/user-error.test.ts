@@ -86,6 +86,15 @@ describe("authErrorText", () => {
     );
   });
 
+  it("replaces Better Auth's raw too-short password message with the limit", () => {
+    expect(
+      authErrorText({ code: "PASSWORD_TOO_SHORT", message: "Password too short" }, "Fallback"),
+    ).toBe("Password must be at least 8 characters");
+    expect(authErrorText({ code: "PASSWORD_TOO_SHORT", minLength: 12 }, "Fallback")).toBe(
+      "Password must be at least 12 characters",
+    );
+  });
+
   it("replaces Better Auth's raw too-long password message with the limit", () => {
     expect(
       authErrorText({ code: "PASSWORD_TOO_LONG", message: "Password too long" }, "Fallback"),
@@ -153,6 +162,19 @@ it("asks for the current space in Vietnamese when it is missing from an MCP conn
   i18n.load("vi", vi);
   i18n.activate("vi");
   expect(errorText({ code: MCP_CURRENT_SPACE_REQUIRED })).toBe("Hãy chọn cả không gian hiện tại.");
+});
+
+it("says the server's own refusals in Vietnamese, with the name or number they carry", () => {
+  i18n.load("vi", vi);
+  i18n.activate("vi");
+  const refusal = (message: string) => Object.assign(new Error(message), { code: "BAD_REQUEST" });
+  expect(errorText(refusal("A label with that name already exists"))).toBe(
+    i18n._("A label with that name already exists"),
+  );
+  expect(errorText(refusal("A label with that name already exists"))).not.toMatch(/already/);
+  expect(errorText(refusal("You can have up to 3 organizations."))).toBe(
+    "Bạn có thể có tối đa 3 tổ chức.",
+  );
 });
 
 it("keeps a recovery conflict separate from a model or key problem", () => {

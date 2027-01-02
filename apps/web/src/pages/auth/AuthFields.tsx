@@ -9,7 +9,7 @@ import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { authErrorText } from "../../lib/query/user-error";
 import { VNBOT_COMMUNITY_URL, VNBOT_CONTACT_URL } from "../../lib/vnbot-links";
 
-// off-scale: 16px below md stops iOS Safari zooming into a focused field.
+// off-scale: the approved sign-in form uses 16px input text to avoid mobile Safari focus zoom.
 export const fieldClass = "mt-2 rounded-xl bg-muted px-4 text-[16px]/6";
 export const linkClass =
   "font-medium text-link underline underline-offset-4 hover:decoration-2 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";

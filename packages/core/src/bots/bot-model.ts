@@ -4,7 +4,11 @@ import type {
   ModelRoleChoice,
   ThinkingLevel,
 } from "@rakazo/contracts";
-import { modelRoleConnectionId, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
+import {
+  creditOfferingFromConnectionId,
+  modelRoleConnectionId,
+  OPENAI_COMPATIBLE_PROVIDER_ID,
+} from "@rakazo/contracts";
 import { modelMark } from "../models/model-marks.js";
 import type { ChatModelChoice, ConnectedModelChoice } from "../models/model-providers.js";
 import {
@@ -17,14 +21,38 @@ import {
 } from "../models/model-providers.js";
 import { modelDefaultThinkingLevel, modelThinkingLevels } from "../models/model-settings-form.js";
 
+/**
+ * Stands for a pinned connection this person cannot use, whose id the server withholds. It keeps
+ * the saved key apart from every row, so nothing reads as in use and picking any row saves.
+ */
+const UNAVAILABLE_CONNECTION = "unavailable";
+
+/** The connection a bot is pinned to, as this person can see it. */
+export function botModelConnection(bot: {
+  modelCredentialId?: string | null;
+  modelConnectionUnavailable?: boolean;
+}) {
+  return bot.modelConnectionUnavailable ? UNAVAILABLE_CONNECTION : (bot.modelCredentialId ?? null);
+}
+
+/** Whether a pin names a personal connection that the loaded list no longer has. */
+function missingConnection(credentials: readonly ModelCredential[], credentialId?: string | null) {
+  return (
+    Boolean(credentialId) &&
+    !creditOfferingFromConnectionId(credentialId) &&
+    !credentials.some((credential) => credential.id === credentialId)
+  );
+}
+
 /** The picker key of a bot's own model, with the connection it was pinned to; "" when it has none. */
 export function botModelKey(bot: {
   modelProvider?: string | null;
   modelId?: string | null;
   modelCredentialId?: string | null;
+  modelConnectionUnavailable?: boolean;
 }) {
   return bot.modelProvider && bot.modelId
-    ? modelOptionKey(bot.modelProvider, bot.modelId, bot.modelCredentialId)
+    ? modelOptionKey(bot.modelProvider, bot.modelId, botModelConnection(bot))
     : "";
 }
 
@@ -59,7 +87,14 @@ type SpaceDefault = {
   defaultProvider: string | null;
   defaultModel: string | null;
   defaultCredentialId?: string | null;
+  needsModel?: boolean;
+  unconnectedBotModels?: { provider: string; modelId: string; status: "missing" | "sign_in" }[];
 };
+
+/** Why a bot's saved model is not what answers this person, and the main model that does. */
+export type BotModelIssue =
+  | { kind: "unavailable" | "signIn" | "nothing" }
+  | { kind: "main"; provider: string; modelId: string };
 
 /**
  * A bot's model as its pickers show it: the models it can switch to, its own model as the catalog
@@ -72,6 +107,7 @@ export function botModelState({
   me,
   modelKey,
   byConnection = true,
+  loaded = true,
 }: {
   credentials: readonly ModelCredential[];
   catalog: readonly ModelCatalogEntry[];
@@ -79,6 +115,8 @@ export function botModelState({
   modelKey: string;
   /** Routines save only a provider and model ID, so they cannot pin a connection. */
   byConnection?: boolean;
+  /** False while the connections are still being read, when none can be called missing. */
+  loaded?: boolean;
 }) {
   const stored = modelKey ? parseModelOptionKey(modelKey) : null;
   const selectedModel = stored
@@ -169,24 +207,31 @@ export function botModelState({
         )
       : "");
   // The model in effect: the bot's, or the Space default's while it follows it.
-  const shownKey = selectedRowKey || defaultModelKey;
+  // A pin runs on its own connection or not at all, so the same model elsewhere is not in use.
+  const unavailable =
+    byConnection &&
+    (stored?.credentialId === UNAVAILABLE_CONNECTION ||
+      (loaded && missingConnection(credentials, stored?.credentialId)));
+  const shownKey = unavailable ? selectedModelKey : selectedRowKey || defaultModelKey;
   // The Space default's model is always listed, so a pinned bot can go back to following it.
   const choices = chatModelChoices(connected, defaultModelKey, {
     label: shortModelName(defaultEntry?.label),
     images: defaultEntry?.images,
   });
-  if (!choices.some((choice) => choice.key === shownKey)) {
+  if (!unavailable && !choices.some((choice) => choice.key === shownKey)) {
     choices.unshift(...chatModelChoices([], shownKey));
   }
   const shown = choices.find((choice) => choice.key === shownKey);
   // Its maker's mark, and its own name without its connection or the product word the mark stands for.
-  const selectedMark = modelMark(
-    shown ?? {
-      provider: me?.defaultProvider,
-      modelId: me?.defaultModel,
-      modelLabel: defaultEntry?.label,
-    },
-  );
+  const selectedMark = unavailable
+    ? undefined
+    : modelMark(
+        shown ?? {
+          provider: me?.defaultProvider,
+          modelId: me?.defaultModel,
+          modelLabel: defaultEntry?.label,
+        },
+      );
   const fullName =
     shortModelName(shown?.modelLabel ?? shown?.label) ??
     (selectedModelKey ? undefined : (shortModelName(defaultEntry?.label) ?? me?.defaultModel)) ??
@@ -218,14 +263,32 @@ export function botModelState({
         : provider && modelId
           ? connectionForModelChoice(credentials, { provider, modelId })
           : undefined;
-  const onLevels = modelThinkingLevels(credential, entry, modelId).filter(
-    (level) => level !== "off",
-  );
+  const onLevels = unavailable
+    ? []
+    : modelThinkingLevels(credential, entry, modelId).filter((level) => level !== "off");
   const defaultThinkingLevel = modelDefaultThinkingLevel(credential, modelId, onLevels);
   // Off is listed only when it is the model's default, so the level in use can always be picked.
   const thinkingLevels: ThinkingLevel[] =
     onLevels.length && defaultThinkingLevel === "off" ? ["off", ...onLevels] : onLevels;
 
+  const own = selectedModel && connectionForModelChoice(credentials, selectedModel);
+  const unconnected = stored?.credentialId
+    ? undefined
+    : me?.unconnectedBotModels?.find(
+        (item) => modelOptionKey(item.provider, item.modelId) === modelKey,
+      );
+  const mainRuns =
+    !me?.needsModel &&
+    !credentials.find((item) => item.id === me?.defaultCredentialId)?.reconnectRequired;
+  const issue: BotModelIssue | undefined = unavailable
+    ? { kind: "unavailable" }
+    : own?.reconnectRequired || unconnected?.status === "sign_in"
+      ? { kind: "signIn" }
+      : !unconnected
+        ? undefined
+        : mainRuns && me?.defaultProvider && me.defaultModel
+          ? { kind: "main", provider: me.defaultProvider, modelId: me.defaultModel }
+          : { kind: "nothing" };
   const selectedRow = connected.find((choice) => choice.key === selectedRowKey);
   const pinnedRowKey =
     selectedModel?.credentialId &&
@@ -256,6 +319,10 @@ export function botModelState({
     shownKey,
     defaultEntry,
     choices,
+    /** The saved connection is not this person's to use, so no row is in use until one is picked. */
+    unavailable,
+    /** Set when the bot's own model cannot answer now. A model the Space locks comes before it. */
+    issue,
     /** Local CLI providers the server offers that have not been connected yet. */
     connectableCliProviders,
     /** The model key to save for a pick: "" for the Space default's, so the bot keeps following it. */
@@ -277,6 +344,7 @@ export function botModelState({
     },
     /** No connected provider offers a model, so a picker should offer to connect one. */
     nothingConnected: connected.length === 0,
+    selectedProvider: provider,
     selectedName,
     selectedMark,
     thinkingLevels,
@@ -407,6 +475,11 @@ export function fallbackModelOffer({
       const label = sameModel ? baseName : (shortModelName(baseName) ?? resolvedId);
       return { label, key: state.savedModelKey(creditKey) };
     }
+    // A missing account or an expired sign-in would fail the retry too. Another account never
+    // stands in for it.
+    if (missingConnection(credentials, backup.credentialId)) continue;
+    const connection = connectionForModelChoice(credentials, { ...backup, modelId: resolvedId });
+    if (connection?.reconnectRequired) continue;
     const rowKey = connectionRowKey(
       connected,
       credentials,
@@ -417,11 +490,66 @@ export function fallbackModelOffer({
     if (rowKey === state.shownKey) continue;
     const choice = state.choices.find((item) => item.key === rowKey);
     if (!choice) continue;
+    const row = parseModelOptionKey(rowKey);
+    if (backup.credentialId && connectionForModelChoice(credentials, row!)?.id !== connection?.id)
+      continue;
     const sameModel = active?.modelId !== undefined && choice.modelId === active.modelId;
     const label = sameModel
       ? choice.label
       : (shortModelName(choice.modelLabel ?? choice.label) ?? choice.modelId ?? choice.label);
-    return { label, key: state.savedModelKey(choice.key) };
+    // The save names the account the backup is on, so it cannot land on another one.
+    const saved = state.savedModelKey(choice.key);
+    return {
+      label,
+      key:
+        saved && backup.credentialId
+          ? modelOptionKey(backup.provider, resolvedId, backup.credentialId)
+          : saved,
+    };
   }
   return null;
+}
+
+const PROMPT_CACHE_WINDOW_MS: Record<string, number> = {
+  deepseek: 60 * 60_000,
+  "openai-codex": 30 * 60_000,
+  openai: 10 * 60_000,
+};
+const DEFAULT_PROMPT_CACHE_WINDOW_MS = 5 * 60_000;
+
+/** Latest assistant reply timestamp in a thread snapshot, ignoring live progress placeholders. */
+export function lastAssistantReplyAt(
+  snapshot:
+    | {
+        messages?: readonly { id: string; role: string; createdAt?: string | null }[];
+        latestTerminal?: { completedAt?: string | null };
+      }
+    | null
+    | undefined,
+): string | null {
+  if (!snapshot) return null;
+  const messages = snapshot.messages;
+  if (messages) {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const message = messages[i];
+      if (message?.role !== "assistant" || message.id.startsWith("progress:") || !message.createdAt)
+        continue;
+      return message.createdAt;
+    }
+  }
+  return snapshot.latestTerminal?.completedAt ?? null;
+}
+
+/** Whether the active thread likely still has a warm prompt cache for the current provider. */
+export function hasWarmPromptCache(
+  lastReplyAt: string | null | undefined,
+  provider?: string | null,
+  now = Date.now(),
+): boolean {
+  if (!lastReplyAt) return false;
+  const ts = Date.parse(lastReplyAt);
+  if (!Number.isFinite(ts)) return false;
+  const windowMs = (provider && PROMPT_CACHE_WINDOW_MS[provider]) || DEFAULT_PROMPT_CACHE_WINDOW_MS;
+  const ageMs = now - ts;
+  return ageMs >= -60_000 && ageMs < windowMs;
 }

@@ -13,6 +13,7 @@ import type { LinkFavicons, TrustedLinkSites } from "./markdown-context";
 import { LinkFaviconsContext } from "./markdown-context";
 
 export {
+  chatGfm,
   linkifyExplicitUrls,
   plainTextLinkParts,
   sanitizeMarkdownUrl,
@@ -541,4 +542,38 @@ export function isProseFence(language: string, code: string): boolean {
     if (/[\u2500-\u257f]|\+[-=]{2,}\+|\|.*\|/.test(line) && ++drawingLines === 2) return false;
   }
   return true;
+}
+
+// Link and footnote definitions apply to the whole document (and may span lines or escape
+// brackets), so any `]:` outside fenced code blocks disables block splitting.
+const fenceLine = /^ {0,3}(`{3,}|~{3,})/;
+
+export function hasDocumentDefinition(text: string): boolean {
+  if (!text.includes("]:")) return false;
+  let openFenceChar = "";
+  let openFenceLen = 0;
+  for (const line of text.split("\n")) {
+    const fence = fenceLine.exec(line);
+    if (fence) {
+      const marker = fence[1]!;
+      const char = marker[0]!;
+      if (!openFenceChar) {
+        if (char === "`" && line.slice(fence[0].length).includes("`")) continue;
+        openFenceChar = char;
+        openFenceLen = marker.length;
+        continue;
+      }
+      if (
+        char === openFenceChar &&
+        marker.length >= openFenceLen &&
+        line.slice(fence[0].length).trim() === ""
+      ) {
+        openFenceChar = "";
+        openFenceLen = 0;
+      }
+      continue;
+    }
+    if (!openFenceChar && line.includes("]:")) return true;
+  }
+  return false;
 }

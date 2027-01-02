@@ -37,13 +37,18 @@ export function catalogItemKey(item: CatalogRef) {
 
 /** Connected or still-authorizing accounts for one catalog app. */
 export function catalogItemAccounts(connections: readonly Connection[], item: CatalogRef) {
+  return catalogAccountsForManagement(connections, item).filter(
+    (row) => row.organization || row.status !== "error",
+  );
+}
+
+/** Includes failed personal accounts so they can be identified and removed. */
+export function catalogAccountsForManagement(connections: readonly Connection[], item: CatalogRef) {
   return connections.filter(
     (row) =>
       row.connectorId === item.connectorId &&
       row.provider.toLowerCase() === item.slug.toLowerCase() &&
-      (row.status === "connected" ||
-        row.status === "pending" ||
-        (row.organization && row.status === "error")),
+      (row.status === "connected" || row.status === "pending" || row.status === "error"),
   );
 }
 

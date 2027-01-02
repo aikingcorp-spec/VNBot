@@ -2,7 +2,6 @@ import { ORPCError } from "@orpc/server";
 import { routineWakeupJob } from "@rakazo/adapter-kit";
 import type { OwnerComputerRefusal } from "@rakazo/adapters";
 import {
-  advisoryLock,
   firstWatchCheck,
   ownerComputerRefusal,
   parsePlaybook,
@@ -26,6 +25,7 @@ import type { SkillRecord } from "@rakazo/core";
 import {
   ClientError,
   displayName,
+  filterSkillsForBot,
   formatSkillRunPrompt,
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
@@ -37,12 +37,16 @@ import {
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  advisoryLock,
   assertBotChatOpen,
+  canViewBotRecord,
   IsolationError,
+  isOwnerRole,
   isPrivateBot,
   RoutineGroupPost,
   readJsonColumn,
   routineActorVisibleWhere,
+  routineRunNowLock,
 } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
 import type { RouterContext } from "../routes/context.js";
@@ -196,6 +200,10 @@ type RoutineRow = Parameters<typeof mapRoutine>[0] & {
   threadId: string | null;
   computerPromptHash: string | null;
   groupPost?: unknown;
+  groupPostRevoked?: boolean;
+  requirementEpisode?: string | null;
+  failurePaused?: boolean;
+  memberUserId?: string | null;
 };
 
 type RoutineViewDeps = Pick<RouterDeps, "prisma" | "userDevices">;
@@ -275,15 +283,37 @@ export async function routineViews(
       if (typeof userId === "string" && userId) botOwners.set(botId, userId);
     }
   }
+  const restricted = new Map<
+    string,
+    { userId: string; access: string; members: { userId: string }[] }
+  >();
+  const privateBots = new Set<string>();
   const missingBotIds = [
-    ...new Set(rows.map((row) => row.botId).filter((id) => !botOwners.has(id))),
+    ...new Set(
+      rows
+        .filter(
+          (row) => row.memberUserId || row.userId !== actor.userId || !botOwners.has(row.botId),
+        )
+        .map((row) => row.botId),
+    ),
   ];
   if (missingBotIds.length > 0 && typeof prisma.bot?.findMany === "function") {
     const bots = await prisma.bot.findMany({
-      where: { id: { in: missingBotIds } },
-      select: { id: true, userId: true },
+      where: { spaceId: actor.spaceId, id: { in: missingBotIds } },
+      select: {
+        id: true,
+        userId: true,
+        conversationMode: true,
+        access: true,
+        members: {
+          where: { userId: { in: [...new Set(rows.map((row) => row.userId))] } },
+          select: { userId: true },
+        },
+      },
     });
     for (const bot of bots) {
+      if (bot.access === "selected") restricted.set(bot.id, bot);
+      if (isPrivateBot(bot)) privateBots.add(bot.id);
       if (typeof bot.userId === "string" && bot.userId) botOwners.set(bot.id, bot.userId);
     }
   }
@@ -292,6 +322,7 @@ export async function routineViews(
     where: { spaceId: actor.spaceId, userId: { in: [...new Set(rows.map((row) => row.userId))] } },
     select: {
       userId: true,
+      ...(restricted.size > 0 && { role: true }),
       member: { select: { user: { select: { name: true, email: true } } } },
     },
   });
@@ -302,11 +333,37 @@ export async function routineViews(
       user.name.toLowerCase().includes(user.email.toLowerCase()) ? "" : user.name,
     ]),
   );
+  const spaceOwners = new Set(
+    owners.filter((owner) => owner.role && isOwnerRole(owner.role)).map((owner) => owner.userId),
+  );
   const views = rows.map((row) => {
     const name = names.get(row.userId);
     const botOwner = botOwners.get(row.botId);
+    const bot = restricted.get(row.botId);
+    const lostAccess =
+      bot &&
+      !canViewBotRecord(
+        { ...bot, members: bot.members.filter((member) => member.userId === row.userId) },
+        row.userId,
+        spaceOwners.has(row.userId),
+      );
+    let reason: Routine["reason"];
+    if (row.memberUserId && !privateBots.has(row.botId)) reason = "private_chat";
+    else if (lostAccess) reason = "creator_access";
+    else if (row.userId === actor.userId && !row.active && row.failurePaused)
+      reason = row.groupPostRevoked ? "failure_group_permission" : "failure";
+    else if (row.active && row.requirementEpisode) reason = "requirements";
+    else if (row.userId === actor.userId && row.groupPostRevoked) reason = "group_permission";
     return {
       ...mapRoutine(row),
+      reason,
+      ...(row.groupPost != null && { groupPosting: true }),
+      // The editor uses a one-time date to distinguish an armed schedule from a draft.
+      ...(reason &&
+        reason !== "group_permission" && {
+          ...(!isOneShotRoutineCrons(row.crons) && { nextRunAt: null }),
+          scheduleDelayed: false,
+        }),
       editable: row.userId === actor.userId,
       ...(row.userId === actor.userId &&
         row.groupPost != null && {
@@ -436,7 +493,13 @@ export async function routineTestTarget(
   // A private routine runs only in its member's own chat with a private bot.
   if (routine.memberUserId && !isPrivateBot(bot)) throw new IsolationError();
   if (!bot.thread) throw new IsolationError();
-  return { routine, botId: bot.id, threadId: bot.thread.id, privateBot: isPrivateBot(bot) };
+  return {
+    routine,
+    botId: bot.id,
+    threadId: bot.thread.id,
+    privateBot: isPrivateBot(bot),
+    botSkillScope: { allSkills: bot.allSkills, allowedSkillIds: bot.allowedSkillIds },
+  };
 }
 
 /**
@@ -505,7 +568,7 @@ export async function findWorkingTestRun(
   prompt: string,
 ) {
   const { routine, threadId } = target;
-  await advisoryLock(tx, "routine-run-now", `${routine.id}:${actor.userId}`);
+  await advisoryLock(tx, routineRunNowLock(routine.id, actor.userId));
   const { modelProvider, modelId, ...pin } = routineRunModelPin(routine);
   const runs = await tx.run.findMany({
     where: {
@@ -537,8 +600,8 @@ export async function manualRoutineInstructions(
   target: Awaited<ReturnType<typeof routineTestTarget>>,
   skills: readonly SkillRecord[],
 ) {
-  const { routine, botId, threadId } = target;
-  const snapshot = routineSkillSnapshot(routine.prompt, skills);
+  const { routine, botId, threadId, botSkillScope } = target;
+  const snapshot = routineSkillSnapshot(routine.prompt, filterSkillsForBot(skills, botSkillScope));
   const taught = await prisma.taughtSkill.findMany({
     where: {
       spaceId: actor.spaceId,

@@ -92,6 +92,9 @@ const publicProductFiles = new Set([
   "patches/README.md",
   "scripts/checks/README.md",
   "scripts/formal-models/README.md",
+  "scripts/formal-models/outbox-conformance.md",
+  "apps/mobile/modules/rakazo-tinyasr/android/src/main/cpp/CMakeLists.txt",
+  "apps/web/e2e/fixtures/mixed-arabic.html",
   "scripts/invariants/README.md",
 ]);
 

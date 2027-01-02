@@ -85,7 +85,8 @@ export type PointHost = {
     app: string,
     standalone: boolean,
     owner: string,
-    consent?: LiveConsent,
+    consent: LiveConsent | undefined,
+    drivePlatform: "darwin" | "win32" | undefined,
   ): Promise<boolean | "handsFree">;
   enabled(): boolean;
   targetUrl(): string | null;
@@ -433,8 +434,8 @@ export function createPointController(host: PointHost) {
     pointerAt = wayland ? (at ?? null) : host.pointer();
     lastDisplayId = displayAt(all, pointerAt ?? cursor())?.id ?? all[0]?.id ?? null;
     if (!again) sessionWindow = host.panelFor(url, false);
-    // Live works the whole screen on Windows, so there is no app to choose first.
-    if (launch && platform === "win32") {
+    // Older Mac helpers still need a window to start with.
+    if (launch && (platform === "win32" || backend?.live)) {
       overlays.open(all, null, true);
       sendState();
       session.compose();
@@ -487,9 +488,10 @@ export function createPointController(host: PointHost) {
     return displayAt(all, center) ?? all.find((display) => display.id === lastDisplayId) ?? null;
   }
 
-  // Live on Windows works in whole windows, whose tabs and menus are at the top.
+  // Keep tabs and menus clear when controlling the whole screen.
   function placeBar(size: ShotSize, area: Rect) {
-    const place = liveLaunch && platform === "win32" ? placeBottomCentre : placeTopCentre;
+    const place =
+      liveLaunch && (platform === "win32" || backend?.live) ? placeBottomCentre : placeTopCentre;
     return place(size, area);
   }
 
@@ -802,6 +804,7 @@ export function createPointController(host: PointHost) {
           liveLaunch,
           owner,
           consent,
+          liveLaunch ? backend?.live?.platform : undefined,
         );
         if (!permission) return;
         handsFree = permission === "handsFree";
@@ -869,6 +872,7 @@ export function createPointController(host: PointHost) {
           },
         },
       });
+      if (platform === "darwin" && target.drive) void backend?.restore?.();
       sharing = { target, grant: randomUUID(), controller };
       return sharing.grant;
     },

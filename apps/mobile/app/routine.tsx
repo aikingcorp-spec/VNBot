@@ -17,7 +17,11 @@ import {
   routineMessagingApp,
   wallClock,
 } from "@rakazo/core";
-import { routineMessageTriggerLabel } from "@rakazo/i18n/routine-event";
+import {
+  routineGroupWarning,
+  routineMessageTriggerLabel,
+  routineReasonText,
+} from "@rakazo/i18n/routine-event";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, ScrollView, Text, View } from "react-native";
@@ -43,10 +47,15 @@ import { useDateLocale } from "../lib/i18n/i18n";
 import { useSideInsets } from "../lib/layout/side-insets";
 import { native, useMobileTokens } from "../lib/native/native";
 import { iosAtLeast } from "../lib/native/native-controls";
-import { rpcQuery, useSave } from "../lib/query/query";
+import { accountRpcQuery, rpcQuery, useSave } from "../lib/query/query";
 import { useScreenQuery } from "../lib/query/screen-query";
 import type { RoutineWebTrigger } from "../lib/routines/routine";
-import { deviceTimeZone, routineTriggerRows, routineWebTriggers } from "../lib/routines/routine";
+import {
+  deviceTimeZone,
+  newRoutineTimeZone,
+  routineTriggerRows,
+  routineWebTriggers,
+} from "../lib/routines/routine";
 import type { MobileRoutineDraft } from "../lib/routines/routine-draft";
 import {
   draftWebTriggers,
@@ -189,8 +198,15 @@ function RoutineView({
   const { t } = useLingui();
   const dateLocale = useDateLocale();
   const router = useRouter();
+  const openHistory = () =>
+    router.push({ pathname: "/routine-runs", params: { routineId: routine.id, botName } });
   const testRun = useSave({
     save: (_, send) => send("routines/testRun", { routineId: routine.id }),
+    onSaved: () =>
+      Alert.alert(t`Routine queued`, undefined, [
+        { text: t`Close`, style: "cancel" },
+        { text: t`View run history`, onPress: openHistory },
+      ]),
     onFailed: (cause) => Alert.alert(t`Could not run routine`, errorText(cause, t`Try again.`)),
   });
   const triggers = routineTriggerRows(routine, deviceTimeZone());
@@ -198,7 +214,9 @@ function RoutineView({
     (trigger) => trigger.key === "webhookEnabled",
   )?.label;
   const nextRun =
-    !routine.active || !routine.nextRunAt
+    (routine.reason && routine.reason !== "group_permission") ||
+    !routine.active ||
+    !routine.nextRunAt
       ? null
       : routine.scheduleDelayed
         ? t`Schedule delayed`
@@ -229,7 +247,7 @@ function RoutineView({
                     type: "button" as const,
                     label: t`Run now`,
                     icon: { type: "sfSymbol" as const, name: "play" },
-                    disabled: testRun.pending,
+                    disabled: testRun.pending || routine.reason === "private_chat",
                     onPress: () => testRun.run(),
                   },
                 ],
@@ -240,13 +258,19 @@ function RoutineView({
                     accessibilityLabel={t`Run now`}
                     ios="play"
                     android="play"
-                    disabled={testRun.pending}
+                    disabled={testRun.pending || routine.reason === "private_chat"}
                     onPress={() => testRun.run()}
                   />
                 ),
               }),
         }}
       />
+      {routineGroupWarning(routine) ? (
+        <Text style={{ color: tokens.foreground }}>{routineGroupWarning(routine)}</Text>
+      ) : null}
+      {routine.reason ? (
+        <Text style={{ color: tokens.foreground }}>{routineReasonText(routine.reason)}</Text>
+      ) : null}
       <SettingsGroup>
         <SettingsSwitch
           key="active"
@@ -312,9 +336,7 @@ function RoutineView({
           accessibilityRole="button"
           title={t`Run history`}
           chevron="right"
-          onPress={() =>
-            router.push({ pathname: "/routine-runs", params: { routineId: routine.id, botName } })
-          }
+          onPress={openHistory}
         />
         {showConversation ? (
           <SettingsRow
@@ -391,6 +413,7 @@ function RoutineEditor({
   const messaging = useScreenQuery(rpcQuery("messaging/status")).data;
   const messagingApp = routineMessagingApp(botId, messaging?.identities);
   const installations = useScreenQuery(rpcQuery("messaging/installations/list")).data;
+  const me = useScreenQuery(accountRpcQuery("me")).data;
   const chatApps = botChatApps(
     botId,
     chatConnections(messaging, installations?.installations),
@@ -406,7 +429,7 @@ function RoutineEditor({
   const repeats =
     !locked &&
     routineCanEnd(draftCrons, Boolean(kept.watch), routineDraftEventTriggered(draft, source));
-  const zone = draft.timezone ?? deviceTimeZone() ?? "UTC";
+  const zone = draft.timezone ?? newRoutineTimeZone(me?.timezone);
 
   // On Android, back leaves the form for the routine instead of leaving the routine.
   useEffect(() => {
@@ -425,7 +448,7 @@ function RoutineEditor({
 
   async function save() {
     if (busy.current) return;
-    const timezone = deviceTimeZone() ?? "UTC";
+    const timezone = newRoutineTimeZone(me?.timezone);
     const request = routineSaveRequest(draft, base, botId, timezone, template);
     if ("error" in request) {
       setSaveError(
@@ -588,6 +611,12 @@ function RoutineEditor({
             : {}),
         }}
       />
+      {routineGroupWarning(base) ? (
+        <Text style={{ color: tokens.foreground }}>{routineGroupWarning(base)}</Text>
+      ) : null}
+      {base?.reason ? (
+        <Text style={{ color: tokens.foreground }}>{routineReasonText(base.reason)}</Text>
+      ) : null}
       {saveError ? (
         <Text style={{ color: tokens.destructive, fontSize: 15 }}>{saveError}</Text>
       ) : null}

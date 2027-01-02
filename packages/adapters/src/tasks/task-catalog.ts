@@ -1,3 +1,4 @@
+import type { BotSkillScope } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { taughtSkillVisibleWhere } from "@rakazo/db";
 import { listSchedulesFromTool } from "../tools/schedule-tools.js";
@@ -10,6 +11,7 @@ export type TaskCatalogToolDeps = {
 };
 
 type TaskCatalogInput = {
+  botScope?: BotSkillScope;
   pickedPrompt?: string;
   spaceId: string;
   botId: string;
@@ -48,6 +50,7 @@ export async function taskCatalogFromTool(deps: TaskCatalogToolDeps, input: Task
       botId: input.botId,
       spaceId: input.spaceId,
       chatUserId: input.userId,
+      botScope: input.botScope,
       pickedPrompt: input.pickedPrompt,
     }),
   ]);

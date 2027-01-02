@@ -13,8 +13,9 @@ import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
 } from "@rakazo/core/node/secrets-guard";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { bootSystemCode } from "../diagnostic-report.js";
+import { startDesktopLocale } from "../i18n.js";
 import { desktopMcpEnv, desktopMcpStdioAllowedCommands } from "../mcp-stdio-defaults.js";
 import { CURRENT_NATIVE_DIRECTORY } from "../native-postgres-layout.js";
 import { NativeRuntime } from "../native-runtime.js";
@@ -41,6 +42,10 @@ import {
 import { Service, spawnProcess } from "./native-stack-processes.js";
 import { nativeStackServices } from "./native-stack-services.js";
 import { stackAddressVerifier } from "./stack-identity-request.js";
+
+beforeEach(() => {
+  startDesktopLocale("vi", undefined);
+});
 
 const device = {
   kind: "local",

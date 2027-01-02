@@ -141,7 +141,9 @@ test("settings shell is two-pane and deep-links Models Memory Voice Usage", asyn
   await expect(deleteAccount).toBeVisible();
   await captureScreenshot(page, testInfo, "settings-general-delete-account");
   await deleteAccount.click();
-  await expect(settings.getByLabel("Current password", { exact: true })).toBeVisible();
+  await expect(
+    settings.getByText("This permanently deletes your account and data.", { exact: true }),
+  ).toBeVisible();
   await captureScreenshot(page, testInfo, "settings-general-delete-confirmation");
   await deleteAccount.click();
 
@@ -296,6 +298,18 @@ test("Honcho memory settings empty and filled", async ({ page }, testInfo) => {
     "aria-pressed",
     "true",
   );
+
+  const live = memory.getByRole("switch", { name: "Live thoughts" });
+  const excerpts = memory.getByRole("switch", { name: "Include tool excerpts" });
+  await expect(live).toBeHidden();
+  await memory.getByRole("switch", { name: "Use Sessions" }).click();
+  await expect(live).toBeChecked();
+  await live.click();
+  await expect(excerpts).toBeHidden();
+  await live.click();
+  await expect(excerpts).not.toBeChecked();
+  await live.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await captureScreenshot(page, testInfo, "memory-hindsight-live-thoughts");
 
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

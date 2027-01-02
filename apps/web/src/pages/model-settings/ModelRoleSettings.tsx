@@ -60,8 +60,10 @@ import { ModelMarkIcon } from "../../components/models/ModelMarkIcon";
 import { Notice } from "../../components/Notice";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
 import { spaceQueries, useSave } from "../../lib/query/query";
+import { preferencesChanges } from "../../lib/query/space-changes";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
+import { useEventListener } from "../../lib/use-event-listener";
 import type { ConnectableProvider, RoleModelOption } from "./role-model-picker";
 import { RoleModelPicker, rolePickerTrigger } from "./role-model-picker";
 
@@ -287,6 +289,8 @@ export function ModelRoleSettings({
   useEffect(() => {
     void controller.load();
   }, [controller, credentials, organizationId]);
+  // Another tab or device may have saved this list.
+  useEventListener(preferencesChanges, "change", () => void controller.load());
   // A retry from another role can restore the catalogue for a row that failed.
   useEffect(() => {
     if (catalogUpdatedAt && catalogueFailed() && controller.snapshot().stale)
@@ -763,6 +767,14 @@ export function ModelRoleSettings({
           </li>
         ) : null}
       </SettingsGroup>
+      {organizationId ? (
+        <p className="mt-2 text-body-sm text-muted-foreground">
+          <Trans>
+            Fallbacks don’t take over by themselves while you use the organization’s AI, only after
+            you switch to your own AI.
+          </Trans>
+        </p>
+      ) : null}
       {panel}
       {organizationQuery.error || overridesQuery.error ? (
         <Notice tone="error" className="mt-2">

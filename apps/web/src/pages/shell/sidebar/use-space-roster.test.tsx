@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { AppBootstrap, Bot, Group, Me } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import type { NavigateFunction } from "react-router-dom";
 import { BrowserRouter, Route, Routes, useMatch } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { localCache } from "../../../lib/cache/local-cache";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { useSpaceEpoch } from "../../../lib/spaces/space-epoch";
 import type { ThreadState } from "../chat/use-thread-state";
@@ -80,6 +81,14 @@ let meHeld: Promise<void> | undefined;
 /** The page other than the shell that is on screen. */
 let pageShown: string | undefined;
 
+function listedSpaces() {
+  return Object.entries(server).map(([id, { bots, groups }]) => ({
+    id,
+    bots: bots.map((botId) => ({ id: botId })),
+    groups: groups.map((groupId) => ({ id: groupId })),
+  }));
+}
+
 function bootstrapOf(spaceId: string, botId?: string, groupId?: string) {
   const { bots, groups } = server[spaceId]!;
   const botSpaceId = Object.keys(server).find((id) => botId && server[id]!.bots.includes(botId));
@@ -93,7 +102,7 @@ function bootstrapOf(spaceId: string, botId?: string, groupId?: string) {
     botSections: [],
     archivedBots: [],
     archivedGroups: [],
-    spaces: [],
+    spaces: listedSpaces(),
     routines: [],
     ...(botSpaceId ? { botSpaceId } : {}),
     ...(groupSpaceId ? { groupSpaceId } : {}),
@@ -108,7 +117,7 @@ function rpcOf(spaceId: string) {
         const { bots, groups, botSections } = bootstrapOf(spaceId);
         return {
           current: { bots, groups, botSections },
-          spaces: inbox ? inboxSpaces : [],
+          spaces: inbox && inboxSpaces.length ? inboxSpaces : listedSpaces(),
           firstBotDue: !Object.values(server).some(
             ({ bots, groups }) => bots.length || groups.length,
           ),
@@ -354,6 +363,20 @@ afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("drops saved chats deleted while the app was closed or away, and not on every re-read", async () => {
+  const forget = vi.spyOn(localCache, "forgetUnlistedThreads").mockResolvedValue();
+  const listed = () => forget.mock.lastCall?.[2].flatMap((space) => space.bots.map(({ id }) => id));
+  await open("/app/home");
+  expect(listed()).toEqual(["home", "errands", "sales", "support"]);
+  await rosterSignal();
+  expect(forget).toHaveBeenCalledTimes(1);
+
+  server.work!.bots = ["support"];
+  await windowFocus();
+  expect(listed()).toEqual(["home", "errands", "support"]);
+  forget.mockRestore();
 });
 
 it("keeps Spaces from other organizations in the inbox after a roster signal", async () => {

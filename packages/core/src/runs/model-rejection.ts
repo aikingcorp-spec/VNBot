@@ -1,3 +1,4 @@
+import { asRecord } from "../primitives/records.js";
 import { parseJson } from "./run-error-details.js";
 export type ModelBackupOutcome = {
   provider: string;
@@ -15,7 +16,7 @@ export function modelFallbackFailure(primaryError: string, backups: ModelBackupO
 export function parseModelFallbackFailure(
   details: string,
 ): { primaryError: string; backups: ModelBackupOutcome[] } | undefined {
-  const record = asRecord(parseJson(details.trim()));
+  const record = recordOrEmpty(parseJson(details.trim()));
   if (
     record.modelFallbackVersion !== 1 ||
     typeof record.primaryError !== "string" ||
@@ -26,7 +27,7 @@ export function parseModelFallbackFailure(
   }
   const backups: ModelBackupOutcome[] = [];
   for (const item of record.backups) {
-    const { provider, modelId, reason, status } = asRecord(item);
+    const { provider, modelId, reason, status } = recordOrEmpty(item);
     if (
       typeof provider !== "string" ||
       typeof modelId !== "string" ||
@@ -55,8 +56,8 @@ const PROVIDER_ERROR_PREFIX =
 export function isMalformedToolCallArguments(details: string): boolean {
   const text = details.trim().replace(PROVIDER_ERROR_PREFIX, "");
   if (MALFORMED_TOOL_CALL_ARGUMENTS.test(text)) return true;
-  const record = asRecord(parseJson(text));
-  const message = asRecord(record.error).message ?? record.message;
+  const record = recordOrEmpty(parseJson(text));
+  const message = recordOrEmpty(record.error).message ?? record.message;
   return typeof message === "string" && MALFORMED_TOOL_CALL_ARGUMENTS.test(message);
 }
 
@@ -114,9 +115,9 @@ export function providerRequestLimit({
   if (status === 413) return "request";
   if (status !== undefined && status !== 400 && status !== 422) return undefined;
 
-  const raw = asRecord(payload.metadata ?? record.metadata).raw;
-  const upstream = asRecord(raw);
-  const diagnostics = [payload, upstream, asRecord(upstream.error)];
+  const raw = recordOrEmpty(payload.metadata ?? record.metadata).raw;
+  const upstream = recordOrEmpty(raw);
+  const diagnostics = [payload, upstream, recordOrEmpty(upstream.error)];
   if (diagnostics.some(({ param }) => isOutputLimitParam(param))) return "output";
 
   const codes = diagnostics
@@ -144,12 +145,14 @@ export function readProviderError(trimmed: string) {
     /^(?:[^\n():]{1,60} API error \((\d{3})\):\s*|(?:HTTP\s+)?(\d{3})(?:\s*:\s*|\s+|$))/i,
   );
   const body = trimmed.slice(prefix?.[0].length ?? 0);
-  const record = asRecord(parseJson(body));
-  const error = asRecord(record.error);
+  const record = recordOrEmpty(parseJson(body));
+  const error = recordOrEmpty(record.error);
   let payload = Object.keys(error).length ? error : record;
   // Gateways in front of Google pass Google's own error envelope as a JSON string message.
   const wrapped =
-    typeof payload.message === "string" ? asRecord(asRecord(parseJson(payload.message)).error) : {};
+    typeof payload.message === "string"
+      ? recordOrEmpty(recordOrEmpty(parseJson(payload.message)).error)
+      : {};
   if (Object.keys(wrapped).length) payload = wrapped;
   const message = typeof payload.message === "string" ? payload.message : body;
   const status =
@@ -181,8 +184,6 @@ export function diagnosticSignal(value: unknown): string {
   }
 }
 
-export function asRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+function recordOrEmpty(value: unknown): Record<string, unknown> {
+  return asRecord(value) ?? {};
 }

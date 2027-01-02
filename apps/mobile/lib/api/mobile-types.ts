@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import type {
   Bot,
   BotSection,
@@ -56,6 +57,8 @@ export type MobileBot = Pick<
       | "access"
       | "canEdit"
       | "canManageAccess"
+      | "allSkills"
+      | "allowedSkillIds"
     >
   >;
 export type MobileBotSection = BotSection;
@@ -69,6 +72,7 @@ export type MobileMe = Pick<
   | "defaultProvider"
   | "defaultModel"
   | "defaultCredentialId"
+  | "unconnectedBotModels"
   | "hostCredentialProvider"
   | "hostCredentialSource"
   | "needsModel"
@@ -170,6 +174,11 @@ export function blockText(message: MobileMessage) {
   return message.blocks
     .map((block) => {
       if (block.kind === "channel_message") return channelMessageLine(block);
+      if (block.kind === "skill_draft") {
+        const { name, goal, status } = block;
+        const title = status === "saved" ? t`Saved skill: ${name}` : t`Skill draft: ${name}`;
+        return goal === name ? title : `${title}\n${goal}`;
+      }
       if (block.kind === "cloud_agent")
         return `${block.title}: ${block.status}${block.prUrl ? ` ${block.prUrl}` : ""}`;
       if (block.kind === "subagent") {

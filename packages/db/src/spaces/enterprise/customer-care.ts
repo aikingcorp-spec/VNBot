@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type {
   Actor,
   CustomerAction,
@@ -8,16 +9,19 @@ import type {
   ShopPage,
 } from "@rakazo/contracts";
 import {
+  CUSTOMER_WAITING_LIMIT,
   CustomerActionKindSchema,
   CustomerActionReasonSchema,
   CustomerCareSchema,
   DEFAULT_CUSTOMER_CARE,
   ZaloWaySchema,
 } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, isTelegramProvider, keysetTake } from "@rakazo/core";
 import { z } from "zod";
 import { requireVisibleCollection } from "../../artifacts/collections.js";
+import { zaloPlanHolds } from "../../billing/enterprise/channel-plan.js";
 import { assertEditableBotInSpace, canEditBotRecord } from "../../bots/bot-access.js";
+import { advisoryLock, customerCareLock } from "../../database/advisory-locks.js";
 import type { Prisma, PrismaClient } from "../../database/client.js";
 import { readJsonColumn } from "../../database/json-column.js";
 import { runAsSystem, runAsTenant } from "../../database/row-security.js";
@@ -43,9 +47,13 @@ const StoredCustomerCareSchema = CustomerCareSchema.extend({
   images: z
     .enum(["off", "ask", "auto"])
     .transform((value): CustomerCare["images"] => (value === "off" ? "off" : "auto")),
+  // Off because the bot or its connection changed, and not by the owner's choice.
+  botChanged: z.boolean(),
 }).partial();
 
-export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise<CustomerCare> {
+type SavedCare = CustomerCare & { botChanged?: boolean };
+
+export async function customerCare(prisma: CareDb, channel: ChannelKey): Promise<SavedCare> {
   const { provider, workspaceId } = channel;
   const row = await prisma.customerChannel.findUnique({
     where: { provider_workspaceId: { provider, workspaceId } },
@@ -104,7 +112,7 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
       by: ["provider", "workspaceId", "botId", "userId"],
       where: chat,
       _count: { _all: true },
-      _max: { updatedAt: true },
+      _max: { updatedAt: true, channelInboundAt: true },
       orderBy: { _max: { updatedAt: "desc" } },
     }),
   ]);
@@ -114,6 +122,11 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
       "way" | "botId" | "connected" | "chats"
     >;
   const channels = new Map<string, Found>();
+  const held = await zaloPlanHolds(
+    prisma,
+    spaceId,
+    installed.filter((row) => row.provider === "zalo"),
+  );
   for (const row of installed) {
     const key = { provider: row.provider, workspaceId: `biz:${row.id}` };
     channels.set(channelId(key), {
@@ -121,7 +134,7 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
       userId: row.userId,
       way: ZaloWaySchema.nullable().catch(null).parse(row.channelWay),
       botId: row.botId,
-      connected: row.channelState === "connected",
+      connected: row.channelState === "connected" && !held.has(row.id),
       chats: 0,
     });
   }
@@ -158,6 +171,15 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
   // With nothing connected any more, the last account keeps the shop and its history in reach.
   if (channels.size === 0 && left) channels.set(channelId(left), left);
   const rows = [...channels.values()];
+  // A business account connected again writes through its new connection only.
+  const replaced = ({ provider, workspaceId, botId, userId }: Found) => {
+    const ofBot = groups.filter(
+      (row) => row.provider === provider && row.botId === botId && row.userId === userId,
+    );
+    const servedAt = (row?: (typeof groups)[number]) => Number(row?._max.channelInboundAt ?? 0);
+    const own = servedAt(ofBot.find((row) => row.workspaceId === workspaceId));
+    return ofBot.some((row) => servedAt(row) > own);
+  };
   // Telegram's business account goes with the owner's own link to the bot.
   const [links, bots] = await Promise.all([
     prisma.messagingIdentity.findMany({
@@ -193,7 +215,8 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
           connected:
             row.provider === "zalo"
               ? row.connected
-              : links.some(
+              : !replaced(row) &&
+                links.some(
                   (link) =>
                     link.provider === row.provider &&
                     link.botId === row.botId &&
@@ -201,6 +224,7 @@ async function shopChannels(prisma: PrismaClient, actor: Actor) {
                 ),
           chats: row.chats,
           canEditCare,
+          botChanged: care.botChanged,
           care: canEditCare ? care : { ...DEFAULT_CUSTOMER_CARE, replies: care.replies },
         };
         return {
@@ -236,7 +260,7 @@ export async function lockCustomerChannel(
   tx: Prisma.TransactionClient,
   { provider, workspaceId }: ChannelKey,
 ) {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`shop:${provider}/${workspaceId}`}, 0))`;
+  await advisoryLock(tx, customerCareLock(provider, workspaceId));
 }
 
 type EditableChannel = Awaited<ReturnType<typeof editableCustomerChannel>>;
@@ -246,7 +270,7 @@ async function updateCare(
   prisma: PrismaClient,
   actor: Actor,
   { channel, userId, provider, workspaceId }: EditableChannel,
-  change: (now: CustomerCare) => CustomerCare,
+  change: (now: SavedCare) => SavedCare,
 ) {
   const { spaceId } = actor;
   const key = { provider, workspaceId };
@@ -272,7 +296,7 @@ async function updateCare(
       return next;
     }),
   );
-  return { ...channel, care };
+  return { ...channel, care, botChanged: care.botChanged };
 }
 
 export async function saveCustomerCare(
@@ -284,11 +308,17 @@ export async function saveCustomerCare(
   const found = await editableCustomerChannel(prisma, actor, id);
   await requireOwnedCare(prisma, actor, change, found.channel.care);
   return updateCare(prisma, actor, found, (now) => ({
-    ...now,
-    ...(change.replies === "off" && now.replies !== "off" && { repliesWhenOn: now.replies }),
+    ...(change.replies === "off" ? switchedOff(now) : now),
     ...change,
+    ...(change.replies && { botChanged: undefined }),
   }));
 }
+
+/** Off, remembering how the bot answered for when it is switched on again. */
+const switchedOff = (now: CustomerCare): CustomerCare => ({
+  ...now,
+  ...(now.replies !== "off" && { replies: "off", repliesWhenOn: now.replies }),
+});
 
 /** Switches the bot off for customers, or back to how it answered, on `ids` or everywhere. */
 export async function setShopAnswering(
@@ -374,6 +404,63 @@ export async function inheritCustomerCare(
       },
     },
   });
+}
+
+type BusinessChannel = ChannelKey & Pick<Actor, "spaceId" | "userId">;
+
+/** Every channel of one person's Telegram Business: one for each connection and bot. */
+const businessOf = (userId: string) => ({
+  userId,
+  provider: { startsWith: "telegram" },
+  workspaceId: { startsWith: "biz:" },
+});
+
+/**
+ * Before the first customer message on a Telegram Business channel is taken. The owner's first
+ * channel answers as its settings say; one that comes after another, through a new bot or a new
+ * connection, answers nobody until the owner turns replies on.
+ */
+export async function openBusinessChannel(prisma: PrismaClient, channel: BusinessChannel) {
+  const { provider, workspaceId, spaceId, userId } = channel;
+  const key = { provider, workspaceId };
+  const row = { where: { provider_workspaceId: key }, select: { id: true } };
+  if (await prisma.customerChannel.findUnique(row)) return;
+  const earlier = { ...businessOf(userId), NOT: key };
+  const [used, otherRow, otherChat] = await Promise.all([
+    prisma.externalConversation.findFirst({ where: key, select: { id: true } }),
+    prisma.customerChannel.findFirst({ where: earlier, select: { id: true } }),
+    prisma.externalConversation.findFirst({ where: earlier, select: { id: true } }),
+  ]);
+  const changed = !used && (otherRow || otherChat);
+  // Kept in either case: the row outlives its bot, and shows the next channel it is not the first.
+  await prisma.customerChannel.createMany({
+    data: [{ ...key, spaceId, userId, care: changed ? { replies: "off", botChanged: true } : {} }],
+    skipDuplicates: true,
+  });
+}
+
+/** In the transaction that links a bot: what it answered by itself before does not come back. */
+export async function silenceBusinessChannels(
+  tx: Prisma.TransactionClient,
+  { provider, userId, botId }: { provider: string; userId: string; botId: string },
+) {
+  if (!isTelegramProvider(provider)) return;
+  const channels = await tx.externalConversation.findMany({
+    where: { ...businessOf(userId), botId },
+    distinct: ["provider", "workspaceId"],
+    orderBy: [{ provider: "asc" }, { workspaceId: "asc" }],
+    select: { provider: true, workspaceId: true, spaceId: true },
+  });
+  for (const { spaceId, ...key } of channels) {
+    await lockCustomerChannel(tx, key);
+    const now = await customerCare(tx, key);
+    const care = { ...switchedOff(now), botChanged: true };
+    await tx.customerChannel.upsert({
+      where: { provider_workspaceId: key },
+      create: { ...key, spaceId, userId, care },
+      update: { care },
+    });
+  }
 }
 
 /** Refuses care that hands out a file or list which is not this person's. */
@@ -469,7 +556,7 @@ export async function listCustomerActions(
     prisma.customerAction.findMany({
       where: { AND: [where, waiting] },
       orderBy: { createdAt: "asc" },
-      take: 200,
+      take: keysetTake(CUSTOMER_WAITING_LIMIT),
       select: ACTION,
     }),
     prisma.customerAction.findMany({

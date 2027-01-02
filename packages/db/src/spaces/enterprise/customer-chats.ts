@@ -98,7 +98,7 @@ export async function customerAttachment(
 type Delivery = NonNullable<CustomerAction["delivery"]>;
 
 /**
- * How far each thread message got to the customer, by the least lucky of its pieces. The chats
+ * How far each thread message got to the customer, across all its pieces. The chats
  * they were sent to keep this from reading the whole outbox.
  */
 export async function customerDeliveries(
@@ -116,7 +116,6 @@ export async function customerDeliveries(
     },
     select: { sourceMessageId: true, status: true, providerHandle: true, deliveryStatus: true },
   });
-  const worst: Delivery[] = ["sent", "sending", "unknown", "failed"];
   for (const row of rows) {
     // A chat app can take a message and report later that it never arrived.
     const failed = row.status === "failed" || row.deliveryStatus === "failed";
@@ -127,8 +126,15 @@ export async function customerDeliveries(
       : row.providerHandle === null
         ? "sending"
         : "sent";
-    const known = result.get(row.sourceMessageId!) ?? "sent";
-    result.set(row.sourceMessageId!, worst.indexOf(state) > worst.indexOf(known) ? state : known);
+    const known = result.get(row.sourceMessageId!);
+    // Retrying the entire message is safe only if every piece failed.
+    const combined =
+      known === "sending" || state === "sending"
+        ? "sending"
+        : known && known !== state
+          ? "unknown"
+          : state;
+    result.set(row.sourceMessageId!, combined);
   }
   return result;
 }

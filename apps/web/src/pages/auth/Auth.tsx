@@ -1,4 +1,3 @@
-import { VNBOT_HELP } from "@rakazo/core";
 import {
   AuthFrame,
   codeErrorStatus,
@@ -34,7 +33,7 @@ import {
   signupRequiresEmailVerification,
   suggestEmailCorrection,
 } from "@rakazo/core";
-import { Button, Field, FieldGroup, FieldLabel, Input, Label } from "@rakazo/ui-web";
+import { Button, Input, Label } from "@rakazo/ui-web";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -59,6 +58,7 @@ import { getActiveUiLocale } from "../../lib/locale/i18n";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { clearSpaceSelection } from "../../lib/query/rpc";
 import { authErrorText, credentialIssueText } from "../../lib/query/user-error";
+import { FirstAccountSetupFields } from "./FirstAccountSetup";
 import { PasswordResetUnavailable } from "./PasswordResetUnavailable";
 
 const RESEND_SECONDS = 60;
@@ -542,64 +542,19 @@ export function AuthPage({
     return <div className="h-full bg-background" />;
   }
   if (firstAccountSetup) {
-    const setupError = error ? (
-      <p role="alert" className="mt-3 text-body-sm text-destructive">
-        {error}
-      </p>
-    ) : null;
     return (
       <AuthFrame title={<Trans>Set up VNBot</Trans>} onSubmit={submit}>
-        {setupToken ? (
-          <>
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="setup-email">
-                  <Trans>Email</Trans>
-                </FieldLabel>
-                <Input
-                  id="setup-email"
-                  type="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(event) => updateEmail(event.target.value)}
-                  onBlur={() => setEmailBlurred(true)}
-                />
-                {emailTypoHint}
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="setup-password">
-                  <Trans>Password</Trans>
-                </FieldLabel>
-                <Input
-                  id="setup-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={16}
-                  maxLength={MAX_PASSWORD_LENGTH}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-              </Field>
-            </FieldGroup>
-            {setupError}
-            <Button className={submitClass} type="submit" disabled={pending}>
-              <Trans>Create account</Trans>
-            </Button>
-          </>
-        ) : (
-          <>
-            {setupError ?? (
-              <p className="text-center text-body text-muted-foreground">
-                <Trans>Open the setup link from your server.</Trans>
-              </p>
-            )}
-            <a className="text-body text-muted-foreground underline" href={VNBOT_HELP.firstAccount}>
-              <Trans>Get a setup link</Trans>
-            </a>
-          </>
-        )}
+        <FirstAccountSetupFields
+          setupToken={setupToken}
+          email={email}
+          password={password}
+          error={error}
+          pending={pending}
+          emailTypoHint={emailTypoHint}
+          onEmailChange={updateEmail}
+          onEmailBlur={() => setEmailBlurred(true)}
+          onPasswordChange={setPassword}
+        />
       </AuthFrame>
     );
   }

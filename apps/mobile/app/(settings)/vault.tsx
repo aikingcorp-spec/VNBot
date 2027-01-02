@@ -39,6 +39,7 @@ import { BotEmailAddressesGroup } from "../../components/bots/bot-email";
 import { NativeSegmentedControl } from "../../components/native/native-segmented-control";
 import { NativeSymbol } from "../../components/native/native-symbol";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
+import { ErrorText } from "../../components/ui/error-text";
 import { ListSearchInput } from "../../components/ui/list-search-input";
 import { LoadFailure } from "../../components/ui/load-failure";
 import { LongPressMenu } from "../../components/ui/long-press-menu";
@@ -461,11 +462,7 @@ function VaultItems({ spaceId }: { spaceId: string | undefined }) {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
       >
-        {items && error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
+        {items && error ? <ErrorText>{error}</ErrorText> : null}
         {unread ? (
           <LoadFailure
             message={unread}
@@ -651,7 +648,6 @@ function createStyles() {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { width: "100%", padding: 20, gap: 16, paddingBottom: 40 },
-    error: { color: tokens.destructive, fontSize: 14 },
     note: { color: native.secondaryLabel, fontSize: 14 },
     empty: { color: native.secondaryLabel, fontSize: 15, textAlign: "center", paddingVertical: 24 },
     add: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-end", padding: 8 },

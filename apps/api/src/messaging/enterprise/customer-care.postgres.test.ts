@@ -6,6 +6,7 @@ import {
   customerActionDue,
   customerToolHandlers,
   MessagingDelivery,
+  MessagingSendError,
   prepareCustomerMessage,
   prepareShopCustomer,
   prepareShopSetup,
@@ -18,6 +19,7 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   asSystem,
   createCollection,
+  createCustomerAction,
   createDb,
   createThreadEvents,
   inheritCustomerCare,
@@ -62,6 +64,11 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
         { provider: "telegram", capabilities: { files: true }, outbound: { maxTextLength: 4000 } },
       ],
       sendToThread: vi.fn(async ({ body, attachment }) => {
+        if (attachment?.name === "refused.pdf")
+          throw new MessagingSendError(new Error("File refused"), {
+            permanent: true,
+            retryAfterMs: null,
+          });
         sent.push({ body, ...(attachment && { file: attachment.name }) });
         return { handle: randomUUID() };
       }),
@@ -299,6 +306,79 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
     };
   }
 
+  it("returns an extra waiting request when the shop has more than 200", async () => {
+    const { owner, chat } = await shop();
+    await prisma.customerAction.createMany({
+      data: Array.from({ length: 202 }, (_, index) => ({
+        spaceId: chat.spaceId,
+        userId: chat.userId,
+        botId: chat.botId,
+        externalConversationId: chat.id,
+        kind: "question",
+        status: "pending",
+        summary: String(index),
+        createdAt: new Date(1_000_000 + index),
+      })),
+    });
+    const waiting = await owner.customers.actions();
+    expect(waiting).toHaveLength(201);
+    expect(waiting.at(-1)?.summary).toBe("200");
+  });
+
+  it("looks up only the linked chat and keeps the same shop access checks", async () => {
+    const { owner, chat, twin } = await shop();
+    await twin("Mai");
+    const target = { chatId: chat.id };
+    expect(await owner.customers.list(target)).toMatchObject([{ id: chat.id }]);
+    expect(await (await person()).customers.list(target)).toEqual([]);
+    expect(await owner.customers.list({ chatId: randomUUID() })).toEqual([]);
+  });
+
+  it("does not offer to resend text that went out when its file failed", async () => {
+    const { owner, chat, file, save } = await shop();
+    const attachment = await file("refused.pdf");
+    await save({ files: [{ artifactId: attachment.id, name: attachment.name }] });
+    const action = await createCustomerAction(prisma, chat, {
+      kind: "file",
+      status: "pending",
+      summary: "A shirt",
+      text: "Here it is",
+      artifactId: attachment.id,
+    });
+    const { customers } = owner;
+    await customers.decide({ actionId: action.id, send: true });
+    expect(sent).toEqual([{ body: "Here it is" }]);
+    const { messageId } = await prisma.customerAction.findUniqueOrThrow({
+      where: { id: action.id },
+    });
+    const sourceMessageId = messageId!;
+    const text = { sourceMessageId, idempotencyKey: { endsWith: ":0" } };
+    expect(
+      await prisma.messagingOutbound.findFirstOrThrow({
+        where: { sourceMessageId, idempotencyKey: { endsWith: `:file:${attachment.id}` } },
+      }),
+    ).toMatchObject({ status: "failed" });
+    const bubble = async () =>
+      (await customers.messages({ chatId: chat.id })).messages.at(-1)?.delivery;
+    expect(await bubble()).toBe("unknown");
+    expect(await customers.actions()).toMatchObject([{ delivery: "unknown" }]);
+    await prisma.messagingOutbound.updateMany({
+      where: text,
+      data: { providerHandle: null, status: "sent", deliveryStatus: null },
+    });
+    expect(await bubble()).toBe("sending");
+    await prisma.messagingOutbound.updateMany({
+      where: text,
+      data: { status: "failed", deliveryStatus: "unknown" },
+    });
+    expect(await bubble()).toBe("unknown");
+    await prisma.messagingOutbound.updateMany({
+      where: { sourceMessageId },
+      data: { status: "failed", deliveryStatus: "failed" },
+    });
+    expect(await bubble()).toBe("failed");
+  });
+
   it("sends what the bot wrote as it wrote it, unless the owner sends every reply", async () => {
     const { owner, save, answer } = await shop({ guide: "Áo khoác 245.000 đ." });
     await answer("Đẹp thía", "Tấm này đúng vibe Y2K, tóc nhuộm hết 500k luôn 😄");
@@ -318,6 +398,10 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       summary: "Bớt đi em",
       customer: "Lan",
     });
+    const publishSpaceChange = vi.fn(async () => {});
+    await customerActionDue({ prisma, events: { ...events, publishSpaceChange } }, held!.id);
+    expect(publishSpaceChange).toHaveBeenCalledWith(owner.actor.spaceId, "integrations");
+    expect(sent).toHaveLength(1);
     const done = await owner.customers.decide({
       actionId: held!.id,
       send: true,

@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isPrivateSurface, requestDeadline, withAbort } from "@rakazo/core";
 import { z } from "zod";
 import { OMITTED_ROWS } from "./host-screen.prompt.js";
-import type { LiveDriveResult, LiveStep } from "./live-drive.js";
+import type { LiveDriveResult, LivePlatform, LiveStep } from "./live-drive.js";
 
 export type { LiveDriveError, LiveDriveResult, LiveStep } from "./live-drive.js";
 
@@ -214,7 +214,7 @@ export interface HostScreen {
     switchTo?: ScreenDestination,
     botName?: string,
   ): Promise<
-    | { app: string; name: string; handsFree?: boolean /** `drive` works here. */; drive?: true }
+    | { app: string; name: string; handsFree?: boolean; drive?: true; platform?: LivePlatform }
     | undefined
   >;
   /**
@@ -253,7 +253,8 @@ export const EXPIRED_LIVE_GRANT_MESSAGE = "Select the app again to start live co
 export const SENSITIVE_WINDOW_MESSAGE =
   "This window may contain a password or key. Hide it before starting live control.";
 export const PRIVATE_WINDOW_MESSAGE = "Private window.";
-export const FOREGROUND_DECLINED_MESSAGE = "Foreground control declined or unavailable.";
+export const FOREGROUND_DECLINED_MESSAGE =
+  "Foreground control declined or unavailable. Click Allow on the Mac prompt to grant access.";
 export const STALE_WINDOW_MESSAGE = "The window changed.";
 
 export function checkLiveWindow(appId: string, title?: string) {

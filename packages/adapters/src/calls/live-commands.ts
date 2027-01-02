@@ -1,4 +1,4 @@
-import type { LiveStep } from "../computers/screens/live-drive.js";
+import type { LivePlatform, LiveStep } from "../computers/screens/live-drive.js";
 
 /** Sites people name without saying an address. Fixed: an address is never made up from a name. */
 const SITES: Record<string, string> = {
@@ -93,6 +93,44 @@ function plainWords(request: string): string {
 const press = (keys: string): LiveStep => ({ kind: "press", keys });
 const url = (value: string): LiveStep => ({ kind: "url", url: value });
 const scroll = (notches: number): LiveStep => ({ kind: "scroll", notches });
+
+const MAC_KEYS: Record<string, string> = {
+  "ctrl+tab": "ctrl+tab",
+  "ctrl+shift+tab": "ctrl+shift+tab",
+  "ctrl+end": "cmd+down",
+  "ctrl+home": "cmd+up",
+  "alt+left": "cmd+left",
+  "alt+right": "cmd+right",
+  "alt+f4": "cmd+shift+w",
+  "alt+tab": "cmd+tab",
+  "win+up": "ctrl+cmd+f",
+  "win+down": "cmd+m",
+  "win+d": "fn+f11",
+  win: "cmd+space",
+  f5: "cmd+r",
+  f11: "ctrl+cmd+f",
+};
+
+const MAC_APPS: Record<string, string> = {
+  Word: "Microsoft Word",
+  Excel: "Microsoft Excel",
+  PowerPoint: "Microsoft PowerPoint",
+  Notepad: "Notes",
+  Settings: "System Settings",
+};
+
+/** Translate fixed Windows shortcuts, preserving actual Mac Control chords from the model. */
+export function macStep(step: LiveStep): LiveStep {
+  if (step.kind === "open" && Object.hasOwn(MAC_APPS, step.app))
+    return { kind: "open", app: MAC_APPS[step.app]! };
+  if (step.kind !== "press") return step;
+  if (step.keys === "win+e") return { kind: "open", app: "Finder" };
+  const shortcut = MAC_KEYS[step.keys];
+  if (shortcut) return press(shortcut);
+  if (/^ctrl\+(?:shift\+)?[actsvwxzrl=-]$/.test(step.keys))
+    return press(step.keys.replace(/^ctrl/, "cmd"));
+  return press(step.keys.replace(/^win\+/, "cmd+"));
+}
 
 /** Whole requests that mean one fixed thing in any app. */
 const FIXED: [RegExp, LiveStep[]][] = [
@@ -259,9 +297,16 @@ const TYPE = /^(?:(?:gõ|type)(?: chữ| vào)?|(?:đánh|viết|nhập) chữ) 
 const SCROLL_MORE =
   /^(?:cuộn|kéo|lướt)(?: trang)? (xuống|lên) (\d|một|hai|ba|bốn|năm|sáu|bảy|tám) (?:lần|trang)$/u;
 
-function single(request: string): LiveStep[] | undefined {
+function single(request: string, platform: LivePlatform): LiveStep[] | undefined {
   const plain = plainWords(request);
   if (!plain) return;
+  if (/^(?:màn hình nền|màn hình chính|desktop|show desktop)$/u.test(plain))
+    return [press("win+d")];
+  if (
+    platform === "darwin" &&
+    /^(?:đóng|tắt) (?:ứng dụng|app)(?: này)?$|^close (?:this |the )?app$/u.test(plain)
+  )
+    return [press("cmd+q")];
   for (const [pattern, steps] of FIXED) if (pattern.test(plain)) return steps;
   const more = plain.match(SCROLL_MORE);
   if (more) {
@@ -287,14 +332,17 @@ const NEXT = /\s*(?:,\s*)?(?:\brồi thì\b|\s(?:rồi|xong|sau đó|and then|th
  * The steps of a request that needs no look at the screen and no model, so it happens at once.
  * Anything less than certain is left to the model.
  */
-export function instantSteps(request: string): LiveStep[] | undefined {
+export function instantSteps(
+  request: string,
+  platform: LivePlatform = "win32",
+): LiveStep[] | undefined {
   const parts = request.split(NEXT).filter((part) => part.trim());
   if (!parts.length || parts.length > 3) return;
   const steps: LiveStep[] = [];
   for (const part of parts) {
-    const next = single(part);
+    const next = single(part, platform);
     if (!next) return;
-    steps.push(...next);
+    steps.push(...(platform === "darwin" ? next.map(macStep) : next));
   }
   return steps.length <= 8 ? steps : undefined;
 }

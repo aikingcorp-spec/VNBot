@@ -1,8 +1,18 @@
-import { ORPCError } from "@orpc/server";
 import type { AgentImportErrorReason } from "@rakazo/contracts";
 import { MEMORY_INDEX_PATH } from "@rakazo/contracts";
-import { isAbortError, isTimeoutError } from "@rakazo/core";
+import { ClientError, isAbortError, isTimeoutError } from "@rakazo/core";
 import { isUniqueViolation } from "@rakazo/db";
+
+export class AgentImportRefusal extends ClientError {
+  constructor(
+    kind: "BAD_REQUEST" | "CONFLICT" | "NOT_FOUND" | "PRECONDITION_FAILED",
+    message: string,
+    readonly data: { reason: AgentImportErrorReason; provider?: string; botId?: string },
+  ) {
+    super(kind, message);
+  }
+}
+
 /** The provider's own error text is never passed on: it can echo details of the request. */
 export function keyCheckFailure(error: unknown, providerName: string) {
   if (signalAborted(error)) return error;
@@ -12,10 +22,14 @@ export function keyCheckFailure(error: unknown, providerName: string) {
     : message.includes("could not verify")
       ? "key_unverified"
       : "key_check_failed";
-  return new ORPCError("BAD_REQUEST", {
-    message: `The ${providerName} API key could not be connected.`,
-    data: { reason, provider: providerName },
-  });
+  return new AgentImportRefusal(
+    "BAD_REQUEST",
+    `The ${providerName} API key could not be connected.`,
+    {
+      reason,
+      provider: providerName,
+    },
+  );
 }
 
 function signalAborted(error: unknown): boolean {
@@ -28,7 +42,7 @@ export function refused(
   message: string,
   botId?: string,
 ) {
-  return new ORPCError(code, { message, data: botId ? { reason, botId } : { reason } });
+  return new AgentImportRefusal(code, message, botId ? { reason, botId } : { reason });
 }
 
 export function conflict(message: string) {

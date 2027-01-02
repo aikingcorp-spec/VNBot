@@ -236,6 +236,26 @@ describePostgres("model roles (PostgreSQL)", () => {
     ).resolves.toMatchObject({ backups: [second, choice] });
   });
 
+  it("refuses an old copy of the list, so a removed fallback does not come back", async () => {
+    const [first, second] = ["first", "second"].map((modelId) => ({
+      provider: "openrouter",
+      modelId,
+    })) as [{ provider: string; modelId: string }, { provider: string; modelId: string }];
+    const seen = [first, second].map(modelRoleChoiceKey);
+    await updateModelRole(prisma, scope, "main", { backups: [first, second] });
+    await updateModelRole(prisma, scope, "main", { backups: [first], expectedBackups: seen });
+    await expect(
+      updateModelRole(prisma, scope, "main", {
+        backups: [second, first],
+        expectedBackups: seen,
+      }),
+    ).rejects.toMatchObject({ kind: "CONFLICT" });
+    expect((await getModelRole(prisma, scope, "main")).backups).toMatchObject([first]);
+    // An older app sends no copy to compare and keeps saving.
+    await updateModelRole(prisma, scope, "main", { backups: [second] });
+    expect((await getModelRole(prisma, scope, "main")).backups).toMatchObject([second]);
+  });
+
   it("refuses a replacement already added as a fallback", async () => {
     const original = { provider: "azure", modelId: "original" };
     const choice = { provider: "azure", modelId: "replacement" };

@@ -141,24 +141,28 @@ it("remembers Live only for the approved device profile, account, space and voic
   expect(liveApproval(prefs, origin, owner, approved).remembered).toBe(false);
 });
 
-it("asks Windows users to approve whole-screen control after upgrading", () => {
-  const prefs = defaultPointPrefs("win32");
-  const origin = "https://example.org";
-  const owner = "member";
-  const consent = {
-    scope: "space",
-    version: "1",
-    recipients: [{ key: "voice", name: "Voice", allowed: true }],
-  };
-  const old = {
-    ...prefs,
-    liveConsent: liveApproval(prefs, origin, owner, consent).key,
-    handsFree: true,
-  };
-  const upgraded = liveApproval(old, origin, owner, consent, true);
-  expect(upgraded.remembered).toBe(false);
-  expect(liveApproval(old, origin, owner, consent).remembered).toBe(true);
-  expect(
-    liveApproval({ ...old, liveConsent: upgraded.key }, origin, owner, consent, true).remembered,
-  ).toBe(true);
-});
+it.each(["win32", "darwin"] as const)(
+  "asks %s users to approve whole-screen control after upgrading",
+  (platform) => {
+    const prefs = defaultPointPrefs(platform);
+    const origin = "https://example.org";
+    const owner = "member";
+    const consent = {
+      scope: "space",
+      version: "1",
+      recipients: [{ key: "voice", name: "Voice", allowed: true }],
+    };
+    const old = {
+      ...prefs,
+      liveConsent: liveApproval(prefs, origin, owner, consent).key,
+      handsFree: true,
+    };
+    const upgraded = liveApproval(old, origin, owner, consent, platform);
+    expect(upgraded.remembered).toBe(false);
+    expect(liveApproval(old, origin, owner, consent).remembered).toBe(true);
+    expect(
+      liveApproval({ ...old, liveConsent: upgraded.key }, origin, owner, consent, platform)
+        .remembered,
+    ).toBe(true);
+  },
+);

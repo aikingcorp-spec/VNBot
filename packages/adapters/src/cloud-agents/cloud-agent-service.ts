@@ -5,6 +5,8 @@ import type { CloudAgent, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
+  lockRows,
+  storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -83,10 +85,8 @@ export async function executeCloudAgentTool(
   if (name === "cloud_agent_launch") {
     const result = await deps.prisma.$transaction(async (tx) => {
       // Serialize with clearThread before creating either the intent or its card.
-      await tx.thread.update({
-        where: { id: run.threadId, spaceId: context.spaceId },
-        data: { nextMessageSeq: { increment: 0 } },
-      });
+      const [thread] = await lockRows(tx, { threads: run.threadId }, { spaceId: context.spaceId });
+      if (!thread) throw new Error("Cloud agent chat is gone");
       const existing = await tx.cloudAgent.findUnique({
         where: { operationKey: context.operationId },
       });
@@ -212,6 +212,20 @@ export async function executeCloudAgentTool(
   // and could move back a poll that a cancel or follow-up just queued.
   if (agent.nextPollAt && name !== "cloud_agent_status") await enqueueCloudAgent(deps, agent.id);
   const { kind: _kind, agentId, ...snapshot } = cloudAgentBlock(agent);
+  if (name === "cloud_agent_status" && agent.errorCount && agent.messageId) {
+    const card = await deps.prisma.message.findFirst({
+      where: { id: agent.messageId, threadId: agent.threadId },
+      select: { id: true, blocks: true },
+    });
+    if (
+      card &&
+      storedMessageBlocks(card).some(
+        (block) =>
+          block.kind === "cloud_agent" && block.agentId === agentId && block.waitingForAccess,
+      )
+    )
+      snapshot.waitingForAccess = true;
+  }
   return {
     id: agentId,
     ...snapshot,

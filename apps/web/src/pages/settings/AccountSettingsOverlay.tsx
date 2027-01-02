@@ -76,8 +76,9 @@ import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { ComputerModeSetting } from "../shell/host-computer-prompt";
 import { AppearancePicker } from "./AppearancePicker";
-import { PointAskSettings } from "./PointAskSettings";
+import { PointAskSettings } from "./point-ask/PointAskSettings";
 import { ServerAdminRow } from "./ServerAdminRow";
+import { ThemePicker } from "./ThemePicker";
 
 export type SettingsGeneralProps = {
   isMachineOwner?: boolean;
@@ -103,7 +104,7 @@ export function GeneralSettingsPanels({
   isHostedService = false,
   onSectionChange,
   email,
-  name,
+  name: sessionName,
   onNameSaved,
   timezone = null,
   onTimezoneChange,
@@ -114,6 +115,12 @@ export function GeneralSettingsPanels({
   onOpenBot,
 }: SettingsGeneralProps) {
   const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const queryUserId = useQueryUserId();
+  const queryClient = useQueryClient();
+  const meRead = chatPreferencesQuery(queries, queryUserId);
+  const { data: me, isLoading: loadingAccount } = useQuery(meRead);
+  const name = me?.name ?? sessionName;
   const account = accountDisplay({ name, email }, t`You`);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -129,6 +136,7 @@ export function GeneralSettingsPanels({
         .then(() => onNameSaved?.())
         .catch(() => undefined);
     },
+    stale: [meRead.queryKey],
     onSaved: () => setEditingName(false),
   });
   const namePending = nameSave.pending;
@@ -187,11 +195,6 @@ export function GeneralSettingsPanels({
       )
     : [];
   const canLinkSso = Boolean(accountSecurity?.sso && !accountSecurity.ssoLinked);
-  const queries = useSpaceQueries();
-  const queryUserId = useQueryUserId();
-  const queryClient = useQueryClient();
-  const meRead = chatPreferencesQuery(queries, queryUserId);
-  const { data: me, isLoading: loadingAccount } = useQuery(meRead);
   const chat = useChatPreferences(me?.chatPreferences);
   const chatSave = useSave({
     save: async (chatPreferences: AccountChatPreferencesPatch, client) => {
@@ -219,6 +222,10 @@ export function GeneralSettingsPanels({
   const timezoneSave = useSave({
     save: async (next: string, client) => {
       await onTimezoneChange?.(next, client);
+      queryClient.setQueryData(
+        meRead.queryKey,
+        (current) => current && { ...current, timezone: next },
+      );
       // A zone picked by hand answers the device's prompt too, so it does not ask right after,
       // even when Settings closed while it saved.
       const device = localTimezone();
@@ -226,11 +233,12 @@ export function GeneralSettingsPanels({
         keepTimezone(queryUserId, { device, account: next });
     },
     // Usage is grouped by day in the account's timezone.
-    stale: [queries.usage.breakdown.key()],
+    stale: [meRead.queryKey, queries.usage.breakdown.key()],
     failed: t`Couldn't update your timezone`,
   });
   const timezonePending = timezoneSave.pending;
-  const selectedTimezone = timezone ?? deviceTimezone;
+  const accountTimezone = me?.timezone ?? timezone;
+  const selectedTimezone = accountTimezone ?? deviceTimezone;
 
   function chooseLocale(next: UiLocale) {
     if (next === locale) return;
@@ -243,7 +251,7 @@ export function GeneralSettingsPanels({
   }
 
   function chooseTimezone(next: string) {
-    if (!onTimezoneChange || timezonePending || next === timezone) return;
+    if (!onTimezoneChange || timezonePending || next === accountTimezone) return;
     timezoneSave.run(next);
   }
 
@@ -356,7 +364,7 @@ export function GeneralSettingsPanels({
             }
           />
         ) : null}
-        {/* VNBot: no App icon picker; its icon set is Rakazo's mascot and the installer ships none. */}
+        <SettingsRow label={<Trans>Theme</Trans>} control={<ThemePicker />} />
         <SettingsRow
           label={
             <span id={sidebarDensityLabelId}>
