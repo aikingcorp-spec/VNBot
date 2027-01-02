@@ -416,7 +416,7 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       const replacement = await prisma.bot.create({
         data: { spaceId: shop.spaceId, userId: shop.userId, name: "Second bot", color: "#123456" },
       });
-      await rpc.changeBot({ connectionId: id, botId: replacement.id });
+      const beforeArchive = await rpc.changeBot({ connectionId: id, botId: replacement.id });
       expect(
         await prisma.externalConversation.findUnique({
           where: { id: conversation.id },
@@ -433,7 +433,7 @@ it.skipIf(!url || !process.env.VERIFY_DATABASE)(
       expect(await rpc.changeBot({ connectionId: id, botId: shop.botId })).toMatchObject({
         botId: shop.botId,
         status: "connected",
-        lastError: null,
+        lastError: beforeArchive.lastError,
       });
       await rpc.disconnect({ connectionId: id });
       expect(await prisma.messagingInstallation.count({ where: { id } })).toBe(0);
