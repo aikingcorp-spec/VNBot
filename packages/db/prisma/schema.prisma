@@ -2701,6 +2701,7 @@ model Routine {
   /// Approved destination for one text post per recurring timer tick. Cleared on edit.
   requirementEpisode String?
   groupPost      Json?
+  groupPostRevoked Boolean @default(false)
   /// Canonical event subscriptions (`RoutineSubscriptionsSchema`).
   subscriptions  Json      @default("[]")
   modelProvider  String?

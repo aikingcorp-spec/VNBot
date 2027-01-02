@@ -124,7 +124,14 @@ export function setRoutineActive(
           { requestContext: context },
         );
         // A newer tap may be waiting to save; the switch keeps showing it.
-        await patch((row) => ({ ...row, ...saved, active: row.active }));
+        await patch((row) => ({
+          ...row,
+          ...saved,
+          reason: saved.reason,
+          groupPosting: saved.groupPosting,
+          postToGroup: saved.postToGroup,
+          active: row.active,
+        }));
       },
       onSavingChange: (started) => {
         countWrite(scope, started ? 1 : -1);

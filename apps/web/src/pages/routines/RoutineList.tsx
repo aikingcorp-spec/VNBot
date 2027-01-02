@@ -11,6 +11,7 @@ import {
 import { cronLabels } from "@rakazo/i18n/cron";
 import {
   routineEventFilterText,
+  routineGroupWarning,
   routineMessageTriggerLabel,
   routineReasonText,
 } from "@rakazo/i18n/routine-event";
@@ -239,6 +240,9 @@ function RoutineListRow({
           >
             {routine.name}
           </span>
+          {routineGroupWarning(routine) ? (
+            <span className="block text-body-sm text-warning">{routineGroupWarning(routine)}</span>
+          ) : null}
           <span className="flex min-w-0 flex-wrap gap-x-2 text-body-sm text-muted-foreground/80">
             <span className={routine.reason ? "text-warning" : "truncate"}>
               {routineTriggerSummary(routine, scheduleLabels, i18n.locale)}

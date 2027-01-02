@@ -4,6 +4,7 @@ import { formatCron, formatRoutineEnd } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
 import {
   routineEventFilterText,
+  routineGroupWarning,
   routineMessageTriggerLabel,
   routineReasonText,
 } from "@rakazo/i18n/routine-event";
@@ -95,7 +96,10 @@ export function routineTriggerRows(routine: Routine, deviceTimeZone: string | un
  * and its owner's name only when it is another member's.
  */
 export function routineRowDetail(routine: Routine, deviceTimeZone: string | undefined): string {
-  if (routine.reason) return routineReasonText(routine.reason);
+  if (routine.reason || routineGroupWarning(routine))
+    return [routineReasonText(routine.reason), routineGroupWarning(routine)]
+      .filter(Boolean)
+      .join(" ");
   const appWarning = routine.unavailableAppTriggers?.length
     ? t`No events are arriving`
     : routine.appTriggerReviews?.length
@@ -113,7 +117,10 @@ export function routineRowDetail(routine: Routine, deviceTimeZone: string | unde
 
 /** A list row's name for screen readers, with whether its switch is on. */
 export function routineRowLabel(routine: Routine): string {
-  if (routine.reason) return [routine.name, routineReasonText(routine.reason)].join(", ");
+  if (routine.reason || routineGroupWarning(routine))
+    return [routine.name, routineReasonText(routine.reason), routineGroupWarning(routine)]
+      .filter(Boolean)
+      .join(", ");
   return routine.active
     ? t`${ph({ name: routine.name })}, On`
     : t`${ph({ name: routine.name })}, Off`;

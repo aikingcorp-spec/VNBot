@@ -36,7 +36,15 @@ export function routineReasonText(reason: Routine["reason"]): string {
       return t`This routine needs a private chat. Switch the bot back to private chats.`;
     case "creator_access":
       return t`This routine can’t run. Give its creator access to the bot again.`;
+    case "group_permission":
+      return t`Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group.`;
     default:
       return "";
   }
+}
+
+export function routineGroupWarning(routine: Routine | null | undefined) {
+  return routine?.groupPosting || routine?.postToGroup
+    ? t`Changing this routine stops automatic group posts. Turning it back on won’t restore permission.`
+    : "";
 }

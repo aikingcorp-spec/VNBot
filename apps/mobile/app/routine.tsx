@@ -17,7 +17,11 @@ import {
   routineMessagingApp,
   wallClock,
 } from "@rakazo/core";
-import { routineMessageTriggerLabel, routineReasonText } from "@rakazo/i18n/routine-event";
+import {
+  routineGroupWarning,
+  routineMessageTriggerLabel,
+  routineReasonText,
+} from "@rakazo/i18n/routine-event";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, ScrollView, Text, View } from "react-native";
@@ -252,6 +256,9 @@ function RoutineView({
               }),
         }}
       />
+      {routineGroupWarning(routine) ? (
+        <Text style={{ color: tokens.foreground }}>{routineGroupWarning(routine)}</Text>
+      ) : null}
       {routine.reason ? (
         <Text style={{ color: tokens.foreground }}>{routineReasonText(routine.reason)}</Text>
       ) : null}
@@ -597,6 +604,9 @@ function RoutineEditor({
             : {}),
         }}
       />
+      {routineGroupWarning(base) ? (
+        <Text style={{ color: tokens.foreground }}>{routineGroupWarning(base)}</Text>
+      ) : null}
       {base?.reason ? (
         <Text style={{ color: tokens.foreground }}>{routineReasonText(base.reason)}</Text>
       ) : null}

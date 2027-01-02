@@ -155,7 +155,7 @@ export const RoutineSchema = z.object({
   crons: z.array(z.string()),
   timezone: z.string(),
   active: z.boolean(),
-  reason: z.enum(["private_chat", "creator_access"]).optional(),
+  reason: z.enum(["private_chat", "creator_access", "group_permission"]).optional(),
   /** The current active run when requested by the routine list. */
   activeRunId: Id.optional(),
   notify: z.boolean(),
@@ -200,6 +200,7 @@ export const RoutineSchema = z.object({
    * on or off, run it, copy it or delete it. Absent from servers where any member could change it.
    */
   editable: z.boolean().optional(),
+  groupPosting: z.boolean().optional(),
   postToGroup: z.string().optional(),
   /**
    * Whether the viewer created the routine's bot and may enable its creator-only inbound triggers

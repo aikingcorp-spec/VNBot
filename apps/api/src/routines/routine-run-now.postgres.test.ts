@@ -123,6 +123,29 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
     }
   });
 
+  it("warns before a switch and remembers revoked posting without naming the group to teammates", async () => {
+    await system.routine.update({
+      where: { id: routineId },
+      data: {
+        active: true,
+        groupPost: {
+          chatId: "a",
+          conversationId: "b",
+          installationId: "c",
+          name: "Outside",
+          report: false,
+        },
+      },
+    });
+    expect(await listed(bob)).toMatchObject({ groupPosting: true });
+    expect((await listed(bob))?.postToGroup).toBeUndefined();
+    await system.routine.update({ where: { id: routineId }, data: { active: false } });
+    await system.routine.update({ where: { id: routineId }, data: { active: true } });
+    expect(await listed()).toMatchObject({ reason: "group_permission" });
+    expect((await listed())?.postToGroup).toBeUndefined();
+    expect((await listed(bob))?.reason).toBeUndefined();
+  });
+
   afterAll(async () => {
     if (!owner) return;
     await system.space.deleteMany({ where: { id: spaceId } });

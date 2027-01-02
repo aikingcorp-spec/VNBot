@@ -200,6 +200,7 @@ type RoutineRow = Parameters<typeof mapRoutine>[0] & {
   threadId: string | null;
   computerPromptHash: string | null;
   groupPost?: unknown;
+  groupPostRevoked?: boolean;
   memberUserId?: string | null;
 };
 
@@ -331,7 +332,7 @@ export async function routineViews(
     ]),
   );
   const spaceOwners = new Set(
-    owners.filter((owner) => isOwnerRole(owner.role)).map((owner) => owner.userId),
+    owners.filter((owner) => owner.role && isOwnerRole(owner.role)).map((owner) => owner.userId),
   );
   const views = rows.map((row) => {
     const name = names.get(row.userId);
@@ -349,10 +350,13 @@ export async function routineViews(
         ? "private_chat"
         : lostAccess
           ? "creator_access"
-          : undefined;
+          : row.groupPostRevoked && row.userId === actor.userId
+            ? "group_permission"
+            : undefined;
     return {
       ...mapRoutine(row),
       reason,
+      ...(row.groupPost != null && { groupPosting: true }),
       ...(reason && { nextRunAt: null, scheduleDelayed: false }),
       editable: row.userId === actor.userId,
       ...(row.userId === actor.userId &&

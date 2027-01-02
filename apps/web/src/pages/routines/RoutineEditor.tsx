@@ -10,7 +10,7 @@ import {
   wallClock,
 } from "@rakazo/core";
 import { eventContainsText } from "@rakazo/core/routine-presets";
-import { routineReasonText } from "@rakazo/i18n/routine-event";
+import { routineGroupWarning, routineReasonText } from "@rakazo/i18n/routine-event";
 import {
   Button,
   Field,
@@ -226,6 +226,9 @@ export function RoutineEditor({
       </PanelHeader>
 
       <RoutineOwnerNote routine={editing} />
+      {routineGroupWarning(editing) ? (
+        <p className="mb-3 text-body-sm text-warning">{routineGroupWarning(editing)}</p>
+      ) : null}
       {editing?.reason ? (
         <p className="mb-3 text-body-sm text-warning">{routineReasonText(editing.reason)}</p>
       ) : null}
@@ -306,11 +309,6 @@ export function RoutineEditor({
                 <Trans>Automatically post to the group {group}</Trans>
               </FieldLabel>
             </Field>
-            {dirty && !draft.removeGroup ? (
-              <p className="text-label text-muted-foreground">
-                <Trans>Saving changes stops group posts. Ask the bot to set them up again.</Trans>
-              </p>
-            ) : null}
           </Field>
         ) : null}
 
