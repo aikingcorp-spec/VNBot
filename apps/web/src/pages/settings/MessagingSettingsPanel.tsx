@@ -36,13 +36,14 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ChevronLeft, ChevronRight, EllipsisIcon, PlusIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
-import { cloneElement, useEffect, useState } from "react";
+import { cloneElement, useEffect, useRef, useState } from "react";
 import { Notice } from "../../components/Notice";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import {
   chatAppRead,
   chatAppSetup,
   messagingConnectionControl,
+  messagingStartup,
   needsMessagingLink,
   providerLabel,
 } from "../../lib/integrations/messaging";
@@ -105,7 +106,21 @@ export function MessagingSettingsPanel({
   const spacesQuery = useQuery(spacesOptions);
   const installationsQuery = useQuery(installationsOptions);
   const personalQuery = useQuery(personalOptions);
-  const configurationQuery = useQuery(configurationOptions);
+  const configurationQuery = useQuery({
+    ...configurationOptions,
+    refetchInterval: ({ state }) => messagingStartup(state.data?.connections).interval,
+  });
+  const configuration = configurationQuery.data;
+  const previous = useRef(configuration);
+  useEffect(() => {
+    const { refreshStatus } = messagingStartup(
+      configuration?.connections,
+      previous.current?.connections,
+    );
+    previous.current = configuration;
+    if (refreshStatus)
+      void bestEffort("refresh chat apps after startup", fetchFresh(queryClient, statusOptions));
+  }, [configuration, queryClient, statusOptions]);
   const personalLinqAvailable = Boolean(personalQuery.data?.available);
   const personalLinqConnections = personalQuery.data?.connections ?? [];
   const status = statusQuery.data ?? null;
@@ -231,7 +246,6 @@ export function MessagingSettingsPanel({
       slackInstallationCount: slackInstallations.length,
     }),
   );
-  const configuration = configurationQuery.data;
   const managedIds = new Set(configuration?.connections.map((connection) => connection.id) ?? []);
   const absentChatApps = isMachineOwner
     ? (["telegram", "slack"] as const).filter(
