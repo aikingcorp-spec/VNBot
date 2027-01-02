@@ -97,7 +97,7 @@ async function liveControl(
     trustedOrigin: () => true,
     controlScreen: (_actor: unknown, _credentialId: string, work: ScreenWork) =>
       options.work!(work),
-    planScreen: async () => options.plan,
+    planScreen: async () => options.plan && { model: "fake-vision-model", plan: options.plan },
     openRealtime: async (_: unknown, request: Omit<RealtimeVoiceSessionRequest, "apiKey">) => ({
       provider: "google",
       session: await openGoogleRealtimeSession(

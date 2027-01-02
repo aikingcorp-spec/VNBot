@@ -32,7 +32,11 @@ function fixture(
     signal: hangUp.signal,
   });
   const settled = () =>
-    vi.waitFor(() => expect(sent.at(-1)).not.toMatchObject({ phase: "thinking" }));
+    vi.waitFor(() =>
+      expect(sent.findLast(({ type }) => type === "phase")).not.toMatchObject({
+        phase: "thinking",
+      }),
+    );
   return { driver, steps, sent, drive, planned, settled };
 }
 
@@ -170,6 +174,106 @@ it("does only the rest of a sentence that went on after a pause, and the same wo
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("begins while the person still speaks, and finishes one thing before the next", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* () {});
+    for (const text of ["Mở", "Mở Chrome", "Mở Chrome rồi", "Mở Chrome rồi vào"]) {
+      f.driver.takeMessage({ type: "hearing", text });
+      await vi.advanceTimersByTimeAsync(120);
+    }
+    // Chrome is already open though the sentence goes on.
+    expect(f.steps).toEqual([{ kind: "open", app: "Google Chrome" }]);
+    f.driver.takeMessage({ type: "hearing", text: "Mở Chrome rồi vào Facebook" });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(f.steps.slice(1)).toEqual([{ kind: "url", url: "https://www.facebook.com" }]);
+    f.driver.takeMessage({ type: "heard", text: "Mở Chrome rồi vào Facebook." });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(f.steps).toHaveLength(2);
+    expect(f.planned).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("lets the model prepare on half a sentence and takes it back when more words come", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* ({ request }) {
+      yield request.includes("mới nhất") ? "click 2 2\ndone" : "click 1 1\ndone";
+    });
+    f.driver.hearing("Xem đơn hàng");
+    await vi.advanceTimersByTimeAsync(350);
+    expect(f.planned).toHaveBeenCalledTimes(1);
+    expect(f.steps).toEqual([]);
+    f.driver.hearing("Xem đơn hàng mới nhất");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(f.planned.mock.calls[0]![0].signal.aborted).toBe(true);
+    expect(f.steps).toEqual([{ kind: "click", x: 2, y: 2 }]);
+    expect(f.sent).toContainEqual({ type: "screen_timing", ms: expect.any(Number) });
+    f.driver.say("Xem đơn hàng mới nhất.");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(f.steps).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("does what was finally understood when the first words were misheard", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* ({ request }) {
+      yield request.includes("Trịnh") ? "click 2 2\ndone" : "click 1 1\ndone";
+    });
+    f.driver.hearing("Tìm đơn của chị chịnh");
+    await vi.advanceTimersByTimeAsync(350);
+    f.driver.say("Tìm đơn của chị Trịnh");
+    await vi.advanceTimersByTimeAsync(50);
+    expect(f.steps).toEqual([{ kind: "click", x: 2, y: 2 }]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("waits for a name that goes on", async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fixture(async function* () {});
+    f.driver.hearing("Mở Google");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(f.steps).toEqual([]);
+    f.driver.hearing("Mở Google Maps");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(f.steps).toEqual([{ kind: "url", url: "https://www.google.com/maps" }]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("types a long text while the model still writes it, as one step", async () => {
+  const release: (() => void)[] = [];
+  const f = fixture(async function* ({ ran }) {
+    if (ran.length) {
+      yield "done";
+      return;
+    }
+    yield 'type "Chào chị, hôm nay bên em còn hàng';
+    await new Promise<void>((resolve) => release.push(resolve));
+    yield ' chị nhé"\nlook\n';
+  });
+  f.driver.say("Trả lời chị Lan");
+  await vi.waitFor(() => expect(f.steps).toHaveLength(1));
+  expect(f.steps[0]).toMatchObject({ kind: "type", text: "Chào chị, hôm nay bên em còn " });
+  release[0]!();
+  await f.settled();
+  expect(f.steps.map((step) => step.kind === "type" && step.text).join("")).toBe(
+    "Chào chị, hôm nay bên em còn hàng chị nhé",
+  );
+  expect(f.planned.mock.calls[1]![0].ran).toEqual([
+    'type "Chào chị, hôm nay bên em còn hàng chị nhé"',
+  ]);
 });
 
 it("runs nothing written after a line that cannot run", async () => {

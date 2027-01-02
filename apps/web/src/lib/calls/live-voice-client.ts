@@ -47,6 +47,8 @@ interface LiveVoiceSessionHost {
   onTextAccepted?: (text: string) => void;
   onApproval?: (action?: ScreenApproval) => void;
   onApp?: (name: string) => void;
+  /** The model that works the screen, and how fast it was. */
+  onControl?: (patch: { model?: string; ms?: number }) => void;
   onHighlight?: (label: string, window?: string) => void;
   botId?: string;
   callId: string;
@@ -82,6 +84,7 @@ export function startLiveVoiceSession(host: LiveVoiceSessionHost): LiveVoiceClie
     onTextAccepted: host.onTextAccepted,
     onApproval: host.onApproval,
     onApp: host.onApp,
+    onControl: host.onControl,
     onHighlight: host.onHighlight,
     botId: host.botId,
     callId: host.callId,
@@ -137,6 +140,8 @@ interface LiveVoiceClientOptions {
   onTextAccepted?: (text: string) => void;
   onApproval?: (action?: ScreenApproval) => void;
   onApp?: (name: string) => void;
+  /** The model that works the screen, and how fast it was. */
+  onControl?: (patch: { model?: string; ms?: number }) => void;
   onHighlight?: (label: string, window?: string) => void;
   botId?: string;
   callId: string;
@@ -620,6 +625,11 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
             listenOnly: (error) => options.onMicError(microphoneMessage(error, vi)),
             silent: true,
             speechStarted: () => link.send({ type: "speech_started" }),
+            hearing: (text) => {
+              if (endsControl(text)) return;
+              link.send({ type: "hearing", text: text.slice(0, 2000) });
+              options.onCaption?.("user", text);
+            },
             transcript: (role, text) => {
               // The server shows what came of a request; this voice only listens.
               if (role !== "user") return;
@@ -655,6 +665,12 @@ function openLiveVoiceClient(options: LiveVoiceClientOptions): LiveVoiceClient {
       case "audio":
         timing?.mark("firstAudioReceivedMs");
         schedulePlayback(msg.payload);
+        return;
+      case "screen_model":
+        options.onControl?.({ model: msg.id });
+        return;
+      case "screen_timing":
+        options.onControl?.({ ms: msg.ms });
         return;
       case "active_app":
         options.onApp?.(msg.name);

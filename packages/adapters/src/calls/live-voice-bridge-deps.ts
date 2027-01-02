@@ -36,7 +36,9 @@ export interface LiveVoiceBridgeDeps {
   planScreen: (
     actor: Actor,
     credentialId?: string,
-  ) => Promise<((turn: LiveDriveModelTurn) => AsyncIterable<string>) | undefined>;
+  ) => Promise<
+    { model: string; plan: (turn: LiveDriveModelTurn) => AsyncIterable<string> } | undefined
+  >;
   openRealtime: (
     actor: Actor,
     request: Omit<RealtimeVoiceSessionRequest, "apiKey">,

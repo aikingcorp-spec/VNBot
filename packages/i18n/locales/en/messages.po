@@ -25641,6 +25641,45 @@ msgstr "Type {name} to confirm"
 msgid "Type a request"
 msgstr "Type a request"
 
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Automatically post to the group {group}"
+msgstr "Automatically post to the group {group}"
+
+#: packages/i18n/src/run-error.ts
+msgid "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group."
+msgstr "Could not confirm the group message. Check that the account is signed in, groups are enabled and the bot is still in the group."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Person in charge"
+msgstr "Person in charge"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Post to {group} on this schedule without asking again?"
+msgstr "Post to {group} on this schedule without asking again?"
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Report from your data"
+msgstr "Report from your data"
+
+#: apps/web/src/pages/routines/RoutineEditor.tsx
+msgid "Saving changes stops group posts. Ask the bot to set them up again."
+msgstr "Saving changes stops group posts. Ask the bot to set them up again."
+
+#: apps/web/src/lib/tool-activity-label.ts
+msgid "Send this to your group?"
+msgstr "Send this to your group?"
+
+#. placeholder {0}: modelName(control.model)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}"
+msgstr "Using {0}"
+
+#. placeholder {0}: modelName(control.model)
+#. placeholder {1}: seconds(control.ms)
+#: apps/web/src/pages/shell/point-ask/point-live.tsx
+msgid "Using {0}, acted in {1} s"
+msgstr "Using {0}, acted in {1} s"
+
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "Type without recording"
 msgstr "Type without recording"

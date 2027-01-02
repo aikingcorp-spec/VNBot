@@ -28,6 +28,8 @@ export class NativeVoice {
       silent?: boolean;
       listenOnly?: (error: unknown) => void;
       speechStarted?: () => void;
+      /** The words of the sentence so far. */
+      hearing?: (text: string) => void;
       transcript: (role: "user" | "bot", text: string) => void;
       delegate: (id: string, text: string) => Promise<void>;
       error: (message: string) => void;
@@ -199,6 +201,7 @@ export class NativeVoice {
     ) {
       this.unasked += value.item.text;
       this.heard += value.item.text;
+      this.hooks.hearing?.(this.heard);
     }
     if (value.type === "session.started") {
       if (this.handshake) clearTimeout(this.handshake);

@@ -100,7 +100,7 @@ it("shows the model the screen and passes its lines on as they are written", asy
       acceptsImages: true,
     },
   }));
-  const plan = await createScreenPlanner({
+  const planner = await createScreenPlanner({
     prisma: { $transaction: async () => undefined } as never,
     runtime: new PiAgentRuntime({ modelFetch }),
     resolveModel,
@@ -112,7 +112,9 @@ it("shows the model the screen and passes its lines on as they are written", asy
     image: { mimeType: "image/jpeg", data: "/9j/2Q==", width: 1, height: 1 },
     signal: new AbortController().signal,
   } as const;
-  const lines = plan!({ ...turn, conversation: [], ran: [...turn.ran] })[Symbol.asyncIterator]();
+  const lines = planner!
+    .plan({ ...turn, conversation: [], ran: [...turn.ran] })
+    [Symbol.asyncIterator]();
   // The first line arrives while the model still writes the rest.
   expect((await lines.next()).value).toContain("click 1 2");
   held.resolve();
@@ -125,7 +127,7 @@ it("shows the model the screen and passes its lines on as they are written", asy
   expect(resolveModel).toHaveBeenLastCalledWith(actor, "own");
   // Another key chosen meanwhile neither pays for this session nor sees its screen.
   account = "other";
-  const later = plan!({ ...turn, conversation: [], ran: [] })[Symbol.asyncIterator]();
+  const later = planner!.plan({ ...turn, conversation: [], ran: [] })[Symbol.asyncIterator]();
   await expect(later.next()).rejects.toMatchObject({ code: "VOICE_SETTINGS_CHANGED" });
   expect(requests).toHaveLength(1);
 });

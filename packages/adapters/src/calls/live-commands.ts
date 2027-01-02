@@ -298,3 +298,22 @@ export function instantSteps(request: string): LiveStep[] | undefined {
   }
   return steps.length <= 8 ? steps : undefined;
 }
+
+const LINK = /(?:\s+(?:rồi thì|rồi|xong|sau đó|and then|then)|,)\s+(?=\S)/giu;
+
+/** What is complete of a sentence still being spoken: all before its last "rồi" or comma. */
+export function spokenParts(words: string): string | undefined {
+  const link = [...words.matchAll(LINK)].at(-1);
+  return link?.index ? words.slice(0, link.index) : undefined;
+}
+
+const KNOWN_NAMES = [...Object.keys(SITES), ...Object.keys(APPS), ...Object.keys(PLACES)];
+
+/** Whether a request can well go on: "mở Google" before "Maps", or the words to type or find. */
+export function namesMore(words: string): boolean {
+  const plain = plainWords(words);
+  if (TYPE.test(words.trim()) || SEARCH_FOR.test(plain) || SEARCH_ON.test(plain)) return true;
+  if (PLAY.test(plain)) return true;
+  const name = plain.match(OPEN)?.[1]?.replace(PAGE_WORD, "").replace(APP_WORD, "");
+  return !!name && KNOWN_NAMES.some((known) => known.startsWith(`${name} `));
+}
