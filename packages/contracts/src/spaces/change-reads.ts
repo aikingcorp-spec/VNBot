@@ -92,9 +92,8 @@ export const CHANGE_READS = {
       ],
     },
   ),
-  runs: reads(["mail/threads"], {
+  runs: reads(["mail/threads", "bots/backupInUse"], {
     web: [
-      "bots/backupInUse",
       "runs/list",
       "routines/history",
       "usage/breakdown",

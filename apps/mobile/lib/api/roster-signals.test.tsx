@@ -212,6 +212,7 @@ describe("useRosterSignals", () => {
   });
 
   it.each([
+    ["runs", ["bots/backupInUse"]],
     ["mail", ["bots/emailAddresses", "bots/emailAddress"]],
     ["vault", ["vault/list", "credentialProviders/status", "credentialProviders/logins"]],
     ["preferences", ["botAvatars/generation"]],
