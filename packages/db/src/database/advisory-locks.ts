@@ -79,6 +79,10 @@ export const approvalAccountLock = (userId: string) => joined("approval-account"
 export const approvalRuleLock = (owner: string, matchKind: string, value: string) =>
   joined("approval-rule", `${owner}:${matchKind}:${value}`);
 /** Same database `lower()` case fold as the artifact version lookup. */
+export const artifactUploadPartLock = (uploadId: string, partNumber: number) =>
+  pair("artifact-upload-part", `${uploadId}:${partNumber}`);
+export const artifactStagingAllowanceLock = (organizationId: string) =>
+  pair("artifact-staging-allowance", organizationId);
 export const artifactVersionLock = (prefix: string, name: string) =>
   ({ kind: "extendedFolded", prefix, lowerPart: name }) as ExtendedFoldedLockKey;
 export const botEmailSendLock = (userId: string) => joined("bot-email-send", userId);
@@ -176,7 +180,37 @@ export async function advisoryLock<K extends AdvisoryLockKey>(
     return;
   }
   const query = tx as Pick<Prisma.TransactionClient, "$queryRaw">;
-  await query.$queryRaw(advisoryLockSql(lock, { mode }));
+  if (lock.kind === "extended" && lock.seed === 2) {
+    await query.$queryRaw(advisoryLockSql(lock, { mode }));
+    return;
+  }
+  if (lock.kind === "single") {
+    if (mode === "shared") {
+      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext(${lock.key}))::text AS "lock"`;
+    } else {
+      await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lock.key}))::text AS "lock"`;
+    }
+    return;
+  }
+  if (lock.kind === "extendedFolded") {
+    if (mode === "shared") {
+      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${lock.prefix} || lower(${lock.lowerPart}), 0))::text AS "lock"`;
+    } else {
+      await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock.prefix} || lower(${lock.lowerPart}), 0))::text AS "lock"`;
+    }
+    return;
+  }
+  if (mode === "shared") {
+    if (lock.seed === 1) {
+      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${lock.key}, 1))::text AS "lock"`;
+    } else {
+      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${lock.key}, 0))::text AS "lock"`;
+    }
+  } else if (lock.seed === 1) {
+    await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock.key}, 1))::text AS "lock"`;
+  } else {
+    await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock.key}, 0))::text AS "lock"`;
+  }
 }
 
 /** Takes a transaction-scoped advisory lock without waiting; returns whether it was acquired. */
@@ -184,6 +218,27 @@ export async function tryAdvisoryLock(
   tx: Pick<Prisma.TransactionClient, "$queryRaw">,
   lock: AdvisoryLockKey,
 ): Promise<boolean> {
-  const rows = await tx.$queryRaw<Array<{ acquired: boolean }>>(tryAdvisoryLockSql(lock));
+  const rows =
+    lock.kind === "extended" && lock.seed === 2
+      ? await tx.$queryRaw<Array<{ acquired: boolean }>>(tryAdvisoryLockSql(lock))
+      : lock.kind === "pair"
+        ? await tx.$queryRaw<
+            Array<{ acquired: boolean }>
+          >`SELECT pg_try_advisory_xact_lock(hashtext(${lock.namespace}), hashtext(${lock.key})) AS acquired`
+        : lock.kind === "single"
+          ? await tx.$queryRaw<
+              Array<{ acquired: boolean }>
+            >`SELECT pg_try_advisory_xact_lock(hashtext(${lock.key})) AS acquired`
+          : lock.kind === "extendedFolded"
+            ? await tx.$queryRaw<
+                Array<{ acquired: boolean }>
+              >`SELECT pg_try_advisory_xact_lock(hashtextextended(${lock.prefix} || lower(${lock.lowerPart}), 0)) AS acquired`
+            : lock.seed === 1
+              ? await tx.$queryRaw<
+                  Array<{ acquired: boolean }>
+                >`SELECT pg_try_advisory_xact_lock(hashtextextended(${lock.key}, 1)) AS acquired`
+              : await tx.$queryRaw<
+                  Array<{ acquired: boolean }>
+                >`SELECT pg_try_advisory_xact_lock(hashtextextended(${lock.key}, 0)) AS acquired`;
   return rows[0]?.acquired === true;
 }

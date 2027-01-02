@@ -1,5 +1,13 @@
 import type { PrismaClient } from "../database/client.js";
 
+/** Whether the account holds at least one Space membership of any role. */
+export async function hasAccountSpaceMembership(
+  db: Pick<PrismaClient, "spaceMember">,
+  userId: string,
+) {
+  return Boolean(await db.spaceMember.findFirst({ where: { userId }, select: { id: true } }));
+}
+
 /** Reads the Space role together with the organization membership that granted it. */
 export function spaceAndOrganizationMemberRoles(
   db: Pick<PrismaClient, "spaceMember">,

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ArtifactStore } from "@rakazo/adapter-kit";
 import { createAdapterContext } from "@rakazo/adapter-kit";
+import { backUpArtifactRemoval, removeStoredArtifacts } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
@@ -13,7 +14,14 @@ import {
 import { AttachmentValidationError, ClientError } from "@rakazo/core";
 import { deriveKey, signedToken } from "@rakazo/core/node/signed-token";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, runAsSystem, runAsTenant } from "@rakazo/db";
+import {
+  advisoryLock,
+  artifactUploadPartLock,
+  checkArtifactStagingCapacity,
+  IsolationError,
+  runAsSystem,
+  runAsTenant,
+} from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { Context, Hono } from "hono";
 import { z } from "zod";
@@ -146,7 +154,7 @@ export function sweepExpiredArtifactUploadParts(deps: {
       );
       if (expired.length === 0) break;
 
-      const removableIds: string[] = [];
+      const removable: Array<{ id: string; storageKey: string }> = [];
       for (const part of expired) {
         if (signal?.aborted) break;
         const context = createAdapterContext(
@@ -156,26 +164,24 @@ export function sweepExpiredArtifactUploadParts(deps: {
         );
         try {
           await deps.artifacts.remove(part.storageKey, context);
-          removableIds.push(part.id);
+          removable.push({ id: part.id, storageKey: part.storageKey });
         } catch (error) {
           if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
-            removableIds.push(part.id);
+            removable.push({ id: part.id, storageKey: part.storageKey });
           } else {
             getLogger().error("expired artifact upload part cleanup failed", error);
           }
         }
       }
 
-      if (removableIds.length > 0) {
-        await runAsSystem("delete expired artifact upload parts", () =>
-          deps.prisma.artifactUploadPart.deleteMany({
-            where: { id: { in: removableIds } },
-          }),
+      if (removable.length > 0) {
+        const deleted = await runAsSystem("delete expired artifact upload parts", () =>
+          deps.prisma.artifactUploadPart.deleteMany({ where: { OR: removable } }),
         );
-        removedCount += removableIds.length;
+        removedCount += deleted.count;
       }
 
-      if (removableIds.length < expired.length) break;
+      if (removable.length < expired.length) break;
     }
     return removedCount;
   };
@@ -191,7 +197,7 @@ export function sweepExpiredArtifactUploadParts(deps: {
 export function mountChunkedArtifactUploadRoutes(
   app: Hono,
   basePath: string,
-  deps: Pick<RouterDeps, "prisma" | "artifacts" | "events" | "env">,
+  deps: Pick<RouterDeps, "prisma" | "artifacts" | "events" | "env" | "jobs">,
   authenticate: (request: Request) => Promise<Actor | null>,
   env: Parameters<typeof isTrustedOrigin>[1] & { encryptionKey?: string; authSecret: string },
   helpers: {
@@ -269,17 +275,17 @@ export function mountChunkedArtifactUploadRoutes(
     );
     const keys = new Set<string>(extraStorageKeys);
     for (const row of tracked ?? []) keys.add(row.storageKey);
-    const failedKeys = new Set<string>();
+    const removedKeys: string[] = [];
     for (const storageKey of keys) {
       try {
         await deps.artifacts.remove(storageKey, context);
+        removedKeys.push(storageKey);
       } catch (error) {
-        if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
-          failedKeys.add(storageKey);
-          getLogger().error("remove staged upload part failed", error);
-        }
+        if ((error as NodeJS.ErrnoException)?.code === "ENOENT") removedKeys.push(storageKey);
+        else getLogger().error("remove staged upload part failed", error);
       }
     }
+    if (!removedKeys.length) return;
     await bestEffort(
       "delete staged upload part rows",
       runAsTenant(auth, () =>
@@ -288,7 +294,7 @@ export function mountChunkedArtifactUploadRoutes(
             uploadId,
             spaceId: auth.spaceId,
             userId: auth.userId,
-            ...(failedKeys.size > 0 ? { storageKey: { notIn: [...failedKeys] } } : {}),
+            storageKey: { in: removedKeys },
           },
         }),
       ),
@@ -335,6 +341,9 @@ export function mountChunkedArtifactUploadRoutes(
             expectedThreadId: input.expectedThreadId,
           });
         }
+        await deps.prisma.$transaction((tx) =>
+          checkArtifactStagingCapacity(tx, auth.spaceId, input.size),
+        );
         return resolved;
       });
       const uploadId = randomUUID();
@@ -413,9 +422,10 @@ export function mountChunkedArtifactUploadRoutes(
       try {
         previousStorageKey = await runAsTenant(auth, () =>
           deps.prisma.$transaction(async (tx) => {
+            await advisoryLock(tx, artifactUploadPartLock(uploadId, partNumber));
             const existing = await tx.artifactUploadPart.findUnique({
               where: { uploadId_partNumber: { uploadId, partNumber } },
-              select: { storageKey: true, spaceId: true, userId: true },
+              select: { storageKey: true, spaceId: true, userId: true, size: true },
             });
             if (
               existing &&
@@ -423,7 +433,10 @@ export function mountChunkedArtifactUploadRoutes(
             ) {
               throw new AttachmentValidationError("Invalid attachment upload part.");
             }
+            await checkArtifactStagingCapacity(tx, auth.spaceId, size - (existing?.size ?? 0));
             const priorStorageKey = existing?.storageKey ?? null;
+            if (priorStorageKey && priorStorageKey !== stored.id)
+              await backUpArtifactRemoval(tx, deps.jobs, cleanupContext, [priorStorageKey]);
             await tx.artifactUploadPart.upsert({
               where: { uploadId_partNumber: { uploadId, partNumber } },
               create: {
@@ -453,9 +466,11 @@ export function mountChunkedArtifactUploadRoutes(
       }
 
       if (previousStorageKey && previousStorageKey !== stored.id) {
-        await bestEffort(
-          "remove superseded upload part",
-          deps.artifacts.remove(previousStorageKey, cleanupContext),
+        await removeStoredArtifacts(
+          deps.artifacts,
+          deps.jobs,
+          [previousStorageKey],
+          cleanupContext,
         );
       }
 

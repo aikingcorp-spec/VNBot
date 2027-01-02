@@ -54,7 +54,7 @@ function failure(c: Context, error: unknown, action: string) {
  */
 export function mountArtifactHttpRoutes(
   app: Hono,
-  deps: Pick<RouterDeps, "prisma" | "artifacts" | "events" | "env">,
+  deps: Pick<RouterDeps, "prisma" | "artifacts" | "events" | "env" | "jobs">,
   authenticate: (request: Request) => Promise<Actor | null>,
   env: Parameters<typeof isTrustedOrigin>[1] & { encryptionKey?: string; authSecret: string },
 ): void {

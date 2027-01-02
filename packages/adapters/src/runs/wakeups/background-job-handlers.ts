@@ -273,7 +273,8 @@ export function createBackgroundJobHandlers(deps: {
             };
             return (
               (await deps.prisma.artifact.findFirst(lookup)) ??
-              deps.prisma.pageImage.findFirst(lookup)
+              (await deps.prisma.pageImage.findFirst(lookup)) ??
+              deps.prisma.artifactUploadPart.findFirst(lookup)
             );
           },
         );

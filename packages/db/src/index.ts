@@ -23,6 +23,7 @@ export * from "./billing/enterprise/prepaid-refund.js";
 export * from "./billing/enterprise/referral-credits.js";
 export {
   checkArtifactCapacity,
+  checkArtifactStagingCapacity,
   spaceStorageUsage,
 } from "./billing/enterprise/storage-allowance.js";
 export * from "./billing/enterprise/trial-identity.js";
@@ -127,7 +128,10 @@ export * from "./spaces/enterprise/shop-lists.js";
 export * from "./spaces/external-conversations.js";
 export * from "./spaces/groups.js";
 export * from "./spaces/integration-inventory.js";
-export { spaceAndOrganizationMemberRoles } from "./spaces/member-roles.js";
+export {
+  hasAccountSpaceMembership,
+  spaceAndOrganizationMemberRoles,
+} from "./spaces/member-roles.js";
 export * from "./spaces/name-claims.js";
 export * from "./spaces/organization-changes.js";
 export * from "./spaces/organization-enrollment.js";

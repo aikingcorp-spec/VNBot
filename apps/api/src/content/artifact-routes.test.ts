@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { BackgroundJob } from "@rakazo/adapter-kit";
 import { LocalArtifactStore } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
@@ -32,6 +33,16 @@ afterEach(async () => {
 });
 
 function createHarness(maxUploadSizeBytes = 64) {
+  const queued = new Map<string, BackgroundJob>();
+  const enqueue = async (job: BackgroundJob) => void queued.set(job.replaceKey!, job);
+  const jobs = {
+    enqueue,
+    enqueueManyIn: async (_tx: unknown, entries: BackgroundJob[]) => {
+      for (const job of entries) await enqueue(job);
+    },
+    cancel: async (key: string) => void queued.delete(key),
+  };
+  const allowance = { usedBytes: 0n, limitBytes: null as bigint | null };
   const rows: Array<{
     id: string;
     spaceId: string;
@@ -68,7 +79,19 @@ function createHarness(maxUploadSizeBytes = 64) {
     row: (typeof uploadPartRows)[number],
     where: Record<string, unknown>,
   ): boolean => {
+    if (Array.isArray(where.OR) && !where.OR.some((clause) => matchesUploadPartWhere(row, clause)))
+      return false;
     if (where.uploadId && row.uploadId !== where.uploadId) return false;
+    if (typeof where.id === "string" && where.id !== row.id) return false;
+    if (typeof where.storageKey === "string" && where.storageKey !== row.storageKey) return false;
+    if (
+      typeof where.storageKey === "object" &&
+      where.storageKey &&
+      "in" in where.storageKey &&
+      Array.isArray(where.storageKey.in) &&
+      !where.storageKey.in.includes(row.storageKey)
+    )
+      return false;
     if (where.spaceId && row.spaceId !== where.spaceId) return false;
     if (where.userId && row.userId !== where.userId) return false;
     if (
@@ -100,13 +123,14 @@ function createHarness(maxUploadSizeBytes = 64) {
 
   const prisma = {
     $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(prisma),
-    $queryRaw: vi.fn(async (sql: TemplateStringsArray, spaceId: string) =>
-      Array.isArray(sql) &&
-      sql.join("").includes("organization_storage_limit") &&
-      spaceId === actor.spaceId
-        ? [{ computerBytes: 0n, usedBytes: 0n, limitBytes: null }]
-        : [],
-    ),
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, spaceId: string) => {
+      const text = Array.isArray(sql) ? sql.join("") : "";
+      if (text.includes("organization_storage_limit") && spaceId === actor.spaceId)
+        return [{ organizationId: "org-1", computerBytes: 0n, ...allowance }];
+      if (text.includes("sum(p.size)"))
+        return [{ bytes: BigInt(uploadPartRows.reduce((sum, part) => sum + part.size, 0)) }];
+      return [];
+    }),
     $executeRaw: vi.fn().mockResolvedValue(1),
     space: { findUnique: vi.fn().mockResolvedValue({}) },
     spaceMember: {
@@ -244,14 +268,20 @@ function createHarness(maxUploadSizeBytes = 64) {
     const app = new Hono();
     mountArtifactHttpRoutes(
       app,
-      { prisma, artifacts, events: { publishSpaceChange }, env: { maxUploadSizeBytes } } as never,
+      {
+        prisma,
+        artifacts,
+        jobs,
+        events: { publishSpaceChange },
+        env: { maxUploadSizeBytes },
+      } as never,
       async () => (signedIn ? actor : null),
       { webOrigin: "https://app.example.test", authSecret: "test-only-upload-signing" } as never,
     );
     return { app, root, artifacts };
   };
 
-  return { rows, uploadPartRows, prisma, publishSpaceChange, setup };
+  return { rows, uploadPartRows, prisma, publishSpaceChange, setup, queued, allowance };
 }
 
 describe("artifact streaming HTTP routes", () => {
@@ -498,6 +528,81 @@ describe("artifact streaming HTTP routes", () => {
     const storedFiles = await readdir(path.join(root, "artifacts", "space-1"));
     expect(storedFiles).toHaveLength(1);
     expect(harness.uploadPartRows).toHaveLength(0);
+  });
+
+  async function startChunkedUpload(app: Hono, size: number) {
+    return app.request(`${ARTIFACT_HTTP_PATH}/uploads`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ botId: "bot-1", name: "part.txt", mimeType: "text/plain", size }),
+    });
+  }
+
+  function chunkRequest(
+    app: Hono,
+    session: { uploadId: string; uploadToken: string },
+    body: string,
+  ) {
+    return app.request(`${ARTIFACT_HTTP_PATH}/uploads/${session.uploadId}/parts/1`, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/octet-stream",
+        "x-rakazo-upload-token": session.uploadToken,
+      },
+      body,
+    });
+  }
+
+  it("keeps a superseded blob in the cleanup queue when storage rejects removal", async () => {
+    const harness = createHarness();
+    const { app, artifacts } = await harness.setup();
+    const session = await (await startChunkedUpload(app, 4)).json();
+    expect((await chunkRequest(app, session, "abcd")).status).toBe(200);
+    const priorKey = harness.uploadPartRows[0]!.storageKey;
+    vi.spyOn(artifacts, "remove").mockRejectedValueOnce(new Error("temporary storage failure"));
+
+    expect((await chunkRequest(app, session, "efgh")).status).toBe(200);
+    expect(harness.uploadPartRows[0]!.storageKey).not.toBe(priorKey);
+    expect([...harness.queued.values()]).toEqual([
+      expect.objectContaining({
+        name: "artifact.remove",
+        payload: expect.objectContaining({ key: priorKey }),
+      }),
+    ]);
+  });
+
+  it("leaves a replacement part tracked when abort cleanup is already removing the old object", async () => {
+    const harness = createHarness();
+    const { app, artifacts } = await harness.setup();
+    const session = await (await startChunkedUpload(app, 4)).json();
+    expect((await chunkRequest(app, session, "abcd")).status).toBe(200);
+    const priorKey = harness.uploadPartRows[0]!.storageKey;
+    const remove = artifacts.remove.bind(artifacts);
+    vi.spyOn(artifacts, "remove").mockImplementationOnce(async (key, context) => {
+      expect((await chunkRequest(app, session, "efgh")).status).toBe(200);
+      await remove(key, context);
+    });
+
+    const result = await app.request(`${ARTIFACT_HTTP_PATH}/uploads/${session.uploadId}`, {
+      method: "DELETE",
+      headers: { "x-rakazo-upload-token": session.uploadToken },
+    });
+    expect(result.status).toBe(200);
+    expect(harness.uploadPartRows).toHaveLength(1);
+    expect(harness.uploadPartRows[0]!.storageKey).not.toBe(priorKey);
+  });
+
+  it("counts staged parts against the organization allowance on both init and part writes", async () => {
+    const harness = createHarness();
+    const { app } = await harness.setup();
+    harness.allowance.usedBytes = 2n;
+    harness.allowance.limitBytes = 8n;
+    const first = await (await startChunkedUpload(app, 4)).json();
+    const concurrent = await (await startChunkedUpload(app, 4)).json();
+    expect((await chunkRequest(app, first, "abcd")).status).toBe(200);
+    expect((await startChunkedUpload(app, 4)).status).toBe(409);
+    expect((await chunkRequest(app, concurrent, "efgh")).status).toBe(409);
+    expect((await chunkRequest(app, first, "ijkl")).status).toBe(200);
   });
 
   it("rejects unsupported mimeTypes at upload init and enforces per-user rate limits", async () => {

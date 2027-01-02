@@ -9,7 +9,7 @@ import {
   signupPolicyFromEnv,
 } from "@rakazo/core";
 import type { PrismaClient, SecurityEventType } from "@rakazo/db";
-import { recordSecurityEvent, runAsSystem } from "@rakazo/db";
+import { hasAccountSpaceMembership, recordSecurityEvent, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { BetterAuthOptions } from "better-auth";
 import {
@@ -558,10 +558,7 @@ export function authHooks({
               });
             }
             // Only admitted sessions provision a workspace; never assign administration.
-            const membership = await prisma.spaceMember.count({
-              where: { userId: user.id },
-              take: 1,
-            });
+            const membership = await hasAccountSpaceMembership(prisma, user.id);
             if (!membership) {
               // The host may have revoked membership since it accepted the ticket.
               if (ctx?.path === "/remote-enter") throw new APIError("UNAUTHORIZED");
