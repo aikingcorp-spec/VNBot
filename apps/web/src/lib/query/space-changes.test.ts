@@ -80,6 +80,16 @@ it("marks applied main-role reads stale after a preferences signal, but not scop
   expect(client.getQueryState(bots)?.isInvalidated).toBe(false);
 });
 
+it.each([
+  ["spendingLimit", "get"],
+  ["paymentWallet", "status"],
+])("refreshes %s.%s after an account change", async (group, read) => {
+  const client = new QueryClient();
+  const query = key(group, read);
+  client.setQueryData(query, {});
+  await spaceChanged("preferences", client);
+  expect(client.getQueryState(query)?.isInvalidated).toBe(true);
+});
 it("reads the account voice again in other tabs after a preferences signal", async () => {
   const client = new QueryClient();
   const voice = [
