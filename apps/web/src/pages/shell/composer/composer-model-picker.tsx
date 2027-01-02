@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, ThinkingLevel } from "@rakazo/contracts";
+import type { Bot, ModelRoleChoice, ThinkingLevel } from "@rakazo/contracts";
 import {
   botModelKey,
   botModelPick,
@@ -305,19 +305,39 @@ export function ModelFallbackButton({
   const credentialsRead = useQuery(queries.models.credentials.queryOptions());
   const catalogRead = useQuery(queries.models.list.queryOptions());
   const accountRead = useQuery(queries.me.queryOptions());
+  const { data: credentials } = credentialsRead;
+  const { data: catalog } = catalogRead;
+  const { data: me } = accountRead;
+  const offerFrom = (backups: ModelRoleChoice[] | undefined) =>
+    backups && credentials && catalog && me
+      ? fallbackModelOffer({
+          backups,
+          credentials,
+          catalog: catalog.map(localizeModelEntry),
+          me,
+          modelKey: botModelKey(bot),
+        })
+      : null;
   const switchAndRetry = useSave({
-    save: (key: string, client) => client.bots.update({ botId: bot.id, ...botModelPick(key) }),
-    stale: [queries.bots.list.key()],
+    // The list is asked again first: a backup removed since must not receive this chat.
+    save: async (key: string, client) =>
+      offerFrom(await client.models.backups())?.key === key
+        ? client.bots.update({ botId: bot.id, ...botModelPick(key) })
+        : null,
+    stale: [queries.bots.list.key(), queries.models.backups.key()],
     onSaved: (updated) => {
+      if (!updated) {
+        toast.error(t`Your backup AIs changed. Check the button, then try again.`);
+        return;
+      }
       onBotSaved(updated);
       onRetryRun();
     },
     onFailed: (error: Error) => toast.error(errorText(error, t`Could not switch model`)),
   });
 
-  const failed = [backupsRead, credentialsRead, catalogRead, accountRead].filter(
-    (read) => read.isError,
-  );
+  const reads = [backupsRead, credentialsRead, catalogRead, accountRead];
+  const failed = reads.filter((read) => read.isError);
   if (failed.length > 0) {
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -338,21 +358,11 @@ export function ModelFallbackButton({
     );
   }
 
-  const { data: backups } = backupsRead;
-  const { data: credentials } = credentialsRead;
-  const { data: catalog } = catalogRead;
-  const { data: me } = accountRead;
+  // While any of them is read again, the offer may name a backup that is already gone.
   const offer =
-    backups && credentials && catalog && me
-      ? fallbackModelOffer({
-          backups,
-          credentials,
-          catalog: catalog.map(localizeModelEntry),
-          me,
-          modelKey: botModelKey(bot),
-        })
-      : null;
-
+    !switchAndRetry.pending && reads.some((read) => read.isFetching)
+      ? null
+      : offerFrom(backupsRead.data);
   if (!offer) return fallback;
   const { label: model } = offer;
   return (

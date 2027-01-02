@@ -99,7 +99,7 @@ it("offers a connected backup for an editable bot when the picker is enabled", (
   function Backup() {
     return useComposerModel("bot", profile, true)?.backup?.label ?? null;
   }
-  function renderBackup(canEdit: boolean) {
+  function renderBackup(canEdit: boolean, isFetching = false) {
     for (const data of [
       { canEdit },
       catalog,
@@ -111,11 +111,15 @@ it("offers a connected backup for an editable bot when the picker is enabled", (
       ],
       null,
     ]) {
-      vi.mocked(useScreenQuery).mockReturnValueOnce({ data } as ReturnType<typeof useScreenQuery>);
+      vi.mocked(useScreenQuery).mockReturnValueOnce({ data, isFetching } as ReturnType<
+        typeof useScreenQuery
+      >);
     }
     return renderToStaticMarkup(createElement(Backup));
   }
 
   expect(renderBackup(false)).toBe("");
   expect(renderBackup(true)).toBe("Smart");
+  // A list on its way may no longer hold the backup, so there is no button meanwhile.
+  expect(renderBackup(true, true)).toBe("");
 });

@@ -43,7 +43,7 @@ const target = {
   userId: "user",
   isCurrentTarget: (botId?: string, groupId?: string) => botId === "bot" && !groupId,
   allowBackup: true,
-  backup: { key: "acme::smart", label: "Smart" },
+  backup: { key: "acme::smart", label: "Smart", stillOffered: async () => true },
 };
 
 let root: ReturnType<typeof createRoot>;
@@ -120,6 +120,17 @@ it("does not retry a failure that was replaced while the new model was saving", 
     await flush();
   });
   expect(rpc.mock.calls.map(([proc]) => proc)).toEqual(["bots/update"]);
+});
+
+it("saves and retries nothing when the backup was removed since the button was drawn", async () => {
+  const stillOffered = async (read: () => Promise<unknown>) => {
+    await read();
+    return false;
+  };
+  await render(failed, { ...target, backup: { ...target.backup, stillOffered } });
+  await act(async () => container.querySelector("button")!.click());
+  expect(rpc.mock.calls.map(([proc]) => proc)).toEqual(["models/backups"]);
+  expect(showAlert).toHaveBeenCalledOnce();
 });
 
 it("keeps the failure available when the model could not be saved", async () => {

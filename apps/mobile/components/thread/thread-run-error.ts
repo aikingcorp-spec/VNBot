@@ -17,7 +17,7 @@ import type { ComposerModel } from "../../lib/composer/composer-model";
 import { openModelSettings } from "../../lib/models/model-settings";
 import { useModelSignIn } from "../../lib/models/model-sign-in";
 import { showAlert } from "../../lib/native/system";
-import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
+import { queryClient, refreshRpcQueries, rpcQuery, useSave } from "../../lib/query/query";
 import { useRunError } from "../cards/run-error-sheet";
 
 type RetryInput = {
@@ -115,6 +115,13 @@ export function useThreadRunError(
       try {
         if (input.botId && input.backup) {
           try {
+            // A backup removed since the button was drawn must not receive this chat.
+            if (!(await input.backup.stillOffered(() => send("models/backups", undefined)))) {
+              void refreshRpcQueries("models/backups");
+              showAlert(t`Your backup AIs changed. Check the button, then try again.`);
+              return false;
+            }
+            if (!currentFailure.current?.(input)) return false;
             await send("bots/update", { botId: input.botId, ...botModelPick(input.backup.key) });
           } catch (error) {
             if (currentFailure.current?.(input))

@@ -2,6 +2,8 @@
 
 import { i18n } from "@lingui/core";
 import type { Bot } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
+import { toast } from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -228,7 +230,9 @@ describe("ComposerModelPicker", () => {
     const onSaved = vi.fn();
     const onRetryRun = vi.fn();
     const updated = { ...bot, modelProvider: "acme", modelId: "smart" };
-    vi.mocked(rpc.models.backups).mockResolvedValueOnce([{ provider: "acme", modelId: "smart" }]);
+    vi.mocked(rpc.models.backups)
+      .mockResolvedValueOnce([{ provider: "acme", modelId: "smart" }])
+      .mockResolvedValueOnce([{ provider: "acme", modelId: "smart" }]);
     vi.mocked(rpc.bots.update).mockResolvedValueOnce(updated);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     act(() =>
@@ -244,6 +248,38 @@ describe("ComposerModelPicker", () => {
     await vi.waitFor(() => expect(onRetryRun).toHaveBeenCalledOnce());
     expect(onSaved).toHaveBeenCalledWith(updated);
     expect(onSaved).toHaveBeenCalledBefore(onRetryRun);
+  });
+
+  it("does not switch to a backup removed elsewhere, before or after the button refreshes", async () => {
+    vi.mocked(rpc.bots.update).mockClear();
+    const onRetryRun = vi.fn();
+    const smart = [{ provider: "acme", modelId: "smart" }];
+    vi.mocked(rpc.models.backups).mockResolvedValueOnce(smart);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    act(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <ModelFallbackButton bot={bot} onBotSaved={vi.fn()} onRetryRun={onRetryRun} />
+        </QueryClientProvider>,
+      ),
+    );
+    const button = () => container.querySelector("button");
+    await vi.waitFor(() => expect(button()).not.toBeNull());
+    // Removed on the phone, and the signal has not arrived: the click asks again and saves nothing.
+    vi.mocked(rpc.models.backups).mockResolvedValueOnce([]).mockResolvedValueOnce(smart);
+    act(() => button()?.click());
+    await vi.waitFor(() => expect(rpc.models.backups).toHaveBeenCalled());
+    await vi.waitFor(() => expect(button()?.disabled).toBe(false));
+    expect(rpc.bots.update).not.toHaveBeenCalled();
+    expect(onRetryRun).not.toHaveBeenCalled();
+    // While the signal's refresh is on its way there is nothing to click.
+    const answer = deferred<never[]>();
+    vi.mocked(rpc.models.backups).mockReturnValueOnce(answer.promise);
+    await act(async () => void spaceChanged("preferences", client));
+    await vi.waitFor(() => expect(button()).toBeNull());
+    await act(async () => answer.resolve([]));
+    expect(button()).toBeNull();
+    toast.dismiss();
   });
 
   it("keeps ordinary retry available when the backup read fails and checks again on request", async () => {

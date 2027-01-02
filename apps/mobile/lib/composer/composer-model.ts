@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { BackupInUse } from "@rakazo/contracts";
+import type { BackupInUse, ModelRoleChoice } from "@rakazo/contracts";
 import { memberLimits } from "@rakazo/contracts";
 import type { ModelMark } from "@rakazo/core";
 import { botModelKey, botModelState, fallbackModelOffer, modelMark } from "@rakazo/core";
@@ -24,7 +24,10 @@ export type ComposerModel = {
   /** Why the chosen model is not what answers, or cannot. */
   note?: string;
   onPress: () => void;
-  backup?: NonNullable<ReturnType<typeof fallbackModelOffer>>;
+  backup?: NonNullable<ReturnType<typeof fallbackModelOffer>> & {
+    /** Whether the saved list, read just before the switch, still offers this backup. */
+    stillOffered: (read: () => Promise<ModelRoleChoice[]>) => Promise<boolean>;
+  };
 };
 
 type BotModel = {
@@ -54,14 +57,16 @@ export function useComposerModel(
   // Space-wide catalogs are invalidated by SSE signals, so avoid refetching them on every chat focus.
   const catalogRead = { enabled, onFocus: false };
   const bot = useScreenQuery(rpcQuery("bots/get", { botId: botId ?? "" }), read).data;
-  const catalog = useScreenQuery(rpcQuery("models/list"), catalogRead).data;
-  const credentials = useScreenQuery(rpcQuery("models/credentials"), catalogRead).data;
+  const catalogQuery = useScreenQuery(rpcQuery("models/list"), catalogRead);
+  const credentialsQuery = useScreenQuery(rpcQuery("models/credentials"), catalogRead);
+  const { data: catalog } = catalogQuery;
+  const { data: credentials } = credentialsQuery;
   // A model the Space locks is not the chat's to change.
   const policy = useScreenQuery(rpcQuery("spacePolicy/get"), catalogRead).data;
-  const backups = useScreenQuery(rpcQuery("models/backups"), {
+  const backupsQuery = useScreenQuery(rpcQuery("models/backups"), {
     enabled:
       enabled && offerBackup && bot?.canEdit !== false && !!policy && !memberLimits(policy).model,
-  }).data;
+  });
   // Only a bot with its own model on no fixed connection can be answered by another in its place.
   const inUse = useScreenQuery(rpcQuery("bots/backupInUse", { botId: botId ?? "" }), {
     enabled:
@@ -81,18 +86,25 @@ export function useComposerModel(
     return undefined;
   const chip = composerModelChip(bot, me, catalog, credentials, inUse);
   if (!chip) return undefined;
+  const offerFrom = (backups: readonly ModelRoleChoice[]) =>
+    fallbackModelOffer({
+      backups,
+      credentials,
+      catalog: catalog.map(localizeModelEntry),
+      me,
+      modelKey: botModelKey(bot),
+    });
+  // While any of them is read again, the offer may name a backup that is already gone.
+  const refreshing = [catalogQuery, credentialsQuery, backupsQuery].some((read) => read.isFetching);
+  const offer =
+    offerBackup && bot.canEdit !== false && backupsQuery.data && !refreshing
+      ? offerFrom(backupsQuery.data)
+      : null;
   return {
     ...chip,
-    backup:
-      offerBackup && bot.canEdit !== false && backups
-        ? (fallbackModelOffer({
-            backups,
-            credentials,
-            catalog: catalog.map(localizeModelEntry),
-            me,
-            modelKey: botModelKey(bot),
-          }) ?? undefined)
-        : undefined,
+    backup: offer
+      ? { ...offer, stillOffered: async (read) => offerFrom(await read())?.key === offer.key }
+      : undefined,
     onPress: () =>
       router.push({
         pathname: "/chat-model",
