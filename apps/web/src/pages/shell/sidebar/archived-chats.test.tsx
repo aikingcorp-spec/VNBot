@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { ArchivedChats } from "./archived-chats";
 
-const toast = vi.hoisted(() => ({ error: vi.fn() }));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@rakazo/ui-web", () => ({
   BotAvatar: () => null,
   GroupAvatar: () => null,
@@ -58,6 +58,7 @@ const archivedGroup: Group = {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   toast.error.mockClear();
+  toast.success.mockClear();
   restoreBot.mockReset().mockResolvedValue(undefined);
   restoreGroup.mockReset().mockResolvedValue(undefined);
   refreshBots.mockReset().mockResolvedValue(undefined);
@@ -116,10 +117,14 @@ it.each([
     await act(async () => button().click());
     expect(restore).toHaveBeenCalledExactlyOnceWith(input);
     expect(refreshBots).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledExactlyOnceWith("Could not restore chat. Try again.");
 
     await act(async () => button().click());
     expect(restore.mock.calls).toEqual([[input], [input]]);
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
+      description: expect.stringContaining("paused routines"),
+    });
     expect(refreshBots).toHaveBeenCalledExactlyOnceWith(true);
     expect(toast.error).toHaveBeenCalledTimes(1);
   },

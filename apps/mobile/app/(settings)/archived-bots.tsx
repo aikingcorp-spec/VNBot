@@ -120,6 +120,11 @@ function OrganizationArchive({ organizationId }: { organizationId?: string }) {
     try {
       await request();
       removed(generation, removeRow);
+      if (generation === focusGeneration.current)
+        Alert.alert(
+          t`Chat restored`,
+          t`Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines.`,
+        );
     } catch (cause) {
       if (generation === focusGeneration.current) {
         Alert.alert(failure, errorText(cause, t`Try again.`));
