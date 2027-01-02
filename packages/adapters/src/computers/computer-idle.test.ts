@@ -2360,6 +2360,24 @@ describe("monthly computer allowance", () => {
   );
 
   it.each([
+    ["en", "No computer hours left. The computer was saved and paused."],
+    ["vi", "Đã hết hạn mức máy bot. Máy bot đã được lưu và tạm dừng."],
+  ])("says paused when the computer pauses after its save (%s)", async (locale, text) => {
+    const harness = idleHarness({
+      billsWhileRunning: true,
+      runningSince: new Date(now - 60_000),
+      computerHours: 25,
+      locale,
+    });
+    harness.sandbox.stop.mockResolvedValue("paused");
+    await sleepComputerIfIdle(harness.deps, harness.computer.id);
+    expect(harness.home.commit).toHaveBeenCalledOnce();
+    expect(harness.computer.state).toBe("suspended");
+    const [args] = harness.prisma.message.create.mock.calls[0]!;
+    expect(args.data.blocks).toEqual([{ kind: "meta", text }]);
+  });
+
+  it.each([
     ["en", "Your VNBot plan has expired. Open Billing to renew it."],
     ["vi", PREPAID_COMPUTER_EXPIRED],
   ])("words a prepaid refusal for its reader (%s)", async (locale, text) => {

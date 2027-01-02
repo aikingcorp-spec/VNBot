@@ -16,6 +16,8 @@ const catalog = {
   vi: {
     "No computer hours left. The computer was saved and stopped.":
       "Đã hết hạn mức máy bot. Máy bot đã được lưu và dừng lại.",
+    "No computer hours left. The computer was saved and paused.":
+      "Đã hết hạn mức máy bot. Máy bot đã được lưu và tạm dừng.",
     "No computer hours left. The computer was stopped without a new save, so recent changes may be missing.":
       "Đã hết hạn mức máy bot. Máy bot đã dừng khi chưa lưu được bản mới, nên những thay đổi gần đây có thể bị thiếu.",
     "No computer hours left. The computer was paused before its latest changes could be saved.":

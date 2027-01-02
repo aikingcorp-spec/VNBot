@@ -691,7 +691,10 @@ function allowanceStopOutcome(
   checkpoint: SuspensionCheckpoint,
   outcome: "paused" | "stopped",
 ): string {
-  if (checkpoint === "ready") return "The computer was saved and stopped.";
+  if (checkpoint === "ready")
+    return outcome === "paused"
+      ? "The computer was saved and paused."
+      : "The computer was saved and stopped.";
   return outcome === "paused"
     ? "The computer was paused before its latest changes could be saved."
     : "The computer was stopped without a new save, so recent changes may be missing.";
