@@ -15,6 +15,21 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "請先取得錄音許可。此空間的所有人都能檢視文字紀錄。"
@@ -2742,11 +2757,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7080,6 +7090,10 @@ msgstr "機器人"
 msgid "Bot"
 msgstr "機器人"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "機器人操作"
@@ -7249,6 +7263,10 @@ msgstr "在你變更每筆匯入登入資訊的機器人設定之前，機器人
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "所有未設定自己供應商的空間中的機器人將停止使用它。"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7944,6 +7962,14 @@ msgstr "變更 {name} 的設定嗎？"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "更改 {title}"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -14867,6 +14893,10 @@ msgstr ""
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "空間中的每個機器人都會讀取其記憶並保持更新。"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "每個機器人都會讀取此記憶並保持更新。"
@@ -19816,6 +19846,10 @@ msgstr "找不到區域網路 IP 位址。請透過 Wi-Fi 或乙太網路連線�
 msgid "No longer active"
 msgstr "已停用"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr ""
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20617,6 +20651,10 @@ msgstr "只有機器人的建立者才能查看它的 Webhook 金鑰。"
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Only the bot's creator can set its webhook key."
 msgstr "只有機器人的建立者才能設定它的 Webhook 金鑰。"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
@@ -28108,6 +28146,13 @@ msgstr "這台電腦將停止為你的帳號執行機器人"
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "此電腦的系統已損壞。請復原電腦以重新建置。"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
 msgstr "此連線需要更多權限。"
@@ -28482,6 +28527,10 @@ msgstr "沒有機器人就無法分配此伺服器。"
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "此伺服器已變更。請取消以檢查最新的工具存取權。"
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr ""
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30293,6 +30342,11 @@ msgstr "等待中"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "正在等候網路連線，以確認應付金額。"
+
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts

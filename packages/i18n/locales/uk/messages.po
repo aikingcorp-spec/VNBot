@@ -9,6 +9,21 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Отримайте дозвіл на запис. Усі учасники цього простору зможуть читати транскрипт."
@@ -2736,11 +2751,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7074,6 +7084,10 @@ msgstr "Бот"
 msgid "Bot"
 msgstr "Бот"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Дії бота"
@@ -7243,6 +7257,10 @@ msgstr "Боти можуть користуватися кожним імпор
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "Боти в кожному просторі без власного постачальника перестануть його використовувати."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7938,6 +7956,14 @@ msgstr "Змінити налаштування {name}?"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "Змінити {title}"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -14861,6 +14887,10 @@ msgstr ""
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "Кожен бот у просторі читає його пам'ять і підтримує її актуальною."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "Кожен бот читає цю пам'ять і підтримує її актуальною."
@@ -19810,6 +19840,10 @@ msgstr "Не вдалося знайти IP-адресу в локальній �
 msgid "No longer active"
 msgstr "Більше не активний"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr ""
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20611,6 +20645,10 @@ msgstr "Лише творець бота бачить його ключ вебх
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Лише творець бота може задати його ключ вебхука."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
@@ -28102,6 +28140,13 @@ msgstr "Цей комп'ютер перестане запускати боті�
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "Систему цього комп'ютера пошкоджено. Відновіть його, щоб перебудувати."
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
 msgstr "Для цього підключення потрібно більше дозволів."
@@ -28476,6 +28521,10 @@ msgstr "Цей сервер не можна призначити без бота
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "Цей сервер змінився. Скасуйте, щоб переглянути актуальний доступ до інструментів."
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr ""
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30287,6 +30336,11 @@ msgstr "Очікує"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "Очікування підключення для підтвердження суми до оплати."
+
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts

@@ -14,6 +14,21 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "녹음 동의를 받으세요. 이 스페이스의 모든 구성원이 대화 기록을 볼 수 있습니다."
@@ -2741,11 +2756,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7079,6 +7089,10 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "봇 작업"
@@ -7248,6 +7262,10 @@ msgstr "가져온 각 로그인 정보는 '봇' 설정을 바꾸기 전까지 �
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "자체 서비스가 없는 모든 스페이스의 봇이 더 이상 사용하지 않습니다."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7943,6 +7961,14 @@ msgstr "{name}의 설정을 변경할까요?"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "{title} 변경"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -14866,6 +14892,10 @@ msgstr ""
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "스페이스의 모든 봇이 이 기억을 읽고 최신 상태로 유지합니다."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "모든 봇이 이 기억을 읽고 최신 상태로 유지합니다."
@@ -19815,6 +19845,10 @@ msgstr "로컬 네트워크 IP를 찾지 못했습니다. 이 컴퓨터를 Wi-Fi
 msgid "No longer active"
 msgstr "이미 종료된 요청입니다"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr ""
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20616,6 +20650,10 @@ msgstr "봇을 만든 사람만 웹훅 키를 볼 수 있습니다."
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Only the bot's creator can set its webhook key."
 msgstr "봇을 만든 사람만 웹훅 키를 설정할 수 있습니다."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
@@ -28107,6 +28145,13 @@ msgstr "이 컴퓨터는 더 이상 내 계정의 봇을 실행하지 않습니�
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "이 컴퓨터의 시스템이 손상되었습니다. 컴퓨터를 복구하여 재구성하세요."
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
 msgstr "이 연결에는 추가 권한이 필요합니다."
@@ -28481,6 +28526,10 @@ msgstr "연결할 Bot이 없어 이 서버를 배정할 수 없습니다."
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "이 서버가 변경되었습니다. 취소하고 최신 도구 접근 권한을 확인하세요."
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr ""
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30292,6 +30341,11 @@ msgstr "대기 중"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "결제 금액을 확인하기 위해 네트워크 연결을 기다리고 있습니다."
+
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts

@@ -8,6 +8,21 @@ msgstr ""
 "Language: th\n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "ขออนุญาตบันทึกเสียง ทุกคนในสเปซนี้สามารถอ่านการถอดเสียงได้"
@@ -2735,11 +2750,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7073,6 +7083,10 @@ msgstr "บอท"
 msgid "Bot"
 msgstr "บอท"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "การทำงานของบอท"
@@ -7242,6 +7256,10 @@ msgstr "บอทใช้ข้อมูลเข้าสู่ระบบท
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "บอทในทุกสเปซที่ไม่มีผู้ให้บริการของตัวเองจะหยุดใช้ผู้ให้บริการนี้"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7937,6 +7955,14 @@ msgstr "เปลี่ยนการตั้งค่าของ {name} ห�
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "เปลี่ยน {title}"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -14860,6 +14886,10 @@ msgstr ""
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "บอททุกตัวในสเปซจะอ่านความจำของสเปซและอัปเดตให้เป็นปัจจุบันอยู่เสมอ"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "บอททุกตัวจะอ่านความจำนี้และอัปเดตให้เป็นปัจจุบันอยู่เสมอ"
@@ -19809,6 +19839,10 @@ msgstr "ไม่พบที่อยู่ IP ของเครือข่�
 msgid "No longer active"
 msgstr "ไม่มีผลแล้ว"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr ""
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20610,6 +20644,10 @@ msgstr "ดู webhook key ของบอทได้เฉพาะผู้�
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Only the bot's creator can set its webhook key."
 msgstr "ตั้ง webhook key ของบอทได้เฉพาะผู้สร้างบอทเท่านั้น"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr ""
 
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
@@ -28101,6 +28139,13 @@ msgstr "คอมพิวเตอร์นี้จะหยุดรันบ
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "ระบบของคอมพิวเตอร์เครื่องนี้เสียหาย กู้คืนคอมพิวเตอร์เพื่อสร้างใหม่"
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
 msgstr "การเชื่อมต่อนี้ต้องการสิทธิ์เพิ่มเติม"
@@ -28475,6 +28520,10 @@ msgstr "ต้องมีบอทจึงจะมอบหมายเซิ
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "เซิร์ฟเวอร์นี้มีการเปลี่ยนแปลง ยกเลิกเพื่อตรวจสอบสิทธิ์การเข้าถึงเครื่องมือล่าสุด"
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr ""
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30286,6 +30335,11 @@ msgstr "กำลังรอ"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "กำลังรอการเชื่อมต่อเพื่อตรวจสอบยอดที่ต้องชำระ"
+
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts

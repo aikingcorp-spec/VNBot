@@ -14,6 +14,21 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr "Bot access changed. Review which bots can use this account and try again."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr "Bot access changed. Review which bots can use this server and try again."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr "This server changed. Review the latest settings and try again."
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Get permission to record. Everyone in this space can read the transcript."
@@ -2742,11 +2757,6 @@ msgstr "This routine can't use your computer."
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
 msgstr "This server cannot use that cloud account"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
-msgstr "This server changed. Reopen it to edit credential files."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
@@ -7079,6 +7089,10 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr "Bot access changed. Review which bots can use this account and try again."
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Bot actions"
@@ -7248,6 +7262,10 @@ msgstr "Bots can use each imported login until you change its Bots setting."
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "Bots in every Space without their own provider stop using it."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr "Bots in this Space"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7943,6 +7961,14 @@ msgstr "Change {name}’s settings?"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "Change {title}"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr "Change access"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr "Change access in all Spaces?"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -14866,6 +14892,10 @@ msgstr "Every account"
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "Every bot in a space reads its memory and keeps it up to date."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "Every bot reads this memory and keeps it up to date."
@@ -19819,6 +19849,10 @@ msgstr "No local network IP was found. Connect this computer to Wi-Fi or Etherne
 msgid "No longer active"
 msgstr "No longer active"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr "No longer waiting for approval"
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20620,6 +20654,10 @@ msgstr "Only the bot's creator can see its webhook key."
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Only the bot's creator can set its webhook key."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
@@ -28116,6 +28154,13 @@ msgstr "This computer will stop running bots for your account"
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "This computer's system is damaged. Recover the computer to rebuild it."
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr "This connection can read coding tasks but cannot start them."
+
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
 msgstr "This connection needs more permissions."
@@ -28490,6 +28535,10 @@ msgstr "This server cannot be assigned without a bot."
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "This server changed. Cancel to review the latest tool access."
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr "This server did not ask you to sign in. Open its settings and choose Test connection."
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30301,6 +30350,11 @@ msgstr "Waiting"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "Waiting for a connection to confirm the amount due."
+
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr "waiting for access"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts

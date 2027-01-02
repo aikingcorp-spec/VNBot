@@ -14,6 +14,21 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr "Quyền dùng tài khoản đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr "Quyền sử dụng máy chủ đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr "Máy chủ này đã thay đổi. Hãy xem lại cài đặt mới nhất rồi thử lại."
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Hãy xin phép trước khi ghi âm. Mọi người trong Không gian này đều đọc được bản chép lời."
@@ -2742,11 +2757,6 @@ msgstr "Quy trình này không thể dùng máy tính của bạn."
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
 msgstr "Máy chủ này không dùng được tài khoản đám mây đó."
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
-msgstr "Máy chủ này đã thay đổi. Hãy mở lại để chỉnh các tệp thông tin đăng nhập."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
@@ -7079,6 +7089,10 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr "Quyền dùng tài khoản đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Thao tác bot"
@@ -7248,6 +7262,10 @@ msgstr "Các bot có thể dùng từng thông tin đăng nhập đã nhập cho
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "Bot trong mọi không gian chưa có nhà cung cấp riêng sẽ ngừng dùng nhà cung cấp này."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr "Bot trong Không gian này"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7943,6 +7961,14 @@ msgstr "Thay đổi cài đặt của {name}?"
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 msgid "Change {title}"
 msgstr "Đổi {title}"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr "Đổi quyền sử dụng"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr "Đổi quyền sử dụng ở tất cả Không gian?"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -14866,6 +14892,10 @@ msgstr "Mọi tài khoản"
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "Mọi bot trong một không gian đều đọc bộ nhớ của không gian đó và luôn cập nhật nó."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr "Tất cả bot ở mọi Không gian trong tổ chức đều sẽ dùng được tài khoản này. Danh sách bot đã chọn ở từng Không gian sẽ bị xóa."
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "Mọi bot đều đọc bộ nhớ này và luôn cập nhật nó."
@@ -19819,6 +19849,10 @@ msgstr "Không tìm thấy địa chỉ IP mạng cục bộ. Hãy kết nối m
 msgid "No longer active"
 msgstr "Không còn hoạt động"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr "Không còn chờ duyệt"
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20620,6 +20654,10 @@ msgstr "Chỉ người tạo bot được xem khóa webhook của bot."
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Chỉ người tạo bot được đặt khóa webhook cho bot."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr "Chỉ những bot được chọn ở đây mới tiếp tục dùng được tài khoản này. Các bot còn lại, kể cả bot bạn không thấy ở đây và bot ở các Không gian khác, sẽ mất quyền sử dụng cho đến khi có người chọn lại trong Không gian của bot đó."
 
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
@@ -28116,6 +28154,13 @@ msgstr "Máy đã ghép nối này sẽ ngừng chạy bot cho tài khoản củ
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "Hệ thống của máy bot đã bị hỏng. Chọn Khôi phục máy bot để tạo lại."
 
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr "Kết nối này chỉ xem được các công việc lập trình, không thể bắt đầu công việc mới."
+
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
 msgstr "Bạn chưa cấp đủ quyền cho kết nối này."
@@ -28490,6 +28535,10 @@ msgstr "Cần có bot để gán máy chủ này."
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "Máy chủ này đã thay đổi. Huỷ để xem lại quyền truy cập công cụ mới nhất."
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr "Máy chủ này không yêu cầu đăng nhập. Hãy mở phần cài đặt của máy chủ và chọn Kiểm tra kết nối."
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30301,6 +30350,11 @@ msgstr "Đang chờ"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "Đang chờ kết nối mạng để kiểm tra số tiền cần chuyển."
+
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr "đang chờ cấp quyền"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
