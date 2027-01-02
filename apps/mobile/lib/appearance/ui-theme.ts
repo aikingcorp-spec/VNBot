@@ -99,7 +99,6 @@ async function persistThemePreference(theme: UiThemeSelection, generation: numbe
   try {
     await SecureStore.setItemAsync(UI_THEME_STORAGE_KEY, theme);
   } catch {
-    // Keep the in-memory preference when SecureStore is unavailable.
     return;
   }
   if (generation === themeWriteGeneration) return;

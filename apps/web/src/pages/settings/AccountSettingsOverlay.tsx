@@ -76,7 +76,7 @@ import { AvatarPackPicker } from "../shell/bots/avatar-pack-picker";
 import { CustomAvatarsOption } from "../shell/bots/custom-avatars-option";
 import { ComputerModeSetting } from "../shell/host-computer-prompt";
 import { AppearancePicker } from "./AppearancePicker";
-import { PointAskSettings } from "./PointAskSettings";
+import { PointAskSettings } from "./point-ask/PointAskSettings";
 import { ServerAdminRow } from "./ServerAdminRow";
 import { ThemePicker } from "./ThemePicker";
 

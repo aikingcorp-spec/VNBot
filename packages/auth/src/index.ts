@@ -66,10 +66,10 @@ import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
 import { signupAdmission } from "./signup/admission.js";
 import { GUIDED_ONBOARDING_FIELD, SIGNUP_ATTRIBUTION_FIELDS } from "./signup/user-fields.js";
-import type { SocialAuthConfig } from "./social.js";
-import { socialLinkRefusal, socialTrustedOrigins } from "./social.js";
-import { socialCallbackProtection } from "./social-callback-protection.js";
-import { configuredSocialProviders, reauthenticationRefusal } from "./social-sign-in.js";
+import type { SocialAuthConfig } from "./social/social.js";
+import { socialLinkRefusal, socialTrustedOrigins } from "./social/social.js";
+import { socialCallbackProtection } from "./social/social-callback-protection.js";
+import { configuredSocialProviders, reauthenticationRefusal } from "./social/social-sign-in.js";
 import type { TokenKey } from "./token-storage.js";
 import { encryptStoredOAuthTokens } from "./token-storage.js";
 import { unprovenAddress } from "./unproven-address.js";
@@ -129,8 +129,8 @@ export {
   pluginSubmissionReviewedEmail,
 } from "./plugin-submission-email.js";
 export { referralEmail } from "./referral-email.js";
-export type { SocialAuthConfig } from "./social.js";
-export { publicSignInProviders, socialAuthFromFields } from "./social.js";
+export type { SocialAuthConfig } from "./social/social.js";
+export { publicSignInProviders, socialAuthFromFields } from "./social/social.js";
 export { unprovenAddressRecord } from "./unproven-address.js";
 export { welcomeEmail } from "./welcome-email.js";
 export { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail };

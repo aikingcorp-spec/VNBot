@@ -8,7 +8,7 @@ import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import type { PointAsk } from "../point-ask/use-point-ask";
 import { ChatCartProvider } from "./cart/chat-cart";
-import { ChatFindBar } from "./chat-find-bar";
+import { ChatFindBar } from "./find/chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
 
 /** The open chat's column beside the sidebar: its floating header, find bar, body and composer. */

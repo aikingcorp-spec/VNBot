@@ -1,9 +1,9 @@
 import type { PrismaClient } from "@rakazo/db";
 import type { BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
-import { sessionForAuthHook } from "./account-security.js";
+import { sessionForAuthHook } from "../account-security.js";
+import { IDENTITY_CONFIRMATION_MS } from "../identity-confirmation.js";
 import { createAppleClientSecretCache } from "./apple-client-secret.js";
-import { IDENTITY_CONFIRMATION_MS } from "./identity-confirmation.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import { appleUserInfo, googleEmailVerified } from "./social.js";
 

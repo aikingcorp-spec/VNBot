@@ -27,7 +27,6 @@
   "apps/mobile/lib/thread/send/thread-feedback.ts": 2,
   "apps/mobile/lib/voice/device-voice.ts": 1,
   "apps/mobile/lib/voice/voice.ts": 1,
-  "apps/web/src/lib/calls/call-session.ts": 1,
   "apps/web/src/lib/calls/dictation.ts": 1,
   "apps/web/src/lib/calls/tts.ts": 1,
   "apps/web/src/lib/pages/pages.ts": 3,

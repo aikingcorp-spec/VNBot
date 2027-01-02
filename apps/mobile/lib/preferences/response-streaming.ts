@@ -42,9 +42,7 @@ export async function setResponseStreamingPreference(
   notify();
   try {
     await SecureStore.setItemAsync(RESPONSE_STREAMING_STORAGE_KEY, preference);
-  } catch {
-    // Keep the in-memory preference when SecureStore is unavailable.
-  }
+  } catch {}
   return preference;
 }
 

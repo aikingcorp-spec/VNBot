@@ -1,5 +1,4 @@
 {
-  "packages/adapters/src/providers/billing/app-store/app-store-billing.ts": 1,
   "packages/adapters/src/providers/billing/google-play/google-play-billing.ts": 2,
   "packages/adapters/src/providers/billing/stripe/stripe-billing.ts": 1,
   "packages/adapters/src/providers/browser/docker/protected-browser-smoke.mjs": 1,

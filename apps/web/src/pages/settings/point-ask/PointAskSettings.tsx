@@ -3,21 +3,21 @@ import type { RakazoDesktopPointAskPrefs } from "@rakazo/contracts";
 import { POINT_ASK_EVENT, POINT_ASK_PID, pointAskChord } from "@rakazo/contracts";
 import { Button, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CopyButton } from "../../components/CopyButton";
-import { fixedInVoiceSettings } from "../../components/call/LiveVoiceBlockText";
-import { LiveVoiceNeeds } from "../../components/call/LiveVoiceNeeds";
-import { useThisComputer } from "../../components/computers/ComputerDeviceSettings";
+import { CopyButton } from "../../../components/CopyButton";
+import { fixedInVoiceSettings } from "../../../components/call/LiveVoiceBlockText";
+import { LiveVoiceNeeds } from "../../../components/call/LiveVoiceNeeds";
+import { useThisComputer } from "../../../components/computers/ComputerDeviceSettings";
 import {
   SettingsGroup,
   SettingsRow,
   SettingsSwitchRow,
-} from "../../components/settings/SettingsRows";
-import { useLiveVoiceReadiness } from "../../lib/calls/live-voice-readiness";
-import type { RakazoDesktop } from "../../lib/platform/desktop";
-import { desktopBridge } from "../../lib/platform/desktop";
-import { useSave, useSpaceQueries } from "../../lib/query/query";
+} from "../../../components/settings/SettingsRows";
+import { useLiveVoiceReadiness } from "../../../lib/calls/live-voice-readiness";
+import type { RakazoDesktop } from "../../../lib/platform/desktop";
+import { desktopBridge } from "../../../lib/platform/desktop";
+import { useSave, useSpaceQueries } from "../../../lib/query/query";
 
-import { useEventListener } from "../../lib/use-event-listener";
+import { useEventListener } from "../../../lib/use-event-listener";
 import { keyLabels, POINT_SETTINGS_KEY, PointShortcut } from "./PointShortcut";
 
 function luaString(text: string) {

@@ -30,9 +30,3 @@ export class ComputerActionConflictError extends ClientError {
     super("CONFLICT", message);
   }
 }
-
-export class ComputerActionUnsupportedError extends ClientError {
-  constructor(message: string) {
-    super("BAD_REQUEST", message);
-  }
-}

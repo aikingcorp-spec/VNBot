@@ -34,9 +34,7 @@ export async function setRemoteImagesPreference(
   notify();
   try {
     await SecureStore.setItemAsync(REMOTE_IMAGES_STORAGE_KEY, preference);
-  } catch {
-    // Keep the in-memory preference when SecureStore is unavailable.
-  }
+  } catch {}
   return preference;
 }
 

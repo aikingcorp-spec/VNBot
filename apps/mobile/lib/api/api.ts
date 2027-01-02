@@ -761,9 +761,6 @@ async function request(
         consentContext?.apiBase ?? currentApiBase(),
       );
     } catch (error) {
-      // The native fetch reports an aborted request with an implementation detail
-      // ("FetchRequestCanceledException") and an unreachable server with a native stack
-      // location; say what happened instead.
       if (!controller.signal.aborted)
         reportMobileError(error, "rpc.transport", responseCorrelation(new Headers(correlation)));
       throw requestError(error, controller.signal);

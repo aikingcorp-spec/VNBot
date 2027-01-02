@@ -94,6 +94,7 @@ export function extractCommentSentences(text) {
       .trim();
     for (const part of cleaned.split(/(?<=[.;:])\s+/)) {
       const normalized = part
+        .replace(/^compat-shim\(after v[\d.]+\):?\s*/i, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim();

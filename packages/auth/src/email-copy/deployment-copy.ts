@@ -84,7 +84,6 @@ export function emailCopyReader(
     return copy;
   };
   return {
-    hasWelcomeServices: () => Boolean(load("welcome")?.en?.services),
     available: (id: EmailCopyId): boolean => load(id) !== null,
     copy:
       <Id extends EmailCopyId>(id: Id, locale: string): SayCopy<Id> =>
@@ -117,8 +116,4 @@ export function emailCopyAvailable(id: EmailCopyId): boolean {
 /** The deployment's copy of one email in `locale`; only for an email that is available. */
 export function emailCopy<Id extends EmailCopyId>(id: Id, locale: string): SayCopy<Id> {
   return deploymentCopy().copy(id, locale);
-}
-
-export function hasWelcomeServices(): boolean {
-  return deploymentCopy().hasWelcomeServices();
 }

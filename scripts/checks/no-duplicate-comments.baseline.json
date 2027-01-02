@@ -19,7 +19,6 @@
   "its own command so the pattern cannot match the shell that runs it": 8,
   "kept apart from the descriptor so the deployment model can name it without loading anything else": 4,
   "labs features this deployment turns on for every account": 3,
-  "live feed for the bot on the call independent of whichever thread is on screen": 3,
   "load it only when an image is processed": 3,
   "native menu hosts size to their contents so measure outside the host": 3,
   "no pushes or alerts for its news": 3,
@@ -43,6 +42,5 @@
   "the saved workspace is the persistence": 3,
   "the shared linux runtime owns each bot s desktop": 3,
   "what a watch read is not the owner s words so it never runs as a turn in the chat": 3,
-  "what the deployment s host credentials are for the existing uses this server s own line": 5,
-  "where the call ends because its credits allow no more": 5
+  "what the deployment s host credentials are for the existing uses this server s own line": 5
 }

@@ -4,8 +4,8 @@ import { Button, Input } from "@rakazo/ui-web";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { useEventListener } from "../../../lib/use-event-listener";
-import { isComposingKey } from "../shell-shortcuts";
+import { useEventListener } from "../../../../lib/use-event-listener";
+import { isComposingKey } from "../../shell-shortcuts";
 import { findTextRanges, openHandoff, sameStart } from "./chat-find";
 
 const MATCHES = "rk-find";

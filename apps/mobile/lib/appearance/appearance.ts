@@ -96,7 +96,6 @@ async function persistAppearancePreference(
   try {
     await SecureStore.setItemAsync(UI_APPEARANCE_STORAGE_KEY, preference);
   } catch {
-    // Keep the in-memory preference when SecureStore is unavailable.
     return;
   }
   if (generation === writeGeneration) return;

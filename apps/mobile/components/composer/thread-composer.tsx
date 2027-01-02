@@ -902,11 +902,8 @@ export function ThreadComposer({
                   fontSize: 17,
                   lineHeight: 22,
                   padding: 0,
-                  // Native text and lineHeight scale with Dynamic Type; the viewport must too.
-                  // Clamp to one line while empty: a cleared multiline Fabric TextInput can
-                  // otherwise keep its previous multi-line height until the next keystroke.
-                  // Before the first empty measurement, allow up to multiLineThreshold so taller
-                  // native single-line font metrics (Android) are measured without clipping.
+                  // A cleared Fabric input can retain its old height until the next keystroke.
+                  // Use the measured line height so scaled text fits on both platforms.
                   minHeight: singleLineHeight,
                   maxHeight: draft
                     ? 110 * textScale

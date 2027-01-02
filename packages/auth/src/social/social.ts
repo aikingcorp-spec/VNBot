@@ -1,9 +1,9 @@
 import type { SignInProvider } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import type { AppleProfile } from "better-auth/social-providers";
+import { addressUnproven } from "../unproven-address.js";
 import { appleSigningKey } from "./apple-client-secret.js";
 import { socialPresentation } from "./social-presentation.js";
-import { addressUnproven } from "./unproven-address.js";
 
 interface AppleAccountLookup {
   account: {

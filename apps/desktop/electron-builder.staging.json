@@ -112,6 +112,10 @@
         "to": "point/vnbot-point"
       },
       {
+        "from": "build/mini-chat/rakazo-mini-chat",
+        "to": "mini-chat/rakazo-mini-chat"
+      },
+      {
         "from": "assets/es.lproj",
         "to": "es.lproj"
       },

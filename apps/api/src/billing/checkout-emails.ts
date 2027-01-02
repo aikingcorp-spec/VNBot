@@ -12,7 +12,7 @@ import {
  * dropped when due if a plan has started by then; opening checkout again moves them. A failure
  * never stops the checkout.
  */
-export async function scheduleUnfinishedCheckoutEmails(
+async function scheduleUnfinishedCheckoutEmails(
   schedule: ScheduleLifecycleEmail | undefined,
   target: { organizationId: string; userId: string },
 ): Promise<void> {

@@ -210,7 +210,6 @@ export function templatePlan(
     routineInputs.set(
       id,
       CreateRoutineInput.parse({
-        // Replaced by the new bot's id when the routine is written.
         botId: "pending",
         name: routine.name,
         prompt: routine.prompt,

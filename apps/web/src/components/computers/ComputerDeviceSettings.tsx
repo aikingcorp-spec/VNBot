@@ -99,7 +99,7 @@ function useDeviceChange() {
   return { ...access, change, devicesQuery };
 }
 
-export function ComputerAccessRow({
+function ComputerAccessRow({
   label,
   access,
 }: {
