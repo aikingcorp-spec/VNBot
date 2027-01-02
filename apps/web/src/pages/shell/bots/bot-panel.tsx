@@ -135,7 +135,7 @@ export function BotSettings({
   onViewChange?: (view: BotPanelView) => void;
   onClose?: () => void;
   computer?: ReactNode;
-  routines?: Omit<ComponentProps<typeof RoutineList>, "preview">;
+  routines?: Omit<ComponentProps<typeof RoutineList>, "preview" | "lockedModel">;
   focusModel?: number;
   onSave: (patch: {
     name?: string;
@@ -646,7 +646,9 @@ export function BotSettings({
           {headerButtons}
         </PanelHeader>
       ) : null}
-      {view === "routines" && routines ? <RoutineList {...routines} /> : null}
+      {view === "routines" && routines ? (
+        <RoutineList {...routines} lockedModel={lockedModelLabel} />
+      ) : null}
       {view === "pages" ? <PagesList botId={bot.id} /> : null}
       {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}
       <div hidden={view !== "settings"}>
@@ -782,7 +784,12 @@ export function BotSettings({
                 ) : null
               }
             >
-              <RoutineList {...routines} preview previewVisible={view === "settings"} />
+              <RoutineList
+                {...routines}
+                lockedModel={lockedModelLabel}
+                preview
+                previewVisible={view === "settings"}
+              />
             </PanelSection>
           ) : null}
           <PagesList botId={bot.id} preview={{ onOpenAll: () => onViewChange?.("pages") }} />

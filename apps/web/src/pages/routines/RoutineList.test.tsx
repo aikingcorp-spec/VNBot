@@ -87,6 +87,13 @@ it.each([false, true])(
   },
 );
 
+it("names the model the Space locks in place of a routine's own", async () => {
+  const own = { ...routine(1), modelProvider: "acme", modelId: "own-model" };
+  await render({ routines: [own], lockedModel: "Space model" });
+  expect(container.textContent).toContain("Space model");
+  expect(container.textContent).not.toContain("own-model");
+});
+
 it("turns a routine off from its row's switch", async () => {
   const first = routine(1);
   const { onToggle, onEdit } = await render({ routines: [first] });
