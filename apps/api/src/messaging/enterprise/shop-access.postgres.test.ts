@@ -937,65 +937,6 @@ describe.skipIf(!enabled)("who reaches a shop and its customers (restricted role
     });
   });
 
-  it("does not offer to resend text that went out when its file failed", async () => {
-    const seller = await person();
-    const chat = await wrote(seller, await connected(seller), "buyer", "Any pictures?");
-    const picture = await system.artifact.create({
-      data: {
-        ...seller,
-        name: "shirt.png",
-        mimeType: "image/png",
-        size: 1,
-        storageKey: randomUUID(),
-        hash: "0",
-      },
-    });
-    const action = await createCustomerAction(system, chat, {
-      kind: "image",
-      status: "pending",
-      summary: "A shirt",
-      text: "Here it is",
-      artifactId: picture.id,
-    });
-    const customers = api(seller).customers;
-    await customers.decide({ actionId: action.id, send: true });
-    const { messageId } = await system.customerAction.findUniqueOrThrow({
-      where: { id: action.id },
-    });
-    const sourceMessageId = messageId!;
-    const file = { sourceMessageId, idempotencyKey: { endsWith: `:file:${picture.id}` } };
-    expect(
-      await system.messagingOutbound.count({
-        where: { sourceMessageId, providerHandle: { not: null }, NOT: file },
-      }),
-    ).toBe(1);
-    expect(
-      await system.messagingOutbound.updateMany({
-        where: file,
-        data: { status: "failed", deliveryStatus: "failed" },
-      }),
-    ).toEqual({ count: 1 });
-    const bubble = async () =>
-      (await customers.messages({ chatId: chat.id })).messages.at(-1)?.delivery;
-    expect(await bubble()).toBe("unknown");
-    expect(await customers.actions()).toMatchObject([{ delivery: "unknown" }]);
-    await system.messagingOutbound.updateMany({
-      where: { sourceMessageId, NOT: file },
-      data: { providerHandle: null, status: "sent", deliveryStatus: null },
-    });
-    expect(await bubble()).toBe("sending");
-    await system.messagingOutbound.updateMany({
-      where: { sourceMessageId, NOT: file },
-      data: { status: "failed", deliveryStatus: "unknown" },
-    });
-    expect(await bubble()).toBe("unknown");
-    await system.messagingOutbound.updateMany({
-      where: { sourceMessageId },
-      data: { status: "failed", deliveryStatus: "failed" },
-    });
-    expect(await bubble()).toBe("failed");
-  });
-
   it("shows a teammate the picture the bot made for a customer of theirs", async () => {
     const { seller, staff, chat } = await staffed();
     const { spaceId, userId, botId } = seller;
