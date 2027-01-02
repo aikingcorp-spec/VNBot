@@ -1,5 +1,4 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import { abortableDelay } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "../database/client.js";
 import { retryWhileDatabaseUnavailable } from "../database/database-outage.js";
@@ -79,7 +78,7 @@ export function loadRosterScope(prisma: PrismaClient, userId: string): Promise<R
  * roster change published for them or one of their Spaces, or any event in a chat of those
  * Spaces. Signals carry no content beyond whether the member's own state may have changed, which
  * a hidden tab needs to know to suppress a notification for a mute it has not read yet. The scope
- * is re-read after each wake so new chats and Spaces join, and signals are spaced so a burst
+ * is re-read after each wake so new chats and Spaces join, and chat signals are spaced so a burst
  * becomes one.
  */
 export async function* followRosterChanges(
@@ -89,7 +88,7 @@ export async function* followRosterChanges(
   signal?: AbortSignal,
   spacingMs = ROSTER_SIGNAL_SPACING_MS,
 ): AsyncGenerator<RosterSignal> {
-  let rosterPending = false;
+  const roster = new ChangeLatch();
   let ownPending = false;
   const latch = new ChangeLatch();
   const subscriptions = new Map<string, () => Promise<void>>();
@@ -104,12 +103,12 @@ export async function* followRosterChanges(
     }
     for (const topic of topics) {
       if (subscriptions.has(topic)) continue;
-      const roster = rosterTopics.has(topic);
+      const isRoster = rosterTopics.has(topic);
       const own = topic === userTopic(userId);
       subscriptions.set(
         topic,
         await realtime.subscribe(topic, () => {
-          rosterPending ||= roster;
+          if (isRoster) roster.notify();
           ownPending ||= own;
           latch.notify();
         }),
@@ -119,7 +118,7 @@ export async function* followRosterChanges(
   try {
     await watch();
     let seen = latch.generation;
-    rosterPending = false;
+    let rosterSeen = roster.generation;
     ownPending = false;
     // The first signal tells the client push works, and covers what it missed while away.
     yield "own";
@@ -132,14 +131,15 @@ export async function* followRosterChanges(
         continue;
       }
       seen = latch.generation;
-      const chatOnly = !rosterPending;
+      const chatOnly = roster.generation === rosterSeen;
       const own = ownPending;
-      rosterPending = false;
+      rosterSeen = roster.generation;
       ownPending = false;
       // A failed re-read keeps the chats already watched; the next wake tries again.
       await watch().catch(() => undefined);
       yield own ? "own" : chatOnly ? "chat" : undefined;
-      await abortableDelay(spacingMs, signal);
+      // A settings change also refreshes the chats, even during a streaming reply.
+      if (spacingMs > 0) await roster.waitForChange(rosterSeen, spacingMs, signal);
     }
   } finally {
     await Promise.all([...subscriptions.values()].map((unsubscribe) => unsubscribe()));

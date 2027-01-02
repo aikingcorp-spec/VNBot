@@ -120,6 +120,57 @@ describe("followRosterChanges", () => {
     expect((await next).done).toBe(true);
   });
 
+  it.each([
+    {
+      edit: "Space name",
+      change: { spaceIds: ["space-1"], userIds: ["user-1"] },
+      previous: "thread:thread-1",
+      expected: "own",
+    },
+    {
+      edit: "bot model",
+      change: { spaceIds: ["space-1"] },
+      previous: "thread:thread-1",
+      expected: undefined,
+    },
+    {
+      edit: "own computer",
+      change: { spaceIds: ["space-1"] },
+      previous: "roster-user:user-1",
+      expected: undefined,
+    },
+  ])(
+    "delivers a $edit change during the chat spacing window",
+    async ({ change, previous, expected }) => {
+      vi.useFakeTimers();
+      const controller = new AbortController();
+      const fanout = fakeFanout();
+      const iterator = followRosterChanges(
+        fanout as never,
+        "user-1",
+        async () => ({ spaceIds: ["space-1"], threadIds: ["thread-1"] }),
+        controller.signal,
+      );
+      try {
+        await iterator.next();
+        await fanout.publish(previous, "");
+        await iterator.next();
+        const receive = vi.fn();
+        void iterator.next().then(receive);
+        await fanout.publish("thread:thread-1", "");
+        await vi.advanceTimersByTimeAsync(100);
+        expect(receive).not.toHaveBeenCalled();
+        await publishRosterChange(fanout as never, change);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(receive).toHaveBeenCalledWith({ done: false, value: expected });
+      } finally {
+        controller.abort();
+        await iterator.return(undefined);
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("turns a burst of chat events into one signal per spacing", async () => {
     vi.useFakeTimers();
     const controller = new AbortController();
