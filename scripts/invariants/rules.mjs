@@ -107,6 +107,39 @@ export const RULES = [
     ],
   },
   {
+    id: "screen-links-end",
+    area: "access",
+    promise: "A link to a bot's screen stops when its holder leaves the Space or loses the bot.",
+    proof: "apps/api/src/computers/member-computers.postgres.test.ts",
+    database: true,
+    breaks: [
+      {
+        file: "apps/api/src/computers/screen-proxy.ts",
+        from: "            ...(scope.viewerId ? [stillReaches(scope.viewerId, scope.botId)] : []),\n",
+        to: "",
+      },
+    ],
+  },
+  {
+    id: "deleted-account-ends-everywhere",
+    area: "access",
+    promise: "A deleted account keeps no remote address and no access to shared computers.",
+    proof: "apps/api/src/spaces/organizations.postgres.test.ts",
+    database: true,
+    breaks: [
+      {
+        file: "apps/api/src/auth/session-hooks.ts",
+        from: '      await logged("remote access release failed", deps.beforeDelete?.(userId));\n',
+        to: "",
+      },
+      {
+        file: "apps/api/src/auth/session-hooks.ts",
+        from: "remoteRegistry: deps.remoteRegistry?.()",
+        to: "remoteRegistry: undefined",
+      },
+    ],
+  },
+  {
     id: "ask-every-time",
     area: "approvals",
     promise: "An action that must be asked every time never offers a standing yes.",
