@@ -359,7 +359,7 @@ export function ComposerError({
       !expiringSummary &&
       !creditsOutSummary &&
       !hoursOutSummary &&
-      displayRunError?.hasMoreDetails,
+      normalizedRunError,
   );
   return sendError || runError || notice ? (
     <div

@@ -243,7 +243,9 @@ describe("useChatMenu across spaces", () => {
     await act(async () => {
       root.render(
         <I18nProvider i18n={i18n}>
-          <Harness />
+          <QueryClientProvider client={new QueryClient()}>
+            <Harness />
+          </QueryClientProvider>
         </I18nProvider>,
       );
     });

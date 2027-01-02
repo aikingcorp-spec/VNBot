@@ -1016,11 +1016,14 @@ describe("integration setup authorization", () => {
   it("rejects provider credentials from a non-owner before verification or persistence", async () => {
     const save = vi.fn();
     const deps = {
-      prisma: { spacePolicy: { findUnique: async () => null } },
+      prisma: {
+        space: { findUnique: async () => ({ pausedAt: null }) },
+        spacePolicy: { findUnique: async () => null },
+      },
       env: { webOrigin: "https://example.test" },
       integrationSettings: { save },
     } as unknown as RouterDeps;
-    const handler = new RPCHandler(createRouter(deps));
+    const handler = appHandler(deps);
     const response = await handle(
       handler,
       new Request("https://example.test/rpc/integrationSetup/save", {

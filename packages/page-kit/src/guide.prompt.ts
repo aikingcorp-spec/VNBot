@@ -94,7 +94,8 @@ Names: ${ICON_LIST}.
 - TextArea {label?, value, onChange, placeholder?}. Toggle {label, value, onChange, disabled?}. Checkbox {label, value}.
 - Dialog {open, title, onClose}.
 - LinkButton {label, href, variant?}, TextLink {href, children}.
-- CopyButton {label, text?, copiedLabel?} (or \`copyText(text)\` helper).
+- CopyButton {label, text?, copiedLabel?}.
+- copyText(text): copies text to the clipboard from a click or key handler. Resolves true on success.
 - RunRoutineButton {label, routineId}. ReplyButton {label, reply?}.
 
 ### Media, Calendar & Cards

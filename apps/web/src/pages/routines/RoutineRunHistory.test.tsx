@@ -454,8 +454,10 @@ it("keeps credential values out of opened routine diagnostics", async () => {
   const view = await mounted();
   try {
     await view.settled(() => expect(view.rows()).toHaveLength(1));
-    const detail = view.container.querySelector("details");
-    expect(detail?.open).toBe(false);
+    const detail = view.container.querySelector('[data-slot="disclosure"]');
+    const trigger = detail?.querySelector("button");
+    expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => trigger?.click());
     expect(detail?.querySelector("pre")?.textContent).toContain("[redacted]");
     expect(view.container.textContent).not.toContain(key);
   } finally {

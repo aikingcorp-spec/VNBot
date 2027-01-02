@@ -307,24 +307,24 @@ What it needs:
 - Kimi Code on that user's `PATH`.
 - One account on the server, as with the other CLI routes.
 
-VNBot runs Kimi Code with its own profile, `.rakazo-kimi-code` in that user's home, so your
+VNBot runs Kimi Code with its own profile, `.vnbot-kimi-code` in that user's home, so your
 everyday Kimi Code settings stay out of the bots. Sign in to it once as that user. If
-`.rakazo-kimi-code` already exists, check that it is a private directory owned by that user before
+`.vnbot-kimi-code` already exists, check that it is a private directory owned by that user before
 signing in: use mode `700` on macOS and Linux and replace any symlink with a directory. On macOS or
 Linux, run:
 
 ```sh
-mkdir -p -m 700 "$HOME/.rakazo-kimi-code"
-KIMI_CODE_HOME="$HOME/.rakazo-kimi-code" kimi login
+mkdir -p -m 700 "$HOME/.vnbot-kimi-code"
+KIMI_CODE_HOME="$HOME/.vnbot-kimi-code" kimi login
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-$env:KIMI_CODE_HOME = "$HOME\.rakazo-kimi-code"; kimi login
+$env:KIMI_CODE_HOME = "$HOME\.vnbot-kimi-code"; kimi login
 ```
 
-To use an API key instead, add a provider and model to `.rakazo-kimi-code/config.toml` as
+To use an API key instead, add a provider and model to `.vnbot-kimi-code/config.toml` as
 [Kimi Code's provider docs](https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/providers.html)
 describe, with the key written in the file: the CLI gets no environment variables from VNBot.
 
@@ -361,21 +361,21 @@ What it needs:
 - `vibe-acp` on that user's `PATH`.
 - One account on the server, as with the other CLI routes.
 
-VNBot runs Mistral Vibe with its own profile, `.rakazo-mistral-vibe` in that user's home, so your
+VNBot runs Mistral Vibe with its own profile, `.vnbot-mistral-vibe` in that user's home, so your
 everyday Vibe settings stay out of the bots. Sign in to it once as that user. If
-`.rakazo-mistral-vibe` already exists, check that it is a private directory owned by that user
+`.vnbot-mistral-vibe` already exists, check that it is a private directory owned by that user
 before signing in: use mode `700` on macOS and Linux and replace any symlink with a directory. On
 macOS or Linux, run:
 
 ```sh
-mkdir -p -m 700 "$HOME/.rakazo-mistral-vibe"
-VIBE_HOME="$HOME/.rakazo-mistral-vibe" vibe-acp --setup
+mkdir -p -m 700 "$HOME/.vnbot-mistral-vibe"
+VIBE_HOME="$HOME/.vnbot-mistral-vibe" vibe-acp --setup
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-$env:VIBE_HOME = "$HOME\.rakazo-mistral-vibe"; vibe-acp --setup
+$env:VIBE_HOME = "$HOME\.vnbot-mistral-vibe"; vibe-acp --setup
 ```
 
 Then connect **Mistral Vibe (CLI)** in **Settings → Models → Add provider**, or set it as the

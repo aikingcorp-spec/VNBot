@@ -41,8 +41,12 @@ export function computerModeFindTools(
   unavailableToolReasons: Readonly<Record<string, string>> | undefined,
   computerModeAllowed: (() => boolean) | undefined,
 ) {
-  if (!computerModeAllowed || computerModeAllowed()) {
-    return { deferred, unavailableToolReasons };
+  if (!computerModeAllowed) return { deferred, unavailableToolReasons };
+  if (computerModeAllowed()) {
+    const listedComputerTools = listed.filter(
+      (tool) => !tool.route && COMPUTER_MODE_TOOLS.has(tool.name),
+    );
+    return { deferred: [...deferred, ...listedComputerTools], unavailableToolReasons };
   }
   const hidden = [...deferred, ...listed].filter(
     (candidate) => !candidate.route && COMPUTER_MODE_TOOLS.has(candidate.name),

@@ -222,9 +222,7 @@ export default function NewGroup() {
               <View style={{ marginTop: "auto", paddingTop: 48, paddingBottom: 16 }}>
                 <NativeActionButton
                   fill
-                  label={
-                    pending ? t`Creating…` : name.trim() ? t`Create` : t`Create without a name`
-                  }
+                  label={pending ? t`Creating…` : name.trim() ? t`Create` : t`Skip`}
                   prominence={name.trim() ? "primary" : "quiet"}
                   disabled={pending}
                   onPress={create}

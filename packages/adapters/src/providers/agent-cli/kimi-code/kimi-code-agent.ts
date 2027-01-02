@@ -2,9 +2,11 @@ import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { privateProfile, writeFilteredTomlConfig } from "../../../cli-models/cli-process.js";
 import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
-import { KIMI_CODE_CLI_PROVIDER_ID } from "./provider-id.js";
-
-const PROFILE_DIRECTORY = ".vnbot-kimi-code";
+import {
+  KIMI_CODE_CLI_PROVIDER_ID,
+  KIMI_CODE_PROFILE_DIRECTORY,
+  KIMI_CODE_SIGN_IN_COMMAND,
+} from "./provider-id.js";
 
 /**
  * The profile settings a turn keeps: which models it can run and how. Everything else, such as
@@ -69,9 +71,9 @@ export const kimiCodeAgent: AcpAgentDescriptor = {
   acceptsImages: true,
   notInstalled:
     "Kimi Code is not installed on this server. Install it for the user that runs the VNBot worker.",
-  signIn: `Run \`KIMI_CODE_HOME="$HOME/${PROFILE_DIRECTORY}" kimi login\` as the user that runs the VNBot worker.`,
+  signIn: `Run \`${KIMI_CODE_SIGN_IN_COMMAND}\` as the user that runs the VNBot worker.`,
   async launch({ files, instructions, toolServer, env }) {
-    const profile = await privateProfile(PROFILE_DIRECTORY, "Kimi Code");
+    const profile = await privateProfile(KIMI_CODE_PROFILE_DIRECTORY, "Kimi Code");
     const home = join(files, "kimi-home");
     await mkdir(join(home, "agents"), { recursive: true, mode: 0o700 });
     await writeFilteredTomlConfig({

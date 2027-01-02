@@ -243,10 +243,13 @@ describe("computer boot", () => {
       .mockResolvedValueOnce({ count: 1 })
       .mockResolvedValueOnce({ count: 0 });
     const end = vi.fn();
-    const deps = routerDeps({
+    const prisma = {
       computer: { updateMany },
       $executeRaw: end,
-    } as unknown as PrismaClient);
+      $queryRaw: vi.fn(async () => []),
+      $transaction: async (callback: (tx: unknown) => unknown) => callback(prisma),
+    };
+    const deps = routerDeps(prisma as unknown as PrismaClient);
     const computer = {
       id: "computer-1",
       kind: "instabox",

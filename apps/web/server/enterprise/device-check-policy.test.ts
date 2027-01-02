@@ -25,11 +25,14 @@ describe("device check content security policy", () => {
   });
 
   it("opens only the script host and the region's API beside the operator's own origins", () => {
+    const base = APP_CONTENT_SECURITY_POLICY.split("; ");
+    const script = base.find((directive) => directive.startsWith("script-src "));
+    const connect = base.find((directive) => directive.startsWith("connect-src "));
+    expect(script).toBeDefined();
+    expect(connect).toBeDefined();
     const value = policy(configured).split("; ");
-    expect(value).toContain(
-      `script-src 'self' https://cdn.example.com ${allowed.scriptSrc.join(" ")}`,
-    );
-    expect(value).toContain(`connect-src 'self' ${allowed.connectSrc.join(" ")}`);
+    expect(value).toContain(`${script} https://cdn.example.com ${allowed.scriptSrc.join(" ")}`);
+    expect(value).toContain(`${connect} ${allowed.connectSrc.join(" ")}`);
     expect(value).toContain(`worker-src 'self' ${allowed.workerSrc.join(" ")}`);
   });
 

@@ -33,7 +33,7 @@ afterEach(() => {
 describe("mistralVibeAgent", () => {
   it("starts each turn in an isolated home that allows only the tool server's tools", async () => {
     const home = useTestHome();
-    const profile = join(home, ".rakazo-mistral-vibe");
+    const profile = join(home, ".vnbot-mistral-vibe");
     mkdirSync(profile, { mode: 0o700 });
     writeFileSync(
       join(profile, "config.toml"),
@@ -126,7 +126,7 @@ describe("mistralVibeAgent", () => {
     "refuses a profile accessible to other users",
     async () => {
       const home = useTestHome();
-      const profile = join(home, ".rakazo-mistral-vibe");
+      const profile = join(home, ".vnbot-mistral-vibe");
       mkdirSync(profile);
       chmodSync(profile, 0o755);
 

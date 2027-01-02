@@ -23,7 +23,13 @@ import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type * as Db from "@rakazo/db";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { clearThread, computerLeaseTopic, computerServesBot, planComputerStart } from "@rakazo/db";
+import {
+  clearThread,
+  computerLeaseTopic,
+  computerServesBot,
+  Prisma,
+  planComputerStart,
+} from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
@@ -4230,14 +4236,9 @@ describe("computer execution leases", () => {
 
     if (stale) {
       await expect(acquire).resolves.toMatchObject({ runId: "recovering-run", fence: 1 });
-      expect(prisma.queryRaw).toHaveBeenLastCalledWith(
-        expect.arrayContaining([expect.stringContaining("FOR NO KEY UPDATE")]),
-        expect.anything(),
-        expect.anything(),
-        ["computer-1"],
-        expect.anything(),
-        expect.objectContaining({ strings: [" SKIP LOCKED"] }),
-      );
+      const [strings, ...values] = prisma.queryRaw.mock.lastCall!;
+      expect(Prisma.sql(strings, ...values).sql).toContain("FOR NO KEY UPDATE SKIP LOCKED");
+      expect(values).toContainEqual(["computer-1"]);
       expect(prisma.computerFindFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({

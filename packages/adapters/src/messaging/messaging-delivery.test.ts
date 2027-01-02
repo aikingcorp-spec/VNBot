@@ -22,8 +22,8 @@ import {
   TAKEOVER_COMPUTER_PENDING_STATE,
 } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { SpaceDeletionInProgressError } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
+import { Prisma, SpaceDeletionInProgressError } from "@rakazo/db";
 import type { Adapter } from "chat";
 import { markdownToPlainText } from "chat";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -579,7 +579,7 @@ function createPrisma(world: World, jobs: ReturnType<typeof createJobs>) {
       }),
     },
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      const sql = strings.join("?");
+      const sql = Prisma.sql(strings, ...values).sql;
       if (sql.includes("pg_advisory_xact_lock")) return [];
       // The previous release's relay marker; a run without the key models the dropped column.
       if (sql.includes("teamChatMirroredAt")) {

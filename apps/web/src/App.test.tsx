@@ -27,6 +27,7 @@ const capability = vi.hoisted(() => ({
   syncCallIdentity: vi.fn(),
   remoteEnter: vi.fn(),
 }));
+vi.mock("./lib/enterprise/remote-portal-capability", () => ({ useRemotePortal: () => false }));
 vi.mock("./lib/bootstrap", () => ({
   getLabs: () => capability.labs,
   subscribeLabs: () => () => {},

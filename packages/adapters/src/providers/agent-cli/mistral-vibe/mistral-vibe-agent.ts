@@ -4,7 +4,7 @@ import { privateProfile, writeFilteredTomlConfig } from "../../../cli-models/cli
 import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { MISTRAL_VIBE_CLI_PROVIDER_ID } from "./provider-id.js";
 
-const PROFILE_DIRECTORY = ".rakazo-mistral-vibe";
+const PROFILE_DIRECTORY = ".vnbot-mistral-vibe";
 
 export const MISTRAL_VIBE_SIGN_IN_COMMAND = `VIBE_HOME="$HOME/${PROFILE_DIRECTORY}" vibe-acp --setup`;
 

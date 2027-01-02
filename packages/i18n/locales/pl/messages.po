@@ -738,11 +738,11 @@ msgstr "{email} na {server}"
 
 #: packages/i18n/src/computer-preview.ts
 msgid "{excess, plural, one {Remove at least # file from the workspace. Save a copy elsewhere first.} other {Remove at least # files from the workspace. Save a copy elsewhere first.}}"
-msgstr ""
+msgstr "{excess, plural, one {Usuń co najmniej # plik z obszaru roboczego. Najpierw zapisz kopię w innym miejscu.} few {Usuń co najmniej # pliki z obszaru roboczego. Najpierw zapisz kopię w innym miejscu.} many {Usuń co najmniej # plików z obszaru roboczego. Najpierw zapisz kopię w innym miejscu.} other {Usuń co najmniej # pliku z obszaru roboczego. Najpierw zapisz kopię w innym miejscu.}}"
 
 #: packages/i18n/src/computer-preview.ts
 msgid "{excess, plural, one {Remove at least # file, starting with old archives. Save a copy elsewhere first.} other {Remove at least # files, starting with old archives. Save a copy elsewhere first.}}"
-msgstr ""
+msgstr "{excess, plural, one {Usuń co najmniej # plik, zaczynając od starych archiwów. Najpierw zapisz kopię w innym miejscu.} few {Usuń co najmniej # pliki, zaczynając od starych archiwów. Najpierw zapisz kopię w innym miejscu.} many {Usuń co najmniej # plików, zaczynając od starych archiwów. Najpierw zapisz kopię w innym miejscu.} other {Usuń co najmniej # pliku, zaczynając od starych archiwów. Najpierw zapisz kopię w innym miejscu.}}"
 
 #: packages/i18n/src/billing.ts
 msgid "{extra} more Cloud computer allowance"

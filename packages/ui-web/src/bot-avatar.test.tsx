@@ -193,10 +193,10 @@ describe("BotAvatar", () => {
 
   it("applies the working glow filter only while working", () => {
     const workingPath = (status: string) =>
-      renderToString(<BotAvatar color="#8B5CF6" status={status} />).match(
+      renderToString(<ClassicAvatar color="#8B5CF6" status={status} />).match(
         /<path[^>]*rakazo-mascot-avatar-body-working[^>]*>/,
       )?.[0];
-    expect(workingPath("idle")).not.toContain("drop-shadow");
+    expect(workingPath("idle") ?? "").not.toContain("drop-shadow");
     expect(workingPath("running")).toContain("drop-shadow");
   });
 

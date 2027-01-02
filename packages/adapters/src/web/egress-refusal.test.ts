@@ -44,7 +44,7 @@ describe("egress refusals", () => {
     ];
     await expect(
       assertSafeRemoteUrl("https://mcp.example.test/", resolve, { allowPrivateEndpoint: true }),
-    ).rejects.toThrow(/^Connector URL resolves to a private address\..*Fake-IP DNS/);
+    ).rejects.toThrow(/^Không thể kết nối đến máy chủ trong mạng riêng\..*Fake-IP DNS/);
   });
 
   it("records a connector URL aimed at the cloud metadata endpoint", async () => {

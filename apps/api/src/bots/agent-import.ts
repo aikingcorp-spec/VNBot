@@ -76,6 +76,7 @@ import {
 } from "./agent-import-apps.js";
 import { requestDigest } from "./agent-import-digest.js";
 import {
+  AgentImportRefusal,
   conflict,
   curatedRank,
   freeSlug,
@@ -510,7 +511,10 @@ export function importItemRefusal(error: unknown): {
   const refusal =
     error instanceof ClientError || (error instanceof ORPCError && error.status < 500);
   if (!refusal) throw error;
-  const data = error instanceof ORPCError && isRecord(error.data) ? error.data : undefined;
+  const data =
+    error instanceof AgentImportRefusal || (error instanceof ORPCError && isRecord(error.data))
+      ? error.data
+      : undefined;
   return { error: error.message, ...(data ? { data } : {}) };
 }
 

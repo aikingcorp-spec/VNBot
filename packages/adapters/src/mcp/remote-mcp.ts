@@ -931,9 +931,7 @@ function assertUnmixedAddresses(addresses: ResolvedAddress[]): void {
   }
   const hasPrivate = addresses.some((entry) => isNonPublicAddress(entry.address));
   const hasPublic = addresses.some((entry) => !isNonPublicAddress(entry.address));
-  if (hasPrivate && hasPublic) {
-    throw new ConnectionSetupError(PRIVATE_ENDPOINT_REFUSAL);
-  }
+  if (hasPrivate && hasPublic) throw privateAddressRefusal(addresses);
 }
 
 /** Tailnet (*.ts.net) answers are private addresses too, so they need the private-endpoint escape. */
@@ -946,12 +944,16 @@ function assertPublicAddresses(addresses: ResolvedAddress[]): void {
       (entry) => isCloudMetadataAddress(entry.address) || isNonPublicAddress(entry.address),
     )
   ) {
-    throw new ConnectionSetupError(
-      hasFakeIpAnswer(addresses)
-        ? `${PRIVATE_ENDPOINT_REFUSAL} Nếu proxy dùng Fake-IP DNS, hãy cấu hình để trả về địa chỉ IP thật.`
-        : PRIVATE_ENDPOINT_REFUSAL,
-    );
+    throw privateAddressRefusal(addresses);
   }
+}
+
+function privateAddressRefusal(addresses: readonly ResolvedAddress[]) {
+  return new ConnectionSetupError(
+    hasFakeIpAnswer(addresses)
+      ? `${PRIVATE_ENDPOINT_REFUSAL} Nếu proxy dùng Fake-IP DNS, hãy cấu hình để trả về địa chỉ IP thật.`
+      : PRIVATE_ENDPOINT_REFUSAL,
+  );
 }
 
 /** Whether the server rejected the request because it no longer knows the

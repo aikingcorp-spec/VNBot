@@ -75,7 +75,7 @@ describe("personalCliCatalogEntries", () => {
         placeholder: true,
         images: true,
         cliSetup: {
-          signInCommand: 'KIMI_CODE_HOME="$HOME/.rakazo-kimi-code" kimi login',
+          signInCommand: 'KIMI_CODE_HOME="$HOME/.vnbot-kimi-code" kimi login',
         },
       }),
       expect.objectContaining({
@@ -85,7 +85,7 @@ describe("personalCliCatalogEntries", () => {
         placeholder: true,
         images: true,
         cliSetup: {
-          signInCommand: 'VIBE_HOME="$HOME/.rakazo-mistral-vibe" vibe-acp --setup',
+          signInCommand: 'VIBE_HOME="$HOME/.vnbot-mistral-vibe" vibe-acp --setup',
         },
       }),
       expect.objectContaining({

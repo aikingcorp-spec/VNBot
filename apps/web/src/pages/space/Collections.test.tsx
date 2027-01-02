@@ -748,8 +748,8 @@ it("keeps an opened record on screen when the search it was opened during leaves
   );
   act(() => card()!.click());
   const title = () =>
-    Array.from(document.querySelectorAll("dd")).find(
-      (el) => el.textContent === "Follow up with Acme",
+    Array.from(document.querySelectorAll('[data-slot="sheet-content"] h2')).find(
+      (heading) => heading.textContent === record.values.title,
     );
   await waitForElement(title);
   await act(async () => {

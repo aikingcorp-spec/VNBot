@@ -566,7 +566,7 @@ describe("Composio real-work regression: create workspace file -> email attachme
         ),
       );
       expect(timeoutEvents).toEqual([
-        { type: "error", message: expect.stringMatching(/timed out/i) },
+        { type: "error", reason: "unknown", message: expect.stringMatching(/timed out/i) },
       ]);
 
       const emptyKeyProvider = new ComposioConnector({
@@ -590,7 +590,7 @@ describe("Composio real-work regression: create workspace file -> email attachme
         ),
       );
       expect(emptyKeyEvents).toEqual([
-        { type: "error", message: expect.stringMatching(/s3key|upload/i) },
+        { type: "error", reason: "unknown", message: expect.stringMatching(/s3key|upload/i) },
       ]);
 
       const missingUploaderProvider = new ComposioConnector({
@@ -608,7 +608,7 @@ describe("Composio real-work regression: create workspace file -> email attachme
         ),
       );
       expect(missingUploaderEvents).toEqual([
-        { type: "error", message: expect.stringMatching(/unavailable/i) },
+        { type: "error", reason: "unknown", message: expect.stringMatching(/unavailable/i) },
       ]);
 
       expect(sessionExecute).not.toHaveBeenCalled();

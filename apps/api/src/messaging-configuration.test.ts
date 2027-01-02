@@ -1,12 +1,13 @@
 import type { InferRouterInitialContext } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
+import type { RPCHandler } from "@orpc/server/fetch";
 import { EncryptedSecretStore, MessagingConnectionRuntime } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
-import { createRouter } from "./router-test-support.js";
+import type { createRouter } from "./router-test-support.js";
+import { appHandler } from "./router-test-support.js";
 
 const OWNER = "user-owner";
 const MEMBER = "user-member";
@@ -85,7 +86,7 @@ function createRuntime(behavior: "ok" | "unauthorized" = "ok") {
       },
     },
     member: { findFirst: async () => ({ userId: OWNER, role: "owner" }) },
-    space: { findFirst: spaceFind },
+    space: { findFirst: spaceFind, findUnique: async () => ({ pausedAt: null }) },
     spaceMember: { findMany: async () => [{ userId: MEMBER, spaceId: "space-member" }] },
   } as unknown as PrismaClient;
   const secrets = new EncryptedSecretStore("0123456789abcdef0123456789abcdef");
@@ -114,7 +115,7 @@ function createRuntime(behavior: "ok" | "unauthorized" = "ok") {
   return {
     runtime,
     spaceFind,
-    handler: new RPCHandler(createRouter(deps)),
+    handler: appHandler(deps),
   };
 }
 

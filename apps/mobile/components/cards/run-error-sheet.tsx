@@ -68,6 +68,7 @@ export function RunErrorSheet({
   useEffect(() => setTechnical(false), [details]);
   if (!error) return null;
   const diagnostic = runErrorDiagnostic(error, dateLocale);
+  const { resets } = diagnostic;
   const textStyle = { color: tokens.foreground, fontSize: 16, lineHeight: 24 };
   return (
     <RunErrorSheetContainer onClose={onClose} expanded={technical} label={summary ?? error.summary}>
@@ -122,6 +123,11 @@ export function RunErrorSheet({
               <SheetCloseButton onPress={onClose} />
             </View>
           </View>
+          {resets ? (
+            <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
+              {t`Resets ${resets}`}
+            </Text>
+          ) : null}
           <RunErrorRecoveryActions action={action} retry={retry} />
           <RunErrorTextAction
             label={t`Technical details`}
@@ -134,7 +140,6 @@ export function RunErrorSheet({
                 [t`Status`, diagnostic.status],
                 [t`Provider message`, error.summary],
                 [t`Limit`, diagnostic.limit],
-                [t`Resets`, diagnostic.resets],
               ].map(([label, value]) =>
                 value ? (
                   <View key={label} style={{ gap: 4 }}>

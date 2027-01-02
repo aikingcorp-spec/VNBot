@@ -310,7 +310,7 @@ describe("auto review", () => {
 
       const locks = vi.mocked(client.prisma.$queryRaw).mock;
       const lockName = overridden ? "space_members" : "approval-account";
-      const lockIndex = locks.calls.findIndex((call) => JSON.stringify(call[0]).includes(lockName));
+      const lockIndex = locks.calls.findIndex((call) => JSON.stringify(call).includes(lockName));
       expect(lockIndex).toBeGreaterThanOrEqual(0);
       expect(locks.invocationCallOrder[lockIndex]).toBeLessThan(
         table.findUnique.mock.invocationCallOrder[0]!,

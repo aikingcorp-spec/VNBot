@@ -294,7 +294,6 @@ describe("HTTP watch.track editing and noisy-watch self-healing", () => {
     const baseline = await checkRoutineWatch(deps, routine, now);
     const fullDeps = {
       ...deps,
-      prisma: {} as never,
       events: { notify: vi.fn() } as never,
       jobs: { enqueue: vi.fn(), cancel: vi.fn() } as never,
     };

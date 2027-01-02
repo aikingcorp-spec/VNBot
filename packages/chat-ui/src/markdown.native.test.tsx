@@ -11,6 +11,13 @@ import type {
 } from "react-native-enriched-markdown";
 import { describe, expect, it, vi } from "vitest";
 
+import { wrapBareLinks } from "./native/markdown-blocks";
+
+it("leaves a long line of ASCII URL fragments next to a separate non-ASCII word unchanged", () => {
+  const markdown = `Tiếng ${"http://".repeat(15_000)}`;
+  expect(wrapBareLinks(markdown)).toBe(markdown);
+});
+
 const alert = vi.hoisted(() => vi.fn());
 
 const linking = vi.hoisted(() => ({

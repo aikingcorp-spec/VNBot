@@ -1141,6 +1141,7 @@ describe("synthesizeVoice", () => {
   function botVoiceDeps(synthesize: ReturnType<typeof vi.fn>) {
     vi.spyOn(adapters, "createVoiceProvider").mockReturnValue({ synthesize } as never);
     const prisma = {
+      aiDataDecision: { findFirst: vi.fn(async () => ({ recipientKey: "fixture-voice" })) },
       bot: { findFirst: vi.fn().mockResolvedValue({ voiceId: "bot-voice" }) },
       spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
       userVoicePreference: {

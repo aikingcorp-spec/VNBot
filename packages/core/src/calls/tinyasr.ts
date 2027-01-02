@@ -384,7 +384,9 @@ export function tinyAsrModelArtifact(file: string): TinyAsrArtifact | null {
 }
 
 export function tinyAsrModelUrl(file: string, baseUrl = TINYASR_MODEL_BASE_URL): string {
-  const cleanBase = baseUrl.replace(/\/+$/, "");
+  let end = baseUrl.length;
+  while (end > 0 && baseUrl[end - 1] === "/") end -= 1;
+  const cleanBase = baseUrl.slice(0, end);
   const cleanFile = file.replace(/^\/+/, "");
   const gz = cleanFile.endsWith(".gz") ? cleanFile : `${cleanFile}.gz`;
   return `${cleanBase}/${gz}`;

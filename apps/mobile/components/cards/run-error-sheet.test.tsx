@@ -163,9 +163,7 @@ describe("run error recovery", () => {
     const node = mount(createElement(RunErrorSheet, { details, onClose: vi.fn() }));
     expect(node.textContent).toContain("Resets");
     act(() => vi.advanceTimersByTime(1000));
-    expect(Array.from(node.querySelectorAll("p")).some((p) => p.textContent === "Resets")).toBe(
-      false,
-    );
+    expect(node.textContent).not.toContain("Resets");
   });
   it("does not mount a native modal when closed", () => {
     const node = mount(createElement(RunErrorSheet, { details: null, onClose: vi.fn() }));

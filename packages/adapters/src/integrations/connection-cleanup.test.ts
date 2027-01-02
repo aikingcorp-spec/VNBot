@@ -652,7 +652,7 @@ describe("leftoverAuthorization", () => {
         count: vi.fn(async () => 0),
         findMany: vi.fn(async () => []),
       },
-      $queryRaw: vi.fn(async () => [{ locked: true }]),
+      $queryRaw: vi.fn(async () => [{ acquired: true }]),
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
     } as unknown as PrismaClient;
 

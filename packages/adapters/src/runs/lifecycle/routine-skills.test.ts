@@ -6,6 +6,7 @@ describe("routineHandoverInstructions", () => {
   it("filters expanded skills by the bot's skill scope", async () => {
     const prisma = {
       space: { findFirst: async () => null },
+      capabilityInstall: { findFirst: async () => null },
       user: { findUnique: async () => ({ hiddenBuiltinSkills: [] }) },
       agentSkill: {
         findMany: async () => [

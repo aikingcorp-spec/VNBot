@@ -35,7 +35,8 @@ function snippet(bot: ListedBot) {
 }
 
 function artwork({ id, color, avatarSet }: MenuBot) {
-  const data = notificationAvatarSource({ id, color, avatarSet });
+  const portrait = parseBotAvatarValue(color).kind === "image" ? "" : color;
+  const data = notificationAvatarSource({ id, color: portrait, avatarSet });
   const prefix = "data:image/svg+xml,";
   if (!data.startsWith(prefix)) return;
   const svg = Buffer.from(decodeURIComponent(data.slice(prefix.length)));

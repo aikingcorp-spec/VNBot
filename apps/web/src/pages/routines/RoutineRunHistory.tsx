@@ -142,11 +142,9 @@ function FailedRunError({
   return (
     <div className="-mt-1 pb-2 text-destructive">
       <p>{display?.headline ?? classified.summary}</p>
-      {display?.hasMoreDetails ? (
-        <Disclosure key={error} className="mt-1" summary={t`Details`}>
-          <pre className="mt-2 whitespace-pre-wrap break-words text-label">{error}</pre>
-        </Disclosure>
-      ) : null}
+      <Disclosure key={error} className="mt-1" summary={t`Details`}>
+        <pre className="mt-2 whitespace-pre-wrap break-words text-label">{classified.details}</pre>
+      </Disclosure>
     </div>
   );
 }
