@@ -10,9 +10,10 @@ import {
 import { providerRateLimitResetAt, ROUTINE_WATCH_DEFAULT_MINUTES } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
-  displayName,
   isOneShotRoutineCrons,
   nextRoutineRunDateAcross,
+  normalizeRunError,
+  serverCopyLocale,
 } from "@rakazo/core";
 import {
   accountDeactivated,
@@ -49,7 +50,7 @@ import {
 } from "../../routines/routine-watch.js";
 import { runSkillCatalog } from "../../tools/skill-tools.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";
-import { notifyRun } from "../lifecycle/run-notifications.js";
+import { notifyRun, readUserLocale, runNotificationTitle } from "../lifecycle/run-notifications.js";
 import { enqueueCurrentRoutineWake } from "../wakeups/routine-wakeup.js";
 import { wakeRun } from "../wakeups/wake-run.js";
 import { missingCatalogRequirements, selectedRequirements } from "./catalog-requirements.js";
@@ -124,6 +125,16 @@ export async function scheduleRoutineRetry(
   }
 }
 
+function routineRetryFailure(error: string): string {
+  const { kind, recovery, retryMayHelp } = normalizeRunError(error);
+  if (kind === "rate") return "Có quá nhiều yêu cầu cùng lúc. Hãy thử lại sau ít phút.";
+  if (kind === "credit") return "Không đủ tín dụng để chạy tác vụ. Hãy kiểm tra mục Thanh toán.";
+  if (kind === "auth" || recovery === "signIn")
+    return "Hãy kết nối lại tài khoản AI rồi chạy lại tác vụ.";
+  if (retryMayHelp) return "Dịch vụ AI đang bận. Hãy thử lại sau ít phút.";
+  return "Tác vụ chưa chạy xong. Hãy xem lịch sử chạy để biết thêm chi tiết.";
+}
+
 async function notifyFailedRoutineRun(
   deps: ExecutorDeps,
   failed: Parameters<typeof notifyRun>[1] & { error: string | null },
@@ -133,13 +144,15 @@ async function notifyFailedRoutineRun(
     where: { id: failed.botId },
     select: { name: true },
   });
+  const locale = await readUserLocale(deps.prisma, failed.userId, "routine retry user locale");
+  const body = failed.error ?? "";
   await notifyRun(
     deps,
     failed,
     {
       kind: "failure",
-      title: `${displayName(bot.name, "Bot")} failed`,
-      body: failed.error ?? "",
+      title: runNotificationTitle(locale, "{botName} failed", bot.name),
+      body: body && serverCopyLocale(locale) === "vi" ? routineRetryFailure(body) : body,
       botId: failed.botId,
       threadId: failed.threadId,
     },
