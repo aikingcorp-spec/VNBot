@@ -58,6 +58,10 @@ export function prepaidExtraMinutes(start: Date, regularEnd: Date, price: number
 }
 
 /** Computes effective display status for an order (pending orders past `expiresAt` show as expired). */
+export function prepaidTopUpCredits(received: number, credits: number, price: number) {
+  return Math.floor((received * credits) / price);
+}
+
 export function effectiveOrderStatus(
   order: Pick<BillingOrder, "status" | "expiresAt">,
   now = new Date(),
@@ -713,7 +717,7 @@ export async function recordPrepaidTransfer(
           const creditCents = prepaidConfig()?.creditCents;
           if (!creditCents) throw new Error("A paid top-up needs the value of a credit");
           // Money above the price buys more at the same rate.
-          const credits = Math.floor((newReceivedMinor * order.credits) / amountMinor);
+          const credits = prepaidTopUpCredits(newReceivedMinor, order.credits, amountMinor);
           await tx.billingOrder.update({
             where: { id: order.id },
             data: {

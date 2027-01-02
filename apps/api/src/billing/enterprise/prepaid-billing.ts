@@ -63,6 +63,7 @@ import {
   PHONE_CODE_RESEND_COOLDOWN_MS,
   PHONE_CODE_TTL_MS,
   prepaidCampaignLock,
+  prepaidTopUpCredits,
   publishOrganizationChange,
   quotePrepaidPlan,
   reserveRateLimit,
@@ -623,6 +624,15 @@ export function createPrepaidBilling(
       return {
         ...(await toOrderDto(order)),
         ...(await readOrderInvoice(prisma, organizationId, orderId)),
+        ...(order.status === "paid" &&
+        order.credits !== null &&
+        order.receivedMinor > order.amountMinor
+          ? {
+              extraCredits:
+                prepaidTopUpCredits(order.receivedMinor, order.credits, order.amountMinor) -
+                order.credits,
+            }
+          : {}),
         ...(order.refunded
           ? {
               refunded: true,

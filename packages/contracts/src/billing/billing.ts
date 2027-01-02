@@ -583,6 +583,7 @@ export const BillingOrderSchema = z.object({
   currency: z.string(),
   status: BillingOrderStatusSchema,
   refunded: z.boolean().optional(),
+  extraCredits: z.number().int().nonnegative().optional(),
   appliedToUpgrade: z.boolean().optional(),
   refundedPeriodContinues: z.boolean().optional(),
   expiresAt: z.string(),

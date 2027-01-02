@@ -757,6 +757,7 @@ it.each([
       ...pendingOrder,
       status: "paid",
       receivedAmount: pendingOrder.amount + 42_000,
+      extraCredits: credits ? 1 : undefined,
       credits,
     });
     const { container, unmount } = await renderPage();
@@ -768,6 +769,21 @@ it.each([
   },
 );
 
+it("acknowledges a small surplus without claiming it bought credits", async () => {
+  mocks.getOrder.mockResolvedValue({
+    ...pendingOrder,
+    status: "paid",
+    credits: 20,
+    receivedAmount: pendingOrder.amount + 1,
+    extraCredits: 0,
+  });
+  const { container, unmount } = await renderPage();
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("We received your full transfer."),
+  );
+  expect(container.textContent).not.toContain("bought additional credits");
+  await unmount();
+});
 it("opens plan choice when a new top-up requires a plan", async () => {
   mocks.getOrder.mockResolvedValue({ ...pendingOrder, status: "expired", credits: 20 });
   mocks.createTopUpOrder.mockRejectedValue(

@@ -347,7 +347,9 @@ function PaymentOrder() {
               {!order.refunded && order.receivedAmount > order.amount && (
                 <p role="status" className="text-body-sm text-muted-foreground">
                   {order.credits
-                    ? t`The extra amount bought additional credits.`
+                    ? order.extraCredits
+                      ? t`The extra amount bought additional credits.`
+                      : t`We received your full transfer.`
                     : t`The extra amount extended your plan.`}
                 </p>
               )}
