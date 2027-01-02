@@ -8,11 +8,16 @@ import {
   effectiveOrderStatus,
   generatePrepaidOrderCode,
   prepaidRetentionEndsAt,
+  prepaidTopUpCredits,
   recordPrepaidTransfer,
   runningPrepaidPlan,
 } from "./prepaid.js";
 
 describe("prepaid period and expiry helpers", () => {
+  it("counts a top-up surplus only once it buys a whole credit", () => {
+    expect(prepaidTopUpCredits(109, 10, 100)).toBe(10);
+    expect(prepaidTopUpCredits(110, 10, 100)).toBe(11);
+  });
   it("generates uppercase unambiguous order codes with prefix", () => {
     const code = generatePrepaidOrderCode("VNB");
     expect(code).toMatch(/^VNB[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/);

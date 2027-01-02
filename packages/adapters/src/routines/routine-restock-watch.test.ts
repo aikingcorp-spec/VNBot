@@ -28,6 +28,7 @@ const page = (availability: string, price = "199.00") =>
   })}</script>`;
 
 const prisma = {
+  user: { findUnique: async () => ({ locale: "en" }) },
   spaceMember: { findUnique: async () => null },
   spaceSettingOverride: { findUnique: async () => null },
   userActionApprovalRule: { findMany: async () => [] },

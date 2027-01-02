@@ -13,7 +13,7 @@ import { isUniqueViolation } from "../../database/prisma-errors.js";
 import { rowLockClause } from "../../database/row-locks.js";
 import { runAsSystem, runAsSystemInTransaction } from "../../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "../billing.js";
-import { grantComputerCredits, planAllowanceMicros } from "./credit-wallet.js";
+import { grantComputerCredits, orderFullyRefunded, planAllowanceMicros } from "./credit-wallet.js";
 import { lastInstalmentTime, matchPrepaidPayment, sameAccount } from "./prepaid-payment.js";
 import { rewardFriendPlan } from "./referral-credits.js";
 
@@ -55,6 +55,10 @@ export function addBillingPeriod(start: Date, interval: ByokInterval): Date {
 export function prepaidExtraMinutes(start: Date, regularEnd: Date, price: number, surplus: number) {
   const minutes = (+regularEnd - +start) / 60_000;
   return Math.floor((Math.max(0, surplus) * minutes) / price);
+}
+
+export function prepaidTopUpCredits(received: number, credits: number, price: number) {
+  return Math.floor((received * credits) / price);
 }
 
 /** Computes effective display status for an order (pending orders past `expiresAt` show as expired). */
@@ -447,6 +451,15 @@ export async function createPrepaidOrder(
   throw new Error("Could not allocate a unique prepaid order code");
 }
 
+async function refundedOrders(prisma: PrismaClient, orders: BillingOrder[]) {
+  const ids = orders.filter((order) => order.status === "paid").map((order) => order.id);
+  if (!ids.length) return new Set<string>();
+  const rows = await prisma.$queryRaw<
+    { id: string }[]
+  >`SELECT o.id FROM billing_orders o WHERE o.id IN (${Prisma.join(ids)}) AND ${orderFullyRefunded(Prisma.sql`o.id`, Prisma.sql`o."orderCode"`)}`;
+  return new Set(rows.map((row) => row.id));
+}
+
 export async function findPrepaidOrderForOrganization(
   prisma: PrismaClient,
   input: { organizationId: string; orderId: string },
@@ -471,7 +484,11 @@ export async function findPrepaidOrderForOrganization(
       },
       _sum: { amountMinor: true },
     });
-    return { ...order, heldMinor: held._sum.amountMinor ?? 0 };
+    return {
+      ...order,
+      refunded: (await refundedOrders(prisma, [order])).has(order.id),
+      heldMinor: held._sum.amountMinor ?? 0,
+    };
   });
 }
 
@@ -503,9 +520,11 @@ export async function listPrepaidOrdersForOrganization(
       },
       select: { orderId: true, amountMinor: true },
     });
+    const refunded = await refundedOrders(prisma, orders);
     const amounts = new Map(records.map((r) => [r.orderId, r.amountMinor]));
     return orders.map((order) => ({
       ...order,
+      refunded: refunded.has(order.id),
       invoiceAmount: amounts.get(order.id) ?? order.amountMinor,
     }));
   });
@@ -698,7 +717,7 @@ export async function recordPrepaidTransfer(
           const creditCents = prepaidConfig()?.creditCents;
           if (!creditCents) throw new Error("A paid top-up needs the value of a credit");
           // Money above the price buys more at the same rate.
-          const credits = Math.floor((newReceivedMinor * order.credits) / amountMinor);
+          const credits = prepaidTopUpCredits(newReceivedMinor, order.credits, amountMinor);
           await tx.billingOrder.update({
             where: { id: order.id },
             data: {

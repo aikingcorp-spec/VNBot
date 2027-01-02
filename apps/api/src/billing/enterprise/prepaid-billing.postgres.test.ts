@@ -2037,7 +2037,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
 
     it("skips a fully refunded invoice in queued mail and both operator lookups", async () => {
-      const { notices, email, order, queue } = await paidOrder("refunded-notice");
+      const { notices, email, order, queue, actor } = await paidOrder("refunded-notice");
       const key = await queue();
       const context = {
         prisma,
@@ -2052,6 +2052,13 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         "--reason",
         "Synthetic",
       ])!.run(context);
+      expect(await service.getOrder(actor, order.id)).toMatchObject({
+        refunded: true,
+        refundedPeriodContinues: false,
+      });
+      expect((await service.listInvoices(actor)).find((row) => row.id === order.id)?.refunded).toBe(
+        true,
+      );
       await notices.deliver({ key });
       expect.soft(email.sent).toHaveLength(0);
       expect.soft((await pending(key)).body).toBeNull();
@@ -3510,6 +3517,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
     });
     expect(replaced.every((order) => order.supersededAt !== null)).toBe(true);
 
+    expect((await service.getOrder(tenant.actor, renewal.id)).appliedToUpgrade).toBe(true);
     // The renewal's queued switch no longer applies once its value paid for the upgrade.
     expect(
       await applyPrepaidOrderPeriod(prisma, {

@@ -20,6 +20,7 @@ import {
   orderMoneyKept,
   PREPAID_RETENTION_MS,
   prepaidRetentionEndsAt,
+  prepaidTopUpCredits,
   recordAuditEvent,
   refundSurplusMinutes,
   rowLockClause,
@@ -497,7 +498,7 @@ async function refundSurplusCredits(
   returned: number,
 ) {
   const credits = (money: number) =>
-    Math.floor((Math.max(order.amountMinor, money) * order.credits!) / order.amountMinor);
+    prepaidTopUpCredits(Math.max(order.amountMinor, money), order.credits!, order.amountMinor);
   const reduction = credits(kept + returned) - credits(kept);
   if (!reduction) return null;
   const { organizationId, id } = order;

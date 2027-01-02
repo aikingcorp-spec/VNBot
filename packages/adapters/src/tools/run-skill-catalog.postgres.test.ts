@@ -290,7 +290,7 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
       expect(notices.map((n) => n.blocks)).toEqual([
         [{ kind: "catalog_requirement", target: "plugin", name: "example-plugin" }],
       ]);
-      await system.capabilityInstall.create({
+      const plugin = await system.capabilityInstall.create({
         data: {
           spaceId,
           userId: owner,
@@ -303,6 +303,14 @@ describe.skipIf(!databaseUrl)("skills carried by a Space member's bot (PostgreSQ
       await system.routine.update({ where: { id: gated.id }, data: { nextRunAt: dueAt } });
       await executor.wakeRoutine(gated.id, dueAt.toISOString());
       expect(await system.run.count({ where: { routineId: gated.id } })).toBe(1);
+      await system.capabilityInstall.delete({ where: { id: plugin.id } });
+      await system.routine.update({ where: { id: gated.id }, data: { nextRunAt: dueAt } });
+      await executor.wakeRoutine(gated.id, dueAt.toISOString());
+      expect(
+        await system.message.count({
+          where: { threadId, clientNonce: { startsWith: `routine-needs:${gated.id}:` } },
+        }),
+      ).toBe(2);
     } finally {
       await runAsSystem("clean bot skill fixture", async () => {
         await prisma.organization.deleteMany({ where: { id: organizationId } });

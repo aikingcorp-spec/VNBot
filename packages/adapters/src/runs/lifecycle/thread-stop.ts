@@ -5,6 +5,7 @@ import {
   PENDING_HELPER_REPORT,
   parseMessagingCommand,
   runStatusSources,
+  translateServerCopy,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
@@ -23,6 +24,7 @@ import { screenLeaseIdForRun } from "../../computers/computer-execution-lease.js
 import { cancelComputerRunWork } from "../../computers/computer-idle.js";
 import { toComputerRef } from "../../computers/screens/computer-support.js";
 import { returnHelperOutcome, SUPPRESSED_HELPER_REPORT } from "../../tasks/background-helpers.js";
+import { readUserLocale } from "./run-notifications.js";
 
 type StopTarget =
   | { kind: "bot"; botId: string; threadId: string }
@@ -41,10 +43,29 @@ export function isStopMessage(input: {
   );
 }
 
-export const STOPPED_BY_MESSAGE_NOTE = "Stopped. Anything already done stays done.";
+const STOPPED_BY_MESSAGE_NOTE = "Stopped. Anything already done stays done.";
 
-export function stoppedRoutineNote(routineName: string) {
-  return `Stopped the routine "${routineName}".`;
+const catalog = {
+  vi: {
+    [STOPPED_BY_MESSAGE_NOTE]: "Đã dừng. Những việc đã làm xong vẫn được giữ nguyên.",
+    "Nothing is running.": "Hiện không có việc nào đang chạy.",
+    'Stopped the routine "{name}".': 'Đã dừng tác vụ "{name}".',
+  },
+};
+
+export function stoppedByMessageNote(savedLocale: unknown) {
+  return translateServerCopy(savedLocale, catalog, STOPPED_BY_MESSAGE_NOTE);
+}
+
+/** Answers a stop sent when there was nothing to stop. */
+export function nothingRunningNote(savedLocale: unknown) {
+  return translateServerCopy(savedLocale, catalog, "Nothing is running.");
+}
+
+export function stoppedRoutineNote(routineName: string, savedLocale?: unknown) {
+  return translateServerCopy(savedLocale, catalog, 'Stopped the routine "{name}".', {
+    name: routineName,
+  });
 }
 
 /** A helper card's message, or the specific run selected in the routines list. */
@@ -90,7 +111,7 @@ export async function stopThreadRuns(
  * helper or routine run. Call finishThreadStop after commit.
  */
 export function cancelThreadRuns(
-  actor: Pick<Actor, "spaceId">,
+  actor: Pick<Actor, "spaceId" | "userId">,
   target: StopTarget,
   note?: { botId: string },
   scope?: StopScope,
@@ -189,20 +210,30 @@ export function cancelThreadRuns(
     }
     const named = (run: (typeof cancelled)[number]) =>
       run.trigger === "routine" && run.routine && run.routineId ? run.routine.name : undefined;
+    const messageStopped = note !== undefined && cancelled.some((run) => !named(run));
+    const localeOf = await stopNoteLocales(tx, actor.userId, target.threadId, [
+      ...cancelled.filter((run) => named(run)).map((run) => run.botId),
+      ...(messageStopped ? [note.botId] : []),
+    ]);
     const routineNotes = [
       ...new Map(
         cancelled.flatMap((run) => {
           const name = named(run);
           return name
-            ? [[run.routineId, { botId: run.botId, text: stoppedRoutineNote(name) }] as const]
+            ? [
+                [
+                  run.routineId,
+                  { botId: run.botId, text: stoppedRoutineNote(name, localeOf(run.botId)) },
+                ] as const,
+              ]
             : [];
         }),
       ).values(),
     ];
     const notes = [
       ...routineNotes,
-      ...(note && cancelled.some((run) => !named(run))
-        ? [{ botId: note.botId, text: STOPPED_BY_MESSAGE_NOTE }]
+      ...(messageStopped
+        ? [{ botId: note.botId, text: stoppedByMessageNote(localeOf(note.botId)) }]
         : []),
     ];
     for (const { botId, text } of notes) {
@@ -238,6 +269,34 @@ export function cancelThreadRuns(
       stoppedHelpers: cancelled.filter((run) => run.trigger === BACKGROUND_HELPER_TRIGGER),
     };
   };
+}
+
+/**
+ * The language of each bot's stop note: the member's who stopped it in their own chat, and the
+ * bot owner's in a shared one, where the same note is read by everyone.
+ */
+async function stopNoteLocales(
+  tx: Prisma.TransactionClient,
+  stoppedBy: string,
+  threadId: string,
+  botIds: string[],
+): Promise<(botId: string) => string | null | undefined> {
+  const locales = new Map<string, string | null | undefined>();
+  if (botIds.length) {
+    const thread = await tx.thread.findUnique({
+      where: { id: threadId },
+      select: { memberUserId: true },
+    });
+    const bots = await tx.bot.findMany({
+      where: { id: { in: [...new Set(botIds)] } },
+      select: { id: true, userId: true },
+    });
+    for (const bot of bots) {
+      const reader = thread?.memberUserId ? stoppedBy : bot.userId;
+      locales.set(bot.id, await readUserLocale(tx, reader, "stop note user locale"));
+    }
+  }
+  return (botId) => locales.get(botId);
 }
 
 /** Stop's after-commit half: wakes subscribers, settles stopped helpers' cards, and tears down the cancelled runs' computer work. */

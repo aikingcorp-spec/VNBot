@@ -6,7 +6,7 @@ import type {
   OrganizationMembers,
 } from "@rakazo/contracts";
 import type { MemberFilter } from "@rakazo/core";
-import { accountDisplay, invitationAddresses } from "@rakazo/core";
+import { accountDisplay, invitationAddresses, invitationIsCurrent } from "@rakazo/core";
 import { organizationMemberView } from "@rakazo/i18n/member-usage";
 import {
   Badge,
@@ -281,7 +281,13 @@ export function OrganizationMembersSettings({
                 }
                 trailing={
                   <RowMenu label={invitation.email}>
-                    <DropdownMenuItem onClick={() => void copyLink(invitation.url)}>
+                    <DropdownMenuItem
+                      onClick={() =>
+                        invitationIsCurrent(invitation)
+                          ? void copyLink(invitation.url)
+                          : void query.refetch()
+                      }
+                    >
                       <Trans>Copy invite link</Trans>
                     </DropdownMenuItem>
                     <DropdownMenuItem

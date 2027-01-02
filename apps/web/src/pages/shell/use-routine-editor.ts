@@ -453,6 +453,9 @@ export function useRoutineEditor({
               setEditingRoutine({
                 ...targetRoutine,
                 active: saved.active,
+                reason: saved.reason,
+                groupPosting: saved.groupPosting,
+                postToGroup: saved.postToGroup,
                 nextRunAt: saved.nextRunAt,
                 lastRunAt: saved.lastRunAt,
               });

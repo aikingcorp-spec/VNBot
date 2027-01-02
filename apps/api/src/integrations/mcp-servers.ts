@@ -67,10 +67,7 @@ import { isLocalMcpAdmin } from "../auth/admins.js";
 import type { RouterDeps } from "../router.js";
 import { computerContext } from "../routes/shared.js";
 import { userAddedAvailability } from "../spaces/name-claims.js";
-import {
-  signalCapabilitiesChange,
-  signalSpaceCapabilities,
-} from "../spaces/organization-capabilities.js";
+import { signalCapabilitiesChange } from "../spaces/organization-capabilities.js";
 import type { McpSecretMaterial } from "./mcp-material.js";
 import { legacyMcpArgs } from "./mcp-material.js";
 
@@ -169,6 +166,7 @@ export function mcpServerDto(
           row.healthStatus === "ok"
         ? "none"
         : oauth.status,
+    ...(oauth.codingReadOnly ? { codingReadOnly: true } : {}),
     oauthClientId: oauth.clientId,
     // Only someone who can edit the server needs its issuer, whose query may carry a value.
     oauthAuthorizationServer: manageable ? oauth.authorizationServer : null,
@@ -462,15 +460,11 @@ export function createMcpServers(deps: RouterDeps, mcpOAuth: McpOAuthBroker) {
           return required;
         }
       }
-      const result = await deps.mcp.probe(server, {
+      return await deps.mcp.probe(server, {
         spaceId: actor.spaceId,
         userId: actor.userId,
         recordHealth: options?.recordHealth,
       });
-      if (result.status === "ok" && options?.recordHealth !== false) {
-        signalSpaceCapabilities(deps.events, actor.spaceId);
-      }
-      return result;
     } catch {
       getLogger().error("mcp server probe failed", { "mcp.server.id": server.id });
       const failed: McpServerHealthUpdate = {
@@ -481,6 +475,9 @@ export function createMcpServers(deps: RouterDeps, mcpOAuth: McpOAuthBroker) {
         await recordMcpServerHealth(deps.prisma, server.id, failed, server.revision);
       }
       return failed;
+    } finally {
+      if (options?.recordHealth !== false)
+        signalCapabilitiesChange(deps.prisma, deps.events, actor.spaceId, server.organizationId);
     }
   };
   /**

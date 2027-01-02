@@ -3069,7 +3069,7 @@ describe("createMessagingInboundHandler owner commands", () => {
       expect.objectContaining({
         idempotencyKey: "command:stop:mi-1:handle-1",
         identityId: "mi-1",
-        body: "Nothing is running.",
+        body: "Hiện không có việc nào đang chạy.",
       }),
     ]);
     // The receipt is the replay guard: written before anything is cancelled, so the

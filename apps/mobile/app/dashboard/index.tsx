@@ -42,6 +42,7 @@ import { ChoiceCard } from "../../components/cards/ChoiceCard";
 import { McpApprovalCard } from "../../components/cards/McpApprovalCard";
 import { OutgoingDraftCard } from "../../components/cards/OutgoingDraftCard";
 import { RoutineApprovalDetail } from "../../components/cards/routine-approval-detail";
+import { dashboardApprovalResult } from "../../components/cards/SettledApprovalRow";
 import { ThreadCard } from "../../components/cards/ThreadCard";
 import { ToolQuestionCard } from "../../components/cards/ToolQuestionCard";
 import { AskBlock } from "../../components/thread/ask-block";
@@ -555,6 +556,13 @@ function MobileDashboardCard({
       />
     );
   }
+  const result = dashboardApprovalResult(block, item.status === "resolved", tokens);
+  if (result)
+    return (
+      <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
+        {result}
+      </ThreadCard>
+    );
   return (
     <ThreadCard testID="dashboard-ask-card" sizing="thread" gap={10}>
       <AskTitle

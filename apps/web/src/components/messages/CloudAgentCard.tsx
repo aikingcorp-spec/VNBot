@@ -38,7 +38,9 @@ export function CloudAgentCard({
                 : "text-muted-foreground"
           }
         >
-          {block.status === "running" ? (
+          {block.waitingForAccess ? (
+            <Trans>waiting for access</Trans>
+          ) : block.status === "running" ? (
             <Trans>running</Trans>
           ) : block.status === "finished" ? (
             <Trans>finished</Trans>

@@ -8,6 +8,21 @@ msgstr ""
 "Language: id\n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Minta izin untuk merekam. Semua orang di Ruang ini dapat membaca transkripnya."
@@ -2735,11 +2750,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7073,6 +7083,10 @@ msgstr "Bot"
 msgid "Bot"
 msgstr "Bot"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "Tindakan bot"
@@ -7242,6 +7256,10 @@ msgstr "Bot dapat menggunakan setiap info masuk yang diimpor hingga Anda menguba
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "Bot di setiap Ruang tanpa penyedianya sendiri akan berhenti menggunakannya."
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7938,6 +7956,14 @@ msgstr "Ubah pengaturan {name}?"
 msgid "Change {title}"
 msgstr "Ubah {title}"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Change bot"
@@ -8011,6 +8037,10 @@ msgstr "Mengubah layanan pelanggan"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing how one customer is treated"
 msgstr "Mengubah cara satu pelanggan dilayani"
+
+#: packages/i18n/src/routine-event.ts
+msgid "Changing this routine stops automatic group posts. Turning it back on won’t restore permission."
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -8087,6 +8117,11 @@ msgstr "Riwayat obrolan"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Chat message"
 msgstr "Pesan obrolan"
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Chat restored"
+msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Chat restored, but the list could not refresh."
@@ -8903,6 +8938,7 @@ msgstr "Client secret (opsional)"
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/page.tsx
 #: apps/mobile/app/paywall.tsx
+#: apps/mobile/app/routine.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
@@ -11052,6 +11088,10 @@ msgstr "Tidak dapat memuat paket keahlian yang terpasang."
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
 msgstr "Tidak dapat memuat integrasi"
+
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr ""
 
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
@@ -14846,6 +14886,10 @@ msgstr ""
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "Setiap bot di ruang membaca memori ruang tersebut dan terus memperbaruinya."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "Setiap bot membaca memori ini dan terus memperbaruinya."
@@ -15977,6 +16021,10 @@ msgstr "Nama grup"
 msgid "Group not found"
 msgstr "Grup tidak ditemukan"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -16436,6 +16484,11 @@ msgstr "Saya sudah memeriksa"
 #: apps/mobile/components/bots/bot-avatar-modal.tsx
 msgid "Icon set"
 msgstr "Set ikon"
+
+#: apps/mobile/components/bots/bot-sharing.tsx
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "If someone loses access to this bot, their routines stop running until you give them access again."
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
@@ -19786,6 +19839,10 @@ msgstr "Alamat IP jaringan lokal tidak ditemukan. Hubungkan komputer ini ke Wi-F
 msgid "No longer active"
 msgstr "Tidak lagi aktif"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr ""
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20588,6 +20645,10 @@ msgstr "Hanya pembuat bot yang dapat melihat kunci webhook-nya."
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Hanya pembuat bot yang dapat mengatur kunci webhook-nya."
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr ""
+
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
 msgstr "Hanya pemilik akun ini yang dapat memilih paket."
@@ -20632,6 +20693,11 @@ msgstr "Hanya Anda"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Only you can use this connection. To share it with Space members, disconnect it first and then add it again."
 msgstr "Hanya Anda yang dapat menggunakan koneksi ini. Untuk membagikannya dengan anggota Ruang, putuskan dulu lalu tambahkan kembali."
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines."
+msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -21491,6 +21557,14 @@ msgstr "Jeda {name}"
 msgid "Paused"
 msgstr "Dijeda"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Group posts have stopped too. Keep this routine off and ask the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Paused until you turn it on"
 msgstr "Dijeda sampai Anda mengaktifkannya"
@@ -22133,8 +22207,8 @@ msgstr "Obrolan pribadi dengan {name}"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private chats stay private."
-msgstr "Obrolan pribadi tetap bersifat pribadi."
+msgid "Private chats stay private. Their routines won’t run until you switch back to private chats."
+msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Private Computer"
@@ -22885,6 +22959,7 @@ msgstr "Menyegarkan…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "Dikembalikan"
 
@@ -23115,6 +23190,7 @@ msgid "Remove access for {0}"
 msgstr "Hapus akses untuk {0}"
 
 #: apps/mobile/app/page-share.tsx
+#: apps/mobile/components/bots/bot-sharing.tsx
 msgid "Remove access?"
 msgstr "Hapus akses?"
 
@@ -23773,6 +23849,7 @@ msgstr "Lanjutkan notifikasi"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -24001,6 +24078,10 @@ msgstr "Item rutinitas"
 #: apps/mobile/app/routine.tsx
 msgid "Routine link is incomplete"
 msgstr "Tautan rutinitas tidak lengkap"
+
+#: apps/mobile/app/routine.tsx
+msgid "Routine queued"
+msgstr ""
 
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/web/src/components/pages/use-page-routine-action.tsx
@@ -24498,10 +24579,6 @@ msgstr "Tersimpan."
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "Menyimpan catatan ke memori"
-
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Saving changes stops group posts. Ask the bot to set them up again."
-msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
@@ -27597,6 +27674,10 @@ msgstr "Grup {names} juga akan dihapus, termasuk pesan, file, dan halamannya."
 msgid "The groups {names} will be deleted too, including their messages, files, and pages."
 msgstr "Grup {names} juga akan dihapus, termasuk pesan, file, dan halamannya."
 
+#: packages/i18n/src/routine-event.ts
+msgid "The last check found something missing. Open the bot’s message to finish setup."
+msgstr ""
+
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
 msgstr "Rilis terbaru tidak dapat dibaca."
@@ -27691,6 +27772,10 @@ msgstr ""
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "The proxy at this address could not reach your computer"
+msgstr ""
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
 msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
@@ -27800,6 +27885,11 @@ msgstr "Nilai tersisa pada paket Anda saat ini akan dikurangi."
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Model masing-masing telah dihapus. Anda dapat memilihnya lagi di setiap bot."
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/spaces/SpaceMembersSettings.tsx
+msgid "Their shared routines will move to the Space owner and pause. The owner should review them before restarting."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Them"
@@ -28048,6 +28138,13 @@ msgstr "Komputer ini akan berhenti menjalankan bot untuk akun Anda"
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "Sistem komputer ini rusak. Pulihkan komputer untuk membangunnya kembali."
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
@@ -28399,6 +28496,14 @@ msgstr "Hanya ruang ini"
 msgid "This routine can run when a connected app reports an event, such as a new order."
 msgstr "Rutinitas ini dapat berjalan saat aplikasi terhubung melaporkan acara, seperti pesanan baru."
 
+#: packages/i18n/src/routine-event.ts
+msgid "This routine can’t run. Give its creator access to the bot again."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine needs a private chat. Switch the bot back to private chats."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
 msgstr "Rutinitas ini sudah tidak ada"
@@ -28415,6 +28520,10 @@ msgstr "Server ini tidak dapat ditetapkan tanpa bot."
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "Server ini telah berubah. Batalkan untuk meninjau akses alat terbaru."
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr ""
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30061,6 +30170,10 @@ msgstr "Lihat paket Pro"
 msgid "View profile"
 msgstr "Lihat profil"
 
+#: apps/mobile/app/routine.tsx
+msgid "View run history"
+msgstr ""
+
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -30223,6 +30336,11 @@ msgstr "Menunggu"
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "Menunggu koneksi untuk mengonfirmasi jumlah yang harus dibayar."
 
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Waiting for admission"
@@ -30347,6 +30465,10 @@ msgstr "Kami sedang memeriksa transfer Anda"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "Kami menerima {0} dari {1}."
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

@@ -152,6 +152,14 @@ export function BotAccessSection({
           </Field>
         ) : null}
 
+        {access === "selected" ? (
+          <Notice tone="warning">
+            <Trans>
+              If someone loses access to this bot, their routines stop running until you give them
+              access again.
+            </Trans>
+          </Notice>
+        ) : null}
         {restrictDisabled ? (
           <div className="pb-2">
             <Notice tone="warning">

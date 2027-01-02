@@ -16,7 +16,6 @@ import {
   AVAILABILITY_SELECT,
   allowConnectedTool,
   allowSignedInMcpServer,
-  assertCanChangeBot,
   assertEditableBotInSpace,
   assertMcpConnectionAllowed,
   assertMcpOrganizationPolicy,
@@ -43,6 +42,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { assignMcpServer } from "../integrations/assign-mcp-server.js";
+import { visibleConnectionBots } from "../integrations/connection-access.js";
 import {
   checkMcpSignInCard,
   lockApprovalServers,
@@ -62,6 +62,7 @@ import {
   mcpUpdateMoves,
   readMcpSecretMaterial,
 } from "../integrations/mcp-material.js";
+import { checkMcpServerAccess, chooseMcpServerBots } from "../integrations/mcp-server-bots.js";
 import {
   assertMcpOAuthTemplates,
   assertMcpRemoteEndpoint,
@@ -135,53 +136,6 @@ export function mcpRoutes(ctx: RouterContext) {
     return mcpAssignmentDto(row.assignment);
   }
 
-  /** Leaves the server with `botIds` alone among the member's active bots, reopening the cards
-   * of any bot that loses it; returns those cards' events to send once the write commits. */
-  async function chooseMcpServerBots(
-    tx: Prisma.TransactionClient,
-    actor: Actor,
-    serverId: string,
-    botIds: string[],
-  ) {
-    const owner = { spaceId: actor.spaceId, userId: actor.userId };
-    const requested = [...new Set(botIds)];
-    // Any editable bot in the Space can use the member's own servers, as assignments.replace allows.
-    const bots = await tx.bot.findMany({
-      where: { spaceId: owner.spaceId, id: { in: requested } },
-      select: {
-        id: true,
-        userId: true,
-        conversationMode: true,
-        access: true,
-        spaceRole: true,
-        archivedAt: true,
-      },
-    });
-    if (bots.length !== requested.length) throw new IsolationError();
-    for (const bot of bots) {
-      await assertCanChangeBot(tx, actor, bot, { ignorePrivateMode: true });
-    }
-    const chosen = bots.filter((bot) => !bot.archivedAt).map((bot) => bot.id);
-    // Archived bots are not offered to choose from, so their assignments stay for a restore.
-    const previous = await tx.botMcpServer.findMany({
-      where: { ...owner, serverId, bot: { archivedAt: null } },
-      select: { botId: true },
-    });
-    // A bot named in the choice is never removed, even one restored since the read above.
-    const removed = previous.map((row) => row.botId).filter((botId) => !requested.includes(botId));
-    const seqs = await revertConnectedMcpApprovals(
-      tx,
-      actor,
-      removed.map((botId) => ({ botId, serverId })),
-    );
-    await tx.botMcpServer.deleteMany({ where: { ...owner, serverId, botId: { in: removed } } });
-    await tx.botMcpServer.createMany({
-      data: chosen.map((botId) => ({ ...owner, botId, serverId })),
-      skipDuplicates: true,
-    });
-    return seqs;
-  }
-
   /** Adds a server for every bot, or for `botIds` alone when given, in one transaction; or,
    * for an organization admin, the organization's server for every member's bots. */
   async function createMcpServer(
@@ -237,6 +191,7 @@ export function mcpRoutes(ctx: RouterContext) {
           id: string;
           config: McpServerConfigInput;
           expectedRevision?: number;
+          expectedAccess?: RpcInput<"mcp/servers/agents">["expectedAccess"];
           card?: RpcInput<"mcp/servers/connect">["card"];
         }
       | { id: string; secret: string },
@@ -254,7 +209,7 @@ export function mcpRoutes(ctx: RouterContext) {
         if (expectedRevision !== undefined && existing.revision !== expectedRevision) {
           throw new ClientError(
             "CONFLICT",
-            "This server changed. Reopen it to edit credential files.",
+            "This server changed. Review the latest settings and try again.",
           );
         }
         const existingSecret = existing.secretId
@@ -369,12 +324,14 @@ export function mcpRoutes(ctx: RouterContext) {
             await lockSpacePolicy(tx, actor.spaceId);
             await assertMcpConnectionAllowed(tx, actor, existing);
           }
-          if (access && !access.allBots) await lockMcpAssignments(tx, actor);
+          if (access) await lockMcpAssignments(tx, actor);
           await accounts.lockServerAndMoves(tx, actor, input.id, accountMoves);
           const current = await tx.mcpServer.findFirst({
             where: { id: input.id, ...managed },
           });
           if (!current) throw new IsolationError();
+          if (access && "config" in input)
+            await checkMcpServerAccess(tx, actor, current, input.expectedAccess);
           if (moves || material) await assertMcpOrganizationPolicy(tx, actor, current);
           if (
             current.revision !== existing.revision ||
@@ -486,6 +443,7 @@ export function mcpRoutes(ctx: RouterContext) {
         throw error;
       });
       if (row) {
+        if (access) signalSpaceCapabilities(deps.events, actor.spaceId);
         for (const event of row.seqs) await deps.events.notify(event.threadId, event.seq);
         await accounts.probeMoved(deps.prisma, row.moved, actor, async (account, owner) =>
           beginMcpProbe(account, owner, await mcpOAuth.summaryFor(account, owner)),
@@ -722,11 +680,14 @@ export function mcpRoutes(ctx: RouterContext) {
             deps.prisma,
             async (tx) => {
               await lockMcpAssignments(tx, context.actor);
+              // allBots is shared across Spaces, whose assignment locks are separate.
+              await accounts.lockServerAndMoves(tx, context.actor, input.id, null);
               const existing = await tx.mcpServer.findFirst({
                 where: { id: input.id, ...availableInSpace(context.actor) },
-                select: { id: true },
+                select: { id: true, allBots: true },
               });
               if (!existing) throw new IsolationError();
+              await checkMcpServerAccess(tx, context.actor, existing, input.expectedAccess);
               const server = await tx.mcpServer.update({
                 where: { id: existing.id },
                 data: { allBots: input.allBots },
@@ -736,14 +697,19 @@ export function mcpRoutes(ctx: RouterContext) {
               const seqs = input.allBots
                 ? []
                 : await chooseMcpServerBots(tx, context.actor, server.id, input.botIds);
-              // As assignments.all reads them: an archived bot's row stays but is not listed.
+              // Return the same selection as assignments.all.
               const assignments = await tx.botMcpServer.findMany({
-                where: { ...owner, serverId: server.id, bot: { archivedAt: null } },
+                where: {
+                  ...owner,
+                  serverId: server.id,
+                  bot: await visibleConnectionBots(tx, context.actor),
+                },
                 orderBy: { createdAt: "asc" },
               });
               return { server, assignments, seqs };
             },
           );
+          signalSpaceCapabilities(deps.events, context.actor.spaceId);
           for (const event of seqs) await deps.events.notify(event.threadId, event.seq);
           const oauth = await mcpOAuth.summaryFor(server, context.actor);
           return {
@@ -783,7 +749,7 @@ export function mcpRoutes(ctx: RouterContext) {
             where: {
               spaceId: context.actor.spaceId,
               userId: context.actor.userId,
-              bot: { archivedAt: null },
+              bot: await visibleConnectionBots(deps.prisma, context.actor),
               server: mcpServerIn(context.actor),
             },
             orderBy: { createdAt: "asc" },

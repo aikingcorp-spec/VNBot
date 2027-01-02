@@ -70,7 +70,14 @@ test("a server the user adds reaches every bot until they pick some", async ({
   await firstBot.click();
   await page.keyboard.press("Escape");
   await expect(access).toContainText("Writer");
-  expect(requests).toEqual([{ id: server.id, allBots: false, botIds: [writer.id] }]);
+  expect(requests).toEqual([
+    {
+      id: server.id,
+      allBots: false,
+      botIds: [writer.id],
+      expectedAccess: { allBots: true, botIds: [] },
+    },
+  ]);
 });
 
 test("shows each server's bots and state with several bots", async ({ page }, testInfo) => {

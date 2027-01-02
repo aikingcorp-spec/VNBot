@@ -14,6 +14,21 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "録音の許可を取ってください。このスペースの全員が文字起こしを読めます。"
@@ -2741,11 +2756,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This server cannot use that cloud account"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Reopen it to edit credential files."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -7079,6 +7089,10 @@ msgstr "ボット"
 msgid "Bot"
 msgstr "ボット"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
 #: apps/mobile/app/bot-profile.tsx
 msgid "Bot actions"
 msgstr "ボットの操作"
@@ -7248,6 +7262,10 @@ msgstr "インポートした各ログインは、その「ボット」設定を
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 msgid "Bots in every Space without their own provider stop using it."
 msgstr "独自のプロバイダーがないすべてのスペースのボットは、これを使用しなくなります。"
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Bots in this Space"
+msgstr ""
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 msgid "Bots run on your computer"
@@ -7944,6 +7962,14 @@ msgstr "{name}の設定を変更しますか？"
 msgid "Change {title}"
 msgstr "{title} を変更"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access"
+msgstr ""
+
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Change access in all Spaces?"
+msgstr ""
+
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Change bot"
@@ -8017,6 +8043,10 @@ msgstr "カスタマーケアを変更中"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Changing how one customer is treated"
 msgstr "特定の顧客への対応を変更中"
+
+#: packages/i18n/src/routine-event.ts
+msgid "Changing this routine stops automatic group posts. Turning it back on won’t restore permission."
+msgstr ""
 
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 msgid "Changing…"
@@ -8093,6 +8123,11 @@ msgstr "チャット履歴"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Chat message"
 msgstr "チャットメッセージ"
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Chat restored"
+msgstr ""
 
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Chat restored, but the list could not refresh."
@@ -8909,6 +8944,7 @@ msgstr "クライアントシークレット（任意）"
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/page.tsx
 #: apps/mobile/app/paywall.tsx
+#: apps/mobile/app/routine.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/app/share.tsx
 #: apps/mobile/app/space-members.tsx
@@ -11058,6 +11094,10 @@ msgstr "インストール済みのスキルパックを読み込めませんで
 #: apps/web/src/pages/plugins/use-plugin-connections.ts
 msgid "Could not load integrations"
 msgstr "連携を読み込めませんでした"
+
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr ""
 
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
@@ -14852,6 +14892,10 @@ msgstr ""
 msgid "Every bot in a space reads its memory and keeps it up to date."
 msgstr "スペース内のすべてのボットがそのメモリを読み取り、最新の状態に保ちます。"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces."
+msgstr ""
+
 #: apps/web/src/pages/settings/SharedNotesSettings.tsx
 msgid "Every bot reads this memory and keeps it up to date."
 msgstr "すべてのボットがこのメモリを読み取り、最新の状態に保ちます。"
@@ -15983,6 +16027,10 @@ msgstr "グループ名"
 msgid "Group not found"
 msgstr "グループが見つかりません"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Group posts have stopped. Turn off this routine before asking the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/mobile/components/thread/header/chat-header-title.tsx
@@ -16442,6 +16490,11 @@ msgstr "確認しました"
 #: apps/mobile/components/bots/bot-avatar-modal.tsx
 msgid "Icon set"
 msgstr "アイコンセット"
+
+#: apps/mobile/components/bots/bot-sharing.tsx
+#: apps/web/src/pages/shell/bots/bot-access-section.tsx
+msgid "If someone loses access to this bot, their routines stop running until you give them access again."
+msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "If something goes wrong"
@@ -19792,6 +19845,10 @@ msgstr "ローカルネットワークの IP アドレスが見つかりませ�
 msgid "No longer active"
 msgstr "現在は無効"
 
+#: apps/mobile/components/cards/SettledApprovalRow.tsx
+msgid "No longer waiting for approval"
+msgstr ""
+
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
@@ -20594,6 +20651,10 @@ msgstr "Webhookキーを表示できるのはボットの作成者のみです�
 msgid "Only the bot's creator can set its webhook key."
 msgstr "Webhookキーを設定できるのはボットの作成者のみです。"
 
+#: apps/web/src/pages/plugins/app-bots.tsx
+msgid "Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space."
+msgstr ""
+
 #: apps/mobile/app/paywall.tsx
 msgid "Only the owner of this account can choose a plan."
 msgstr "プランを選択できるのはこのアカウントのオーナーのみです。"
@@ -20638,6 +20699,11 @@ msgstr "自分のみ"
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "Only you can use this connection. To share it with Space members, disconnect it first and then add it again."
 msgstr "この接続はあなたのみ使用できます。スペースメンバーと共有するには、一度切断してから再度追加してください。"
+
+#: apps/mobile/app/(settings)/archived-bots.tsx
+#: apps/web/src/pages/shell/sidebar/archived-chats.tsx
+msgid "Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines."
+msgstr ""
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
@@ -21497,6 +21563,14 @@ msgstr "{name}を一時停止"
 msgid "Paused"
 msgstr "一時停止中"
 
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Check the bot’s message, fix the problem and turn the routine back on."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "Paused after a failure. Group posts have stopped too. Keep this routine off and ask the bot to set up a new one for the group."
+msgstr ""
+
 #: apps/mobile/app/(settings)/agent-import.tsx
 msgid "Paused until you turn it on"
 msgstr "有効にするまで一時停止"
@@ -22139,8 +22213,8 @@ msgstr "{name}とのプライベートチャット"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
-msgid "Private chats stay private."
-msgstr "非公開チャットは非公開のまま維持されます。"
+msgid "Private chats stay private. Their routines won’t run until you switch back to private chats."
+msgstr ""
 
 #: packages/i18n/src/computer-usage.ts
 msgid "Private Computer"
@@ -22891,6 +22965,7 @@ msgstr "更新中…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "返金済み"
 
@@ -23121,6 +23196,7 @@ msgid "Remove access for {0}"
 msgstr "{0}のアクセスを削除"
 
 #: apps/mobile/app/page-share.tsx
+#: apps/mobile/components/bots/bot-sharing.tsx
 msgid "Remove access?"
 msgstr "アクセスを削除しますか？"
 
@@ -23779,6 +23855,7 @@ msgstr "通知を再開"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -24007,6 +24084,10 @@ msgstr "ルーチン項目"
 #: apps/mobile/app/routine.tsx
 msgid "Routine link is incomplete"
 msgstr "ルーティンのリンクが不完全です"
+
+#: apps/mobile/app/routine.tsx
+msgid "Routine queued"
+msgstr ""
 
 #: apps/mobile/lib/pages/page-routine-action.tsx
 #: apps/web/src/components/pages/use-page-routine-action.tsx
@@ -24504,10 +24585,6 @@ msgstr "保存しました。"
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving a note to memory"
 msgstr "メモをメモリに保存中"
-
-#: apps/web/src/pages/routines/RoutineEditor.tsx
-msgid "Saving changes stops group posts. Ask the bot to set them up again."
-msgstr ""
 
 #: packages/i18n/src/chat/tool-activity.ts
 msgid "Saving collection"
@@ -27603,6 +27680,10 @@ msgstr "グループ「{names}」も、メッセージ、ファイル、ペー�
 msgid "The groups {names} will be deleted too, including their messages, files, and pages."
 msgstr "グループ{names}も、それぞれのメッセージ、ファイル、ページとともに削除されます。"
 
+#: packages/i18n/src/routine-event.ts
+msgid "The last check found something missing. Open the bot’s message to finish setup."
+msgstr ""
+
 #: apps/web/src/components/ServerUpdateSection.tsx
 msgid "The latest release could not be read."
 msgstr "最新リリースを読み取れませんでした。"
@@ -27697,6 +27778,10 @@ msgstr ""
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "The proxy at this address could not reach your computer"
+msgstr ""
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
 msgstr ""
 
 #: packages/i18n/src/bots/agent-import-errors.ts
@@ -27806,6 +27891,11 @@ msgstr "現在のプランの残額が差し引かれます。"
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "個別のモデル設定は解除されます。各ボットで再度選択できます。"
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/spaces/SpaceMembersSettings.tsx
+msgid "Their shared routines will move to the Space owner and pause. The owner should review them before restarting."
+msgstr ""
 
 #: packages/i18n/src/phone-call.ts
 msgid "Them"
@@ -28054,6 +28144,13 @@ msgstr "このコンピューターはあなたのアカウントのボットを
 #: packages/i18n/src/run-error.ts
 msgid "This computer's system is damaged. Recover the computer to rebuild it."
 msgstr "このパソコンのシステムが破損しています。復元して再構築してください。"
+
+#: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/mobile/components/integrations/connected-apps.tsx
+#: apps/web/src/pages/integrations/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+msgid "This connection can read coding tasks but cannot start them."
+msgstr ""
 
 #: packages/i18n/src/user-error.ts
 msgid "This connection needs more permissions."
@@ -28405,6 +28502,14 @@ msgstr "このルームのみ"
 msgid "This routine can run when a connected app reports an event, such as a new order."
 msgstr "接続されたアプリが新しい注文などのイベントを報告したときに、このルーチンを実行できます。"
 
+#: packages/i18n/src/routine-event.ts
+msgid "This routine can’t run. Give its creator access to the bot again."
+msgstr ""
+
+#: packages/i18n/src/routine-event.ts
+msgid "This routine needs a private chat. Switch the bot back to private chats."
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 msgid "This routine no longer exists"
 msgstr "このルーティンは存在しません"
@@ -28421,6 +28526,10 @@ msgstr "このサーバーはボットなしでは割り当てられません。
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server changed. Cancel to review the latest tool access."
 msgstr "このサーバーは変更されました。キャンセルして、最新のツールへのアクセス権を確認してください。"
+
+#: apps/mobile/lib/integrations/mcp-oauth.ts
+msgid "This server did not ask you to sign in. Open its settings and choose Test connection."
+msgstr ""
 
 #: apps/mobile/components/cards/AppConnectCard.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
@@ -30067,6 +30176,10 @@ msgstr "Proプランを見る"
 msgid "View profile"
 msgstr "プロフィールを表示"
 
+#: apps/mobile/app/routine.tsx
+msgid "View run history"
+msgstr ""
+
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -30229,6 +30342,11 @@ msgstr "待機中"
 msgid "Waiting for a connection to confirm the amount due."
 msgstr "お支払い金額を確認するため、ネットワークへの接続を待っています。"
 
+#: apps/mobile/components/thread/special-message-card.tsx
+#: apps/web/src/components/messages/CloudAgentCard.tsx
+msgid "waiting for access"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting-status.ts
 msgid "Waiting for admission"
@@ -30353,6 +30471,10 @@ msgstr "お振り込みを確認しています"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "{1}のうち{0}を受け取りました。"
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

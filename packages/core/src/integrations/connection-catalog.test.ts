@@ -2,6 +2,7 @@ import type { Connection, ConnectionCatalogItem } from "@rakazo/contracts";
 import { CONNECTION_LABEL_MAX_LENGTH, ConnectionLabelSchema } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
+  catalogAccountsForManagement,
   catalogItemAccounts,
   connectCatalogItem,
   connectionLabelFrom,
@@ -35,6 +36,15 @@ describe("connection catalog", () => {
     expect(catalogItemAccounts(rows, item).map((row) => row.id)).toEqual(["a", "b"]);
     expect(isCatalogItemConnected(rows, item)).toBe(true);
     expect(isCatalogItemConnected([account("b", "pending")], item)).toBe(false);
+  });
+
+  it("keeps a failed personal account removable without counting it as active", () => {
+    const good = account("Shop", "connected");
+    const expired = account("Support", "error", "GMAIL");
+    const rows = [good, expired, account("Other", "error", "other"), account("Gone", "revoked")];
+    expect(catalogAccountsForManagement(rows, item)).toEqual([good, expired]);
+    expect(catalogItemAccounts(rows, item)).toEqual([good]);
+    expect(isCatalogItemConnected([expired], item)).toBe(false);
   });
 
   it("numbers additional accounts", () => {

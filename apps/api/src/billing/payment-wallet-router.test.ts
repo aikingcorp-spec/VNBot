@@ -50,6 +50,7 @@ function walletDeps(paymentWallet: PaymentWalletProvider | null) {
       return {};
     }),
   };
+  const changed = vi.fn(async () => undefined);
   const prisma = {
     space: { findUnique: vi.fn(async () => null) },
     paymentWallet: paymentWallet_,
@@ -81,6 +82,7 @@ function walletDeps(paymentWallet: PaymentWalletProvider | null) {
       screenProxySecret: "fake-test-secret",
       sandboxProvider: "fake",
     },
+    events: { publishSpaceChange: changed },
     dataDir: "/tmp/rakazo-router-test",
   } as unknown as RouterDeps;
   const handler = new RPCHandler(createRouter(deps));
@@ -96,7 +98,7 @@ function walletDeps(paymentWallet: PaymentWalletProvider | null) {
     if (!response) throw new Error("Procedure did not match");
     return { status: response.status, body: (await response.json()) as { json: unknown } };
   }
-  return { rows, values, call };
+  return { rows, values, call, changed };
 }
 
 describe("paymentWallet routes", () => {

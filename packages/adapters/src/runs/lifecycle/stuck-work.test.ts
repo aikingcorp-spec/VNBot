@@ -526,6 +526,39 @@ describe("reconcileStuckWork", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["queued", 5, "Ada vẫn đang chờ đến lượt", "Việc này đã chờ một lúc mà chưa bắt đầu."],
+    ["queued", 25, "Ada đã dừng", "Đã dừng. Việc này chờ mãi mà chưa bắt đầu được."],
+    [
+      "waiting_takeover",
+      1,
+      "Ada đã dừng",
+      "Đã dừng. Việc này vẫn đang chờ bạn thao tác trên màn hình.",
+    ],
+  ] as const)(
+    "alerts a Vietnamese user in Vietnamese (%s for %i hours)",
+    async (status, hours, title, body) => {
+      const run = candidate(status, hours);
+      const { provider, send } = notifications();
+
+      await reconcileStuckWork({
+        prisma:
+          hours === 5
+            ? noticePrisma(run, [], [], "vi")
+            : (expireClient(run, { locale: "vi" }) as unknown as PrismaClient),
+        jobs: publisher().jobs,
+        notifications: provider,
+        now,
+        batchSize: 100,
+      });
+
+      expect(send).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ title, body }),
+        expect.anything(),
+      );
+    },
+  );
+
   it("does not record a reminder when nothing can deliver it", async () => {
     const run = candidate("queued", 5);
     const prisma = noticePrisma(run, []);
@@ -802,6 +835,7 @@ function noticePrisma(
   run: ReturnType<typeof candidate>,
   stamps: NoticeStamp[],
   reads: Array<{ threadId: string; snoozedUntil: Date | null; muted: boolean | null }> = [],
+  locale = "en",
 ) {
   let nextId = 0;
   const prisma = {
@@ -847,6 +881,7 @@ function noticePrisma(
         return { count: before - stamps.length };
       }),
     },
+    user: { findUnique: vi.fn(async () => ({ locale })) },
     thread: { update: vi.fn(async () => ({ nextEventSeq: stamps.length + 1 })) },
     threadRead: {
       findMany: vi.fn(async () => reads.map((read) => ({ ...read, userId: run.userId }))),
@@ -858,7 +893,10 @@ function noticePrisma(
   return prisma as unknown as PrismaClient & { $transaction: ReturnType<typeof vi.fn> };
 }
 
-function expireClient(run: ReturnType<typeof candidate>, options?: { cancelled?: number }) {
+function expireClient(
+  run: ReturnType<typeof candidate>,
+  options?: { cancelled?: number; locale?: string },
+) {
   const client = {
     space: { findUnique: vi.fn(async () => null) },
     externalEffect: { deleteMany: vi.fn(async () => ({ count: 0 })) },
@@ -874,10 +912,14 @@ function expireClient(run: ReturnType<typeof candidate>, options?: { cancelled?:
         threadId: run.threadId,
         botId: run.botId,
         taskId: run.taskId,
+        userId: run.userId,
+        bot: { userId: run.userId },
+        thread: { memberUserId: null },
       })),
       findFirst: vi.fn(async () => null),
       create: vi.fn(async () => ({ id: "run-next" })),
     },
+    user: { findUnique: vi.fn(async () => ({ locale: options?.locale ?? "en" })) },
     attempt: { updateMany: vi.fn(async () => ({ count: 1 })) },
     thread: { update: vi.fn(async () => ({ nextMessageSeq: 2, nextEventSeq: 9 })) },
     threadRead: { findMany: vi.fn(async () => []) },

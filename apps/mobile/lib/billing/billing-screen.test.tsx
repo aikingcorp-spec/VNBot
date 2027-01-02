@@ -215,9 +215,20 @@ it.each([true, false])("keeps prepaid export when web checkout is %s", async (al
   await render();
   await vi.waitFor(() => expect(container.textContent).toContain("Đưa bot về máy của bạn"));
   expect(container.textContent).toContain("Hạn giữ dữ liệu");
+  expect(container.textContent).not.toContain("Manage billing");
   expect(container.textContent?.includes("Tiếp tục với VNBot Cloud")).toBe(allowed);
 });
 
+it("shows spendable prepaid credits without dollar purchases", async () => {
+  mocks.rpc.mockImplementation(async (method: string) =>
+    method === "billing/status"
+      ? { ...status, prepaid: true, computerCredits: { left: 3, total: 10, spendable: 1234 } }
+      : [],
+  );
+  await render();
+  expect(container.textContent).toContain("Available credits 1,234");
+  expect(container.textContent).not.toMatch(/Add credits|Available credits \$/);
+});
 it("offers no purchases on a Google Play install", async () => {
   mocks.purchasesAllowed = false;
   mocks.rpc.mockImplementation(async (method: string) => {

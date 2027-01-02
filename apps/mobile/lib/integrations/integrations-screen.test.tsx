@@ -526,6 +526,38 @@ it("falls back for absent logos and empty names", async () => {
   expect(container.textContent).toBe("?");
 });
 
+it.each(["Renamed", " Example "])(
+  "shows later account renames after finishing the draft %s",
+  async (value) => {
+    cached([item], [account]);
+    await render();
+    await act(async () => appRow()?.click());
+    const renamed = { ...account, displayName: value.trim() };
+    state.rpc.mockImplementation((proc: string) =>
+      Promise.resolve(
+        proc === "connections/rename"
+          ? renamed
+          : proc === "connections/catalog"
+            ? [item]
+            : proc === "connections/list"
+              ? [renamed]
+              : [],
+      ),
+    );
+    await typeLabel(value);
+    await settle();
+    const writes = () => state.rpc.mock.calls.filter(([path]) => path === "connections/rename");
+    expect(writes()).toHaveLength(value.trim() === account.displayName ? 0 : 1);
+    const count = writes().length;
+    await act(async () => cached([item], [{ ...account, displayName: "From desktop" }]));
+    await settle();
+    const input = container.querySelector("input")!;
+    expect(input.value).toBe("From desktop");
+    await act(async () => input.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    expect(writes()).toHaveLength(count);
+  },
+);
+
 it("keeps a rename when a refresh sent before it answers", async () => {
   cached([item], [account]);
   await render();
@@ -639,6 +671,32 @@ it("shows when the connected app's tool permissions cannot load", async () => {
   await settle();
 
   expect(container.textContent).toContain("Could not load permissions");
+});
+
+it("removes only the failed account beside a working one without starting another sign-in", async () => {
+  const failed = { ...account, id: "account-b", displayName: "Support", status: "error" };
+  const fallback = state.rpc.getMockImplementation()!;
+  state.rpc.mockImplementation((proc: string) =>
+    proc === "connections/list" ? Promise.resolve([account, failed]) : fallback(proc),
+  );
+  cached([item], [account, failed]);
+  await render();
+  await act(async () => appRow()!.click());
+  expect(container.querySelector("input")?.value).toBe(account.displayName);
+  expect(container.textContent).toContain("Support");
+  expect(container.textContent).toContain("Needs sign-in");
+  expect(button("Reconnect")).toBeUndefined();
+  const remove = [...container.querySelectorAll("button")].filter(
+    (button) => button.textContent === "Remove",
+  );
+  expect(remove).toHaveLength(2);
+  await act(async () => remove[1]!.click());
+  expect(state.rpc).toHaveBeenCalledWith(
+    "connections/revoke",
+    { connectionId: failed.id },
+    expect.anything(),
+  );
+  expect(state.rpc.mock.calls.some(([proc]) => proc === "connections/begin")).toBe(false);
 });
 
 it.each(["Remove", "Uninstall"])(
@@ -1424,6 +1482,22 @@ it("keeps an MCP sign-in that needed no browser when the following refresh fails
   );
   expect(container.textContent).toContain("Could not load integrations");
   expect(container.textContent).not.toContain("Could not start MCP OAuth");
+});
+
+it("explains how to check a saved server that did not ask for sign-in", async () => {
+  const fallback = state.rpc.getMockImplementation();
+  state.rpc.mockImplementation((proc: string, args: unknown) => {
+    if (proc === "mcp/servers/list") return Promise.resolve([expiredServer]);
+    if (proc === "mcp/oauth/begin")
+      return Promise.resolve({ status: "authorization_not_requested" });
+    return fallback?.(proc, args);
+  });
+  await render();
+  await act(async () => catalog.resolve([]));
+  await settle();
+  await press("Reconnect");
+  expect(container.textContent).toContain("Test connection");
+  expect(state.openURL).not.toHaveBeenCalled();
 });
 
 it("reports an MCP sign-in that could not start", async () => {

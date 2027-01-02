@@ -53,6 +53,9 @@ export function ArchivedChats({
       try {
         await restore();
         restored = true;
+        toast.success(t`Chat restored`, {
+          description: t`Only your recurring routines can restart automatically. Review one-time routines and ask other members to check their paused routines.`,
+        });
         await refreshBots(true);
       } catch {
         toast.error(

@@ -80,6 +80,16 @@ it("marks applied main-role reads stale after a preferences signal, but not scop
   expect(client.getQueryState(bots)?.isInvalidated).toBe(false);
 });
 
+it.each([
+  ["spendingLimit", "get"],
+  ["paymentWallet", "status"],
+])("refreshes %s.%s after an account change", async (group, read) => {
+  const client = new QueryClient();
+  const query = key(group, read);
+  client.setQueryData(query, {});
+  await spaceChanged("preferences", client);
+  expect(client.getQueryState(query)?.isInvalidated).toBe(true);
+});
 it("reads the account voice again in other tabs after a preferences signal", async () => {
   const client = new QueryClient();
   const voice = [
@@ -97,6 +107,8 @@ it("marks the MCP server list and Space access stale after a capabilities signal
   const client = new QueryClient();
   const servers = key("mcp", "servers", "list");
   const access = key("mcp", "servers", "spaceAccess");
+  const assignments = [key("mcp", "assignments", "all"), key("mcp", "assignments", "list")];
+  for (const read of assignments) client.setQueryData(read, []);
   client.setQueryData(access, {});
   const tools = key("mcp", "servers", "tools");
   client.setQueryData(servers, []);
@@ -105,6 +117,7 @@ it("marks the MCP server list and Space access stale after a capabilities signal
   await spaceChanged("capabilities", client);
 
   expect(client.getQueryState(servers)?.isInvalidated).toBe(true);
+  for (const read of assignments) expect(client.getQueryState(read)?.isInvalidated).toBe(true);
   expect(client.getQueryState(access)?.isInvalidated).toBe(true);
   expect(client.getQueryState(tools)?.isInvalidated).toBe(false);
 });

@@ -1,8 +1,13 @@
 import { mcpOAuthRequirementMessage } from "@rakazo/adapters";
 import { MCP_OAUTH_CLIENT_REQUIRED, McpServerSchema, mcpServerConnection } from "@rakazo/contracts";
 import { pluginServerSetup } from "@rakazo/core";
-import { describe, expect, it } from "vitest";
-import { assertMcpRemoteEndpoint, filterValidMcpServerDtos, mcpServerDto } from "./mcp-servers.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  assertMcpRemoteEndpoint,
+  createMcpServers,
+  filterValidMcpServerDtos,
+  mcpServerDto,
+} from "./mcp-servers.js";
 
 describe("assertMcpRemoteEndpoint", () => {
   const withLookup = (code: string) =>
@@ -32,6 +37,23 @@ describe("assertMcpRemoteEndpoint", () => {
       assertMcpRemoteEndpoint("https://tools.example.test/mcp", withLookup("EAI_AGAIN")),
     ).rejects.toThrow("getaddrinfo EAI_AGAIN");
   });
+});
+
+it("refreshes connected apps after a failed background check, but skips a preview", async () => {
+  const publishSpaceChange = vi.fn().mockResolvedValue(undefined);
+  const { probeMcpServer } = createMcpServers(
+    {
+      events: { publishSpaceChange },
+      mcp: { probe: async () => ({ status: "error", message: "Unavailable" }) },
+    } as never,
+    { summaryFor: async () => ({ status: "connected" }) } as never,
+  );
+  const server = { id: "remote", endpoint: "https://example.test/mcp" } as never;
+  const actor = { spaceId: "space" } as never;
+  await probeMcpServer(server, actor, { recordHealth: false });
+  expect(publishSpaceChange).not.toHaveBeenCalled();
+  await probeMcpServer(server, actor);
+  expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith("space", "capabilities");
 });
 
 describe("mcpServerDto", () => {

@@ -1,4 +1,21 @@
 import { displayName } from "../bots/display-name.js";
+import { translateServerCopy } from "../locale/server-locale.js";
+
+const catalog = {
+  vi: {
+    "{name} is still queued": "{name} vẫn đang chờ đến lượt",
+    "It has been waiting to start.": "Việc này đã chờ một lúc mà chưa bắt đầu.",
+    "{name} still needs you": "{name} vẫn đang cần bạn",
+    "The screen has been waiting.": "Màn hình vẫn đang chờ bạn thao tác.",
+    "{name} stopped": "{name} đã dừng",
+    "Stopped. This stayed queued without starting.":
+      "Đã dừng. Việc này chờ mãi mà chưa bắt đầu được.",
+    "Stopped. This was still waiting for an answer.": "Đã dừng. Việc này vẫn đang chờ bạn trả lời.",
+    "Stopped. This was still waiting for you on the screen.":
+      "Đã dừng. Việc này vẫn đang chờ bạn thao tác trên màn hình.",
+  },
+};
+
 /** Remind once a queued run has been sitting this long.
  *  Long enough that a short queue or stepping away stays quiet; short enough
  *  that forgotten work is not silent until the next day.
@@ -82,7 +99,7 @@ export function isAgedStuckWork(
   return stuckWorkAgeMs(updatedAt, new Date(now)) >= STUCK_WORK_NOTIFY_AFTER_MS;
 }
 
-/** Status line left in the thread when the wait is cancelled. */
+/** Saved as the cancelled run's error, which code compares; people read `stuckWorkStatusText`. */
 export function stuckWorkStatusMessage(status: ExpirableWaitStatus): string {
   switch (status) {
     case "queued":
@@ -92,6 +109,11 @@ export function stuckWorkStatusMessage(status: ExpirableWaitStatus): string {
     case "waiting_takeover":
       return "Stopped. This was still waiting for you on the screen.";
   }
+}
+
+/** Status line left in the thread when the wait is cancelled, in the reader's language. */
+export function stuckWorkStatusText(status: ExpirableWaitStatus, savedLocale: unknown): string {
+  return translateServerCopy(savedLocale, catalog, stuckWorkStatusMessage(status));
 }
 
 export function stuckWorkStatusMessages(): readonly string[] {
@@ -105,20 +127,22 @@ export type StuckAttentionKind = "help" | "takeover" | "failure";
 export function stuckWorkReminder(
   status: StuckWorkStatus,
   botName: string,
+  savedLocale: unknown,
 ): { kind: StuckAttentionKind; title: string; body: string } {
-  const name = botLabel(botName);
+  const copy = (message: string) =>
+    translateServerCopy(savedLocale, catalog, message, { name: botLabel(botName) });
   switch (status) {
     case "queued":
       return {
         kind: "help",
-        title: `${name} is still queued`,
-        body: "It has been waiting to start.",
+        title: copy("{name} is still queued"),
+        body: copy("It has been waiting to start."),
       };
     case "waiting_takeover":
       return {
         kind: "takeover",
-        title: `${name} still needs you`,
-        body: "The screen has been waiting.",
+        title: copy("{name} still needs you"),
+        body: copy("The screen has been waiting."),
       };
   }
 }
@@ -126,11 +150,14 @@ export function stuckWorkReminder(
 export function stuckWorkStoppedNotification(
   status: ExpirableWaitStatus,
   botName: string,
+  savedLocale: unknown,
 ): { kind: "failure"; title: string; body: string } {
   return {
     kind: "failure",
-    title: `${botLabel(botName)} stopped`,
-    body: stuckWorkStatusMessage(status),
+    title: translateServerCopy(savedLocale, catalog, "{name} stopped", {
+      name: botLabel(botName),
+    }),
+    body: stuckWorkStatusText(status, savedLocale),
   };
 }
 

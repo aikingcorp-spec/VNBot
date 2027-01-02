@@ -13,6 +13,8 @@ function tx(options?: {
   openCardEffectId?: string;
   takeoverCard?: boolean;
   status?: "queued" | "waiting_input" | "waiting_takeover";
+  locales?: Record<string, string>;
+  memberUserId?: string;
 }) {
   let cancelled = false;
   const messages: Array<Record<string, unknown>> = [];
@@ -42,10 +44,18 @@ function tx(options?: {
         threadId: "thread-1",
         botId: "bot-1",
         taskId: "task-1",
+        userId: "user-1",
+        bot: { userId: "bot-owner" },
+        thread: { memberUserId: options?.memberUserId ?? null },
       })),
       findMany: vi.fn(async () => [{ id: "run-1", userId: "user-1", spaceId: "space-1" }]),
       findFirst: vi.fn(async () => null),
       create: vi.fn(async () => ({ id: "run-next" })),
+    },
+    user: {
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => ({
+        locale: options?.locales?.[where.id] ?? "en",
+      })),
     },
     attempt: { updateMany: vi.fn(async () => ({ count: 1 })) },
     thread: { update: vi.fn(async () => ({ nextMessageSeq: 2, nextEventSeq: 9 })) },
@@ -231,6 +241,33 @@ describe("expireStuckRun", () => {
       },
     });
   });
+
+  it.each([
+    ["the bot owner in a shared chat", undefined, { "bot-owner": "vi" }],
+    ["the member whose chat it is", "member-1", { "member-1": "vi" }],
+  ])(
+    "writes the status line in the language of %s and keeps the saved error",
+    async (_reader, memberUserId, locales) => {
+      const client = tx({ status: "waiting_input", memberUserId, locales });
+      await expireStuckRun(client as unknown as Prisma.TransactionClient, {
+        runId: "run-1",
+        threadId: "thread-1",
+        status: "waiting_input",
+        updatedAt,
+        now,
+      });
+      expect(client.snapshot().messages).toEqual([
+        expect.objectContaining({
+          blocks: [{ kind: "meta", text: "Đã dừng. Việc này vẫn đang chờ bạn trả lời." }],
+        }),
+      ]);
+      expect(client.run.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ error: stuckWorkStatusMessage("waiting_input") }),
+        }),
+      );
+    },
+  );
 
   describe("a takeover wait whose bot's screen someone holds", () => {
     function holdingScreen(controlUserId: string) {

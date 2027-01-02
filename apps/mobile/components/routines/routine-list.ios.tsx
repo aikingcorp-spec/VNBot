@@ -109,7 +109,9 @@ export function RoutineList({
                         {detail ? (
                           <Text
                             modifiers={[
-                              lineLimit(2),
+                              ...(routine.reason || routine.groupPosting || routine.postToGroup
+                                ? []
+                                : [lineLimit(2)]),
                               font({ textStyle: "footnote" }),
                               foregroundStyle({ type: "hierarchical", style: "secondary" }),
                             ]}

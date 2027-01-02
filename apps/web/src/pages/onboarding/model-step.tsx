@@ -333,13 +333,16 @@ export function ModelStep({
           {error}
         </p>
       ) : null}
-      <Button
-        className="mt-6"
-        disabled={!credits && !canSaveModel}
-        onClick={() => void (credits ? fundWithCredits() : saveModel())}
-      >
-        <Trans>Continue</Trans>
-      </Button>
+      {/* A sign-in moves on by itself once it finishes. */}
+      {subscriptionSignIn && !acceptsKey ? null : (
+        <Button
+          className="mt-6"
+          disabled={!credits && !canSaveModel}
+          onClick={() => void (credits ? fundWithCredits() : saveModel())}
+        >
+          <Trans>Continue</Trans>
+        </Button>
+      )}
       {onSkip ? (
         <Button
           variant="ghost"

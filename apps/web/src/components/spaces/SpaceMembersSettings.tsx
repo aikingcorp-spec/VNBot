@@ -428,6 +428,14 @@ export function SpaceMembersSettings({
               <Trans>Leave {space.name}?</Trans>
             )
           }
+          description={
+            confirm.kind === "remove" ? (
+              <Trans>
+                Their shared routines will move to the Space owner and pause. The owner should
+                review them before restarting.
+              </Trans>
+            ) : undefined
+          }
           error={confirmError}
           busy={confirming.pending}
           onConfirm={() => confirming.run(confirm)}
