@@ -384,7 +384,7 @@ export class SepayBillingProvider implements BillingProvider {
               await abortableDelay(334, signal);
               signal.throwIfAborted();
               return providerHttpJson({
-                url: url.href,
+                url,
                 bearerToken: token,
                 timeoutMs: 15_000,
                 signal,

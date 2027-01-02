@@ -39,7 +39,7 @@ export class ProviderHttpError extends Error {
 }
 
 type ProviderHttpOptions = {
-  url: string;
+  url: string | URL;
   method?: string;
   /** Sent as `Authorization: Bearer <token>` unless `Authorization` is already in `headers`. */
   bearerToken?: string;

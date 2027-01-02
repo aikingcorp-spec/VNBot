@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type {
   BillingPrepaidTransfer,
   BillingProvider,
@@ -20,8 +21,22 @@ import {
   runAsSystem,
   withLease,
 } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 
 import type { AccountingNotices } from "./accounting-notices.js";
+
+/** Fires the post-credit-addition hook without failing the billing call. */
+export async function notifyCreditsAdded(
+  organizationId: string,
+  onCreditsAdded?: (organizationId: string) => Promise<void> | void,
+): Promise<void> {
+  if (onCreditsAdded) {
+    await bestEffort(
+      "resume paused routines",
+      Promise.resolve().then(() => onCreditsAdded(organizationId)),
+    );
+  }
+}
 
 interface TransferSettlement {
   prisma: PrismaClient;
@@ -29,6 +44,7 @@ interface TransferSettlement {
   jobs?: Pick<JobPublisher, "enqueueIn">;
   realtime?: RealtimeFanout;
   accountingNotices?: AccountingNotices;
+  onCreditsAdded?: (organizationId: string) => Promise<void> | void;
 }
 
 export async function queuePrepaidComputerChecks(
@@ -94,6 +110,12 @@ export async function settleIncomingTransfer(
       : {}),
   });
   if (result.granted) accountingNotices?.kick(noticeKey);
+  if (
+    result.outcome === "credits" ||
+    (result.outcome === "applied" && result.periodStartsAt.getTime() <= Date.now())
+  ) {
+    await notifyCreditsAdded(result.organizationId, deps.onCreditsAdded);
+  }
   if (
     result.organizationId &&
     (result.granted || result.outcome === "underpaid" || result.outcome === "duplicate_order")

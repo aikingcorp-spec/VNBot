@@ -4,6 +4,7 @@ import {
   createTransferReconciliationJob,
   liveModelCatalogEnabled,
   registerPiBundledModules,
+  resumeCreditPausedRoutines,
   SepayBillingProvider,
   sepayBillingConfigFromEnv,
   sepayEnvFromSource,
@@ -386,7 +387,16 @@ async function main() {
     const config = sepayBillingConfigFromEnv(sepayEnv);
     if (config) {
       reconcileTransfers = createTransferReconciliationJob(
-        { prisma, realtime, jobs, accountingNotices, provider: new SepayBillingProvider(config) },
+        {
+          prisma,
+          realtime,
+          jobs,
+          accountingNotices,
+          provider: new SepayBillingProvider(config),
+          onCreditsAdded: async (organizationId) => {
+            await resumeCreditPausedRoutines({ prisma, events, jobs }, organizationId);
+          },
+        },
         shutdown.signal,
       );
     } else {

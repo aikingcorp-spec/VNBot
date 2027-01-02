@@ -14,6 +14,7 @@ import type { AccountingNotices } from "@rakazo/adapters";
 import {
   mediaBalance,
   mediaWithinAllowance,
+  notifyCreditsAdded,
   sandboxAllowance,
   sandboxDisplayedHourMicros,
   sandboxHoursLeft,
@@ -73,7 +74,7 @@ import { grantCreditCode } from "../auth/access-grants.js";
 import type { ScheduleLifecycleEmail } from "../email/lifecycle-email.js";
 import { activateByokPlan } from "./activate-byok-plan.js";
 import { createBillingAnalytics } from "./billing-analytics.js";
-import { notifyCreditsAdded, refreshOrganizationCredits } from "./billing-credits-refresh.js";
+import { refreshOrganizationCredits } from "./billing-credits-refresh.js";
 import * as err from "./billing-errors.js";
 import { createBillingLookups } from "./billing-lookups.js";
 import type { BillingService } from "./billing-service.js";

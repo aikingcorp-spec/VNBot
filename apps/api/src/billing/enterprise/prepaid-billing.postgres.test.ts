@@ -1433,7 +1433,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
   });
 
   it("B12 reconciles a lost webhook once in either delivery order and resumes after restart", async () => {
-    const { actor } = await createTenant("reconcile");
+    const { actor, organizationId } = await createTenant("reconcile");
     const first = await service.createOrder(actor, { tier: "standard", interval: "month" });
     const { actor: webhookFirst } = await createTenant("webhook-first");
     const second = await service.createOrder(webhookFirst, { tier: "standard", interval: "month" });
@@ -1488,14 +1488,22 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
       });
     });
     vi.stubGlobal("fetch", fetchPage);
+    const creditedOrganizations: string[] = [];
     const run = async () => {
       const provider = new SepayBillingProvider(config);
-      await createTransferReconciliationJob({ prisma, provider })!();
+      await createTransferReconciliationJob({
+        prisma,
+        provider,
+        onCreditsAdded: (organizationId) => {
+          creditedOrganizations.push(organizationId);
+        },
+      })!();
     };
     const key = new SepayBillingProvider(config).incomingTransfers!.key;
     try {
       await run();
       expect(await spaceHasModelAccess(prisma, actor.spaceId)).toBe(true);
+      expect(creditedOrganizations).toEqual([organizationId]);
       const recoveredEnd = (await service.status(actor)).currentPeriodEndsAt;
       expect((await service.status(webhookFirst)).currentPeriodEndsAt).toBe(webhookEnd);
       expect((await sendWebhook(first.code, first.amount, ids[0])).outcome).toBe("duplicate_event");
@@ -1515,6 +1523,7 @@ dbTests("prepaid billing and cardless phone-verified trial", () => {
         "unmatched  37003 VND",
       );
       await run();
+      expect(creditedOrganizations).toEqual([organizationId]);
       expect(fetchPage.mock.calls[1]?.[0].searchParams.get("since_id")).toBe(unmatched);
     } finally {
       await prisma.billingTransferCursor.deleteMany({ where: { key } });
