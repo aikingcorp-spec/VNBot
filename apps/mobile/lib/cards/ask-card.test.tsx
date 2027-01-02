@@ -3,11 +3,13 @@
 import type { CardAnswer, LoginFieldInput } from "@rakazo/contracts";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
+import { lightTokens } from "@rakazo/ui-tokens";
 import type { CSSProperties, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AskActions } from "../../components/cards/AskActions";
+import { dashboardApprovalResult } from "../../components/cards/SettledApprovalRow";
 import type { MobileMessage } from "../api/mobile-types";
 import { messageRowLayout } from "../messages/message-row-layout";
 import { ThreadColumnLayoutContext } from "../thread/scroll/thread-column";
@@ -656,6 +658,33 @@ it("uses the full column for wide asks and reserves only the visible avatar gutt
     expect(card.menuFullWidth).toBe(true);
   }
 });
+
+it.each([
+  ["allow", false, "Allowed once"],
+  ["deny", false, "Denied"],
+  ["deny", true, "Expired"],
+  [undefined, false, "No longer waiting for approval"],
+] as const)(
+  "shows the dashboard approval outcome for %s (expired=%s)",
+  async (answer, expired, label) => {
+    const block: Ask = {
+      kind: "ask",
+      text: "Allow?",
+      approvalEffectId: "approval",
+      actions: [
+        { id: "allow", label: "Allow" },
+        { id: "deny", label: "Deny" },
+      ],
+      status: answer ? "answered" : "pending",
+      answer,
+      expired: expired || undefined,
+    };
+    if (!answer) expect(dashboardApprovalResult(block, false, lightTokens)).toBeNull();
+    await act(async () => root.render(dashboardApprovalResult(block, true, lightTokens)));
+    expect(container.textContent).toContain(label);
+    expect(container.querySelector("button")).toBeNull();
+  },
+);
 
 it("keeps inline instruction edits sized to their content", () => {
   const layout = messageRowLayout(

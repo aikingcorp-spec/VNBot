@@ -4,6 +4,7 @@ import type {
   Connection,
   ConnectionCatalogItem,
   McpSourcePreset,
+  RpcInput,
 } from "@rakazo/contracts";
 import type { CatalogConnectionTarget } from "@rakazo/core";
 import {
@@ -22,7 +23,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { optionalCatalogFeedProbe } from "../../lib/integrations/optional-catalog-feed";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
-import { errorText } from "../../lib/query/user-error";
+import { errorCode, errorText } from "../../lib/query/user-error";
 
 const NO_CATALOG: ConnectionCatalogItem[] = [];
 const NO_CONNECTIONS: Connection[] = [];
@@ -235,9 +236,15 @@ export function usePluginConnections({
   });
 
   const accessSave = useSave({
-    save: (input: { connectionId: string; allBots: boolean; botIds: string[] }, client) =>
-      client.connections.setAccess(input),
+    save: (input: RpcInput<"connections/setAccess">, client) => client.connections.setAccess(input),
     stale: [...stale, queries.connections.list.key()],
+    onFailed: (error) => {
+      if (errorCode(error) === "CONFLICT")
+        return Promise.all([
+          integrations.refetch(),
+          queryClient.invalidateQueries({ queryKey: queries.bots.list.key() }),
+        ]);
+    },
   });
   const revokeSave = useSave({
     save: (row: Connection, client) => client.connections.revoke({ connectionId: row.id }),
@@ -302,7 +309,10 @@ export function usePluginConnections({
     setCatalogError(null);
     connectSave.run({ item, target });
   }
-  function setAccess(row: Connection, access: { allBots: boolean; botIds: string[] }) {
+  function setAccess(
+    row: Connection,
+    access: Omit<RpcInput<"connections/setAccess">, "connectionId">,
+  ) {
     setCatalogError(null);
     accessSave.run({ connectionId: row.id, ...access });
   }

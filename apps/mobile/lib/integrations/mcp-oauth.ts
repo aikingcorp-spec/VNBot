@@ -31,6 +31,16 @@ export async function signInToMcpServer(
   );
 }
 
+/** A saved server has a separate test action when it offers no browser sign-in. */
+export async function signInToSavedMcpServer(send: SaveSend, serverId: string) {
+  const result = await signInToMcpServer(send, serverId);
+  if (result === "authorization_not_requested")
+    throw new Error(
+      t`This server did not ask you to sign in. Open its settings and choose Test connection.`,
+    );
+  return result;
+}
+
 /** Runs a sign-in the server started, such as one from connecting a catalog server. */
 export async function finishMcpSignIn(
   send: SaveSend,

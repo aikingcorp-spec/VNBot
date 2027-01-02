@@ -226,8 +226,9 @@ export function SpecialMessageCard(props: SpecialMessageCardProps) {
   if (special.kind === "phone_call") return <PhoneCallCard block={special} />;
   if (special.kind === "cloud_agent") {
     const title = special.title || t`Cloud agent`;
-    const statusLabel =
-      special.status === "running"
+    const statusLabel = special.waitingForAccess
+      ? t`waiting for access`
+      : special.status === "running"
         ? t`running`
         : special.status === "finished"
           ? t`finished`

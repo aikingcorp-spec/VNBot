@@ -1,8 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Connection } from "@rakazo/contracts";
+import { sameMcpServerAccess } from "@rakazo/core";
 import { BotAvatar, Checkbox, FieldLabel, SectionHeading } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSpaceQueries } from "../../lib/query/query";
+
+type Access = { allBots: boolean; botIds: string[] };
 
 /** Which bots may use a connected account. Every bot may, later ones included, until one is left out. */
 export function AppBots({
@@ -15,17 +20,25 @@ export function AppBots({
   /** Says whose bots these are when an app has several accounts. */
   named: boolean;
   disabled: boolean;
-  onChange: (access: { allBots: boolean; botIds: string[] }) => void;
+  onChange: (access: Access & { expectedAccess?: Access }) => void;
 }) {
   const { t } = useLingui();
+  const [pending, setPending] = useState<(Access & { expectedAccess: Access }) | null>(null);
+  const [changed, setChanged] = useState(false);
   const queries = useSpaceQueries();
   const bots = useQuery(queries.bots.list.queryOptions()).data ?? [];
   const allBots = row.allBots !== false;
   const chosen = allBots ? bots.map(({ id }) => id) : (row.botIds ?? []);
   if (!bots.length) return null;
   const { displayName } = row;
+  function change(next: Access) {
+    setChanged(false);
+    if (row.organization && next.allBots !== allBots)
+      setPending({ ...next, expectedAccess: { allBots, botIds: chosen } });
+    else onChange(next);
+  }
   const toggle = (id: string) =>
-    onChange({
+    change({
       allBots: false,
       botIds: chosen.includes(id) ? chosen.filter((bot) => bot !== id) : [...chosen, id],
     });
@@ -42,10 +55,15 @@ export function AppBots({
         <Option
           checked={allBots}
           disabled={disabled}
-          onToggle={() => onChange({ allBots: !allBots, botIds: allBots ? chosen : [] })}
+          onToggle={() => change({ allBots: !allBots, botIds: allBots ? chosen : [] })}
         >
           {t`All bots, new ones too`}
         </Option>
+        {row.organization ? (
+          <div className="col-span-full text-body-sm text-muted-foreground">
+            <Trans>Bots in this Space</Trans>
+          </div>
+        ) : null}
         {bots.map((bot) => (
           <Option
             key={bot.id}
@@ -60,6 +78,33 @@ export function AppBots({
           </Option>
         ))}
       </div>
+      {changed ? (
+        <p role="alert" className="text-body-sm text-destructive">
+          <Trans>Bot access changed. Review which bots can use this account and try again.</Trans>
+        </p>
+      ) : null}
+      {pending ? (
+        <ConfirmDialog
+          title={t`Change access in all Spaces?`}
+          description={
+            pending.allBots
+              ? t`Every bot in every Space in your organization will be able to use this account. This will clear the bot selections in all Spaces.`
+              : t`Only the bots selected here will keep access to this account. All other bots, including bots you cannot see here and bots in other Spaces, will lose access until someone selects them in their Space.`
+          }
+          confirmLabel={t`Change access`}
+          confirmDisabled={disabled}
+          variant="default"
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            setPending(null);
+            if (!sameMcpServerAccess(pending.expectedAccess, { allBots, botIds: chosen })) {
+              setChanged(true);
+              return;
+            }
+            onChange(pending);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

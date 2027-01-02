@@ -7,6 +7,7 @@ import {
   browseMcpPresets,
   buildFeaturedConnectorTiles,
   CONNECTION_CATALOG_PAGE_SIZE,
+  catalogAccountsForManagement,
   catalogItemAccounts,
   catalogItemKey,
   catalogWithOrganizationConnections,
@@ -529,7 +530,7 @@ export default function Integrations() {
                 key={catalogItemKey(detailItem)}
                 item={detailItem}
                 organizationName={organizationName}
-                accounts={catalogItemAccounts(connections, detailItem)}
+                accounts={catalogAccountsForManagement(connections, detailItem)}
                 pending={pending}
                 labelDrafts={labelDrafts}
                 setLabelDrafts={setLabelDrafts}

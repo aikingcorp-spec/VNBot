@@ -44,6 +44,12 @@ export function ConnectorIcon({ name, logo }: { name: string; logo?: string | nu
 
 export function ConnectionStatus({ server }: { server: McpServer }) {
   const state = mcpServerConnection(server);
+  if (state === "connected" && server.codingReadOnly)
+    return (
+      <span className="text-body-sm text-muted-foreground">
+        <Trans>This connection can read coding tasks but cannot start them.</Trans>
+      </span>
+    );
   const warning = state === "needs_sign_in" || state === "needs_client";
   const Icon =
     state === "connected"

@@ -136,6 +136,11 @@ export function SavedServerRow({
           <Text numberOfLines={1} style={styles.title}>
             {server.name}
           </Text>
+          {state === "connected" && server.codingReadOnly ? (
+            <Text
+              style={styles.secondary}
+            >{t`This connection can read coding tasks but cannot start them.`}</Text>
+          ) : null}
           {server.organization ? (
             <Text numberOfLines={1} style={styles.secondary}>
               {t`Organization`}
