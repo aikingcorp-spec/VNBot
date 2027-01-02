@@ -15,18 +15,8 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this account and try again."
-msgstr "Quyền dùng tài khoản đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this server and try again."
-msgstr "Quyền sử dụng máy chủ đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Review the latest settings and try again."
-msgstr "Máy chủ này đã thay đổi. Hãy xem lại cài đặt mới nhất rồi thử lại."
+msgid "This list changed on another device. Check it, then try again."
+msgstr "Danh sách này vừa được đổi trên thiết bị khác. Hãy xem lại rồi thử lại."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
@@ -2760,6 +2750,21 @@ msgstr "Máy chủ này không dùng được tài khoản đám mây đó."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr "Quyền dùng tài khoản đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr "Quyền sử dụng máy chủ đã thay đổi. Hãy xem lại những bot được phép dùng rồi thử lại."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr "Máy chủ này đã thay đổi. Hãy xem lại cài đặt mới nhất rồi thử lại."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
 msgid "This server changed. Reopen it to edit tool access."
 msgstr "Máy chủ này đã thay đổi. Hãy mở lại để chỉnh quyền dùng công cụ."
 
@@ -3617,6 +3622,10 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, one {Xóa {name} cùng # bot trong đó?} other {Xóa {name} cùng # bot trong đó?}}"
 
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "{botName} drafts replies. You review and send each one."
+msgstr "{botName} soạn câu trả lời. Bạn xem lại rồi gửi từng tin."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "{botName} is answering."
 msgstr "{botName} đang trả lời."
 
@@ -3893,12 +3902,12 @@ msgid "{limit, plural, one {Your invite reward has been used} other {All # invit
 msgstr "{limit, plural, other {Đã dùng hết # lượt thưởng mời bạn}}"
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI reached its limit. The next message tries the main AI first."
-msgstr "Lần gần nhất {model} trả lời thay, vì AI chính đã hết lượt. Tin nhắn sau bot vẫn thử AI chính trước."
+msgid "{model} did this bot’s latest work because the main AI had reached its limit."
+msgstr "{model} đã làm việc gần nhất của bot này vì AI chính hết hạn mức."
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI was unavailable. The next message tries the main AI first."
-msgstr "Lần gần nhất {model} trả lời thay, vì AI chính không dùng được. Tin nhắn sau bot vẫn thử AI chính trước."
+msgid "{model} did this bot’s latest work because the main AI was unavailable."
+msgstr "{model} đã làm việc gần nhất của bot này vì AI chính bị gián đoạn."
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "{moreSteps, plural, one {and # more} other {and # more}}"
@@ -4070,15 +4079,27 @@ msgstr "Máy bot của {name}"
 msgid "{names} and {last}"
 msgstr "{names} và {last}"
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} and {more} more"
+msgstr "{names} và {more} mục khác"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} and {more} more may stop until you reconnect."
 msgstr "{names} và {more} mục khác có thể dừng cho đến khi bạn kết nối lại."
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} may stop until you choose an AI for them again."
+msgstr "{names} có thể dừng cho đến khi bạn chọn lại AI."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} may stop until you reconnect."
 msgstr "{names} có thể dừng cho đến khi bạn kết nối lại."
+
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} will use the main AI instead."
+msgstr "{names} sẽ chuyển sang dùng AI chính."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -8549,6 +8570,7 @@ msgid "Choose a different window without private information and share it again.
 msgstr "Hãy chọn cửa sổ khác không chứa thông tin riêng tư rồi chia sẻ lại."
 
 #: apps/mobile/app/(settings)/models.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/mobile/lib/composer/composer-model.ts
 #: apps/web/src/components/models/FoundModelPicker.tsx
@@ -9543,6 +9565,10 @@ msgstr "Xác nhận đã xuất hóa đơn cho đơn {0}."
 msgid "Confirm with a passkey"
 msgstr "Xác nhận bằng khóa truy cập"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Confirmed changes for {changed} of {total} customers. Check who still needs an answer."
+msgstr "Đã xác nhận thay đổi cho {changed} trong số {total} khách. Bạn xem lại còn khách nào đang chờ nhé."
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -9726,6 +9752,7 @@ msgstr "Kết nối qua trình chuyển tiếp thông tin xác thực"
 msgid "Connect iMessage"
 msgstr "Kết nối iMessage"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "Connect it"
 msgstr "Kết nối lại"
@@ -11668,6 +11695,7 @@ msgstr "Không thể chạy quy trình"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Could not save"
@@ -15217,6 +15245,11 @@ msgstr "Thất bại."
 #: apps/web/src/components/audit/AuditFilters.tsx
 msgid "Failure"
 msgstr "Thất bại"
+
+#: apps/mobile/components/models/model-role-settings.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Fallbacks don’t take over by themselves while you use the organization’s AI, only after you switch to your own AI."
+msgstr "Khi bạn dùng AI của tổ chức, các AI dự phòng không tự chạy thay. Chúng chỉ tự chạy thay sau khi bạn chuyển sang AI của mình."
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -25485,6 +25518,7 @@ msgid "Set a time for your bot to repeat a task."
 msgstr "Để bot tự làm đều mỗi ngày, mỗi tuần."
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
+#: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Set by this Space"
 msgstr "Do Không gian này thiết lập"
 
@@ -26441,6 +26475,10 @@ msgstr "Kết quả dựng phần mềm"
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "Một số thông tin đăng nhập có thể đã được lưu. Nhập lại tệp sẽ bỏ qua chúng."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Some messages could not be loaded."
+msgstr "Có tin nhắn chưa tải được."
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -27562,7 +27600,7 @@ msgstr "Bot dùng được tệp nhưng không xem được ảnh."
 msgid "The bot is off and answers no customers. You answer them yourself."
 msgstr "Bot đang tắt, không trả lời khách nào. Bạn tự trả lời."
 
-#. placeholder {0}: silent.map(nameOf).join(", ")
+#. placeholder {0}: off.map(nameOf).join(", ")
 #: apps/web/src/pages/space/enterprise/Shop.tsx
 msgid "The bot is off only on: {0}."
 msgstr "Bot chỉ đang tắt ở: {0}."
@@ -27575,6 +27613,14 @@ msgstr "Bot làm ảnh này cho khách"
 msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
 msgstr "Bot làm trang một lần. Sau đó trang tự đếm khách và tự cập nhật, không tốn AI. Danh sách khách chỉ hiện với bạn, kể cả khi bạn chia sẻ trang."
 
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "The bot or its connection for {name} was changed, so {botName} does not answer customers there until you turn replies on. Then choose again the customers you answer yourself."
+msgstr "Bot hoặc kết nối của {name} vừa được đổi, nên {botName} chưa trả lời khách ở đó cho đến khi bạn bật lại. Bật xong, bạn chọn lại những khách bạn muốn tự trả lời nhé."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "The bot or its connection was changed, so {botName} does not answer here until replies are turned on. You answer."
+msgstr "Bot hoặc kết nối vừa được đổi, nên {botName} chưa trả lời ở đây cho đến khi bật lại. Hiện bạn trả lời khách."
+
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "Bot gặp lỗi nên chưa trả lời được. Bạn trả lời khách giúp nhé"
@@ -27582,6 +27628,10 @@ msgstr "Bot gặp lỗi nên chưa trả lời được. Bạn trả lời khác
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Bot muốn nhắn lại khách sau"
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "The bot that answered here was archived. Choose another bot below or restore it."
+msgstr "Bot từng trả lời ở đây đã được lưu trữ. Bạn hãy chọn bot khác bên dưới hoặc khôi phục bot cũ."
 
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
@@ -28024,9 +28074,9 @@ msgstr "Tài khoản này đang được cập nhật. Hãy thử lại."
 msgid "This account is deactivated"
 msgstr "Tài khoản này đã bị vô hiệu hóa"
 
-#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
-msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr "Tài khoản này đang mở trên Zalo Web ở nơi khác. Đóng bên đó rồi nối lại."
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This account is disconnected. Nobody can reply here."
+msgstr "Tài khoản này đã mất kết nối. Không ai có thể trả lời khách ở đây."
 
 #: apps/web/src/components/billing/enterprise/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
@@ -28066,6 +28116,14 @@ msgstr "Không đọc được bản sao lưu này."
 msgid "This bot already has a linked chat. Unlink it in Settings first."
 msgstr "Bot này đã liên kết với một cuộc trò chuyện. Hãy gỡ liên kết trong Cài đặt trước."
 
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: its AI isn’t connected, and no main AI can take its place. Connect it again or choose another AI."
+msgstr "Bot này chưa trả lời được: AI của bot chưa được kết nối và cũng không có AI chính nào dùng thay. Hãy kết nối lại hoặc chọn AI khác."
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: the connection chosen for its AI isn’t available to you. Its AI needs to be chosen again."
+msgstr "Bot này chưa trả lời được: bạn không dùng được kết nối đã chọn cho AI của bot. Cần chọn lại AI cho bot."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "This bot can't use this item. Change it in the Vault, or dismiss the request."
@@ -28075,6 +28133,11 @@ msgstr "Bot này không thể dùng mục này. Hãy đổi cài đặt trong Kh
 msgid "This bot has no name. Review it to give it one."
 msgstr "Bot này chưa có tên. Hãy xem lại để đặt tên."
 
+#: apps/mobile/app/(settings)/messaging.tsx
+#: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+msgid "This bot is archived and no longer answers."
+msgstr "Bot này đã được lưu trữ nên không còn trả lời nữa."
+
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
 msgstr "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này."
@@ -28082,6 +28145,14 @@ msgstr "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người qu
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Bot chạy ngay trên máy của bạn. Lệnh và tệp dùng thư mục cá nhân của bạn."
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot uses {model} for now because its own AI isn’t connected. Connect it again or choose another AI."
+msgstr "Bot này tạm dùng {model} vì AI riêng của bot chưa được kết nối. Hãy kết nối lại hoặc chọn AI khác."
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot’s AI needs a new sign-in before it can answer."
+msgstr "AI của bot này cần đăng nhập lại thì mới trả lời được."
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -28178,6 +28249,10 @@ msgstr "Cuộc trò chuyện quá dài đối với mô hình. Thử lại cũng
 #: apps/web/src/pages/ConversationAsksPage.tsx
 msgid "This conversation isn't available."
 msgstr "Cuộc trò chuyện này không khả dụng."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This customer chat is no longer available."
+msgstr "Bạn không còn xem được cuộc trò chuyện với khách này."
 
 #. placeholder {0}: pendingDelete.versionCount
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -28642,6 +28717,10 @@ msgid "This week"
 msgstr "Tuần này"
 
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "This Zalo account differs from the saved account or is already connected. Sign in with the original account or choose Connect another Zalo."
+msgstr "Tài khoản Zalo này khác với tài khoản đã lưu hoặc đã được kết nối rồi. Hãy đăng nhập bằng tài khoản ban đầu hoặc chọn “Nối thêm Zalo khác”."
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
 msgstr "Zalo Bot này đang nối với dịch vụ khác. Ngắt bên đó rồi nối lại."
 
@@ -28788,6 +28867,7 @@ msgstr "Đến:"
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Today"
 msgstr "Hôm nay"
 
@@ -29190,6 +29270,10 @@ msgstr "Bật quyền quản trị để tự thiết lập các ứng dụng n�
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "Turn on remote access"
 msgstr "Bật truy cập từ xa"
+
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "Turn replies on"
+msgstr "Bật trả lời khách"
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Turn software features on and off"
@@ -31306,6 +31390,11 @@ msgstr "Anthropic của bạn"
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "Your apps"
 msgstr "Ứng dụng của bạn"
+
+#: apps/mobile/components/thread/thread-run-error.ts
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Your backup AIs changed. Check the button, then try again."
+msgstr "Danh sách AI dự phòng vừa thay đổi. Hãy xem lại nút rồi thử lại."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx

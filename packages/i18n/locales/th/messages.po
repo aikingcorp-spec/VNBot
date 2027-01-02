@@ -9,17 +9,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this account and try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this server and try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Review the latest settings and try again."
+msgid "This list changed on another device. Check it, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2754,6 +2744,21 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
 msgid "This server changed. Reopen it to edit tool access."
 msgstr ""
 
@@ -3611,6 +3616,10 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, other {ลบ {name} และบอท # ตัวไหม}}"
 
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "{botName} drafts replies. You review and send each one."
+msgstr ""
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "{botName} is answering."
 msgstr "{botName} กำลังตอบ"
 
@@ -3887,11 +3896,11 @@ msgid "{limit, plural, one {Your invite reward has been used} other {All # invit
 msgstr "{limit, plural, other {ใช้รางวัลการเชิญครบแล้ว # ครั้ง}}"
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI reached its limit. The next message tries the main AI first."
+msgid "{model} did this bot’s latest work because the main AI had reached its limit."
 msgstr ""
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI was unavailable. The next message tries the main AI first."
+msgid "{model} did this bot’s latest work because the main AI was unavailable."
 msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
@@ -4064,15 +4073,27 @@ msgstr "คอมพิวเตอร์ของ {name}"
 msgid "{names} and {last}"
 msgstr "{names} และ {last}"
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} and {more} more"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} and {more} more may stop until you reconnect."
 msgstr "{names} และอีก {more} รายการอาจหยุดทำงานจนกว่าคุณจะเชื่อมต่อใหม่"
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} may stop until you choose an AI for them again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} may stop until you reconnect."
 msgstr "{names} อาจหยุดทำงานจนกว่าคุณจะเชื่อมต่อใหม่"
+
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} will use the main AI instead."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -8543,6 +8564,7 @@ msgid "Choose a different window without private information and share it again.
 msgstr "เลือกหน้าต่างอื่นที่ไม่มีข้อมูลส่วนตัวแล้วแชร์อีกครั้ง"
 
 #: apps/mobile/app/(settings)/models.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/mobile/lib/composer/composer-model.ts
 #: apps/web/src/components/models/FoundModelPicker.tsx
@@ -9537,6 +9559,10 @@ msgstr "ยืนยันว่าออกใบแจ้งหนี้สำ
 msgid "Confirm with a passkey"
 msgstr "ยืนยันด้วยพาสคีย์"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Confirmed changes for {changed} of {total} customers. Check who still needs an answer."
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -9720,6 +9746,7 @@ msgstr "เชื่อมต่อพร็อกซีข้อมูลรั
 msgid "Connect iMessage"
 msgstr "เชื่อมต่อ iMessage"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "Connect it"
 msgstr "เชื่อมต่อเลย"
@@ -11662,6 +11689,7 @@ msgstr "รันรูทีนไม่สำเร็จ"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Could not save"
@@ -15211,6 +15239,11 @@ msgstr "ล้มเหลว"
 #: apps/web/src/components/audit/AuditFilters.tsx
 msgid "Failure"
 msgstr "ล้มเหลว"
+
+#: apps/mobile/components/models/model-role-settings.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Fallbacks don’t take over by themselves while you use the organization’s AI, only after you switch to your own AI."
+msgstr ""
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -25475,6 +25508,7 @@ msgid "Set a time for your bot to repeat a task."
 msgstr "ตั้งเวลาให้บอททำงานซ้ำ"
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
+#: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Set by this Space"
 msgstr "กำหนดโดยสเปซนี้"
 
@@ -26426,6 +26460,10 @@ msgstr ""
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "ข้อมูลเข้าสู่ระบบบางส่วนอาจถูกบันทึกไว้แล้ว การนำเข้าไฟล์อีกครั้งจะข้ามรายการเหล่านั้น"
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Some messages could not be loaded."
+msgstr ""
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -27547,7 +27585,7 @@ msgstr "บอทใช้ไฟล์ได้ แต่จะไม่เห�
 msgid "The bot is off and answers no customers. You answer them yourself."
 msgstr ""
 
-#. placeholder {0}: silent.map(nameOf).join(", ")
+#. placeholder {0}: off.map(nameOf).join(", ")
 #: apps/web/src/pages/space/enterprise/Shop.tsx
 msgid "The bot is off only on: {0}."
 msgstr ""
@@ -27560,6 +27598,14 @@ msgstr "บอทสร้างรูปภาพนี้ให้ลูกค
 msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
 msgstr ""
 
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "The bot or its connection for {name} was changed, so {botName} does not answer customers there until you turn replies on. Then choose again the customers you answer yourself."
+msgstr ""
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "The bot or its connection was changed, so {botName} does not answer here until replies are turned on. You answer."
+msgstr ""
+
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "บอทพบปัญหาและไม่สามารถตอบได้ โปรดเขียนตอบเอง"
@@ -27567,6 +27613,10 @@ msgstr "บอทพบปัญหาและไม่สามารถตอ
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "บอทแนะนำให้ทักหาลูกค้าภายหลัง"
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "The bot that answered here was archived. Choose another bot below or restore it."
+msgstr ""
 
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
@@ -28009,9 +28059,9 @@ msgstr "บัญชีนี้กำลังอัปเดต กรุณ�
 msgid "This account is deactivated"
 msgstr "บัญชีนี้ถูกปิดการใช้งาน"
 
-#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
-msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr "บัญชีนี้เปิดอยู่บน Zalo Web ที่อื่น ปิดที่นั่นก่อนแล้วเชื่อมต่อใหม่"
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This account is disconnected. Nobody can reply here."
+msgstr ""
 
 #: apps/web/src/components/billing/enterprise/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
@@ -28051,6 +28101,14 @@ msgstr "อ่านไฟล์สำรองนี้ไม่ได้"
 msgid "This bot already has a linked chat. Unlink it in Settings first."
 msgstr "บอทนี้มีแชทที่เชื่อมต่ออยู่แล้ว ยกเลิกการเชื่อมต่อในการตั้งค่าก่อน"
 
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: its AI isn’t connected, and no main AI can take its place. Connect it again or choose another AI."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: the connection chosen for its AI isn’t available to you. Its AI needs to be chosen again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "This bot can't use this item. Change it in the Vault, or dismiss the request."
@@ -28060,6 +28118,11 @@ msgstr "บอทนี้ใช้รายการนี้ไม่ได้
 msgid "This bot has no name. Review it to give it one."
 msgstr "บอทนี้ยังไม่มีชื่อ ตรวจสอบเพื่อตั้งชื่อให้"
 
+#: apps/mobile/app/(settings)/messaging.tsx
+#: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+msgid "This bot is archived and no longer answers."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
 msgstr "บอทนี้ต้องการสิทธิ์เข้าถึงแอป ขอให้ผู้ดูแลแอปให้สิทธิ์"
@@ -28067,6 +28130,14 @@ msgstr "บอทนี้ต้องการสิทธิ์เข้าถ
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "บอทนี้รันบนคอมพิวเตอร์นี้ ไม่ใช่เดสก์ท็อป Linux โดย Shell และไฟล์จะใช้โฟลเดอร์ home ของคุณ"
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot uses {model} for now because its own AI isn’t connected. Connect it again or choose another AI."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot’s AI needs a new sign-in before it can answer."
+msgstr ""
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -28163,6 +28234,10 @@ msgstr "การสนทนานี้ยาวเกินไปสำหร
 #: apps/web/src/pages/ConversationAsksPage.tsx
 msgid "This conversation isn't available."
 msgstr "การสนทนานี้ไม่พร้อมใช้งาน"
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This customer chat is no longer available."
+msgstr ""
 
 #. placeholder {0}: pendingDelete.versionCount
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -28627,6 +28702,10 @@ msgid "This week"
 msgstr "สัปดาห์นี้"
 
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "This Zalo account differs from the saved account or is already connected. Sign in with the original account or choose Connect another Zalo."
+msgstr ""
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
 msgstr "Zalo Bot นี้เชื่อมต่อกับบริการอื่นอยู่แล้ว ยกเลิกการเชื่อมต่อที่นั่นก่อนแล้วเชื่อมต่อใหม่"
 
@@ -28773,6 +28852,7 @@ msgstr "ถึง:"
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Today"
 msgstr "วันนี้"
 
@@ -29175,6 +29255,10 @@ msgstr "เปิดสิทธิ์ผู้ดูแลระบบเพื
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "Turn on remote access"
 msgstr "เปิดการเข้าถึงระยะไกล"
+
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "Turn replies on"
+msgstr ""
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Turn software features on and off"
@@ -31291,6 +31375,11 @@ msgstr "Anthropic ของคุณ"
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "Your apps"
 msgstr "แอปของคุณ"
+
+#: apps/mobile/components/thread/thread-run-error.ts
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Your backup AIs changed. Check the button, then try again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx

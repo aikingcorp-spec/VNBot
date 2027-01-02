@@ -15,17 +15,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this account and try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this server and try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Review the latest settings and try again."
+msgid "This list changed on another device. Check it, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2760,6 +2750,21 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
 msgid "This server changed. Reopen it to edit tool access."
 msgstr ""
 
@@ -3617,6 +3622,10 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, other {{name} と # 個のボットを削除しますか？}}"
 
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "{botName} drafts replies. You review and send each one."
+msgstr ""
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "{botName} is answering."
 msgstr "{botName}が返信しています。"
 
@@ -3893,11 +3902,11 @@ msgid "{limit, plural, one {Your invite reward has been used} other {All # invit
 msgstr "{limit, plural, other {招待特典はすべて使用済み（#回）}}"
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI reached its limit. The next message tries the main AI first."
+msgid "{model} did this bot’s latest work because the main AI had reached its limit."
 msgstr ""
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI was unavailable. The next message tries the main AI first."
+msgid "{model} did this bot’s latest work because the main AI was unavailable."
 msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
@@ -4070,15 +4079,27 @@ msgstr "{name}のコンピューター"
 msgid "{names} and {last}"
 msgstr "{names}と{last}"
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} and {more} more"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} and {more} more may stop until you reconnect."
 msgstr "再接続するまで、{names}とほか{more}件が停止する可能性があります。"
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} may stop until you choose an AI for them again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} may stop until you reconnect."
 msgstr "再接続するまで、{names}が停止する可能性があります。"
+
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} will use the main AI instead."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -8549,6 +8570,7 @@ msgid "Choose a different window without private information and share it again.
 msgstr "個人情報を含まない別のウィンドウを選択して再共有してください。"
 
 #: apps/mobile/app/(settings)/models.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/mobile/lib/composer/composer-model.ts
 #: apps/web/src/components/models/FoundModelPicker.tsx
@@ -9543,6 +9565,10 @@ msgstr "{0}の請求書が発行されたことを確認してください。"
 msgid "Confirm with a passkey"
 msgstr "パスキーで確認"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Confirmed changes for {changed} of {total} customers. Check who still needs an answer."
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -9726,6 +9752,7 @@ msgstr "認証プロキシを接続"
 msgid "Connect iMessage"
 msgstr "iMessageを接続"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "Connect it"
 msgstr "接続する"
@@ -11668,6 +11695,7 @@ msgstr "ルーティンを実行できませんでした"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Could not save"
@@ -15217,6 +15245,11 @@ msgstr "失敗しました。"
 #: apps/web/src/components/audit/AuditFilters.tsx
 msgid "Failure"
 msgstr "失敗"
+
+#: apps/mobile/components/models/model-role-settings.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Fallbacks don’t take over by themselves while you use the organization’s AI, only after you switch to your own AI."
+msgstr ""
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -25481,6 +25514,7 @@ msgid "Set a time for your bot to repeat a task."
 msgstr "ボットがタスクを繰り返す時間を設定します。"
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
+#: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Set by this Space"
 msgstr "このスペースで設定"
 
@@ -26432,6 +26466,10 @@ msgstr ""
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "一部のログインは保存された可能性があります。ファイルを再度インポートすると、それらはスキップされます。"
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Some messages could not be loaded."
+msgstr ""
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -27553,7 +27591,7 @@ msgstr "ボットはファイルを利用できますが、画像の内容は見
 msgid "The bot is off and answers no customers. You answer them yourself."
 msgstr ""
 
-#. placeholder {0}: silent.map(nameOf).join(", ")
+#. placeholder {0}: off.map(nameOf).join(", ")
 #: apps/web/src/pages/space/enterprise/Shop.tsx
 msgid "The bot is off only on: {0}."
 msgstr ""
@@ -27566,6 +27604,14 @@ msgstr "ボットがこの画像を作成しました"
 msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
 msgstr ""
 
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "The bot or its connection for {name} was changed, so {botName} does not answer customers there until you turn replies on. Then choose again the customers you answer yourself."
+msgstr ""
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "The bot or its connection was changed, so {botName} does not answer here until replies are turned on. You answer."
+msgstr ""
+
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "ボットで問題が発生し、返信できませんでした。ご自身で連絡してください"
@@ -27573,6 +27619,10 @@ msgstr "ボットで問題が発生し、返信できませんでした。ご自
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "ボットが後で連絡することを提案します"
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "The bot that answered here was archived. Choose another bot below or restore it."
+msgstr ""
 
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
@@ -28015,9 +28065,9 @@ msgstr "このアカウントは更新中です。しばらくしてから再試
 msgid "This account is deactivated"
 msgstr "このアカウントは無効化されています"
 
-#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
-msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr "このアカウントは別の場所でZalo Webに開かれています。そちらを閉じてから再接続してください。"
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This account is disconnected. Nobody can reply here."
+msgstr ""
 
 #: apps/web/src/components/billing/enterprise/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
@@ -28057,6 +28107,14 @@ msgstr "このバックアップを読み込めませんでした。"
 msgid "This bot already has a linked chat. Unlink it in Settings first."
 msgstr "このボットにはすでにリンクされたチャットがあります。先に設定でリンクを解除してください。"
 
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: its AI isn’t connected, and no main AI can take its place. Connect it again or choose another AI."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: the connection chosen for its AI isn’t available to you. Its AI needs to be chosen again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "This bot can't use this item. Change it in the Vault, or dismiss the request."
@@ -28066,6 +28124,11 @@ msgstr "このボットはこの項目を使用できません。保管庫で変
 msgid "This bot has no name. Review it to give it one."
 msgstr "このボットには名前がありません。確認して名前を付けてください。"
 
+#: apps/mobile/app/(settings)/messaging.tsx
+#: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+msgid "This bot is archived and no longer answers."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
 msgstr "このボットはアプリへのアクセスが必要です。アプリの管理者にアクセス権を付与してもらってください。"
@@ -28073,6 +28136,14 @@ msgstr "このボットはアプリへのアクセスが必要です。アプリ
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "このボットはLinuxデスクトップではなく、このコンピューター上で動作します。シェルとファイルはホームフォルダーを使用します。"
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot uses {model} for now because its own AI isn’t connected. Connect it again or choose another AI."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot’s AI needs a new sign-in before it can answer."
+msgstr ""
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -28169,6 +28240,10 @@ msgstr "この会話はモデルにとって長すぎます。再試行しても
 #: apps/web/src/pages/ConversationAsksPage.tsx
 msgid "This conversation isn't available."
 msgstr "この会話は利用できません。"
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This customer chat is no longer available."
+msgstr ""
 
 #. placeholder {0}: pendingDelete.versionCount
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -28633,6 +28708,10 @@ msgid "This week"
 msgstr "今週"
 
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "This Zalo account differs from the saved account or is already connected. Sign in with the original account or choose Connect another Zalo."
+msgstr ""
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
 msgstr "このZalo Botはすでに別のサービスに接続されています。そちらで切断してから再接続してください。"
 
@@ -28779,6 +28858,7 @@ msgstr "宛先:"
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Today"
 msgstr "今日"
 
@@ -29181,6 +29261,10 @@ msgstr "これらのアプリを自分で設定するには管理者アクセス
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "Turn on remote access"
 msgstr "リモートアクセスを有効にする"
+
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "Turn replies on"
+msgstr ""
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Turn software features on and off"
@@ -31297,6 +31381,11 @@ msgstr "お使いのAnthropic"
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "Your apps"
 msgstr "あなたのアプリ"
+
+#: apps/mobile/components/thread/thread-run-error.ts
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Your backup AIs changed. Check the button, then try again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx

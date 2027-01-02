@@ -10,17 +10,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this account and try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "Bot access changed. Review which bots can use this server and try again."
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This server changed. Review the latest settings and try again."
+msgid "This list changed on another device. Check it, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -2755,6 +2745,21 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this account and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "Bot access changed. Review which bots can use this server and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This server changed. Review the latest settings and try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
 msgid "This server changed. Reopen it to edit tool access."
 msgstr ""
 
@@ -3612,6 +3617,10 @@ msgid "{botCount, plural, one {Delete {name} and its # bot?} other {Delete {name
 msgstr "{botCount, plural, one {Видалити {name} і його # бота?} few {Видалити {name} і його # боти?} many {Видалити {name} і його # ботів?} other {Видалити {name} і його # бота?}}"
 
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "{botName} drafts replies. You review and send each one."
+msgstr ""
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "{botName} is answering."
 msgstr "{botName} відповідає."
 
@@ -3888,11 +3897,11 @@ msgid "{limit, plural, one {Your invite reward has been used} other {All # invit
 msgstr "{limit, plural, one {Вашу винагороду за запрошення використано} few {Усі # винагороди за запрошення використано} many {Усі # винагород за запрошення використано} other {Усі # винагороди за запрошення використано}}"
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI reached its limit. The next message tries the main AI first."
+msgid "{model} did this bot’s latest work because the main AI had reached its limit."
 msgstr ""
 
 #: packages/i18n/src/bots/backup-in-use.ts
-msgid "{model} answered last time because the main AI was unavailable. The next message tries the main AI first."
+msgid "{model} did this bot’s latest work because the main AI was unavailable."
 msgstr ""
 
 #: apps/web/src/components/teach/SkillDraftCard.tsx
@@ -4065,15 +4074,27 @@ msgstr "комп'ютер {name}"
 msgid "{names} and {last}"
 msgstr "{names} і {last}"
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} and {more} more"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} and {more} more may stop until you reconnect."
 msgstr "{names} і ще {more} можуть зупинитися, доки ви не відновите з'єднання."
 
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} may stop until you choose an AI for them again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/model-disconnect.ts
 msgid "{names} may stop until you reconnect."
 msgstr "{names} можуть зупинитися, доки ви не відновите з'єднання."
+
+#: packages/i18n/src/model-disconnect.ts
+msgid "{names} will use the main AI instead."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
@@ -8544,6 +8565,7 @@ msgid "Choose a different window without private information and share it again.
 msgstr "Виберіть інше вікно без приватної інформації та надайте доступ ще раз."
 
 #: apps/mobile/app/(settings)/models.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/mobile/lib/composer/composer-model.ts
 #: apps/web/src/components/models/FoundModelPicker.tsx
@@ -9538,6 +9560,10 @@ msgstr "Підтвердьте, що рахунок для {0} виставле�
 msgid "Confirm with a passkey"
 msgstr "Підтвердити ключем доступу"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Confirmed changes for {changed} of {total} customers. Check who still needs an answer."
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -9721,6 +9747,7 @@ msgstr "Під'єднати проксі облікових даних"
 msgid "Connect iMessage"
 msgstr "Під'єднати iMessage"
 
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "Connect it"
 msgstr "Підключити"
@@ -11663,6 +11690,7 @@ msgstr "Не вдалося запустити рутину"
 #: apps/web/src/pages/shell/sidebar/use-chat-snooze.ts
 #: apps/web/src/pages/shell/sidebar/use-space-roster.ts
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 #: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Could not save"
@@ -15212,6 +15240,11 @@ msgstr "Не вдалося."
 #: apps/web/src/components/audit/AuditFilters.tsx
 msgid "Failure"
 msgstr "Помилка"
+
+#: apps/mobile/components/models/model-role-settings.tsx
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+msgid "Fallbacks don’t take over by themselves while you use the organization’s AI, only after you switch to your own AI."
+msgstr ""
 
 #: apps/mobile/app/(settings)/feedback/index.tsx
 #: apps/web/src/components/account/FeedbackDialog.tsx
@@ -25476,6 +25509,7 @@ msgid "Set a time for your bot to repeat a task."
 msgstr "Задайте час для регулярного виконання завдання ботом."
 
 #: apps/web/src/pages/model-settings/models-in-use.tsx
+#: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Set by this Space"
 msgstr "Задано цим простором"
 
@@ -26427,6 +26461,10 @@ msgstr ""
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "Частину логінів могло бути збережено. Повторний імпорт файлу їх пропустить."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "Some messages could not be loaded."
+msgstr ""
 
 #: apps/mobile/lib/routines/routine.ts
 #: apps/web/src/pages/routines/RoutineList.tsx
@@ -27548,7 +27586,7 @@ msgstr "Бот може користуватися файлом, але не б�
 msgid "The bot is off and answers no customers. You answer them yourself."
 msgstr ""
 
-#. placeholder {0}: silent.map(nameOf).join(", ")
+#. placeholder {0}: off.map(nameOf).join(", ")
 #: apps/web/src/pages/space/enterprise/Shop.tsx
 msgid "The bot is off only on: {0}."
 msgstr ""
@@ -27561,6 +27599,14 @@ msgstr "Бот створив це зображення для них"
 msgid "The bot makes it once. After that it counts your customers by itself, live, without using AI. The live customer lists show only to you, even if you share the page."
 msgstr ""
 
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "The bot or its connection for {name} was changed, so {botName} does not answer customers there until you turn replies on. Then choose again the customers you answer yourself."
+msgstr ""
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "The bot or its connection was changed, so {botName} does not answer here until replies are turned on. You answer."
+msgstr ""
+
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot ran into a problem and could not answer. Write to them yourself"
 msgstr "У бота виникла проблема, і він не зміг відповісти. Напишіть клієнту самі"
@@ -27568,6 +27614,10 @@ msgstr "У бота виникла проблема, і він не зміг в�
 #: apps/web/src/pages/space/enterprise/shop/today.tsx
 msgid "The bot suggests writing to them later"
 msgstr "Бот пропонує написати їм пізніше"
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "The bot that answered here was archived. Choose another bot below or restore it."
+msgstr ""
 
 #: apps/web/src/pages/space/enterprise/shop/care.tsx
 msgid "The bot writes each reply and notifies you. Nothing goes out until you send it."
@@ -28010,9 +28060,9 @@ msgstr "Цей обліковий запис оновлюється. Спроб�
 msgid "This account is deactivated"
 msgstr "Цей обліковий запис деактивовано"
 
-#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
-msgid "This account is open on Zalo Web somewhere else. Close it there, then reconnect."
-msgstr "Цей обліковий запис відкритий у Zalo Web деінде. Закрийте його там і перепідключіться."
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This account is disconnected. Nobody can reply here."
+msgstr ""
 
 #: apps/web/src/components/billing/enterprise/PhoneTrialDialog.tsx
 msgid "This account or phone number may have already used a free trial."
@@ -28052,6 +28102,14 @@ msgstr "Цю резервну копію не вдалося прочитати.
 msgid "This bot already has a linked chat. Unlink it in Settings first."
 msgstr "Цей бот уже має прив'язаний чат. Спочатку відв'яжіть його в Налаштуваннях."
 
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: its AI isn’t connected, and no main AI can take its place. Connect it again or choose another AI."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot can’t answer: the connection chosen for its AI isn’t available to you. Its AI needs to be chosen again."
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "This bot can't use this item. Change it in the Vault, or dismiss the request."
@@ -28061,6 +28119,11 @@ msgstr "Цей бот не може використати цей елемент
 msgid "This bot has no name. Review it to give it one."
 msgstr "У цього бота немає назви. Перегляньте його, щоб дати назву."
 
+#: apps/mobile/app/(settings)/messaging.tsx
+#: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+msgid "This bot is archived and no longer answers."
+msgstr ""
+
 #: packages/i18n/src/user-error.ts
 msgid "This bot needs access to the app. Ask the person who manages the app to give it access."
 msgstr "Цьому боту потрібен доступ до застосунку. Попросіть адміністратора застосунку надати його."
@@ -28068,6 +28131,14 @@ msgstr "Цьому боту потрібен доступ до застосун�
 #: apps/web/src/pages/shell/computers/computer-view.tsx
 msgid "This bot runs on this computer, not a Linux desktop. Shell and files use your home folder."
 msgstr "Цей бот працює на цьому комп'ютері, а не на робочому столі Linux. Оболонка й файли використовують вашу домашню теку."
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot uses {model} for now because its own AI isn’t connected. Connect it again or choose another AI."
+msgstr ""
+
+#: packages/i18n/src/bots/backup-in-use.ts
+msgid "This bot’s AI needs a new sign-in before it can answer."
+msgstr ""
 
 #: apps/web/src/lib/calls/dictation.ts
 msgid "This browser can't detect when you stop talking. Use Chrome, the desktop app, or hold-to-talk in the composer."
@@ -28164,6 +28235,10 @@ msgstr "Ця розмова задовга для моделі. Повтор н�
 #: apps/web/src/pages/ConversationAsksPage.tsx
 msgid "This conversation isn't available."
 msgstr "Ця розмова недоступна."
+
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
+msgid "This customer chat is no longer available."
+msgstr ""
 
 #. placeholder {0}: pendingDelete.versionCount
 #: apps/web/src/pages/space/Artifacts.tsx
@@ -28628,6 +28703,10 @@ msgid "This week"
 msgstr "Цього тижня"
 
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
+msgid "This Zalo account differs from the saved account or is already connected. Sign in with the original account or choose Connect another Zalo."
+msgstr ""
+
+#: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "This Zalo Bot is already connected to another service. Disconnect it there, then reconnect."
 msgstr "Цей Zalo Bot уже підключено до іншого сервісу. Відключіть його там і підключіть знову."
 
@@ -28774,6 +28853,7 @@ msgstr "Кому:"
 #: apps/web/src/pages/space/Artifacts.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/enterprise/Shop.tsx
+#: apps/web/src/pages/space/enterprise/shop/customer-chats.tsx
 msgid "Today"
 msgstr "Сьогодні"
 
@@ -29176,6 +29256,10 @@ msgstr "Увімкніть доступ адміністратора, щоб н�
 #: apps/web/src/pages/plugins/enterprise/zalo-view.tsx
 msgid "Turn on remote access"
 msgstr "Увімкнути віддалений доступ"
+
+#: apps/web/src/pages/space/enterprise/shop/bot-changed.tsx
+msgid "Turn replies on"
+msgstr ""
 
 #: apps/web/src/pages/plugins/app-purpose.ts
 msgid "Turn software features on and off"
@@ -31292,6 +31376,11 @@ msgstr "Ваш Anthropic"
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "Your apps"
 msgstr "Ваші застосунки"
+
+#: apps/mobile/components/thread/thread-run-error.ts
+#: apps/web/src/pages/shell/composer/composer-model-picker.tsx
+msgid "Your backup AIs changed. Check the button, then try again."
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
