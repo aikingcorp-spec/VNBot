@@ -509,7 +509,10 @@ describe("skill tools", () => {
       ),
     ).toMatchObject({ ok: true });
     expect(routine.prompt).toBe("Use the instructions in the attachment.");
-    expect(publishSpaceChange).not.toHaveBeenCalled();
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "capabilities:user-1",
+      "capabilities",
+    );
   });
 
   it("leaves routines alone when another rename got there first", async () => {

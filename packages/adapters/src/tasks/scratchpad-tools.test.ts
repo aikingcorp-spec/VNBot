@@ -221,7 +221,7 @@ it("limits open work to current bot viewers and private work to its member", asy
   const input = { spaceId: "s", botId: "b" };
   await scratchpadChanged(deps, input);
   expect(publishSpaceChange.mock.calls).toEqual(
-    ["creator", "viewer", "owner"].map((id) => ["member:s:" + id, "scratchpad"]),
+    ["creator", "viewer", "owner"].map((id) => [`member:s:${id}`, "scratchpad"]),
   );
   publishSpaceChange.mockClear();
   bot.conversationMode = "private";
