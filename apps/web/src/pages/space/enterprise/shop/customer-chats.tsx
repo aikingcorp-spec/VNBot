@@ -79,7 +79,19 @@ export function CustomerChats({
     ...queries.messaging.customers.list.queryOptions(),
     refetchOnWindowFocus: "always",
   });
-  const open = chats.data?.find(({ id }) => id === openId);
+  const recent = chats.data?.find(({ id }) => id === openId);
+  const lookup = useQuery({
+    ...queries.messaging.customers.list.queryOptions({
+      input: openId ? { chatId: openId } : undefined,
+    }),
+    enabled: Boolean(openId && chats.isSuccess && !recent),
+    refetchOnWindowFocus: "always",
+  });
+  const open =
+    recent ??
+    (openId && chats.isSuccess && lookup.isSuccess
+      ? lookup.data.find(({ id }) => id === openId)
+      : undefined);
   const nameOf = useChannelNames(channels);
   const all = chats.data ?? [];
   const people = new Map(
@@ -91,7 +103,7 @@ export function CustomerChats({
   const accountLabel = (chat: CustomerChat) =>
     people.size > 1 ? (
       <span className="flex min-w-0 gap-2">
-        <span className="truncate font-medium">{people.get(chat.accountOwner.id)}</span>
+        <span className="truncate font-medium">{chat.accountOwner.name || t`Shop`}</span>
         <span className="truncate">{accountOf(chat)}</span>
       </span>
     ) : (
@@ -122,11 +134,10 @@ export function CustomerChats({
       <section
         className={cn(
           "rk-scroll min-h-0 overflow-y-auto border-e border-border bg-sidebar px-2 py-3",
-          open && "hidden md:block",
+          openId && !chats.isError && "hidden md:block",
         )}
       >
-        {openId ? (
-          // A chat still loading, or gone: on a phone nothing else leads out of here.
+        {openId && chats.isError ? (
           <Button variant="ghost" size="sm" className="mb-2 md:hidden" onClick={() => onOpen()}>
             <ChevronLeft />
             <Trans>Back to customers</Trans>
@@ -276,7 +287,12 @@ export function CustomerChats({
           </>
         )}
       </section>
-      <section className={cn("min-h-0 min-w-0 flex-col", open ? "flex" : "hidden md:flex")}>
+      <section
+        className={cn(
+          "min-h-0 min-w-0 flex-col",
+          openId && !chats.isError ? "flex" : "hidden md:flex",
+        )}
+      >
         {open ? (
           <CustomerThread
             key={open.id}
@@ -289,7 +305,30 @@ export function CustomerChats({
           />
         ) : (
           <div className="grid flex-1 place-items-center p-6 text-body text-muted-foreground">
-            <Trans>Choose a customer to read the chat.</Trans>
+            {openId && !chats.isError ? (
+              <div className="space-y-3">
+                <Button variant="ghost" size="sm" className="md:hidden" onClick={() => onOpen()}>
+                  <ChevronLeft />
+                  <Trans>Back to customers</Trans>
+                </Button>
+                {chats.isPending || lookup.isPending ? (
+                  <Spinner className="size-5" aria-label={t`Loading customers…`} />
+                ) : lookup.isError ? (
+                  <p role="alert">
+                    <Trans>Could not load this chat.</Trans>{" "}
+                    <Button variant="link" size="xs" onClick={() => void lookup.refetch()}>
+                      <Trans>Retry</Trans>
+                    </Button>
+                  </p>
+                ) : (
+                  <p role="status">
+                    <Trans>This customer chat is no longer available.</Trans>
+                  </p>
+                )}
+              </div>
+            ) : (
+              <Trans>Choose a customer to read the chat.</Trans>
+            )}
           </div>
         )}
       </section>

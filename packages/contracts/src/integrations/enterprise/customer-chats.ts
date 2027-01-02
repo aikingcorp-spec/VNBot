@@ -65,7 +65,7 @@ export const CUSTOMER_ABOUT_MAX = 1_000;
 const target = z.object({ chatId: Id });
 
 export const customerChatsRpc = {
-  list: oc.output(z.array(CustomerChatSchema)),
+  list: oc.input(target.optional()).output(z.array(CustomerChatSchema)),
   /** One page of the chat, oldest first; reading the newest page marks the chat read. */
   messages: oc.input(target.extend({ before: z.number().int().nonnegative().optional() })).output(
     z.object({

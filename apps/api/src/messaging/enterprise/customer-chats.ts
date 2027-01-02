@@ -139,7 +139,9 @@ export function customerChatRoutes({ deps, authed }: RouterContext) {
   };
   return {
     ...customerCareRoutes({ deps, authed }),
-    list: customers.list.handler(({ context }) => listCustomerChats(prisma, context.actor)),
+    list: customers.list.handler(({ context, input }) =>
+      listCustomerChats(prisma, context.actor, input?.chatId),
+    ),
     messages: customers.messages.handler(async ({ context, input }) => {
       const chat = await ownChat(prisma, context.actor, input.chatId);
       const { newestSeq, ...page } = await readPage(
