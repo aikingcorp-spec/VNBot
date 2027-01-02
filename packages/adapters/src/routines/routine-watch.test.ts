@@ -242,6 +242,7 @@ describe("tickRoutineWatch", () => {
     Object.assign(tx, leasePrisma);
     const deps = {
       prisma: {
+        user: { findUnique: async () => ({ locale: "en" }) },
         routine: { updateMany, findUnique: async () => ({ id: "routine-1" }) },
         space: {
           findFirst: vi.fn(async () => null),
@@ -360,6 +361,15 @@ describe("tickRoutineWatch", () => {
     );
   });
 
+  it("explains a failed private check in Vietnamese while keeping its original reason", async () => {
+    const { deps, routine, messages } = setup({}, { kind: "command", command: "ls" });
+    Object.assign(deps.prisma, { user: { findUnique: async () => ({ locale: "vi" }) } });
+    await tickRoutineWatch(deps, routine, { ...target, sharedComputerOff: true }, scheduledAt);
+    expect(messages[0]?.blocks).toEqual([
+      { kind: "text", text: expect.stringContaining("máy tính chung") },
+    ]);
+  });
+
   it("posts one chat notice while an MCP event check keeps failing", async () => {
     const { deps, routine, messages } = setup(
       {},
@@ -409,6 +419,8 @@ describe("tickRoutineWatch", () => {
       expect.objectContaining({
         data: {
           active: false,
+          failurePaused: true,
+          failurePausedAt: null,
           nextRunAt: null,
           watchState: {
             outcome: "failed",

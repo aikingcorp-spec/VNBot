@@ -133,8 +133,32 @@ const WORKSPACE = "/home/aiking";
 /** A busy or still-booting computer is tried again this soon, not counted as a failure. */
 const RETRY_AFTER_MS = 60_000;
 const MAX_REMOTE_RETRY_MINUTES = 6 * 60;
-const APP_ACCESS_CATALOGS = {
+const WATCH_CATALOGS = {
   vi: {
+    "The **{name}** routine's {label} check failed: {reason} I'll keep checking.":
+      "Tác vụ **{name}** chưa kiểm tra được {label}. {reason} Tôi sẽ tiếp tục kiểm tra.",
+    "I paused the **{name}** routine because its change check failed: {reason}\n\nReply here and I'll help fix it.":
+      "Tôi đã tạm dừng tác vụ **{name}** vì không kiểm tra được thay đổi. {reason}\n\nHãy trả lời tại đây để tôi giúp bạn khắc phục.",
+    "{name} routine: watching for changes": "Tác vụ {name} đang theo dõi thay đổi.",
+    "{name} routine: no changes": "Tác vụ {name} chưa thấy thay đổi.",
+    restock: "tình trạng còn hàng",
+    "MCP event": "sự kiện từ ứng dụng",
+    HTTPS: "trang web",
+    "The saved MCP event cursor is invalid.":
+      "Không đọc được vị trí đã lưu của lần kiểm tra trước.",
+    "The MCP server is temporarily unavailable.": "Tạm thời chưa kết nối được với ứng dụng.",
+    "This bot's computer is off in private chats.":
+      "Bot không dùng được máy tính chung trong cuộc trò chuyện riêng.",
+    "The change trigger's settings are not valid.": "Hãy kiểm tra lại cách theo dõi thay đổi.",
+    "The routine's conditions cannot be read.": "Không đọc được điều kiện của tác vụ.",
+    "The watched path must stay inside the bot's folder.": "Hãy chọn tệp trong thư mục của bot.",
+    "This command is blocked.": "Lệnh này đã bị chặn.",
+    "This bot has no computer to check.": "Bot chưa có máy tính để kiểm tra.",
+    "No integrations are available to check.": "Chưa có ứng dụng nào được kết nối để kiểm tra.",
+    "Could not look up the integration's tool.": "Không tìm được công cụ trong ứng dụng.",
+    "The original integration is no longer available.":
+      "Kết nối với ứng dụng ban đầu không còn dùng được.",
+    "The installation is unavailable.": "Ứng dụng này không còn dùng được.",
     "This bot needs access to the app. Ask the person who manages the app to give it access.":
       "Bot này chưa được phép dùng ứng dụng. Hãy nhờ người quản lý ứng dụng cấp quyền cho bot này.",
     "I paused the **{name}** routine. {reason}": "Tôi đã tạm dừng tác vụ **{name}**. {reason}",
@@ -632,6 +656,12 @@ export async function tickRoutineWatch(
   target: { threadId: string; botId: string; sharedComputerOff?: boolean },
   scheduledAt: Date,
 ): Promise<RoutineWatchTick> {
+  const ownerLocale = () =>
+    readUserLocale(
+      deps.prisma,
+      routine.memberUserId ?? routine.userId,
+      "routine watch user locale",
+    );
   const watch = parseRoutineWatch(routine.watch);
   const previous = StoredRoutineWatchStateSchema.safeParse(routine.watchState).data;
   const now = new Date();
@@ -681,17 +711,11 @@ export async function tickRoutineWatch(
       watch?.kind === "tool" && !corruptState ? storedRoutineWatchState(routine) : undefined;
     const accessDenied =
       error instanceof RoutineWatchToolFailure && error.message === APP_ACCESS_REFUSAL;
-    const locale = accessDenied
-      ? await readUserLocale(
-          deps.prisma,
-          routine.memberUserId ?? routine.userId,
-          "routine watch user locale",
-        )
-      : undefined;
+    const locale = await ownerLocale();
     const refusal = accessDenied
       ? translateServerCopy(
           locale,
-          APP_ACCESS_CATALOGS,
+          WATCH_CATALOGS,
           "This bot needs access to the app. Ask the person who manages the app to give it access.",
         )
       : undefined;
@@ -745,7 +769,16 @@ export async function tickRoutineWatch(
             spaceId: routine.spaceId,
             ...target,
             role: "system",
-            text: `The **${routine.name}** routine's ${label} check failed: ${error.message} I'll keep checking.`,
+            text: translateServerCopy(
+              locale,
+              WATCH_CATALOGS,
+              "The **{name}** routine's {label} check failed: {reason} I'll keep checking.",
+              {
+                name: routine.name,
+                label: translateServerCopy(locale, WATCH_CATALOGS, label),
+                reason: translateServerCopy(locale, WATCH_CATALOGS, error.message),
+              },
+            ),
           });
         }
       }
@@ -782,11 +815,16 @@ export async function tickRoutineWatch(
         text: refusal
           ? translateServerCopy(
               locale,
-              APP_ACCESS_CATALOGS,
+              WATCH_CATALOGS,
               "I paused the **{name}** routine. {reason}",
               { name: routine.name, reason },
             )
-          : `I paused the **${routine.name}** routine because its change check failed: ${reason}\n\nReply here and I'll help fix it.`,
+          : translateServerCopy(
+              locale,
+              WATCH_CATALOGS,
+              "I paused the **{name}** routine because its change check failed: {reason}\n\nReply here and I'll help fix it.",
+              { name: routine.name, reason: translateServerCopy(locale, WATCH_CATALOGS, reason) },
+            ),
       });
     }
     return { run: false };
@@ -829,10 +867,14 @@ export async function tickRoutineWatch(
       spaceId: routine.spaceId,
       ...target,
       role: "system",
-      text:
+      text: translateServerCopy(
+        await ownerLocale(),
+        WATCH_CATALOGS,
         outcome.state.outcome === "baseline"
-          ? `${routine.name} routine: watching for changes`
-          : `${routine.name} routine: no changes`,
+          ? "{name} routine: watching for changes"
+          : "{name} routine: no changes",
+        { name: routine.name },
+      ),
     });
   }
   await deps.jobs.enqueue(routineWakeupJob(routine.id, nextRunAt));
