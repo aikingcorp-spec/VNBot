@@ -37,8 +37,13 @@ export function accountDeletionHooks(
   const seatsAfterDeletion = new Map<string, string[]>();
   return {
     beforeDeleteUser: async (userId) => {
+      // While the account's rows still say which addresses and hosts are theirs.
+      await logged("remote access release failed", deps.beforeDelete?.(userId));
       // Calendar cleanup and billing run under the Space claims, before tearing down those Spaces.
-      await deleteAccountContent({ ...spaceDeletion, events: deps.events, billing }, userId);
+      await deleteAccountContent(
+        { ...spaceDeletion, events: deps.events, billing, remoteRegistry: deps.remoteRegistry?.() },
+        userId,
+      );
       await removePiUserSessions(dataDir, userId);
       await logged("push token removal failed", pushTokens.remove(userId));
       // Before the rows go with the account, so its phones' cards end too.

@@ -1,10 +1,23 @@
 import { hasActiveComputerControl } from "@rakazo/adapters";
 import { openScreenCapability, SCREEN_TARGET_ENDPOINT } from "@rakazo/core/node/screen-capability";
 import { secretEquals } from "@rakazo/core/node/secret-equals";
-import type { PrismaClient } from "@rakazo/db";
-import { computerServesBot, runAsSystem } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
+import { computerServesBot, runAsSystem, visibleBotWhere } from "@rakazo/db";
 import type { Hono } from "hono";
 import { requestBodyLimit } from "../http/request-body-limit.js";
+
+/** The computer of a bot this person may still see, in a Space they still belong to. */
+function stillReaches(userId: string, botId: string): Prisma.ComputerWhereInput {
+  const member = (role?: string) => ({
+    space: { memberships: { some: { userId, ...(role && { role }) } } },
+  });
+  return {
+    OR: [
+      member("owner"),
+      { AND: [member(), computerServesBot(botId, visibleBotWhere(userId, false))] },
+    ],
+  };
+}
 
 export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: string) {
   app.post(SCREEN_TARGET_ENDPOINT, requestBodyLimit(16 * 1024), async (c) => {
@@ -32,6 +45,8 @@ export function mountScreenTarget(app: Hono, prisma: PrismaClient, secret: strin
                 { bots: { some: { id: scope.botId, conversationMode: { not: "private" } } } },
               ],
             },
+            // Leaving the Space, or losing the bot, ends the links a person already holds.
+            ...(scope.viewerId ? [stillReaches(scope.viewerId, scope.botId)] : []),
           ],
         },
         select: {

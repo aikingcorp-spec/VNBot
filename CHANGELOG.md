@@ -14,6 +14,8 @@ Các thay đổi người dùng thấy được, theo từng bản phát hành. 
 - **Kết nối ứng dụng dễ hơn:** ứng dụng đã biết sẵn, như Intercom hay Stripe, chỉ cần bấm đăng nhập. Địa chỉ và kiểu xác thực nằm trong **Nâng cao**. Trước đó bấm vào là ra ngay form máy chủ MCP.
 - **Tích hợp bằng tiếng Việt:** gần 60 ứng dụng có thêm dòng mô tả tiếng Việt, cả khi tìm kiếm.
 - **Không gian đầu tiên** hiện tên Cá nhân thay vì Personal.
+- **Xóa tài khoản** gỡ luôn địa chỉ mở từ xa và quyền vào máy người khác đã chia sẻ.
+- **Rời Không gian** thì liên kết xem màn hình bot đang mở cũng tắt theo.
 - Cập nhật ba thư viện có lỗi bảo mật mức cao.
 - **Chief tạo được bot:** với tài khoản mới, nhờ Chief tạo bot, lập nhóm hay chỉnh bot khác thì Chief làm được. Trước đó Chief không có công cụ này nên chỉ trả lời suông.
 - **Ứng dụng máy tính:** bấm **Đổi máy chủ** rồi đổi ý thì có nút **Quay lại** (hoặc phím Esc) để về máy chủ đang dùng. Trước đây chỗ đó chỉ có nút Thoát, bấm là tắt cả VNBot.

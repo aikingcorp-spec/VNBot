@@ -1849,12 +1849,26 @@ describePostgres("organizations (PostgreSQL)", () => {
       seats: 2,
     });
 
+    const released = vi.fn(async () => undefined);
+    const revokeMember = vi.fn(async () => undefined);
+    await system.account.create({
+      data: {
+        id: `${ada.userId}-identity`,
+        accountId: `${ada.userId}-subject`,
+        providerId: "verified-identity",
+        scope: "remote-subject",
+        userId: ada.userId,
+        updatedAt: new Date(),
+      },
+    });
     const hooks = accountDeletionHooks({
       spaceDeletion: deps() as Parameters<typeof accountDeletionHooks>[0]["spaceDeletion"],
       events: createThreadEvents(system),
       billing,
       pushTokens: new PrismaPushTokenStore(system, "fixture-encryption-key-for-push-token-store"),
       workActivities: undefined,
+      beforeDelete: released,
+      remoteRegistry: () => ({ revokeMember }),
     });
     await runAsSystem("delete a co-owner account", async () => {
       await hooks.beforeDeleteUser(ada.userId);
@@ -1864,6 +1878,9 @@ describePostgres("organizations (PostgreSQL)", () => {
       });
       await hooks.afterDeleteUser(ada.userId);
     });
+    // Their remote address and their place on other people's computers go with the account.
+    expect(released).toHaveBeenCalledWith(ada.userId);
+    expect(revokeMember).toHaveBeenCalledWith("remote-subject");
 
     await expect(emulator.getCustomerSubscription(customerId)).resolves.toMatchObject({
       status: "active",
