@@ -39,7 +39,9 @@ import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   advisoryLock,
   assertBotChatOpen,
+  canViewBotRecord,
   IsolationError,
+  isOwnerRole,
   isPrivateBot,
   RoutineGroupPost,
   readJsonColumn,
@@ -278,18 +280,36 @@ export async function routineViews(
       if (typeof userId === "string" && userId) botOwners.set(botId, userId);
     }
   }
+  const restricted = new Map<
+    string,
+    { userId: string; access: string; members: { userId: string }[] }
+  >();
   const privateBots = new Set<string>();
   const missingBotIds = [
     ...new Set(
-      rows.filter((row) => row.memberUserId || !botOwners.has(row.botId)).map((row) => row.botId),
+      rows
+        .filter(
+          (row) => row.memberUserId || row.userId !== actor.userId || !botOwners.has(row.botId),
+        )
+        .map((row) => row.botId),
     ),
   ];
   if (missingBotIds.length > 0 && typeof prisma.bot?.findMany === "function") {
     const bots = await prisma.bot.findMany({
       where: { spaceId: actor.spaceId, id: { in: missingBotIds } },
-      select: { id: true, userId: true, conversationMode: true },
+      select: {
+        id: true,
+        userId: true,
+        conversationMode: true,
+        access: true,
+        members: {
+          where: { userId: { in: [...new Set(rows.map((row) => row.userId))] } },
+          select: { userId: true },
+        },
+      },
     });
     for (const bot of bots) {
+      if (bot.access === "selected") restricted.set(bot.id, bot);
       if (isPrivateBot(bot)) privateBots.add(bot.id);
       if (typeof bot.userId === "string" && bot.userId) botOwners.set(bot.id, bot.userId);
     }
@@ -299,6 +319,7 @@ export async function routineViews(
     where: { spaceId: actor.spaceId, userId: { in: [...new Set(rows.map((row) => row.userId))] } },
     select: {
       userId: true,
+      role: true,
       member: { select: { user: { select: { name: true, email: true } } } },
     },
   });
@@ -309,11 +330,26 @@ export async function routineViews(
       user.name.toLowerCase().includes(user.email.toLowerCase()) ? "" : user.name,
     ]),
   );
+  const spaceOwners = new Set(
+    owners.filter((owner) => isOwnerRole(owner.role)).map((owner) => owner.userId),
+  );
   const views = rows.map((row) => {
     const name = names.get(row.userId);
     const botOwner = botOwners.get(row.botId);
+    const bot = restricted.get(row.botId);
+    const lostAccess =
+      bot &&
+      !canViewBotRecord(
+        { ...bot, members: bot.members.filter((member) => member.userId === row.userId) },
+        row.userId,
+        spaceOwners.has(row.userId),
+      );
     const reason: Routine["reason"] =
-      row.memberUserId && !privateBots.has(row.botId) ? "private_chat" : undefined;
+      row.memberUserId && !privateBots.has(row.botId)
+        ? "private_chat"
+        : lostAccess
+          ? "creator_access"
+          : undefined;
     return {
       ...mapRoutine(row),
       reason,

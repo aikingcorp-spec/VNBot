@@ -155,7 +155,7 @@ export const RoutineSchema = z.object({
   crons: z.array(z.string()),
   timezone: z.string(),
   active: z.boolean(),
-  reason: z.enum(["private_chat"]).optional(),
+  reason: z.enum(["private_chat", "creator_access"]).optional(),
   /** The current active run when requested by the routine list. */
   activeRunId: Id.optional(),
   notify: z.boolean(),

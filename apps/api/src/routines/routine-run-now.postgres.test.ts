@@ -106,6 +106,23 @@ describe.skipIf(!enabled)("Run now (API, PostgreSQL)", () => {
     expect(await listed(bob)).toBeUndefined();
   });
 
+  it("resumes showing the shared schedule when its creator regains access", async () => {
+    const nextRunAt = new Date();
+    await system.routine.update({
+      where: { id: routineId },
+      data: { userId: bob, active: true, nextRunAt },
+    });
+    await system.bot.update({ where: { id: botId }, data: { access: "selected" } });
+    try {
+      expect(await listed()).toMatchObject({ reason: "creator_access", nextRunAt: null });
+      await system.botMember.create({ data: { botId, spaceId, userId: bob, role: "user" } });
+      expect((await listed())?.nextRunAt).toBe(nextRunAt.toISOString());
+    } finally {
+      await system.botMember.deleteMany({ where: { botId, userId: bob } });
+      await system.bot.update({ where: { id: botId }, data: { access: "space" } });
+    }
+  });
+
   afterAll(async () => {
     if (!owner) return;
     await system.space.deleteMany({ where: { id: spaceId } });

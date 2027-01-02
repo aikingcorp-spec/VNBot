@@ -34,6 +34,8 @@ export function routineReasonText(reason: Routine["reason"]): string {
   switch (reason) {
     case "private_chat":
       return t`This routine needs a private chat. Switch the bot back to private chats.`;
+    case "creator_access":
+      return t`This routine can’t run. Give its creator access to the bot again.`;
     default:
       return "";
   }
