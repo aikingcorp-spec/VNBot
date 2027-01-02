@@ -612,6 +612,43 @@ it("saves new settings and bot access in one write", async () => {
   ]);
 });
 
+it("checks the selection from the first edit and retries a rename without the conflicting access change", async () => {
+  server = { ...remote, allBots: false };
+  let assigned = true;
+  const read = vi.mocked(rpc).getMockImplementation();
+  vi.mocked(rpc).mockImplementation((async (path: string, ...rest: unknown[]) => {
+    if (path === "mcp/assignments/all")
+      return assigned ? [{ serverId: remote.id, botId: "bot-1" }] : [];
+    if (path === "mcp/servers/save")
+      throw Object.assign(new Error("Access changed"), { code: "CONFLICT" });
+    return read?.(path as never, ...(rest as []));
+  }) as never);
+  await render();
+  await tap("Scout");
+  await type("Name", "New name");
+  assigned = false;
+  const queryKey = formRead(rpcQuery("mcp/assignments/all")).queryKey;
+  await act(async () => {
+    await queryClient.invalidateQueries({ queryKey });
+  });
+  await act(flush);
+  expect(await save()).toBe(true);
+  expect(writes()[0]).toEqual([
+    "mcp/servers/save",
+    expect.objectContaining({
+      expectedAccess: { allBots: false, botIds: ["bot-1"] },
+      access: { allBots: false, botIds: ["bot-1", "bot-2"] },
+    }),
+  ]);
+  expect(container.textContent).not.toContain("Chief✓");
+  expect(container.textContent).not.toContain("Scout✓");
+  expect(await save()).toBe(true);
+  expect(writes()[1]).toEqual([
+    "mcp/servers/update",
+    expect.objectContaining({ config: expect.objectContaining({ name: "New name" }) }),
+  ]);
+});
+
 it("waits for the server list to be read again before deciding the server is gone", async () => {
   const list = deferred<unknown[]>();
   const read = vi.mocked(rpc).getMockImplementation();
