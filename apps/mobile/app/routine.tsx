@@ -198,8 +198,15 @@ function RoutineView({
   const { t } = useLingui();
   const dateLocale = useDateLocale();
   const router = useRouter();
+  const openHistory = () =>
+    router.push({ pathname: "/routine-runs", params: { routineId: routine.id, botName } });
   const testRun = useSave({
     save: (_, send) => send("routines/testRun", { routineId: routine.id }),
+    onSaved: () =>
+      Alert.alert(t`Routine queued`, undefined, [
+        { text: t`Close`, style: "cancel" },
+        { text: t`View run history`, onPress: openHistory },
+      ]),
     onFailed: (cause) => Alert.alert(t`Could not run routine`, errorText(cause, t`Try again.`)),
   });
   const triggers = routineTriggerRows(routine, deviceTimeZone());
@@ -327,9 +334,7 @@ function RoutineView({
           accessibilityRole="button"
           title={t`Run history`}
           chevron="right"
-          onPress={() =>
-            router.push({ pathname: "/routine-runs", params: { routineId: routine.id, botName } })
-          }
+          onPress={openHistory}
         />
         {showConversation ? (
           <SettingsRow
