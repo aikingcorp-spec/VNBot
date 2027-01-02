@@ -398,6 +398,10 @@ describe.skipIf(!enabled)("what a shop lets its bot do for customers (PostgreSQL
       summary: "Bớt đi em",
       customer: "Lan",
     });
+    const publishSpaceChange = vi.fn(async () => {});
+    await customerActionDue({ prisma, events: { ...events, publishSpaceChange } }, held!.id);
+    expect(publishSpaceChange).toHaveBeenCalledWith(owner.actor.spaceId, "integrations");
+    expect(sent).toHaveLength(1);
     const done = await owner.customers.decide({
       actionId: held!.id,
       send: true,

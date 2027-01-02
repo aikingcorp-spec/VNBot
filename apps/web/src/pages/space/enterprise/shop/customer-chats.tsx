@@ -48,7 +48,6 @@ import { ZaloIcon } from "../../../plugins/enterprise/zalo-view";
 import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
 import { customerUploadMaxBytes } from "./customer-attachment-limit";
-
 import { decideCustomers, whoAnswers } from "./shop-status";
 
 /** What the owner is writing to one customer; the same nonce never sends twice. */
@@ -453,6 +452,7 @@ function CustomerThread({
       }),
       initialPageParam: undefined as number | undefined,
       getNextPageParam: (page) => page.olderCursor ?? undefined,
+      refetchOnWindowFocus: "always",
       // A slow send settles without a new message to announce it.
       refetchInterval: ({ state }) =>
         state.data?.pages[0]?.messages.some(({ delivery }) => delivery === "sending")
@@ -472,14 +472,6 @@ function CustomerThread({
   useLayoutEffect(() => {
     if (newest) end.current?.scrollIntoView({ block: "end" });
   }, [newest]);
-  // A new message re-reads the open page, which also marks it read.
-  const { refetch, isPending } = pages;
-  const seen = useRef(chat.updatedAt);
-  useLayoutEffect(() => {
-    if (isPending || seen.current === chat.updatedAt) return;
-    seen.current = chat.updatedAt;
-    void refetch();
-  }, [chat.updatedAt, isPending, refetch]);
 
   return (
     <>
@@ -547,7 +539,7 @@ function CustomerThread({
         ) : pages.isError ? (
           <p role="alert" className="text-body text-muted-foreground">
             <Trans>Could not load this chat.</Trans>{" "}
-            <Button variant="link" size="xs" onClick={() => void refetch()}>
+            <Button variant="link" size="xs" onClick={() => void pages.refetch()}>
               <Trans>Retry</Trans>
             </Button>
           </p>

@@ -637,10 +637,11 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
     });
     let deliver!: (event: MessagingInboundMessage) => Promise<void>;
     const chat = teamChat();
+    const publishSpaceChange = vi.fn(async () => {});
     const runtime = await startMessagingRuntime({
       app: new Hono(),
       prisma: system,
-      events: events as never,
+      events: { ...events, publishSpaceChange } as never,
       jobs: graphile,
       sandbox: {} as never,
       secrets: {} as never,
@@ -726,7 +727,9 @@ describePostgres("team chat engagement through Graphile jobs (PostgreSQL)", () =
       data: { channelPaused: true },
     });
     await system.messagingIdentity.update({ where: { id: link.id }, data: { botId } });
+    publishSpaceChange.mockClear();
     await deliver(business("conn-1", "222:23"));
+    expect(publishSpaceChange).toHaveBeenCalledWith(spaceId, "integrations");
     const moved = { provider, workspaceId: `biz:conn-1:${botId}` };
     expect(await customerCare(system, moved)).toMatchObject({
       replies: "review",

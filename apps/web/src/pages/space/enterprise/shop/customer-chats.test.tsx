@@ -4,6 +4,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type { CustomerChat, CustomerMessage } from "@rakazo/contracts";
 import { flush } from "@rakazo/core/test-async";
+import { notifyManager } from "@tanstack/react-query";
 import { act } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
@@ -15,6 +16,7 @@ it("shows a new customer message in an open linked chat outside the recent list"
   i18n.load("en", {});
   i18n.activate("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  notifyManager.setNotifyFunction((notify) => act(notify));
   const scroll = HTMLElement.prototype.scrollIntoView;
   HTMLElement.prototype.scrollIntoView = () => {};
   const createdAt = "2026-01-01T10:00:00.000Z";
@@ -105,6 +107,7 @@ it("shows a new customer message in an open linked chat outside the recent list"
   } finally {
     await act(async () => root.unmount());
     root.queryClient.clear();
+    notifyManager.setNotifyFunction((notify) => notify());
     HTMLElement.prototype.scrollIntoView = scroll;
     vi.unstubAllGlobals();
   }
