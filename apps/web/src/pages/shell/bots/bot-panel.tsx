@@ -37,7 +37,6 @@ import { ComputerHomeVersions } from "../../../components/computers/ComputerHome
 import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { PagesList } from "../../../components/pages/PagesList";
 import { botProfilePatch } from "../../../lib/bots/bot-profile-patch";
-import { useBotModelInUse } from "../../../lib/bots/use-bot-model-in-use";
 import { offerComposerText } from "../../../lib/composer/composer-draft";
 import { downloadArtifactBytes } from "../../../lib/pages/artifact-open";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
@@ -270,7 +269,7 @@ export function BotSettings({
   const voices = useQuery({ ...queries.voice.voices.queryOptions({ input: {} }), ...refresh }).data;
   const credentialsQuery = useQuery({ ...queries.models.credentials.queryOptions(), ...refresh });
   const catalogQuery = useQuery({ ...queries.models.list.queryOptions(), ...refresh });
-  const backup = useBotModelInUse(bot);
+  const backup = useQuery(queries.bots.backupInUse.queryOptions({ input: { botId: bot.id } })).data;
   const canShare = useQuery(queries.botShares.canCreate.queryOptions()).data;
   const meQuery = useQuery({ ...queries.me.queryOptions(), ...refresh });
   const credentials = credentialsQuery.data ?? NO_CREDENTIALS;
@@ -352,7 +351,7 @@ export function BotSettings({
     defaultThinkingLevel,
     pickedModelKey,
     savedThinkingLevel,
-    unavailable: modelUnavailable,
+    issue,
   } = botModelState({
     credentials,
     catalog: localizedCatalog,
@@ -367,7 +366,7 @@ export function BotSettings({
   const modelNote =
     lockedModel || modelKey !== botModelKey(bot)
       ? undefined
-      : botModelNote({ unavailable: modelUnavailable, backup, catalog: localizedCatalog });
+      : botModelNote({ issue, backup, catalog: localizedCatalog });
 
   async function executeSave(
     patchOverrides?: BotSettingsPatch & { baseDisabledBuiltinTools?: string[] },

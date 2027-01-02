@@ -87,7 +87,14 @@ type SpaceDefault = {
   defaultProvider: string | null;
   defaultModel: string | null;
   defaultCredentialId?: string | null;
+  needsModel?: boolean;
+  unconnectedBotModels?: { provider: string; modelId: string; status: "missing" | "sign_in" }[];
 };
+
+/** Why a bot's saved model is not what answers this person, and the main model that does. */
+export type BotModelIssue =
+  | { kind: "unavailable" | "signIn" | "nothing" }
+  | { kind: "main"; provider: string; modelId: string };
 
 /**
  * A bot's model as its pickers show it: the models it can switch to, its own model as the catalog
@@ -264,10 +271,24 @@ export function botModelState({
   const thinkingLevels: ThinkingLevel[] =
     onLevels.length && defaultThinkingLevel === "off" ? ["off", ...onLevels] : onLevels;
 
-  const signInRequired =
-    !unavailable &&
-    selectedModel !== null &&
-    connectionForModelChoice(credentials, selectedModel)?.reconnectRequired === true;
+  const own = selectedModel && connectionForModelChoice(credentials, selectedModel);
+  const unconnected = stored?.credentialId
+    ? undefined
+    : me?.unconnectedBotModels?.find(
+        (item) => modelOptionKey(item.provider, item.modelId) === modelKey,
+      );
+  const mainRuns =
+    !me?.needsModel &&
+    !credentials.find((item) => item.id === me?.defaultCredentialId)?.reconnectRequired;
+  const issue: BotModelIssue | undefined = unavailable
+    ? { kind: "unavailable" }
+    : own?.reconnectRequired || unconnected?.status === "sign_in"
+      ? { kind: "signIn" }
+      : !unconnected
+        ? undefined
+        : mainRuns && me?.defaultProvider && me.defaultModel
+          ? { kind: "main", provider: me.defaultProvider, modelId: me.defaultModel }
+          : { kind: "nothing" };
   const selectedRow = connected.find((choice) => choice.key === selectedRowKey);
   const pinnedRowKey =
     selectedModel?.credentialId &&
@@ -300,8 +321,8 @@ export function botModelState({
     choices,
     /** The saved connection is not this person's to use, so no row is in use until one is picked. */
     unavailable,
-    /** The bot's own model runs on a connection that has to be signed in to again. */
-    signInRequired,
+    /** Set when the bot's own model cannot answer now. A model the Space locks comes before it. */
+    issue,
     /** Local CLI providers the server offers that have not been connected yet. */
     connectableCliProviders,
     /** The model key to save for a pick: "" for the Space default's, so the bot keeps following it. */

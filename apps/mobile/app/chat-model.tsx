@@ -24,8 +24,6 @@ export default function ChatModelScreen() {
   const me = useScreenQuery(rpcQuery("me"));
   const catalog = useScreenQuery(rpcQuery("models/list"));
   const credentials = useScreenQuery(rpcQuery("models/credentials"));
-  const backupRead = rpcQuery("bots/backupInUse", { botId });
-  const inUse = useScreenQuery(backupRead).data;
   const save = useSave({
     // A model pick also resets thinking unless restoring a previous model; a thinking pick sends only the level.
     save: (
@@ -43,7 +41,7 @@ export default function ChatModelScreen() {
           : { ...botModelPick(patch.modelKey), thinkingLevel: patch.thinkingLevel }),
       }),
     // The chat's chip and the bot's settings read the bot again.
-    stale: [botRead.queryKey, backupRead.queryKey],
+    stale: [botRead.queryKey],
     onSaved: (_updated, patch) => {
       const restore = patch.undo;
       if (!restore) return;
@@ -85,14 +83,10 @@ export default function ChatModelScreen() {
   const connectable = Boolean(state?.nothingConnected);
   // A connection this person cannot use cannot be put back, so leaving it offers no undo.
   const cacheWarm = !state?.unavailable && hasWarmPromptCache(lastReplyAt, state?.selectedProvider);
-  const note =
-    state && pendingKey === undefined
-      ? botModelNote({
-          unavailable: state.unavailable,
-          backup: inUse?.reason === "disconnected" ? inUse : undefined,
-          catalog: catalog.data?.map(localizeModelEntry) ?? [],
-        })
-      : undefined;
+  const note = botModelNote({
+    issue: state?.issue,
+    catalog: catalog.data?.map(localizeModelEntry) ?? [],
+  });
 
   return (
     <ModelPickerList

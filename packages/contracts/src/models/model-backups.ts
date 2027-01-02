@@ -451,10 +451,10 @@ export function sameBackupChoices(left: ModelBackupChoice[], right: ModelBackupC
   );
 }
 
-/** What answers in place of a bot's own model: a backup in its latest work, or the main model now. */
+/** The backup that did a bot's latest work, and why the main model did not. */
 export const BackupInUseSchema = z.object({
   provider: z.string(),
   modelId: z.string(),
-  reason: z.enum(["limit", "unavailable", "disconnected"]),
+  reason: z.enum(["limit", "unavailable"]),
 });
 export type BackupInUse = z.infer<typeof BackupInUseSchema>;

@@ -570,15 +570,15 @@ describe("BotSettings model choices", () => {
   });
 
   it("names the main AI that answers while the bot's own has no connection", async () => {
-    vi.mocked(rpc.bots.backupInUse).mockResolvedValueOnce({
-      provider: "backup",
-      modelId: "main-model",
-      reason: "disconnected",
-    });
+    vi.mocked(rpc.me).mockResolvedValueOnce({
+      defaultProvider: "backup",
+      defaultModel: "main-model",
+      unconnectedBotModels: [{ provider: "example", modelId: "model", status: "missing" }],
+    } as never);
     await render("Billing", { modelProvider: "example", modelId: "model" });
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toBe(
-        "main-model answers for this bot because its own AI isn’t connected. Connect it again or choose another AI.",
+        "This bot uses main-model for now because its own AI isn’t connected. Connect it again or choose another AI.",
       ),
     );
   });

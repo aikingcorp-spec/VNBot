@@ -261,7 +261,7 @@ function BotSettings() {
     lockedModel || !bot || modelKey !== botModelKey(bot)
       ? undefined
       : botModelNote({
-          unavailable: modelState.unavailable,
+          issue: modelState.issue,
           backup,
           catalog: catalog.map(localizeModelEntry),
         });

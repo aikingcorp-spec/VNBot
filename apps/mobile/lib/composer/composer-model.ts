@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { BackupInUse, ModelRoleChoice } from "@rakazo/contracts";
+import type { ModelRoleChoice } from "@rakazo/contracts";
 import { memberLimits } from "@rakazo/contracts";
 import type { ModelMark } from "@rakazo/core";
 import { botModelKey, botModelState, fallbackModelOffer, modelMark } from "@rakazo/core";
@@ -67,12 +67,6 @@ export function useComposerModel(
     enabled:
       enabled && offerBackup && bot?.canEdit !== false && !!policy && !memberLimits(policy).model,
   });
-  // Only a bot with its own model on no fixed connection can be answered by another in its place.
-  const inUse = useScreenQuery(rpcQuery("bots/backupInUse", { botId: botId ?? "" }), {
-    enabled:
-      enabled &&
-      Boolean(bot?.modelProvider && !bot.modelCredentialId && !bot.modelConnectionUnavailable),
-  }).data;
   if (
     !policy ||
     memberLimits(policy).model ||
@@ -84,7 +78,7 @@ export function useComposerModel(
     !credentials
   )
     return undefined;
-  const chip = composerModelChip(bot, me, catalog, credentials, inUse);
+  const chip = composerModelChip(bot, me, catalog, credentials);
   if (!chip) return undefined;
   const offerFrom = (backups: readonly ModelRoleChoice[]) =>
     fallbackModelOffer({
@@ -113,26 +107,21 @@ export function useComposerModel(
   };
 }
 
-/** What the chip says: the name of the model that will answer, and its thinking. */
+/** What the chip says: the name of the model that answers now, and its thinking. */
 export function composerModelChip(
   bot: BotModel,
   me: MobileMe,
   catalog: MobileModel[],
   credentials: MobileModelCredential[],
-  inUse?: BackupInUse | null,
 ): Omit<ComposerModel, "onPress"> | null {
   const modelKey = botModelKey(bot);
   const localizedCatalog = catalog.map(localizeModelEntry);
   const state = botModelState({ credentials, catalog: localizedCatalog, me, modelKey });
-  const standIn = inUse?.reason === "disconnected" ? inUse : undefined;
-  const note = botModelNote({
-    unavailable: state.unavailable,
-    backup: standIn,
-    catalog: localizedCatalog,
-  });
-  if (standIn) {
-    const label = backupModelName(standIn, localizedCatalog);
-    return { label, mark: modelMark({ ...standIn, modelLabel: label }), note };
+  const { issue } = state;
+  const note = botModelNote({ issue, catalog: localizedCatalog });
+  if (issue?.kind === "main") {
+    const label = backupModelName(issue, localizedCatalog);
+    return { label, mark: modelMark({ ...issue, modelLabel: label }), note };
   }
   const level = (bot.thinkingLevel as typeof state.defaultThinkingLevel | null | undefined) ?? null;
   return {

@@ -13,7 +13,7 @@ const catalog = {
 };
 
 /** Whether the main model ran out or could not answer at all, as its failure tells it. */
-export function backupReasonKind(reason: string): Exclude<BackupInUse["reason"], "disconnected"> {
+export function backupReasonKind(reason: string): BackupInUse["reason"] {
   const { kind } = normalizeRunError(reason);
   return kind === "credit" || kind === "spending" || /usage[_ ]limit/i.test(reason)
     ? "limit"

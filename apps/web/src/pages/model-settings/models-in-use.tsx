@@ -1,11 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type {
-  ListedBot,
-  ModelCatalogEntry,
-  Routine,
-  SettingsScope,
-  ThinkingLevel,
-} from "@rakazo/contracts";
+import type { ListedBot, Routine, SettingsScope, ThinkingLevel } from "@rakazo/contracts";
 import {
   backupChoiceKey,
   connectedModelLabel,
@@ -15,7 +9,9 @@ import {
 } from "@rakazo/contracts";
 import {
   botModelConnection,
+  botModelKey,
   botModelSelection,
+  botModelState,
   catalogEntryFor,
   connectedModelChoices,
   connectionForModelChoice,
@@ -42,7 +38,6 @@ import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Notice } from "../../components/Notice";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
-import { useBotModelInUse } from "../../lib/bots/use-bot-model-in-use";
 import { spaceQueries, useSave, useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -135,22 +130,6 @@ const ownModel = (item: {
     ...(credentialId ? { credentialId } : {}),
   };
 };
-
-/** Says when a bot's own model is not what answers; only one missing from the list is asked about. */
-function BotModelNote({ bot, catalog }: { bot: ListedBot; catalog: ModelCatalogEntry[] }) {
-  const unavailable = Boolean(bot.modelConnectionUnavailable);
-  const inUse = useBotModelInUse(bot, !unavailable);
-  const note = botModelNote({
-    unavailable,
-    backup: inUse?.reason === "disconnected" ? inUse : undefined,
-    catalog,
-  });
-  return note ? (
-    <li className="px-3 pb-2.5 text-body-sm text-muted-foreground" data-testid="models-in-use-note">
-      {note}
-    </li>
-  ) : null;
-}
 
 function SpaceModels({
   userId,
@@ -322,6 +301,13 @@ function SpaceModels({
           // Keep missing pins selected so Enter cannot silently switch to the main model.
           const current = botModelSelection(botChoices, credentials, own);
           const savedPin = current && !botKeys.has(modelRoleChoiceKey(current));
+          const { issue } = botModelState({
+            credentials,
+            catalog,
+            me,
+            modelKey: botModelKey(bot),
+          });
+          const note = locked ? undefined : botModelNote({ issue, catalog });
           const botModelLabel = botModel
             ? label(botModel, !own && me.defaultCredentialId === null)
             : t`No model`;
@@ -340,7 +326,14 @@ function SpaceModels({
                 levels={botModel && !locked ? levelsFor(botModel, !own) : []}
                 target={{ botId: bot.id }}
               />
-              {savedPin && !locked ? <BotModelNote bot={bot} catalog={catalog} /> : null}
+              {note ? (
+                <li
+                  className="px-3 pb-2.5 text-body-sm text-muted-foreground"
+                  data-testid="models-in-use-note"
+                >
+                  {note}
+                </li>
+              ) : null}
               {(routinesByBot.get(bot.id) ?? []).map((routine: Routine) => {
                 const routineOwn = ownModel(routine);
                 const routineLabel = routineOwn ? label(routineOwn) : botModelLabel;

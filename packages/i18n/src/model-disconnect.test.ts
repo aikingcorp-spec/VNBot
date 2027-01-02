@@ -50,7 +50,7 @@ describe("modelDisconnectWarning", () => {
         },
       }),
     ).toBe(
-      "Inbox will use the main AI instead if it is still connected, or stop if it isn’t. Digest, Report, Scout and 2 more may stop until you choose an AI for them again.",
+      "Inbox will use the main AI instead. Digest, Report, Scout and 2 more may stop until you choose an AI for them again.",
     );
   });
 

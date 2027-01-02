@@ -760,8 +760,42 @@ describe("botModelState", () => {
       me,
     };
     const state = botModelState({ ...input, modelKey: "acme@a::fast" });
-    expect(state).toMatchObject({ signInRequired: true, shownKey: "acme@a::fast" });
-    expect(botModelState({ ...input, modelKey: "acme@b::fast" }).signInRequired).toBe(false);
+    expect(state).toMatchObject({ issue: { kind: "signIn" }, shownKey: "acme@a::fast" });
+    expect(botModelState({ ...input, modelKey: "acme@b::fast" }).issue).toBeUndefined();
+  });
+
+  it("says what answers for a model with no connection, only while that model is the saved one", () => {
+    const missing = { provider: "gone", modelId: "own", status: "missing" as const };
+    const account = { ...me, defaultCredentialId: "a", unconnectedBotModels: [missing] };
+    const input = {
+      credentials: [{ id: "a", provider: "acme", label: "A" }] as ModelCredential[],
+      catalog,
+      me: account,
+      modelKey: "gone::own",
+    };
+    expect(botModelState(input).issue).toEqual({
+      kind: "main",
+      provider: "acme",
+      modelId: "fast",
+    });
+    expect(botModelState({ ...input, modelKey: "acme::plain" }).issue).toBeUndefined();
+    expect(botModelState({ ...input, modelKey: "" }).issue).toBeUndefined();
+    expect(botModelState({ ...input, me: { ...account, needsModel: true } }).issue).toEqual({
+      kind: "nothing",
+    });
+    // The main model waits for a new sign-in too, so it is not promised.
+    expect(
+      botModelState({
+        ...input,
+        credentials: [{ ...input.credentials[0]!, reconnectRequired: true }],
+      }).issue,
+    ).toEqual({ kind: "nothing" });
+    expect(
+      botModelState({
+        ...input,
+        me: { ...account, unconnectedBotModels: [{ ...missing, status: "sign_in" as const }] },
+      }).issue,
+    ).toEqual({ kind: "signIn" });
   });
 
   it("skips a backup whose sign-in expired instead of moving the bot to it", () => {

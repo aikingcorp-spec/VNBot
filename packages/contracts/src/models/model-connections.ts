@@ -274,9 +274,8 @@ export const ModelDisconnectPreviewSchema = z.object({
   /** Total number of those provider pins, whether or not the preview can name them. */
   usedByTotal: z.number().int().nonnegative(),
   /**
-   * The same bots and routines on a last connection, by what happens to them. Older servers omit it.
-   * A bot that follows its provider falls back to the main model; one on a fixed connection, and a
-   * routine with its own model, stops.
+   * On a last connection, the bots the main model will answer for and what may stop. Whatever keeps
+   * running as it does, such as under a model the Space locks, is in neither. Older servers omit it.
    */
   lastConnection: z
     .object({

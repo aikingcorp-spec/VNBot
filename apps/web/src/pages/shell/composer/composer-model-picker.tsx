@@ -23,7 +23,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
-import { useBotModelInUse } from "../../../lib/bots/use-bot-model-in-use";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
@@ -76,11 +75,6 @@ export function ComposerModelPicker({
   const me = useQuery(queries.me.queryOptions()).data;
   // A model the Space locks is not the chat's to change.
   const locked = Boolean(useMemberLimits().model);
-  // Only a bot with its own model on no fixed connection can be answered by another in its place.
-  const inUse = useBotModelInUse(
-    bot,
-    Boolean(bot.modelProvider && !bot.modelCredentialId && !bot.modelConnectionUnavailable),
-  );
   const onFailed = (error: Error) => toast.error(errorText(error, t`Could not change the model`));
   const pendingUndo = useRef<{ key: string; thinkingLevel: ThinkingLevel | null } | null>(null);
   const restoreModel = useSave({
@@ -162,14 +156,15 @@ export function ComposerModelPicker({
     savedThinkingLevel,
     nothingConnected,
     unavailable,
+    issue,
   } = botModelState({
     credentials,
     catalog: localizedCatalog,
     me,
     modelKey: pendingModel ?? savedKey,
   });
-  // The button names what will answer; the list keeps the bot's own model checked.
-  const standIn = !modelPending && inUse?.reason === "disconnected" ? inUse : undefined;
+  // The button names what answers now; the list keeps the bot's own model checked.
+  const standIn = issue?.kind === "main" ? issue : undefined;
   const standInName = standIn && backupModelName(standIn, localizedCatalog);
   // A new model starts on its default level, so the saved one shows only while the model stays.
   const thinking: ThinkingLevel | null = modelPending
@@ -211,7 +206,7 @@ export function ComposerModelPicker({
       selectedLabel={standInName ?? selectedName}
       mark={standIn ? modelMark({ ...standIn, modelLabel: standInName }) : selectedMark}
       detail={standIn ? undefined : shownThinking}
-      note={botModelNote({ unavailable, backup: standIn, catalog: localizedCatalog })}
+      note={botModelNote({ issue, catalog: localizedCatalog })}
       disabled={busy}
       open={open}
       onOpenChange={onOpenChange}

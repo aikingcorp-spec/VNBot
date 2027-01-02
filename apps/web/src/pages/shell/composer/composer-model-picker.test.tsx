@@ -13,7 +13,7 @@ import type { ComposerModelKeys } from "./composer-model-picker";
 
 vi.mock("../../../lib/query/rpc", () => {
   const rpc = {
-    bots: { backupInUse: vi.fn(async () => null), update: vi.fn(), list: vi.fn(async () => []) },
+    bots: { update: vi.fn(), list: vi.fn(async () => []) },
     models: {
       backups: vi.fn(async () => []),
       credentials: vi.fn(async () => [{ provider: "acme", label: "Acme" }]),
@@ -200,10 +200,10 @@ describe("ComposerModelPicker", () => {
   });
 
   it("names the AI that answers while the bot's own has no connection, and says why", async () => {
-    vi.mocked(rpc.bots.backupInUse).mockResolvedValueOnce({
-      provider: "acme",
-      modelId: "fast",
-      reason: "disconnected",
+    vi.mocked(rpc.me).mockResolvedValueOnce({
+      defaultProvider: "acme",
+      defaultModel: "fast",
+      unconnectedBotModels: [{ provider: "gone", modelId: "own-model", status: "missing" }],
     } as never);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     act(() =>
@@ -220,7 +220,7 @@ describe("ComposerModelPicker", () => {
     );
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="model-note"]')?.textContent).toContain(
-        "Fast answers for this bot because its own AI isn’t connected.",
+        "This bot uses Fast for now because its own AI isn’t connected.",
       ),
     );
     expect(container.querySelector("button")?.getAttribute("aria-label")).toBe("Model: Fast");

@@ -40,9 +40,7 @@ export function modelDisconnectWarning(preview: ModelDisconnectPreview | null): 
   if (preview.lastConnection) {
     const { fallsBack, stops } = preview.lastConnection;
     if (fallsBack.total > 0)
-      parts.push(
-        t`${ph({ names: affectedNames(fallsBack) })} will use the main AI instead if it is still connected, or stop if it isn’t.`,
-      );
+      parts.push(t`${ph({ names: affectedNames(fallsBack) })} will use the main AI instead.`);
     if (stops.total > 0)
       parts.push(
         t`${ph({ names: affectedNames(stops) })} may stop until you choose an AI for them again.`,

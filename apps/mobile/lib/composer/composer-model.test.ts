@@ -47,14 +47,17 @@ describe("composerModelChip", () => {
     expect(
       composerModelChip(
         { modelProvider: "gone", modelId: "own-model", thinkingLevel: "high" },
-        me,
+        {
+          ...me,
+          defaultModel: "smart",
+          unconnectedBotModels: [{ provider: "gone", modelId: "own-model", status: "missing" }],
+        },
         catalog,
         credentials,
-        { provider: "acme", modelId: "smart", reason: "disconnected" },
       ),
     ).toMatchObject({
       label: "Smart",
-      note: expect.stringContaining("Smart answers for this bot"),
+      note: expect.stringContaining("This bot uses Smart for now"),
     });
   });
 
@@ -83,7 +86,7 @@ it("waits for the Space model setting before offering a model change", () => {
     return useComposerModel("bot", profile)?.label ?? null;
   }
   function renderWithPolicy(policy: unknown) {
-    for (const data of [{}, catalog, credentials, policy, undefined, undefined]) {
+    for (const data of [{}, catalog, credentials, policy, undefined]) {
       vi.mocked(useScreenQuery).mockReturnValueOnce({ data } as ReturnType<typeof useScreenQuery>);
     }
     return renderToStaticMarkup(createElement(Chip));
@@ -109,7 +112,6 @@ it("offers a connected backup for an editable bot when the picker is enabled", (
         { provider: "acme", modelId: "fast" },
         { provider: "acme", modelId: "smart" },
       ],
-      null,
     ]) {
       vi.mocked(useScreenQuery).mockReturnValueOnce({ data, isFetching } as ReturnType<
         typeof useScreenQuery
