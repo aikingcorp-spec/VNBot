@@ -502,7 +502,8 @@ it("sends only the opened revision on rename after a bot is revoked and refreshe
       await client.invalidateQueries();
     });
     const endpoint = "https://new.example.test/mcp";
-    mocks.list.mockResolvedValue([{ ...original, endpoint, revision: 2 }]);
+    const refreshed = deferred<(typeof original)[]>();
+    mocks.list.mockReturnValueOnce(refreshed.promise);
     await act(async () => {
       const name = host.querySelector("#mcp-name")!;
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
@@ -517,6 +518,8 @@ it("sends only the opened revision on rename after a bot is revoked and refreshe
       expectedRevision: 1,
       config: expect.objectContaining({ name: "Renamed" }),
     });
+    expect(host.querySelector<HTMLInputElement>("#mcp-name")?.value).toBe("Renamed");
+    await act(async () => refreshed.resolve([{ ...original, endpoint, revision: 2 }]));
     await vi.waitFor(() => expect(host.querySelector("#mcp-name")).toBeNull());
     await clickToolButton(host, "Edit");
     await vi.waitFor(() =>

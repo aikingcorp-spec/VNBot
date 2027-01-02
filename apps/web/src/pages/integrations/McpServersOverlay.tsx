@@ -347,8 +347,8 @@ export function McpServersOverlay({
         void testServer(created, false);
     } catch (err) {
       if (editing && errorCode(err) === "CONFLICT") {
-        resetForm();
         await Promise.allSettled([refresh()]);
+        resetForm();
       }
       setError(errorDetails(err, editing ? t`Could not save` : t`Could not add MCP server`));
     } finally {
