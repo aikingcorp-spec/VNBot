@@ -3,11 +3,7 @@ import { captureScreenshot } from "../helpers/helpers";
 
 test("directs mixed Arabic-English text by its majority script", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1080, height: 1020 });
-  // Reuse the gallery document, loading only this test's fixture.
-  await page.route("**/e2e/fixtures/gallery.tsx*", (route) =>
-    route.continue({ url: route.request().url().replace("/gallery.tsx", "/mixed-arabic.tsx") }),
-  );
-  await page.goto("/e2e/fixtures/gallery.html");
+  await page.goto("/e2e/fixtures/mixed-arabic.html");
 
   const card = page.getByTestId("question-card");
   await expect(card.getByText("أعمل إيه بخصوص صفحة رواق؟", { exact: true })).toBeVisible();
