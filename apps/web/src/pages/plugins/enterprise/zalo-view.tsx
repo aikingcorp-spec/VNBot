@@ -195,7 +195,7 @@ function useZaloError(): (error: ZaloError) => string {
     invalid_credentials: t`Zalo did not accept this code. Copy it again, or get a new one: a newer code may have replaced it.`,
     webhook_in_use: t`This Zalo Bot is already connected to another service. Disconnect it there, then reconnect.`,
     login_required: t`Zalo signed this account out. Connect it again.`,
-    account_in_use: t`This account is open on Zalo Web somewhere else. Close it there, then reconnect.`,
+    account_in_use: t`This Zalo account differs from the saved account or is already connected. Sign in with the original account or choose Connect another Zalo.`,
     rate_limited: t`Zalo is asking the bot to slow down. It goes on by itself in a while.`,
     quota_exceeded: t`This month's Zalo messages are used up.`,
     outside_free_window: t`The customer last wrote more than 48 hours ago. The bot stopped, because Zalo would charge for this message.`,
