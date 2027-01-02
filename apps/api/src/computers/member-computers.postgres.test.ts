@@ -218,8 +218,9 @@ describe.skipIf(!enabled)("each member's own computer with a private bot (Postgr
     mountScreenTarget(proxy, db, secret);
     const bobs = (await memberComputer(bob))!;
     const { screenGeneration } = await system.bot.findUniqueOrThrow({ where: { id: botId } });
-    const open = (computerId: string, computerGeneration: number) => {
+    const open = (computerId: string, computerGeneration: number, viewerId?: string) => {
       const scope = {
+        viewerId,
         botId,
         computerId,
         botGeneration: screenGeneration,
@@ -236,6 +237,9 @@ describe.skipIf(!enabled)("each member's own computer with a private bot (Postgr
     expect((await open(bobs.id, bobs.screenGeneration)).status).toBe(200);
     const linked = await system.computer.findUniqueOrThrow({ where: { id: botComputerId } });
     expect((await open(botComputerId, linked.screenGeneration)).status).toBe(403);
+    // A link stops with its holder's access, not only with the screen.
+    expect((await open(bobs.id, bobs.screenGeneration, bob)).status).toBe(200);
+    expect((await open(bobs.id, bobs.screenGeneration, "left-the-space")).status).toBe(403);
   });
 
   it("holds only the teacher's own chat while they teach on their own computer", async () => {
