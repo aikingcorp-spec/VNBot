@@ -673,7 +673,10 @@ export function accountRoutes(ctx: RouterContext) {
           scopes.get(accountPreferencesChangesScope(userId))?.add("memory");
           local.delete("deploymentModel");
           local.delete("botTemplates");
-          scopes.set(deploymentModelChangesScope, new Set(["deploymentModel", "botTemplates"]));
+          scopes.set(
+            deploymentModelChangesScope,
+            new Set(["deploymentModel", "botTemplates", "messaging"]),
+          );
         }
 
         const changes = async function* (signal: AbortSignal) {

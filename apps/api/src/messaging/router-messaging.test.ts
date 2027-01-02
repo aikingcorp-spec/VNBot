@@ -417,6 +417,7 @@ describe("messaging.status", () => {
       personalLinq: {},
       deploymentMessagingSettings: {
         providers: () => ["slack", "teams", "telegram", "linq", "whatsapp"],
+        remove: vi.fn(),
         loadAll: async () => new Map(),
       },
     });
@@ -449,8 +450,16 @@ describe("messaging.status", () => {
       });
       expect(response.status).toBe(403);
     }
+    expect(deps.events.publishSpaceChange).not.toHaveBeenCalled();
     deps.env.adminEmails = [actor.email];
     expect((await list()).status).toBe(200);
+    expect(
+      (await call(handler, actor, "messaging/deployment/remove", { provider: "teams" })).status,
+    ).toBe(200);
+    expect(deps.events.publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "deployment:model",
+      "messaging",
+    );
   });
 
   it("reports enablement, providers, line addresses, and the caller's linked identities", async () => {

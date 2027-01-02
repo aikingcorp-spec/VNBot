@@ -11,6 +11,7 @@ import {
   channelMembersChanged,
   connectionChanged,
   crossSpaceCommunicationAllowed,
+  deploymentModelChangesScope,
   formatMessagingLinkCode,
   isPrivateBot,
   issueMessagingLinkCode,
@@ -70,6 +71,8 @@ async function requireMessagingAccess(deps: RouterContext["deps"], userId: strin
 
 export function messagingRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
+  const appsChanged = () =>
+    deps.events?.publishSpaceChange?.(deploymentModelChangesScope, "messaging");
   return {
     messaging: {
       zalo: zaloRoutes(ctx),
@@ -122,15 +125,19 @@ export function messagingRoutes(ctx: RouterContext) {
         }),
         set: authed.messaging.configuration.set.handler(async ({ context, input }) => {
           if (!deps.messagingConfiguration) throw new MessagingFeatureUnavailableError();
-          return deps.messagingConfiguration
+          const result = await deps.messagingConfiguration
             .set(context.actor.userId, input.connectionId, input.credential)
             .catch(messagingConfigurationError);
+          await appsChanged();
+          return result;
         }),
         remove: authed.messaging.configuration.remove.handler(async ({ context, input }) => {
           if (!deps.messagingConfiguration) throw new MessagingFeatureUnavailableError();
-          return deps.messagingConfiguration
+          const result = await deps.messagingConfiguration
             .remove(context.actor.userId, input.connectionId)
             .catch(messagingConfigurationError);
+          await appsChanged();
+          return result;
         }),
       },
       status: authed.messaging.status.handler(async ({ context, input }) => {
@@ -720,6 +727,7 @@ export function messagingRoutes(ctx: RouterContext) {
             }
             throw error;
           }
+          await appsChanged();
           await deps.messaging?.resolveProviders?.();
           return {
             provider: summary.provider,
@@ -748,6 +756,7 @@ export function messagingRoutes(ctx: RouterContext) {
             adapterCtx,
             deps.jobs,
           );
+          await appsChanged();
           await deps.messaging?.resolveProviders?.();
           return {
             provider: summary.provider,
@@ -766,6 +775,7 @@ export function messagingRoutes(ctx: RouterContext) {
             throw new ClientError("BAD_REQUEST", "Unknown messaging provider");
           }
           await deps.deploymentMessagingSettings.remove(input.provider, deps.jobs);
+          await appsChanged();
           await deps.messaging?.resolveProviders?.();
           return { ok: true as const };
         }),
