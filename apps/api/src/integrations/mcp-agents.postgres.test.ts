@@ -22,7 +22,7 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
   const teammateId = `mcp-agents-teammate-${suffix}`;
   const teammateBotId = `mcp-agents-teammate-bot-${suffix}`;
   const otherSpaceBotId = `mcp-agents-other-space-bot-${suffix}`;
-  const client = () =>
+  const client = (viewer = actor) =>
     createRouterClient(
       createRouter({
         prisma,
@@ -34,7 +34,7 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
         env: { webOrigin: "http://localhost:5173", defaultProvider: "fake", defaultModel: "fake" },
         dataDir: "/tmp/mcp-agents-db-test",
       } as unknown as RouterDeps),
-      { context: { actor } },
+      { context: { actor: viewer } },
     );
   const asActor = (fn: () => Promise<void>) => () => runAsTenant(actor, fn);
 
@@ -208,6 +208,78 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
       expect(chosen.assignments.map((row) => row.botId)).toEqual([teammateBotId]);
     }),
   );
+
+  it("removes a visible bot without exposing or removing a teammate’s newly hidden assignment", async () => {
+    const member = { ...actor, userId: teammateId, email: "member@example.test" };
+    await runAsSystem("add a regular member", async () => {
+      await prisma.member.create({
+        data: {
+          id: randomUUID(),
+          organizationId,
+          userId: teammateId,
+          role: "member",
+          createdAt: new Date(),
+        },
+      });
+      await prisma.spaceMember.createMany({
+        skipDuplicates: true,
+        data: [
+          {
+            id: randomUUID(),
+            spaceId: actor.spaceId,
+            organizationId,
+            userId: teammateId,
+            role: "member",
+            createdAt: new Date(),
+          },
+        ],
+      });
+    });
+    await runAsTenant(member, async () => {
+      const hidden = randomUUID();
+      await runAsSystem("create a teammate’s bot", () =>
+        prisma.bot.create({
+          data: {
+            id: hidden,
+            userId: actor.userId,
+            spaceId: actor.spaceId,
+            name: "Team",
+            color: "blue",
+          },
+        }),
+      );
+      const api = client(member).mcp;
+      const { id } = await api.servers.createForBots({
+        config: {
+          transport: "streamable_http",
+          slug: "visible-only",
+          name: "Visible only",
+          endpoint: "https://visible.example.test/mcp",
+          headers: {},
+          enabled: true,
+        },
+        botIds: [hidden, teammateBotId],
+      });
+      await runAsSystem("limit bot membership", () =>
+        prisma.bot.update({ where: { id: hidden }, data: { access: "selected" } }),
+      );
+      const listed = async () =>
+        (await api.assignments.all()).filter((row) => row.serverId === id).map((row) => row.botId);
+      expect(await listed()).toEqual([teammateBotId]);
+      const result = await api.servers.agents({
+        id,
+        allBots: false,
+        botIds: [],
+        expectedAccess: { allBots: false, botIds: [teammateBotId] },
+      });
+      expect(result.assignments).toEqual([]);
+      expect(await listed()).toEqual([]);
+      expect(
+        await prisma.botMcpServer.findMany({ where: { serverId: id }, select: { botId: true } }),
+      ).toEqual([{ botId: hidden }]);
+      await api.servers.remove({ id });
+    });
+  });
 
   it(
     "keeps an archived bot's access when the chosen bots change",

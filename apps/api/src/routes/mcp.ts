@@ -43,6 +43,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { assignMcpServer } from "../integrations/assign-mcp-server.js";
+import { visibleConnectionBots } from "../integrations/connection-access.js";
 import {
   checkMcpSignInCard,
   lockApprovalServers,
@@ -147,7 +148,7 @@ export function mcpRoutes(ctx: RouterContext) {
         spaceId: actor.spaceId,
         userId: actor.userId,
         serverId: server.id,
-        bot: { archivedAt: null },
+        bot: await visibleConnectionBots(tx, actor),
       },
       select: { botId: true },
     });
@@ -191,9 +192,10 @@ export function mcpRoutes(ctx: RouterContext) {
       await assertCanChangeBot(tx, actor, bot, { ignorePrivateMode: true });
     }
     const chosen = bots.filter((bot) => !bot.archivedAt).map((bot) => bot.id);
-    // Archived bots are not offered to choose from, so their assignments stay for a restore.
+    // The picker cannot remove assignments it does not show.
+    const visible = await visibleConnectionBots(tx, actor);
     const previous = await tx.botMcpServer.findMany({
-      where: { ...owner, serverId, bot: { archivedAt: null } },
+      where: { ...owner, serverId, bot: visible },
       select: { botId: true },
     });
     // A bot named in the choice is never removed, even one restored since the read above.
@@ -203,7 +205,9 @@ export function mcpRoutes(ctx: RouterContext) {
       actor,
       removed.map((botId) => ({ botId, serverId })),
     );
-    await tx.botMcpServer.deleteMany({ where: { ...owner, serverId, botId: { in: removed } } });
+    await tx.botMcpServer.deleteMany({
+      where: { ...owner, serverId, bot: visible, botId: { in: removed } },
+    });
     await tx.botMcpServer.createMany({
       data: chosen.map((botId) => ({ ...owner, botId, serverId })),
       skipDuplicates: true,
@@ -772,9 +776,13 @@ export function mcpRoutes(ctx: RouterContext) {
               const seqs = input.allBots
                 ? []
                 : await chooseMcpServerBots(tx, context.actor, server.id, input.botIds);
-              // As assignments.all reads them: an archived bot's row stays but is not listed.
+              // Return the same selection as assignments.all.
               const assignments = await tx.botMcpServer.findMany({
-                where: { ...owner, serverId: server.id, bot: { archivedAt: null } },
+                where: {
+                  ...owner,
+                  serverId: server.id,
+                  bot: await visibleConnectionBots(tx, context.actor),
+                },
                 orderBy: { createdAt: "asc" },
               });
               return { server, assignments, seqs };
@@ -820,7 +828,7 @@ export function mcpRoutes(ctx: RouterContext) {
             where: {
               spaceId: context.actor.spaceId,
               userId: context.actor.userId,
-              bot: { archivedAt: null },
+              bot: await visibleConnectionBots(deps.prisma, context.actor),
               server: mcpServerIn(context.actor),
             },
             orderBy: { createdAt: "asc" },
