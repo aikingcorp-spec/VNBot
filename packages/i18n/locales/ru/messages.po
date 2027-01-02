@@ -14,11 +14,6 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This list changed on another device. Check it, then try again."
-msgstr ""
-
-#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Получите разрешение на запись. Все участники этого пространства смогут читать расшифровку."
@@ -2566,6 +2561,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This file was deleted."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This list changed on another device. Check it, then try again."
 msgstr ""
 
 #. js-lingui-explicit-id

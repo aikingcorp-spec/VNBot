@@ -14,11 +14,6 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/errors/server-refusals.ts
-msgid "This list changed on another device. Check it, then try again."
-msgstr "Danh sách này vừa được đổi trên thiết bị khác. Hãy xem lại rồi thử lại."
-
-#. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Get permission to record. Everyone in this space can read the transcript."
 msgstr "Hãy xin phép trước khi ghi âm. Mọi người trong Không gian này đều đọc được bản chép lời."
@@ -2567,6 +2562,11 @@ msgstr "Tệp này không còn trong danh sách dành cho khách hàng."
 #: packages/i18n/src/errors/server-refusals.ts
 msgid "This file was deleted."
 msgstr "Tệp này đã bị xóa."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/errors/server-refusals.ts
+msgid "This list changed on another device. Check it, then try again."
+msgstr "Danh sách này vừa được đổi trên thiết bị khác. Hãy xem lại rồi thử lại."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/errors/server-refusals.ts
