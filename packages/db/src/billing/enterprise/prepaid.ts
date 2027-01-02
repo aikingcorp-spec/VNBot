@@ -57,11 +57,11 @@ export function prepaidExtraMinutes(start: Date, regularEnd: Date, price: number
   return Math.floor((Math.max(0, surplus) * minutes) / price);
 }
 
-/** Computes effective display status for an order (pending orders past `expiresAt` show as expired). */
 export function prepaidTopUpCredits(received: number, credits: number, price: number) {
   return Math.floor((received * credits) / price);
 }
 
+/** Computes effective display status for an order (pending orders past `expiresAt` show as expired). */
 export function effectiveOrderStatus(
   order: Pick<BillingOrder, "status" | "expiresAt">,
   now = new Date(),
