@@ -411,20 +411,21 @@ function downloadFileName(record: Record<string, unknown>, s3url: string): strin
   return "download.bin";
 }
 
-async function readResponseCapped(
+function readResponseCapped(
   response: Response,
   limit: number,
   budget: { remaining: number },
   signal: AbortSignal,
 ): Promise<Uint8Array> {
   const maxBytes = Math.min(limit, budget.remaining);
-  const data = await readResponseWithin(response, {
+  return readResponseWithin(response, {
     maxBytes,
     tooLargeMessage: `Downloaded file exceeds ${maxBytes} bytes`,
     signal,
+    onBytesRead: (bytes) => {
+      budget.remaining -= bytes;
+    },
   });
-  budget.remaining -= data.byteLength;
-  return data;
 }
 
 /**

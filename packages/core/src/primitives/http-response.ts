@@ -23,6 +23,7 @@ type StreamReadOptions = {
   read: <T>(operation: () => Promise<T>) => Promise<T>;
   tooLarge?: () => Error;
   onTruncate?: () => void;
+  onBytesRead?: (bytes: number) => void;
   preallocate?: number;
 };
 
@@ -30,7 +31,7 @@ async function readStream(
   body: ReadableStream<Uint8Array>,
   options: StreamReadOptions,
 ): Promise<Uint8Array> {
-  const { maxBytes, read, tooLarge, onTruncate, preallocate } = options;
+  const { maxBytes, read, tooLarge, onTruncate, preallocate, onBytesRead } = options;
   const reader = body.getReader();
   let buffer = preallocate !== undefined && !onTruncate ? new Uint8Array(preallocate) : null;
   const chunks: Uint8Array[] = [];
@@ -40,6 +41,7 @@ async function readStream(
       const { done, value } = await read(() => reader.read());
       if (done) break;
       if (!value?.byteLength) continue;
+      onBytesRead?.(value.byteLength);
       if (total + value.byteLength > maxBytes) {
         if (onTruncate) {
           const remaining = maxBytes - total;
@@ -94,12 +96,14 @@ export function readBoundedResponseBytes(
   options: {
     maxBytes: number;
     tooLargeMessage: string;
+    onBytesRead?: (bytes: number) => void;
     read: <T>(operation: () => Promise<T>) => Promise<T>;
   },
 ): Promise<Uint8Array> {
-  const { maxBytes, tooLargeMessage, read } = options;
+  const { maxBytes, tooLargeMessage, read, onBytesRead } = options;
   if (!response.body) {
     return read(() => response.arrayBuffer()).then((buffer) => {
+      onBytesRead?.(buffer.byteLength);
       if (buffer.byteLength > maxBytes) throw new ResponseTooLargeError(tooLargeMessage);
       return new Uint8Array(buffer);
     });
@@ -108,10 +112,17 @@ export function readBoundedResponseBytes(
     maxBytes,
     read,
     tooLarge: () => new ResponseTooLargeError(tooLargeMessage),
+    onBytesRead,
   });
 }
 
-type ReadWithinOptions = { maxBytes: number; tooLargeMessage?: string; signal?: AbortSignal };
+type ReadWithinOptions = {
+  maxBytes: number;
+  tooLargeMessage?: string;
+  signal?: AbortSignal;
+  /** Charges bytes received, including the chunk that trips the bound. */
+  onBytesRead?: (bytes: number) => void;
+};
 
 /**
  * Read a response within a byte budget, refusing an oversized declared length before reading and
@@ -121,7 +132,7 @@ export function readResponseWithin(
   response: Response,
   options: ReadWithinOptions,
 ): Promise<Uint8Array> {
-  const { maxBytes, tooLargeMessage = "Response is too large", signal } = options;
+  const { maxBytes, tooLargeMessage = "Response is too large", signal, onBytesRead } = options;
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (Number.isFinite(declared) && declared > maxBytes) {
     cancelResponseBody(response);
@@ -134,6 +145,7 @@ export function readResponseWithin(
   return readBoundedResponseBytes(response, {
     maxBytes,
     tooLargeMessage,
+    onBytesRead,
     read: signal ? (operation) => withAbort(operation(), signal) : (operation) => operation(),
   });
 }
