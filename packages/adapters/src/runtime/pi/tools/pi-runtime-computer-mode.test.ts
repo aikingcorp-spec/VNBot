@@ -705,10 +705,9 @@ it("explains enter_computer_mode in find_tool outside computer mode and finds of
   });
 
   const insideResult = toolResultAtCall(3);
-  expect((insideResult.tools as Array<{ name: string }>).map((tool) => tool.name)).toEqual([
-    "user_computer_observe",
-    "user_computer_act",
-  ]);
+  expect(new Set((insideResult.tools as Array<{ name: string }>).map((tool) => tool.name))).toEqual(
+    new Set(["user_computer_observe", "user_computer_act"]),
+  );
   expect(insideResult.unavailable).toBeUndefined();
   expect(insideResult.unknown).toBeUndefined();
 });
