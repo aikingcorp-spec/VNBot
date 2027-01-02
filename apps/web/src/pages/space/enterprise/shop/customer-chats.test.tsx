@@ -57,6 +57,8 @@ it("shows a new customer message in an open linked chat outside the recent list"
       createdAt,
     },
   ];
+  let focused = true;
+  vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
   vi.stubGlobal("fetch", async (request: Request) => {
     const path = new URL(request.url).pathname;
     if (path === "/rpc/bots/list") return Response.json({ json: [] });
@@ -104,11 +106,35 @@ it("shows a new customer message in an open linked chat outside the recent list"
       await flush();
     });
     expect(transcript()?.textContent).toContain("Do you have blue?");
+
+    focused = false;
+    messages.push({
+      id: "away",
+      seq: 4,
+      from: "customer",
+      blocks: [{ kind: "text", text: "Size M please" }],
+      createdAt,
+    });
+    await act(async () => {
+      await spaceChanged("integrations", root.queryClient);
+      await flush();
+    });
+    expect(transcript()?.textContent).not.toContain("Size M please");
+    focused = true;
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      await flush();
+    });
+    await vi.waitFor(async () => {
+      await act(flush);
+      expect(transcript()?.textContent).toContain("Size M please");
+    });
   } finally {
     await act(async () => root.unmount());
     root.queryClient.clear();
     notifyManager.setNotifyFunction((notify) => notify());
     HTMLElement.prototype.scrollIntoView = scroll;
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   }
 });

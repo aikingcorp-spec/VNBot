@@ -44,6 +44,7 @@ import { uploadArtifactFile } from "../../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../../lib/query/query";
 import { selectedSpaceId } from "../../../../lib/query/rpc";
 import { useBoundSpaceId } from "../../../../lib/query/space-rpc";
+import { useEventListener } from "../../../../lib/use-event-listener";
 import { ZaloIcon } from "../../../plugins/enterprise/zalo-view";
 import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
@@ -460,6 +461,8 @@ function CustomerThread({
           : false,
     }),
   );
+  // What arrived while another window had the focus was left unread.
+  useEventListener(window, "focus", () => void pages.refetch({ cancelRefetch: false }));
   const pause = useSave({
     save: (paused: boolean, client) =>
       client.messaging.customers.setPaused({ chatId: chat.id, paused }),

@@ -2,6 +2,7 @@ import type { OnboardingChecklist, SpaceChangeKind } from "@rakazo/contracts";
 import { affectsAvatarGeneration, CAPABILITY_READ_PATHS } from "@rakazo/contracts";
 import { refreshQueriesAfterInFlight, refreshQueriesAfterSignal } from "@rakazo/core";
 import type { QueryFilters } from "@tanstack/react-query";
+import { pageInUse } from "../chat/auto-read";
 import { queryClient } from "./query";
 import type { RpcClient } from "./rpc";
 
@@ -214,7 +215,9 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
         return true;
       }
       if (path[2] === "messaging" && procedures.includes(path.slice(2, 4).join("."))) {
-        return kind !== "runs" || ["list", "actions", "messages"].includes(path[4]);
+        // Reading a customer's chat marks it read, so it waits until someone is looking.
+        if (path[4] === "messages") return pageInUse();
+        return kind !== "runs" || ["list", "actions"].includes(path[4]);
       }
       return procedures.includes(path.slice(-2).join("."));
     },

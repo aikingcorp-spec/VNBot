@@ -366,7 +366,14 @@ it.each(["runs", "integrations"] as const)(
     const zalo = key("messaging", "zalo", "list");
     const other = key("messaging", "identities", "list");
     for (const read of [list, actions, channels, zalo, other]) client.setQueryData(read, []);
+    let focused = false;
+    vi.stubGlobal("document", { visibilityState: "visible", hasFocus: () => focused });
     await spaceChanged(kind, client);
+    // Nobody is looking, and reading the chat would mark it read.
+    expect(open.getCurrentResult().data?.pages[0]?.messages).toEqual(["Hello"]);
+    focused = true;
+    await spaceChanged(kind, client);
+    vi.unstubAllGlobals();
     expect(open.getCurrentResult().data?.pages[0]?.messages).toEqual(["Hello", "Is it available?"]);
     for (const read of [list, actions])
       expect(client.getQueryState(read)?.isInvalidated).toBe(true);
