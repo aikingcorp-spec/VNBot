@@ -204,13 +204,11 @@ export function cancelThreadRuns(
     }
     const named = (run: (typeof cancelled)[number]) =>
       run.trigger === "routine" && run.routine && run.routineId ? run.routine.name : undefined;
-    const routineStopped = cancelled.some((run) => named(run));
     const messageStopped = note !== undefined && cancelled.some((run) => !named(run));
-    // The person who pressed Stop reads the note.
-    const locale =
-      routineStopped || messageStopped
-        ? await readUserLocale(tx, actor.userId, "stop note user locale")
-        : undefined;
+    const localeOf = await stopNoteLocales(tx, actor.userId, target.threadId, [
+      ...cancelled.filter((run) => named(run)).map((run) => run.botId),
+      ...(messageStopped ? [note.botId] : []),
+    ]);
     const routineNotes = [
       ...new Map(
         cancelled.flatMap((run) => {
@@ -219,7 +217,7 @@ export function cancelThreadRuns(
             ? [
                 [
                   run.routineId,
-                  { botId: run.botId, text: stoppedRoutineNote(name, locale) },
+                  { botId: run.botId, text: stoppedRoutineNote(name, localeOf(run.botId)) },
                 ] as const,
               ]
             : [];
@@ -228,7 +226,9 @@ export function cancelThreadRuns(
     ];
     const notes = [
       ...routineNotes,
-      ...(messageStopped ? [{ botId: note.botId, text: stoppedByMessageNote(locale) }] : []),
+      ...(messageStopped
+        ? [{ botId: note.botId, text: stoppedByMessageNote(localeOf(note.botId)) }]
+        : []),
     ];
     for (const { botId, text } of notes) {
       const blocks: MessageBlock[] = [{ kind: "meta", text }];
@@ -263,6 +263,34 @@ export function cancelThreadRuns(
       stoppedHelpers: cancelled.filter((run) => run.trigger === BACKGROUND_HELPER_TRIGGER),
     };
   };
+}
+
+/**
+ * The language of each bot's stop note: the member's who stopped it in their own chat, and the
+ * bot owner's in a shared one, where the same note is read by everyone.
+ */
+async function stopNoteLocales(
+  tx: Prisma.TransactionClient,
+  stoppedBy: string,
+  threadId: string,
+  botIds: string[],
+): Promise<(botId: string) => string | null | undefined> {
+  const locales = new Map<string, string | null | undefined>();
+  if (botIds.length) {
+    const thread = await tx.thread.findUnique({
+      where: { id: threadId },
+      select: { memberUserId: true },
+    });
+    const bots = await tx.bot.findMany({
+      where: { id: { in: [...new Set(botIds)] } },
+      select: { id: true, userId: true },
+    });
+    for (const bot of bots) {
+      const reader = thread?.memberUserId ? stoppedBy : bot.userId;
+      locales.set(bot.id, await readUserLocale(tx, reader, "stop note user locale"));
+    }
+  }
+  return (botId) => locales.get(botId);
 }
 
 /** Stop's after-commit half: wakes subscribers, settles stopped helpers' cards, and tears down the cancelled runs' computer work. */

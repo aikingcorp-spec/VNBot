@@ -294,6 +294,69 @@ describe.skipIf(!enabled)("working bot visibility (PostgreSQL)", () => {
             "Đã dừng. Những việc đã làm xong vẫn được giữ nguyên.",
           ].sort(),
         );
+
+        // Another member who reads English stops the shared bot, then a chat of their own.
+        const stopper = await runAsSystem("test fixture", () =>
+          prisma.user.create({
+            data: {
+              id: crypto.randomUUID(),
+              name: "Reader",
+              email: `${crypto.randomUUID()}@example.test`,
+              locale: "en",
+            },
+          }),
+        );
+        try {
+          const stopAs = async (threadId: string) => {
+            await runAsSystem("test fixture", () =>
+              prisma.run.create({
+                data: {
+                  ...scope,
+                  threadId,
+                  prompt: "Write the sample report",
+                  status: "running",
+                  trigger: "routine",
+                  routineId: other.id,
+                },
+              }),
+            );
+            await runAsSystem("test stop", () =>
+              prisma.$transaction(
+                cancelThreadRuns(
+                  { ...actor, userId: stopper.id },
+                  { kind: "bot", botId: bot.id, threadId },
+                ),
+              ),
+            );
+            const last = await runAsSystem("test read", () =>
+              prisma.message.findFirstOrThrow({
+                where: { threadId, role: "system" },
+                orderBy: { seq: "desc" },
+              }),
+            );
+            return last.blocks;
+          };
+          expect(await stopAs(target.threadId)).toEqual([
+            { kind: "meta", text: 'Đã dừng tác vụ "Sample report".' },
+          ]);
+          const own = await runAsSystem("test fixture", () =>
+            prisma.thread.create({
+              data: {
+                spaceId: actor.spaceId,
+                userId: stopper.id,
+                memberBotId: bot.id,
+                memberUserId: stopper.id,
+              },
+            }),
+          );
+          expect(await stopAs(own.id)).toEqual([
+            { kind: "meta", text: 'Stopped the routine "Sample report".' },
+          ]);
+        } finally {
+          await runAsSystem("test fixture cleanup", () =>
+            prisma.user.delete({ where: { id: stopper.id } }),
+          );
+        }
       });
     } finally {
       await runAsSystem("test fixture cleanup", async () => {

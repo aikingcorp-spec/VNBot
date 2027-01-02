@@ -913,6 +913,7 @@ function expireClient(
         botId: run.botId,
         taskId: run.taskId,
         userId: run.userId,
+        bot: { userId: run.userId },
         thread: { memberUserId: null },
       })),
       findFirst: vi.fn(async () => null),

@@ -45,6 +45,7 @@ function tx(options?: {
         botId: "bot-1",
         taskId: "task-1",
         userId: "user-1",
+        bot: { userId: "bot-owner" },
         thread: { memberUserId: options?.memberUserId ?? null },
       })),
       findMany: vi.fn(async () => [{ id: "run-1", userId: "user-1", spaceId: "space-1" }]),
@@ -242,7 +243,7 @@ describe("expireStuckRun", () => {
   });
 
   it.each([
-    ["the person who asked", undefined, { "user-1": "vi" }],
+    ["the bot owner in a shared chat", undefined, { "bot-owner": "vi" }],
     ["the member whose chat it is", "member-1", { "member-1": "vi" }],
   ])(
     "writes the status line in the language of %s and keeps the saved error",

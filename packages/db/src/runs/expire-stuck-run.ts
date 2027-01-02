@@ -114,12 +114,13 @@ export async function expireStuckRun(
       spaceId: true,
       threadId: true,
       botId: true,
-      userId: true,
+      bot: { select: { userId: true } },
       thread: { select: { memberUserId: true } },
     },
   });
+  // One note serves everyone in a shared chat, so it is in the bot owner's language.
   const reader = await tx.user.findUnique({
-    where: { id: run.thread.memberUserId ?? run.userId },
+    where: { id: run.thread.memberUserId ?? run.bot.userId },
     select: { locale: true },
   });
   const text = stuckWorkStatusText(input.status, reader?.locale);
