@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
 import { flush } from "@rakazo/core/test-async";
-import { act } from "react";
+import { act, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createQueryRoot as createRoot } from "../../../lib/query/query-root.test-support";
+import type { AppTriggerDraft } from "../../../lib/routines/routine-draft";
 import { AppTriggerCard, useAppTriggerCatalog } from "./app-trigger-card";
 
 let container: HTMLDivElement;
@@ -353,4 +354,68 @@ it("keeps a saved event through a failed event lookup without offering a manual 
     expect(container.querySelector("#test-event")?.textContent).toContain("New mail");
   });
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it("keeps a decimal as typed in a number setting and hands up a number", () => {
+  let saved: AppTriggerDraft | undefined;
+  function Editor() {
+    const [value, setValue] = useState<AppTriggerDraft>({
+      provider: "composio",
+      app: "github",
+      event: "GITHUB_COMMIT_EVENT",
+      accountId: "acc-1",
+    });
+    saved = value;
+    return (
+      <AppTriggerCard
+        idPrefix="test"
+        value={value}
+        catalog={{
+          providers: [],
+          accounts: [
+            {
+              id: "acc-1",
+              provider: "composio",
+              app: "github",
+              externalAccountId: "ca_gh",
+              label: "GitHub (acme)",
+            },
+          ],
+          dynamicTriggers: {
+            "composio:github": [
+              {
+                app: "github",
+                event: "GITHUB_COMMIT_EVENT",
+                label: "New Commit",
+                configSchema: { properties: { threshold: { type: "number" } } },
+              },
+            ],
+          },
+          loadingTriggers: {},
+          connecting: null,
+          error: null,
+          connect: vi.fn(async () => undefined),
+          disconnect: vi.fn(),
+          loadTriggers: vi.fn(),
+        }}
+        onChange={setValue}
+        onRemove={vi.fn()}
+      />
+    );
+  }
+  act(() => root.render(<Editor />));
+
+  const input = container.querySelector<HTMLInputElement>("#test-cfg-threshold")!;
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  const type = (text: string) =>
+    act(() => {
+      setValue.call(input, text);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  // A test DOM drops a trailing dot, so typing starts at "1.0".
+  type("1.0");
+  type(`${input.value}5`);
+
+  expect(input.value).toBe("1.05");
+  expect(saved?.config).toEqual({ threshold: 1.05 });
 });

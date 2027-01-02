@@ -298,10 +298,6 @@ function parseDesktopWindows() {
       }
       for (const m of src.matchAll(/["']([^"']+\.html)["']/g)) {
         const htmlName = path.posix.basename(m[1]);
-        const candidates = [
-          `apps/desktop/src/${htmlName}`,
-          ...listFiles("apps/desktop/src", () => false),
-        ];
         for (const prefix of [
           "apps/desktop/src",
           "apps/desktop/src/setup-renderer",

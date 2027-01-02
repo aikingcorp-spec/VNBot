@@ -16,6 +16,7 @@
   "afterPack": "./scripts/after-pack.cjs",
   "files": [
     "dist/**/*",
+    "!dist/main-startup.json",
     "package.json",
     "!**/*.map",
     "!**/*.d.ts",
@@ -110,6 +111,10 @@
       {
         "from": "build/point/vnbot-point",
         "to": "point/vnbot-point"
+      },
+      {
+        "from": "build/mini-chat/rakazo-mini-chat",
+        "to": "mini-chat/rakazo-mini-chat"
       },
       {
         "from": "assets/es.lproj",

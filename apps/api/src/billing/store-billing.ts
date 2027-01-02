@@ -2,10 +2,12 @@ import { randomUUID } from "node:crypto";
 import type {
   BillingProvider,
   BillingSubscriptionSnapshot,
+  ProductAnalytics,
   RealtimeFanout,
   StoreBillingProvider,
 } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
+import { byokTierPriceCents } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { BillingAccount, PrismaClient } from "@rakazo/db";
 import {
@@ -27,6 +29,12 @@ export function createStoreBilling(deps: {
   activatePlan: (previous: BillingAccount, live: BillingSubscriptionSnapshot) => Promise<void>;
   provider: BillingProvider;
   store?: StoreBillingProvider;
+  analytics?: ProductAnalytics;
+  reportSync: (
+    previous: BillingAccount,
+    live: BillingSubscriptionSnapshot,
+    billingProvider: string,
+  ) => Promise<void>;
   realtime?: RealtimeFanout;
   managedOrganization: (actor: Actor) => Promise<{ organizationId: string }>;
   organizationBeingDeleted: (id: string) => Promise<boolean>;
@@ -95,6 +103,7 @@ export function createStoreBilling(deps: {
           );
         return;
       }
+      await deps.reportSync(result.previous, current.snapshot, store.describe().id);
       if (hasBillingAccess(current.snapshot.status)) {
         await deps.activatePlan(result.previous, current.snapshot);
         if (!current.acknowledged) await store.acknowledge(token);
@@ -118,7 +127,7 @@ export function createStoreBilling(deps: {
         await creditAccount(prisma, organizationId);
         await provider.expireOpenCheckouts(account.customerId);
         await sync(account.customerId);
-        return underLease(async (tx) => {
+        const opened = await underLease(async (tx) => {
           const latest = await tx.billingAccount.findUniqueOrThrow({ where: { organizationId } });
           if (
             latest.storePurchaseToken ||
@@ -140,6 +149,21 @@ export function createStoreBilling(deps: {
           await releaseByokTrialCheckouts(tx, organizationId);
           return { accountId };
         });
+        if (!retrying) {
+          const amountCents = byokTierPriceCents("standard", "month");
+          if (amountCents) {
+            const billingProvider = storeProvider().describe().id;
+            deps.analytics?.capture(actor.userId, {
+              name: "checkout_opened",
+              plan: "own_key",
+              tier: "standard",
+              interval: "month",
+              amountCents,
+              billingProvider,
+            });
+          }
+        }
+        return opened;
       });
     },
   };

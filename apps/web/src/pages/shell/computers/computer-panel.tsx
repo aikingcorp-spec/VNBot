@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Bot, ComputerStatus, Me } from "@rakazo/contracts";
-import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
-import { BotAvatar, Button } from "@rakazo/ui-web";
+import { backupNotice, computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
+import { BotAvatar, Button, Disclosure } from "@rakazo/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -40,25 +40,67 @@ type ComputerPanelProps = {
   onOpenComputerSettings: () => void;
   onOpen: () => void;
   onComputerRestarted?: () => Promise<void>;
+  cleaningUpBackup?: boolean;
+  onCleanUpBackup?: (prompt: string) => void;
   cleaningUpDisk?: boolean;
   onCleanUpDisk?: () => void;
   onDismissDiskWarning?: () => void;
 };
 
 export function ComputerPanel({
+  cleaningUpBackup,
+  onCleanUpBackup,
   cleaningUpDisk,
   onCleanUpDisk,
   onDismissDiskWarning,
   ...props
 }: ComputerPanelProps) {
-  const backup = props.computer?.backupLimit ?? props.computer?.backupWarning;
+  const backup = backupNotice(props.computer);
   const percent = props.computer?.diskFullPercent;
   const warn = percent !== undefined && onCleanUpDisk && onDismissDiskWarning;
   // The preview keeps its place either way, so the warning never remounts the live screen.
   return (
     <>
       <ComputerPreview {...props} />
-      {backup && <BackupWarning backup={backup} />}
+      {backup && (
+        <div
+          role="status"
+          data-testid="computer-backup-warning"
+          className="mt-2 flex items-start gap-2 rounded-[14px] border border-warning/40 px-3 py-2 text-body"
+        >
+          <HardDrive
+            aria-hidden
+            size={15}
+            strokeWidth={1.9}
+            className="mt-0.5 shrink-0 text-warning"
+          />
+          <Disclosure
+            summary={backup.summary}
+            className="min-w-0 flex-1"
+            summaryClassName="w-full justify-between"
+            contentClassName="space-y-2 pt-1.5 text-muted-foreground"
+          >
+            <p>{backup.start}</p>
+            {onCleanUpBackup && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={cleaningUpBackup}
+                onClick={() => onCleanUpBackup(backup.prompt)}
+              >
+                {props.computer?.backupUnreadable ? (
+                  <Trans>Ask bot to check permissions</Trans>
+                ) : (
+                  <Trans>Ask bot to clean up</Trans>
+                )}
+              </Button>
+            )}
+          </Disclosure>
+        </div>
+      )}
+      {!backup && props.computer?.backupWarning && (
+        <BackupWarning backup={props.computer.backupWarning} />
+      )}
       {warn && (
         <div
           data-testid="computer-disk-warning"
@@ -105,7 +147,14 @@ function ComputerPreview({
   onOpenComputerSettings,
   onOpen,
   onComputerRestarted,
-}: Omit<ComputerPanelProps, "cleaningUpDisk" | "onCleanUpDisk" | "onDismissDiskWarning">) {
+}: Omit<
+  ComputerPanelProps,
+  | "cleaningUpBackup"
+  | "onCleanUpBackup"
+  | "cleaningUpDisk"
+  | "onCleanUpDisk"
+  | "onDismissDiskWarning"
+>) {
   // A clickable preview invites a boot that costs money, so an idle computer only wakes from its button.
   const idle =
     !computerOpen &&

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { ZaloError } from "@rakazo/contracts";
 import { ZALO_DEFAULT_AUDIENCE } from "@rakazo/contracts";
 import { abortableDelay, retry } from "@rakazo/core";
 import type { API, Credentials as Login, Message, Zalo } from "zca-js";
 import { imageHeaderDimensions } from "../../../../media/image-dimensions.js";
+import { providerSdkFetch } from "../../../../network/provider-http.js";
 import { fields, media, str, timestamp } from "./common.js";
 import { deferred } from "./deferred.js";
 import type { Emit, Send } from "./protocol.js";
@@ -186,11 +188,7 @@ export class Personal {
         selfListen: true,
         checkUpdate: false,
         logging: false,
-        polyfill: (url, init) =>
-          fetch(url, {
-            ...init,
-            signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal,
-          }),
+        polyfill: (url, init) => providerSdkFetch(url, init, { signal }),
       });
     let login: Login | undefined;
     let pending = Promise.resolve();

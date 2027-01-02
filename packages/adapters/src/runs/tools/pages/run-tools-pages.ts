@@ -15,7 +15,10 @@ import {
 import {
   CARD_TITLE_ESCAPED_CHARACTERS,
   containsSecret,
+  errorMessage,
   escapeSearchWildcards,
+  keysetPage,
+  keysetTake,
   redactSecrets,
   textEditsGiven,
   watchToolRefusal,
@@ -91,6 +94,33 @@ function reachablePage(ctx: RunContext, pageId: string) {
   return { id: pageId, ...reachablePages(ctx) };
 }
 
+/** As many as the review screen loads at once. */
+const OPEN_COMMENTS_MAX = 40;
+
+/** What the page's owner sees open in its review on the current version, oldest first. */
+async function readOpenComments(
+  prisma: RunContext["deps"]["prisma"],
+  page: { id: string; currentVersion: number },
+  ownerId: string,
+) {
+  const rows = await prisma.pageComment.findMany({
+    where: { pageId: page.id, version: page.currentVersion, resolvedAt: null },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: keysetTake(OPEN_COMMENTS_MAX),
+    select: { authorId: true, section: true, sectionOccurrence: true, body: true },
+  });
+  const { items: openCommentRows, hasMore: moreOpenComments } = keysetPage(rows, OPEN_COMMENTS_MAX);
+  return {
+    openComments: openCommentRows.map(({ authorId, section, sectionOccurrence, body }) => ({
+      section,
+      ...(sectionOccurrence === null ? {} : { sectionOccurrence: sectionOccurrence + 1 }),
+      text: body,
+      byOwner: authorId === ownerId,
+    })),
+    ...(moreOpenComments ? { moreOpenComments: true } : {}),
+  };
+}
+
 const PageListCursor = z.object({ pageId: Id, updatedAt: IsoDate });
 
 async function listPages(ctx: RunContext, args: Record<string, unknown>) {
@@ -114,11 +144,12 @@ async function listPages(ctx: RunContext, args: Record<string, unknown>) {
     },
     select: { id: true, title: true, visibility: true, updatedAt: true },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-    take: PAGE_LIST_MAX_LIMIT + 1,
+    take: keysetTake(PAGE_LIST_MAX_LIMIT),
   });
+  const { items: pageRows, hasMore } = keysetPage(rows, PAGE_LIST_MAX_LIMIT);
   const pages = [];
   let serializedPagesLength = 0;
-  for (const row of rows.slice(0, PAGE_LIST_MAX_LIMIT)) {
+  for (const row of pageRows) {
     const pageId = row.id;
     const updatedAt = row.updatedAt.toISOString();
     const page = { pageId, title: row.title, updatedAt, ...pageSharingHint(row.visibility) };
@@ -136,7 +167,7 @@ async function listPages(ctx: RunContext, args: Record<string, unknown>) {
       pages.map((page) => page.title),
     );
   return {
-    ...(rows.length > pages.length && last
+    ...((hasMore || pages.length < pageRows.length) && last
       ? { nextCursor: { pageId: last.pageId, updatedAt: last.updatedAt } }
       : {}),
     pages,
@@ -170,7 +201,7 @@ function proposedSource(
       const data = args.data as Record<string, unknown>;
       return { ok: true, source: replaceSourceData(current, data, asOf) };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      return { ok: false, error: errorMessage(error) };
     }
   }
   if (!editsGiven(args))
@@ -417,14 +448,18 @@ async function savePage(ctx: RunContext, call: ToolCall) {
     return iconWarnings.length ? { ...result, warnings: iconWarnings } : result;
   }
   if (page && isReadOnlyPageLookup) {
-    const readerState = ctx.source?.nonOwnerMessagingRun
-      ? {}
-      : await runAsSystem("read the user's saved page values", () =>
-          readPageState(deps.prisma, page.id, ctx.run.userId),
+    const [readerState, review] = ctx.source?.nonOwnerMessagingRun
+      ? [{}, { openComments: [] }]
+      : await runAsSystem("read the user's saved page values and open comments", () =>
+          Promise.all([
+            readPageState(deps.prisma, page.id, run.userId),
+            readOpenComments(deps.prisma, page, run.userId),
+          ]),
         );
     const hasReaderState = Object.keys(readerState).length > 0;
     const hasSavedImages = Object.keys(previousImages).length > 0;
     if (hasReaderState) recordOutsideText(ctx, readerState);
+    if (review.openComments.length) recordOutsideText(ctx, review.openComments);
     if (ctx.state?.pageVersionsSeen?.[page.id] === page.currentVersion) {
       // Asked again after this, the bot has lost the source (a shortened history) and gets it.
       delete ctx.state.pageVersionsSeen[page.id];
@@ -436,6 +471,7 @@ async function savePage(ctx: RunContext, call: ToolCall) {
         unchanged: true,
         note: `Version ${page.currentVersion} was already read or saved earlier in this run; source omitted. Read the page once more if you no longer have it.`,
         ...(hasReaderState ? { readerState } : {}),
+        ...(review.openComments.length ? review : {}),
         ...(hasSavedImages ? { images: Object.keys(previousImages) } : {}),
       };
     }
@@ -448,6 +484,7 @@ async function savePage(ctx: RunContext, call: ToolCall) {
       ...pageSharingHint(page.visibility),
       source: current,
       ...(hasReaderState ? { readerState } : {}),
+      ...(review.openComments.length ? review : {}),
       ...(hasSavedImages ? { images: Object.keys(previousImages) } : {}),
     };
   }
@@ -642,9 +679,10 @@ async function savePage(ctx: RunContext, call: ToolCall) {
     // The page is saved; only its card in the chat is missing, so the bot can still link it.
     return {
       ...saved,
-      error: `The page was saved, but its card could not be posted in the chat (${
-        error instanceof Error ? error.message : "unknown error"
-      }). Link it in your reply as [${linkText}](page:${saved.pageId}).`,
+      error: `The page was saved, but its card could not be posted in the chat (${errorMessage(
+        error,
+        "unknown error",
+      )}). Link it in your reply as [${linkText}](page:${saved.pageId}).`,
     };
   }
   const result = {

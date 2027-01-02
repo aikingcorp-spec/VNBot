@@ -1,4 +1,5 @@
 import { SEAT_JOB_PREFIX, SEAT_LEASE_PREFIX, SEAT_SYNC_TASK } from "@rakazo/adapter-kit";
+import { rowLockClause } from "@rakazo/db";
 import { bestEffort, getLogger, unwrapJobPayload } from "@rakazo/logging";
 import type { Job } from "graphile-worker";
 import type { Pool } from "pg";
@@ -146,7 +147,7 @@ async function recoverMachineCleanupJobs(pool: Pick<Pool, "query">) {
       WHERE tasks.identifier = ANY($1::text[]) AND jobs.key IS NOT NULL
         AND jobs.locked_at IS NULL AND jobs.attempts >= jobs.max_attempts AND jobs.run_at <= now()
       ORDER BY jobs.run_at, jobs.id
-      LIMIT $2 FOR UPDATE OF jobs SKIP LOCKED
+      LIMIT $2 ${rowLockClause("update", { of: ["jobs"], wait: "skipLocked" }).text}
     )
     SELECT graphile_worker.add_job(identifier, payload, job_key => key,
       max_attempts => max_attempts::int)
@@ -178,7 +179,7 @@ async function recoverSeatUpdates(pool: Pick<Pool, "query">) {
         SELECT 1 FROM leases WHERE key = $3::text || (jobs.payload->>'organizationId')
           AND "expiresAt" > now()
       )
-    LIMIT 1000 FOR UPDATE OF jobs SKIP LOCKED
+    LIMIT 1000 ${rowLockClause("update", { of: ["jobs"], wait: "skipLocked" }).text}
   `,
     [SEAT_SYNC_TASK, SEAT_JOB_PREFIX, SEAT_LEASE_PREFIX],
   );

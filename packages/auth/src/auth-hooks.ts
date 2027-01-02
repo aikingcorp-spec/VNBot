@@ -3,12 +3,13 @@ import {
   analyticsVisitorIdFromHeaders,
   displayName,
   isMessagingEmail,
+  isRecord,
   partnerClickFromHeaders,
   signupAttributionFromHeaders,
   signupPolicyFromEnv,
 } from "@rakazo/core";
 import type { PrismaClient, SecurityEventType } from "@rakazo/db";
-import { recordSecurityEvent, runAsSystem } from "@rakazo/db";
+import { hasAccountSpaceMembership, recordSecurityEvent, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { BetterAuthOptions } from "better-auth";
 import {
@@ -18,7 +19,14 @@ import {
   getOAuthState,
 } from "better-auth/api";
 import { parseSetCookieHeader } from "better-auth/cookies";
-import { oidcProofKey, sessionForAuthHook } from "./account-security.js";
+import {
+  allThenThrow,
+  deletionProofKey,
+  oidcProofKey,
+  revokeAccountWideGrants,
+  revokeUnprovenCredentials,
+  sessionForAuthHook,
+} from "./account-security.js";
 import type { directoryAdmission } from "./directory.js";
 import {
   inviteUnavailable,
@@ -27,12 +35,14 @@ import {
   requireEmailInvite,
   sessionNotInvited,
 } from "./email-allowlist.js";
+import { IDENTITY_CONFIRMATION_MS } from "./identity-confirmation.js";
 import type { AuthEnv } from "./index.js";
 import { reserveMailboxAttempt } from "./limits/mailbox-rate-limit.js";
 import type { oidcDiscovery } from "./oidc.js";
 import { isCurrentOidcAccount } from "./oidc.js";
 import type { signupAdmission } from "./signup/admission.js";
-import { isBuiltinAuthorizationURL, requestProviderId } from "./social.js";
+import { isBuiltinAuthorizationURL, requestProviderId } from "./social/social.js";
+import { googleAuthorizationParams } from "./social/social-sign-in.js";
 import type { TokenKey } from "./token-storage.js";
 import { openIdToken, sealIdToken } from "./token-storage.js";
 import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH } from "./unproven-address.js";
@@ -72,18 +82,6 @@ function signsOutEverywhere(path: string, body: unknown): boolean {
   return path === "/change-password" && isRecord(body) && body.revokeOtherSessions === true;
 }
 
-/** Runs every cleanup even when one fails, then reports the first failure. */
-async function allThenThrow(work: readonly (Promise<unknown> | undefined)[]) {
-  const failed = (await Promise.allSettled(work)).find((outcome) => outcome.status === "rejected");
-  if (failed) throw failed.reason;
-}
-
-export function revokePageApps(prisma: PrismaClient, userId: string) {
-  return runAsSystem("revoke page apps with every sign-in", () =>
-    prisma.pageApp.deleteMany({ where: { userId } }),
-  );
-}
-
 /** Successful account changes worth an audit row. Sign-in, sign-up, sign-out and deletion use hooks. */
 const ACCOUNT_EVENT_PATHS: Record<string, SecurityEventType> = {
   "/change-password": "auth.password.changed",
@@ -92,21 +90,6 @@ const ACCOUNT_EVENT_PATHS: Record<string, SecurityEventType> = {
   "/passkey/update-passkey": "auth.passkey.changed",
   "/passkey/delete-passkey": "auth.passkey.removed",
 };
-
-async function revokeUnprovenCredentials(prisma: PrismaClient, userId: string) {
-  // Auth requests carry a database context, which a batch $transaction([...]) cannot.
-  await prisma.$transaction(async (tx) => {
-    await tx.passkey.deleteMany({ where: { userId } });
-    await tx.account.deleteMany({ where: { userId, providerId: { not: "credential" } } });
-    await tx.messagingIdentity.deleteMany({ where: { userId } });
-    await tx.messagingLinkCode.deleteMany({ where: { userId } });
-    await tx.pageApp.deleteMany({ where: { userId } });
-    await tx.userDevice.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-  });
-}
 
 /**
  * Changing the password with revokeOtherSessions deletes every session, then signs the
@@ -174,10 +157,6 @@ function withoutToken(session: unknown): unknown {
   return rest;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 /** Set while the directory has turned the account off. */
 function deactivated(user: object): boolean {
   return "deactivatedAt" in user && Boolean(user.deactivatedAt);
@@ -242,13 +221,22 @@ export function authHooks({
           typeof providerId === "string" &&
           ctx.body?.additionalData?.reauthenticate === true
         ) {
-          if (providerId !== "oidc") throw new APIError("FORBIDDEN");
+          if (
+            providerId !== "oidc" &&
+            !(
+              providerId === "google" &&
+              env.social?.providers.some((provider) => provider.id === "google")
+            )
+          )
+            throw new APIError("FORBIDDEN");
           const session = await sessionForAuthHook(ctx);
           if (!session || isMessagingEmail(session.user.email)) throw new APIError("UNAUTHORIZED");
           const accounts = await ctx.context.internalAdapter.findAccounts(session.user.id);
           const current = await Promise.all(
             accounts.map((account) =>
-              isCurrentOidcAccount(account, env.oidc?.issuer, ctx.context.secretConfig),
+              providerId === "google"
+                ? account.providerId === "google"
+                : isCurrentOidcAccount(account, env.oidc?.issuer, ctx.context.secretConfig),
             ),
           );
           const accountIds = accounts
@@ -396,6 +384,16 @@ export function authHooks({
         // would leak a concurrent request's policy into another signup.
         return {
           context: {
+            ...(ctx.path === "/sign-in/social" &&
+              providerId === "google" && {
+                body: {
+                  ...ctx.body,
+                  additionalParams: googleAuthorizationParams(
+                    ctx.body.additionalParams,
+                    ctx.body.additionalData?.reauthenticate === true,
+                  ),
+                },
+              }),
             ...(normalizedOtpEmail !== undefined
               ? { body: { ...ctx.body, email: normalizedOtpEmail } }
               : {}),
@@ -489,7 +487,7 @@ export function authHooks({
           signsOutEverywhere(ctx.path, ctx.body) &&
           !(ctx.context.returned instanceof APIError)
         )
-          await revokePageApps(prisma, signedIn);
+          await revokeAccountWideGrants(prisma, signedIn);
         const returned = ctx.context.returned;
         // These routes fall back to the stored ID token, which is sealed at rest.
         if (
@@ -560,7 +558,7 @@ export function authHooks({
               });
             }
             // Only admitted sessions provision a workspace; never assign administration.
-            const membership = await prisma.spaceMember.findFirst({ where: { userId: user.id } });
+            const membership = await hasAccountSpaceMembership(prisma, user.id);
             if (!membership) {
               // The host may have revoked membership since it accepted the ticket.
               if (ctx?.path === "/remote-enter") throw new APIError("UNAUTHORIZED");
@@ -598,6 +596,19 @@ export function authHooks({
               ctx && ctx.path === "/callback/:id"
                 ? (await getOAuthState())?.serverContext
                 : undefined;
+            const deletionExpiry =
+              ctx?.path === "/sign-in/email" || ctx?.path === CODE_SIGN_IN_PATH
+                ? session.createdAt.getTime() + IDENTITY_CONFIRMATION_MS
+                : requestProviderId(ctx) === "google"
+                  ? context?.googleAuthExpiresAt
+                  : undefined;
+            if (ctx && typeof deletionExpiry === "number" && deletionExpiry > Date.now()) {
+              await ctx.context.internalAdapter.createVerificationValue({
+                identifier: deletionProofKey(session.id),
+                value: session.userId,
+                expiresAt: new Date(deletionExpiry),
+              });
+            }
             // Set only after ID-token verification and exact linked-account binding.
             if (
               ctx &&

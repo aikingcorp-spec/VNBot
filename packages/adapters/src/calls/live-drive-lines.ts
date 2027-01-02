@@ -1,5 +1,6 @@
-import type { LiveStep } from "../computers/screens/live-drive.js";
+import type { LivePlatform, LiveStep } from "../computers/screens/live-drive.js";
 import { liveStep } from "../computers/screens/live-drive.js";
+import { macStep } from "./live-commands.js";
 
 /** One line a model wrote: something to run, or something about the request itself. */
 type LiveDriveLine =
@@ -40,7 +41,10 @@ function quoted(rest: string): string | undefined {
 }
 
 /** Reads one line; anything that is no command is left out instead of guessed at. */
-export function liveDriveLine(line: string): LiveDriveLine | undefined {
+export function liveDriveLine(
+  line: string,
+  platform: LivePlatform = "win32",
+): LiveDriveLine | undefined {
   const match = line
     .trim()
     .replace(/^(?:[-*]|\d+[.)])\s+/, "")
@@ -54,7 +58,9 @@ export function liveDriveLine(line: string): LiveDriveLine | undefined {
   const [x, y, toX, toY] = numbers;
   const step = (value: unknown): LiveDriveLine | undefined => {
     const parsed = liveStep.safeParse(value);
-    return parsed.success ? { step: parsed.data } : { invalid: line.trim().slice(0, 120) };
+    return parsed.success
+      ? { step: platform === "darwin" ? macStep(parsed.data) : parsed.data }
+      : { invalid: line.trim().slice(0, 120) };
   };
   switch (word.toLowerCase()) {
     case "click":
@@ -65,7 +71,9 @@ export function liveDriveLine(line: string): LiveDriveLine | undefined {
       return step({ kind: "click", x, y, button: "right" });
     case "press": {
       const name = quoted(rest);
-      return rest.trim().startsWith('"') ? step({ kind: "clickName", name }) : key(rest, step);
+      return rest.trim().startsWith('"')
+        ? step({ kind: "clickName", name })
+        : key(rest, step, platform);
     }
     case "drag":
       return step({ kind: "drag", x, y, toX, toY });
@@ -76,7 +84,7 @@ export function liveDriveLine(line: string): LiveDriveLine | undefined {
         ...(y !== undefined && toX !== undefined ? { x: y, y: toX } : {}),
       });
     case "key":
-      return key(rest, step);
+      return key(rest, step, platform);
     case "type":
       return step({ kind: "type", text: quoted(rest) });
     case "open":
@@ -96,14 +104,22 @@ export function liveDriveLine(line: string): LiveDriveLine | undefined {
   }
 }
 
-function key(rest: string, step: (value: unknown) => LiveDriveLine | undefined) {
+function key(
+  rest: string,
+  step: (value: unknown) => LiveDriveLine | undefined,
+  platform: LivePlatform,
+) {
   const keys = rest
     .trim()
     .replace(/^"|"$/g, "")
     .toLowerCase()
     .replace(/\s*\+\s*/g, "+")
     .split("+")
-    .map((part) => KEYS[part] ?? part)
+    .map((part) =>
+      platform === "darwin" && ["cmd", "command", "meta"].includes(part)
+        ? "cmd"
+        : (KEYS[part] ?? part),
+    )
     .join("+");
   return step({ kind: "press", keys });
 }

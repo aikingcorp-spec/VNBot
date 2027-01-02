@@ -1,7 +1,12 @@
+import { t } from "@lingui/core/macro";
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import { answerableAskMessageIds, isApprovalAskBlock } from "@rakazo/core";
 import { replyFinished } from "./call-reply.js";
 import type { CallApproval } from "./call-state.js";
+
+export function secretAskPrompt(): string {
+  return t`Hang up, then enter the code on screen.`;
+}
 
 export function pendingApproval(
   snapshot: ThreadSnapshot,

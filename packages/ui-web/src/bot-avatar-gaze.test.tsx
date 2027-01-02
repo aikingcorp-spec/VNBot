@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import type { ReactNode } from "react";
 import { act, useLayoutEffect } from "react";
 import type { Root } from "react-dom/client";
@@ -222,6 +222,28 @@ it("turns an avatar that scrolls under a resting pointer", () => {
   window.dispatchEvent(new Event("resize"));
   flush();
   expect(turned(svg!)).toBe(false);
+});
+
+it("measures only avatars inside the scrolled container", () => {
+  const reads = new Set<Element>();
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    reads.add(this);
+    return box;
+  });
+  render(
+    <>
+      <div data-testid="transcript-pane">{eachSet[0]}</div>
+      <div data-testid="sidebar-pane">{eachSet[1]}</div>
+    </>,
+  );
+  movePointer(120, 18);
+  reads.clear();
+  const transcript = container.querySelector('[data-testid="transcript-pane"]')!;
+  const sidebar = container.querySelector('[data-testid="sidebar-pane"]')!;
+  transcript.dispatchEvent(new Event("scroll"));
+  flush();
+  expect([...reads].some((element) => transcript.contains(element))).toBe(true);
+  expect([...reads].some((element) => sidebar.contains(element))).toBe(false);
 });
 
 it("does nothing on scroll or resize while no pointer is held", () => {

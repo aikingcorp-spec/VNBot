@@ -18,14 +18,24 @@ A page is JSX source whose default export is a React component. It renders insid
 - Never put secrets in a page. Pictures go through kit components as \`"image:<name>"\` (from \`save_page images\`) or \`data:\` URIs.
 - Save with \`save_page {title, source}\`. Update with \`pageId\` + \`edits [{find, replace}]\` (or full \`source\`). Refresh only \`page-sources\` snapshots with \`pageId\` + \`data\`. Pass only \`pageId\` to read.
 
-## Design Freedom
-Build lively, clear dashboards that feel made for the user's shop — not plain text walls:
-- **Colour & gradients are welcome:** use your own colours, soft gradients, tinted hero cards, accent borders and coloured badges. Check \`useTheme().kind\` (\`"light"\` | \`"dark"\`) so both themes stay crisp with strong text contrast (avoid dark text on dark surfaces or bright white blocks in dark mode).
-- **Multi-column layouts:** use \`width="wide"\` (or \`"full"\`) with \`Grid columns={2..4}\` and \`Section span={2}\` for asymmetric dashboards. Keep mobile clean: at 390 px, grids and spans stack automatically; avoid rigid \`width\` pixels wider than the viewport and put wide tables inside \`Table\`.
-- **Visual hierarchy:** lead with a hero summary or \`Metrics variant="card"\` (big numbers, \`delta\`, \`trend\` sparkline, \`color\`), followed by charts (\`Columns\`, \`LineChart\`, \`Pie\`, \`Bars\`), \`Progress\` bars and a searchable/sortable \`Table\` with \`stickyHeader\`.
-- **Vietnamese first:** write natural, concise Vietnamese without jargon. Format money consistently (\`28.450.000₫\`, \`12,4 triệu\`) and pass \`lang="vi"\` on \`Page\` so built-in buttons, empty states and sorting match Vietnamese numbers.
-- **No dead UI:** show \`EmptyState\` when a filter matches nothing, and handle missing values safely. Never use empty placeholder sections.
-- **Charts & icons:** give every chart a heading and unit. \`LineChart\` starts at 0 unless \`floor\` is set. Unknown icon names fall back to a neutral icon and warn with close matches.
+## Design rules
+- Show, don't narrate: pick the richest component that fits the data. Numbers become Metrics, trends a LineChart, comparisons Bars, shares a Pie, flows a Diagram, sequences Steps, options ProsCons, statuses toned Status pills. A paragraph is for the one thing a visual cannot say.
+- Lead with the answer: a Callout (lead + tone) or Metrics first, evidence below. The reader should get the point in two seconds.
+- Long pages (five or more sections) start with a TableOfContents whose ids match the Section ids. Number sections in reading order when the order matters.
+- Avoid walls of text and walls of identical cards: mix open sections, a Grid of two or three cells and one or two tables. Break prose into BulletList / NumberedList items.
+- Start with kit colours and useTheme. Soft gradients, tinted cards and accent borders are welcome when they stay legible in both themes. Use Icon instead of emoji for icons and bullets. Reserve tones such as success, warning, danger and info for their meaning.
+- Write in natural Vietnamese by default. Set lang="vi" on Page for built-in copy and sorting. Format currency consistently. At phone width, let the grid stack and put wide data in Table instead of giving it a fixed viewport-breaking width.
+- Every chart sits in a Section with a heading and, when useful, a caption naming the unit, the period and the source. Omit a section rather than show empty data or placeholder text.
+- A LineChart axis starts at 0 unless floor is set: for a narrow range (3.05% to 3.41%) set floor and ceiling just around the data. Chart series take palette colours in order, never tones; to make a part mean "failed", put that colour first with Page palette (from useTheme).
+- Custom SVG with text gets a fixed width and height plus style={{maxWidth: "100%", height: "auto"}}; a small viewBox at width "100%" scales its text with the page.
+- End research with LinkCards of the sources (site and date), after a Divider.
+
+## Recipes
+- Dashboard (width "wide"): Section with a Segmented period switch in actions -> Metrics -> Grid of two charts -> Table with toned Status cells -> Callout with the takeaway.
+- Report or research dossier: TableOfContents -> Callout summary (lead + tone) -> numbered Sections, each a short Text plus a Table, Bars or BulletList -> Quote for primary evidence -> ProsCons for trade-offs -> Divider -> LinkCards (numbered) of sources -> Footnote for method notes.
+- Tracker: Metrics of progress -> Checklist (with saveAs when the reader ticks it off) or Rows with Status -> Steps for what is next -> Properties for owners and dates.
+- Plan: Callout with the goal -> Steps or a Diagram of the phases -> Table of milestones with Status -> NumberedList of open questions.
+- Long reference: TableOfContents -> collapsible Sections (collapsible, defaultOpen for the first) so the reader opens what they need.
 
 ## Components
 Text props and list items accept **bold**, *italic* or _italic_, \`code\` and bare https:// or www. links. Tones: \`"success" | "warning" | "danger" | "accent" | "info" | "neutral"\`. Colour props accept hex, rgb, hsl, oklch or CSS variables.
@@ -84,7 +94,8 @@ Names: ${ICON_LIST}.
 - TextArea {label?, value, onChange, placeholder?}. Toggle {label, value, onChange, disabled?}. Checkbox {label, value}.
 - Dialog {open, title, onClose}.
 - LinkButton {label, href, variant?}, TextLink {href, children}.
-- CopyButton {label, text?, copiedLabel?} (or \`copyText(text)\` helper).
+- CopyButton {label, text?, copiedLabel?}.
+- copyText(text): copies text to the clipboard from a click or key handler. Resolves true on success.
 - RunRoutineButton {label, routineId}. ReplyButton {label, reply?}.
 
 ### Media, Calendar & Cards
@@ -94,14 +105,17 @@ Names: ${ICON_LIST}.
 - Avatar {name, size?, neutral?}, AvatarStack {people, max?, label?}.
 
 ### Helpers
-- useTheme(): \`{kind, bg, text, fill, border, font, weight, radius, motion, dataviz}\` — always reacts to light/dark mode.
-- computeDAGLayout(nodes, edges, {direction?}): layout helper for custom diagrams.
-- usePageState(key, initial): persists choices/notes per reader (up to 64 KB).
-- askBot(text): asks the page's bot (rejects where there is no chat — catch it).
-- notify(title, body?): notification in installed app mode.
-- copyText(text): copies to clipboard safely inside the viewer.
-- WidgetPreview {source}: previews a Home Screen widget declared in \`page-sources\`.
-- useSource(id, {refreshSeconds?}): reads a \`/* page-sources { ... } */\` snapshot or live read-only tool source; returns \`{value, asOf, fresh, updating, error?, status, refresh()}\`.
+- useTheme(): the current theme as values for custom elements: {kind, bg {base, subtle, elevated}, text {primary, secondary, tertiary, onColor, onPrimary, accent, success, warning, danger, ...Deep}, fill {primary, primaryHover, secondary, hover, pressed, accent, accentSubtle, successSubtle, warningSubtle, dangerSubtle}, border {subtle, weak, default, strong, focus}, font {family, mono}, weight {regular, medium, semibold}, radius {sm, md, lg, xl, full}, motion {hover, easing}, dataviz {categorical, sequential, diverging, other, negative}}. It follows the reader's light or dark mode.
+- computeDAGLayout(nodes, edges, {direction?}): the Diagram's layout, for drawing your own flow.
+- usePageState(key, initial): useState the app keeps for each reader across reloads and devices, for notes, answers and choices. Give each a fixed key unique on the page (letters, digits, - _ . :; up to 64). Edits keep saved values: one replaces initial only while its type matches, so rename the key to start over. Up to 64 KB per reader; on a shared link it lasts until reload.
+- askBot(text): asks the page's bot in its chat, as the reader, and resolves with its reply's text (up to 2,000 characters in, 20,000 back). Call it from a click or key handler, once per click, and show a waiting state. It rejects where there is no chat, such as a shared page, so catch it.
+- notify(title, body?): a system notification where the page runs as an installed app; elsewhere it does nothing.
+- WidgetPreview {source}: For a Home Screen widget, declare one page-sources entry like {"sales":{"snapshot":{"count":43},"widget":{"layout":"metrics","fields":[{"label":"Demos","path":["count"]}]}}}. Render <WidgetPreview source="sales" /> inside Page. Use metrics for numbers or list for rows. Order 1–6 fields by importance; smaller sizes show the first few. Labels up to 32 characters, path is up to 8 JSON keys or array indices as strings leading to short text or a number. For background updates add live on that same source, with paths matching its actual response. Keep the Page private. Tell the user to open it on iPhone and tap the widget button. Edit the same Page to change the widget.
+- useSource(id, {refreshSeconds?}): reads a source declared in a comment that opens the file: "/* page-sources" on the first line, then a JSON object such as {"sales": {"snapshot": {...}, "asOf": "2026-10-30"}}, then "*/". It returns {value, asOf, fresh, updating, error?, status: "snapshot" | "loading" | "live" | "error", refresh()}. The snapshot is the first paint and what shows wherever live data is not offered (shared links, previews, PDF).
+  To make a source live add {"live": {"tool": "<a read-only tool name>", "args": {...}, "refreshSeconds": 300}}. The app runs that tool for whoever is viewing, with their own connected apps, so each reader sees their own data; a reader without the app sees the snapshot and a connect hint. Only read-only tools are accepted, args is fixed when you save and must hold no secrets, at most 8 live sources, refreshSeconds is 15 to 86400 and optional. A failed refresh keeps the last value (status "error"). Render value defensively and never write live figures into the page text. SourceStamp {source: the useSource record} shows "Updating…", "Updated 3 min ago", or the failure, with a refresh button.
+  Table: const sales = useSource("sales"); <Table columns={["Day", "Total"]} rows={sales.value?.rows ?? []} /> then <SourceStamp source={sales} />.
+  Chart: <LineChart points={(sales.value?.points ?? [])} /> then <SourceStamp source={sales} />.
+  Card: <Metrics metrics={[{label: "Open", value: String(tickets.value?.open ?? "-")}]} />.
 
 ## Examples
 

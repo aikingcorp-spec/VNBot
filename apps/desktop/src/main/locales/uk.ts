@@ -16,6 +16,17 @@ export const UK_MESSAGES: Record<string, string> = {
   "Hide {name}": "Сховати {name}",
   "Hide Others": "Сховати інші",
   "Show All": "Показати все",
+  "Menu bar chat": "Чат у смузі меню",
+  "Show message previews in menu bar": "Показувати попередній перегляд повідомлень у смузі меню",
+  Expand: "Розгорнути",
+  "No messages yet": "Повідомлень ще немає",
+  Reply: "Відповісти",
+  "Loading…": "Завантаження…",
+  "Load more": "Завантажити більше",
+  Unread: "Непрочитане",
+  "Working…": "Працюю…",
+  "Could not send the message": "Не вдалося надіслати повідомлення",
+  "Couldn't load conversation": "Не вдалося завантажити листування",
   "Quick Ask": "Швидке запитання",
   "Open VNBot": "Відкрити VNBot",
   "Recent Bots": "Недавні боти",
@@ -104,6 +115,8 @@ export const UK_MESSAGES: Record<string, string> = {
   "your voice provider": "ваш постачальник голосових послуг",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
     "Сервіс {provider} отримує ваш звук, може читати вміст програм, які ви просите Live відкрити, керувати ними й бачити знімки їхніх вікон. Дозвіл можна відкликати в налаштуваннях керування в реальному часі.",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} може отримувати ваші команди як текст і зображення вашого екрана. Звук залишається на цьому Mac.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "Сервіс {provider} отримує ваші команди у вигляді тексту, може читати вміст програм, керувати ними й бачити знімки їхніх вікон. Звук залишається на цьому Mac, доки ви не вимкнете локальне розпізнавання мовлення. Дозвіл можна відкликати в налаштуваннях керування в реальному часі.",
   "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":

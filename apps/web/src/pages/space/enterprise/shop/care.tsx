@@ -24,11 +24,12 @@ import type { ReactNode } from "react";
 import { useId, useRef } from "react";
 import { Notice } from "../../../../components/Notice";
 import { AskBotButton } from "../../../../components/spaces/AskBotButton";
-import { getMaxUploadSizeBytes } from "../../../../lib/bootstrap";
 import { uploadArtifactFile } from "../../../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../../../lib/query/query";
 import { selectedSpaceId } from "../../../../lib/query/rpc";
+import { useBoundSpaceId } from "../../../../lib/query/space-rpc";
 import { useChannelNames } from "./channel-names";
+import { customerUploadMaxBytes } from "./customer-attachment-limit";
 
 /** What the owner touched and has not saved. */
 type Edit = Partial<CustomerCare>;
@@ -375,7 +376,8 @@ function Files({
   onChange: (next: (care: CustomerCare) => Edit) => void;
 }) {
   const { t } = useLingui();
-  const maxBytes = getMaxUploadSizeBytes();
+  const maxBytes = customerUploadMaxBytes();
+  const boundSpaceId = useBoundSpaceId();
   const input = useRef<HTMLInputElement>(null);
   const upload = useSave({
     save: async (file: File) => {
@@ -387,7 +389,7 @@ function Files({
           mimeType: file.type || "application/octet-stream",
           clientNonce: crypto.randomUUID(),
         },
-        selectedSpaceId(),
+        boundSpaceId === undefined ? selectedSpaceId() : boundSpaceId,
       );
       return { artifactId: id, name: file.name };
     },

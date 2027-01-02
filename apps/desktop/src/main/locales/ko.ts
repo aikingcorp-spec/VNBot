@@ -16,6 +16,17 @@ export const KO_MESSAGES: Record<string, string> = {
   "Hide {name}": "{name} 가리기",
   "Hide Others": "기타 가리기",
   "Show All": "모두 보기",
+  "Menu bar chat": "메뉴 막대에서 채팅",
+  "Show message previews in menu bar": "메뉴 막대에 메시지 미리보기 표시",
+  Expand: "펼치기",
+  "No messages yet": "아직 메시지가 없습니다",
+  Reply: "답장",
+  "Loading…": "불러오는 중…",
+  "Load more": "더 불러오기",
+  Unread: "읽지 않음",
+  "Working…": "처리 중…",
+  "Could not send the message": "메시지를 보내지 못했습니다",
+  "Couldn't load conversation": "대화를 불러오지 못했습니다",
   "Quick Ask": "빠른 질문",
   "Open VNBot": "VNBot 열기",
   "Recent Bots": "최근 봇",
@@ -94,6 +105,8 @@ export const KO_MESSAGES: Record<string, string> = {
   "your voice provider": "음성 서비스 제공업체",
   "Allow {provider} to control apps when you start Live?":
     "실시간 제어를 시작할 때 {provider}에서 앱을 제어하도록 허용할까요?",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider}에 명령 텍스트와 화면 이미지가 전달될 수 있습니다. 오디오는 이 Mac에만 남습니다.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider}에 명령이 텍스트로 전송됩니다. 제공업체는 앱의 내용을 읽고 앱을 제어할 수 있으며 앱 창의 이미지도 볼 수 있습니다. 기기 내 음성 인식을 끄지 않는 한 음성은 이 Mac 외부로 전송되지 않습니다. 실시간 제어 설정에서 이 권한을 취소할 수 있습니다.",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

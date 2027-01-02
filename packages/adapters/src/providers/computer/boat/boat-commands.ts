@@ -5,7 +5,7 @@ import {
   SandboxRateLimitError,
   SandboxUnavailableError,
 } from "@rakazo/adapter-kit";
-import { isAbortError as isCancellation } from "@rakazo/core";
+import { deadlineSignal, isAbortError as isCancellation } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { ComputerPreparation } from "../../../computers/computer-preparation.js";
 import { shellQuote } from "../../../computers/screens/computer-support.js";
@@ -13,7 +13,13 @@ import type { BoatSandboxSdk } from "./boat-client.js";
 import { BOAT_GONE_CHECK_TIMEOUT_MS, nextPoll } from "./boat-client.js";
 import type { BoatCommandResult } from "./boat-command-result.js";
 import { commandFailure, diskFailure, systemDamaged } from "./boat-command-result.js";
-import { BoatApiError, boatReadOnlyFilesystem, boatSdk } from "./boat-errors.js";
+import {
+  BoatApiError,
+  boatCwdMissing,
+  boatFilesystemDisconnected,
+  boatReadOnlyFilesystem,
+  boatSdk,
+} from "./boat-errors.js";
 import { archiveSpace, USE_MEMORY } from "./boat-export-parts.js";
 import { removeLeftoversCommand } from "./boat-leftovers.js";
 import type { BoatLifecycle, BoatTarget } from "./boat-lifecycle.js";
@@ -141,7 +147,13 @@ export class BoatCommands {
       }
       return { ...result, timedOut: true };
     } catch (error) {
-      if (boatReadOnlyFilesystem(error)) {
+      if (
+        boatReadOnlyFilesystem(error) ||
+        boatFilesystemDisconnected(error) ||
+        (cwd === undefined && boatCwdMissing(error))
+      ) {
+        // Without a requested cwd, Boat runs in the machine's home directory; a missing home
+        // or a read-only/disconnected mount means the sandbox cannot run commands.
         await this.markDamaged(id, error);
       }
       // A detached command outlives a follow that failed, so it is stopped too.
@@ -200,7 +212,9 @@ export class BoatCommands {
         ),
       );
     } catch (error) {
-      if (boatReadOnlyFilesystem(error)) await this.markDamaged(sandbox.id, error);
+      if (boatReadOnlyFilesystem(error) || boatFilesystemDisconnected(error)) {
+        await this.markDamaged(sandbox.id, error);
+      }
       throw error;
     }
   }
@@ -256,7 +270,7 @@ export class BoatCommands {
     signal?: AbortSignal,
   ): Promise<BoatCommandResult | undefined> {
     const { FetchError, followCommand } = await boatSdk();
-    const timeout = AbortSignal.timeout(Math.max(deadline - Date.now(), 0));
+    const attachSignal = deadlineSignal(Math.max(deadline - Date.now(), 0), signal);
     let stdoutTruncated = false;
     const output = { stdout: "", stderr: "" };
     try {
@@ -265,7 +279,7 @@ export class BoatCommands {
         this.client as Pick<BoatApi, "attachCommandRaw"> as BoatApi,
         id,
         processId,
-        { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
+        { signal: attachSignal },
       )) {
         if (frame.type === "stdout" || frame.type === "stderr") {
           const text = `${output[frame.type]}${frame.data ?? ""}`;
@@ -281,7 +295,7 @@ export class BoatCommands {
       // A rate limit, or the SDK's own idle timer ending the attach (on its request, or while it
       // waits at the request gate), leaves the command to status polls too.
       const unavailable =
-        timeout.aborted ||
+        attachSignal.aborted ||
         error instanceof BoatApiError ||
         error instanceof SandboxRateLimitError ||
         isAbortError(error instanceof FetchError ? error.cause : error);

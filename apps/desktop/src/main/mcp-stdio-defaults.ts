@@ -1,3 +1,5 @@
+import { mcpRuntimeEnvValues } from "@rakazo/adapters/runtime-env-values";
+
 const POSIX_DESKTOP_MCP_STDIO_COMMANDS = ["npx", "node", "python", "python3"] as const;
 const WIN32_DESKTOP_MCP_STDIO_COMMANDS = [
   "npx",
@@ -33,10 +35,11 @@ export function desktopMcpEnv(
   MCP_STDIO_ENABLED: string;
   MCP_STDIO_ALLOWED_COMMANDS: string;
 } {
+  const mcp = mcpRuntimeEnvValues(sourceEnv);
   return {
-    MCP_ALLOW_PRIVATE_ENDPOINT: sourceEnv.MCP_ALLOW_PRIVATE_ENDPOINT ?? "true",
-    MCP_STDIO_ENABLED: sourceEnv.MCP_STDIO_ENABLED ?? "true",
+    MCP_ALLOW_PRIVATE_ENDPOINT: mcp.allowPrivateEndpoint ?? "true",
+    MCP_STDIO_ENABLED: mcp.stdioEnabled ?? "true",
     MCP_STDIO_ALLOWED_COMMANDS:
-      sourceEnv.MCP_STDIO_ALLOWED_COMMANDS ?? desktopMcpStdioAllowedCommands(platform),
+      mcp.stdioAllowedCommands ?? desktopMcpStdioAllowedCommands(platform),
   };
 }

@@ -21,7 +21,7 @@ type Row = {
   deploymentModelCredentialCipher: string | null;
 };
 
-function setup(options: { row?: Row | null; credits?: boolean } = {}) {
+function setup(options: { row?: Row | null; credits?: boolean; prepaid?: boolean } = {}) {
   let row: Row | null = options.row ?? null;
   let sealed = 0;
   const deploymentSettings = {
@@ -61,7 +61,13 @@ function setup(options: { row?: Row | null; credits?: boolean } = {}) {
     prisma,
     secrets,
     jobs: {},
-    billing: options.credits ? { modelCreditsEnabled: true } : undefined,
+    billing:
+      options.credits || options.prepaid
+        ? {
+            modelCreditsEnabled: options.credits === true,
+            prepaidEnabled: options.prepaid === true,
+          }
+        : undefined,
     modelConnectionCheck,
     env: { adminEmails: [admin.email] },
   } as unknown as DeploymentModelSettingsDeps;
@@ -231,13 +237,16 @@ describe("the model an admin sets for everyone", () => {
     ).toEqual(["openrouter"]);
   });
 
-  it("offers nothing on a credits deployment, whose model is the operator's", async () => {
-    const { deps } = setup({ credits: true });
-    expect((await getDeploymentModelSettings(deps, admin)).providers).toEqual([]);
-    await expect(
-      updateDeploymentModelSettings(deps, admin, { ...choice, apiKey: "fake-admin-key" }),
-    ).rejects.toThrow("This server's model is set by its operator");
-  });
+  it.each([{ credits: true }, { prepaid: true }])(
+    "leaves the model to the operator with %o",
+    async (billing) => {
+      const { deps } = setup(billing);
+      expect((await getDeploymentModelSettings(deps, admin)).providers).toEqual([]);
+      await expect(
+        updateDeploymentModelSettings(deps, admin, { ...choice, apiKey: "fake-admin-key" }),
+      ).rejects.toThrow("This server's model is set by its operator");
+    },
+  );
 
   it("shows an inactive saved model as the environment's and keeps its key removable", async () => {
     const row = {

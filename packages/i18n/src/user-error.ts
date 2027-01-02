@@ -21,11 +21,13 @@ import {
   CALL_NOT_RINGING_ERROR,
   errorCode,
   MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
   MODEL_IMAGE_INPUT_ERROR,
   MODEL_IMAGE_INPUT_UNKNOWN,
   userErrorMessage,
 } from "@rakazo/core";
 import { translateRunError } from "@rakazo/i18n/run-error";
+import { translateServerRefusal } from "./errors/server-refusals.js";
 
 /** Refusals the server words in English, by that wording. */
 const SERVER_REFUSALS: Record<string, () => string> = {
@@ -86,6 +88,7 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
   if (errorCode(error) === MCP_OAUTH_CLIENT_REQUIRED) return t`Needs an OAuth client ID`;
   if (code === MCP_CURRENT_SPACE_REQUIRED) return t`Include the current space.`;
   if (errorCode(error) === COMPUTER_RUNNING_ERROR) return t`Stop the computer first.`;
+  if (code === "INVALID_EMAIL") return credentialIssueText("email");
   const data = error && typeof error === "object" && "data" in error ? error.data : undefined;
   const kind =
     code === "BAD_REQUEST" && data && typeof data === "object" && "kind" in data ? data.kind : code;
@@ -158,6 +161,8 @@ export function errorText(error: unknown, fallback?: string, source?: "provider"
       return t`This connection needs more permissions.`;
   }
   if (source === "provider") return fallback ?? t`Something went wrong. Try again.`;
+  const refused = typeof message === "string" ? translateServerRefusal(message) : undefined;
+  if (refused) return refused;
   const generic = fallback ?? t`Something went wrong. Try again.`;
   return userErrorMessage(error, { fallback: generic, offline: t`Could not reach the server` });
 }
@@ -258,6 +263,18 @@ export function authErrorText(body: unknown, fallback: string): string {
   if (code === "PASSWORD_AUTH_DISABLED") return t`Password sign-in is turned off on this server`;
   if (code === "PASSWORD_COMPROMISED")
     return t`This password appeared in a data breach. Choose another.`;
+  if (code === "PASSWORD_TOO_SHORT") {
+    const min =
+      body &&
+      typeof body === "object" &&
+      "minLength" in body &&
+      typeof body.minLength === "number" &&
+      Number.isInteger(body.minLength) &&
+      body.minLength > 0
+        ? body.minLength
+        : MIN_PASSWORD_LENGTH;
+    return t`Password must be at least ${ph({ min })} characters`;
+  }
   if (code === "PASSWORD_TOO_LONG")
     return t`Password must be ${ph({ max: MAX_PASSWORD_LENGTH })} characters or fewer`;
   if (code === "EMAIL_DELETION_UNAVAILABLE") return t`Could not continue`;

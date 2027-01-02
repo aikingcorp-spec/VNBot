@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { i18n } from "@lingui/core";
 import type { ProductEvent, RoutineHistory, RoutineRun, ThreadSnapshot } from "@rakazo/contracts";
@@ -323,21 +323,35 @@ it("opens a group run in its group thread", async () => {
   }
 });
 
-it("shows a silent failed run summary with diagnostics behind Details", async () => {
+it("shows both short and detailed failures with their diagnostics behind Details", async () => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
-  const error = "504: request timed out";
-  routines.history.mockResolvedValue(page([{ ...run, status: "failed", messageId: null, error }]));
+  const simpleError = "504: request timed out";
+  const detailedError =
+    '403: {"message":"Key limit exceeded (weekly limit). Manage it using https://openrouter.ai/workspaces/default/keys/abc $20.05 of $20.00 used.","metadata":{"limit_source":"openrouter_key_limit"}}';
+  routines.history.mockResolvedValue(
+    page([
+      { ...run, id: "run-simple", status: "failed", messageId: null, error: simpleError },
+      { ...run, id: "run-detailed", status: "failed", messageId: null, error: detailedError },
+    ]),
+  );
   const view = await mounted();
   try {
-    await view.settled(() => expect(view.rows()).toHaveLength(1));
-    expect(view.container.textContent).toContain(
+    await view.settled(() => expect(view.rows()).toHaveLength(2));
+    const [simpleRow, detailedRow] = view.rows();
+    expect(simpleRow?.textContent).toContain(
       "Your model provider took too long to respond. Try again.",
     );
-    const details = view.container.querySelector("details");
+    const simpleDetails = simpleRow?.querySelector("details");
+    expect(simpleDetails?.open).toBe(false);
+    expect(simpleDetails?.querySelector("pre")?.textContent).toBe(simpleError);
+    expect(simpleRow?.querySelector("a")).toBeNull();
+
+    expect(detailedRow?.textContent).toContain("Your OpenRouter key hit its weekly limit.");
+    const details = detailedRow?.querySelector("details");
     expect(details?.open).toBe(false);
     expect(details?.querySelector("summary")?.textContent).toBe("Details");
-    expect(details?.querySelector("pre")?.textContent).toBe(error);
-    expect(view.container.querySelector("a")).toBeNull();
+    expect(details?.querySelector("pre")?.textContent).toBe(detailedError);
+    expect(detailedRow?.querySelector("a")).toBeNull();
   } finally {
     await view.close();
   }
@@ -444,6 +458,7 @@ it("keeps credential values out of opened routine diagnostics", async () => {
     await view.settled(() => expect(view.rows()).toHaveLength(1));
     const detail = view.container.querySelector("details");
     expect(detail?.open).toBe(false);
+    expect(detail?.querySelector("summary")?.textContent).toBe("Details");
     expect(detail?.querySelector("pre")?.textContent).toContain("[redacted]");
     expect(view.container.textContent).not.toContain(key);
   } finally {

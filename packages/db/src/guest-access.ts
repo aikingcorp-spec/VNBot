@@ -1,6 +1,7 @@
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
 import { GUEST_ROLE } from "./guest-role.js";
+import { spaceAndOrganizationMemberRoles } from "./spaces/member-roles.js";
 
 type SpaceMemberReader = Pick<PrismaClient, "spaceMember">;
 type OwnerReader = Pick<PrismaClient, "space" | "member">;
@@ -23,10 +24,7 @@ export async function isSpaceGuest(
   prisma: SpaceMemberReader,
   scope: { spaceId: string; userId: string },
 ): Promise<boolean> {
-  const row = await prisma.spaceMember.findUnique({
-    where: { spaceId_userId: { spaceId: scope.spaceId, userId: scope.userId } },
-    select: { role: true, member: { select: { role: true } } },
-  });
+  const row = await spaceAndOrganizationMemberRoles(prisma, scope);
   return row?.role === GUEST_ROLE || row?.member?.role === GUEST_ROLE;
 }
 

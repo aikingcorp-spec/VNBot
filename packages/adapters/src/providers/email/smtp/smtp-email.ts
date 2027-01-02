@@ -1,9 +1,10 @@
 import type { TransactionalEmail, TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
-import { retry } from "@rakazo/core";
+import { retry, settleWithTimeout } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { NodemailerError, Transporter } from "nodemailer";
 import nodemailer from "nodemailer";
+import { SmtpOAuthTokens } from "./smtp-oauth.js";
 
 /**
  * Nodemailer waits up to 2 minutes to connect and 10 minutes on an idle socket,
@@ -41,6 +42,7 @@ interface SmtpEmailDependencies {
 /** SMTP delivery works with SES, Resend, and self-hosted mail servers. */
 export class SmtpEmailProvider implements TransactionalEmailProvider {
   private readonly transport: Transporter;
+  private readonly tokens?: SmtpOAuthTokens;
   private readonly retryDelaysMs: readonly number[];
   private readonly drainTimeoutMs: number;
   private readonly sleep?: (delayMs: number, signal: AbortSignal) => Promise<void>;
@@ -59,10 +61,13 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
       throw new Error("SMTP_URL must use smtp:// or smtps://");
     }
     if (!config.from.trim()) throw new Error("EMAIL_FROM is required when SMTP_URL is configured");
+    this.retryDelaysMs = dependencies.retryDelaysMs ?? [250, 1_000];
+    this.tokens = SmtpOAuthTokens.fromUrl(secureUrl, this.retryDelaysMs);
     this.transport =
       dependencies.transport ??
-      (dependencies.createTransport ?? nodemailer.createTransport)(secureUrl);
-    this.retryDelaysMs = dependencies.retryDelaysMs ?? [250, 1_000];
+      (this.tokens
+        ? nodemailer.createTransport(this.tokens.transportOptions)
+        : (dependencies.createTransport ?? nodemailer.createTransport)(secureUrl));
     this.drainTimeoutMs = dependencies.drainTimeoutMs ?? 10_000;
     this.sleep = dependencies.sleep;
   }
@@ -116,7 +121,8 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
     const signal = attempt
       ? AbortSignal.any([this.shutdown.signal, attempt])
       : this.shutdown.signal;
-    const { sleep } = this;
+    const { sleep, tokens } = this;
+    let tokenRenewed = false;
     await retry(
       async () => {
         signal.throwIfAborted();
@@ -152,7 +158,13 @@ export class SmtpEmailProvider implements TransactionalEmailProvider {
       {
         attempts: this.retryDelaysMs.length + 1,
         delayMs: this.retryDelaysMs,
-        retryable: (error) => !signal.aborted && retrySafe(error),
+        retryable: (error) => {
+          if (signal.aborted) return false;
+          if (!tokens || tokenRenewed || !signInRefused(error)) return retrySafe(error);
+          tokens.forget();
+          tokenRenewed = true;
+          return true;
+        },
         delay: sleep && ((delayMs) => sleep(delayMs, signal)),
         signal,
       },
@@ -215,6 +227,13 @@ export function smtpDeliveryFailed(error: unknown): boolean {
   );
 }
 
+/** A permanent refusal of the credentials, before any message was sent. */
+function signInRefused(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const { code, responseCode } = error as NodemailerError;
+  return code === "EAUTH" && (responseCode ?? 0) >= 500;
+}
+
 /** The permanent reply code when the server refused a recipient address, before any data. */
 function refusedRecipientCode(error: unknown): number | undefined {
   if (!(error instanceof Error)) return undefined;
@@ -227,17 +246,7 @@ async function settlesWithin(
   promises: Iterable<Promise<void>>,
   timeoutMs: number,
 ): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      Promise.allSettled([...promises]).then(() => true),
-      new Promise<false>((resolve) => {
-        timer = setTimeout(() => resolve(false), timeoutMs);
-      }),
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  return (await settleWithTimeout(Promise.allSettled([...promises]), timeoutMs)) === "done";
 }
 
 function safeProtocol(value: string): string | undefined {

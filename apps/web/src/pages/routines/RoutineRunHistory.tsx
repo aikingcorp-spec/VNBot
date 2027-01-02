@@ -6,6 +6,7 @@ import {
   normalizeRunError,
   routineHistoryPage,
   routineRunAt,
+  runErrorDisplay,
 } from "@rakazo/core";
 import { routineRunLateLabel, runStatusLabel } from "@rakazo/i18n/activity";
 import { translateRunError } from "@rakazo/i18n/run-error";
@@ -83,10 +84,6 @@ export function RoutineRunHistory({ routineId }: { routineId: string }) {
 function RunRow({ run }: { run: RoutineRun }) {
   const { i18n, t } = useLingui();
   const locale = i18n.locale || "en";
-  const failure =
-    run.status === "failed" && run.error
-      ? normalizeRunError(run.error, translateRunError, locale, Date.now(), run.completedAt)
-      : null;
   const at = routineRunAt(run);
   const lateLabel = routineRunLateLabel(run);
   const chatTo = run.messageId
@@ -123,14 +120,31 @@ function RunRow({ run }: { run: RoutineRun }) {
       ) : (
         <div className={lineClass}>{line}</div>
       )}
-      {failure ? (
-        <div className="-mt-1 pb-2 text-destructive">
-          <p>{failure.summary}</p>
-          <Disclosure key={run.error} className="mt-1" summary={t`Details`}>
-            <pre className="mt-2 whitespace-pre-wrap break-words text-label">{failure.details}</pre>
-          </Disclosure>
-        </div>
+      {run.status === "failed" && run.error ? (
+        <FailedRunError error={run.error} locale={locale} completedAt={run.completedAt} />
       ) : null}
     </li>
+  );
+}
+
+function FailedRunError({
+  error,
+  locale,
+  completedAt,
+}: {
+  error: string;
+  locale: string;
+  completedAt?: string | null;
+}) {
+  const { t } = useLingui();
+  const classified = normalizeRunError(error, translateRunError, locale, Date.now(), completedAt);
+  const display = runErrorDisplay(classified);
+  return (
+    <div className="-mt-1 pb-2 text-destructive">
+      <p>{display?.headline ?? classified.summary}</p>
+      <Disclosure key={error} className="mt-1" summary={t`Details`}>
+        <pre className="mt-2 whitespace-pre-wrap break-words text-label">{classified.details}</pre>
+      </Disclosure>
+    </div>
   );
 }

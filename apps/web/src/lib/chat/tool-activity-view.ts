@@ -1,5 +1,5 @@
 import type { MessageBlock } from "@rakazo/contracts";
-import { isRetiredImportSetup, isToolActivityBlock } from "@rakazo/core";
+import { isInvisibleTextBlock, isRetiredImportSetup, isToolActivityBlock } from "@rakazo/core";
 
 export type RecordedStepResult = "succeeded" | "failed" | "stopped";
 
@@ -86,6 +86,7 @@ export function renderableMessageBlocks(
 
 function isShown(block: MessageBlock, showToolActivity: boolean): boolean {
   if (isRetiredImportSetup(block)) return false;
+  if (isInvisibleTextBlock(block)) return false;
   return !isToolActivityBlock(block) || shouldRenderToolCard(block, showToolActivity);
 }
 

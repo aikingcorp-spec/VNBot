@@ -23,6 +23,7 @@ export * from "./billing/enterprise/prepaid-refund.js";
 export * from "./billing/enterprise/referral-credits.js";
 export {
   checkArtifactCapacity,
+  checkArtifactStagingCapacity,
   spaceStorageUsage,
 } from "./billing/enterprise/storage-allowance.js";
 export * from "./billing/enterprise/trial-identity.js";
@@ -57,6 +58,7 @@ export * from "./bots/teaching-recordings.js";
 export { botEventsVisibleWhere } from "./bots/viewer-threads.js";
 export * from "./computers/computer-runs.js";
 export * from "./computers/computers.js";
+export * from "./database/advisory-locks.js";
 export * from "./database/client.js";
 export * from "./database/database-access.js";
 export * from "./database/database-outage.js";
@@ -73,6 +75,7 @@ export {
 } from "./database/query-timing.js";
 export * from "./database/read-cache.js";
 export * from "./database/row-id.js";
+export * from "./database/row-locks.js";
 export * from "./database/row-security.js";
 export * from "./database/scope.js";
 export * from "./database/transaction-retry.js";
@@ -125,6 +128,10 @@ export * from "./spaces/enterprise/shop-lists.js";
 export * from "./spaces/external-conversations.js";
 export * from "./spaces/groups.js";
 export * from "./spaces/integration-inventory.js";
+export {
+  hasAccountSpaceMembership,
+  spaceAndOrganizationMemberRoles,
+} from "./spaces/member-roles.js";
 export * from "./spaces/name-claims.js";
 export * from "./spaces/organization-changes.js";
 export * from "./spaces/organization-enrollment.js";

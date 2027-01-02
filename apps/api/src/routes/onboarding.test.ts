@@ -16,6 +16,7 @@ const prisma = {
     }),
   },
   message: { findFirst: none },
+  run: { findFirst: none },
   connection: { findFirst: none },
   capabilityInstall: { findFirst: none },
   mcpServer: { findFirst: none },

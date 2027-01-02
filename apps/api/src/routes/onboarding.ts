@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import type { Actor, Bot } from "@rakazo/contracts";
 import {
   FIRST_BOT_SPAWN_KEY,
@@ -328,12 +327,13 @@ export function onboardingRoutes(ctx: RouterContext) {
           typeof settings.canManageKey !== "function" ||
           !(await settings.canManageKey(context.actor.userId))
         )
-          throw new ORPCError("FORBIDDEN");
+          throw new ClientError("FORBIDDEN", "Forbidden");
         const apiKey = typeof input.apiKey === "string" ? input.apiKey.trim() : "";
         if (!apiKey) {
-          throw new ORPCError("BAD_REQUEST", {
-            message: "Could not save your Composio key. Check the key and try again.",
-          });
+          throw new ClientError(
+            "BAD_REQUEST",
+            "Could not save your key. Check the key and try again.",
+          );
         }
         await settings.savePersonalKey(apiKey, {
           userId: context.actor.userId,
@@ -354,7 +354,7 @@ export function onboardingRoutes(ctx: RouterContext) {
           typeof settings.canManageKey !== "function" ||
           !(await settings.canManageKey(context.actor.userId))
         )
-          throw new ORPCError("FORBIDDEN");
+          throw new ClientError("FORBIDDEN", "Forbidden");
         await settings.revokePersonal(context.actor.userId);
         return { ok: true as const };
       }),

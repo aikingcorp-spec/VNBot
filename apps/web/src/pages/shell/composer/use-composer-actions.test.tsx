@@ -1,4 +1,5 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
+
 import type { Me, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
 import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
 import { deferred, flush as flushTimer } from "@rakazo/core/test-async";

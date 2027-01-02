@@ -16,6 +16,17 @@ export const AR_MESSAGES: Record<string, string> = {
   "Hide {name}": "إخفاء {name}",
   "Hide Others": "إخفاء الآخرين",
   "Show All": "إظهار الكل",
+  "Menu bar chat": "الدردشة من شريط القوائم",
+  "Show message previews in menu bar": "إظهار معاينات الرسائل في شريط القوائم",
+  Expand: "توسيع",
+  "No messages yet": "لا توجد رسائل بعد",
+  Reply: "رد",
+  "Loading…": "جارٍ التحميل…",
+  "Load more": "تحميل المزيد",
+  Unread: "غير مقروءة",
+  "Working…": "جارٍ العمل…",
+  "Could not send the message": "تعذّر إرسال الرسالة",
+  "Couldn't load conversation": "تعذّر تحميل المحادثة",
   "Quick Ask": "سؤال سريع",
   "Open VNBot": "فتح VNBot",
   "Recent Bots": "البوتات الأخيرة",
@@ -357,6 +368,8 @@ export const AR_MESSAGES: Record<string, string> = {
   "your voice provider": "مزوّد الصوت لديك",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
     "يتلقى {provider} صوتك ويمكنه قراءة محتوى التطبيقات التي تطلب من Live فتحها والتحكم فيها، بما في ذلك رؤية صور نوافذها. يمكنك إلغاء هذا الإذن في إعدادات التحكم المباشر.",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "قد يتلقى {provider} أوامرك كنص وصورًا لشاشتك. يبقى الصوت على جهاز Mac هذا.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "يتلقى {provider} أوامرك كنص ويمكنه قراءة محتوى التطبيقات والتحكم فيها ورؤية صور نوافذها. يبقى الصوت على جهاز Mac هذا ما لم توقف تحويل الصوت إلى نص محليًا. يمكنك إلغاء هذا الإذن في إعدادات التحكم المباشر.",
   "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":

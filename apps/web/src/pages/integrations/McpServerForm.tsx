@@ -580,7 +580,11 @@ export function McpServerForm({
                 ) : null}
               </Field>
             ) : editing ? (
-              <McpHeaderFields draft={draft} update={update} />
+              <McpHeaderFields
+                draft={draft}
+                update={update}
+                hasStoredValue={editing.headerKeys.includes(draft.headerName.trim())}
+              />
             ) : null}
             <McpOAuthClientFields
               draft={draft}
@@ -654,9 +658,11 @@ export function McpServerForm({
 export function McpHeaderFields({
   draft,
   update,
+  hasStoredValue = false,
 }: {
   draft: Pick<McpServerDraft, "headerName" | "headerValue">;
   update: (patch: Partial<McpServerDraft>) => void;
+  hasStoredValue?: boolean;
 }) {
   const { t } = useLingui();
   return (
@@ -672,7 +678,7 @@ export function McpHeaderFields({
         autoComplete="new-password"
         value={draft.headerValue}
         onChange={(e) => update({ headerValue: e.target.value })}
-        placeholder={t`Optional header value`}
+        placeholder={hasStoredValue ? t`Stored encrypted` : t`Optional header value`}
       />
     </div>
   );

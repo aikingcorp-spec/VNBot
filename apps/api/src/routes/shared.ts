@@ -242,7 +242,7 @@ export async function isPersonalGuidedSpace(
     "guided onboarding checks for invited Spaces or organizations",
     async () => {
       const [otherSpace, otherOrg] = await Promise.all([
-        deps.prisma.spaceMember.findFirst({
+        deps.prisma.spaceMember.count({
           where: {
             userId: actor.userId,
             OR: [
@@ -250,7 +250,7 @@ export async function isPersonalGuidedSpace(
               { space: { createdByUserId: { not: actor.userId } } },
             ],
           },
-          select: { id: true },
+          take: 1,
         }),
         deps.prisma.member.findFirst({
           where: { userId: actor.userId, organizationId: { not: space.organizationId } },
@@ -265,7 +265,7 @@ export async function isPersonalGuidedSpace(
 
 /**
  * Only a person's own untouched personal Space at first start may show the guided interview.
- * Accounts created before the feature (or by an older release while both run) keep the column
+ * Accounts created before the feature keep the column
  * false; accounts with chat history (including native mobile without billing) or invited into
  * someone else's Space or organization never see it, even after creating another Space or org.
  */

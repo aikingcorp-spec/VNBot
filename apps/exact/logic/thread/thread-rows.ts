@@ -1,4 +1,5 @@
 import { artifactPreviewKind, MessageBlock } from "@rakazo/contracts";
+import { DAY_MS } from "@rakazo/core";
 import { skippableMessageImages } from "@rakazo/core/attachment-mime";
 import type { LiveThreadMessage } from "@rakazo/core/live-thread";
 import {
@@ -63,8 +64,6 @@ import type { OpenThread } from "./thread-store.ts";
 
 type Thread = Result<"thread">;
 type Row = Thread["rows"][number];
-
-const DAY_MS = 86_400_000;
 
 /** A row with nothing on it but what every row has. */
 export function blankRow(id: string, kind: string, at: number): Row {

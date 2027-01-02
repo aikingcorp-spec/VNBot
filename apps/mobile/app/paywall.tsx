@@ -45,7 +45,6 @@ import {
 } from "../lib/billing/billing";
 import { buyPlayPlan, playOffers } from "../lib/billing/play-purchase";
 import { usePurchasesAllowed } from "../lib/billing/store-billing";
-import { endCallBeforeSessionEnd } from "../lib/calls/call-session";
 import { useDateLocale } from "../lib/i18n/i18n";
 import { FORM_COLUMN_WIDTH } from "../lib/layout/adaptive-layout";
 import { useContentBottomInset } from "../lib/layout/content-bottom-inset";
@@ -216,7 +215,6 @@ export default function Paywall() {
     try {
       if (!(await confirmUnsentSendLoss("sign-out"))) return;
       // Hang up while the session still exists, so the server records the call's end.
-      await endCallBeforeSessionEnd();
       await signOut();
       replaceWithSignIn();
     } catch (err) {

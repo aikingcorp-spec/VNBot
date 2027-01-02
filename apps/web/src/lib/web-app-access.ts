@@ -1,7 +1,8 @@
 import { WEB_APP_NOT_INCLUDED } from "@rakazo/contracts";
+import { createListeners } from "@rakazo/core/listeners";
 
 let refused = false;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 /** The hosted server refused this account's web app: it is listed for the desktop app only. */
 export function webAppRefused(): boolean {
@@ -9,10 +10,7 @@ export function webAppRefused(): boolean {
 }
 
 export function subscribeWebAppRefusal(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return listeners.subscribe(listener);
 }
 
 /** Reads an API reply; only a 403 is opened, and only its copy. */
@@ -29,5 +27,5 @@ export async function noteWebAppAccess(response: Response): Promise<void> {
   if (!json || typeof json !== "object" || !("code" in json)) return;
   if (json.code !== WEB_APP_NOT_INCLUDED) return;
   refused = true;
-  for (const listener of listeners) listener();
+  listeners.emit();
 }

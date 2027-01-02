@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import net from "node:net";
 import type { Duplex } from "node:stream";
+import { createListeners } from "@rakazo/core/listeners";
 
 const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
@@ -55,8 +56,8 @@ function attachWsStream(
   },
 ): MinimalWebSocket {
   let closed = false;
-  const messageListeners = new Set<(text: string) => void>();
-  const closeListeners = new Set<() => void>();
+  const messageListeners = createListeners<string>();
+  const closeListeners = createListeners();
   let buffer: Buffer<ArrayBufferLike> = Buffer.alloc(0);
   let fragments: Buffer<ArrayBufferLike>[] = [];
   let fragmentBytes = 0;
@@ -67,13 +68,8 @@ function attachWsStream(
     closed = true;
     fragments = [];
     buffer = Buffer.alloc(0);
-    for (const fn of closeListeners) {
-      try {
-        fn();
-      } catch {
-        /* ignore listener errors */
-      }
-    }
+    closeListeners.emit();
+    closeListeners.clear();
   };
 
   const failSocket = (code = 1002) => {
@@ -174,7 +170,7 @@ function attachWsStream(
           fragmentBytes = 0;
           fragmentOpcode = 0;
           const text = full.toString("utf8");
-          for (const fn of messageListeners) fn(text);
+          messageListeners.emit(text);
         }
       } else if (opcode === 0x1 || opcode === 0x2) {
         if (fragmentOpcode !== 0) {
@@ -183,7 +179,7 @@ function attachWsStream(
         }
         if (fin) {
           const text = payload.toString("utf8");
-          for (const fn of messageListeners) fn(text);
+          messageListeners.emit(text);
         } else {
           fragmentOpcode = opcode;
           fragments = [payload];
@@ -238,11 +234,18 @@ function attachWsStream(
       notifyClose();
     },
     onMessage(listener) {
-      messageListeners.add(listener);
+      messageListeners.subscribe(listener);
     },
     onClose(listener) {
       if (closed) queueMicrotask(listener);
-      else closeListeners.add(listener);
+      else
+        closeListeners.subscribe(() => {
+          try {
+            listener();
+          } catch {
+            /* Ignore failures from a close handler. */
+          }
+        });
     },
   };
 }

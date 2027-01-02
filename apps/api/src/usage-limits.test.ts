@@ -52,6 +52,7 @@ function harness() {
   const whereSeen: unknown[] = [];
   const prisma = {
     space: { findUnique: async () => ({ pausedAt: null }) },
+    spaceMember: { findMany: async () => [{ spaceId: actor.spaceId }] },
     userModelCredential: {
       findMany: vi.fn(async ({ where }: { where: { userId: string } }) => {
         whereSeen.push(where);

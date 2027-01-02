@@ -393,3 +393,18 @@ it.each([
 ])("reads %j", (line, expected) => {
   expect(liveDriveLine(line)).toEqual(expected);
 });
+
+it.each([
+  ["key ctrl+t", "cmd+t"],
+  ["key cmd+e", "cmd+e"],
+  ["key ctrl+cmd+f", "ctrl+cmd+f"],
+  ["key control+up", "ctrl+up"],
+  ["key alt+left", "cmd+left"],
+  ["key ctrl+end", "cmd+down"],
+])("reads %s as a Mac shortcut", (line, keys) => {
+  expect(liveDriveLine(line, "darwin")).toEqual({ step: { kind: "press", keys } });
+});
+
+it("opens Finder when the model suggests Explorer on a Mac", () => {
+  expect(liveDriveLine("key win+e", "darwin")).toEqual({ step: { kind: "open", app: "Finder" } });
+});

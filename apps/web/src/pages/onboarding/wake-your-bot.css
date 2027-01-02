@@ -129,14 +129,6 @@
     animation: wyb-rise-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .wyb-check-row {
-    animation: wyb-rise-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .wyb-check-mark {
-    animation: wyb-pop 280ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
-  }
-
   /* Connecting the brain: light travels to the bot, eyes open, looks around, nods. */
   .wyb-wake-pulse {
     animation: wyb-travel-left 720ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
@@ -189,8 +181,7 @@
     opacity: 0.78;
   }
 
-  .wyb-chat-in,
-  .wyb-check-row {
+  .wyb-chat-in {
     animation: wyb-fade-only 260ms ease both;
   }
 

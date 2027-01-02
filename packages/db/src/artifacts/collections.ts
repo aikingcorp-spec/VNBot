@@ -20,14 +20,15 @@ import {
   CollectionViewSchema,
   PageIconColorSchema,
 } from "@rakazo/contracts";
-import { ClientError, foldVietnameseSearch, parseRecordValues } from "@rakazo/core";
+import { ClientError, parseRecordValues } from "@rakazo/core";
 import * as z from "zod";
 import { readJsonColumn } from "../database/json-column.js";
-import { isUniqueViolation } from "../database/prisma-errors.js";
+import { isRecordNotFound, isUniqueViolation } from "../database/prisma-errors.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
 import { removeArchivedCollectionPins } from "../pages/sidebar-pins.js";
 import type { ThreadEvents } from "../threads/events.js";
+import { recordSearch } from "./collection-search.js";
 
 const CollectionFieldsArraySchema = z.array(CollectionFieldSchema);
 const CollectionViewsArraySchema = z.array(CollectionViewSchema);
@@ -284,7 +285,9 @@ export async function listCollections(
           select: { collectionId: true },
         }),
   ]);
-  const pinnedIds = new Set(pins.map((p) => p.collectionId).filter((id): id is string => Boolean(id)));
+  const pinnedIds = new Set(
+    pins.map((p) => p.collectionId).filter((id): id is string => Boolean(id)),
+  );
   return rows.map((row) => toCollectionDto(row, pinnedIds.has(row.id)));
 }
 
@@ -328,7 +331,8 @@ export async function createCollection(
   input: CreateCollectionInput,
   events?: ThreadEvents,
 ): Promise<Collection> {
-  const views = input.views && input.views.length > 0 ? input.views : defaultViewsForFields(input.fields);
+  const views =
+    input.views && input.views.length > 0 ? input.views : defaultViewsForFields(input.fields);
   const memberUserId =
     (input.memberOnly || actor.privateWritesOnly) && !actor.spaceOnly ? actor.userId : null;
   try {
@@ -367,22 +371,32 @@ export async function updateCollection(
   input: UpdateCollectionInput,
   events?: ThreadEvents,
 ): Promise<Collection> {
-  await requireVisibleCollection(prisma, actor, input.collectionId, { forWrite: true });
-  const row = await prisma.collection.update({
-    where: { id: input.collectionId },
-    data: {
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.icon !== undefined ? { icon: input.icon } : {}),
-      ...(input.iconColor !== undefined ? { iconColor: input.iconColor } : {}),
-      ...(input.fields !== undefined ? { fields: toJsonInput(input.fields) } : {}),
-      ...(input.views !== undefined ? { views: toJsonInput(input.views) } : {}),
-    },
-    include: {
-      _count: {
-        select: { records: { where: { archivedAt: null } } },
-      },
-    },
+  const current = await requireVisibleCollection(prisma, actor, input.collectionId, {
+    forWrite: true,
   });
+  const row = await prisma.collection
+    .update({
+      where: { id: input.collectionId, archivedAt: null, updatedAt: input.expectedUpdatedAt },
+      data: {
+        // A second write in this same millisecond must still see a different version.
+        updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)),
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.icon !== undefined ? { icon: input.icon } : {}),
+        ...(input.iconColor !== undefined ? { iconColor: input.iconColor } : {}),
+        ...(input.fields !== undefined ? { fields: toJsonInput(input.fields) } : {}),
+        ...(input.views !== undefined ? { views: toJsonInput(input.views) } : {}),
+      },
+      include: {
+        _count: {
+          select: { records: { where: { archivedAt: null } } },
+        },
+      },
+    })
+    .catch((error: unknown) => {
+      if (isRecordNotFound(error))
+        throw new ClientError("CONFLICT", "This list changed. Reload it before saving.");
+      throw error;
+    });
   await events?.publishSpaceChange?.(actor.spaceId, "collections");
   return toCollectionDto(row);
 }
@@ -478,19 +492,6 @@ export async function ensureSystemCollection(
   }
 }
 
-const searchWords = (text: string) =>
-  foldVietnameseSearch(text.normalize("NFC")).match(/[\p{L}\p{N}]+/gu) ?? [];
-
-/** The record's words, without accents; only of `fieldIds` when given, for someone who sees no more. */
-function recordText(record: CollectionRecord, fieldIds?: readonly string[]): string {
-  const values = Object.entries(record.values).flatMap(([field, value]) =>
-    fieldIds && !fieldIds.includes(field) ? [] : Array.isArray(value) ? value : [value],
-  );
-  const keys = fieldIds ? [] : record.keys.map((key) => key.value);
-  const words = [...values, ...keys].filter((item) => ["string", "number"].includes(typeof item));
-  return ` ${words.join(" ").toLowerCase()} ${searchWords(words.join(" ")).join(" ")}`;
-}
-
 const MAX_RECORD_SEARCH_SCAN = 5000;
 const RECORD_SEARCH_BATCH_SIZE = 200;
 
@@ -508,12 +509,13 @@ export async function listCollectionRecords(
     closest?: boolean;
   },
 ): Promise<CollectionRecord[]> {
-  await requireVisibleCollection(prisma, actor, input.collectionId);
+  const collection = await requireVisibleCollection(prisma, actor, input.collectionId);
   const limit = input.limit ?? 200;
   const rawQuery = input.query?.trim();
   const baseWhere: Prisma.CollectionRecordWhereInput = {
     spaceId: actor.spaceId,
     collectionId: input.collectionId,
+    ...(input.recordId === undefined ? {} : { id: input.recordId }),
     ...(input.includeArchived ? {} : { archivedAt: null }),
   };
   const page = (where: Prisma.CollectionRecordWhereInput, take: number, after?: string) =>
@@ -531,9 +533,11 @@ export async function listCollectionRecords(
     });
   if (!rawQuery) return (await page(baseWhere, limit)).map(toCollectionRecordDto);
 
-  // A query of signs alone is looked for as it is.
-  const words = [...new Set(searchWords(rawQuery))];
-  const wanted = words.length ? words.map((word) => ` ${word}`) : [rawQuery.toLowerCase()];
+  const { choiceIds, score } = recordSearch(
+    readCollectionFields(collection.id, collection.fields),
+    rawQuery,
+    input.fieldIds,
+  );
   const search = async (where: Prisma.CollectionRecordWhereInput) => {
     const whole: CollectionRecord[] = [];
     const near: { record: CollectionRecord; hits: number }[] = [];
@@ -544,10 +548,9 @@ export async function listCollectionRecords(
       after = rows.at(-1)?.id;
       for (const row of rows) {
         const record = toCollectionRecordDto(row);
-        const text = recordText(record, input.fieldIds);
-        const hits = wanted.filter((word) => text.includes(word)).length;
-        if (hits === wanted.length) whole.push(record);
-        else if (hits * 2 >= wanted.length) near.push({ record, hits });
+        const hits = score(record);
+        if (hits === 1) whole.push(record);
+        else if (hits >= 0.5) near.push({ record, hits });
       }
       if (rows.length < RECORD_SEARCH_BATCH_SIZE) break;
     }
@@ -556,18 +559,32 @@ export async function listCollectionRecords(
 
   // The index knows words as they were written, so it finds most queries without reading the list.
   const encryption = contentEncryptionOf(prisma);
-  const tokenSets = (
-    encryption ? await encryption.messageSearchTokens(actor.spaceId, rawQuery, "prefix") : []
-  ).filter((tokens) => tokens.length > 0);
-  if (tokenSets.length > 0) {
-    const { whole } = await search({
+  const tokenFilters = async (text: string) => {
+    const sets = encryption
+      ? await encryption.messageSearchTokens(actor.spaceId, text, "prefix")
+      : [];
+    return sets
+      .filter((tokens) => tokens.length > 0)
+      .map((tokens) => ({ searchTokens: { hasEvery: tokens } }));
+  };
+  const tokens = await tokenFilters(rawQuery);
+  if (tokens.length) {
+    const indexed = await search({
       ...baseWhere,
-      OR: [
-        ...tokenSets.map((tokens) => ({ searchTokens: { hasEvery: tokens } })),
-        { keys: { some: { value: { contains: rawQuery, mode: "insensitive" } } } },
-      ],
+      OR: [...tokens, { keys: { some: { value: { contains: rawQuery, mode: "insensitive" } } } }],
     });
-    if (whole.length > 0) return whole;
+    // Search choice ids separately so a short id cannot exhaust the scan for the query.
+    const filters = await Promise.all(choiceIds.map(tokenFilters));
+    const matches = filters.length
+      ? await search(
+          filters.some((set) => !set.length) ? baseWhere : { ...baseWhere, OR: filters.flat() },
+        )
+      : undefined;
+    const found = [...indexed.whole, ...(matches?.whole ?? [])];
+    if (found.length)
+      return [...new Map(found.map((row) => [row.id, row])).values()]
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || (a.id < b.id ? 1 : -1))
+        .slice(0, limit);
   }
   const { whole, near } = await search(baseWhere);
   if (whole.length > 0 || !input.closest) return whole;
@@ -856,6 +873,7 @@ export async function listCollectionRecordRelations(
   actor: CollectionActor,
   collectionId: string,
   recordId: string,
+  page?: { limit: number; offset: number },
 ): Promise<CollectionRecordRelationLink[]> {
   await requireVisibleCollection(prisma, actor, collectionId);
   const record = await prisma.collectionRecord.findFirst({
@@ -864,85 +882,58 @@ export async function listCollectionRecordRelations(
   });
   if (!record) throw new ClientError("NOT_FOUND", "Record not found");
 
+  // Filter before pagination so hidden and archived records never occupy a slot.
+  const visible = {
+    spaceId: actor.spaceId,
+    archivedAt: null,
+    collection: { ...collectionVisibilityWhere(actor), archivedAt: null },
+  };
+  const select = {
+    id: true,
+    values: true,
+    collection: { select: { id: true, name: true, fields: true } },
+  } as const;
+  const from = { spaceId: actor.spaceId, fromRecordId: record.id, toRecord: visible };
+  // Pages cross from outgoing to incoming links in that order.
+  const outgoingCount = page?.offset
+    ? await prisma.collectionRecordRelation.count({ where: from })
+    : 0;
   const [outgoing, incoming] = await Promise.all([
     prisma.collectionRecordRelation.findMany({
-      where: { spaceId: actor.spaceId, fromRecordId: record.id },
-      include: {
-        toRecord: {
-          include: {
-            collection: {
-              select: {
-                id: true,
-                name: true,
-                fields: true,
-                archivedAt: true,
-                memberUserId: true,
-              },
-            },
-          },
-        },
-      },
+      where: from,
+      orderBy: [{ fieldId: "asc" }, { toRecordId: "asc" }],
+      skip: page?.offset,
+      take: page?.limit,
+      select: { fieldId: true, toRecord: { select } },
     }),
     prisma.collectionRecordRelation.findMany({
-      where: { spaceId: actor.spaceId, toRecordId: record.id },
-      include: {
-        fromRecord: {
-          include: {
-            collection: {
-              select: {
-                id: true,
-                name: true,
-                fields: true,
-                archivedAt: true,
-                memberUserId: true,
-              },
-            },
-          },
-        },
-      },
+      where: { spaceId: actor.spaceId, toRecordId: record.id, fromRecord: visible },
+      orderBy: [{ fromRecordId: "asc" }, { fieldId: "asc" }],
+      skip: page ? Math.max(0, page.offset - outgoingCount) : undefined,
+      take: page?.limit,
+      select: { fieldId: true, fromRecord: { select } },
     }),
   ]);
-
   const links: CollectionRecordRelationLink[] = [];
-  for (const rel of outgoing) {
-    const target = rel.toRecord;
-    if (
-      target.archivedAt ||
-      target.collection.archivedAt ||
-      (target.collection.memberUserId !== null &&
-        (actor.spaceOnly || target.collection.memberUserId !== actor.userId))
-    ) {
-      continue;
-    }
-    const targetFields = readCollectionFields(target.collection.id, target.collection.fields);
+  function append(
+    fieldId: string,
+    direction: "outgoing" | "incoming",
+    target: (typeof outgoing)[number]["toRecord"],
+  ) {
+    const fields = readCollectionFields(target.collection.id, target.collection.fields);
     links.push({
-      fieldId: rel.fieldId,
-      direction: "outgoing",
+      fieldId,
+      direction,
       recordId: target.id,
       collectionId: target.collection.id,
       collectionName: target.collection.name,
-      title: recordDisplayTitle(targetFields, readRecordValues(target.id, target.values)),
+      title: recordDisplayTitle(fields, readRecordValues(target.id, target.values)),
     });
   }
+  for (const rel of outgoing) append(rel.fieldId, "outgoing", rel.toRecord);
   for (const rel of incoming) {
-    const source = rel.fromRecord;
-    if (
-      source.archivedAt ||
-      source.collection.archivedAt ||
-      (source.collection.memberUserId !== null &&
-        (actor.spaceOnly || source.collection.memberUserId !== actor.userId))
-    ) {
-      continue;
-    }
-    const sourceFields = readCollectionFields(source.collection.id, source.collection.fields);
-    links.push({
-      fieldId: rel.fieldId,
-      direction: "incoming",
-      recordId: source.id,
-      collectionId: source.collection.id,
-      collectionName: source.collection.name,
-      title: recordDisplayTitle(sourceFields, readRecordValues(source.id, source.values)),
-    });
+    if (page && links.length >= page.limit) break;
+    append(rel.fieldId, "incoming", rel.fromRecord);
   }
   return links;
 }

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { randomBytes, randomUUID } from "node:crypto";
 import type { TrialStartLimits } from "@rakazo/contracts/commerce";
+import { DAY_MS } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
+import { advisoryLock, trialStartLock } from "../../database/advisory-locks.js";
 import type { Prisma, PrismaClient } from "../../database/client.js";
+import { rowLockClause } from "../../database/row-locks.js";
 import { runAsSystemInTransaction } from "../../database/row-security.js";
 import { boundLockWaits } from "../billing.js";
 
-const DAY_MS = 86_400_000;
 type Layer = "device" | "network" | "recognized";
 /** Why the device check could not name a device. Counted, never a reason to refuse. */
 type TrialDeviceSkip =
@@ -106,8 +109,7 @@ export async function checkTrialStart(
         outcomes.push({ check, outcome: "allowed" });
         continue;
       }
-      if (phase === "grant")
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`trial-start:${layer}:${key}`}, 0))`;
+      if (phase === "grant") await advisoryLock(tx, trialStartLock(layer, key));
       const exemption = await tx.trialLimitExemption.findFirst({
         where: { layer, subjectKey: key, remaining: { gt: 0 }, expiresAt: { gt: now } },
         orderBy: [{ expiresAt: "asc" }, { id: "asc" }],
@@ -266,7 +268,7 @@ export async function expireTrialLimitData(prisma: PrismaClient, now = new Date(
         SELECT "phoneNumber" FROM phone_code_limits
         WHERE ("lockedUntil" IS NULL OR "lockedUntil" <= ${idle})
           AND NOT EXISTS (SELECT 1 FROM unnest("issuedAt") AS issued WHERE issued > ${idle})
-        LIMIT 500 FOR UPDATE SKIP LOCKED
+        LIMIT 500 ${rowLockClause("update", { wait: "skipLocked" })}
       )`;
       await tx.trialLimitCase.deleteMany({ where: { expiresAt: { lte: now } } });
       await tx.trialLimitExemption.deleteMany({ where: { expiresAt: { lte: now } } });

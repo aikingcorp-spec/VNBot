@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import {
   defaultVaultItemTitle,
   importedLoginValue,
@@ -30,6 +29,7 @@ import {
   vaultImportLogin,
   vaultImportOrigin,
 } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import { recordSecurityEvent, settingsTarget } from "@rakazo/db";
 import type { RouterDeps } from "../router.js";
 import { vaultScope } from "./shared.js";
@@ -49,7 +49,7 @@ export async function saveVaultCredential(
   const { name } = input.destination;
   const bots = { allBots: input.allBots, botIds: input.botIds };
   if (input.value === undefined) {
-    if (!name) throw new ORPCError("BAD_REQUEST", { message: "A new item needs its value" });
+    if (!name) throw new ClientError("BAD_REQUEST", "A new item needs its value");
     const labels = {
       title: input.title,
       note: input.note,
@@ -58,7 +58,7 @@ export async function saveVaultCredential(
       alsoOn: input.alsoOn,
     };
     if (!(await relabelVaultItem(deps.prisma, scope, name, labels))) {
-      throw new ORPCError("NOT_FOUND", { message: "Credential not found" });
+      throw new ClientError("NOT_FOUND", "Credential not found");
     }
     return vaultItemDto(deps, scope, name);
   }
@@ -187,7 +187,7 @@ async function vaultItemDto(
   name: string,
 ): Promise<BotSecretMetadata> {
   const [row] = await listVaultItems(deps.prisma, deps.secrets, scope, name);
-  if (!row) throw new ORPCError("CONFLICT", { message: "Credential was not saved" });
+  if (!row) throw new ClientError("CONFLICT", "Credential was not saved");
   return botSecretMetadataDto(row);
 }
 

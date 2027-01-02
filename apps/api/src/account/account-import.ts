@@ -114,6 +114,12 @@ export function remapIds(value: unknown, ids: ReadonlyMap<string, string>): unkn
   return value;
 }
 
+/** Built-in skills keep their ids; one the archive does not carry drops out of the limit. */
+export function remapSkillIds(skillIds: string[], ids: ReadonlyMap<string, string>): string[] {
+  const kept = skillIds.flatMap((id) => (id.startsWith("builtin:") ? id : (ids.get(id) ?? [])));
+  return [...new Set(kept)];
+}
+
 type RecordOf<T extends AccountExportRecord["type"]> = Extract<AccountExportRecord, { type: T }>;
 
 type PendingArtifact = {
@@ -137,6 +143,7 @@ class SpaceImport {
   readonly seenPageVersions = new Set<string>();
   readonly artifacts = new Map<string, PendingArtifact>();
   readonly parentLinks: Array<{ botId: string; parentBotId: string }> = [];
+  readonly skillLinks: Array<{ botId: string; skillIds: string[] }> = [];
   readonly chats = new ImportedChatPrivacy();
   /** The exporter's private chats and memory with a bot someone else made, which stay behind. */
   readonly leftOut = new Set<string>();
@@ -364,6 +371,12 @@ class AccountImporter implements ArchiveSink {
         if (parentBotId)
           await prisma.bot.update({ where: { id: link.botId }, data: { parentBotId } });
       }
+      // Skills come after bots in the file.
+      for (const link of space.skillLinks)
+        await prisma.bot.update({
+          where: { id: link.botId },
+          data: { allowedSkillIds: remapSkillIds(link.skillIds, space.ids) },
+        });
     });
     space.recordsDone = true;
   }
@@ -719,6 +732,7 @@ class AccountImporter implements ArchiveSink {
       avatarFamily: organicAvatarFamily(record.id),
       ...carriedBotModelPin(record),
       disabledBuiltinTools: record.disabledBuiltinTools,
+      allSkills: record.allSkills,
       seed: async (tx, botId) => {
         await tx.bot.update({
           where: { id: botId },
@@ -759,6 +773,8 @@ class AccountImporter implements ArchiveSink {
     });
     if (record.parentBotId)
       space.parentLinks.push({ botId: bot.id, parentBotId: record.parentBotId });
+    if (record.allowedSkillIds)
+      space.skillLinks.push({ botId: bot.id, skillIds: record.allowedSkillIds });
     space.chats.add(record, thread.id, bot.id);
   }
 

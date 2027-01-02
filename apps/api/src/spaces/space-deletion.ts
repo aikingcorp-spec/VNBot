@@ -238,17 +238,7 @@ export async function deleteSpaceWithContent(
       { ...claimedInput, lease },
       (tx, keys) => backUpArtifactRemoval(tx, deps.jobs, context(), keys),
     );
-    const cleanup = await Promise.allSettled([
-      removeStoredArtifacts(deps.artifacts, deps.jobs, deleted.artifactKeys, context()),
-      ...deleted.homeKeys.map((homeKey) => removeAgentHome(deps.home, homeKey, deps.dataDir)),
-      ...(deleted.devSandboxTemplates ?? []).map((template) =>
-        deps.jobs.enqueue(devSandboxTemplateDeleteJob(template)),
-      ),
-    ]);
-    for (const result of cleanup) {
-      if (result.status === "rejected") getLogger().error("space file cleanup", result.reason);
-    }
-    if (deps.secrets) await forgetPageShareSecrets(deps.secrets, deleted.pageShareSecrets);
+    await cleanupDeletedSpaceResources(deps, deleted, context());
     return deleted.id;
   };
 
@@ -275,4 +265,28 @@ export async function deleteSpaceWithContent(
     throw error;
   }
   return { activeSpaceId };
+}
+
+/** Removes artifacts, agent homes, dev sandbox templates, and page share secrets after a space row is gone. */
+export async function cleanupDeletedSpaceResources(
+  deps: Pick<SpaceDeletionDeps, "artifacts" | "home" | "jobs" | "dataDir" | "secrets">,
+  deleted: {
+    artifactKeys: readonly string[];
+    homeKeys?: readonly string[];
+    devSandboxTemplates?: ReadonlyArray<Parameters<typeof devSandboxTemplateDeleteJob>[0]>;
+    pageShareSecrets: Parameters<typeof forgetPageShareSecrets>[1];
+  },
+  context: AdapterContext,
+): Promise<void> {
+  const cleanup = await Promise.allSettled([
+    removeStoredArtifacts(deps.artifacts, deps.jobs, deleted.artifactKeys, context),
+    ...(deleted.homeKeys ?? []).map((homeKey) => removeAgentHome(deps.home, homeKey, deps.dataDir)),
+    ...(deleted.devSandboxTemplates ?? []).map((template) =>
+      deps.jobs.enqueue(devSandboxTemplateDeleteJob(template)),
+    ),
+  ]);
+  for (const result of cleanup) {
+    if (result.status === "rejected") getLogger().error("space file cleanup", result.reason);
+  }
+  if (deps.secrets) await forgetPageShareSecrets(deps.secrets, deleted.pageShareSecrets);
 }

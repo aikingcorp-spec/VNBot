@@ -241,7 +241,7 @@ export async function wakeRoutine(deps: ExecutorDeps, routineId: string, schedul
   // Ordinary watches need no skill lookup until they find a change. Installed packages
   // can require a connection even to check the watch, before there is a run.
   const loadSkills = () =>
-    runSkillCatalog(deps.prisma, { ...scope, chatUserId: routine.userId }, pack);
+    runSkillCatalog(deps.prisma, { ...scope, botScope: bot, chatUserId: routine.userId }, pack);
   const catalog = pack ? await loadSkills() : undefined;
   const missing = catalog
     ? await missingCatalogRequirements(

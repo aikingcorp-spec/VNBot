@@ -1,22 +1,11 @@
-import { DEFAULT_COMPUTER_SCREEN } from "@rakazo/core";
 import type { ComputerProviderDefinition } from "../../../computers/computer-provider-descriptor.js";
-import { linuxComputerBrowsers } from "../../../computers/computer-provider-descriptor.js";
+import { REMOTE_LINUX_COMPUTER_CAPABILITIES } from "../../../computers/computer-provider-descriptor.js";
 
 export const instaboxComputer: ComputerProviderDefinition = {
   capabilities: {
-    browsers: linuxComputerBrowsers,
-    terminal: true,
-    inPlaceUpdate: true,
-    forceRestart: false,
-    nativeShell: false,
-    runsOnUserMachine: false,
-    screen: DEFAULT_COMPUTER_SCREEN,
-    serverHomeMount: "never",
-    serverOwnsStoredTeamHome: true,
-    storedHomeIsBackup: false,
+    ...REMOTE_LINUX_COMPUTER_CAPABILITIES,
     tracksHomeBackup: true,
     diskSnapshots: true,
-    refNamesLatestDisk: true,
     sizedUsage: true,
     smallComputer: { vcpus: 2, memoryGb: 4, hourlyCostMicros: 17_000 },
     hourlyCostMicros: { standard: 34_000, large: 68_000, xlarge: 136_000 },

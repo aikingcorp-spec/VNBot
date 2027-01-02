@@ -5,11 +5,11 @@ import { spaceDisplayName } from "@rakazo/i18n/identity-display";
 import type { QueryKey } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { announceToScreenReader } from "../../lib/native/announce";
-import { useMobileTokens } from "../../lib/native/native";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
+import { ErrorText } from "../ui/error-text";
 import { MenuPicker } from "../ui/menu-picker";
 
 export { reachesOtherSpaces } from "@rakazo/core";
@@ -42,7 +42,6 @@ export function SpaceAvailabilityPicker({
   stale: readonly QueryKey[];
 }) {
   const { t } = useLingui();
-  const tokens = useMobileTokens();
   const spaces = useOwnSpaces();
   const saveFailure = (failure: Error) =>
     errorText(failure, t`Could not change where this is available`);
@@ -78,11 +77,7 @@ export function SpaceAvailabilityPicker({
           change.run(next);
         }}
       />
-      {error ? (
-        <Text accessibilityRole="alert" style={{ color: tokens.destructive, fontSize: 13 }}>
-          {error}
-        </Text>
-      ) : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </View>
   );
 }

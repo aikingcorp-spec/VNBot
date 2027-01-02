@@ -10,6 +10,17 @@ export const VI_MESSAGES: Record<string, string> = {
   "Hide {name}": "Ẩn {name}",
   "Hide Others": "Ẩn các cửa sổ khác",
   "Show All": "Hiện tất cả",
+  "Menu bar chat": "Trò chuyện trên thanh menu",
+  "Show message previews in menu bar": "Hiển thị bản xem trước tin nhắn trên thanh menu",
+  Expand: "Mở rộng",
+  "No messages yet": "Chưa có tin nhắn",
+  Reply: "Trả lời",
+  "Loading…": "Đang tải…",
+  "Load more": "Tải thêm",
+  Unread: "Chưa đọc",
+  "Working…": "Đang làm…",
+  "Could not send the message": "Không thể gửi tin nhắn",
+  "Couldn't load conversation": "Không thể tải cuộc trò chuyện",
   "Quick Ask": "Hỏi nhanh",
   "Open VNBot": "Mở VNBot",
   "Recent Bots": "Bot gần đây",
@@ -362,6 +373,8 @@ export const VI_MESSAGES: Record<string, string> = {
     "{provider} sẽ nhận âm thanh của bạn, có thể đọc nội dung và điều khiển các ứng dụng bạn yêu cầu Điều khiển trực tiếp mở cũng như xem hình ảnh cửa sổ của các ứng dụng đó. Bạn có thể thu hồi quyền này trong phần cài đặt Điều khiển trực tiếp.",
   "Live starts with {app} and can switch apps. {provider} receives your audio, window text and images of app windows. This applies to future Live sessions on this device. You can forget this approval in Live control settings.":
     "Điều khiển trực tiếp bắt đầu từ {app} và có thể chuyển sang các ứng dụng khác. {provider} sẽ nhận âm thanh của bạn, văn bản trong cửa sổ và hình ảnh cửa sổ ứng dụng. Quyền này cũng áp dụng cho các phiên Điều khiển trực tiếp sau này trên thiết bị này. Bạn có thể thu hồi quyền này trong phần cài đặt Điều khiển trực tiếp.",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} có thể nhận lệnh dưới dạng văn bản và hình ảnh màn hình. Âm thanh chỉ được xử lý trên máy Mac này.",
   "Allow VNBot to control your screen?": "Cho phép VNBot điều khiển màn hình của bạn?",
   "VNBot sees your whole screen and uses your mouse and keyboard to do what you say without asking at each step. Say “stop” or press Stop to end control.":
     "VNBot nhìn thấy toàn bộ màn hình và dùng chuột, bàn phím để làm theo lời bạn mà không hỏi lại ở từng bước. Để kết thúc, bạn có thể nói “dừng lại” hoặc bấm Dừng.",

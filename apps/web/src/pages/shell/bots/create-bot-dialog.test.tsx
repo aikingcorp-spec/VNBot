@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import type { BotAvatarSet, Space } from "@rakazo/contracts";
 import { BOT_COLORS, DEFAULT_NEW_BOT_AVATAR_SET } from "@rakazo/contracts";
@@ -71,7 +71,7 @@ function button(name: string) {
 }
 
 async function typeName(value: string) {
-  const input = document.querySelector<HTMLInputElement>('input[placeholder="Name your Bot"]')!;
+  const input = document.querySelector<HTMLInputElement>('input[placeholder="Name your bot"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -169,7 +169,7 @@ describe("CreateBotDialog", () => {
     await click(button("Color #F97316"));
     expect(button("Sen").getAttribute("aria-pressed")).toBe("true");
     expect(button("Color #10B981").getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector('input[placeholder="Name your Bot"]')?.matches(":disabled")).toBe(
+    expect(document.querySelector('input[placeholder="Name your bot"]')?.matches(":disabled")).toBe(
       true,
     );
     await click(document.querySelector<HTMLElement>('[data-testid="create-bot-space"]')!);
@@ -203,7 +203,7 @@ describe("CreateBotDialog", () => {
         name: "Scout",
         id: expect.stringMatching(/^c[a-z0-9]{24}$/),
         avatarSet: "vnbot",
-        color: "#10B981::shape_" + index,
+        color: `#10B981::shape_${index}`,
       });
     },
   );
@@ -232,7 +232,7 @@ describe("CreateBotDialog", () => {
     await typeName("Scout");
     await click(button("Create"));
     const created = onCreate.mock.lastCall![0];
-    expect(created.color).toBe(seededVnbotBodyColor(created.id!) + "::shape_0");
+    expect(created.color).toBe(`${seededVnbotBodyColor(created.id!)}::shape_0`);
   });
 
   it("keeps the VNBot preview when switching spaces", async () => {

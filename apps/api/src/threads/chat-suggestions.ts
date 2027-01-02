@@ -6,6 +6,7 @@ import {
   chatSuggestionExchange,
   deadlineSignal,
   isCallClientNonce,
+  keysetTake,
   withAbort,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -218,7 +219,7 @@ async function eligibleReply(prisma: PrismaClient, actor: Actor, input: Lookup) 
   const runRows = await prisma.message.findMany({
     where: { threadId: input.threadId, runId: reply.runId, role: "bot", seq: { gt: request.seq } },
     select: { id: true, blocks: true },
-    take: MAX_REPLY_ROWS + 1,
+    take: keysetTake(MAX_REPLY_ROWS),
   });
   if (runRows.length > MAX_REPLY_ROWS) return;
   const blocks = runRows.map(checkedBlocks);

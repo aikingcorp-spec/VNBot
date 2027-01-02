@@ -4,7 +4,6 @@
   "account": "Authentication provider accounts are resolved before tenant context is established.",
   "agent_connections": "Stores connection requests keyed by the requesting and target bots.",
   "api_keys": "Authentication looks up the key before resolving its user, Space, or bot.",
-  "attempts": "Worker execution attempts belong to a run.",
   "audit_event_forwarding": "Stores the deployment-wide audit forwarding cursor and retry state.",
   "billing_accounts": "Stores the billing profile keyed to an organization.",
   "bot_email_addresses": "Inbound routing resolves the bot from its email address before tenant context is established.",

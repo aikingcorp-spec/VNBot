@@ -16,6 +16,17 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "Hide {name}": "隱藏 {name}",
   "Hide Others": "隱藏其他",
   "Show All": "顯示全部",
+  "Menu bar chat": "選單列聊天",
+  "Show message previews in menu bar": "在選單列顯示訊息預覽",
+  Expand: "展開",
+  "No messages yet": "還沒有訊息",
+  Reply: "回覆",
+  "Loading…": "載入中…",
+  "Load more": "載入更多",
+  Unread: "未讀",
+  "Working…": "處理中…",
+  "Could not send the message": "無法傳送訊息",
+  "Couldn't load conversation": "無法載入對話",
   "Quick Ask": "快速提問",
   "Open VNBot": "開啟 VNBot",
   "Recent Bots": "最近使用的機器人",
@@ -90,6 +101,8 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "your voice provider": "你的語音服務供應商",
   "Allow {provider} to control apps when you start Live?":
     "允許 {provider} 在你啟動即時控制時控制應用程式嗎？",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} 可能會收到你的指令文字和螢幕影像。音訊只會留在這台 Mac 上。",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} 會收到文字形式的指令，可以讀取應用程式內容、控制應用程式並查看其視窗影像。除非你關閉本機轉錄功能，否則音訊不會傳出這台 Mac。你可以在「即時控制」設定中撤銷這項授權。",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

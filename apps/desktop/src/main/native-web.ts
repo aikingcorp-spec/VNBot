@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { IncomingMessage, Server } from "node:http";
 import { createServer, request } from "node:http";
@@ -17,6 +16,7 @@ import {
   normalizeStackIdentityHost,
   stackIdentityProof,
 } from "@rakazo/core/node/desktop-stack-identity";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { NativeRuntimeService } from "./native-runtime.js";
 import { createNovncProxy, novncRequestPath } from "./novnc-proxy.js";
 
@@ -79,7 +79,7 @@ export function nativeWeb(input: {
             typeof supplied === "string" &&
             supplied.length === token.length &&
             /^[a-f0-9]{64}$/.test(supplied) &&
-            timingSafeEqual(Buffer.from(supplied), Buffer.from(token));
+            secretEquals(Buffer.from(supplied), Buffer.from(token));
           res.setHeader("cache-control", "no-store");
           res.setHeader("content-type", "application/json");
           const proof = nativeStackProof(req, token);

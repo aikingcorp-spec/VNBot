@@ -8,6 +8,7 @@ import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
 } from "@rakazo/core/node/secrets-guard";
+import { errorMessage } from "@rakazo/core/user-error";
 import { SUPERVISOR_ENTRY } from "../../../scripts/native-bundle-contract.mjs";
 import { createNativeProcess } from "../native-process.js";
 import type { NativeRuntimeService } from "../native-runtime.js";
@@ -161,7 +162,7 @@ export async function probeDockerAvailability(input: {
     return { ok: false, reason: stopped(detail) ? "runtime-stopped" : "supervisor-failed" };
   } catch (error) {
     if (input.signal?.aborted) throw error;
-    const message = error instanceof Error ? error.message : "";
+    const message = errorMessage(error, "");
     if (DOCKER_PERMISSION_PATTERN.test(message)) {
       return { ok: false, reason: "runtime-permission-denied" };
     }

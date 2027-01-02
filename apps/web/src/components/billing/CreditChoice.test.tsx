@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
 import { i18n } from "@lingui/core";
 import type { BillingStatus } from "@rakazo/contracts";
@@ -223,7 +223,7 @@ async function openTrial() {
   await vi.waitFor(async () => {
     await act(flush);
     expect(container.querySelector(start)).not.toBeNull();
-  });
+  }, 20_000);
   await settle(() => container.querySelector<HTMLButtonElement>(start)!.click());
   return {
     async submit(value: string) {

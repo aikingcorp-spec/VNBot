@@ -16,6 +16,17 @@ export const IT_MESSAGES: Record<string, string> = {
   "Hide {name}": "Nascondi {name}",
   "Hide Others": "Nascondi altre",
   "Show All": "Mostra tutte",
+  "Menu bar chat": "Chat nella barra dei menu",
+  "Show message previews in menu bar": "Mostra anteprime dei messaggi nella barra dei menu",
+  Expand: "Espandi",
+  "No messages yet": "Ancora nessun messaggio",
+  Reply: "Rispondi",
+  "Loading…": "Caricamento…",
+  "Load more": "Carica altro",
+  Unread: "Non letti",
+  "Working…": "In corso…",
+  "Could not send the message": "Impossibile inviare il messaggio",
+  "Couldn't load conversation": "Impossibile caricare la conversazione",
   "Quick Ask": "Richiesta rapida",
   "Open VNBot": "Apri VNBot",
   "Recent Bots": "Bot recenti",
@@ -368,6 +379,8 @@ export const IT_MESSAGES: Record<string, string> = {
   "your voice provider": "il tuo provider vocale",
   "Allow {provider} to control apps when you start Live?":
     "Consentire a {provider} di controllare le app quando avvii il controllo in tempo reale?",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} può ricevere i tuoi comandi come testo e le immagini del tuo schermo. L’audio resta su questo Mac.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} riceve i tuoi comandi come testo e può leggere i contenuti delle app, controllarle e vedere immagini delle loro finestre. L’audio resta su questo Mac a meno che tu non disattivi la trascrizione locale. Puoi revocare questa autorizzazione nelle impostazioni del controllo in tempo reale.",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

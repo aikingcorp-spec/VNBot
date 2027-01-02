@@ -9,6 +9,7 @@ import type {
 import {
   mcpServerConnection,
   mcpServerNeedsSignIn,
+  mcpServerSignInUnsupported,
   PLUGIN_CATEGORIES,
   PluginPartSchema,
   PluginPreviewSchema,
@@ -156,7 +157,6 @@ const NAMED_CATEGORIES: Record<PluginCategory, readonly string[]> = {
     "robinhood",
     "coinbase",
     "etoro-trading",
-    "x-money",
     "quickbooks-online",
     "zoho-books",
     "finary",
@@ -678,6 +678,8 @@ export function pluginServerSetup(
     showSetup: manageable && (needsClient || editingOAuthId === server.id),
     showSignIn:
       manageable && !needsClient && !noAuth.has(server.id) && mcpServerNeedsSignIn(server),
+    /** Why it cannot be connected at all. */
+    blocked: mcpServerSignInUnsupported(server) ? server.health.message : null,
     authorizationServer:
       server.oauthAuthorizationServer ??
       preview?.mcpServers.find((entry) => entry.endpoint === server.endpoint)

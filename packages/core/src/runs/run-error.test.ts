@@ -1,6 +1,7 @@
 import {
   COMPUTER_ALLOWANCE_USED_ERROR,
   COMPUTER_DAMAGED_ERROR,
+  COMPUTER_MEMORY_FULL_ERROR,
   COMPUTER_OWN_ACCOUNT_ERROR,
   COMPUTER_PROVIDER_UNAVAILABLE_ERROR,
   COMPUTER_RATE_LIMIT_ERROR,
@@ -33,6 +34,7 @@ import {
   modelImageLimitError,
   normalizeRunError,
   parseModelFallbackFailure,
+  runErrorDisplay,
   runErrorFixBy,
   runErrorOffersRetry,
   userRunError,
@@ -56,6 +58,16 @@ it("returns the provider's status and the message unwrapped from its envelope", 
   const plain = normalizeRunError("Request timed out.");
   expect(plain.status).toBeUndefined();
   expect(plain.providerMessage).toBe("Request timed out.");
+});
+
+it("says a run error in VNBot's own words and keeps the provider's wording in Details", () => {
+  const clean = normalizeRunError(
+    '401: {"error":{"message":"Your authentication token has expired. Please try refreshing it."}}',
+  );
+  expect(runErrorDisplay(clean)).toEqual({ headline: clean.summary, hasMoreDetails: true });
+  expect(clean.summary).not.toContain("authentication token");
+  const own = normalizeRunError("Something went wrong. Try again.");
+  expect(runErrorDisplay({ ...own, details: own.summary })?.hasMoreDetails).toBe(false);
 });
 
 it("keeps the provider's status and message on unusable-output errors", () => {
@@ -866,6 +878,7 @@ it.each([
   COMPUTER_OWN_ACCOUNT_ERROR,
   COMPUTER_UNRESPONSIVE_ERROR,
   COMPUTER_START_FAILED_ERROR,
+  COMPUTER_MEMORY_FULL_ERROR,
   COMPUTER_DAMAGED_ERROR,
   COMPUTER_RECOVERY_REQUIRED_ERROR,
 ])("shows the computer error %j as written", (message) => {
@@ -1407,4 +1420,22 @@ describe("AI error causes, ownership, and reset times", () => {
     });
     expect(runErrorFixBy(dated)).toBe("user");
   });
+});
+
+it("classifies Azure missing base URL, Bedrock invalid model id, and xAI beta access errors", () => {
+  expect(
+    normalizeRunError(
+      "Azure OpenAI base URL is required. Set AZURE_OPENAI_BASE_URL or AZURE_OPENAI_RESOURCE_NAME, or pass azureBaseUrl, azureResourceName, or model.baseUrl.",
+    ),
+  ).toMatchObject({ kind: "auth", recovery: "connection" });
+
+  expect(
+    normalizeRunError("Validation error: The provided model identifier is invalid."),
+  ).toMatchObject({ kind: "model", recovery: "model" });
+
+  expect(
+    normalizeRunError(
+      'xai API error (400): 400 "Client-side tools for multi-agent models require beta access"',
+    ),
+  ).toMatchObject({ kind: "access", recovery: "model" });
 });

@@ -16,6 +16,17 @@ export const TR_MESSAGES: Record<string, string> = {
   "Hide {name}": "{name} Uygulamasını Gizle",
   "Hide Others": "Diğerlerini Gizle",
   "Show All": "Tümünü Göster",
+  "Menu bar chat": "Menü çubuğunda sohbet",
+  "Show message previews in menu bar": "Menü çubuğunda mesaj önizlemelerini göster",
+  Expand: "Genişlet",
+  "No messages yet": "Henüz mesaj yok",
+  Reply: "Yanıtla",
+  "Loading…": "Yükleniyor…",
+  "Load more": "Daha fazla yükle",
+  Unread: "Okunmamış",
+  "Working…": "Çalışıyor…",
+  "Could not send the message": "Mesaj gönderilemedi",
+  "Couldn't load conversation": "Konuşma yüklenemedi",
   "Quick Ask": "Hızlı soru",
   "Open VNBot": "VNBot’yu aç",
   "Recent Bots": "Son Botlar",
@@ -104,6 +115,8 @@ export const TR_MESSAGES: Record<string, string> = {
   "your voice provider": "ses sağlayıcınız",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
     "{provider} sesinizi alır, Live’dan açmasını istediğiniz uygulamaların içeriğini okuyabilir, bu uygulamaları kontrol edebilir ve pencerelerinin görüntülerini görebilir. Bu izni Canlı kontrol ayarlarından kaldırabilirsiniz.",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider}, komutlarınızı metin olarak ve ekranınızın görüntülerini alabilir. Ses bu Mac'te kalır.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} komutlarınızı metin olarak alır, uygulamaların içeriğini okuyabilir, uygulamaları kontrol edebilir ve pencerelerinin görüntülerini görebilir. Yerel ses dökümünü kapatmadığınız sürece sesiniz bu Mac’te kalır. Bu izni Canlı kontrol ayarlarından kaldırabilirsiniz.",
   "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":

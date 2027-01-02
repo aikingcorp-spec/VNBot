@@ -65,7 +65,11 @@ export function PrepaidPlans({ status }: { status: BillingStatus }) {
     return <SettingsRow title={t`Coming soon`} />;
   }
   return (
-    <ScrollView ref={scroll} contentInsetAdjustmentBehavior="automatic">
+    <ScrollView
+      ref={scroll}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={{ gap: 16 }}
+    >
       {prepaidContinuationAvailable(status) && (
         <ContinuePrepaid
           status={status}

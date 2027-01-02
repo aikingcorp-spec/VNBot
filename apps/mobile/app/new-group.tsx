@@ -10,13 +10,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { BackHandler, Platform, ScrollView, Text, TextInput, View } from "react-native";
+import { BackHandler, Platform, ScrollView, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { GroupAvatar } from "../components/bots/group-avatar";
 import { BotChipPicker } from "../components/composer/bot-chip-picker";
 import { GlassIconButton } from "../components/native/glass-icon-button";
 import { NativeActionButton } from "../components/native/native-action-button";
 import { SheetCloseButton } from "../components/native/sheet-close-button";
+import { ErrorText } from "../components/ui/error-text";
 import type { MobileBot } from "../lib/api/mobile-types";
 import { errorText } from "../lib/api/user-error";
 import { CallKeyboardContext } from "../lib/calls/call-keyboard-context";
@@ -217,22 +218,17 @@ export default function NewGroup() {
                   paddingHorizontal: 14,
                 }}
               />
-              <NativeActionButton
-                fill
-                label={pending ? t`Creating…` : name.trim() ? t`Create` : t`Skip`}
-                prominence={name.trim() ? "primary" : "secondary"}
-                disabled={pending}
-                onPress={create}
-                style={{ marginTop: 24, borderRadius: 28 }}
-              />
-              {error ? (
-                <Text
-                  accessibilityRole="alert"
-                  style={{ color: tokens.destructive, marginTop: 12 }}
-                >
-                  {error}
-                </Text>
-              ) : null}
+              {error ? <ErrorText style={{ marginTop: 12 }}>{error}</ErrorText> : null}
+              <View style={{ marginTop: "auto", paddingTop: 48, paddingBottom: 16 }}>
+                <NativeActionButton
+                  fill
+                  label={pending ? t`Creating…` : name.trim() ? t`Create` : t`Skip`}
+                  prominence={name.trim() ? "primary" : "quiet"}
+                  disabled={pending}
+                  onPress={create}
+                  style={{ borderRadius: 28 }}
+                />
+              </View>
             </View>
           )}
         </ScrollView>

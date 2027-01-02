@@ -250,6 +250,8 @@ export function usingKnownTool(toolId: string, activity?: string): string {
     case "message_bot":
     case "cloud_agent_reply":
       return t`Sending a message`;
+    case "reply_business_chat":
+      return t`Replying on Telegram`;
     case "delete_email":
     case "delete_team_chat_message":
       return t`Deleting a message`;
@@ -389,6 +391,7 @@ export function usingKnownTool(toolId: string, activity?: string): string {
     case "read_history":
       return t`Checking what I remember`;
     case "list_fleet":
+    case "list_bots":
       return t`Checking your bots`;
     case "shop_products":
       return t`Looking up the shop's products`;

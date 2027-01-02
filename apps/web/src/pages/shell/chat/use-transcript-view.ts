@@ -50,7 +50,7 @@ export function useTranscriptView({
     : snapshot?.botId === active?.id
       ? snapshot
       : null;
-  const currentRuns = activeThreadRuns(activeSnapshot);
+  const currentRuns = useMemo(() => activeThreadRuns(activeSnapshot), [activeSnapshot]);
   const answerableAskIds = useMemo(
     () => answerableAskMessageIds(activeSnapshot, meId),
     [activeSnapshot, meId],
@@ -181,6 +181,7 @@ export function useTranscriptView({
           : undefined,
       workingBots,
       workingRoutine: workingRoutineName(workingRuns),
+      pendingVideos: chain ? undefined : activeSnapshot?.pendingVideos,
       memberName: resolveMemberName,
       peerBot: resolveBot,
       mentionTargets,

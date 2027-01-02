@@ -2,6 +2,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { DEFAULT_CONTEXT_STRATEGY } from "@rakazo/adapter-kit";
 import { isVerbatimMcpResult } from "../../../mcp/verbatim-mcp-result.js";
+import { toolResultError } from "../../../runs/turn/tool-result-error.js";
 import { shortenToolResultText } from "../../context/context-selection.js";
 import { VERBATIM_TOOL_RESULTS } from "../../context/replayed-tool-results.js";
 import { shortenJsonLists } from "../../context/shorten-lists.js";
@@ -73,4 +74,14 @@ export function boundAgentToolResult<T>(
     notice ? TOOL_RESULT_TEXT_LIMIT - notice.length - 1 : undefined,
   );
   return { ...result, content: notice ? [{ type: "text", text: notice }, ...content] : content };
+}
+
+/**
+ * A tool that returns `{ error }` or `isError: true` instead of throwing has failed. Mark the
+ * result so the model gets a failed call, as for a thrown error, rather than ordinary output.
+ */
+export function markSoftFailure(result: AgentToolResult<unknown>): AgentToolResult<unknown> {
+  return result.isError !== true && toolResultError(result) !== undefined
+    ? { ...result, isError: true }
+    : result;
 }

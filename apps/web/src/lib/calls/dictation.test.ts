@@ -2409,6 +2409,16 @@ describe("transcriptionLanguage", () => {
     });
     expect(transcriptionLanguage()).toBe("es");
   });
+
+  it("lets the provider detect the language when only the app is in English", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => (key === "rakazo.uiLocale" ? "en" : null),
+    });
+    vi.stubGlobal("navigator", { language: "el-GR" });
+    expect(transcriptionLanguage()).toBeUndefined();
+    vi.stubGlobal("navigator", { language: "en-GB" });
+    expect(transcriptionLanguage()).toBe("en");
+  });
 });
 
 it("stops meeting capture before an incoming call takes over the microphone", () => {

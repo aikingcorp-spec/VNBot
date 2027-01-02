@@ -499,7 +499,12 @@ describe("desktop SSO through the browser", () => {
       signedIn: true,
       url: RETURN,
     });
-    expect(exchange).toHaveBeenCalledExactlyOnceWith(ORIGIN, "code_2", expect.any(String));
+    expect(exchange).toHaveBeenCalledExactlyOnceWith(
+      ORIGIN,
+      "code_2",
+      expect.any(String),
+      page.webContents,
+    );
   });
 
   it.each([

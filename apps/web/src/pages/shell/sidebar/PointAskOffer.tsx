@@ -15,7 +15,11 @@ import { useEffect, useState } from "react";
 import { desktopBridge } from "../../../lib/platform/desktop";
 import { useSave } from "../../../lib/query/query";
 import { useEventListener } from "../../../lib/use-event-listener";
-import { keyLabels, POINT_SETTINGS_KEY, PointShortcut } from "../../settings/PointShortcut";
+import {
+  keyLabels,
+  POINT_SETTINGS_KEY,
+  PointShortcut,
+} from "../../settings/point-ask/PointShortcut";
 import "./point-ask-demo.css";
 
 type Bridge = NonNullable<RakazoDesktop["pointAskSettings"]>;

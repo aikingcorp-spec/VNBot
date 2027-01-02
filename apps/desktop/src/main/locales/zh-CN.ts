@@ -16,6 +16,17 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "Hide {name}": "隐藏 {name}",
   "Hide Others": "隐藏其他",
   "Show All": "全部显示",
+  "Menu bar chat": "菜单栏聊天",
+  "Show message previews in menu bar": "在菜单栏显示消息预览",
+  Expand: "展开",
+  "No messages yet": "还没有消息",
+  Reply: "回复",
+  "Loading…": "加载中…",
+  "Load more": "加载更多",
+  Unread: "未读",
+  "Working…": "处理中…",
+  "Could not send the message": "无法发送消息",
+  "Couldn't load conversation": "无法加载会话",
   "Quick Ask": "快速提问",
   "Open VNBot": "打开 VNBot",
   "Recent Bots": "最近使用的 Bot",
@@ -89,6 +100,8 @@ export const ZH_CN_MESSAGES: Record<string, string> = {
   "your voice provider": "你的语音服务提供商",
   "Allow {provider} to control apps when you start Live?":
     "允许 {provider} 在你启动实时控制时控制应用吗？",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} 可能会收到你的指令文本和屏幕图像。音频仅保留在这台 Mac 上。",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} 会收到文本形式的指令，可以读取应用内容、控制应用并查看应用窗口的图像。除非你关闭本地转录，否则音频不会离开这台 Mac。你可以在“实时控制”设置中撤销此授权。",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

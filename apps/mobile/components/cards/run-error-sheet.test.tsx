@@ -1,6 +1,6 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 
-import { normalizeRunError } from "@rakazo/core";
+import { normalizeRunError, runErrorDisplay } from "@rakazo/core";
 import * as Clipboard from "expo-clipboard";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
@@ -109,18 +109,17 @@ describe("run error recovery", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(node.textContent).toBe("OpenRouter key hit its weekly limit.");
   });
-  it("shows useful cause and recovery information before diagnostics, and copies only on request", () => {
+  it("shows sanitized diagnostics on request and copies the summary", () => {
     const onPress = vi.fn();
     const onClose = vi.fn();
     const node = mount(
       createElement(RunErrorSheet, { details, onClose, action: { label: "Add model", onPress } }),
     );
-    expect(node.textContent).toContain(
-      "This bot's reply stopped at its key's weekly limit. Your own key has its own limits.",
-    );
-    expect(node.textContent).not.toContain("opens connection settings");
-    expect(node.textContent).not.toContain("opens this bot's settings");
-    expect(node.textContent).not.toContain("403:");
+    expect(node.textContent).not.toContain("Provider message");
+    expect(node.textContent).not.toContain("403");
+    expect(node.textContent).toContain("Technical details");
+    expect(node.textContent).not.toMatch(/[{}"]/);
+    expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
     const click = (label: string) =>
       act(() => {
         Array.from(node.querySelectorAll("button"))
@@ -133,11 +132,8 @@ describe("run error recovery", () => {
     click("Technical details");
     expect(node.textContent).toContain("Provider message");
     expect(node.textContent).toContain("403");
-    expect(node.textContent).not.toMatch(/[{}"]/);
-    expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
     click("Copy");
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith("OpenRouter key hit its weekly limit.");
-    click("Technical details");
     expect(node.textContent).not.toContain("403:");
     act(() => node.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click());
     expect(onClose).toHaveBeenCalledOnce();
@@ -165,16 +161,9 @@ describe("run error recovery", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-20T23:59:59Z"));
     const node = mount(createElement(RunErrorSheet, { details, onClose: vi.fn() }));
-    act(() => {
-      Array.from(node.querySelectorAll("button"))
-        .find((button) => button.textContent === "Technical details")
-        ?.click();
-    });
     expect(node.textContent).toContain("Resets");
     act(() => vi.advanceTimersByTime(1000));
-    expect(Array.from(node.querySelectorAll("p")).some((p) => p.textContent === "Resets")).toBe(
-      false,
-    );
+    expect(node.textContent).not.toContain("Resets");
   });
   it("does not mount a native modal when closed", () => {
     const node = mount(createElement(RunErrorSheet, { details: null, onClose: vi.fn() }));
@@ -213,13 +202,14 @@ describe("inline error card", () => {
     const onDetails = vi.fn();
     function Notice() {
       const error = useRunError(details, false);
+      const display = runErrorDisplay(error);
       const actionLabel = error ? runErrorActionLabel(error) : null;
       return createElement(ThreadErrorNotice, {
         error: null,
-        summary: error?.summary ?? null,
+        summary: display?.headline ?? null,
         resetAt: error?.resetAt,
         action: actionLabel ? { label: actionLabel, onPress } : null,
-        onDetails,
+        onDetails: display?.hasMoreDetails ? onDetails : undefined,
       });
     }
     const node = mount(createElement(Notice));

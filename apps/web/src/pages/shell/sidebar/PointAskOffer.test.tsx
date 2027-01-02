@@ -1,11 +1,11 @@
-// @vitest-environment jsdom
+// @vitest-environment ctrl-dom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type { RakazoDesktopPointAskSettings } from "@rakazo/contracts";
 import { act } from "react";
 import { expect, it, vi } from "vitest";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
-import { POINT_SETTINGS_KEY } from "../../settings/PointShortcut";
+import { POINT_SETTINGS_KEY } from "../../settings/point-ask/PointShortcut";
 import { PointAskOffer } from "./PointAskOffer";
 
 it("resumes a closed permission guide from the shortcut and starts picking on return only after access is granted", async () => {

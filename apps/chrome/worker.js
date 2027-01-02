@@ -53,6 +53,8 @@ async function cookieReadFailed(config) {
     ([siteKey, entry]) => entry.readFailed && isSiteAllowed(siteKey, config),
   );
 }
+// Opening the popup reads the status, so that read's own error is kept apart from a sync error.
+let statusError = "";
 let cachedStatus = null;
 let flushTimer = null;
 let activeFlushPromise = null;
@@ -82,7 +84,7 @@ async function saveConfig(config) {
 }
 
 async function updateBadge(config) {
-  return renderBadge(config, lastError || (await cookieReadFailed(config)));
+  return renderBadge(config, lastError || statusError || (await cookieReadFailed(config)));
 }
 
 async function tryCompletePendingDisconnect(config) {
@@ -110,6 +112,7 @@ async function tryCompletePendingDisconnect(config) {
 }
 
 async function refreshServerStatus(config) {
+  statusError = "";
   if (!config?.token) return null;
   if (config.pendingDisconnect) {
     const finished = await tryCompletePendingDisconnect(config);
@@ -118,7 +121,6 @@ async function refreshServerStatus(config) {
   try {
     const status = await apiRequest(config, "/api/browser-sync/status");
     cachedStatus = status;
-    lastError = "";
     const conn = status.connection;
     if (conn) {
       const merged = reconcileServerNarrowing(config, conn, status.spaceName);
@@ -144,7 +146,7 @@ async function refreshServerStatus(config) {
       cachedStatus = null;
       return null;
     }
-    lastError = error.status === 403 ? "SYNC_DISABLED" : "STATUS_FAILED";
+    statusError = error.status === 403 ? "SYNC_DISABLED" : "STATUS_FAILED";
     await updateBadge(config);
     throw error;
   }
@@ -289,6 +291,7 @@ async function pushSites(config, payloads, { force = false } = {}) {
         await savePayloadHashes(committedHashes);
       }
       cachedStatus = latest;
+      statusError = "";
       lastError = oversized.length > 0 ? "SITE_TOO_LARGE" : "";
       await updateBadge(latestConfig);
       return latest;
@@ -731,7 +734,10 @@ async function handleMessage(message) {
           }
         : null,
       syncing,
-      lastError: lastError || ((await cookieReadFailed(config)) ? "COOKIE_READ_FAILED" : ""),
+      lastError:
+        lastError ||
+        (config?.token ? statusError : "") ||
+        ((await cookieReadFailed(config)) ? "COOKIE_READ_FAILED" : ""),
     };
   }
 

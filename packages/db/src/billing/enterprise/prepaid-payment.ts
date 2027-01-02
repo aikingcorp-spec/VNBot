@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { BillingPrepaidTransfer } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
+import { advisoryLock, prepaidPaymentLock } from "../../database/advisory-locks.js";
 import type { BillingOrder, Prisma } from "../../database/client.js";
+import { rowLockClause } from "../../database/row-locks.js";
 
 /** Receiving accounts typed by hand may differ only in spaces or letter case. */
 export function sameAccount(expected: string, received: string | null | undefined): boolean {
@@ -41,7 +44,7 @@ export async function matchPrepaidPayment(
       SELECT "receivedAt", "occurredAt", "matchedCode" FROM billing_payments
       WHERE id = ${unmatchedPaymentId} AND provider = ${provider}
         AND outcome = 'unmatched' AND direction = 'in'
-      FOR UPDATE`;
+      ${rowLockClause("update")}`;
     // Read once the lock is held, so a refund that was just being recorded is seen.
     if (
       !payment ||
@@ -81,7 +84,7 @@ export async function matchPrepaidPayment(
 
   if (referenceCode) {
     const key = JSON.stringify([provider, "reference", referenceCode]);
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+    await advisoryLock(tx, prepaidPaymentLock(key));
   }
   const existing = await tx.billingPayment.findFirst({
     where: {

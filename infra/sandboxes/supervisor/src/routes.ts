@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import path from "node:path";
 import { DEFAULT_DESKTOP_ENV } from "@rakazo/core/node/desktop-runtime";
 import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { getLogger } from "@rakazo/logging";
@@ -7,6 +6,8 @@ import { requestLogging } from "@rakazo/logging/hono";
 import type Docker from "dockerode";
 import { Hono } from "hono";
 import { z } from "zod";
+import { mountComputerFileWriteRoutes } from "./binary-file-write.js";
+import { mountBrowserEgressRoutes } from "./browser-egress-routes.js";
 import { computerControlEndpoint, controlDesktop } from "./computer-control.js";
 import {
   COMPUTER_IMAGE,
@@ -36,36 +37,30 @@ import { reclaimComputerNetwork, removeBotNetwork } from "./networks.js";
 import { pageBrowserRequestSchema, pageBrowserTimeoutMs } from "./page-browser-schema.js";
 import { publishedScreenUrl } from "./readiness.js";
 import { logRequestFailure } from "./request-failures.js";
-import { limitSupervisorRequestBody, supervisorFileWriteSchema } from "./request-limits.js";
+import { limitSupervisorRequestBody } from "./request-limits.js";
 import {
   computerScreenBoots,
   computerScreens,
   ensureManagedScreen,
   forgetRemovedComputerScreens,
   managedScreen,
+  releaseManagedScreen,
   setInteractiveScreen,
   withComputerScreenLock,
 } from "./screens.js";
 import {
   attemptComputerControl,
   clearComputerScreenRegistry,
-  completeWarmReleasedScreen,
   computerActionSchema,
   computerCommandEnv,
   controlHandlesActions,
-  currentComputerScreens,
   hasValidBearerToken,
-  interactiveScreenCommand,
   normalizeWorkspaceRelative,
   pageBrowserNotReady,
   preferComputerControl,
   quiesceBrowserProfilesCommand,
   refusedCommand,
-  releaseAssignedScreen,
-  screenReleaseStopCommand,
   shouldReplayComputerActions,
-  stopExtraScreenCommand,
-  teardownReleasedScreen,
   terminalCommand,
   toSandboxInput,
   workspaceTarget,
@@ -444,7 +439,7 @@ app.get("/computers/:id/files", async (c) => {
         return c.json({ error: `computer file exceeds ${limit} bytes` }, 413);
       }
       if (result.code !== 0) return c.json({ error: result.stderr || "file not found" }, 404);
-      return c.json({ content: result.stdout.trim() });
+      return c.body(result.stdoutBytes ?? "", 200, { "content-type": "application/json" });
     }
     const script = [
       "import json, os, stat, sys",
@@ -467,25 +462,11 @@ app.get("/computers/:id/files", async (c) => {
   }
 });
 
-app.post("/computers/:id/files", async (c) => {
-  const headers = identityHeaders(c);
-  const body = supervisorFileWriteSchema().parse(await c.req.json());
-  try {
-    const { container } = await managedContainer(c.req.param("id"), headers.botId, headers.spaceId);
-    const target = workspaceTarget(normalizeWorkspaceRelative(body.path));
-    await writeContainerFile(
-      container,
-      target,
-      Buffer.from(body.content, "base64"),
-      c.req.raw.signal,
-      body.executable,
-    );
-    return c.json({ ok: true });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    logRequestFailure(error);
-    return c.json({ error: message }, 400);
-  }
+mountComputerFileWriteRoutes(app, {
+  managedContainer,
+  writeContainerFile,
+  identityHeaders,
+  logRequestFailure,
 });
 
 app.get("/computers/:id/screen", async (c) => {
@@ -663,6 +644,8 @@ app.post("/computers/:id/input", async (c) => {
   }
 });
 
+mountBrowserEgressRoutes(app, { identityHeaders });
+
 app.delete("/computers/:id/screen", async (c) => {
   const headers = identityHeaders(c);
   // A later exec 404 ("no such exec") is a failed stop, not a missing computer.
@@ -673,66 +656,11 @@ app.delete("/computers/:id/screen", async (c) => {
     containerFound = true;
     const screenId = headers.screenId || headers.botId || id;
     const cancelRunWork = c.req.header("x-rakazo-cancel-run-work") === "1";
-    const keepScreenWarm = c.req.header("x-rakazo-preserve-screen") === "1" && !cancelRunWork;
-    const screenLeaseId = headers.screenLeaseId;
-    await withComputerScreenLock(id, async () => {
-      const info = await container.inspect();
-      const assigned = currentComputerScreens(
-        computerScreens,
-        computerScreenBoots,
-        id,
-        info.State?.StartedAt,
-      );
-      const index = assigned ? releaseAssignedScreen(assigned, screenId, screenLeaseId) : undefined;
-      if (keepScreenWarm) {
-        if (assigned && index !== undefined) {
-          let controlReleased = false;
-          try {
-            const control = await runContainerCommand(container, [
-              "bash",
-              "-c",
-              interactiveScreenCommand(false, undefined, screenPorts(index)),
-            ]);
-            controlReleased = control.code === 0;
-          } catch {
-            // If revocation is uncertain, full teardown is safer than retaining control.
-          }
-          if (controlReleased) {
-            completeWarmReleasedScreen(assigned, screenId, index, Date.now());
-          } else {
-            await teardownReleasedScreen(assigned, screenId, index, () =>
-              runContainerCommand(container, [
-                "bash",
-                "-c",
-                stopExtraScreenCommand(index, screenId),
-              ]),
-            );
-          }
-        }
-      } else {
-        const stop = screenReleaseStopCommand(index, {
-          hasRegistry: Boolean(assigned),
-          cancelRunWork,
-          screenId,
-        });
-        if (assigned && index !== undefined) {
-          await teardownReleasedScreen(
-            assigned,
-            screenId,
-            index,
-            () => runContainerCommand(container, ["bash", "-c", stop]),
-            { retainBrowser: !cancelRunWork },
-          );
-        } else if (stop) {
-          const result = await runContainerCommand(container, ["bash", "-c", stop]);
-          if (result.code !== 0) {
-            throw new Error(result.stderr || "computer screen failed to stop");
-          }
-        }
-      }
-      // Ordinary release retains the browser's slot; cancellation can empty the registry.
-      // Keep an emptied registry. A missing one means the supervisor lost track of the
-      // container, and the next screen request then resets every desktop process in it.
+    await releaseManagedScreen(id, container, screenId, {
+      screenLeaseId: headers.screenLeaseId,
+      keepScreenWarm: c.req.header("x-rakazo-preserve-screen") === "1" && !cancelRunWork,
+      cancelRunWork,
+      browserEgressActive: c.req.header("x-rakazo-browser-egress-active") === "1",
     });
     return c.json({ ok: true });
   } catch (error) {

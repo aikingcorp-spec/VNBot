@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { withAbort } from "@rakazo/core";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import { createDeviceRecognizer } from "./recognizer.js";
 import type { DeviceRecognitionSettings } from "./settings.js";
 import { apiOrigin } from "./settings.js";
@@ -37,7 +39,9 @@ export function emulatedDeviceRecognition(
       return withAbort(new Promise<Response>(() => {}), init?.signal ?? undefined);
     const fail = (status: number, code: string) => Response.json({ error: { code } }, { status });
     if (failure) return fail(failure, "failed");
-    if (new Headers(init?.headers).get("authorization") !== `Bearer ${settings.secretKey}`)
+    if (
+      !secretEquals(new Headers(init?.headers).get("authorization"), `Bearer ${settings.secretKey}`)
+    )
       return fail(403, "secret_api_key_not_found");
     const event = events.get(decodeURIComponent(url.slice(prefix.length)));
     return event ? Response.json(event) : fail(404, "event_not_found");

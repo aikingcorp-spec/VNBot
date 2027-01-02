@@ -44,6 +44,7 @@ import {
 } from "@rakazo/core/model-providers";
 import { isFirstModelConnection } from "@rakazo/core/model-role-settings";
 import { connectionModels } from "@rakazo/core/model-settings-form";
+import { errorMessage } from "@rakazo/core/user-error";
 import type { Result, Sources, Store } from "../../app.contract.d.ts";
 import { ApiError, Refusal, reply, rethrowBake, rpc } from "../api/client.ts";
 import { connectableByKey, connectionNames, modelRef } from "./providers.ts";
@@ -589,7 +590,7 @@ export const connectionSources: Pick<
           await cancelSignIn(store, loginId, "interrupted");
         }
         if (error instanceof ApiError || error instanceof Refusal) throw error;
-        throw new Refusal(error instanceof Error ? error.message : "Could not finish sign-in");
+        throw new Refusal(errorMessage(error, "Could not finish sign-in"));
       } finally {
         if (signIns.get(loginId) === attempt) signIns.delete(loginId);
       }

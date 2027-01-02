@@ -1,19 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
 import { modelMark } from "@rakazo/core";
 import { BotAvatar, Button, defaultVnbotAvatarValue, SectionHeading } from "@rakazo/ui-web";
-import {
-  Brain,
-  Check,
-  ExternalLink,
-  Laptop,
-  LayoutGrid,
-  NotebookPen,
-  Sparkles,
-} from "lucide-react";
+import { Brain, ExternalLink, Laptop, LayoutGrid, NotebookPen } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ModelMarkIcon } from "../../components/models/ModelMarkIcon";
+import { TeamExample } from "./team-example";
 import "./wake-your-bot.css";
 
 type Stage = "asleep" | "example" | "account" | "no-account" | "connected";
@@ -58,8 +50,6 @@ export function WakeYourBot({
   const [current, setStage] = useState<Stage>(() =>
     hasSeenExample(userId) ? "account" : "asleep",
   );
-  const [scene, setScene] = useState(0);
-  const [checkedCount, setCheckedCount] = useState(0);
   const [stirred, setStirred] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const wakeButton = useRef<HTMLButtonElement>(null);
@@ -80,24 +70,8 @@ export function WakeYourBot({
     setStage("account");
   }
 
-  useTimeout(
-    () => {
-      if (scene >= 3) finishExample();
-      else setScene((value) => value + 1);
-    },
-    stage === "example" ? 5000 : null,
-    scene,
-  );
-
-  useTimeout(
-    () => setCheckedCount((count) => count + 1),
-    stage === "example" && scene === 3 && checkedCount < 4 ? 750 : null,
-    `${scene}:${checkedCount}`,
-  );
-
-  const titles: Record<Stage, string> = {
+  const titles: Record<Exclude<Stage, "example">, string> = {
     asleep: t`Wake your bot`,
-    example: t`Example: getting ready for Sunday`,
     account: t`Your bot needs an AI plan to work`,
     "no-account": t`Choose an AI plan for your bot`,
     connected: t`Your bot is awake!`,
@@ -126,8 +100,6 @@ export function WakeYourBot({
           onBlur={() => setStirred(false)}
           onTouchStart={() => setStirred(true)}
           onClick={() => {
-            setScene(0);
-            setCheckedCount(0);
             setStage("example");
           }}
           className={`group relative flex w-full max-w-[360px] cursor-pointer flex-col items-center overflow-hidden rounded-[2rem] border border-border/70 bg-card/70 px-6 pb-8 pt-10 shadow-sm outline-none transition-colors hover:border-border focus-visible:ring-2 focus-visible:ring-ring ${stirred ? "wyb-stir" : ""}`}
@@ -212,152 +184,7 @@ export function WakeYourBot({
     );
   }
 
-  if (stage === "example") {
-    const checklist = [
-      t`Mushrooms and vegetables for the vegetarian dish`,
-      t`Honey-glazed chicken and herbs`,
-      t`Fresh dipping sauce and greens`,
-      t`Fruit for dessert`,
-    ];
-    return (
-      <section className="mx-auto flex min-h-[72dvh] max-w-[480px] flex-col items-center justify-center gap-4">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <SectionHeading
-            as="h1"
-            variant="heading"
-            ref={heading}
-            tabIndex={-1}
-            className="outline-none"
-          >
-            {titles.example}
-          </SectionHeading>
-          <p className="text-body-sm text-muted-foreground">
-            <Trans>Short example, without using your AI account</Trans>
-          </p>
-        </div>
-
-        <div className="w-full overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-          {/* Mini VNBot chat header */}
-          <div className="flex items-center justify-between border-b border-border/70 bg-background/60 px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <div className="wyb-avatar wyb-half-awake">
-                <BotAvatar
-                  identity="chief"
-                  avatarSet="vnbot"
-                  color={FIRST_BOT_ONBOARDING_COLOR}
-                  size={30}
-                  activity={scene === 1 ? "reading" : scene >= 2 ? "writing" : "idle"}
-                />
-              </div>
-              <span className="text-body font-medium text-foreground">Chief</span>
-            </div>
-            <span className="rounded-full bg-muted px-2.5 py-0.5 text-caption font-medium text-muted-foreground">
-              <Trans>Example</Trans>
-            </span>
-          </div>
-
-          <ol
-            aria-live="polite"
-            className="flex min-h-[296px] flex-col gap-2.5 bg-background/40 p-4 text-left"
-          >
-            <li className="wyb-chat-in ms-auto max-w-[85%] rounded-2xl rounded-br-md bg-chat-user px-3.5 py-2 text-body text-chat-user-foreground">
-              <span className="sr-only">
-                <Trans>You</Trans>.{" "}
-              </span>
-              <Trans>My family is coming over on Sunday. Can you help me get ready?</Trans>
-            </li>
-            <li className="wyb-chat-in max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-3.5 py-2 text-body text-foreground">
-              <span className="sr-only">
-                <Trans>Bot</Trans>.{" "}
-              </span>
-              <Trans>Sure. How many people are coming?</Trans>
-            </li>
-
-            {scene >= 1 ? (
-              <li className="wyb-chat-in ms-auto max-w-[85%] rounded-2xl rounded-br-md bg-chat-user px-3.5 py-2 text-body text-chat-user-foreground">
-                <span className="sr-only">
-                  <Trans>You</Trans>.{" "}
-                </span>
-                <Trans>Six, and one person is vegetarian.</Trans>
-              </li>
-            ) : null}
-
-            {scene === 1 ? (
-              <li className="wyb-chat-in flex items-center gap-2 px-1 text-body-sm text-muted-foreground">
-                <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-                <span>
-                  <Trans>Looking up simple dishes for six…</Trans>
-                </span>
-              </li>
-            ) : null}
-
-            {scene >= 2 ? (
-              <li className="wyb-chat-in rounded-2xl border border-border bg-card p-3 shadow-xs">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="text-body font-medium text-foreground">
-                      <Trans>Sunday lunch</Trans>
-                    </span>
-                    <span className="ms-2 text-caption text-muted-foreground">
-                      <Trans>6 guests</Trans>
-                    </span>
-                  </div>
-                  <span className="text-caption text-muted-foreground">
-                    {scene === 2 ? <Trans>Writing…</Trans> : <Trans>Ready</Trans>}
-                  </span>
-                </div>
-                <ul className="space-y-1.5">
-                  {checklist.map((item, idx) => {
-                    const ticked = scene >= 3 && idx < checkedCount;
-                    return (
-                      <li
-                        key={item}
-                        className="wyb-check-row flex items-center gap-2 text-body-sm text-foreground"
-                        style={{ animationDelay: `${idx * 90}ms` }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`grid size-4 shrink-0 place-items-center rounded-full border transition-colors ${
-                            ticked
-                              ? "border-transparent bg-success text-background"
-                              : "border-muted-foreground/40"
-                          }`}
-                        >
-                          {ticked ? <Check className="wyb-check-mark size-2.5 stroke-[3]" /> : null}
-                        </span>
-                        <span className={ticked ? "text-muted-foreground line-through" : ""}>
-                          {item}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ) : null}
-          </ol>
-
-          <div className="h-1 w-full bg-muted">
-            <div
-              className="h-full bg-primary transition-[width] duration-700 ease-out"
-              style={{ width: `${Math.min(100, (scene + 1) * 25)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {scene >= 3 ? (
-            <Button onClick={finishExample}>
-              <Trans>Continue</Trans>
-            </Button>
-          ) : (
-            <Button variant="ghost" onClick={finishExample}>
-              <Trans>Skip the example</Trans>
-            </Button>
-          )}
-        </div>
-      </section>
-    );
-  }
+  if (stage === "example") return <TeamExample headingRef={heading} onDone={finishExample} />;
 
   return (
     <section className="mx-auto flex min-h-[72dvh] max-w-[480px] flex-col items-center justify-center gap-5 text-center">

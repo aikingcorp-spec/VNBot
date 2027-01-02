@@ -5,7 +5,13 @@ import { API_KEYS_PAGE_PATH } from "@rakazo/contracts";
 import { mcpClientLabel } from "@rakazo/contracts/mcp-paths";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { accountPreferencesChangesScope, LeaseHeldError, withLease } from "@rakazo/db";
+import {
+  accountPreferencesChangesScope,
+  isSpaceMember,
+  LeaseHeldError,
+  rowLockClause,
+  withLease,
+} from "@rakazo/db";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import type { RouterContext } from "../routes/context.js";
 
@@ -59,16 +65,12 @@ async function issueApiKey(
     try {
       const row = await prisma.$transaction(async (tx) => {
         // Serialize the account cap across Spaces. Unbound plugin rows never grant access.
-        await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
-        const member = await tx.spaceMember.findFirst({
-          where: {
-            userId,
-            spaceId,
-            space: { deletingAt: null, pausedAt: null },
-            member: { user: { deactivatedAt: null } },
-          },
-          select: { id: true },
-        });
+        await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} ${rowLockClause("update")}`;
+        const member = await isSpaceMember(
+          tx,
+          { spaceId, userId },
+          { notPaused: true, activeAccount: true },
+        );
         if (!member) throw new ClientError("NOT_FOUND", "Space not found");
         if (botId !== null) {
           const bot = await tx.bot.findFirst({

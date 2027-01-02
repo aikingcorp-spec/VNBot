@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { randomBytes } from "node:crypto";
 import { remoteDeviceSignature } from "@rakazo/auth";
 import type { RemoteHostCommand, RemotePortal } from "@rakazo/contracts";
 import { RemoteRegistryResponseSchema } from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
+import { cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
 
 export interface RemoteRegistryResult {
   portal: RemotePortal;
@@ -59,7 +60,7 @@ export function createRemoteRegistryClient(input: {
       body,
     });
     if (!response.ok) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       throw new Error("Remote registry rejected the host");
     }
     const payload = RemoteRegistryResponseSchema.parse(

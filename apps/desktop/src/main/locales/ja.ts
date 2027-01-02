@@ -16,6 +16,17 @@ export const JA_MESSAGES: Record<string, string> = {
   "Hide {name}": "{name}を非表示",
   "Hide Others": "ほかを非表示",
   "Show All": "すべてを表示",
+  "Menu bar chat": "メニューバーでチャット",
+  "Show message previews in menu bar": "メニューバーにメッセージのプレビューを表示",
+  Expand: "展開",
+  "No messages yet": "まだメッセージはありません",
+  Reply: "返信",
+  "Loading…": "読み込み中…",
+  "Load more": "さらに読み込む",
+  Unread: "未読",
+  "Working…": "処理中…",
+  "Could not send the message": "メッセージを送信できませんでした",
+  "Couldn't load conversation": "会話を読み込めませんでした",
   "Quick Ask": "すぐに質問",
   "Open VNBot": "VNBotを開く",
   "Recent Bots": "最近のボット",
@@ -96,6 +107,8 @@ export const JA_MESSAGES: Record<string, string> = {
   "your voice provider": "音声サービスの提供元",
   "Allow {provider} to control apps when you start Live?":
     "ライブ操作の開始時に、{provider} にアプリの操作を許可しますか？",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} は、あなたの指示のテキストと画面の画像を受け取ることがあります。音声はこの Mac に残ります。",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "{provider} には指示がテキストで送信されます。提供元はアプリの内容を読み取って操作でき、ウィンドウの画像も確認できます。ローカル文字起こしをオフにしない限り、音声はこのMacの外に送信されません。この許可は「ライブ操作」の設定で取り消せます。",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":

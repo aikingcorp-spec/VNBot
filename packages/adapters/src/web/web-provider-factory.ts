@@ -6,6 +6,7 @@ import { ParallelWebProvider } from "../providers/web/parallel/parallel-web.js";
 import type { JsonWebSearch } from "./json-web-search.js";
 import { webWithJsonSearch } from "./json-web-search.js";
 import { webWithFetchFallback, webWithProviderFallbacks } from "./web-fetch-fallback.js";
+import { createPublicOnlyFetch } from "./web-ssrf.js";
 
 type WebProviderOptions = ConstructorParameters<typeof KeylessHttpWebProvider>[0];
 
@@ -40,6 +41,9 @@ export function createWebProvider(
       .map((name) => (name === "keyless" ? "keyless-http" : name)),
   );
   const [primaryKind = "keyless-http", ...fallbackKinds] = kinds;
+  if (kinds.has("json") && kinds.has("searxng")) {
+    throw new Error("Choose only one of JSON or SearXNG per WEB_SEARCH_URL");
+  }
   const direct = new KeylessHttpWebProvider(options);
   const primary = singleWebProvider(primaryKind, direct, options);
   if (!fallbackKinds.length) {
@@ -50,7 +54,7 @@ export function createWebProvider(
 
   const fallbacks = fallbackKinds.map((name) => singleWebProvider(name, direct, options));
   if ([primary, ...fallbacks].filter(({ usesSharedSearchKey }) => usesSharedSearchKey).length > 1) {
-    throw new Error("Choose only one of Brave, Exa, or Octen per WEB_SEARCH_API_KEY");
+    throw new Error("Choose only one of Brave, Exa, Octen, or JSON per WEB_SEARCH_API_KEY");
   }
   const otherReaders = new Set([...fallbacks.map(({ reader }) => reader), direct]);
   otherReaders.delete(primary.reader);
@@ -74,8 +78,12 @@ function singleWebProvider(
   const jsonSearch = (
     load: () => Promise<JsonWebSearch>,
     usesSharedSearchKey: boolean,
+    fetch = options?.fetch,
   ): WebProviderSelection => ({
-    provider: webWithJsonSearch({ id: kind, keyless: !usesSharedSearchKey }, direct, load, options),
+    provider: webWithJsonSearch({ id: kind, keyless: !usesSharedSearchKey }, direct, load, {
+      ...options,
+      fetch,
+    }),
     reader: direct,
     usesSharedSearchKey,
   });
@@ -98,6 +106,12 @@ function singleWebProvider(
       return jsonSearch(
         async () => (await import("../providers/web/octen/octen-web.js")).octenSearch,
         true,
+      );
+    case "json":
+      return jsonSearch(
+        async () => (await import("../providers/web/json/json-web.js")).jsonSearch,
+        true,
+        createPublicOnlyFetch(options?.resolveHostname, options?.fetch),
       );
     case "searxng":
       return jsonSearch(

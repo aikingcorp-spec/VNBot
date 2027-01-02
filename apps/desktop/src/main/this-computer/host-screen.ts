@@ -268,6 +268,8 @@ export function createDesktopHostScreen(options: {
     unlocked();
     const target = options.liveTarget?.(grant);
     if (!target?.drive || target.signal.aborted) return;
+    if (options.platform === "darwin")
+      await ensureScreenPermissions(options.permissions, options.onMissingPermissions);
     return target.drive(request, signal);
   };
   return {
@@ -277,7 +279,7 @@ export function createDesktopHostScreen(options: {
       if (!target?.session || target.signal.aborted) return;
       return target.session(signal, switchTo, botName);
     },
-    ...(options.platform === "win32" ? { drive } : {}),
+    drive,
     hasLiveGrant(grant, app) {
       return !options.locked() && !!liveTarget(grant, app);
     },

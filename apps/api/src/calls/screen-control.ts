@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AgentRunModel, AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import type { LiveDriveModelTurn, ScreenWork } from "@rakazo/adapters";
 import {
-  LIVE_DRIVE_INSTRUCTIONS,
+  liveDriveInstructions,
   liveDriveTurnPrompt,
   liveScreenTool,
   liveScreenWorkInstructions,
@@ -122,7 +122,7 @@ export function createScreenPlanner(deps: {
           botId: "live-control",
           threadId: id,
           runId: id,
-          instructions: LIVE_DRIVE_INSTRUCTIONS,
+          instructions: liveDriveInstructions(turn.platform),
           prompt: liveDriveTurnPrompt(turn),
           history: [],
           tools: [],

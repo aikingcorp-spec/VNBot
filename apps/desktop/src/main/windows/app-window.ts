@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DEFAULT_APP_ICON } from "@rakazo/contracts";
-import { requestDeadline, withAbort } from "@rakazo/core";
+import { errorMessage, requestDeadline, withAbort } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import type { Session } from "electron";
 import { app, BrowserWindow, Menu, nativeTheme, screen, session, shell } from "electron";
@@ -15,6 +15,7 @@ import { appWindowTargets, desktop } from "../desktop-state.js";
 import { t, withDetail } from "../i18n.js";
 import { handleIpc } from "../ipc/ipc.js";
 import { macAppsHelperPath } from "../mac-apps/mac-apps-ipc.js";
+import { miniChatBinary } from "../mini-chat/helper.js";
 import { PAGE_APPS_ARGUMENT, pageAppsSupported } from "../page-apps/page-apps-support.js";
 import { installServerHeaders } from "../setup/server-request-headers.js";
 import {
@@ -35,6 +36,7 @@ import {
   preparePendingAppearance,
   registerDesktopAppearance,
   systemUsesDarkColors,
+  withDeferredThemeSync,
 } from "../system/appearance.js";
 import { DESKTOP_PUSH_BUILD } from "../system/desktop-push.js";
 import { reportDesktopError } from "../system/monitoring.js";
@@ -494,6 +496,7 @@ export function createWindow(
       ? ["--vnbot-mac-apps"]
       : []),
     ...(DESKTOP_PUSH_BUILD ? ["--rakazo-desktop-push"] : []),
+    ...(miniChatBinary() ? ["--rakazo-mini-chat"] : []),
     ...(pageAppsSupported() ? [PAGE_APPS_ARGUMENT] : []),
     ...(ssoBrowserSupported() ? [SSO_BROWSER_ARGUMENT] : []),
   ];
@@ -592,7 +595,7 @@ export function createWindow(
     if (external !== null) void bestEffort("open external link", shell.openExternal(external));
   };
   win.webContents.on("context-menu", (_event, params) => {
-    Menu.buildFromTemplate(contextMenuTemplate(params)).popup({ window: win });
+    Menu.buildFromTemplate(contextMenuTemplate(params, win.webContents)).popup({ window: win });
   });
   // Trackpad swipes and mouse side buttons step through the app's history, as in a browser.
   // Each server has its own window, so its history starts at this server's first page.
@@ -670,10 +673,12 @@ export function createWindow(
     }
   });
   win.once("closed", () => {
-    clearTimeout(desktop.warmWindowTimer);
-    windowThemeColors.delete(win);
-    if (desktop.mainWindow === win) desktop.mainWindow = null;
-    clearAppearanceForSender(contents, nativeTheme);
+    withDeferredThemeSync(() => {
+      clearTimeout(desktop.warmWindowTimer);
+      windowThemeColors.delete(win);
+      if (desktop.mainWindow === win) desktop.mainWindow = null;
+      clearAppearanceForSender(contents, nativeTheme);
+    });
   });
   markOnce("rk:main:window-created");
   dismissSplash();
@@ -836,7 +841,7 @@ export function loadAppUrl(
         settle();
       },
       (error: unknown) => {
-        settle(new ServerUnavailable(error instanceof Error ? error.message : String(error)));
+        settle(new ServerUnavailable(errorMessage(error)));
       },
     );
   });

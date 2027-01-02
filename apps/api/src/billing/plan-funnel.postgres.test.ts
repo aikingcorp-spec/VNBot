@@ -114,6 +114,7 @@ dbTests("plan choice funnel", () => {
       tier: "pro",
       interval: "year",
       amountCents: BYOK_TIERS.pro.annualPriceCents,
+      billingProvider: provider.describe().id,
     } as const;
     const subscriptionId = provider.completeByokCheckout(customer);
     // The first payment is still pending when the checkout returns.
@@ -131,7 +132,13 @@ dbTests("plan choice funnel", () => {
     await service.sync(customer);
     await service.sync(customer);
     expect(events).toEqual([
-      { name: "checkout_opened", plan: "credits", interval: "month", amountCents: 2000 },
+      {
+        name: "checkout_opened",
+        plan: "credits",
+        interval: "month",
+        amountCents: 2000,
+        billingProvider: provider.describe().id,
+      },
       { name: "checkout_opened", ...terms },
       { name: "subscription_started", ...terms, billingCustomerId: customer, trial: true },
       { name: "model_credit_granted" },
@@ -209,6 +216,7 @@ dbTests("plan choice funnel", () => {
       tier: "standard",
       interval: "month",
       amountCents: BYOK_TIERS.standard.monthlyPriceCents,
+      billingProvider: provider.describe().id,
       billingCustomerId: customer,
     };
     expect(events.slice(before).filter((event) => event.name !== "checkout_opened")).toEqual([

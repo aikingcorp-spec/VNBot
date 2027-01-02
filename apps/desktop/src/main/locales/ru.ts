@@ -16,6 +16,17 @@ export const RU_MESSAGES: Record<string, string> = {
   "Hide {name}": "Скрыть {name}",
   "Hide Others": "Скрыть остальные",
   "Show All": "Показать все",
+  "Menu bar chat": "Чат в строке меню",
+  "Show message previews in menu bar": "Показывать предпросмотр сообщений в строке меню",
+  Expand: "Развернуть",
+  "No messages yet": "Сообщений пока нет",
+  Reply: "Ответить",
+  "Loading…": "Загрузка…",
+  "Load more": "Загрузить ещё",
+  Unread: "Непрочитанные",
+  "Working…": "Выполняется…",
+  "Could not send the message": "Не удалось отправить сообщение",
+  "Couldn't load conversation": "Не удалось загрузить переписку",
   "Quick Ask": "Быстрый вопрос",
   "Open VNBot": "Открыть VNBot",
   "Recent Bots": "Недавние боты",
@@ -105,6 +116,8 @@ export const RU_MESSAGES: Record<string, string> = {
   "your voice provider": "ваш голосовой сервис",
   "{provider} receives your audio and can read and control apps you ask Live to open, including seeing images of their windows. You can forget this approval in Live control settings.":
     "Сервис {provider} получает ваш звук, может читать содержимое приложений, которые вы просите Live открыть, управлять ими и видеть снимки их окон. Разрешение можно отозвать в настройках управления в реальном времени.",
+  "{provider} may receive your commands as text and images of your screen. Audio stays on this Mac.":
+    "{provider} может получать ваши команды в виде текста и изображения вашего экрана. Звук остаётся на этом Mac.",
   "{provider} receives your commands as text and can read and control apps, including seeing images of their windows. Audio stays on this Mac unless you turn off local transcription. You can forget this approval in Live control settings.":
     "Сервис {provider} получает ваши команды в виде текста, может читать содержимое приложений, управлять ими и видеть снимки их окон. Звук остаётся на этом Mac, пока вы не отключите локальное распознавание речи. Разрешение можно отозвать в настройках управления в реальном времени.",
   "Allow your voice provider to read and control apps you switch to during this session, starting with {app}?":

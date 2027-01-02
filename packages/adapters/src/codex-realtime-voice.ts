@@ -1,4 +1,4 @@
-import { retry } from "@rakazo/core";
+import { cancelResponseBody, readResponseTextWithin, retry } from "@rakazo/core";
 import { readBodyCapped } from "./web/web-ssrf.js";
 
 /** A sanitized failure; upstream bodies and credentials never cross the adapter boundary. */
@@ -108,7 +108,7 @@ export async function createCodexRealtimeCall(
         throw new CodexRealtimeCallError("unavailable", "Voice is temporarily unavailable.");
       });
       if (result.status >= 500) {
-        await result.body?.cancel();
+        cancelResponseBody(result);
         throw new CodexRealtimeCallError("unavailable", "Voice is temporarily unavailable.");
       }
       return result;
@@ -136,7 +136,7 @@ export async function createCodexRealtimeCall(
         // Malformed, oversized or non-JSON denials retain the HTTP classification.
       }
     } else {
-      await response.body?.cancel();
+      cancelResponseBody(response);
     }
     if (usageLimit)
       throw new CodexRealtimeCallError(
@@ -156,21 +156,10 @@ export async function createCodexRealtimeCall(
     throw new CodexRealtimeCallError("unavailable", "Voice is temporarily unavailable.");
   }
   if (!response.body) throw new Error("The voice service returned no connection answer");
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > MAX_SDP_BYTES) throw new Error("The voice connection answer is too large");
-      chunks.push(next.value);
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
-  const text = Buffer.concat(chunks).toString("utf8");
+  const text = await readResponseTextWithin(response, {
+    maxBytes: MAX_SDP_BYTES,
+    tooLargeMessage: "The voice connection answer is too large",
+  });
   let answer = text;
   try {
     const body: unknown = JSON.parse(text);

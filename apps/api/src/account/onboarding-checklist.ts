@@ -67,6 +67,7 @@ export async function getOnboardingChecklist(
 
   const [
     firstMessage,
+    firstUserRun,
     connectedConnection,
     connectedCapability,
     connectedMcpServer,
@@ -77,6 +78,11 @@ export async function getOnboardingChecklist(
   ] = await Promise.all([
     deps.prisma.message.findFirst({
       where: { role: "user", authorUserId: actor.userId, thread: { spaceId: actor.spaceId } },
+      select: { id: true },
+    }),
+    // Answering the opener ask card promotes its run to trigger "user" without a user message row.
+    deps.prisma.run.findFirst({
+      where: { spaceId: actor.spaceId, userId: actor.userId, trigger: "user" },
       select: { id: true },
     }),
     deps.prisma.connection.findFirst({
@@ -145,7 +151,7 @@ export async function getOnboardingChecklist(
 
   const completedMap: Record<OnboardingChecklistStepId, boolean> = {
     first_message:
-      Boolean(firstMessage) ||
+      Boolean(firstMessage || firstUserRun) ||
       alreadyCredited.has(onboardingRewardSource(actor.userId, "first_message")),
     connect_app:
       Boolean(connectedApp) ||

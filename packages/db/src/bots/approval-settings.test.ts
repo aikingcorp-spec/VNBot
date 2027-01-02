@@ -151,8 +151,8 @@ describe("approval rules", () => {
     await saveApprovalRule(client.prisma, scope, { ...rule, matchValue: "a\u0000b" });
 
     // The member's settings row lock is the first raw query; the rule's own lock is the second.
-    const lock = vi.mocked(client.prisma.$queryRaw).mock.calls[1]?.[0] as { values: unknown[] };
-    expect(lock.values).toEqual(["approval-rule:account:user:tool:a\uFFFDb"]);
+    const lockValues = vi.mocked(client.prisma.$queryRaw).mock.calls[1]?.slice(1);
+    expect(lockValues).toEqual(["approval-rule:account:user:tool:a\uFFFDb"]);
     expect(client.userActionApprovalRule.upsert).toHaveBeenCalledWith({
       where: { userId_effect_matchKind_matchValue: { userId: "user", ...stored } },
       create: { userId: "user", ...stored },
@@ -310,7 +310,7 @@ describe("auto review", () => {
 
       const locks = vi.mocked(client.prisma.$queryRaw).mock;
       const lockName = overridden ? "space_members" : "approval-account";
-      const lockIndex = locks.calls.findIndex((call) => JSON.stringify(call[0]).includes(lockName));
+      const lockIndex = locks.calls.findIndex((call) => JSON.stringify(call).includes(lockName));
       expect(lockIndex).toBeGreaterThanOrEqual(0);
       expect(locks.invocationCallOrder[lockIndex]).toBeLessThan(
         table.findUnique.mock.invocationCallOrder[0]!,
@@ -379,7 +379,7 @@ describe("auto review", () => {
 
     const locks = vi.mocked(client.prisma.$queryRaw).mock;
     const locked = (text: string) =>
-      locks.calls.findIndex((call) => JSON.stringify(call[0]).includes(text));
+      locks.calls.findIndex((call) => JSON.stringify(call).includes(text));
     expect(locked("space_members")).toBeGreaterThanOrEqual(0);
     expect(locked("space_members")).toBeLessThan(locked("approval-account"));
     expect(locks.invocationCallOrder[locked("approval-account")]).toBeLessThan(

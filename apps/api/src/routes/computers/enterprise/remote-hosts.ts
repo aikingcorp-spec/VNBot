@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { Actor, RemotePortal } from "@rakazo/contracts";
 import { remoteSeatPolicy, unavailableRemoteAccessProvider } from "@rakazo/core";
 import {
@@ -11,6 +12,7 @@ import {
   revokeRemoteHostMember,
   runAsSystem,
   setRemoteHost,
+  spaceAndOrganizationMemberRoles,
 } from "@rakazo/db";
 import {
   localRemoteActor,
@@ -58,10 +60,7 @@ export function remoteHostRoutes(ctx: RouterContext) {
   const denied = { kind: "conflict" as const, changed: false, portal: hidden };
   async function memberStatus(actor: Actor): Promise<RemotePortal> {
     if (!registry || !deps.localDeviceId) return hidden;
-    const membership = await deps.prisma.spaceMember.findUnique({
-      where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
-      select: { role: true, member: { select: { role: true } } },
-    });
+    const membership = await spaceAndOrganizationMemberRoles(deps.prisma, actor);
     if (!membership) return hidden;
     const managesSpace = isOwnerRole(membership.role);
     const managesOrganization = organizationRole(membership.member.role) !== "member";

@@ -30,7 +30,7 @@ export function assertComposioProjectApiKey(apiKey: string): void {
   if (/^ck_/i.test(apiKey)) {
     throw new ClientError(
       "BAD_REQUEST",
-      "This is a Composio For You consumer key (ck_…). Paste a Project API key (ak_…) from Project Settings → API Keys.",
+      "This is a consumer key (ck_…). Paste a Project API key (ak_…) from Project Settings → API Keys.",
     );
   }
 }
