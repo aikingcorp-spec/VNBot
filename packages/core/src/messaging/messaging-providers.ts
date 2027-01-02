@@ -252,9 +252,6 @@ export function messagingSettingsApps(
     identities,
     slackInstallations: slackInstallations.map((installation) => ({
       ...installation,
-      botArchived:
-        installation.bots !== undefined &&
-        !installation.bots.some(({ id }) => id === installation.botId),
       canChangeBot: installation.bots?.some(({ id }) => id !== installation.botId) ?? false,
     })),
     linkProviders,

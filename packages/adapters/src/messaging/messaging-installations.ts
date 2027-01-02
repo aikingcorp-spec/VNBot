@@ -230,7 +230,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
           workspaceName: true,
           spaceId: true,
           botId: true,
-          bot: { select: { name: true } },
+          bot: { select: { name: true, archivedAt: true } },
         },
         orderBy: { createdAt: "asc" },
       });
@@ -248,6 +248,7 @@ export class MessagingInstallations implements MessagingInstallationStore {
         installations: rows.map(({ bot, spaceId, ...row }) => ({
           ...row,
           botName: bot.name,
+          botArchived: bot.archivedAt !== null,
           bots: botsIn(spaceId),
         })),
         bots: bots

@@ -27,6 +27,7 @@ export const MessagingInstallationSummarySchema = z.object({
   workspaceName: z.string(),
   botId: Id,
   botName: z.string().optional(),
+  botArchived: z.boolean().optional(),
   /** The owner's bots in the workspace's Space, any of which can answer there. */
   bots: z.array(MessagingBotChoiceSchema).optional(),
 });

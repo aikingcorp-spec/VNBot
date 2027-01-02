@@ -185,9 +185,10 @@ it("offers the one remaining bot when a workspace's bot was archived", () => {
     {
       available: true,
       installations: [
-        { ...workspace, bots: [other] },
-        { ...workspace, bots: [old] },
-        { ...workspace, bots: [] },
+        { ...workspace, botArchived: true, bots: [other] },
+        { ...workspace, botArchived: false, bots: [old] },
+        // A paused Space offers no bots; its own is not archived.
+        { ...workspace, botArchived: false, bots: [] },
         workspace,
       ],
     },
@@ -196,7 +197,7 @@ it("offers the one remaining bot when a workspace's bot was archived", () => {
   expect(slackInstallations).toMatchObject([
     { botArchived: true, canChangeBot: true },
     { botArchived: false, canChangeBot: false },
-    { botArchived: true, canChangeBot: false },
     { botArchived: false, canChangeBot: false },
+    { canChangeBot: false },
   ]);
 });
