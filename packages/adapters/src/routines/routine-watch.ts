@@ -166,7 +166,7 @@ const WATCH_CATALOGS = {
   },
 };
 
-function watchFailureText(locale: unknown, reason: string): string {
+function watchFailureText(locale: unknown, reason: string, watch: RoutineWatch | null): string {
   if (serverCopyLocale(locale) !== "vi") return reason;
   const status = /^HTTPS check returned status (\d{3})\.$/.exec(reason)?.[1];
   if (status) return `Trang web báo lỗi ${status}.`;
@@ -176,7 +176,10 @@ function watchFailureText(locale: unknown, reason: string): string {
     return "Không đọc được danh sách công cụ của ứng dụng.";
   if (reason.startsWith("The check command is refused by the desktop-protection guard: "))
     return "Máy tính đã chặn lệnh kiểm tra để bảo vệ thiết bị.";
-  if (reason.includes(" failed: ")) return "Ứng dụng không thực hiện được yêu cầu kiểm tra.";
+  if (watch?.kind === "tool" && reason.startsWith(`${watch.tool} failed: `))
+    return reason.replace(`${watch.tool} failed: `, "Ứng dụng báo lỗi khi kiểm tra: ");
+  if (reason.startsWith("The check command exited with "))
+    return reason.replace("The check command exited with ", "Lệnh kiểm tra trả về mã ");
   return translateServerCopy(locale, WATCH_CATALOGS, reason);
 }
 
@@ -791,7 +794,7 @@ export async function tickRoutineWatch(
               {
                 name: routine.name,
                 label: translateServerCopy(locale, WATCH_CATALOGS, label),
-                reason: watchFailureText(locale, error.message),
+                reason: watchFailureText(locale, error.message, watch),
               },
             ),
           });
@@ -838,7 +841,7 @@ export async function tickRoutineWatch(
               locale,
               WATCH_CATALOGS,
               "I paused the **{name}** routine because its change check failed: {reason}\n\nReply here and I'll help fix it.",
-              { name: routine.name, reason: watchFailureText(locale, reason) },
+              { name: routine.name, reason: watchFailureText(locale, reason, watch) },
             ),
       });
     }
