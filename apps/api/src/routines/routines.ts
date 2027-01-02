@@ -359,10 +359,11 @@ export async function routineViews(
       reason,
       ...(row.groupPost != null && { groupPosting: true }),
       // The editor uses a one-time date to distinguish an armed schedule from a draft.
-      ...(reason && {
-        ...(!isOneShotRoutineCrons(row.crons) && { nextRunAt: null }),
-        scheduleDelayed: false,
-      }),
+      ...(reason &&
+        reason !== "group_permission" && {
+          ...(!isOneShotRoutineCrons(row.crons) && { nextRunAt: null }),
+          scheduleDelayed: false,
+        }),
       editable: row.userId === actor.userId,
       ...(row.userId === actor.userId &&
         row.groupPost != null && {

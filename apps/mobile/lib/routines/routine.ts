@@ -96,7 +96,7 @@ export function routineTriggerRows(routine: Routine, deviceTimeZone: string | un
  * and its owner's name only when it is another member's.
  */
 export function routineRowDetail(routine: Routine, deviceTimeZone: string | undefined): string {
-  if (routine.reason || routineGroupWarning(routine))
+  if ((routine.reason && routine.reason !== "group_permission") || routineGroupWarning(routine))
     return [routineReasonText(routine.reason), routineGroupWarning(routine)]
       .filter(Boolean)
       .join(" ");
@@ -106,6 +106,7 @@ export function routineRowDetail(routine: Routine, deviceTimeZone: string | unde
       ? t`Some messages may be missing`
       : "";
   return [
+    routineReasonText(routine.reason),
     routine.active ? appWarning : "",
     routineSchedule(routine, routine.timezone === deviceTimeZone ? undefined : routine.timezone),
     routine.active ? (routine.scheduleDelayed ? t`Schedule delayed` : "") : t`Paused`,

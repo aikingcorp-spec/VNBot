@@ -151,8 +151,14 @@ it("previews the soonest scheduled routines first", async () => {
   const later = { ...routine(1), nextRunAt: "2026-11-20T09:00:00.000Z" };
   const paused = { ...routine(2), active: false };
   const soon = { ...routine(3), nextRunAt: "2026-11-17T09:00:00.000Z" };
-  const soonest = { ...routine(4), nextRunAt: "2026-11-16T09:00:00.000Z" };
+  const soonest: Routine = {
+    ...routine(4),
+    reason: "group_permission",
+    nextRunAt: "2026-11-16T09:00:00.000Z",
+  };
   await render({ routines: [later, paused, soon, soonest], preview: true });
+  expect(container.textContent).toContain("Group posts have stopped");
+  expect(routineTriggerSummary(soonest)).toBe(routineTriggerSummary(later));
   expect(
     [...container.querySelectorAll('[role="switch"]')].map((node) =>
       node.getAttribute("aria-label"),

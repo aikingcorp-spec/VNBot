@@ -213,6 +213,17 @@ describe("routines.list", () => {
     expect(routines[0]).not.toHaveProperty("requirementEpisode");
   });
 
+  it("keeps the delayed schedule when only group posting stopped", async () => {
+    const nextRunAt = new Date(0);
+    const revoked = { ...row("revoked", actor.userId), groupPostRevoked: true, nextRunAt };
+    const { routines } = await list([revoked], {});
+    expect(routines[0]).toMatchObject({
+      reason: "group_permission",
+      nextRunAt: nextRunAt.toISOString(),
+      scheduleDelayed: true,
+    });
+  });
+
   it("keeps a failed group routine off while the owner replaces it", async () => {
     const paused = {
       ...row("paused", actor.userId),

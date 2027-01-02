@@ -36,7 +36,8 @@ export function routineTriggerSummary(
   labels: CronLabels = ENGLISH_CRON_LABELS,
   locale = "en",
 ): string {
-  if (routine.reason) return routineReasonText(routine.reason);
+  if (routine.reason && routine.reason !== "group_permission")
+    return routineReasonText(routine.reason);
   if (!routine.active) return t`Paused`;
   // Schedules first: they say when it runs, so they matter most when the line is cut off.
   const parts: string[] = routine.crons.map((cron) => formatCron(cron, labels));
@@ -77,7 +78,9 @@ export const ROUTINE_PREVIEW_COUNT = 3;
 /** On routines first, soonest next run first; the rest keep their order. */
 function upcomingRoutines(routines: Routine[]): Routine[] {
   const next = (routine: Routine) =>
-    !routine.reason && routine.active && routine.nextRunAt
+    (!routine.reason || routine.reason === "group_permission") &&
+    routine.active &&
+    routine.nextRunAt
       ? Date.parse(routine.nextRunAt)
       : Number.POSITIVE_INFINITY;
   return [...routines].sort((a, b) => next(a) - next(b));
@@ -242,6 +245,11 @@ function RoutineListRow({
           >
             {routine.name}
           </span>
+          {routine.reason === "group_permission" ? (
+            <span className="block text-body-sm text-warning">
+              {routineReasonText(routine.reason)}
+            </span>
+          ) : null}
           {routineGroupWarning(routine) ? (
             <span className="block text-body-sm text-warning">{routineGroupWarning(routine)}</span>
           ) : null}
