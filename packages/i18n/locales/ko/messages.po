@@ -11059,6 +11059,10 @@ msgstr "설치된 스킬 팩을 불러올 수 없습니다."
 msgid "Could not load integrations"
 msgstr "연동 목록을 불러오지 못했습니다."
 
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr ""
+
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
 msgstr "목록을 불러오지 못했습니다."
@@ -22891,6 +22895,7 @@ msgstr "새로고침 중…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "환불됨"
 
@@ -23779,6 +23784,7 @@ msgstr "알림 다시 켜기"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -27699,6 +27705,10 @@ msgstr ""
 msgid "The proxy at this address could not reach your computer"
 msgstr ""
 
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
+msgstr ""
+
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "답변이 잘린 것 같습니다. 봇에게 나머지를 요청한 다음 둘 다 붙여넣으세요."
@@ -30353,6 +30363,10 @@ msgstr "이체 내역을 확인하고 있습니다"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "{1} 중 {0}을(를) 받았습니다."
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

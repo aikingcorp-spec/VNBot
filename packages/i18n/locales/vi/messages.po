@@ -11059,6 +11059,10 @@ msgstr "Không thể tải các gói kỹ năng đã cài."
 msgid "Could not load integrations"
 msgstr "Không thể tải các tích hợp"
 
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr "Không tải được hóa đơn."
+
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
 msgstr "Không thể tải danh sách."
@@ -22895,6 +22899,7 @@ msgstr "Đang làm mới…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "Đã hoàn tiền"
 
@@ -23783,6 +23788,7 @@ msgstr "Bật lại thông báo"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -27708,6 +27714,10 @@ msgstr "Dịch vụ từ chối thông tin đăng nhập hoặc báo đã hết 
 msgid "The proxy at this address could not reach your computer"
 msgstr "Máy chủ trung gian ở địa chỉ này không kết nối được với máy tính của bạn"
 
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
+msgstr "Phần giá trị còn lại của gói này đã được trừ vào tiền nâng cấp gói."
+
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "Phản hồi có vẻ bị cắt dở. Hãy bảo Bot gửi phần còn lại rồi dán cả hai."
@@ -30362,6 +30372,10 @@ msgstr "VNBot đang kiểm tra khoản tiền bạn chuyển"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "Đã nhận {0} trên tổng {1}."
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr "Đã nhận đủ số tiền bạn chuyển."
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

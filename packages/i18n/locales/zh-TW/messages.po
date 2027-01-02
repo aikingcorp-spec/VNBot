@@ -11060,6 +11060,10 @@ msgstr "無法載入已安裝的技能包。"
 msgid "Could not load integrations"
 msgstr "無法載入整合"
 
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr ""
+
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
 msgstr "無法載入清單。"
@@ -22892,6 +22896,7 @@ msgstr "重新整理中…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "已退款"
 
@@ -23780,6 +23785,7 @@ msgstr "恢復通知"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -27700,6 +27706,10 @@ msgstr ""
 msgid "The proxy at this address could not reach your computer"
 msgstr ""
 
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
+msgstr ""
+
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "回覆似乎被截斷了。請讓該 Bot 傳送其餘部分，然後把兩段都貼上。"
@@ -30354,6 +30364,10 @@ msgstr "正在核實您的轉帳"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "已收到{1}中的{0}。"
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

@@ -11059,6 +11059,10 @@ msgstr "インストール済みのスキルパックを読み込めませんで
 msgid "Could not load integrations"
 msgstr "連携を読み込めませんでした"
 
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr ""
+
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
 msgstr "リストを読み込めませんでした。"
@@ -22891,6 +22895,7 @@ msgstr "更新中…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "返金済み"
 
@@ -23779,6 +23784,7 @@ msgstr "通知を再開"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -27699,6 +27705,10 @@ msgstr ""
 msgid "The proxy at this address could not reach your computer"
 msgstr ""
 
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
+msgstr ""
+
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "返信が途中で切れているようです。ボットに続きを頼んでから、両方を貼り付けてください。"
@@ -30353,6 +30363,10 @@ msgstr "お振り込みを確認しています"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "{1}のうち{0}を受け取りました。"
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

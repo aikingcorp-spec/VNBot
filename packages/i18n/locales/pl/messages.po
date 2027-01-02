@@ -11059,6 +11059,10 @@ msgstr "Nie udało się wczytać zainstalowanych pakietów umiejętności."
 msgid "Could not load integrations"
 msgstr "Nie udało się wczytać integracji"
 
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr ""
+
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
 msgstr "Nie udało się wczytać list."
@@ -22891,6 +22895,7 @@ msgstr "Odświeżanie…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "Zwrócono"
 
@@ -23779,6 +23784,7 @@ msgstr "Wznów powiadomienia"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -27699,6 +27705,10 @@ msgstr ""
 msgid "The proxy at this address could not reach your computer"
 msgstr ""
 
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
+msgstr ""
+
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "Odpowiedź wygląda na uciętą. Poproś Bota o resztę, a potem wklej obie części."
@@ -30353,6 +30363,10 @@ msgstr "Sprawdzamy Twój przelew"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "Otrzymano {0} z {1}."
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"

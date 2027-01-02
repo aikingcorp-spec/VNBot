@@ -11059,6 +11059,10 @@ msgstr "לא ניתן היה לטעון את חבילות המיומנויות �
 msgid "Could not load integrations"
 msgstr "לא ניתן לטעון את האינטגרציות"
 
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
+msgid "Could not load invoices."
+msgstr ""
+
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load lists."
 msgstr "לא ניתן לטעון את הרשימות."
@@ -22891,6 +22895,7 @@ msgstr "מרענן…"
 
 #: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/pages/auth/cloud-operations/enterprise/CloudOperationsPage.tsx
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "Refunded"
 msgstr "הוחזר"
 
@@ -23779,6 +23784,7 @@ msgstr "חידוש ההתראות"
 #: apps/mobile/lib/thread/send/unsent-sends.ts
 #: apps/web/src/components/account/AccountAccess.tsx
 #: apps/web/src/components/account/PasskeySettings.tsx
+#: apps/web/src/components/billing/enterprise/BillingOverview.tsx
 #: apps/web/src/components/bot-shares/enterprise/bot-share-dialog.tsx
 #: apps/web/src/components/bot-templates/share-bot-template-dialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -27699,6 +27705,10 @@ msgstr ""
 msgid "The proxy at this address could not reach your computer"
 msgstr ""
 
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "The remaining value of this plan went toward your upgrade."
+msgstr ""
+
 #: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "נראה שהתשובה נקטעה. יש לבקש מהבוט את ההמשך ואז להדביק את שני החלקים."
@@ -30353,6 +30363,10 @@ msgstr "אנחנו בודקים את ההעברה שלך"
 #: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
 msgid "We received {0} of {1}."
 msgstr "קיבלנו {0} מתוך {1}."
+
+#: apps/web/src/pages/billing/enterprise/PrepaidPaymentPage.tsx
+msgid "We received your full transfer."
+msgstr ""
 
 #: packages/i18n/src/chat/builtin-tool-labels.ts
 msgid "Web fetch"
