@@ -10,13 +10,14 @@ import {
 } from "@rakazo/contracts";
 import {
   botLookState,
+  botModelConnection,
   botModelKey,
   botModelState,
   DEFAULT_BOT_AVATAR_COLOR,
   isServerUnreachable,
   MODEL_SEARCH_THRESHOLD,
 } from "@rakazo/core";
-import { backupInUseText } from "@rakazo/i18n/backup-in-use";
+import { botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { typeScale } from "@rakazo/ui-tokens";
@@ -243,10 +244,7 @@ function BotSettings() {
     pickedModelKey,
     savedThinkingLevel,
   } = modelState;
-  const backupNote = backupInUseText(
-    useScreenQuery(rpcQuery("bots/backupInUse", { botId })).data,
-    catalog.map(localizeModelEntry),
-  );
+  const backup = useScreenQuery(rpcQuery("bots/backupInUse", { botId })).data;
   const connectChoices = connectableCliChoices(connectableCliProviders);
 
   const lockedModel = memberLimits(useScreenQuery(rpcQuery("spacePolicy/get")).data).model;
@@ -257,6 +255,15 @@ function BotSettings() {
           (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,
         )?.label ?? lockedModel.modelId)
     : undefined;
+  // A model the Space locks is what runs, and a new pick has answered nothing yet.
+  const modelNote =
+    lockedModel || !bot || modelKey !== botModelKey(bot)
+      ? undefined
+      : botModelNote({
+          unavailable: modelState.unavailable,
+          backup,
+          catalog: catalog.map(localizeModelEntry),
+        });
 
   const thinkingChoices: MenuPickerChoice[] = thinkingOptions.map((level) => ({
     key: level,
@@ -423,7 +430,7 @@ function BotSettings() {
         !lockedModel &&
         ((selected?.provider ?? null) !== (bot.modelProvider ?? null) ||
           (selected?.modelId ?? null) !== (bot.modelId ?? null) ||
-          (selected?.credentialId ?? null) !== (bot.modelCredentialId ?? null));
+          (selected?.credentialId ?? null) !== botModelConnection(bot));
       const thinkingChanged = (thinkingLevel || null) !== (bot.thinkingLevel ?? null);
       if (modelChanged) {
         update.modelProvider = selected?.provider ?? null;
@@ -449,7 +456,11 @@ function BotSettings() {
         const updated = await send("bots/update", update);
         // Saved edits and their history become the baseline, so a retry does not resend them.
         const { botId: _botId, expectedInstructions: _expected, ...saved } = update;
-        reads.patch({ ...saved, ...updated });
+        reads.patch({
+          modelConnectionUnavailable: modelChanged ? undefined : bot.modelConnectionUnavailable,
+          ...saved,
+          ...updated,
+        });
       }
     },
     onSaved: () => router.back(),
@@ -503,7 +514,7 @@ function BotSettings() {
       (!lockedModel &&
         ((selectedModel?.provider ?? null) !== (bot.modelProvider ?? null) ||
           (selectedModel?.modelId ?? null) !== (bot.modelId ?? null) ||
-          (selectedModel?.credentialId ?? null) !== (bot.modelCredentialId ?? null) ||
+          (selectedModel?.credentialId ?? null) !== botModelConnection(bot) ||
           (thinkingLevel || null) !== (bot.thinkingLevel ?? null))));
 
   useScreenHeader({
@@ -680,7 +691,7 @@ function BotSettings() {
                 canEditBotMemory={canEdit}
               />
             ) : null}
-            <SettingsGroup label={t`Model`} footer={modelMetaError ?? backupNote}>
+            <SettingsGroup label={t`Model`} footer={modelMetaError ?? modelNote}>
               {lockedModelLabel ? (
                 // The Space runs every bot on this model.
                 <MenuPicker
@@ -694,6 +705,7 @@ function BotSettings() {
               ) : (
                 <MenuPicker
                   choices={visibleModelChoices}
+                  placeholder={modelState.unavailable ? t`Choose a model` : undefined}
                   label={t`Model`}
                   showLabel={false}
                   onChange={selectModel}

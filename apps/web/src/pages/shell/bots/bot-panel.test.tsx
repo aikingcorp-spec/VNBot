@@ -564,9 +564,55 @@ describe("BotSettings model choices", () => {
     await render();
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toContain(
-        "Backup Model answered last time because the main AI reached its limit.",
+        "Backup Model did this bot’s latest work because the main AI had reached its limit.",
       ),
     );
+  });
+
+  it("names the main AI that answers while the bot's own has no connection", async () => {
+    vi.mocked(rpc.bots.backupInUse).mockResolvedValueOnce({
+      provider: "backup",
+      modelId: "main-model",
+      reason: "disconnected",
+    });
+    await render("Billing", { modelProvider: "example", modelId: "model" });
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toBe(
+        "main-model answers for this bot because its own AI isn’t connected. Connect it again or choose another AI.",
+      ),
+    );
+  });
+
+  it("asks to choose again when the bot's connection is unavailable, and saves the same model", async () => {
+    vi.mocked(rpc.models.credentials).mockResolvedValueOnce([
+      { id: "other", provider: "example", label: "Example", authKind: "api_key", hasKey: true },
+    ] as never);
+    vi.mocked(rpc.models.list).mockResolvedValueOnce([
+      { provider: "example", providerName: "Example", id: "model", label: "Model", billing: "" },
+    ] as never);
+    await render("Billing", {
+      modelProvider: "example",
+      modelId: "model",
+      modelCredentialId: null,
+      modelConnectionUnavailable: true,
+    });
+    await act(() => flush());
+    expect(document.querySelector('[data-testid="backup-in-use"]')?.textContent).toContain(
+      "This bot can’t answer",
+    );
+    const options = await openModelPicker();
+    expect(options.some((option) => option.dataset.checked === "true")).toBe(false);
+    expect(onSave).not.toHaveBeenCalled();
+    const row = options.find((option) => option.dataset.value === "example::model");
+    await act(async () => row?.click());
+    await vi.waitFor(() =>
+      expect(onSave.mock.lastCall?.[0]).toMatchObject({
+        modelProvider: "example",
+        modelId: "model",
+        modelCredentialId: null,
+      }),
+    );
+    expect(document.querySelector('[data-testid="backup-in-use"]')).toBeNull();
   });
 
   it("submits DeepSeek API ids and does not offer a display label", async () => {

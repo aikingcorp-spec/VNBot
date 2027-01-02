@@ -43,6 +43,35 @@ describe("composerModelChip", () => {
     ).toEqual({ label: "Smart", thinking: "High" });
   });
 
+  it("names the AI that answers while the bot's own has no connection, and says why", () => {
+    expect(
+      composerModelChip(
+        { modelProvider: "gone", modelId: "own-model", thinkingLevel: "high" },
+        me,
+        catalog,
+        credentials,
+        { provider: "acme", modelId: "smart", reason: "disconnected" },
+      ),
+    ).toMatchObject({
+      label: "Smart",
+      note: expect.stringContaining("Smart answers for this bot"),
+    });
+  });
+
+  it("asks for a model when the bot's connection is unavailable", () => {
+    expect(
+      composerModelChip(
+        { modelProvider: "acme", modelId: "smart", modelConnectionUnavailable: true },
+        me,
+        catalog,
+        credentials,
+      ),
+    ).toMatchObject({
+      label: "Choose a model",
+      note: expect.stringContaining("This bot can’t answer"),
+    });
+  });
+
   it("still names the Space default's model with nothing connected", () => {
     expect(composerModelChip({}, me, catalog, [])).toEqual({ label: "Fast" });
   });
@@ -54,7 +83,7 @@ it("waits for the Space model setting before offering a model change", () => {
     return useComposerModel("bot", profile)?.label ?? null;
   }
   function renderWithPolicy(policy: unknown) {
-    for (const data of [{}, catalog, credentials, policy, undefined]) {
+    for (const data of [{}, catalog, credentials, policy, undefined, undefined]) {
       vi.mocked(useScreenQuery).mockReturnValueOnce({ data } as ReturnType<typeof useScreenQuery>);
     }
     return renderToStaticMarkup(createElement(Chip));
@@ -80,6 +109,7 @@ it("offers a connected backup for an editable bot when the picker is enabled", (
         { provider: "acme", modelId: "fast" },
         { provider: "acme", modelId: "smart" },
       ],
+      null,
     ]) {
       vi.mocked(useScreenQuery).mockReturnValueOnce({ data } as ReturnType<typeof useScreenQuery>);
     }

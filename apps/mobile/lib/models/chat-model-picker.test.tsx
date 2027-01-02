@@ -63,6 +63,7 @@ const mocks = vi.hoisted(() => ({
   dismissKeyboard: vi.fn(),
   listProps: {} as Record<string, unknown>,
   params: {} as Record<string, string | undefined>,
+  bot: {} as Record<string, unknown>,
   update: vi.fn(),
   push: vi.fn(),
   back: vi.fn(),
@@ -252,7 +253,13 @@ vi.mock("../api/api", () => ({
     }
     if (procedure === "models/setDefault") return result;
     if (procedure === "bots/get")
-      return { id: "bot-fixture", name: "Fixture", title: "", computerMode: "team" };
+      return {
+        id: "bot-fixture",
+        name: "Fixture",
+        title: "",
+        computerMode: "team",
+        ...mocks.bot,
+      };
     if (procedure === "me")
       return {
         userId: "user-fixture",
@@ -726,6 +733,7 @@ beforeEach(() => {
   mocks.reconnectRequired = false;
   mocks.secondConnection = false;
   mocks.backups = [];
+  mocks.bot = {};
   mocks.primary = null;
   mocks.disconnectPreview = { mainModel: false, otherChoice: false, usedBy: [], usedByTotal: 0 };
   mocks.rpc.mockReset();
@@ -790,6 +798,37 @@ describe("chat settings model row", () => {
       pathname: "/bot-settings",
       params: { botId, model: value },
     });
+  });
+
+  it("asks to choose again when the bot's connection is unavailable, and saves the same model", async () => {
+    mocks.bot = {
+      modelProvider: "openrouter",
+      modelId: modelId(3),
+      modelCredentialId: null,
+      modelConnectionUnavailable: true,
+    };
+    mocks.params = { botId: "bot-fixture" };
+    await render();
+    const row = container.querySelector('button[aria-label="Model"]');
+    expect(row?.getAttribute("aria-valuetext")).toBe("Choose a model");
+    expect(container.textContent).toContain("This bot can’t answer");
+    const shownHeader = mocks.setOptions.mock.calls.findLast(
+      ([options]) => "headerRight" in options,
+    )![0];
+    expect(shownHeader.headerRight).toBeUndefined();
+    mocks.params = { botId: "bot-fixture", model: `openrouter::${modelId(3)}` };
+    await act(async () => root.render(<BotSettingsScreen />));
+    expect(container.textContent).not.toContain("This bot can’t answer");
+    const header = mocks.setOptions.mock.calls.findLast(([options]) => options.headerRight)![0];
+    const save = header.headerRight() as { props: { onPress: () => void } };
+    await act(async () => save.props.onPress());
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modelProvider: "openrouter",
+        modelId: modelId(3),
+        modelCredentialId: null,
+      }),
+    );
   });
 
   it("stages the model the list hands back until Save", async () => {

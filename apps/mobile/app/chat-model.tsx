@@ -1,12 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ThinkingLevel } from "@rakazo/contracts";
 import { botModelKey, botModelPick, botModelState, hasWarmPromptCache } from "@rakazo/core";
+import { botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Alert, View } from "react-native";
 import { ModelPickerList } from "../components/models/model-picker-list";
-import { SettingsGroup, SettingsRow } from "../components/settings/settings-group";
+import { SettingsFooter, SettingsGroup, SettingsRow } from "../components/settings/settings-group";
 import { MenuPicker } from "../components/ui/menu-picker";
 import { errorText } from "../lib/api/user-error";
 import { connectableCliChoices, connectableCliHref } from "../lib/models/model-connection-request";
@@ -23,6 +24,8 @@ export default function ChatModelScreen() {
   const me = useScreenQuery(rpcQuery("me"));
   const catalog = useScreenQuery(rpcQuery("models/list"));
   const credentials = useScreenQuery(rpcQuery("models/credentials"));
+  const backupRead = rpcQuery("bots/backupInUse", { botId });
+  const inUse = useScreenQuery(backupRead).data;
   const save = useSave({
     // A model pick also resets thinking unless restoring a previous model; a thinking pick sends only the level.
     save: (
@@ -40,7 +43,7 @@ export default function ChatModelScreen() {
           : { ...botModelPick(patch.modelKey), thinkingLevel: patch.thinkingLevel }),
       }),
     // The chat's chip and the bot's settings read the bot again.
-    stale: [botRead.queryKey],
+    stale: [botRead.queryKey, backupRead.queryKey],
     onSaved: (_updated, patch) => {
       const restore = patch.undo;
       if (!restore) return;
@@ -80,7 +83,16 @@ export default function ChatModelScreen() {
   const failure = bot.error ?? me.error ?? catalog.error ?? credentials.error;
   // With no provider connected there is nothing to switch to, so the sheet offers a connection.
   const connectable = Boolean(state?.nothingConnected);
-  const cacheWarm = hasWarmPromptCache(lastReplyAt, state?.selectedProvider);
+  // A connection this person cannot use cannot be put back, so leaving it offers no undo.
+  const cacheWarm = !state?.unavailable && hasWarmPromptCache(lastReplyAt, state?.selectedProvider);
+  const note =
+    state && pendingKey === undefined
+      ? botModelNote({
+          unavailable: state.unavailable,
+          backup: inUse?.reason === "disconnected" ? inUse : undefined,
+          catalog: catalog.data?.map(localizeModelEntry) ?? [],
+        })
+      : undefined;
 
   return (
     <ModelPickerList
@@ -114,8 +126,9 @@ export default function ChatModelScreen() {
         });
       }}
       header={
-        state?.thinkingLevels.length || connectable ? (
+        note || state?.thinkingLevels.length || connectable ? (
           <View style={{ marginBottom: 20, gap: 20 }}>
+            {note ? <SettingsFooter>{note}</SettingsFooter> : null}
             {state?.thinkingLevels.length ? (
               <SettingsGroup label={t`Thinking`}>
                 <MenuPicker

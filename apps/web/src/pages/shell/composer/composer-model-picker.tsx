@@ -6,7 +6,9 @@ import {
   botModelState,
   fallbackModelOffer,
   hasWarmPromptCache,
+  modelMark,
 } from "@rakazo/core";
+import { backupModelName, botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import {
@@ -21,6 +23,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
+import { useBotModelInUse } from "../../../lib/bots/use-bot-model-in-use";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
@@ -73,6 +76,11 @@ export function ComposerModelPicker({
   const me = useQuery(queries.me.queryOptions()).data;
   // A model the Space locks is not the chat's to change.
   const locked = Boolean(useMemberLimits().model);
+  // Only a bot with its own model on no fixed connection can be answered by another in its place.
+  const inUse = useBotModelInUse(
+    bot,
+    Boolean(bot.modelProvider && !bot.modelCredentialId && !bot.modelConnectionUnavailable),
+  );
   const onFailed = (error: Error) => toast.error(errorText(error, t`Could not change the model`));
   const pendingUndo = useRef<{ key: string; thinkingLevel: ThinkingLevel | null } | null>(null);
   const restoreModel = useSave({
@@ -140,6 +148,7 @@ export function ComposerModelPicker({
       ? restoreModel.input?.key
       : undefined;
   const modelPending = pendingModel !== undefined;
+  const localizedCatalog = catalog.map(localizeModelEntry);
   const {
     shownKey,
     selectedProvider,
@@ -152,12 +161,16 @@ export function ComposerModelPicker({
     pickedModelKey,
     savedThinkingLevel,
     nothingConnected,
+    unavailable,
   } = botModelState({
     credentials,
-    catalog: catalog.map(localizeModelEntry),
+    catalog: localizedCatalog,
     me,
     modelKey: pendingModel ?? savedKey,
   });
+  // The button names what will answer; the list keeps the bot's own model checked.
+  const standIn = !modelPending && inUse?.reason === "disconnected" ? inUse : undefined;
+  const standInName = standIn && backupModelName(standIn, localizedCatalog);
   // A new model starts on its default level, so the saved one shows only while the model stays.
   const thinking: ThinkingLevel | null = modelPending
     ? null
@@ -195,9 +208,10 @@ export function ComposerModelPicker({
       choices={choices}
       value={shownKey}
       // The button names the model alone; the list keeps each row's full name.
-      selectedLabel={selectedName}
-      mark={selectedMark}
-      detail={shownThinking}
+      selectedLabel={standInName ?? selectedName}
+      mark={standIn ? modelMark({ ...standIn, modelLabel: standInName }) : selectedMark}
+      detail={standIn ? undefined : shownThinking}
+      note={botModelNote({ unavailable, backup: standIn, catalog: localizedCatalog })}
       disabled={busy}
       open={open}
       onOpenChange={onOpenChange}
@@ -217,9 +231,9 @@ export function ComposerModelPicker({
       onChange={(key) => {
         const saved = pickedModelKey(key);
         if (saved !== undefined) {
-          pendingUndo.current = cacheWarm
-            ? { key: savedKey, thinkingLevel: bot.thinkingLevel }
-            : null;
+          // A connection this person cannot use cannot be put back either.
+          pendingUndo.current =
+            cacheWarm && !unavailable ? { key: savedKey, thinkingLevel: bot.thinkingLevel } : null;
           saveModel.run(saved);
         }
       }}
@@ -231,7 +245,7 @@ export function ComposerModelPicker({
       staysOpen={(key) =>
         botModelState({
           credentials,
-          catalog: catalog.map(localizeModelEntry),
+          catalog: localizedCatalog,
           me,
           modelKey: key,
         }).thinkingLevels.length > 0

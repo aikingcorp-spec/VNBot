@@ -17,14 +17,34 @@ import {
 } from "../models/model-providers.js";
 import { modelDefaultThinkingLevel, modelThinkingLevels } from "../models/model-settings-form.js";
 
+/**
+ * Stands for a pinned connection this person cannot use, whose id the server withholds. It keeps
+ * the saved key apart from every row, so nothing reads as in use and picking any row saves.
+ */
+const UNAVAILABLE_CONNECTION = "unavailable";
+
+/** The connection a bot is pinned to, as this person can see it. */
+export function botModelConnection(bot: {
+  modelCredentialId?: string | null;
+  modelConnectionUnavailable?: boolean;
+}) {
+  return bot.modelConnectionUnavailable ? UNAVAILABLE_CONNECTION : (bot.modelCredentialId ?? null);
+}
+
+/** Whether a saved model is pinned to a connection this person cannot use. */
+function isUnavailableModelKey(modelKey: string) {
+  return parseModelOptionKey(modelKey)?.credentialId === UNAVAILABLE_CONNECTION;
+}
+
 /** The picker key of a bot's own model, with the connection it was pinned to; "" when it has none. */
 export function botModelKey(bot: {
   modelProvider?: string | null;
   modelId?: string | null;
   modelCredentialId?: string | null;
+  modelConnectionUnavailable?: boolean;
 }) {
   return bot.modelProvider && bot.modelId
-    ? modelOptionKey(bot.modelProvider, bot.modelId, bot.modelCredentialId)
+    ? modelOptionKey(bot.modelProvider, bot.modelId, botModelConnection(bot))
     : "";
 }
 
@@ -169,24 +189,27 @@ export function botModelState({
         )
       : "");
   // The model in effect: the bot's, or the Space default's while it follows it.
-  const shownKey = selectedRowKey || defaultModelKey;
+  const unavailable = isUnavailableModelKey(modelKey);
+  const shownKey = unavailable ? selectedModelKey : selectedRowKey || defaultModelKey;
   // The Space default's model is always listed, so a pinned bot can go back to following it.
   const choices = chatModelChoices(connected, defaultModelKey, {
     label: shortModelName(defaultEntry?.label),
     images: defaultEntry?.images,
   });
-  if (!choices.some((choice) => choice.key === shownKey)) {
+  if (!unavailable && !choices.some((choice) => choice.key === shownKey)) {
     choices.unshift(...chatModelChoices([], shownKey));
   }
   const shown = choices.find((choice) => choice.key === shownKey);
   // Its maker's mark, and its own name without its connection or the product word the mark stands for.
-  const selectedMark = modelMark(
-    shown ?? {
-      provider: me?.defaultProvider,
-      modelId: me?.defaultModel,
-      modelLabel: defaultEntry?.label,
-    },
-  );
+  const selectedMark = unavailable
+    ? undefined
+    : modelMark(
+        shown ?? {
+          provider: me?.defaultProvider,
+          modelId: me?.defaultModel,
+          modelLabel: defaultEntry?.label,
+        },
+      );
   const fullName =
     shortModelName(shown?.modelLabel ?? shown?.label) ??
     (selectedModelKey ? undefined : (shortModelName(defaultEntry?.label) ?? me?.defaultModel)) ??
@@ -218,9 +241,9 @@ export function botModelState({
         : provider && modelId
           ? connectionForModelChoice(credentials, { provider, modelId })
           : undefined;
-  const onLevels = modelThinkingLevels(credential, entry, modelId).filter(
-    (level) => level !== "off",
-  );
+  const onLevels = unavailable
+    ? []
+    : modelThinkingLevels(credential, entry, modelId).filter((level) => level !== "off");
   const defaultThinkingLevel = modelDefaultThinkingLevel(credential, modelId, onLevels);
   // Off is listed only when it is the model's default, so the level in use can always be picked.
   const thinkingLevels: ThinkingLevel[] =
@@ -256,6 +279,8 @@ export function botModelState({
     shownKey,
     defaultEntry,
     choices,
+    /** The saved connection is not this person's to use, so no row is in use until one is picked. */
+    unavailable,
     /** Local CLI providers the server offers that have not been connected yet. */
     connectableCliProviders,
     /** The model key to save for a pick: "" for the Space default's, so the bot keeps following it. */

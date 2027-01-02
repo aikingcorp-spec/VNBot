@@ -2,6 +2,7 @@ import type { ModelCatalogEntry, ModelCredential } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import { connectedModelChoices } from "../models/model-providers.js";
 import {
+  botModelKey,
   botModelPick,
   botModelSelection,
   botModelState,
@@ -662,6 +663,36 @@ describe("botModelState", () => {
       modelKey: "",
     });
     expect(connected.connectableCliProviders).toEqual([]);
+  });
+
+  it("marks no model in use for a pin this person cannot use, and saves whichever row they pick", () => {
+    const modelKey = botModelKey({
+      modelProvider: "acme",
+      modelId: "plain",
+      modelCredentialId: null,
+      modelConnectionUnavailable: true,
+    });
+    for (const ids of [["a"], ["a", "b"]]) {
+      const state = botModelState({
+        credentials: ids.map((id) => ({
+          id,
+          provider: "acme",
+          label: id,
+        })) as unknown as ModelCredential[],
+        catalog,
+        me,
+        modelKey,
+      });
+      expect(state.unavailable).toBe(true);
+      expect(state.selectedName).toBeUndefined();
+      expect(state.choices.map((choice) => choice.key)).not.toContain(state.shownKey);
+      const row = state.choices.find((choice) => choice.modelId === "plain")!;
+      expect(state.pickedModelKey(row.key)).toBe(row.key);
+      expect(botModelPick(row.key)).toMatchObject({
+        modelId: "plain",
+        modelCredentialId: ids.length > 1 ? "a" : null,
+      });
+    }
   });
 
   it("offers the first usable backup that differs from the active model", () => {

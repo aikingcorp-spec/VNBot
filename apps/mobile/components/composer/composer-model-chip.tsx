@@ -43,6 +43,7 @@ export function ModelChip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t`Model: ${ph({ model: name })}`}
+      accessibilityHint={model.note}
       accessibilityValue={model.thinking ? { text: model.thinking } : undefined}
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
       onPress={model.onPress}
@@ -57,7 +58,16 @@ export function ModelChip({
         style,
       ]}
     >
-      <ModelMarkIcon mark={model.mark} size={18} color={tokens.foreground} />
+      {model.note ? (
+        <NativeSymbol
+          ios="exclamationmark.triangle"
+          android="warning-outline"
+          size={16}
+          color={tokens.warning}
+        />
+      ) : (
+        <ModelMarkIcon mark={model.mark} size={18} color={tokens.foreground} />
+      )}
       {full ? (
         <Text numberOfLines={1} style={{ color: tokens.foreground, fontSize: 14, flexShrink: 1 }}>
           {name}

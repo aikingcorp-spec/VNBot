@@ -24,7 +24,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@rakazo/ui-web";
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useMemo, useState } from "react";
 import { ModelMarkIcon } from "../../../components/models/ModelMarkIcon";
@@ -43,6 +43,7 @@ export function ChatModelPicker({
   selectedLabel,
   mark,
   detail,
+  note,
   aside,
   staysOpen,
   onConnect,
@@ -67,6 +68,8 @@ export function ChatModelPicker({
   mark?: ModelMark;
   /** Shown after the model on the compact button, such as its thinking level. */
   detail?: string;
+  /** Why the chosen model is not what answers, marked on the compact button and told in its panel. */
+  note?: string;
   /** More of the model's settings beside the list (`compact` only); `close` shuts the panel. */
   aside?: (close: () => void) => ReactNode;
   /** Whether picking this model leaves the panel open, so its other settings can be changed next. */
@@ -163,10 +166,15 @@ export function ChatModelPicker({
       disabled={disabled}
       aria-label={detail ? t`Model: ${model}, ${detail}` : t`Model: ${model}`}
       aria-describedby={textOnly ? imagesHintId : undefined}
+      aria-description={note}
       aria-keyshortcuts={keyShortcuts}
       className="flex min-h-8 min-w-0 max-w-64 items-center gap-1.5 rounded-full px-2.5 text-body-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
     >
-      <ModelMarkIcon mark={mark} className="size-3.5 shrink-0 text-foreground" />
+      {note ? (
+        <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0 text-warning" />
+      ) : (
+        <ModelMarkIcon mark={mark} className="size-3.5 shrink-0 text-foreground" />
+      )}
       <span className="min-w-0 wrap-anywhere text-start text-foreground">{model}</span>
       {detail ? <span className="shrink-0 whitespace-nowrap">{detail}</span> : null}
       {textOnly ? <TextOnlyMark /> : null}
@@ -182,7 +190,7 @@ export function ChatModelPicker({
           // The tooltip stays mounted so the button keeps its focus, and hides while the list is open.
           <Tooltip>
             <TooltipTrigger render={compactTrigger} />
-            {open ? null : <TooltipContent>{hint}</TooltipContent>}
+            {open ? null : <TooltipContent>{note ?? hint}</TooltipContent>}
           </Tooltip>
         ) : (
           compactTrigger
@@ -222,6 +230,14 @@ export function ChatModelPicker({
             shouldFilter={false}
             className={`h-auto min-h-0 max-h-(--available-height) rounded-none bg-popover *:data-[slot=command-input-wrapper]:shrink-0 ${sidePanel ? "sm:flex-1" : ""}`}
           >
+            {compact && note ? (
+              <p
+                data-testid="model-note"
+                className="shrink-0 px-3 pt-2.5 pb-1 text-body-sm text-muted-foreground"
+              >
+                {note}
+              </p>
+            ) : null}
             {showSearch ? (
               <ListSearchInput
                 command

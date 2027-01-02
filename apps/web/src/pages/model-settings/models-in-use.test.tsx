@@ -146,6 +146,25 @@ async function pick(label: string, option: string) {
   );
 }
 
+it("says when a bot's connection is unavailable and lets its own model be chosen again", async () => {
+  clients.a["bots/list"].mockResolvedValue([
+    bot("one", "Archie", {
+      modelProvider: "openrouter",
+      modelId: "chat",
+      modelConnectionUnavailable: true,
+    }),
+  ]);
+  await render("space");
+  await open();
+  expect(host.querySelector('[data-testid="models-in-use-note"]')?.textContent).toContain(
+    "This bot can’t answer",
+  );
+  await pick("Change model for Archie", "Chat");
+  expect(clients.a["bots/update"]).toHaveBeenCalledWith(
+    expect.objectContaining({ botId: "one", modelProvider: "openrouter", modelId: "chat" }),
+  );
+});
+
 it("keeps an inherited shared model distinct from a personal connection", async () => {
   const provider = "openai-compatible";
   clients.a.me.mockResolvedValue({

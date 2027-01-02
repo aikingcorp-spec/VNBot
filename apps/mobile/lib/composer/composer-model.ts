@@ -1,7 +1,9 @@
 import { t } from "@lingui/core/macro";
+import type { BackupInUse } from "@rakazo/contracts";
 import { memberLimits } from "@rakazo/contracts";
 import type { ModelMark } from "@rakazo/core";
-import { botModelKey, botModelState, fallbackModelOffer } from "@rakazo/core";
+import { botModelKey, botModelState, fallbackModelOffer, modelMark } from "@rakazo/core";
+import { backupModelName, botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { useRouter } from "expo-router";
@@ -19,6 +21,8 @@ export type ComposerModel = {
   /** The maker's mark; a generic chip shows without one. */
   mark?: ModelMark;
   thinking?: string;
+  /** Why the chosen model is not what answers, or cannot. */
+  note?: string;
   onPress: () => void;
   backup?: NonNullable<ReturnType<typeof fallbackModelOffer>>;
 };
@@ -27,6 +31,7 @@ type BotModel = {
   modelProvider?: string | null;
   modelId?: string | null;
   modelCredentialId?: string | null;
+  modelConnectionUnavailable?: boolean;
   thinkingLevel?: string | null;
 };
 
@@ -57,6 +62,12 @@ export function useComposerModel(
     enabled:
       enabled && offerBackup && bot?.canEdit !== false && !!policy && !memberLimits(policy).model,
   }).data;
+  // Only a bot with its own model on no fixed connection can be answered by another in its place.
+  const inUse = useScreenQuery(rpcQuery("bots/backupInUse", { botId: botId ?? "" }), {
+    enabled:
+      enabled &&
+      Boolean(bot?.modelProvider && !bot.modelCredentialId && !bot.modelConnectionUnavailable),
+  }).data;
   if (
     !policy ||
     memberLimits(policy).model ||
@@ -68,7 +79,7 @@ export function useComposerModel(
     !credentials
   )
     return undefined;
-  const chip = composerModelChip(bot, me, catalog, credentials);
+  const chip = composerModelChip(bot, me, catalog, credentials, inUse);
   if (!chip) return undefined;
   return {
     ...chip,
@@ -90,20 +101,27 @@ export function useComposerModel(
   };
 }
 
-/** What the chip says: the model's own name (the Space default's, when the bot follows it) and its thinking. */
+/** What the chip says: the name of the model that will answer, and its thinking. */
 export function composerModelChip(
   bot: BotModel,
   me: MobileMe,
   catalog: MobileModel[],
   credentials: MobileModelCredential[],
+  inUse?: BackupInUse | null,
 ): Omit<ComposerModel, "onPress"> | null {
   const modelKey = botModelKey(bot);
-  const state = botModelState({
-    credentials,
-    catalog: catalog.map(localizeModelEntry),
-    me,
-    modelKey,
+  const localizedCatalog = catalog.map(localizeModelEntry);
+  const state = botModelState({ credentials, catalog: localizedCatalog, me, modelKey });
+  const standIn = inUse?.reason === "disconnected" ? inUse : undefined;
+  const note = botModelNote({
+    unavailable: state.unavailable,
+    backup: standIn,
+    catalog: localizedCatalog,
   });
+  if (standIn) {
+    const label = backupModelName(standIn, localizedCatalog);
+    return { label, mark: modelMark({ ...standIn, modelLabel: label }), note };
+  }
   const level = (bot.thinkingLevel as typeof state.defaultThinkingLevel | null | undefined) ?? null;
   return {
     label: state.selectedName ?? t`Choose a model`,
@@ -111,5 +129,6 @@ export function composerModelChip(
     thinking: state.thinkingLevels.length
       ? thinkingLevelLabel(level ?? state.defaultThinkingLevel)
       : undefined,
+    ...(note ? { note } : {}),
   };
 }

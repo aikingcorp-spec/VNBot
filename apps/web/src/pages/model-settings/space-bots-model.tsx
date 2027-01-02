@@ -1,4 +1,3 @@
-import { i18n } from "@lingui/core";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
@@ -123,9 +122,7 @@ export function SpaceBotsModelButton({ mainModelKey }: { mainModelKey: string })
               <div className="truncate">{bot.name}</div>
               {bot.modelConnectionUnavailable ? (
                 <p className="text-label text-warning">
-                  {i18n.locale === "vi"
-                    ? "Kết nối cá nhân của người khác. Khi đổi hàng loạt, bot này sẽ giữ nguyên."
-                    : t`Personal connection unavailable. Bulk changes skip this bot.`}
+                  {t`Personal connection unavailable. Bulk changes skip this bot.`}
                 </p>
               ) : null}
             </li>

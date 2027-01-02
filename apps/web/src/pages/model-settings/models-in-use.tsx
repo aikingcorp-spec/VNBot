@@ -1,5 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ListedBot, Routine, SettingsScope, ThinkingLevel } from "@rakazo/contracts";
+import type {
+  ListedBot,
+  ModelCatalogEntry,
+  Routine,
+  SettingsScope,
+  ThinkingLevel,
+} from "@rakazo/contracts";
 import {
   backupChoiceKey,
   connectedModelLabel,
@@ -8,12 +14,14 @@ import {
   ROUTINE_MENTION_BATCH_MAX,
 } from "@rakazo/contracts";
 import {
+  botModelConnection,
   botModelSelection,
   catalogEntryFor,
   connectedModelChoices,
   connectionForModelChoice,
   modelThinkingLevels,
 } from "@rakazo/core";
+import { botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import {
@@ -34,6 +42,7 @@ import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Notice } from "../../components/Notice";
 import { SettingsGroup } from "../../components/settings/SettingsRows";
+import { useBotModelInUse } from "../../lib/bots/use-bot-model-in-use";
 import { spaceQueries, useSave, useSpaceQueries } from "../../lib/query/query";
 import { SpaceRpcProvider, useSpaceRpc } from "../../lib/query/space-rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -116,14 +125,32 @@ const ownModel = (item: {
   modelProvider: string | null;
   modelId: string | null;
   modelCredentialId?: string | null;
-}): Model | null =>
-  item.modelProvider && item.modelId
-    ? {
-        provider: item.modelProvider,
-        modelId: item.modelId,
-        ...(item.modelCredentialId ? { credentialId: item.modelCredentialId } : {}),
-      }
-    : null;
+  modelConnectionUnavailable?: boolean;
+}): Model | null => {
+  if (!item.modelProvider || !item.modelId) return null;
+  const credentialId = botModelConnection(item);
+  return {
+    provider: item.modelProvider,
+    modelId: item.modelId,
+    ...(credentialId ? { credentialId } : {}),
+  };
+};
+
+/** Says when a bot's own model is not what answers; only one missing from the list is asked about. */
+function BotModelNote({ bot, catalog }: { bot: ListedBot; catalog: ModelCatalogEntry[] }) {
+  const unavailable = Boolean(bot.modelConnectionUnavailable);
+  const inUse = useBotModelInUse(bot, !unavailable);
+  const note = botModelNote({
+    unavailable,
+    backup: inUse?.reason === "disconnected" ? inUse : undefined,
+    catalog,
+  });
+  return note ? (
+    <li className="px-3 pb-2.5 text-body-sm text-muted-foreground" data-testid="models-in-use-note">
+      {note}
+    </li>
+  ) : null;
+}
 
 function SpaceModels({
   userId,
@@ -313,6 +340,7 @@ function SpaceModels({
                 levels={botModel && !locked ? levelsFor(botModel, !own) : []}
                 target={{ botId: bot.id }}
               />
+              {savedPin && !locked ? <BotModelNote bot={bot} catalog={catalog} /> : null}
               {(routinesByBot.get(bot.id) ?? []).map((routine: Routine) => {
                 const routineOwn = ownModel(routine);
                 const routineLabel = routineOwn ? label(routineOwn) : botModelLabel;

@@ -17,7 +17,7 @@ import {
   withBotUserComputer,
 } from "@rakazo/contracts";
 import { botModelKey, botModelState, composerDraftKey } from "@rakazo/core";
-import { backupInUseText } from "@rakazo/i18n/backup-in-use";
+import { botModelNote } from "@rakazo/i18n/backup-in-use";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
@@ -37,6 +37,7 @@ import { ComputerHomeVersions } from "../../../components/computers/ComputerHome
 import { ErrorBoundary, lazyOverlay, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { PagesList } from "../../../components/pages/PagesList";
 import { botProfilePatch } from "../../../lib/bots/bot-profile-patch";
+import { useBotModelInUse } from "../../../lib/bots/use-bot-model-in-use";
 import { offerComposerText } from "../../../lib/composer/composer-draft";
 import { downloadArtifactBytes } from "../../../lib/pages/artifact-open";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
@@ -269,7 +270,7 @@ export function BotSettings({
   const voices = useQuery({ ...queries.voice.voices.queryOptions({ input: {} }), ...refresh }).data;
   const credentialsQuery = useQuery({ ...queries.models.credentials.queryOptions(), ...refresh });
   const catalogQuery = useQuery({ ...queries.models.list.queryOptions(), ...refresh });
-  const backup = useQuery(queries.bots.backupInUse.queryOptions({ input: { botId: bot.id } })).data;
+  const backup = useBotModelInUse(bot);
   const canShare = useQuery(queries.botShares.canCreate.queryOptions()).data;
   const meQuery = useQuery({ ...queries.me.queryOptions(), ...refresh });
   const credentials = credentialsQuery.data ?? NO_CREDENTIALS;
@@ -350,6 +351,7 @@ export function BotSettings({
     defaultThinkingLevel,
     pickedModelKey,
     savedThinkingLevel,
+    unavailable: modelUnavailable,
   } = botModelState({
     credentials,
     catalog: catalog.map(localizeModelEntry),
@@ -365,8 +367,16 @@ export function BotSettings({
         )?.label ?? lockedModel.modelId)
     : undefined;
 
-  // The chosen model stays selected; this says what answered in its place.
-  const backupNote = backupInUseText(backup, catalog.map(localizeModelEntry));
+  // The chosen model stays selected; this says what answers in its place. A model the Space locks
+  // is what runs, and a new pick has answered nothing yet.
+  const modelNote =
+    lockedModel || modelKey !== botModelKey(bot)
+      ? undefined
+      : botModelNote({
+          unavailable: modelUnavailable,
+          backup,
+          catalog: catalog.map(localizeModelEntry),
+        });
 
   async function executeSave(
     patchOverrides?: BotSettingsPatch & { baseDisabledBuiltinTools?: string[] },
@@ -807,7 +817,7 @@ export function BotSettings({
                 ids={ids}
                 containerRef={modelRef}
                 locked={lockedModelLabel}
-                note={backupNote}
+                note={modelNote}
                 choices={modelChoices}
                 connectProviders={connectableCliProviders}
                 onConnectProvider={onConnectProvider}
