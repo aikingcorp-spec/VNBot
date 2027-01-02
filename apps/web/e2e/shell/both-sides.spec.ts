@@ -64,7 +64,11 @@ async function visit(page: Page, path: string) {
   page.on("pageerror", onError);
   await page.goto(path);
   await page.waitForLoadState("networkidle", { timeout: 4_000 }).catch(() => undefined);
-  const busy = await page.locator('[aria-busy="true"]:visible').count();
+  const loading = page.locator('[aria-busy="true"]:visible');
+  await expect(loading)
+    .toHaveCount(0, { timeout: 20_000 })
+    .catch(() => undefined);
+  const busy = await loading.count();
   const texts = await page.evaluate(() => {
     const found = new Set<string>();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
