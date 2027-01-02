@@ -92,7 +92,12 @@ describe("name-claims transactions", () => {
     );
     const prisma = { $transaction } as unknown as PrismaClient;
 
-    await chooseForSpace(prisma, actor, { spaceId: "space-b", items: [] });
+    const publishSpaceChange = vi.fn(async () => {});
+    await chooseForSpace(prisma, actor, { spaceId: "space-b", items: [] }, { publishSpaceChange });
+    expect(publishSpaceChange).toHaveBeenCalledExactlyOnceWith(
+      "capabilities:user-1",
+      "capabilities",
+    );
 
     expect($transaction).toHaveBeenCalledWith(expect.any(Function), { timeout: 20_000 });
     expect(tx.spaceMember.findMany).toHaveBeenCalledTimes(1);

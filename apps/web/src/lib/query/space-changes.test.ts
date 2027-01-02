@@ -457,3 +457,13 @@ it("matches the whole procedure below the session and Space", async () => {
   expect(client.getQueryState(direct)?.isInvalidated).toBe(true);
   expect(client.getQueryState(nested)?.isInvalidated).toBe(false);
 });
+
+it("refreshes installed plugins without refreshing a plain catalog", async () => {
+  const client = new QueryClient();
+  const catalog = key("connections", "catalog"),
+    plugins = [...catalog, "integrations"];
+  for (const read of [catalog, plugins]) client.setQueryData(read, {});
+  await spaceChanged("capabilities", client);
+  expect(client.getQueryState(plugins)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(catalog)?.isInvalidated).toBe(false);
+});

@@ -2,13 +2,14 @@ import { ORPCError } from "@orpc/server";
 import { lockMcpOAuthMaterial } from "@rakazo/adapters";
 import type { AccountItem, Actor, AvailabilityKind, SpaceAvailability } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   AVAILABILITY_SELECT,
   assertNameFreeWhereAvailable,
   availableInSpace,
   isUniqueViolation,
   lockOwner,
+  personalCapabilitiesChanged,
   runAsSystem,
   runAsSystemInTransaction,
   spaceAvailability,
@@ -185,29 +186,51 @@ export async function setAvailability(
   prisma: PrismaClient,
   actor: Actor,
   input: { kind: AvailabilityKind; id: string } & SpaceAvailability,
+  events?: Pick<ThreadEvents, "publishSpaceChange">,
 ): Promise<SpaceAvailability> {
   if (!input.spaceIds.length) throw new ORPCError("BAD_REQUEST", { message: "Choose a space" });
-  return prisma.$transaction(async (tx) => {
+  const { availability, changed } = await prisma.$transaction(async (tx) => {
     // Plugin parts changes hold this lock while adding parts where the install is placed.
     if (input.kind === "install") await lockOwner(tx, actor.userId, "plugin");
     await assertOwnSpaces(tx, actor, input.spaceIds);
     const visible = { id: input.id, ...availableInSpace(actor) };
+    const include = { availableIn: AVAILABILITY_SELECT };
     // A plugin's own skills and connectors are placed through the plugin.
-    const item: (Joined & { id: string; accountOfId?: string | null }) | null =
+    const item:
+      | (Joined & {
+          id: string;
+          accountOfId?: string | null;
+          availableIn: Array<{ spaceId: string }>;
+        })
+      | null =
       input.kind === "skill"
-        ? personalItem(await tx.agentSkill.findFirst({ where: { ...visible, source: "user" } }))
+        ? personalItem(
+            await tx.agentSkill.findFirst({ include, where: { ...visible, source: "user" } }),
+          )
         : input.kind === "mcpServer"
-          ? personalItem(await tx.mcpServer.findFirst({ where: { ...visible, installId: null } }))
+          ? personalItem(
+              await tx.mcpServer.findFirst({ include, where: { ...visible, installId: null } }),
+            )
           : personalItem(
-              await tx.capabilityInstall.findFirst({ where: { ...visible, botId: null } }),
+              await tx.capabilityInstall.findFirst({ include, where: { ...visible, botId: null } }),
             );
     if (!item) throw new ORPCError("NOT_FOUND");
     if (item.accountOfId)
       throw new ClientError("BAD_REQUEST", "An MCP account is available wherever its server is.");
-    return runAsSystemInTransaction(tx, "change where an owner's item is available", () =>
-      placeAsSystem(tx, actor, input.kind, item, input),
+    const before = spaceAvailability(item);
+    const availability = await runAsSystemInTransaction(
+      tx,
+      "change where an owner's item is available",
+      () => placeAsSystem(tx, actor, input.kind, item, input),
     );
+    const changed =
+      before.allSpaces !== availability.allSpaces ||
+      before.spaceIds.length !== availability.spaceIds.length ||
+      before.spaceIds.some((id) => !availability.spaceIds.includes(id));
+    return { availability, changed };
   });
+  if (changed) await personalCapabilitiesChanged(events, actor.userId);
+  return availability;
 }
 
 type OwnedItem = AccountItem & { row: Joined & { id: string } };
@@ -280,8 +303,10 @@ export async function chooseForSpace(
   prisma: PrismaClient,
   actor: Actor,
   input: { spaceId: string; items: Array<{ kind: AvailabilityKind; id: string }> },
+  events?: Pick<ThreadEvents, "publishSpaceChange">,
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  const changed = await prisma.$transaction(async (tx) => {
+    let placed = false;
     // Serialize choices before reading the placements each choice will replace.
     await lockOwner(tx, actor.userId, "plugin");
     const memberships = await tx.spaceMember.findMany({
@@ -306,9 +331,12 @@ export async function chooseForSpace(
         // An item only in this space has nowhere else to stay; leaving it out is not a removal.
         if (!next.spaceIds.length) continue;
         await placeAsSystem(tx, actor, item.kind, item.row, next);
+        placed = true;
       }
     });
+    return placed;
   }, CHOOSE_FOR_SPACE_TRANSACTION_OPTIONS);
+  if (changed) await personalCapabilitiesChanged(events, actor.userId);
 }
 
 /**

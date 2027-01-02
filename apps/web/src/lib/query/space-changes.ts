@@ -84,6 +84,8 @@ export async function spaceChanged(kind: ReadChangeKind, client = queryClient): 
       if (!Array.isArray(path)) return false;
       const read = path.slice(2).join("/");
       if (read === "artifacts/listVersions" && segment !== undefined) return false;
+      if (kind === "capabilities" && read === "connections/catalog" && segment === "integrations")
+        return true;
       if (kind === "vault" && segment === "credential-providers") return true;
       if (read === "botAvatars/generation") return affectsAvatarGeneration(kind);
       // Scoped editors retain their own drafts.

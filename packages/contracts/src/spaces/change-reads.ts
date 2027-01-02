@@ -41,6 +41,7 @@ export const CHANGE_READS = {
   }),
   capabilities: reads([
     "capabilities/list",
+    "availability/items",
     "agentSkills/list",
     "agentSkills/destination",
     "agentSkills/get",
