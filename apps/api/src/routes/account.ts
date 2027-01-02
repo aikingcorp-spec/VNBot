@@ -689,7 +689,8 @@ export function accountRoutes(ctx: RouterContext) {
               throw error;
             }
           }
-          if (input?.cursor !== undefined && deps.realtime?.changesSince) {
+          // Even without history, the full replay combines overlapping topics into one signal per kind.
+          if (input?.cursor !== undefined && deps.realtime) {
             yield* guarded(
               resumeChanges(deps.realtime, scopes, userId, input.cursor, signal, {
                 clientAttempt: input.resume?.attempt,

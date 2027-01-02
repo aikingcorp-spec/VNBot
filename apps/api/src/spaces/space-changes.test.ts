@@ -1,9 +1,11 @@
 import { createRouterClient } from "@orpc/server";
 import { InMemoryRealtimeFanout } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { flush } from "@rakazo/core/test-async";
 import {
   accountPreferencesChangesScope,
   botSharesChangesScope,
+  followSpaceChanges,
   integrationInventoryScope,
   memberChangesScope,
   messagingChangesScope,
@@ -140,6 +142,38 @@ describe("notifications.subscribe space change signals", () => {
       }
     },
   );
+
+  it("opens overlapping topics once per kind without history and keeps both topics live", async () => {
+    const realtime = new InMemoryRealtimeFanout();
+    const controller = new AbortController();
+    const client = createRouterClient(
+      createRouter({
+        prisma: { space: unpausedSpace },
+        events: { followChatAlerts, followSpaceChanges: followSpaceChanges.bind(null, realtime) },
+        realtime,
+      } as unknown as RouterDeps),
+      { context: { actor, signal: controller.signal } },
+    );
+    let capabilities = 0;
+    const stream = await client.notifications.subscribe({ cursor: "" });
+    const drain = (async () => {
+      for await (const frame of stream) {
+        if (frame.type === "capabilities") capabilities++;
+      }
+    })();
+    try {
+      await flush();
+      expect(capabilities).toBe(1);
+      for (const scope of [actor.spaceId, personalCapabilitiesScope(actor.userId)]) {
+        await realtime.publish(spaceChangesTopic(scope), "capabilities");
+        await flush();
+      }
+      expect(capabilities).toBe(3);
+    } finally {
+      controller.abort();
+      await drain;
+    }
+  });
 
   it("replays shared and private notes and waiting cards only in the right Space", async () => {
     const changes: Array<{ topic: string; payload: string }> = [];
