@@ -207,6 +207,7 @@ describe("routines.list", () => {
       ...row("blocked", actor.userId),
       nextRunAt: new Date("2026-09-02T00:00:00.000Z"),
       requirementEpisode: "episode-1",
+      groupPostRevoked: true,
     };
     const { routines } = await list([blocked], {});
     expect(routines[0]).toMatchObject({ reason: "requirements", nextRunAt: null });

@@ -352,8 +352,8 @@ export async function routineViews(
     else if (lostAccess) reason = "creator_access";
     else if (row.userId === actor.userId && !row.active && row.failurePaused)
       reason = row.groupPostRevoked ? "failure_group_permission" : "failure";
-    else if (row.userId === actor.userId && row.groupPostRevoked) reason = "group_permission";
     else if (row.active && row.requirementEpisode) reason = "requirements";
+    else if (row.userId === actor.userId && row.groupPostRevoked) reason = "group_permission";
     return {
       ...mapRoutine(row),
       reason,
