@@ -120,7 +120,7 @@ test("owner settings agree with the server, a reload and another open browser", 
     server,
   });
   const chat = (id: string, key: string, expected: boolean) =>
-    toggle(general, key, byId(`${id}-toggle`), pref(key), expected);
+    toggle(general, id.replaceAll("-", " "), byId(`${id}-toggle`), pref(key), expected);
   const appearance = (id: string, name: string): Setting => ({
     ...general,
     ready: byId(id),
@@ -276,7 +276,7 @@ test("owner settings agree with the server, a reload and another open browser", 
     },
     {
       ...settings("memory"),
-      name: "memory",
+      name: "personal memory",
       open: async (p) => {
         await p.getByTestId(`space-memory-${spaceId}`).click({ timeout: 20_000 });
         await memoryEditor(p).waitFor();
@@ -343,7 +343,7 @@ test("owner settings agree with the server, a reload and another open browser", 
     ),
     {
       ...botScreen,
-      name: "skills",
+      name: "bot skills",
       expected: "Không có",
       change: async (p) => {
         await p.getByTestId("bot-skills-picker").click();
@@ -376,7 +376,7 @@ test("owner settings agree with the server, a reload and another open browser", 
     {
       ...routines,
       ready: row,
-      name: "edit schedule",
+      name: "edit routine schedule",
       expected: true,
       change: async (p) => {
         await row(p).click();
@@ -390,7 +390,7 @@ test("owner settings agree with the server, a reload and another open browser", 
     toggle(routines, "routine on", routineToggle, async () => (await routine())?.active),
     {
       ...routines,
-      name: "run now",
+      name: "run routine now",
       open: async (p) => {
         await openBotPanel(p);
         await row(p).click();
@@ -465,7 +465,7 @@ test("owner settings agree with the server, a reload and another open browser", 
     {
       ...botScreen,
       ready: botControl("thinking"),
-      name: "bot thinking",
+      name: "bot thinking level",
       expected: "Cao",
       change: (p) => chooseOption(botControl("thinking")(p), "Cao"),
       read: async (p) => (await botControl("thinking")(p).textContent())?.trim() ?? "",
@@ -512,19 +512,23 @@ test("owner settings agree with the server, a reload and another open browser", 
     read: async (p) => (await p.getByTestId("timezone-select").textContent())?.trim() ?? "",
     server: async () => (await me()).timezone,
   });
-  let previous: Screen | undefined;
+  let previous: Setting | undefined;
   for (const item of cases) {
     const local = item.server === "per-device";
-    await test.step(local ? item.name + " (per-device)" : item.name, async () => {
+    const name = local ? `${item.name} (per-device)` : item.name;
+    await test.step(name, async () => {
       const verify = async (label: string, read: () => Promise<unknown>) =>
-        check(`${item.name} ${label}`, async () => {
+        check(`${name} ${label}`, async () => {
           await expect
-            .poll(read, { timeout: item.name === "run now" ? 30_000 : 5_000 })
+            .poll(read, { timeout: item.name === "run routine now" ? 30_000 : 5_000 })
             .toBe(item.expected);
         });
-      await check(`${item.name} change`, async () => {
+      await check(`${name} change`, async () => {
         const alreadyOpen =
-          item.path === previous?.path && item.open === previous.open && !item.prepare;
+          (local || previous?.server !== "per-device") &&
+          item.path === previous?.path &&
+          item.open === previous.open &&
+          !item.prepare;
         previous = undefined;
         await item.prepare?.();
         await Promise.all(
@@ -539,13 +543,14 @@ test("owner settings agree with the server, a reload and another open browser", 
         await item.change(page);
         await verify("screen", () => item.read(page));
         if (item.server !== "per-device") await verify("server", item.server);
-        await check(`${item.name} reload`, async () => {
+        await check(`${name} reload`, async () => {
           await page.reload();
           await item.open?.(page);
-          await verify("reloaded", () => item.read(page));
-          previous = local ? undefined : item;
+          await item.ready?.(page).waitFor({ timeout: 20_000 });
+          await verify("after reload", () => item.read(page));
+          previous = item;
         });
-        if (!local) await verify("other browser", () => item.read(peer));
+        if (!local) await verify("already open browser", () => item.read(peer));
       });
     });
   }
