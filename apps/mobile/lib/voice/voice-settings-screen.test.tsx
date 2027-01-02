@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   saveCalls: vi.fn(),
   saveWaiting: vi.fn(),
   cue: vi.fn(),
+  changed: undefined as undefined | (() => void),
   focused: true,
   failStatus: false,
   loadDevice: vi.fn(),
@@ -26,7 +27,13 @@ const mocks = vi.hoisted(() => ({
   t: (text: string) => text,
 }));
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
+vi.mock("../api/roster-signals", () => ({
+  useSpaceChanges: (kind: string, change: () => void, enabled: boolean) => {
+    mocks.changed = kind === "preferences" && enabled ? change : undefined;
+  },
+}));
 vi.mock("expo-router", () => ({
+  useIsFocused: () => mocks.focused,
   useFocusEffect: (callback: () => void) => {
     useEffect(() => {
       if (mocks.focused) callback();
@@ -211,6 +218,12 @@ it.each([
   expect(container.textContent).toContain("Could not load voice settings");
 });
 
+it("refreshes voice credentials while the screen is open", async () => {
+  await render();
+  mocks.reads.length = 0;
+  await act(async () => mocks.changed?.());
+  expect(mocks.reads).toContain("voice/credentials");
+});
 it("disables a previously loaded switch after a subsequent read failure", async () => {
   await render();
   expect(toggle("Call sounds").checked).toBe(true);
