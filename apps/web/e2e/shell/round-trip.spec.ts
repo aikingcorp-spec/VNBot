@@ -31,7 +31,7 @@ type Setting = Screen & {
   expected: Value;
   change: (page: Page) => Promise<void>;
   read: (page: Page) => Promise<Value>;
-  server: () => Promise<Value | undefined | null>;
+  server: "per-device" | (() => Promise<Value | undefined | null>);
 };
 const byId = (id: string) => (p: Page) => p.getByTestId(id);
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
@@ -121,14 +121,14 @@ test("owner settings agree with the server, a reload and another open browser", 
   });
   const chat = (id: string, key: string, expected: boolean) =>
     toggle(general, key, byId(`${id}-toggle`), pref(key), expected);
-  const appearance = (id: string, key: string, value: string): Setting => ({
+  const appearance = (id: string, name: string): Setting => ({
     ...general,
     ready: byId(id),
-    name: key,
+    name,
     expected: true,
     change: click(byId(id)),
     read: pressed(byId(id)),
-    server: async () => (await rpc<Record<string, string>>(page, "me", {}))[key] === value,
+    server: "per-device",
   });
   const confirmation = (mode: string, label: string, group = "mode"): Setting => {
     const control = (p: Page) =>
@@ -215,6 +215,21 @@ test("owner settings agree with the server, a reload and another open browser", 
   const memoryEditor = (p: Page) => memory(p).locator("textarea");
   const voice = (p: Page) => p.getByTestId("voice-settings");
   const voiceProvider = (p: Page) => voice(p).getByRole("combobox", { name: "Nhà cung cấp" });
+  const perDevice: Setting[] = [
+    toggle(general, "Enter to send", byId("composer-enter-to-send-toggle"), "per-device", false),
+    toggle(general, "tool activity", byId("tool-activity-toggle"), "per-device"),
+    toggle(general, "web images", byId("remote-images-toggle"), "per-device"),
+    appearance("ui-appearance-dark", "dark appearance"),
+    appearance("ui-theme-paper", "paper theme"),
+    appearance("bots-sidebar-density-compact", "compact sidebar"),
+    appearance("collections-rail-hide", "hide CRM rail"),
+    toggle(
+      settings("voice"),
+      "automatic call language",
+      (p) => p.getByRole("switch", { name: "Tự nhận diện ngôn ngữ cuộc gọi" }),
+      "per-device",
+    ),
+  ];
   const cases: Setting[] = [
     {
       ...general,
@@ -242,13 +257,7 @@ test("owner settings agree with the server, a reload and another open browser", 
     chat("response-streaming", "streamReplies", true),
     chat("chat-suggestions", "chatSuggestions", false),
     chat("open-links-without-prompt", "openLinksWithoutPrompt", false),
-    chat("composer-enter-to-send", "enterToSend", false),
-    chat("tool-activity", "showToolActivity", true),
-    chat("remote-images", "loadRemoteImages", true),
-    appearance("ui-appearance-dark", "uiAppearance", "dark"),
-    appearance("ui-theme-paper", "uiTheme", "paper"),
-    appearance("bots-sidebar-density-compact", "botsSidebarDensity", "compact"),
-    appearance("collections-rail-hide", "collectionsRailVisibility", "hide"),
+    ...perDevice,
     {
       ...settings("voice"),
       ready: voiceProvider,
@@ -265,12 +274,6 @@ test("owner settings agree with the server, a reload and another open browser", 
           (c) => c.provider === "scripted",
         ),
     },
-    toggle(
-      settings("voice"),
-      "call language",
-      (p) => p.getByRole("switch", { name: "Tự nhận diện ngôn ngữ cuộc gọi" }),
-      pref("callAutoLanguage"),
-    ),
     {
       ...settings("memory"),
       name: "memory",
@@ -511,7 +514,8 @@ test("owner settings agree with the server, a reload and another open browser", 
   });
   let previous: Screen | undefined;
   for (const item of cases) {
-    await test.step(item.name, async () => {
+    const local = item.server === "per-device";
+    await test.step(local ? item.name + " (per-device)" : item.name, async () => {
       const verify = async (label: string, read: () => Promise<unknown>) =>
         check(`${item.name} ${label}`, async () => {
           await expect
@@ -524,7 +528,7 @@ test("owner settings agree with the server, a reload and another open browser", 
         previous = undefined;
         await item.prepare?.();
         await Promise.all(
-          [page, peer].map(async (p) => {
+          (local ? [page] : [page, peer]).map(async (p) => {
             if (!alreadyOpen) {
               await p.goto(item.path);
               await item.open?.(p);
@@ -534,14 +538,14 @@ test("owner settings agree with the server, a reload and another open browser", 
         );
         await item.change(page);
         await verify("screen", () => item.read(page));
-        await verify("server", item.server);
+        if (item.server !== "per-device") await verify("server", item.server);
         await check(`${item.name} reload`, async () => {
           await page.reload();
           await item.open?.(page);
           await verify("reloaded", () => item.read(page));
-          previous = item;
+          previous = local ? undefined : item;
         });
-        await verify("other browser", () => item.read(peer));
+        if (!local) await verify("other browser", () => item.read(peer));
       });
     });
   }
