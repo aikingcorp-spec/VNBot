@@ -673,6 +673,32 @@ it("shows when the connected app's tool permissions cannot load", async () => {
   expect(container.textContent).toContain("Could not load permissions");
 });
 
+it("removes only the failed account beside a working one without starting another sign-in", async () => {
+  const failed = { ...account, id: "account-b", displayName: "Support", status: "error" };
+  const fallback = state.rpc.getMockImplementation()!;
+  state.rpc.mockImplementation((proc: string) =>
+    proc === "connections/list" ? Promise.resolve([account, failed]) : fallback(proc),
+  );
+  cached([item], [account, failed]);
+  await render();
+  await act(async () => appRow()!.click());
+  expect(container.querySelector("input")?.value).toBe(account.displayName);
+  expect(container.textContent).toContain("Support");
+  expect(container.textContent).toContain("Needs sign-in");
+  expect(button("Reconnect")).toBeUndefined();
+  const remove = [...container.querySelectorAll("button")].filter(
+    (button) => button.textContent === "Remove",
+  );
+  expect(remove).toHaveLength(2);
+  await act(async () => remove[1]!.click());
+  expect(state.rpc).toHaveBeenCalledWith(
+    "connections/revoke",
+    { connectionId: failed.id },
+    expect.anything(),
+  );
+  expect(state.rpc.mock.calls.some(([proc]) => proc === "connections/begin")).toBe(false);
+});
+
 it.each(["Remove", "Uninstall"])(
   "keeps the revoked Added state after %s even if the following refresh fails",
   async (action) => {
