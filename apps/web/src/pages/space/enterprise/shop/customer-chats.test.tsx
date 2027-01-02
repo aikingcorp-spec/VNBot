@@ -1,0 +1,111 @@
+// @vitest-environment ctrl-dom
+// SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import type { CustomerChat, CustomerMessage } from "@rakazo/contracts";
+import { flush } from "@rakazo/core/test-async";
+import { act } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { expect, it, vi } from "vitest";
+import { createQueryRoot } from "../../../../lib/query/query-root.test-support";
+import { spaceChanged } from "../../../../lib/query/space-changes";
+import { CustomerChats } from "./customer-chats";
+
+it("shows a new customer message in an open linked chat outside the recent list", async () => {
+  i18n.load("en", {});
+  i18n.activate("en");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const scroll = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = () => {};
+  const createdAt = "2026-01-01T10:00:00.000Z";
+  const chat: CustomerChat = {
+    id: "buyer",
+    name: "Mai",
+    group: false,
+    botId: "seller",
+    botName: "Shop",
+    provider: "zalo",
+    channelId: "zalo/biz:one",
+    accountOwner: { id: "owner", name: "Owner" },
+    preview: "Hello",
+    unread: false,
+    paused: false,
+    shopOff: false,
+    note: null,
+    isNew: false,
+    about: null,
+    waitingSince: null,
+    createdAt,
+    updatedAt: createdAt,
+  };
+  const messages: CustomerMessage[] = [
+    {
+      id: "question",
+      seq: 1,
+      from: "customer",
+      blocks: [{ kind: "text", text: "Hello" }],
+      createdAt,
+    },
+    {
+      id: "reply",
+      seq: 2,
+      from: "shop",
+      blocks: [{ kind: "text", text: "Checking" }],
+      delivery: "unknown",
+      createdAt,
+    },
+  ];
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    if (path === "/rpc/bots/list") return Response.json({ json: [] });
+    const { json } = await request.json();
+    if (path === "/rpc/messaging/customers/list")
+      return Response.json({ json: json?.chatId === chat.id ? [chat] : [] });
+    if (path === "/rpc/messaging/customers/messages" && json.chatId === chat.id)
+      return Response.json({ json: { messages, olderCursor: null } });
+    throw new Error("Unexpected request");
+  });
+  const host = document.createElement("div");
+  const root = createQueryRoot(host);
+  const transcript = () => host.querySelector('[data-testid="customer-messages"]');
+  try {
+    await act(async () =>
+      root.render(
+        <I18nProvider i18n={i18n}>
+          <MemoryRouter>
+            <CustomerChats
+              channels={[]}
+              openId={chat.id}
+              onOpen={() => {}}
+              drafts={{}}
+              onDraft={() => {}}
+            />
+          </MemoryRouter>
+        </I18nProvider>,
+      ),
+    );
+    await vi.waitFor(async () => {
+      await act(flush);
+      expect(transcript()?.textContent).toContain("Hello");
+    });
+    expect(transcript()?.querySelector('[data-from="shop"] [role="status"]')).toBeTruthy();
+    expect(transcript()?.querySelector('[data-from="shop"] button')).toBeNull();
+    messages.push({
+      id: "next",
+      seq: 3,
+      from: "customer",
+      blocks: [{ kind: "text", text: "Do you have blue?" }],
+      createdAt,
+    });
+    await act(async () => {
+      await spaceChanged("integrations", root.queryClient);
+      await flush();
+    });
+    expect(transcript()?.textContent).toContain("Do you have blue?");
+  } finally {
+    await act(async () => root.unmount());
+    root.queryClient.clear();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    vi.unstubAllGlobals();
+  }
+});
