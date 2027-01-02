@@ -24,3 +24,20 @@ export function shopAnswering<
     allOff: channels.every(({ care }) => care.replies === "off"),
   };
 }
+
+/** A lost response may follow a committed change. Re-read the list even for a partial result. */
+export async function decideCustomers(
+  picked: readonly { id: string }[],
+  decide: (id: string) => Promise<unknown>,
+) {
+  let changed = 0;
+  for (const { id } of picked) {
+    try {
+      await decide(id);
+    } catch {
+      break;
+    }
+    changed++;
+  }
+  return { changed, total: picked.length };
+}

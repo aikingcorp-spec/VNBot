@@ -49,7 +49,7 @@ import { useChannelNames } from "./channel-names";
 import { ChatPicture } from "./chat-picture";
 import { customerUploadMaxBytes } from "./customer-attachment-limit";
 
-import { whoAnswers } from "./shop-status";
+import { decideCustomers, whoAnswers } from "./shop-status";
 
 /** What the owner is writing to one customer; the same nonce never sends twice. */
 export type ReplyDraft = { text: string; files: { id: string; name: string }[]; nonce: string };
@@ -121,13 +121,16 @@ export function CustomerChats({
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const picked = fresh.filter(({ id, shopOff }) => !left.has(id) && !shopOff);
   const decide = useSave({
-    save: async (paused: boolean, client) => {
-      for (const { id } of picked)
-        await client.messaging.customers.setPaused({ chatId: id, paused });
-    },
+    save: (paused: boolean, client) =>
+      decideCustomers(picked, (chatId) => client.messaging.customers.setPaused({ chatId, paused })),
     stale: [queries.messaging.customers.key()],
-    onSaved: () => setLeft(new Set()),
-    failed: t`Could not change who answers`,
+    onSaved: ({ changed, total }) => {
+      if (changed === total) setLeft(new Set());
+      else
+        toast.error(
+          t`Confirmed changes for ${changed} of ${total} customers. Check who still needs an answer.`,
+        );
+    },
   });
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_minmax(0,1fr)]">

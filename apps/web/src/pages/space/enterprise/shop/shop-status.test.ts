@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
 import { expect, it } from "vitest";
-import { shopAnswering, whoAnswers } from "./shop-status";
+import { decideCustomers, shopAnswering, whoAnswers } from "./shop-status";
 
 const chat = { paused: false, shopOff: false, isNew: false };
 const review = { connected: true, care: { replies: "review" as const } };
@@ -29,4 +29,14 @@ it("limits the switch to editable accounts but checks the whole shop before sayi
     allOff: false,
   });
   expect(shopAnswering([mine])).toMatchObject({ answering: false, allOff: true });
+});
+
+it("stops at the first unconfirmed decision and reports only acknowledged changes", async () => {
+  const submitted: string[] = [];
+  const result = await decideCustomers([{ id: "a" }, { id: "b" }, { id: "c" }], async (id) => {
+    submitted.push(id);
+    if (id === "b") throw new Error("Lost connection");
+  });
+  expect(result).toEqual({ changed: 1, total: 3 });
+  expect(submitted).toEqual(["a", "b"]);
 });
