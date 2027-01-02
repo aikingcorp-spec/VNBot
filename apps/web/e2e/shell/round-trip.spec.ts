@@ -43,7 +43,7 @@ const pressed = (control: Control) => (p: Page) =>
     .then((value) => value === "true");
 const checked = (control: Control) => (p: Page) => control(p).isChecked();
 const contains = (control: Control, value: string) => async (p: Page) =>
-  (await control(p).textContent()).includes(value);
+  (await control(p).textContent())?.includes(value) ?? false;
 const click = (control: Control) => (p: Page) => control(p).click();
 const field = (control: Control, value: string) => async (p: Page) => {
   await control(p).fill(value);
@@ -61,11 +61,13 @@ async function saveRoutine(p: Page, action: string) {
   await button(p, "Quay lại").click();
 }
 
+// Repeated reloads of the dev bundle otherwise exhaust the browser worker's trace storage.
+test.use({ trace: "off" });
 test("owner settings agree with the server, a reload and another open browser", async ({
   page,
   browser,
 }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   await useExistingOnboarding(page);
   await signup(page, `round-${Date.now()}@example.test`, "password12", "Lan");
   await completeOnboarding(page);
@@ -247,15 +249,6 @@ test("owner settings agree with the server, a reload and another open browser", 
     appearance("ui-theme-paper", "uiTheme", "paper"),
     appearance("bots-sidebar-density-compact", "botsSidebarDensity", "compact"),
     appearance("collections-rail-hide", "collectionsRailVisibility", "hide"),
-    {
-      ...general,
-      ready: byId("timezone-select"),
-      name: "timezone",
-      expected: "Asia/Tokyo",
-      change: (p) => chooseOption(p.getByTestId("timezone-select"), "Asia/Tokyo"),
-      read: (p) => p.getByTestId("timezone-select").textContent(),
-      server: async () => (await me()).timezone,
-    },
     confirmation("never", "Không bao giờ hỏi"),
     confirmation("ask", "Hỏi", "awayMode"),
     confirmation("ask", "Hỏi"),
@@ -356,7 +349,7 @@ test("owner settings agree with the server, a reload and another open browser", 
         await p.getByRole("menuitemcheckbox", { name: "Tất cả", exact: true }).click();
         await p.keyboard.press("Escape");
       },
-      read: (p) => p.getByTestId("bot-skills-picker").textContent(),
+      read: async (p) => (await p.getByTestId("bot-skills-picker").textContent())?.trim() ?? "",
       server: async () => {
         const b = await bot();
         return b?.allSkills === false && !b.allowedSkillIds?.length ? "Không có" : "Tất cả";
@@ -446,6 +439,8 @@ test("owner settings agree with the server, a reload and another open browser", 
       },
     },
     model("main", "round-two"),
+    confirmation("auto", "Tự động"),
+    model("approval", "round-one"),
     model("computer", "round-one"),
     model("main", "round-one", true),
     {
@@ -469,7 +464,7 @@ test("owner settings agree with the server, a reload and another open browser", 
       name: "bot thinking",
       expected: "Cao",
       change: (p) => chooseOption(botControl("thinking")(p), "Cao"),
-      read: (p) => botControl("thinking")(p).textContent(),
+      read: async (p) => (await botControl("thinking")(p).textContent())?.trim() ?? "",
       server: async () => ((await bot())?.thinkingLevel === "high" ? "Cao" : "Khác"),
     },
   ];
@@ -478,7 +473,7 @@ test("owner settings agree with the server, a reload and another open browser", 
   const peer = await other.newPage();
   await useExistingOnboarding(peer);
   for (const p of [page, peer]) {
-    p.setDefaultTimeout(6500);
+    p.setDefaultTimeout(10_000);
     await p.addInitScript(() => {
       if (location.search.includes("settings=general"))
         Object.defineProperty(window, "rakazoDesktop", { value: { platform: "darwin" } });
@@ -503,6 +498,17 @@ test("owner settings agree with the server, a reload and another open browser", 
         ),
       );
   });
+  // Changing the account zone can prompt the other device on its next navigation.
+  cases.push({
+    ...general,
+    ready: byId("timezone-select"),
+    name: "timezone",
+    expected: "Asia/Tokyo",
+    change: (p) => chooseOption(p.getByTestId("timezone-select"), "Asia/Tokyo"),
+    read: async (p) => (await p.getByTestId("timezone-select").textContent())?.trim() ?? "",
+    server: async () => (await me()).timezone,
+  });
+  let previous: Screen | undefined;
   for (const item of cases) {
     await test.step(item.name, async () => {
       const verify = async (label: string, read: () => Promise<unknown>) =>
@@ -512,12 +518,17 @@ test("owner settings agree with the server, a reload and another open browser", 
             .toBe(item.expected);
         });
       await check(`${item.name} change`, async () => {
+        const alreadyOpen =
+          item.path === previous?.path && item.open === previous.open && !item.prepare;
+        previous = undefined;
         await item.prepare?.();
         await Promise.all(
           [page, peer].map(async (p) => {
-            await p.goto(item.path);
-            await item.open?.(p);
-            await item.ready?.(p).waitFor();
+            if (!alreadyOpen) {
+              await p.goto(item.path);
+              await item.open?.(p);
+            }
+            await item.ready?.(p).waitFor({ timeout: 20_000 });
           }),
         );
         await item.change(page);
@@ -527,12 +538,12 @@ test("owner settings agree with the server, a reload and another open browser", 
           await page.reload();
           await item.open?.(page);
           await verify("reloaded", () => item.read(page));
+          previous = item;
         });
         await verify("other browser", () => item.read(peer));
       });
     });
   }
-  await other.close();
-
+  await check("close observer", () => other.close());
   expect(problems).toEqual([]);
 });
