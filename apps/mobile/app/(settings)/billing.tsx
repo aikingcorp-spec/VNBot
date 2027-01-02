@@ -14,6 +14,7 @@ import {
   MODEL_CREDIT_AMOUNTS,
   ModelCreditAmountSchema,
   prepaidContinuationAvailable,
+  spendableCredits,
 } from "@rakazo/contracts";
 import { ownKeySubscriptionCents, subscribedTier, tierPriceCents } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
@@ -114,7 +115,9 @@ export default function BillingScreen() {
     status.monthlyAmountCents && !["none", "canceled", "incomplete"].includes(status.state),
   );
   // Owners can always top up, as on web; a top-up is how an own-key plan starts on credits.
-  const credits = status.funding === "credits" || (status.balanceUsd ?? 0) > 0 || status.canManage;
+  const credits =
+    !status.prepaid &&
+    (status.funding === "credits" || (status.balanceUsd ?? 0) > 0 || status.canManage);
   const referral = status.referral;
   const endTrial =
     !status.prepaid && canBuy && status.state === "trialing" && !status.cancelAtPeriodEnd;
@@ -275,6 +278,12 @@ export default function BillingScreen() {
           <SettingsRow
             title={status.prepaid ? t`Hết hạn` : t`Renews`}
             value={formatDate(status.currentPeriodEndsAt)}
+          />
+        ) : null}
+        {status.prepaid && status.computerCredits ? (
+          <SettingsRow
+            title={t`Available credits`}
+            value={spendableCredits(status.computerCredits).toLocaleString(locale)}
           />
         ) : null}
         {!status.prepaid && yearlySavings !== null && annualCents ? (
