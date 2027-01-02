@@ -88,7 +88,6 @@ it("reads the backup offers again after a preferences signal", async () => {
   expect(client.getQueryState(backups)?.isInvalidated).toBe(true);
 });
 
-
 it.each([
   ["spendingLimit", "get"],
   ["paymentWallet", "status"],
@@ -99,6 +98,7 @@ it.each([
   await spaceChanged("preferences", client);
   expect(client.getQueryState(query)?.isInvalidated).toBe(true);
 });
+
 it("reads the account voice again in other tabs after a preferences signal", async () => {
   const client = new QueryClient();
   const voice = [

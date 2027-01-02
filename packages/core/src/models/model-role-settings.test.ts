@@ -146,6 +146,25 @@ describe("shared model role settings lifecycle", () => {
       busy: false,
     });
   });
+  it("compares a queued edit with the list it was made from, not with an earlier save's answer", async () => {
+    const { transport, controller } = setup();
+    const main = { provider: "openrouter", modelId: "main" };
+    const removed = { provider: "openrouter", modelId: "removed" };
+    const added = { provider: "openrouter", modelId: "added" };
+    transport.load.mockResolvedValueOnce({ primary: main, backups: [removed] });
+    await controller.load();
+    const first = deferred<ModelRoleView>();
+    transport.save.mockReturnValueOnce(first.promise);
+    const thinking = controller.save({ primary: { ...main, thinkingLevel: "high" } });
+    const add = controller.save((current) => modelRoleFallbackPatch(current, "add", added));
+    // The first answer already shows that another device removed the fallback.
+    first.resolve({ primary: main, backups: [] });
+    await Promise.all([thinking, add]);
+    expect(transport.save).toHaveBeenLastCalledWith({
+      backups: [removed, added],
+      expectedBackups: [modelRoleChoiceKey(removed)],
+    });
+  });
   it("waits for a newer load that starts while a save is waiting", async () => {
     const { transport, controller } = setup();
     const first = deferred<ModelRoleSettings>();

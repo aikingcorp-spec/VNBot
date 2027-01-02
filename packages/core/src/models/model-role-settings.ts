@@ -109,6 +109,8 @@ export function createModelRoleSettings(
       if (state.busy || state.stale || !state.settings) return;
       const patch = typeof update === "function" ? update(state.settings) : update;
       if (!Object.keys(patch).length) return;
+      // The list the person saw. An earlier edit's answer can already hold another device's change.
+      const expectedBackups = state.settings.backups.map(modelRoleChoiceKey);
       const current = generation;
       publish({ settings: { ...state.settings, ...patch }, error: null });
       const queue = pendingWrites.get(scopeKey) ?? { tail: Promise.resolve(), failures: 0 };
@@ -117,12 +119,7 @@ export function createModelRoleSettings(
       const write = queue.tail.then(async () => {
         if (failures !== queue.failures) return;
         try {
-          confirmed = await transport.save(
-            // Earlier edits here are saved by now, so the list they left is the one this changes.
-            patch.backups && confirmed
-              ? { ...patch, expectedBackups: confirmed.backups.map(modelRoleChoiceKey) }
-              : patch,
-          );
+          confirmed = await transport.save(patch.backups ? { ...patch, expectedBackups } : patch);
         } catch (error) {
           queue.failures += 1;
           if (error instanceof Error && "code" in error && error.code === "CONFLICT")
