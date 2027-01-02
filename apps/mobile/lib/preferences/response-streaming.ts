@@ -4,16 +4,13 @@ import {
   RESPONSE_STREAMING_STORAGE_KEY,
   responseStreamingEnabled,
 } from "@rakazo/core";
+import { createListeners } from "@rakazo/core/listeners";
 import * as SecureStore from "expo-secure-store";
 
 export type { ResponseStreamingPreference };
 
 let memoryPreference: ResponseStreamingPreference | null = null;
-const listeners = new Set<() => void>();
-
-function notify() {
-  for (const listener of listeners) listener();
-}
+const listeners = createListeners();
 
 export function getCachedResponseStreamingPreference(): ResponseStreamingPreference {
   return memoryPreference ?? "off";
@@ -30,7 +27,7 @@ export async function loadResponseStreamingPreference(): Promise<ResponseStreami
   } catch {
     memoryPreference = memoryPreference ?? "off";
   }
-  notify();
+  listeners.emit();
   return memoryPreference;
 }
 
@@ -39,7 +36,7 @@ export async function setResponseStreamingPreference(
 ): Promise<ResponseStreamingPreference> {
   memoryPreference = preference;
   // Paint the switch before SecureStore resolves.
-  notify();
+  listeners.emit();
   try {
     await SecureStore.setItemAsync(RESPONSE_STREAMING_STORAGE_KEY, preference);
   } catch {}
@@ -47,8 +44,5 @@ export async function setResponseStreamingPreference(
 }
 
 export function subscribeResponseStreaming(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return listeners.subscribe(listener);
 }

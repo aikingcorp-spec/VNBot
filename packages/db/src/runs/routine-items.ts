@@ -1,6 +1,7 @@
 import { createHmac, hkdfSync } from "node:crypto";
 import type { MessageBlock } from "@rakazo/contracts";
 import { bestEffort } from "@rakazo/logging";
+import { rowLockClause } from "../database/row-locks.js";
 import { runAsSystem } from "../database/row-security.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import type { Prisma, PrismaClient } from "../generated/prisma/client.js";
@@ -88,7 +89,7 @@ export async function prepareRoutineItemCommit(
   if (indexKey) return { indexKey, notes };
 }
 
-/** Take the routine before the thread, in the same order as the routine scheduler. */
+/** Lock the routine first to serialize with the scheduler. */
 export async function lockRoutineItemScope(tx: Prisma.TransactionClient, runId: string) {
   const run = await tx.run.findUnique({
     where: { id: runId },
@@ -118,7 +119,7 @@ export async function lockRoutineItemScope(tx: Prisma.TransactionClient, runId: 
     SELECT id FROM routines WHERE id = ${routineId} AND "spaceId" = ${spaceId}
       AND "userId" = ${userId} AND "botId" = ${botId}
       AND "rememberItems"
-    FOR UPDATE
+    ${rowLockClause("update")}
   `;
   if (routine) return { routineId, spaceId, userId, botId };
 }
@@ -181,7 +182,7 @@ export function pruneRoutineItems(db: PrismaClient, now: Date) {
         DELETE FROM routine_items
         WHERE id IN (
           SELECT id FROM routine_items WHERE "decidedAt" <= ${expiresAt}
-          ORDER BY "decidedAt", id LIMIT ${ROUTINE_ITEM_PRUNE_BATCH_SIZE} FOR UPDATE SKIP LOCKED
+          ORDER BY "decidedAt", id LIMIT ${ROUTINE_ITEM_PRUNE_BATCH_SIZE} ${rowLockClause("update", { wait: "skipLocked" })}
         )
       `;
       total += removed;

@@ -1,5 +1,5 @@
 import type { Prisma } from "@rakazo/db";
-import { advisoryLock, messagingOutboundLock } from "@rakazo/db";
+import { advisoryLock, messagingOutboundLock, rowLockClause } from "@rakazo/db";
 
 /** One conversation's queue: a person's direct messages, or one provider thread. */
 export type OutboundLane = { identityId: string } | { identityId: null; threadId: string };
@@ -8,14 +8,14 @@ export type OutboundRow = Omit<Prisma.MessagingOutboundCreateManyInput, "created
 
 /**
  * Every writer and sender of one conversation serializes here: on the person's messaging
- * identity or the group's channel row, which the previous release locks too, and on an advisory
+ * identity or the group's channel row, and on an advisory
  * lock for threads with no such row (team chat). Always in that order.
  */
 export async function lockLane(tx: Prisma.TransactionClient, lane: OutboundLane) {
   if (lane.identityId === null)
-    await tx.$queryRaw`SELECT id FROM messaging_channels WHERE "threadId" = ${lane.threadId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM messaging_channels WHERE "threadId" = ${lane.threadId} ${rowLockClause("update")}`;
   else
-    await tx.$queryRaw`SELECT id FROM messaging_identities WHERE id = ${lane.identityId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM messaging_identities WHERE id = ${lane.identityId} ${rowLockClause("update")}`;
   // Stop receipts must use the same clock as inbound arrivals, even across different hosts.
   await advisoryLock(tx, messagingOutboundLock(laneKey(lane)));
   return tx.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS "now"`;

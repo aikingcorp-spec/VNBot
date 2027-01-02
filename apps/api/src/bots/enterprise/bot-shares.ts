@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { createHash, randomBytes } from "node:crypto";
+
 import type {
   Actor,
   AgentImportPlan,
@@ -22,6 +22,7 @@ import {
   CreateRoutineInput,
 } from "@rakazo/contracts";
 import { ClientError, displayName, renameSkillMd } from "@rakazo/core";
+import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
   availableInSpace,
@@ -106,11 +107,11 @@ export type BotShareDeps = {
 };
 
 export function generateBotShareToken(): string {
-  return randomBytes(32).toString("base64url");
+  return mintToken();
 }
 
 export function hashBotShareToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
+  return hashToken(token);
 }
 
 export function botShareUrl(webOrigin: string, token: string): string {

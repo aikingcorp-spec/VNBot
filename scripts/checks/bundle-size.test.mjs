@@ -48,7 +48,9 @@ function fakeBuild(t, sizes = {}) {
   write("apps/web/dist/assets/SettingsPage-j0k1l2.js", randomBytes(lazy));
   write("apps/desktop/dist/launch.js", randomBytes(0));
   write("apps/desktop/dist/main.js", randomBytes(main));
-  write("apps/desktop/dist/main-shared.js", randomBytes(shared));
+  write("apps/desktop/dist/chunks/chunk-a1b2.js", randomBytes(shared));
+  write("apps/desktop/dist/chunks/chunk-c3d4.js", randomBytes(lazy));
+  write("apps/desktop/dist/main-startup.json", JSON.stringify(["main.js", "chunks/chunk-a1b2.js"]));
   write("apps/desktop/dist/mini-chat.js", randomBytes(lazy));
   write("apps/desktop/dist/main.js.map", randomBytes(100_000));
   write("apps/desktop/dist/preload.cjs", randomBytes(200));
@@ -95,7 +97,7 @@ test("the desktop startup budget includes code shared with a lazy entry", (t) =>
   assert.match(failures[0], /^Over budget: desktop-main, /);
   assert.match(failures[0], /Measured 10\.8 kB, limit 10\.0 kB, over by 0\.8 kB\./);
   assert.match(failures[0], /9\.0 kB {2}apps\/desktop\/dist\/main\.js/);
-  assert.match(failures[0], /1\.5 kB {2}apps\/desktop\/dist\/main-shared\.js/);
+  assert.match(failures[0], /1\.5 kB {2}apps\/desktop\/dist\/chunks\/chunk-a1b2\.js/);
   assert.match(failures[0], /"external" in apps\/desktop\/scripts\/build\.mjs/);
   assert.match(failures[0], /raise "desktop-main" in scripts\/checks\/bundle-size\.budgets\.json/);
 });
@@ -107,7 +109,7 @@ test("missing build output says to run the build", (t) => {
     passed: [],
     failures: [
       "Cannot measure web-startup: apps/web/dist/index.html is missing. Run the build first: pnpm --filter @rakazo/web build",
-      "Cannot measure desktop-main: apps/desktop/dist/launch.js is missing. Run the build first: pnpm --filter @rakazo/desktop build",
+      "Cannot measure desktop-main: apps/desktop/dist/main-startup.json is missing. Run the build first: pnpm --filter @rakazo/desktop build",
     ],
   });
 

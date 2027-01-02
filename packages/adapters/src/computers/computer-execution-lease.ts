@@ -18,6 +18,7 @@ import {
   EXECUTION_LEASE_MS,
   expireComputerExecutionLeases,
   lockRows,
+  rowLockClause,
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -326,7 +327,7 @@ export async function acquireComputerExecutionLease(
       }
       if (sandboxKindCapabilities(computer.kind).tracksHomeBackup) {
         const locked = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM computers WHERE id = ${input.computerId} FOR NO KEY UPDATE`;
+        SELECT id FROM computers WHERE id = ${input.computerId} ${rowLockClause("noKeyUpdate")}`;
         if (!locked.length) throw new ComputerBusyError();
       }
       const now = new Date();

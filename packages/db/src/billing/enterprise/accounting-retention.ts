@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { createRetentionPruner } from "../../account/security-events.js";
+import { rowLockClause } from "../../database/row-locks.js";
 import { runAsSystem } from "../../database/row-security.js";
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import { parseRetentionDays } from "../../history/retention-days.js";
@@ -33,7 +35,7 @@ export async function pruneAccountingInvoiceDetails(
         SELECT "orderId" FROM billing_accounting_records
         WHERE "issuedAt" <= ${cutoff} AND "erasedAt" IS NULL
         ORDER BY "issuedAt", "orderId" LIMIT 500
-        FOR UPDATE SKIP LOCKED
+        ${rowLockClause("update", { wait: "skipLocked" })}
       ), erased AS (
         UPDATE billing_accounting_records r
         SET "buyerName" = NULL, "companyName" = NULL, "taxId" = NULL,

@@ -121,11 +121,9 @@ test("Exact screens use the shared radius, control height, colour and icon token
 });
 
 test("app.forma and the drawn icons hold the current @rakazo/ui-tokens", () => {
-  const run = spawnSync(
-    process.execPath,
-    ["--import", "tsx", path.join(exact, "tools/sync-tokens.mjs"), "--check"],
-    { cwd: root, encoding: "utf8" },
-  );
+  const run = spawnSync(process.execPath, [path.join(exact, "tools/sync-tokens.mjs"), "--check"], {
+    encoding: "utf8",
+  });
   assert.equal(run.status, 0, run.stderr);
 });
 

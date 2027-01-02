@@ -1,10 +1,10 @@
 import { CodeModeActivity } from "@rakazo/contracts";
+import { DAY_MS } from "@rakazo/core";
 import { z } from "zod";
 import type { PrismaClient } from "../database/client.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import { chatHistoryRetentionDays } from "../history/retention-days.js";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const SCRIPT_RETENTION_MS = 7 * DAY_MS;
 
 export function codeModeCutoff(at: Date, retentionDays = chatHistoryRetentionDays()) {

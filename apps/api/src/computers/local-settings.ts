@@ -4,7 +4,7 @@ import { LOCAL_COMPUTER_HOST_PATH, LOCAL_SETTINGS_TOKEN_HEADER } from "@rakazo/c
 import { LOCAL_SIGNUP_COOKIE, localSignupKey } from "@rakazo/core/node/local-signup";
 import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { PrismaClient } from "@rakazo/db";
-import { machineOwnerUserId, runAsSystem, withTransactionRetry } from "@rakazo/db";
+import { machineOwnerUserId, runAsSystem, transaction, withTransactionRetry } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { Hono } from "hono";
 import { parse } from "hono/utils/cookie";
@@ -90,7 +90,8 @@ export function mountLocalComputerHost(
     const savedChoice = await runAsSystem("locally authorized computer host choice", async () => {
       const ownerId = await machineOwnerUserId(deps.prisma);
       return withTransactionRetry(() =>
-        deps.prisma.$transaction(
+        transaction(
+          deps.prisma,
           async (tx) => {
             const previous = await tx.deploymentSettings.findUnique({
               where: write.where,
@@ -183,7 +184,7 @@ export function mountLocalComputerHost(
             }
             return true;
           },
-          { isolationLevel: "Serializable" },
+          { serializable: true },
         ),
       );
     });

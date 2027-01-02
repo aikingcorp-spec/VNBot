@@ -93,10 +93,7 @@ export async function admitRemoteVisitor(
         .updateMany({ where: { id: account.id, scope: null }, data: { scope: input.subject } })
         .catch(() => undefined);
     }
-    const member = await db.spaceMember.findFirst({
-      where: { userId: account.userId },
-      select: { id: true },
-    });
+    const member = await db.spaceMember.count({ where: { userId: account.userId }, take: 1 });
     if (member) return account.userId;
     const invite = input.inviteToken;
     if (!invite || !(await inviteIsOpen(invite))) return null;

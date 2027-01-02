@@ -679,9 +679,10 @@ async function savePage(ctx: RunContext, call: ToolCall) {
     // The page is saved; only its card in the chat is missing, so the bot can still link it.
     return {
       ...saved,
-      error: `The page was saved, but its card could not be posted in the chat (${
-        error instanceof Error ? error.message : "unknown error"
-      }). Link it in your reply as [${linkText}](page:${saved.pageId}).`,
+      error: `The page was saved, but its card could not be posted in the chat (${errorMessage(
+        error,
+        "unknown error",
+      )}). Link it in your reply as [${linkText}](page:${saved.pageId}).`,
     };
   }
   const result = {

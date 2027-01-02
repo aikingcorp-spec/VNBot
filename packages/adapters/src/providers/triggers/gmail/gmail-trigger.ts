@@ -274,7 +274,7 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       redirect: "error",
       signal: deadlineSignal(REQUEST_TIMEOUT_MS, signal),
     });
-    await response.body?.cancel();
+    cancelResponseBody(response);
     if (!response.ok) throw new Error(`Gmail grant revocation failed (${response.status})`);
   }
 

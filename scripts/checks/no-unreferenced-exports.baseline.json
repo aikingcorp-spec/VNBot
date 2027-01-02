@@ -570,7 +570,6 @@
   "packages/contracts/src/bot-access/bot-access.ts:PublicBotSchema",
   "packages/contracts/src/bot-access/bot-access.ts:TaskCallbackBodySchema",
   "packages/contracts/src/bot-access/bot-access.ts:TaskStatusSchema",
-  "packages/contracts/src/bots/bot-avatar.ts:isBotAvatarFileUrl",
   "packages/contracts/src/bots/bot-email.ts:BotEmailNameProblem",
   "packages/contracts/src/bots/bot-memory.ts:MemoryPromptDocumentUseSchema",
   "packages/contracts/src/bots/bot-secrets.ts:CardNumber",
@@ -681,7 +680,6 @@
   "packages/contracts/src/threads/external-conversations.ts:AutomatedSenderSchema",
   "packages/contracts/src/threads/search.ts:SearchHitKindSchema",
   "packages/contracts/src/threads/thread-message.ts:ReplyQuoteSchema",
-  "packages/core/src/account/browser-signup-attribution.ts:rememberPartnerClickId",
   "packages/core/src/account/first-bot.ts:FirstBotNavigation",
   "packages/core/src/agent-import/grok-bot.ts:GrokBotApp",
   "packages/core/src/agent-import/grok-bot.ts:GrokBotRoutine",
@@ -958,7 +956,6 @@
   "packages/testkit/src/screenshots/playwright-report-dashboard.ts:PlaywrightScreenshotMetadata",
   "packages/ui-tokens/src/index.ts:APPEARANCE_PREFERENCES",
   "packages/ui-tokens/src/index.ts:ResolveAppearancePreferenceOptions",
-  "packages/ui-tokens/src/index.ts:VnbotBodyColorKey",
   "packages/ui-tokens/src/index.ts:isAppearancePreference",
   "packages/ui-web/src/bot-avatar.tsx:BOT_SHAPES",
   "packages/ui-web/src/lib/use-photo-glow-color.ts:NEUTRAL_GLOW"

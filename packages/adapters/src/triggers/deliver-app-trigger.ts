@@ -4,6 +4,7 @@ import { routinesMatchingAppTrigger } from "@rakazo/core";
 import {
   accountDeactivated,
   lockSpacePolicy,
+  rowLockClause,
   SendClaimLostError,
   spacePaused,
   triggerAccountAccess,
@@ -99,7 +100,7 @@ export async function deliverAppTrigger(
           await lockSpacePolicy(tx, event.spaceId);
           await tx.$queryRaw`SELECT id FROM connections WHERE "spaceId" = ${event.spaceId}
             AND "userId" = ${event.userId} AND "connectorId" = ${account.provider}
-            AND lower(provider) = lower(${account.app}) FOR SHARE`;
+            AND lower(provider) = lower(${account.app}) ${rowLockClause("share")}`;
           return (await triggerAccountAccess(tx, event))(account, botId);
         },
       },

@@ -17,6 +17,7 @@
     "./device-recognition-test-support": "./src/providers/device-recognition/fingerprint/enterprise/emulator.ts",
     "./channel-build": "./src/providers/messaging/zalo/enterprise/builtin.ts",
     "./channel-test-support": "./src/providers/messaging/zalo/enterprise/emulator.ts",
+    "./runtime-env-values": "./src/runs/assembly/runtime-env-values.ts",
     "./host-computer-server": "./src/computers/host/host-computer-server.ts",
     "./host-screen": "./src/computers/screens/host-screen.ts",
     "./job-queue-migrate": "./src/runs/wakeups/migrate-job-queue.ts",

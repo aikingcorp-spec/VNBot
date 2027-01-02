@@ -17,9 +17,11 @@ import type {
   ScreenRequest,
   ScreenSession,
 } from "@rakazo/adapter-kit";
+import { errorMessage } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import { computerObservation } from "../../../computers/screens/computer-support.js";
 import { isAllowedDesktopPath } from "../../../computers/screens/desktop-sandbox-paths.js";
+import { ProviderHttpError, providerHttpJson } from "../../../network/provider-http.js";
 import type { CdpTargetInfo, ConnectedScreenClient } from "./desktop-browser-cdp.js";
 import {
   CdpPageConnection,
@@ -191,7 +193,7 @@ export class DesktopBrowserSession {
   private async onClientConnected(client: ConnectedScreenClient): Promise<void> {
     await this.ensureBrowserLaunched().catch((error) => {
       this.browserAvailable = false;
-      this.browserError = error instanceof Error ? error.message : String(error);
+      this.browserError = errorMessage(error);
     });
     this.sendStateTo(client.ws);
     if (this.lastFrameBase64) {
@@ -257,7 +259,7 @@ export class DesktopBrowserSession {
       this.consecutiveCrashCount = 0;
       await this.ensureBrowserLaunched(true).catch((error) => {
         this.browserAvailable = false;
-        this.browserError = error instanceof Error ? error.message : String(error);
+        this.browserError = errorMessage(error);
       });
       this.broadcastState();
       if (this.browserAvailable) {
@@ -582,7 +584,7 @@ export class DesktopBrowserSession {
                 this.ensureBrowserLaunched(true, resumeUrl)
                   .catch((error) => {
                     this.browserAvailable = false;
-                    this.browserError = error instanceof Error ? error.message : String(error);
+                    this.browserError = errorMessage(error);
                   })
                   .then(() => {
                     this.broadcastState();
@@ -635,14 +637,17 @@ export class DesktopBrowserSession {
   }
 
   private async fetchJson<T>(pathname: string, method = "GET"): Promise<T> {
-    const res = await fetch(`http://127.0.0.1:${this.cdpPort}${pathname}`, {
-      method,
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!res.ok) {
-      throw new Error(`CDP HTTP ${pathname} failed: ${res.status}`);
+    try {
+      return await providerHttpJson<T>({
+        url: `http://127.0.0.1:${this.cdpPort}${pathname}`,
+        method,
+        timeoutMs: 5_000,
+      });
+    } catch (error) {
+      if (error instanceof ProviderHttpError)
+        throw new Error(`CDP HTTP ${pathname} failed: ${error.status}`);
+      throw error;
     }
-    return (await res.json()) as T;
   }
 
   private async syncTargets(): Promise<CdpTargetInfo[]> {

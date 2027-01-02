@@ -975,5 +975,5 @@ function requireBilling(deps: RouterDeps): BillingService {
 async function requireGrantAdmin(deps: RouterDeps, actor: Actor) {
   await requireAdmin(deps, actor.userId);
   if (!deps.billing?.modelCreditsEnabled)
-    throw new ORPCError("NOT_FOUND", { message: "Model credits are not enabled" });
+    throw new ClientError("NOT_FOUND", "Model credits are not enabled");
 }

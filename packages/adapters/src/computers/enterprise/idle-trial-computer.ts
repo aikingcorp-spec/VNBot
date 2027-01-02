@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { randomUUID } from "node:crypto";
 import type {
   AgentHomeStore,
@@ -15,12 +16,13 @@ import {
   RetryJobLaterError,
 } from "@rakazo/adapter-kit";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
-import { stoppedComputer } from "@rakazo/core";
+import { DAY_MS, stoppedComputer } from "@rakazo/core";
 import type { Computer, HeldLease, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   assertLeaseHeld,
   computerReplacementRuns,
   LeaseHeldError,
+  rowLockClause,
   runAsSystem,
   runsOnComputer,
   withLease,
@@ -33,7 +35,6 @@ import {
   sandboxKindsWhere,
 } from "../sandbox/sandbox-kind-capabilities.js";
 
-const DAY_MS = 86_400_000;
 const SWEEP_MS = 60 * 60_000;
 const CLEANUP_BACKUP_MS = 60_000;
 const ABANDONED_CLAIM_MS = 5 * 60_000;
@@ -132,7 +133,7 @@ async function lockWithBilling(tx: Prisma.TransactionClient, id: string) {
     JOIN spaces s ON s.id = c."spaceId"
     JOIN billing_accounts a ON a."organizationId" = s."organizationId"
     WHERE c.id = ${id}
-    FOR UPDATE OF c, a SKIP LOCKED`;
+    ${rowLockClause("update", { of: ["c", "a"], wait: "skipLocked" })}`;
   return locked.length > 0;
 }
 

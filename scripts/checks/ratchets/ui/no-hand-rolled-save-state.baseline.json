@@ -33,7 +33,6 @@
   "apps/web/src/components/vault/VaultImport.tsx": 1,
   "apps/web/src/components/vault/VaultItemEditor.tsx": 1,
   "apps/web/src/components/vault/VaultSettings.tsx": 1,
-  "apps/web/src/lib/models/use-model-oauth-signin.ts": 1,
   "apps/web/src/pages/auth/Auth.tsx": 1,
   "apps/web/src/pages/auth/PasswordReset.tsx": 1,
   "apps/web/src/pages/auth/Paywall.tsx": 1,

@@ -1,15 +1,12 @@
 import type { RemoteImagesPreference } from "@rakazo/core";
 import { normalizeRemoteImagesPreference, REMOTE_IMAGES_STORAGE_KEY } from "@rakazo/core";
+import { createListeners } from "@rakazo/core/listeners";
 import * as SecureStore from "expo-secure-store";
 
 export type { RemoteImagesPreference };
 
 let memoryPreference: RemoteImagesPreference | null = null;
-const listeners = new Set<() => void>();
-
-function notify() {
-  for (const listener of listeners) listener();
-}
+const listeners = createListeners();
 
 export function getCachedRemoteImagesEnabled(): boolean {
   return memoryPreference === "on";
@@ -22,7 +19,7 @@ export async function loadRemoteImagesPreference(): Promise<RemoteImagesPreferen
   } catch {
     memoryPreference = memoryPreference ?? "off";
   }
-  notify();
+  listeners.emit();
   return memoryPreference;
 }
 
@@ -31,7 +28,7 @@ export async function setRemoteImagesPreference(
 ): Promise<RemoteImagesPreference> {
   memoryPreference = preference;
   // Paint the switch before SecureStore resolves.
-  notify();
+  listeners.emit();
   try {
     await SecureStore.setItemAsync(REMOTE_IMAGES_STORAGE_KEY, preference);
   } catch {}
@@ -39,8 +36,5 @@ export async function setRemoteImagesPreference(
 }
 
 export function subscribeRemoteImages(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return listeners.subscribe(listener);
 }

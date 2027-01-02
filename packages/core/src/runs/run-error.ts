@@ -18,9 +18,9 @@ import {
   providerRateLimitResetAt,
   TRIAL_COMPUTER_OVERLOADED,
 } from "@rakazo/contracts";
+import { asRecord } from "../primitives/records.js";
 import { errorMessage } from "../primitives/user-error.js";
 import {
-  asRecord,
   diagnosticSignal,
   isMalformedToolCallArguments,
   isOutputLimitParam,

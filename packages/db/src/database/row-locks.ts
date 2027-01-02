@@ -30,39 +30,40 @@ type RowLocks = Partial<
   Record<(typeof LOCK_ORDER)[number][0], string | readonly string[] | null | undefined>
 >;
 
-type Locker = (
-  tx: Pick<Prisma.TransactionClient, "$queryRaw">,
-  rows: Prisma.Sql,
-  key: Prisma.Sql,
-  ids: string[],
-  then: Prisma.Sql,
-) => Promise<Array<{ id: string }>>;
+const LOCK_MODE = {
+  update: "FOR UPDATE",
+  noKeyUpdate: "FOR NO KEY UPDATE",
+  share: "FOR SHARE",
+  keyShare: "FOR KEY SHARE",
+};
 
-const MODES = {
-  update: (tx, rows, key, ids, then) => tx.$queryRaw`
-    SELECT ${rows} ${key} = ANY(${ids}::text[])
-    ORDER BY ${key} COLLATE "C" FOR UPDATE${then}`,
-  noKeyUpdate: (tx, rows, key, ids, then) => tx.$queryRaw`
-    SELECT ${rows} ${key} = ANY(${ids}::text[])
-    ORDER BY ${key} COLLATE "C" FOR NO KEY UPDATE${then}`,
-  share: (tx, rows, key, ids, then) => tx.$queryRaw`
-    SELECT ${rows} ${key} = ANY(${ids}::text[])
-    ORDER BY ${key} COLLATE "C" FOR SHARE${then}`,
-  keyShare: (tx, rows, key, ids, then) => tx.$queryRaw`
-    SELECT ${rows} ${key} = ANY(${ids}::text[])
-    ORDER BY ${key} COLLATE "C" FOR KEY SHARE${then}`,
-} satisfies Record<string, Locker>;
+const LOCK_WAIT = { skipLocked: "SKIP LOCKED", noWait: "NOWAIT" };
+
+type LockMode = keyof typeof LOCK_MODE;
+type LockWait = keyof typeof LOCK_WAIT;
 
 type LockOptions = {
   /** `update` by default. `noKeyUpdate` still lets other rows reference the locked ones. */
-  mode?: keyof typeof MODES;
+  mode?: LockMode;
   /** Locks only rows of this Space; the others are left out of the result. */
   spaceId?: string;
   /** Leaves out rows another transaction holds, or fails at once, instead of waiting. */
-  wait?: "skipLocked" | "noWait";
+  wait?: LockWait;
 };
 
-const WAITS = { skipLocked: Prisma.sql` SKIP LOCKED`, noWait: Prisma.sql` NOWAIT` };
+/** Allows selection and locking together for joins and ordered batches without known row IDs. */
+export function rowLockClause(
+  mode: LockMode,
+  options: { of?: readonly string[]; wait?: LockWait } = {},
+): Prisma.Sql {
+  const { of, wait } = options;
+  const tables = of?.map((table) => `"${table.replaceAll('"', '""')}"`).join(", ");
+  return Prisma.raw(
+    [LOCK_MODE[mode], tables ? `OF ${tables}` : "", wait ? LOCK_WAIT[wait] : ""]
+      .filter(Boolean)
+      .join(" "),
+  );
+}
 
 type Position = { rank: number; id: string };
 type TakenLocks = { last: Position; held: Set<string> };
@@ -88,7 +89,9 @@ export async function lockRows(
         : Prisma.sql`${Prisma.raw(table === "spaces" ? "id" : `"spaceId"`)} = ${spaceId} AND`;
     const column = Prisma.raw(`"${key}"`);
     const rowsOf = Prisma.sql`${column} AS id FROM ${Prisma.raw(`"${table}"`)} WHERE ${inSpace}`;
-    const found = await MODES[mode](tx, rowsOf, column, ids, wait ? WAITS[wait] : Prisma.empty);
+    const found = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT ${rowsOf} ${column} = ANY(${ids}::text[])
+      ORDER BY ${column} COLLATE "C" ${rowLockClause(mode, { wait })}`;
     locked.push(...found.map((row) => row.id));
   }
   return locked;

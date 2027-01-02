@@ -1,4 +1,5 @@
 import { abortableDelay } from "@rakazo/core";
+import { errorMessage } from "@rakazo/core/user-error";
 import { bestEffort } from "@rakazo/logging";
 import { smokeLog } from "./native-smoke.js";
 
@@ -293,9 +294,7 @@ export class NativeRuntime {
       this.workerState = "ready";
       return this.result();
     } catch (error) {
-      smokeLog(
-        `RAKAZO_DESKTOP_SMOKE runtime=${error instanceof Error ? error.message : "unknown"}`,
-      );
+      smokeLog(`RAKAZO_DESKTOP_SMOKE runtime=${errorMessage(error, "unknown")}`);
       this.state = "failed";
       const recovery = this.supervisorRecovery;
       recovery?.controller.abort();

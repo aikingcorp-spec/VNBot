@@ -492,7 +492,7 @@ export function modelsRoutes(ctx: RouterContext) {
           !context.sessionId ||
           context.request?.method !== "POST"
         )
-          throw new ORPCError("FORBIDDEN");
+          throw new ClientError("FORBIDDEN", "Forbidden");
         return agy(
           {
             actor: context.actor,

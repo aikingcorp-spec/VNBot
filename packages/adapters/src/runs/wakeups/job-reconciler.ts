@@ -363,7 +363,7 @@ export function createJobReconciler(
             }
           }),
         );
-        // A worker may have died after a pause or an older worker returned the last sibling.
+        // A worker may die after pausing or returning the last sibling.
         // Page past reports still in progress so they cannot starve later recoveries.
         const held = await deps.prisma.run.findMany({
           where: {

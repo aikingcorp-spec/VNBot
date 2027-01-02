@@ -1,4 +1,4 @@
-import { renderVnbotPricingCss } from "./vnbot-pricing-colors.js";
+import { renderVnbotPricingCss } from "#vnbot-pricing-colors";
 
 export const proactiveStar = {
   viewBox: "0 0 24 24",
@@ -958,4 +958,4 @@ export function renderTokensCss(): string {
   ].join("\n\n")}\n`;
 }
 
-export { type VnbotBodyColorKey, vnbotBodyColors } from "./vnbot-body-colors.js";
+export { type VnbotBodyColorKey, vnbotBodyColors } from "#vnbot-body-colors";

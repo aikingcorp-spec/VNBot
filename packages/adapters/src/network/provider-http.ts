@@ -7,6 +7,24 @@ import {
 
 const DEFAULT_PROVIDER_HTTP_MAX_BYTES = 1_000_000;
 
+/** Sends an SDK-owned request, keeping its response intact for the SDK to interpret. */
+export function providerSdkFetch(
+  input: Parameters<typeof fetch>[0],
+  init: RequestInit | undefined,
+  options: { signal?: AbortSignal; headers?: Readonly<Record<string, string>> },
+): Promise<Response> {
+  const headers = new Headers(
+    init?.headers ?? (input instanceof Request ? input.headers : undefined),
+  );
+  for (const [name, value] of Object.entries(options.headers ?? {})) headers.set(name, value);
+  const originalSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+  const signal =
+    options.signal && originalSignal
+      ? AbortSignal.any([options.signal, originalSignal])
+      : (options.signal ?? originalSignal);
+  return fetch(input, { ...init, headers, signal });
+}
+
 /** Non-2xx response from an upstream provider HTTP call, with parsed Retry-After when present. */
 export class ProviderHttpError extends Error {
   constructor(

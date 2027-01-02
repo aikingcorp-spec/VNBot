@@ -3,6 +3,7 @@ import {
   analyticsVisitorIdFromHeaders,
   displayName,
   isMessagingEmail,
+  isRecord,
   partnerClickFromHeaders,
   signupAttributionFromHeaders,
   signupPolicyFromEnv,
@@ -154,10 +155,6 @@ function withoutToken(session: unknown): unknown {
   if (!isRecord(session)) return session;
   const { token: _token, ...rest } = session;
   return rest;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 /** Set while the directory has turned the account off. */
@@ -561,7 +558,10 @@ export function authHooks({
               });
             }
             // Only admitted sessions provision a workspace; never assign administration.
-            const membership = await prisma.spaceMember.findFirst({ where: { userId: user.id } });
+            const membership = await prisma.spaceMember.count({
+              where: { userId: user.id },
+              take: 1,
+            });
             if (!membership) {
               // The host may have revoked membership since it accepted the ticket.
               if (ctx?.path === "/remote-enter") throw new APIError("UNAUTHORIZED");

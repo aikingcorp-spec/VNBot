@@ -1,4 +1,4 @@
-import { createHash, createSign } from "node:crypto";
+import { createSign } from "node:crypto";
 import type {
   BillingSubscriptionSnapshot,
   BillingSubscriptionStatus,
@@ -13,6 +13,7 @@ import {
   googlePlaySubscriptionsUrl,
 } from "@rakazo/contracts";
 import { cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
+import { sha256Hex } from "@rakazo/core/node/opaque-token";
 import { z } from "zod";
 import { parseStoreBillingConfig } from "../../../billing/store-config.js";
 import {
@@ -270,7 +271,7 @@ async function ownKeySnapshot(
     access && !trial && subscription.subscriptionState !== "SUBSCRIPTION_STATE_IN_GRACE_PERIOD";
   return {
     // Subscription ids can reach analytics. Keep the purchase credential out of them.
-    subscriptionId: `play_${createHash("sha256").update(purchaseToken).digest("hex")}`,
+    subscriptionId: `play_${sha256Hex(purchaseToken)}`,
     subscriptionItemId: item.productId,
     priceId: `${item.productId}:${item.offerDetails!.basePlanId}`,
     status,

@@ -7,7 +7,7 @@ type Branded<T> = T & { readonly [advisoryLockBrand]: true };
 type ExtendedLockKey = Branded<{
   readonly kind: "extended";
   readonly key: string;
-  readonly seed: 0 | 1;
+  readonly seed: 0 | 1 | 2;
 }>;
 type ExtendedFoldedLockKey = Branded<{
   readonly kind: "extendedFolded";
@@ -38,7 +38,7 @@ type AdvisoryLockTx<K extends AdvisoryLockKey> = K extends PairLockKey
   ? Pick<Prisma.TransactionClient, "$executeRaw">
   : Pick<Prisma.TransactionClient, "$queryRaw">;
 
-function extended(key: string, seed: 0 | 1 = 0): ExtendedLockKey {
+function extended(key: string, seed: 0 | 1 | 2 = 0): ExtendedLockKey {
   return { kind: "extended", key, seed } as ExtendedLockKey;
 }
 
@@ -56,6 +56,23 @@ function single(key: string): SingleLockKey {
 
 // Named lock keys. Never change an existing form, prefix, separator or seed without a bridge
 // release; two live versions must hash the same entity to the same Postgres advisory key.
+
+export const cloudOperationsAccessLock = () => extended("cloud-operations-access");
+export const cloudOperationsIdentityLock = (email: string) =>
+  joined("cloud-operations-identity", email);
+export const billingOfferLock = (offerId: string) => extended(offerId);
+export const prepaidCampaignLock = (campaignId: string) => extended(campaignId);
+export const prepaidPaymentLock = (key: string) => extended(key);
+export const trialEmailLock = (email: string) => joined("trial-email", email);
+export const trialStartLock = (layer: string, key: string) =>
+  joined("trial-start", `${layer}:${key}`);
+export const organizationComputerSlotLock = (organizationId: string) => extended(organizationId, 2);
+export const legacyBoardCopyLock = (boardId: string) => extended(boardId);
+export const remoteSeatLock = () => single("rakazo:remote-seats");
+export const nativeLegacyImportLock = () => single("native-legacy-import");
+export const customerCareLock = (provider: string, workspaceId: string) =>
+  joined("shop", `${provider}/${workspaceId}`);
+export const speechAllowanceLock = (organizationId: string) => joined("speech", organizationId);
 
 export const accountSetupLock = (userId: string) => joined("account-setup", userId);
 export const approvalAccountLock = (userId: string) => joined("approval-account", userId);
@@ -159,33 +176,7 @@ export async function advisoryLock<K extends AdvisoryLockKey>(
     return;
   }
   const query = tx as Pick<Prisma.TransactionClient, "$queryRaw">;
-  if (lock.kind === "single") {
-    if (mode === "shared") {
-      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext(${lock.key}))::text AS "lock"`;
-    } else {
-      await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lock.key}))::text AS "lock"`;
-    }
-    return;
-  }
-  if (lock.kind === "extendedFolded") {
-    if (mode === "shared") {
-      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${lock.prefix} || lower(${lock.lowerPart}), 0))::text AS "lock"`;
-    } else {
-      await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock.prefix} || lower(${lock.lowerPart}), 0))::text AS "lock"`;
-    }
-    return;
-  }
-  if (mode === "shared") {
-    if (lock.seed === 1) {
-      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${lock.key}, 1))::text AS "lock"`;
-    } else {
-      await query.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${lock.key}, 0))::text AS "lock"`;
-    }
-  } else if (lock.seed === 1) {
-    await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock.key}, 1))::text AS "lock"`;
-  } else {
-    await query.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock.key}, 0))::text AS "lock"`;
-  }
+  await query.$queryRaw(advisoryLockSql(lock, { mode }));
 }
 
 /** Takes a transaction-scoped advisory lock without waiting; returns whether it was acquired. */
@@ -193,25 +184,6 @@ export async function tryAdvisoryLock(
   tx: Pick<Prisma.TransactionClient, "$queryRaw">,
   lock: AdvisoryLockKey,
 ): Promise<boolean> {
-  const rows =
-    lock.kind === "pair"
-      ? await tx.$queryRaw<
-          Array<{ acquired: boolean }>
-        >`SELECT pg_try_advisory_xact_lock(hashtext(${lock.namespace}), hashtext(${lock.key})) AS acquired`
-      : lock.kind === "single"
-        ? await tx.$queryRaw<
-            Array<{ acquired: boolean }>
-          >`SELECT pg_try_advisory_xact_lock(hashtext(${lock.key})) AS acquired`
-        : lock.kind === "extendedFolded"
-          ? await tx.$queryRaw<
-              Array<{ acquired: boolean }>
-            >`SELECT pg_try_advisory_xact_lock(hashtextextended(${lock.prefix} || lower(${lock.lowerPart}), 0)) AS acquired`
-          : lock.seed === 1
-            ? await tx.$queryRaw<
-                Array<{ acquired: boolean }>
-              >`SELECT pg_try_advisory_xact_lock(hashtextextended(${lock.key}, 1)) AS acquired`
-            : await tx.$queryRaw<
-                Array<{ acquired: boolean }>
-              >`SELECT pg_try_advisory_xact_lock(hashtextextended(${lock.key}, 0)) AS acquired`;
+  const rows = await tx.$queryRaw<Array<{ acquired: boolean }>>(tryAdvisoryLockSql(lock));
   return rows[0]?.acquired === true;
 }

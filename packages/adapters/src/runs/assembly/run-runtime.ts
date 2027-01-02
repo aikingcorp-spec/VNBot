@@ -109,6 +109,7 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { deploymentLabsFromEnv } from "../labs-env.js";
 import { createBackgroundJobHandlers } from "../wakeups/background-job-handlers.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
+import { mcpRuntimeEnvValues, sandboxSupervisorUrlFromEnv } from "./runtime-env-values.js";
 
 /**
  * Settings shared by the API and worker runtimes. Both processes read them through
@@ -217,6 +218,7 @@ export function runRuntimeEnvFromProcess(
 ): RunRuntimeEnv {
   const hosted = runHostingMode(hostedDeployment, source) === "hosted";
   const deploymentModel = resolveDeploymentModel(source);
+  const mcp = mcpRuntimeEnvValues(source);
   return {
     dataDir: source.DATA_DIR ?? "./data",
     encryptionKey: resolveEncryptionKey(source),
@@ -229,13 +231,13 @@ export function runRuntimeEnvFromProcess(
     defaultModel: deploymentModel.model,
     teamChatJudgeProvider: optionalEnv(source.TEAM_CHAT_JUDGE_PROVIDER),
     teamChatJudgeModel: optionalEnv(source.TEAM_CHAT_JUDGE_MODEL),
-    mcpStdioEnabled: source.MCP_STDIO_ENABLED === "true",
-    mcpStdioAllowedCommands: (source.MCP_STDIO_ALLOWED_COMMANDS ?? "")
+    mcpStdioEnabled: mcp.stdioEnabled === "true",
+    mcpStdioAllowedCommands: (mcp.stdioAllowedCommands ?? "")
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
     mcpStdio: mcpStdioOptionsFromEnv(source),
-    mcpAllowPrivateEndpoint: source.MCP_ALLOW_PRIVATE_ENDPOINT === "true",
+    mcpAllowPrivateEndpoint: mcp.allowPrivateEndpoint === "true",
     mcpOAuthDefaultClients: parseMcpOAuthDefaultClients(source.MCP_OAUTH_DEFAULT_CLIENTS),
     pipedreamClientId: optionalEnv(source.PIPEDREAM_CLIENT_ID),
     pipedreamClientSecret: optionalEnv(source.PIPEDREAM_CLIENT_SECRET),
@@ -259,7 +261,7 @@ export function runRuntimeEnvFromProcess(
     inboundEmailDomain: parseInboundEmailDomain(source.INBOUND_EMAIL_DOMAIN),
     webOrigin: webOriginFromEnv(source),
     integrationsCatalogUrl: optionalEnv(source.INTEGRATIONS_CATALOG_URL),
-    sandboxSupervisorUrl: source.SANDBOX_SUPERVISOR_URL ?? "http://127.0.0.1:7091",
+    sandboxSupervisorUrl: sandboxSupervisorUrlFromEnv(source),
     agentRuntime: source.AGENT_RUNTIME ?? "pi",
     wakeupDriver: source.WAKEUP_DRIVER ?? "graphile",
     expoAccessToken: optionalEnv(source.EXPO_ACCESS_TOKEN),

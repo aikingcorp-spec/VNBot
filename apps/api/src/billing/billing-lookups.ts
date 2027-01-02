@@ -1,7 +1,7 @@
-import { ORPCError } from "@orpc/server";
 import type { BillingByokCatalog, BillingPrice, BillingProvider } from "@rakazo/adapter-kit";
 import { BillingCustomerNotFoundError } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import type { BillingAccount, PrismaClient } from "@rakazo/db";
 import { organizationForMember, replaceBillingCustomer } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -36,16 +36,16 @@ export function createBillingLookups(prisma: PrismaClient, provider: BillingProv
       spaceId: actor.spaceId,
       userId: actor.userId,
     });
-    if (!found) throw new ORPCError("FORBIDDEN");
+    if (!found) throw new ClientError("FORBIDDEN", "Forbidden");
     return found;
   }
 
   async function managedOrganization(actor: Actor) {
     const found = await organization(actor);
-    if (!found.isOwner) throw new ORPCError("FORBIDDEN");
+    if (!found.isOwner) throw new ClientError("FORBIDDEN", "Forbidden");
     // Deletion cancels billing once, so nothing may start a charge after it claims the org.
     if (await organizationBeingDeleted(found.organizationId))
-      throw new ORPCError("CONFLICT", { message: "Organization is being deleted" });
+      throw new ClientError("CONFLICT", "Organization is being deleted");
     return found;
   }
 

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { ClientError } from "@rakazo/core";
+import { advisoryLock, prepaidCampaignLock } from "../../database/advisory-locks.js";
 import type { BillingOrder, Prisma } from "../../database/client.js";
+import { rowLockClause } from "../../database/row-locks.js";
 import { orderMoneyKept } from "./credit-wallet.js";
 import { addBillingPeriod, lastPrepaidSpend, prepaidExtraMinutes } from "./prepaid.js";
 
@@ -45,14 +48,14 @@ export async function endRefundedPlan(
   if (refunded?.status !== "paid" || refunded.credits !== null) return null;
   const { organizationId, campaign } = refunded;
   await tx.$queryRaw`
-    SELECT 1 FROM billing_accounts WHERE "organizationId" = ${organizationId} FOR UPDATE`;
+    SELECT 1 FROM billing_accounts WHERE "organizationId" = ${organizationId} ${rowLockClause("update")}`;
   const moneyKept = (order: { id: string; orderCode: string }) =>
     orderMoneyKept(tx, { id: order.id, code: order.orderCode });
 
   await requireUpgradeRefund(tx, refunded, now);
 
   if (campaign) {
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${campaign},0))`;
+    await advisoryLock(tx, prepaidCampaignLock(campaign));
     const paid = await tx.billingOrder.findMany({
       where: { organizationId, campaign, status: "paid" },
       select: { id: true, orderCode: true },

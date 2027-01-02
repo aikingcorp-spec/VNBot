@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
 import { desktopBuildDefines } from "../src/main/public-distribution.ts";
@@ -26,7 +27,7 @@ const result = await build({
   outdir: path.join(root, "dist"),
   // Both entries need the same locale state. Count the shared code in the startup budget.
   splitting: true,
-  chunkNames: "main-shared",
+  chunkNames: "chunks/[name]-[hash]",
   bundle: true,
   charset: "utf8",
   platform: "node",
@@ -50,6 +51,21 @@ const result = await build({
     "process.env.RAKAZO_DESKTOP_PUSH": JSON.stringify(process.env.RAKAZO_DESKTOP_PUSH ?? ""),
   },
 });
+
+const startupFiles = new Set();
+function collectStartupFile(output) {
+  if (startupFiles.has(output)) return;
+  startupFiles.add(output);
+  for (const dependency of result.metafile.outputs[output].imports) {
+    if (!dependency.external && dependency.kind !== "dynamic-import")
+      collectStartupFile(dependency.path);
+  }
+}
+collectStartupFile("dist/main.js");
+await writeFile(
+  path.join(root, "dist", "main-startup.json"),
+  JSON.stringify([...startupFiles].map((file) => path.posix.relative("dist", file)).sort()),
+);
 
 const leakedCatalogs = Object.keys(result.metafile.inputs).filter(
   (file) => file.includes("src/main/locales/") || file.endsWith("src/main/locale-catalogs.ts"),

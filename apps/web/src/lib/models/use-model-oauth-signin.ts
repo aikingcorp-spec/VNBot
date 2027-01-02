@@ -51,8 +51,8 @@ export function useModelOAuthSignIn(options: {
   const { onFinished, onError, onClearError } = options;
   const [oauth, setOauth] = useState<ModelOAuthBegin | null>(null);
   const [pasteCode, setPasteCode] = useState("");
-  const [oauthPending, setOauthPending] = useState(false);
-  const [submittingCode, setSubmittingCode] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "signing-in" | "submitting-code">("idle");
+
   const oauthAbortRef = useRef<AbortController | null>(null);
   const oauthLoginIdRef = useRef<string | null>(null);
   const stopReason = useRef(new WeakMap<AbortController, ModelSignInCancelReason>()).current;
@@ -98,8 +98,7 @@ export function useModelOAuthSignIn(options: {
     cancelModelOAuthAttempt(oauthAbortRef, () => {
       if (resetState) {
         setOauth(null);
-        setOauthPending(false);
-        setSubmittingCode(false);
+        setPhase("idle");
         setPasteCode("");
       }
     });
@@ -148,7 +147,7 @@ export function useModelOAuthSignIn(options: {
     const code = (captured ?? pasteCode).trim();
     if (!controller || !code || !isCurrent(attempt, controller)) return;
     oauthCodeSubmittingRef.current = true;
-    setSubmittingCode(true);
+    setPhase("submitting-code");
     onClearErrorRef.current?.();
     let submitted = false;
     let retryable = false;
@@ -180,12 +179,12 @@ export function useModelOAuthSignIn(options: {
       // its submitting guard or the newer desktop callback is dropped.
       if (oauthAbortRef.current === controller) {
         oauthCodeSubmittingRef.current = false;
-        setSubmittingCode(false);
+        if (retryable) setPhase("signing-in");
       }
       if (!retryable && oauthAbortRef.current === controller) {
         // Only drop this attempt's listener — a newer sign-in may already own the ref.
         releaseOAuthCapture(capture);
-        finishModelOAuthAttempt(oauthAbortRef, controller, () => setOauthPending(false));
+        finishModelOAuthAttempt(oauthAbortRef, controller, () => setPhase("idle"));
       }
     }
   }
@@ -264,7 +263,7 @@ export function useModelOAuthSignIn(options: {
     reportedStepsRef.current.clear();
     expiredLoginIdRef.current = null;
     onClearErrorRef.current?.();
-    setOauthPending(true);
+    setPhase("signing-in");
     const controller = new AbortController();
     oauthAbortRef.current = controller;
     const browser = desktopBridge()?.oauth;
@@ -360,7 +359,7 @@ export function useModelOAuthSignIn(options: {
       if (oauthAbortRef.current === controller) startingKey.current = null;
       if (!waitingForCode) {
         if (oauthAbortRef.current === controller) releaseOAuthCapture();
-        finishModelOAuthAttempt(oauthAbortRef, controller, () => setOauthPending(false));
+        finishModelOAuthAttempt(oauthAbortRef, controller, () => setPhase("idle"));
       }
     }
   }
@@ -387,8 +386,8 @@ export function useModelOAuthSignIn(options: {
     oauth,
     pasteCode,
     setPasteCode,
-    oauthPending,
-    submittingCode,
+    oauthPending: phase !== "idle",
+    submittingCode: phase === "submitting-code",
     cancelOAuthAttempt,
     reportSignInStep,
     reopenOAuthPage: oauth && nativeOpener(oauth) ? reopenOAuthPage : undefined,

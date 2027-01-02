@@ -1,4 +1,4 @@
-import { ORPCError } from "@orpc/server";
+import { ClientError } from "@rakazo/core";
 import { machineOwnerUserId } from "@rakazo/db";
 import { requireAdmin } from "../auth/admins.js";
 import {
@@ -36,7 +36,7 @@ export function updaterRoutes({ deps, authed }: RouterContext) {
     updater: {
       status: authed.updater.status.handler(async ({ context }) => {
         if ((await machineOwnerUserId(deps.prisma)) !== context.actor.userId)
-          throw new ORPCError("FORBIDDEN");
+          throw new ClientError("FORBIDDEN", "Forbidden");
         return installedProductStatus(
           { revision: deps.env?.gitSha ?? null, compose: Boolean(deps.env?.runningInCompose) },
           deps.productUpdate ?? null,
@@ -44,12 +44,12 @@ export function updaterRoutes({ deps, authed }: RouterContext) {
       }),
       check: authed.updater.check.handler(async ({ context }) => {
         if ((await machineOwnerUserId(deps.prisma)) !== context.actor.userId)
-          throw new ORPCError("FORBIDDEN");
+          throw new ClientError("FORBIDDEN", "Forbidden");
         return checkInstalledProduct(deps.productUpdate ?? null);
       }),
       apply: authed.updater.apply.handler(async ({ context }) => {
         if ((await machineOwnerUserId(deps.prisma)) !== context.actor.userId)
-          throw new ORPCError("FORBIDDEN");
+          throw new ClientError("FORBIDDEN", "Forbidden");
         return applyInstalledProduct(deps.productUpdate ?? null);
       }),
     },

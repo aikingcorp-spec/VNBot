@@ -18,6 +18,7 @@ import {
 } from "@rakazo/contracts";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
 import { BOOT_CLAIM_STALE_MS, hasLiveForeignRunLease } from "../computers/computers.js";
+import { advisoryLock, organizationComputerSlotLock } from "../database/advisory-locks.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
@@ -469,7 +470,7 @@ async function lockComputerSlot(
     select: { space: { select: { organizationId: true } } },
   });
   const { organizationId } = computer.space;
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${organizationId}, 2))::text`;
+  await advisoryLock(tx, organizationComputerSlotLock(organizationId));
   if (!limit) return;
   const used = await runAsSystemInTransaction(
     tx,

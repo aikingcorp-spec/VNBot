@@ -127,6 +127,7 @@ export * from "./spaces/enterprise/shop-lists.js";
 export * from "./spaces/external-conversations.js";
 export * from "./spaces/groups.js";
 export * from "./spaces/integration-inventory.js";
+export { spaceAndOrganizationMemberRoles } from "./spaces/member-roles.js";
 export * from "./spaces/name-claims.js";
 export * from "./spaces/organization-changes.js";
 export * from "./spaces/organization-enrollment.js";

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { randomUUID } from "node:crypto";
 import type { MeetingConnectionProvider, MeetingProvider } from "@rakazo/adapter-kit";
 import { MeetingJoinRejected, RetryJobLaterError } from "@rakazo/adapter-kit";
@@ -6,7 +7,7 @@ import type { Actor } from "@rakazo/contracts";
 import { hasLeftMeeting } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystem, runAsSystemInTransaction } from "@rakazo/db";
+import { rowLockClause, runAsSystem, runAsSystemInTransaction, spaceMemberRole } from "@rakazo/db";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
 
 const summary = {
@@ -60,7 +61,7 @@ export class MeetingConnections {
 
   async lock(tx: Prisma.TransactionClient, spaceId: string) {
     return runAsSystemInTransaction(tx, "lock Space meeting connection", async () => {
-      await tx.$queryRaw`SELECT id FROM spaces WHERE id = ${spaceId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM spaces WHERE id = ${spaceId} ${rowLockClause("update")}`;
       return tx.meetingConnection.findUnique({ where: { spaceId }, select: summary });
     });
   }
@@ -340,18 +341,7 @@ export class MeetingConnections {
   }
 
   private async isOwner(db: Prisma.TransactionClient, actor: Actor) {
-    return Boolean(
-      await db.spaceMember.findFirst({
-        where: {
-          spaceId: actor.spaceId,
-          userId: actor.userId,
-          role: "owner",
-          space: { deletingAt: null, pausedAt: null },
-          member: { user: { deactivatedAt: null } },
-        },
-        select: { id: true },
-      }),
-    );
+    return (await spaceMemberRole(db, actor, { notPaused: true, activeAccount: true })) === "owner";
   }
 
   private alreadyConnected() {

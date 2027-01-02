@@ -20,6 +20,7 @@ import { enrichLogContext, getLogContext, getLogger, wasReportedError } from "@r
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { AgentImportRefusal } from "./bots/agent-import-helpers.js";
 import { clientErrorStatus } from "./client-error-status.js";
 import { ProductUpdateFailed } from "./product-update.js";
 import { voiceAccountErrorStatus } from "./voice/http-errors.js";
@@ -97,6 +98,7 @@ export function handleRpcError(
         data: error.details,
       }),
       ...(error instanceof ClientRefusal && { data: { kind: error.reason } }),
+      ...(error instanceof AgentImportRefusal && { data: error.data }),
       ...(error instanceof RetryAfterError && {
         data: { ...error.details, retryAfterSeconds: error.retryAfterSeconds },
       }),

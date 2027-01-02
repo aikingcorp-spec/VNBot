@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "imports": {
+    "#vnbot-body-colors": "./src/vnbot-body-colors.ts",
+    "#vnbot-pricing-colors": "./src/vnbot-pricing-colors.ts"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./custom-theme": "./src/custom-theme.ts",

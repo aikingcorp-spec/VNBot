@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import type { JobPublisher, MeetingProvider } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { runAsSystemInTransaction, withLease } from "@rakazo/db";
+import { rowLockClause, runAsSystemInTransaction, withLease } from "@rakazo/db";
 import { keepDeletedBotMeetingsCounted } from "../meeting-allowance.js";
 import type { MeetingConnections } from "./meeting-connections.js";
 import type { Job, Work } from "./meeting-jobs.js";
@@ -59,10 +60,10 @@ async function recordCustomerRetirements(
   // Capture requestedAt after any in-flight dispatch has recorded its attempt.
   if ("userId" in scope) {
     await tx.$queryRaw`SELECT id FROM meeting_sessions WHERE "userId" = ${scope.userId}
-      AND "connectionId" IS NOT NULL FOR UPDATE`;
+      AND "connectionId" IS NOT NULL ${rowLockClause("update")}`;
   } else {
     await tx.$queryRaw`SELECT id FROM meeting_sessions WHERE "botId" = ${scope.id}
-      AND "spaceId" = ${scope.spaceId} AND "connectionId" IS NOT NULL FOR UPDATE`;
+      AND "spaceId" = ${scope.spaceId} AND "connectionId" IS NOT NULL ${rowLockClause("update")}`;
   }
   const sessions = await tx.meetingSession.findMany({
     where: {

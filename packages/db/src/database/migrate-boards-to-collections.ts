@@ -1,8 +1,10 @@
 import { retry } from "@rakazo/core";
 import { z } from "zod";
+import { rowLockClause } from "../database/row-locks.js";
 import { contentEncryptionOf, loadSpaceContentKeys } from "../encryption/content-encryption.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 import { Prisma } from "../generated/prisma/client.js";
+import { advisoryLock, legacyBoardCopyLock, tryAdvisoryLock } from "./advisory-locks.js";
 import { readJsonColumn } from "./json-column.js";
 import { migratedBoardShape, VI } from "./migrated-board-shape.js";
 
@@ -186,7 +188,7 @@ function reconcile(
     field,
     archive,
     notes,
-    updatedAt: source.updatedAt > destination.updatedAt ? source.updatedAt : destination.updatedAt,
+    updatedAt: new Date(Math.max(source.updatedAt.getTime(), destination.updatedAt.getTime())),
   };
 }
 
@@ -198,12 +200,10 @@ async function copyBoard(
   await loadSpaceContentKeys(prisma, source.spaceId);
   return prisma.$transaction(
     async (tx) => {
+      const lock = legacyBoardCopyLock(source.id);
       if (forExport) {
-        const [lock] = await tx.$queryRaw<
-          Array<{ locked: boolean }>
-        >`SELECT pg_try_advisory_xact_lock(hashtextextended(${source.id}, 0)) AS locked`;
-        if (!lock?.locked) return null;
-      } else await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${source.id}, 0))`;
+        if (!(await tryAdvisoryLock(tx, lock))) return null;
+      } else await advisoryLock(tx, lock);
       const [board] = await tx.$queryRaw<LegacyBoardRow[]>`
         SELECT b.id, b."spaceId", b.name, b."ticketPrefix", b."createdAt", b."updatedAt", b."copiedCollectionId", b."copiedVersion",
           b."copiedName", b."copiedArchivedAt", ${legacyMember} AS "memberUserId",
@@ -211,7 +211,7 @@ async function copyBoard(
           COALESCE(to_jsonb(b)->>'createdByUserId', to_jsonb(b)->>'ownerUserId') AS "createdByUserId",
           to_jsonb(b)->>'createdByBotId' AS "createdByBotId",
           (to_jsonb(b)->>'archivedAt')::timestamp AS "archivedAt"
-        FROM boards b WHERE id = ${source.id} AND b."spaceId" = ${source.spaceId} FOR UPDATE
+        FROM boards b WHERE id = ${source.id} AND b."spaceId" = ${source.spaceId} ${rowLockClause("update")}
       `;
       if (!board) return;
       if (
@@ -223,14 +223,14 @@ async function copyBoard(
       const tickets = await tx.$queryRaw<LegacyTicketRow[]>`
         SELECT t.*, bot.name AS "assigneeName" FROM tickets t
         LEFT JOIN bots bot ON bot.id = t."assigneeBotId" AND bot."spaceId" = t."spaceId"
-        WHERE t."boardId" = ${board.id} ORDER BY t.number FOR UPDATE OF t
+        WHERE t."boardId" = ${board.id} ORDER BY t.number ${rowLockClause("update", { of: ["t"] })}
       `;
       const comments = await tx.$queryRaw<LegacyCommentRow[]>`
         SELECT c.*, bot.name AS "authorBotName", u.name AS "authorUserName"
         FROM ticket_comments c JOIN tickets t ON t.id = c."ticketId"
         LEFT JOIN bots bot ON bot.id = c."authorBotId" AND bot."spaceId" = c."spaceId"
         LEFT JOIN "user" u ON u.id = c."authorUserId"
-        WHERE t."boardId" = ${board.id} ORDER BY c."createdAt", c.id FOR UPDATE OF c
+        WHERE t."boardId" = ${board.id} ORDER BY c."createdAt", c.id ${rowLockClause("update", { of: ["c"] })}
       `;
       if (
         tickets.some((t) => t.spaceId !== board.spaceId) ||
@@ -286,7 +286,7 @@ async function copyBoard(
           })
         ).id;
       if (board.copiedCollectionId) {
-        await tx.$executeRaw`SELECT id FROM collections WHERE id = ${collectionId} AND "spaceId" = ${spaceId} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM collections WHERE id = ${collectionId} AND "spaceId" = ${spaceId} ${rowLockClause("update")}`;
         const previous = await tx.collection.findFirstOrThrow({
           where: { id: collectionId, spaceId, memberUserId },
           select: { name: true, archivedAt: true, updatedAt: true },
@@ -320,7 +320,7 @@ async function copyBoard(
         const additions = pendingComments.get(ticket.id) ?? [];
         // Serialize a late legacy comment with edits to the destination record.
         if (ticket.copiedRecordId)
-          await tx.$executeRaw`SELECT id FROM collection_records WHERE id = ${ticket.copiedRecordId} AND "spaceId" = ${spaceId} AND "collectionId" = ${collectionId} FOR UPDATE`;
+          await tx.$executeRaw`SELECT id FROM collection_records WHERE id = ${ticket.copiedRecordId} AND "spaceId" = ${spaceId} AND "collectionId" = ${collectionId} ${rowLockClause("update")}`;
         const prior = ticket.copiedRecordId
           ? await tx.collectionRecord.findFirstOrThrow({
               where: { id: ticket.copiedRecordId, collectionId, spaceId },

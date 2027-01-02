@@ -6,14 +6,15 @@ export const include = ["{apps,packages}/**/*.{ts,tsx,mts}"];
 export const exclude = ["**/*.{test,spec}.*", "**/test-*", "packages/testkit/**"];
 
 const RUN_RUNTIME = "packages/adapters/src/runs/assembly/run-runtime.ts";
+const RUNTIME_ENV_VALUES = "packages/adapters/src/runs/assembly/runtime-env-values.ts";
 const MCP_CONNECTOR = "packages/adapters/src/mcp/mcp-connector.ts";
 const MESSAGING_PLATFORMS = "packages/adapters/src/messaging/messaging-platforms.ts";
 
 /** Each shared runtime variable has exactly one file that parses it. */
 const OWNER_BY_VAR = {
-  MCP_ALLOW_PRIVATE_ENDPOINT: RUN_RUNTIME,
-  MCP_STDIO_ENABLED: RUN_RUNTIME,
-  MCP_STDIO_ALLOWED_COMMANDS: RUN_RUNTIME,
+  MCP_ALLOW_PRIVATE_ENDPOINT: RUNTIME_ENV_VALUES,
+  MCP_STDIO_ENABLED: RUNTIME_ENV_VALUES,
+  MCP_STDIO_ALLOWED_COMMANDS: RUNTIME_ENV_VALUES,
   MCP_OAUTH_DEFAULT_CLIENTS: RUN_RUNTIME,
   BROWSER_SYNC_ENABLED: RUN_RUNTIME,
   PIPEDREAM_CLIENT_ID: RUN_RUNTIME,
@@ -30,7 +31,7 @@ const OWNER_BY_VAR = {
   USER_DEVICES_ENABLED: RUN_RUNTIME,
   BOT_EMAIL_SMTP_URL: RUN_RUNTIME,
   MESSAGING_OPEN_SIGNUP: RUN_RUNTIME,
-  SANDBOX_SUPERVISOR_URL: RUN_RUNTIME,
+  SANDBOX_SUPERVISOR_URL: RUNTIME_ENV_VALUES,
   EXPERIMENTS: RUN_RUNTIME,
   WAKEUP_DRIVER: RUN_RUNTIME,
   MCP_STDIO_INSTALL_TIMEOUT_MS: MCP_CONNECTOR,

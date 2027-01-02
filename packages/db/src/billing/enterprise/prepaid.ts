@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
+
 import { randomInt } from "node:crypto";
 import type { BillingPrepaidPaymentInstruction, BillingPrepaidTransfer } from "@rakazo/adapter-kit";
 import type { ByokInterval, ByokTier, PrepaidPlan } from "@rakazo/contracts";
 import { computerCreditMicros, prepaidPlanChange, vatBreakdown } from "@rakazo/contracts";
 import { prepaidTotal, prepaidVatRate } from "@rakazo/contracts/commerce";
 import { prepaidConfig } from "@rakazo/contracts/commerce-config.server";
+import { advisoryLock, prepaidCampaignLock } from "../../database/advisory-locks.js";
 import type { BillingOrder, PrismaClient } from "../../database/client.js";
 import { Prisma } from "../../database/client.js";
 import { isUniqueViolation } from "../../database/prisma-errors.js";
+import { rowLockClause } from "../../database/row-locks.js";
 import { runAsSystem, runAsSystemInTransaction } from "../../database/row-security.js";
 import { boundLockWaits, markOwnersTrialUsed } from "../billing.js";
 import { grantComputerCredits, planAllowanceMicros } from "./credit-wallet.js";
@@ -329,7 +332,7 @@ export async function quotePrepaidPlan(
     runAsSystemInTransaction(tx, "quote prepaid plan", async () => {
       await boundLockWaits(tx);
       await tx.$queryRaw(Prisma.sql`SELECT "organizationId" FROM billing_accounts
-      WHERE "organizationId" = ${organizationId} FOR SHARE`);
+      WHERE "organizationId" = ${organizationId} ${rowLockClause("share")}`);
       const account = await tx.billingAccount.findUniqueOrThrow({ where: { organizationId } });
       // Keep sequential quotes and spends distinguishable at millisecond precision.
       const now = new Date(Math.max(Date.now(), (await lastPrepaidSpend(tx, organizationId)) + 1));
@@ -604,7 +607,7 @@ export async function recordPrepaidTransfer(
             SELECT id
             FROM billing_orders
             WHERE "orderCode" = ${matchedCode}
-            FOR UPDATE
+            ${rowLockClause("update")}
           `);
           if (lockedOrder[0]?.id) {
             candidate = await tx.billingOrder.findUnique({ where: { id: lockedOrder[0].id } });
@@ -625,7 +628,7 @@ export async function recordPrepaidTransfer(
           SELECT "organizationId"
           FROM billing_accounts
           WHERE "organizationId" = ${order.organizationId}
-          FOR UPDATE
+          ${rowLockClause("update")}
         `);
         const account = await tx.billingAccount.findUniqueOrThrow({
           where: { organizationId: order.organizationId },
@@ -639,7 +642,7 @@ export async function recordPrepaidTransfer(
           order.credits === null ? prepaidPlanChange(running, { tier, interval }) : "renew";
         // A released reservation cannot displace a later buyer. Preserve partial payments.
         if (order.campaign && order.listAmountMinor) {
-          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${order.campaign},0))`;
+          await advisoryLock(tx, prepaidCampaignLock(order.campaign));
         }
         const pricedAt = await lastInstalmentTime(tx, order, match.pricedAt);
         const priceOrder = createPrepaidOrderPricer(tx, order.organizationId, pricedAt);
@@ -896,7 +899,7 @@ export async function applyPrepaidOrderPeriod(
         SELECT "organizationId"
         FROM billing_accounts
         WHERE "organizationId" = ${order.organizationId}
-        FOR UPDATE
+        ${rowLockClause("update")}
       `);
       const account = await tx.billingAccount.findUnique({
         where: { organizationId: order.organizationId },

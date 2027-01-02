@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-VNBot-Enterprise
-import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
+
+import { createHash, createHmac, randomInt } from "node:crypto";
 import type {
   BillingByokCatalog,
   BillingCheckoutRequest,
@@ -11,9 +12,11 @@ import type {
   BillingSubscriptionSnapshot,
   BillingSyntheticPrepaidWebhookInput,
 } from "@rakazo/adapter-kit";
-import { abortableDelay, deadlineSignal, parseRetryAfter, retry } from "@rakazo/core";
+import { abortableDelay, retry } from "@rakazo/core";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import { getLogger } from "@rakazo/logging";
 import * as z from "zod";
+import { providerHttpJson } from "../../../../network/provider-http.js";
 
 export const DEFAULT_SEPAY_ORDER_CODE_PREFIX = "VNB";
 
@@ -203,7 +206,7 @@ export function verifySepayApiKey(headers: Headers, expectedApiKey: string): boo
   if (!provided) return false;
   const given = Buffer.from(provided, "utf8");
   const expected = Buffer.from(expectedApiKey, "utf8");
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return given.length === expected.length && secretEquals(given, expected);
 }
 
 function escapeRegExp(value: string): string {
@@ -323,7 +326,7 @@ function verifyWebhookHmac(headers: Headers, secret: string, body: string | Uint
   )
     return false;
   const hex = signature && /^sha256=([0-9a-f]{64})$/.exec(signature)?.[1];
-  return !!hex && timingSafeEqual(webhookMac(secret, timestamp, body), Buffer.from(hex, "hex"));
+  return !!hex && secretEquals(webhookMac(secret, timestamp, body), Buffer.from(hex, "hex"));
 }
 
 function formatSepayTimestamp(date: Date): string {
@@ -369,7 +372,7 @@ export class SepayBillingProvider implements BillingProvider {
       read: async ({ cursor, since, signal }, consume) => {
         let last = cursor;
         for (let page = 1; ; page++) {
-          const url = new URL(base + "/transactions");
+          const url = new URL(`${base}/transactions`);
           url.searchParams.set("page", String(page));
           url.searchParams.set("per_page", "100");
           url.searchParams.set("transaction_date_sort", "asc");
@@ -380,20 +383,12 @@ export class SepayBillingProvider implements BillingProvider {
               // Also pace the first call so handing the lease to another process is safe.
               await abortableDelay(334, signal);
               signal.throwIfAborted();
-              const response = await fetch(url, {
-                headers: { authorization: "Bearer " + token },
-                redirect: "error",
-                signal: deadlineSignal(15000, signal),
+              return providerHttpJson({
+                url: url.href,
+                bearerToken: token,
+                timeoutMs: 15_000,
+                signal,
               });
-              if (!response.ok)
-                throw Object.assign(
-                  new Error("Transfer listing failed (HTTP " + response.status + ")"),
-                  {
-                    status: response.status,
-                    retryAfterMs: parseRetryAfter(response.headers.get("retry-after")),
-                  },
-                );
-              return response.json();
             },
             { attempts: 3, signal },
           );

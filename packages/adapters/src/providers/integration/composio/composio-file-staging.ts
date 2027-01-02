@@ -1,6 +1,6 @@
 import type { ConnectorWorkspaceFiles } from "@rakazo/adapter-kit";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
-import { cancelResponseBody, deadlineSignal } from "@rakazo/core";
+import { cancelResponseBody, deadlineSignal, isRecord, readResponseWithin } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { createSafeRemoteFetch } from "../../../mcp/remote-mcp.js";
 
@@ -23,18 +23,14 @@ export type ComposioFileUploader = (input: {
   toolkitSlug: string;
 }) => Promise<ComposioUploadedFile>;
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 /**
  * True when a JSON Schema node represents Composio's `file_uploadable` staging descriptor
  * (`file_uploadable: true`, or an un-collapsed `{ name, mimetype, s3key }` object).
  */
 export function isFileUploadableNode(node: unknown): boolean {
-  if (!isPlainObject(node)) return false;
+  if (!isRecord(node)) return false;
   if (node.file_uploadable === true) return true;
-  if (isPlainObject(node.properties)) {
+  if (isRecord(node.properties)) {
     const props = node.properties;
     if (
       "s3key" in props &&
@@ -75,7 +71,7 @@ function rewritePropertyNode(
   path: string,
   fileFields: Set<string>,
 ): { value: unknown; changed: boolean } {
-  if (!isPlainObject(node)) return { value: node, changed: false };
+  if (!isRecord(node)) return { value: node, changed: false };
   if (isFileUploadableNode(node)) {
     fileFields.add(path);
     return { value: rewriteLeafToWorkspacePath(node), changed: true };
@@ -92,7 +88,7 @@ function rewritePropertyNode(
         unionChanged = true;
         return rewriteLeafToWorkspacePath(variant as Record<string, unknown>);
       }
-      if (isPlainObject(variant)) {
+      if (isRecord(variant)) {
         const sub = rewritePropertyNode(variant, path, fileFields);
         if (sub.changed) {
           unionChanged = true;
@@ -115,7 +111,7 @@ function rewritePropertyNode(
     }
   }
 
-  if (node.type === "array" || isPlainObject(node.items)) {
+  if (node.type === "array" || isRecord(node.items)) {
     const items = node.items;
     if (isFileUploadableNode(items)) {
       fileFields.add(path);
@@ -127,7 +123,7 @@ function rewritePropertyNode(
         changed: true,
       };
     }
-    if (isPlainObject(items)) {
+    if (isRecord(items)) {
       const hasUnionFile = ["anyOf", "oneOf"].some(
         (key) => Array.isArray(items[key]) && items[key].some((v) => isFileUploadableNode(v)),
       );
@@ -150,7 +146,7 @@ function rewritePropertyNode(
     }
   }
 
-  if (isPlainObject(node.properties)) {
+  if (isRecord(node.properties)) {
     const nested = rewritePropertiesMap(node.properties, path, fileFields);
     if (nested.changed) {
       return {
@@ -190,7 +186,7 @@ export function rewriteFileUploadableSchema(schema: Record<string, unknown>): {
 } {
   const fileFields = new Set<string>();
   const rawProps = schema.properties;
-  if (!isPlainObject(rawProps)) return { schema, fileFields };
+  if (!isRecord(rawProps)) return { schema, fileFields };
 
   const rewritten = rewritePropertiesMap(rawProps, "", fileFields);
   return {
@@ -219,11 +215,9 @@ export function rewriteDiscoveredToolSchemas(
     if (Array.isArray(node)) {
       return node.map((item) => walk(item));
     }
-    if (!isPlainObject(node)) return node;
+    if (!isRecord(node)) return node;
 
-    const hasInlineSchema = Object.entries(node).some(
-      ([k, v]) => isSchemaKey(k) && isPlainObject(v),
-    );
+    const hasInlineSchema = Object.entries(node).some(([k, v]) => isSchemaKey(k) && isRecord(v));
     const slug =
       typeof node.tool_slug === "string"
         ? node.tool_slug
@@ -240,7 +234,7 @@ export function rewriteDiscoveredToolSchemas(
     let changed = false;
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(node)) {
-      if (isSchemaKey(key) && isPlainObject(value) && isPlainObject(value.properties)) {
+      if (isSchemaKey(key) && isRecord(value) && isRecord(value.properties)) {
         const rewritten = rewriteFileUploadableSchema(value);
         if (slug) onTool(slug, rewritten.fileFields);
         if (rewritten.schema !== value) changed = true;
@@ -293,7 +287,7 @@ function isHttpUrl(value: string): boolean {
 }
 
 function isAlreadyStagedFile(value: unknown): boolean {
-  return isPlainObject(value) && typeof value.s3key === "string" && value.s3key.trim().length > 0;
+  return isRecord(value) && typeof value.s3key === "string" && value.s3key.trim().length > 0;
 }
 
 function extractWorkspacePath(value: unknown): string | undefined {
@@ -302,7 +296,7 @@ function extractWorkspacePath(value: unknown): string | undefined {
     if (!trimmed || isHttpUrl(trimmed)) return undefined;
     return trimmed;
   }
-  if (isPlainObject(value) && !isAlreadyStagedFile(value)) {
+  if (isRecord(value) && !isAlreadyStagedFile(value)) {
     for (const key of ["path", "file_path", "local_path", "workspace_path"]) {
       const candidate = value[key];
       if (typeof candidate === "string") {
@@ -369,7 +363,7 @@ export async function stageComposioUploadArgs(input: {
     if (!rawHead) return node;
     const isArrayElement = rawHead.endsWith("[]");
     const key = isArrayElement ? rawHead.slice(0, -2) : rawHead;
-    if (!isPlainObject(node) || !(key in node)) return node;
+    if (!isRecord(node) || !(key in node)) return node;
     const current = node[key];
     if (current === undefined || current === null) return node;
 
@@ -388,7 +382,7 @@ export async function stageComposioUploadArgs(input: {
   let currentArgs: Record<string, unknown> = input.args;
   for (const field of input.fileFields) {
     const nextArgs = await stageAtPath(currentArgs, field.split("."));
-    if (isPlainObject(nextArgs)) currentArgs = nextArgs;
+    if (isRecord(nextArgs)) currentArgs = nextArgs;
   }
 
   return currentArgs;
@@ -398,7 +392,7 @@ function isDownloadableFileObject(
   value: unknown,
 ): value is Record<string, unknown> & { s3url: string } {
   return (
-    isPlainObject(value) &&
+    isRecord(value) &&
     typeof value.s3url === "string" &&
     value.s3url.startsWith("https://") &&
     typeof value.workspace_path !== "string"
@@ -424,38 +418,13 @@ async function readResponseCapped(
   signal: AbortSignal,
 ): Promise<Uint8Array> {
   const maxBytes = Math.min(limit, budget.remaining);
-  const lengthHeader = response.headers.get("content-length");
-  if (lengthHeader && Number(lengthHeader) > maxBytes) {
-    cancelResponseBody(response);
-    throw new Error(`Downloaded file exceeds ${maxBytes} bytes`);
-  }
-  const reader = response.body?.getReader();
-  if (!reader) return new Uint8Array();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      signal.throwIfAborted();
-      const { done, value } = await reader.read();
-      if (done) break;
-      budget.remaining -= value.byteLength;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await bestEffort("cancel oversized composio download", reader.cancel());
-        throw new Error(`Downloaded file exceeds ${maxBytes} bytes`);
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const merged = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return merged;
+  const data = await readResponseWithin(response, {
+    maxBytes,
+    tooLargeMessage: `Downloaded file exceeds ${maxBytes} bytes`,
+    signal,
+  });
+  budget.remaining -= data.byteLength;
+  return data;
 }
 
 /**
@@ -482,7 +451,7 @@ export async function stageComposioDownloadResults(input: {
       for (const item of node) collect(item);
       return;
     }
-    if (!isPlainObject(node)) return;
+    if (!isRecord(node)) return;
     if (isDownloadableFileObject(node)) {
       targets.push({ record: node });
       return;
@@ -524,7 +493,7 @@ export async function stageComposioDownloadResults(input: {
   if (savedPaths.size === 0) return input.data;
   const annotate = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map((item) => annotate(item));
-    if (!isPlainObject(node)) return node;
+    if (!isRecord(node)) return node;
     const saved = savedPaths.get(node);
     if (saved) return { ...node, workspace_path: saved };
     let changed = false;

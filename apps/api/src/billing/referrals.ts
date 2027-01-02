@@ -18,6 +18,7 @@ import {
   reconcileCreditPurchase,
   referralCreditTerms,
   rewardedFriends,
+  rowLockClause,
   runAsSystem,
   runAsSystemInTransaction,
   runningPrepaidPlan,
@@ -218,7 +219,7 @@ export function createReferrals(deps: {
           async () => {
             await boundLockWaits(tx);
             // Phone verification holds the same user lock before granting the trial.
-            await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+            await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} ${rowLockClause("update")}`;
             const [account, self] = await Promise.all([
               tx.billingAccount.findUnique({
                 where: { organizationId },
@@ -274,7 +275,7 @@ export function createReferrals(deps: {
             AND NOT EXISTS (
               SELECT 1 FROM member WHERE "organizationId" = ${inviterId} AND "userId" = ${userId}
             )
-          FOR UPDATE`;
+          ${rowLockClause("update")}`;
         const terms = referralCreditTerms();
         const paying = !account && terms && (await payingInviter(tx, inviterId, userId, now));
         if (!account?.trialEndsAt && !paying) return;

@@ -45,6 +45,7 @@ import type {
   RecordPrepaidTransferResult,
 } from "@rakazo/db";
 import {
+  advisoryLock,
   billingAccountForOrganization,
   createPrepaidOrder,
   createPrepaidOrderPricer,
@@ -61,6 +62,7 @@ import {
   organizationSeatCount,
   PHONE_CODE_RESEND_COOLDOWN_MS,
   PHONE_CODE_TTL_MS,
+  prepaidCampaignLock,
   publishOrganizationChange,
   quotePrepaidPlan,
   reserveRateLimit,
@@ -457,7 +459,7 @@ export function createPrepaidBilling(
       if (!campaign) return createPrepaidOrder(prisma, input);
       return prisma.$transaction((tx) =>
         runAsSystemInTransaction(tx, "reserve founding price", async () => {
-          await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${campaign.id},0))`;
+          await advisoryLock(tx, prepaidCampaignLock(campaign.id));
           const checkedAt = new Date();
           if (
             !expiresBy ||

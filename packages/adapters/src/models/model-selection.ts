@@ -12,6 +12,7 @@ import {
   appliedModelRole,
   findModelCredential,
   findModelCredentialById,
+  isSpaceMember,
   personalModelIn,
   resolveWithSpaceOwnerFallback,
   runWithSystemBypass,
@@ -231,10 +232,7 @@ export async function findConnectedModelCredential(
       "resolve pinned Space owner backup connection",
       async (scope, borrowed) => {
         if (borrowed) {
-          const membership = await prisma.spaceMember.findUnique({
-            where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
-            select: { userId: true },
-          });
+          const membership = await isSpaceMember(prisma, actor, { includeDeleting: true });
           if (!membership) return null;
           const own = await appliedModelRole(prisma, actor, "main");
           if (own.primary || own.backups.length) return null;

@@ -20,6 +20,7 @@
       "development": "./src/devices/user-device-client.ts",
       "default": "./src/devices/user-device-client.ts"
     },
+    "./error-message": "./src/primitives/error-message.ts",
     "./user-error": {
       "types": "./src/primitives/user-error.ts",
       "development": "./src/primitives/user-error.ts",

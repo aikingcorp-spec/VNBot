@@ -25,6 +25,11 @@ function webStartupFiles(dist) {
   return [...files];
 }
 
+function desktopStartupFiles(dist) {
+  const main = JSON.parse(readFileSync(path.join(dist, "main-startup.json"), "utf8"));
+  return ["launch.js", ...main, "preload.cjs", "setup-preload.cjs"];
+}
+
 const BUNDLES = {
   "web-startup": {
     label: "web startup (the JavaScript and CSS the app page loads before first paint, gzipped)",
@@ -38,7 +43,7 @@ const BUNDLES = {
     label: "desktop main process (the bundle and preload scripts Electron loads at launch)",
     dist: "apps/desktop/dist",
     build: "pnpm --filter @rakazo/desktop build",
-    files: () => ["launch.js", "main.js", "main-shared.js", "preload.cjs", "setup-preload.cjs"],
+    files: desktopStartupFiles,
     size: (bytes) => bytes.length,
     fix: 'Load optional features with a dynamic import() where they are used, as menu bar chat is. For a heavy runtime dependency, list it under "external" in apps/desktop/scripts/build.mjs and load it lazily, as electron-updater is',
   },

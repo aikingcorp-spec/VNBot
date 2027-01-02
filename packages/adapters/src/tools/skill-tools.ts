@@ -23,6 +23,7 @@ import {
   installedOfficialPackage,
   lockOwner,
   personalOrOrganizationItemIn,
+  rowLockClause,
   runAsSystemInTransaction,
   spaceAvailability,
 } from "@rakazo/db";
@@ -627,7 +628,7 @@ export async function skillCreateFromTool(
         ? await prisma.$transaction(async (tx) => {
             const bots = await tx.$queryRaw<
               { id: string }[]
-            >`SELECT id FROM bots WHERE id=${input.botId} AND "spaceId"=${owner.spaceId} AND "archivedAt" IS NULL FOR UPDATE`;
+            >`SELECT id FROM bots WHERE id=${input.botId} AND "spaceId"=${owner.spaceId} AND "archivedAt" IS NULL ${rowLockClause("update")}`;
             if (!bots.length) throw new ClientError("NOT_FOUND", "Không tìm thấy bot.");
             const clash = await tx.botSkill.findFirst({
               where: { botId: input.botId, skill: { name: { equals: name, mode: "insensitive" } } },

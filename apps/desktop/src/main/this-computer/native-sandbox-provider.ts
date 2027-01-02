@@ -1,5 +1,9 @@
 import { existsSync } from "node:fs";
 import {
+  DEFAULT_SANDBOX_SUPERVISOR_URL,
+  sandboxSupervisorUrlFromEnv,
+} from "@rakazo/adapters/runtime-env-values";
+import {
   DEV_SUPERVISOR_TOKEN_PLACEHOLDER,
   EXAMPLE_SUPERVISOR_TOKEN_PLACEHOLDER,
 } from "@rakazo/core/node/secrets-guard";
@@ -7,7 +11,6 @@ import type { RunDocker } from "./docker-cli.js";
 import { dockerSpawnEnv, resolveDockerBinary, runDocker } from "./docker-cli.js";
 import type { NativeSecrets } from "./native-stack.js";
 
-const DEFAULT_SANDBOX_SUPERVISOR_URL = "http://127.0.0.1:7091";
 const DOCKER_INFO_TIMEOUT_MS = 5_000;
 const SUPERVISOR_HEALTH_TIMEOUT_MS = 2_000;
 const PLACEHOLDER_SUPERVISOR_TOKENS = new Set([
@@ -66,7 +69,7 @@ export async function detectNativeSandboxProvider(input: {
   let supervisorUrl: URL;
   try {
     supervisorUrl = new URL(
-      input.sourceEnv.SANDBOX_SUPERVISOR_URL?.trim() || DEFAULT_SANDBOX_SUPERVISOR_URL,
+      sandboxSupervisorUrlFromEnv(input.sourceEnv).trim() || DEFAULT_SANDBOX_SUPERVISOR_URL,
     );
   } catch {
     return { SANDBOX_PROVIDER: "none" };
