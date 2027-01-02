@@ -40,6 +40,7 @@ import {
 import type { RunContext, RunState } from "../assembly/run-context.js";
 import { runPromotesMidTurnNarration } from "../assembly/run-replies.prompt.js";
 import { scheduleRoutineRetry } from "../assembly/run-routines.js";
+import { runErrorNotificationBody } from "./run-error-copy.js";
 import {
   computerRetryDelay,
   enqueueSteeringContinuation,
@@ -323,7 +324,7 @@ export async function finishFailedRun(ctx: RunContext, message: string) {
     await notifyRun(deps, run, {
       kind: "failure",
       title: runNotificationTitle(ctx.userLocale, "{botName} failed", bot.name),
-      body: message,
+      body: runErrorNotificationBody(ctx.userLocale, message),
       botId: bot.id,
       threadId: thread.id,
     });
