@@ -724,6 +724,31 @@ describe("botModelState", () => {
     ).toBeNull();
   });
 
+  it("skips a backup whose sign-in expired instead of moving the bot to it", () => {
+    const expired = { provider: "beta", modelId: "smart", credentialId: "expired" };
+    const input = {
+      credentials: [
+        ...credentials,
+        { id: "expired", provider: "beta", label: "Old", reconnectRequired: true },
+        { id: "working", provider: "beta", label: "New" },
+      ] as unknown as ModelCredential[],
+      catalog: [
+        ...catalog,
+        { provider: "beta", id: "smart", label: "Smart" },
+      ] as unknown as ModelCatalogEntry[],
+      me,
+      modelKey: "",
+    };
+    // The working account of the same provider was not chosen, so it is not offered in its place.
+    expect(fallbackModelOffer({ ...input, backups: [expired] })).toBeNull();
+    expect(
+      fallbackModelOffer({
+        ...input,
+        backups: [expired, { provider: "acme", modelId: "plain" }],
+      }),
+    ).toEqual({ label: "Plain", key: "acme::plain" });
+  });
+
   it("preserves a creditOfferingId backup even when a personal connection offers the same model", () => {
     const offer = fallbackModelOffer({
       backups: [{ provider: "acme", modelId: "fast", creditOfferingId: "offer-fast" }],

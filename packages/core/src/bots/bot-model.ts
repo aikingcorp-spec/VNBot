@@ -433,6 +433,9 @@ export function fallbackModelOffer({
       const label = sameModel ? baseName : (shortModelName(baseName) ?? resolvedId);
       return { label, key: state.savedModelKey(creditKey) };
     }
+    // A sign-in that expired would fail the retry too. Another account never stands in for it.
+    const connection = connectionForModelChoice(credentials, { ...backup, modelId: resolvedId });
+    if (connection?.reconnectRequired) continue;
     const rowKey = connectionRowKey(
       connected,
       credentials,
