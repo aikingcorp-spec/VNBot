@@ -149,6 +149,16 @@ describe.skipIf(!enabled)("an organization's MCP servers (PostgreSQL)", () => {
     expect(await reachable(outsiderSpace, outsider)).toEqual(nothing);
   });
 
+  it("filters out another person's or organization's server without help from the database", async () => {
+    const found = (spaceId: string, userId: string) =>
+      runAsSystem("check the app's own filter", () =>
+        prisma.mcpServer.count({ where: { id: serverId, ...mcpServerIn({ spaceId, userId }) } }),
+      );
+    expect(await found(memberOwn, member)).toBe(1);
+    expect(await found(team, guest)).toBe(0);
+    expect(await found(outsiderSpace, outsider)).toBe(0);
+  });
+
   it("authorizes an organization model only for the selecting Space member", async () => {
     await runAsSystem("organization model fixture", async () => {
       const connection = await prisma.organizationModelConnection.create({

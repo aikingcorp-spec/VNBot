@@ -92,6 +92,7 @@ const publicProductFiles = new Set([
   "patches/README.md",
   "scripts/checks/README.md",
   "scripts/formal-models/README.md",
+  "scripts/invariants/README.md",
 ]);
 
 // Published guides may be corrected in place so they stay true. New guides require an explicit entry above, and
