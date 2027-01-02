@@ -358,7 +358,11 @@ export async function routineViews(
       ...mapRoutine(row),
       reason,
       ...(row.groupPost != null && { groupPosting: true }),
-      ...(reason && { nextRunAt: null, scheduleDelayed: false }),
+      // The editor uses a one-time date to distinguish an armed schedule from a draft.
+      ...(reason && {
+        ...(!isOneShotRoutineCrons(row.crons) && { nextRunAt: null }),
+        scheduleDelayed: false,
+      }),
       editable: row.userId === actor.userId,
       ...(row.userId === actor.userId &&
         row.groupPost != null && {

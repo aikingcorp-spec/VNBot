@@ -214,7 +214,7 @@ function RoutineView({
     (trigger) => trigger.key === "webhookEnabled",
   )?.label;
   const nextRun =
-    !routine.active || !routine.nextRunAt
+    routine.reason || !routine.active || !routine.nextRunAt
       ? null
       : routine.scheduleDelayed
         ? t`Schedule delayed`

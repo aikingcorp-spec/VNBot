@@ -77,7 +77,9 @@ export const ROUTINE_PREVIEW_COUNT = 3;
 /** On routines first, soonest next run first; the rest keep their order. */
 function upcomingRoutines(routines: Routine[]): Routine[] {
   const next = (routine: Routine) =>
-    routine.active && routine.nextRunAt ? Date.parse(routine.nextRunAt) : Number.POSITIVE_INFINITY;
+    !routine.reason && routine.active && routine.nextRunAt
+      ? Date.parse(routine.nextRunAt)
+      : Number.POSITIVE_INFINITY;
   return [...routines].sort((a, b) => next(a) - next(b));
 }
 
